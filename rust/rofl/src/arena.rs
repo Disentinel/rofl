@@ -14,6 +14,26 @@ use std::sync::Arc as Rc;
 /// Only for `#[repr(C)]` or primitive types whose every bit pattern is valid and which hold no padding bytes.
 pub unsafe trait Pod: Copy + 'static {}
 
+thread_local! {
+    static APPENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the block being allocated is a column's that is written once at its end and only read after: what the
+/// binary's allocator puts on disk past the memory wall (`engine::DATA_ON_DISK`). A table written anywhere stays in
+/// the heap, as its pages written again and again would be written back again and again.
+pub fn appending() -> bool {
+    APPENDING.with(|a| a.get())
+}
+
+/// `f`, whose allocations are a column's growing at its end.
+#[inline]
+pub fn appended<R>(f: impl FnOnce() -> R) -> R {
+    let was = APPENDING.with(|a| a.replace(true));
+    let r = f();
+    APPENDING.with(|a| a.set(was));
+    r
+}
+
 unsafe impl Pod for u8 {}
 unsafe impl Pod for u32 {}
 unsafe impl Pod for u64 {}

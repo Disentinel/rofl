@@ -244,6 +244,21 @@ in 10 GB went 33 M steps, then 34 M, then 0.1 M). The files are unlinked
 once the world is whole. Measured: hono (the JS model, 557 k facts) in a cgroup of 2.5 GB stopped partial at 1.9 GB;
 now cooled once, the whole answer, 29 552 rows equal to a run with room, 70 s against 49 s.
 
+**Before it cools, the wall puts the world's columns on disk** (2026-11-28). The binary's allocator maps every block
+of a megabyte or more by itself (bin/rofl/seed.rs, `large`); the first time the wall is met, every column (a block
+written at its end and only read after: a relation's tuples and records, the witnesses, the names) is written to a
+file of the system's temporary directory (`rofl-block-<pid>-<n>`, unlinked at once) and mapped in its place, shared,
+and from then on every column grows on disk. Its pages are the system's to write back and read again, so they no
+longer count against the wall, and the evaluation goes on without a cooling; the tables a firing writes anywhere (the
+keys, the pages' indexes) stay in the heap, as a page of theirs written again and again would be written back again
+and again. stderr says `the world met the memory wall, put its columns on disk (N GB) and went on`. Only where the
+wall is met again is the world cooled as above. Measured, fast build: hono in a cgroup of 2.5 GB 1.3 GB put on disk,
+no cooling, 53 s against 72-77 s with one cooling, the same answer; vscode/src/vs/platform in the 10 GB wall 7.1 GB
+put on disk, no cooling, 815 s against 1 100 s with two, the same 338 515 lines. vscode/src/vs/base in 2.5 GB puts 1.0 GB on disk
+and still cools once (its heap past the wall is tables): 188 s against 358 s with two coolings before, the same answer
+(141 s with room). Nothing to turn on or off; on a
+system that is not Unix the wall cools at once.
+
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
 rows only where a caller asks for one, a check harness whose world's meaning is

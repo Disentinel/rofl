@@ -560,6 +560,10 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
 /// A world at the memory wall cooled to disk and gone on with (`Session::cool_and_go_on`), said on stderr.
 /// The bytes of its last cooling, the least the world takes on disk.
 fn cool_and_go_on(o: &Opts, s: &mut Session) -> u64 {
+    let moved = rofl::engine::LARGE_MOVED.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if moved > 0 {
+        eprintln!("the world met the memory wall, put its columns on disk ({}) and went on; from there on every column lies on disk, its pages read where they are needed", gb(moved as i64));
+    }
     if o.ticks > 0 || !o.retracts.is_empty() || !s.eval.memory_cut() { return 0; }
     let t = std::time::Instant::now();
     match s.cool_and_go_on(&std::env::temp_dir()) {

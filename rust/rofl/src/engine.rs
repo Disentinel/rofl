@@ -686,6 +686,17 @@ pub struct TickOutcome {
 /// The heap's live bytes, told by the binary's counting allocator (bin/rofl/seed.rs); 0 where nothing counts.
 pub static HEAP_LIVE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// THE DATA ON DISK. Where the binary's allocator can put a large block in a file of the temporary directory mapped
+/// shared (`LARGE_TO_DISK`, bin/rofl/seed.rs), the memory wall met the first time moves the columns there and sets
+/// `DATA_ON_DISK` instead of stopping: from then on every column (a block written at its end and only read after,
+/// `arena::appended`) lies on disk, its pages the system's to write back and read again; the tables, written
+/// anywhere, stay in the heap.
+pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
+pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The bytes of columns the wall moved to disk.
+pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// How often the watcher looks at the memory, in milliseconds.
+pub const WATCH_EVERY_MS: u64 = 20;
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -6019,6 +6030,14 @@ impl Eval {
     pub(crate) fn memory_met(&mut self) -> Result<(), Halt> {
         use std::sync::atomic::Ordering::Relaxed;
         if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps & 0x3ff != 0; false) {
+            return Ok(());
+        }
+        // (the data goes to disk first, where the binary gives large blocks there; the watcher looks again before
+        // the wall is met again, so that what left the heap is counted gone)
+        if let Some(to_disk) = LARGE_TO_DISK.get().filter(|_| !DATA_ON_DISK.swap(true, Relaxed)) {
+            LARGE_MOVED.store(to_disk(), Relaxed);
+            MEMORY_FULL.store(false, Relaxed);
+            std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
             return Ok(());
         }
         self.memory_hit = true;

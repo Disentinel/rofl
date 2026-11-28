@@ -45,19 +45,186 @@ fn count(n: isize) {
     }
 }
 
+/// LARGE BLOCKS (`rofl::engine::DATA_ON_DISK`): a block of a megabyte or more is mapped by itself, so that its pages
+/// are its own. Until the memory wall is met it is the heap's (anonymous); met, every large block of a column (written
+/// at its end, read after: `rofl::arena::appending`) is written to a file of the temporary directory and that file
+/// mapped shared at the same address, and every one made since is such a file: the pointers into it hold, and its pages
+/// are the system's to write back, drop and read again. A table written anywhere stays in the heap: its pages, written
+/// back and written again, made vscode/src/vs/platform a hundred times slower. A file's space is taken whole, so a full
+/// disk leaves a block in the heap instead of failing a write into it.
+#[cfg(unix)]
+mod large {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// The blocks by address: their length, whether a file holds them, and whether they are a column's
+    /// (`rofl::arena::appending`), which alone goes on disk.
+    static BLOCKS: std::sync::Mutex<std::collections::BTreeMap<usize, (usize, bool, bool)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+    pub const LARGE: usize = 1 << 20;
+
+    fn blocks() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<usize, (usize, bool, bool)>> {
+        BLOCKS.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn takes(size: usize, align: usize) -> bool {
+        size >= LARGE && align <= 4096
+    }
+
+    /// A file of `len` bytes, its space taken, unlinked: its descriptor.
+    unsafe fn file(len: usize) -> Option<i32> {
+        use std::os::unix::ffi::OsStrExt;
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+        let fd = libc::open(c.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_CLOEXEC, 0o600);
+        if fd < 0 {
+            return None;
+        }
+        libc::unlink(c.as_ptr());
+        #[cfg(target_os = "linux")]
+        let sized = libc::posix_fallocate(fd, 0, len as libc::off_t) == 0;
+        #[cfg(not(target_os = "linux"))]
+        let sized = libc::ftruncate(fd, len as libc::off_t) == 0;
+        if !sized {
+            libc::close(fd);
+            return None;
+        }
+        Some(fd)
+    }
+
+    pub unsafe fn alloc(size: usize) -> *mut u8 {
+        let len = size.next_multiple_of(4096);
+        let column = rofl::arena::appending();
+        let fd = if column && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) { file(len) } else { None };
+        let p = match fd {
+            Some(fd) => {
+                let p = libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0);
+                libc::close(fd);
+                p
+            }
+            None => libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0),
+        };
+        if p == libc::MAP_FAILED {
+            return std::ptr::null_mut();
+        }
+        blocks().insert(p as usize, (len, fd.is_some(), column));
+        p as *mut u8
+    }
+
+    /// Whether `p` is a large block, let go if so.
+    pub unsafe fn free(p: *mut u8) -> bool {
+        let Some((len, _, _)) = blocks().remove(&(p as usize)) else { return false };
+        libc::munmap(p as *mut libc::c_void, len);
+        true
+    }
+
+    /// Whether `p` is a large block a file holds.
+    #[cfg(test)]
+    pub fn on_disk(p: *mut u8) -> bool {
+        blocks().get(&(p as usize)).is_some_and(|e| e.1)
+    }
+
+    /// The length of the large block at `p`, if it is one.
+    pub fn len(p: *mut u8) -> Option<usize> {
+        blocks().get(&(p as usize)).map(|e| e.0)
+    }
+
+    /// A block of the heap grown in place where the system can (Linux), else None.
+    #[cfg(target_os = "linux")]
+    pub unsafe fn grow(p: *mut u8, n: usize) -> Option<*mut u8> {
+        let mut b = blocks();
+        let &(len, false, column) = b.get(&(p as usize))? else { return None };
+        let to = n.next_multiple_of(4096);
+        let q = libc::mremap(p as *mut libc::c_void, len, to, libc::MREMAP_MAYMOVE);
+        if q == libc::MAP_FAILED {
+            return None;
+        }
+        b.remove(&(p as usize));
+        b.insert(q as usize, (to, false, column));
+        Some(q as *mut u8)
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub unsafe fn grow(_: *mut u8, _: usize) -> Option<*mut u8> {
+        None
+    }
+
+    /// Every column's large block of the heap written to a file and the file mapped where it lay: the bytes that left
+    /// the heap.
+    pub fn to_disk() -> usize {
+        let mut b = blocks();
+        let mut moved = 0;
+        for (&p, e) in b.iter_mut().filter(|(_, e)| !e.1 && e.2) {
+            // SAFETY: the block is this allocator's, `len` bytes mapped at `p`; the file gets its bytes before it is
+            // mapped over them, at the same address, so a reader sees the same values throughout.
+            unsafe {
+                let Some(fd) = file(e.0) else { continue };
+                let mut at = 0;
+                while at < e.0 {
+                    let w = libc::pwrite(fd, (p + at) as *const libc::c_void, e.0 - at, at as libc::off_t);
+                    if w <= 0 {
+                        break;
+                    }
+                    at += w as usize;
+                }
+                let q = if at == e.0 { libc::mmap(p as *mut libc::c_void, e.0, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED | libc::MAP_FIXED, fd, 0) } else { libc::MAP_FAILED };
+                libc::close(fd);
+                if q != libc::MAP_FAILED {
+                    e.1 = true;
+                    moved += e.0;
+                }
+            }
+        }
+        moved
+    }
+}
+
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         count(l.size() as isize);
+        #[cfg(unix)]
+        if large::takes(l.size(), l.align()) {
+            return large::alloc(l.size());
+        }
         MiMalloc.alloc(l)
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         count(-(l.size() as isize));
+        #[cfg(unix)]
+        if large::takes(l.size(), l.align()) && large::free(p) {
+            return;
+        }
         MiMalloc.dealloc(p, l)
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+        #[cfg(unix)]
+        if large::takes(l.size(), l.align()) || large::takes(n, l.align()) {
+            let was = large::takes(l.size(), l.align()).then(|| large::len(p)).flatten();
+            if was.is_some_and(|len| n <= len && large::takes(n, l.align())) {
+                count(n as isize - l.size() as isize);
+                return p;
+            }
+            if was.is_some() && large::takes(n, l.align()) && !(rofl::arena::appending() && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
+                if let Some(q) = large::grow(p, n) {
+                    count(n as isize - l.size() as isize);
+                    return q;
+                }
+            }
+            let q = self.alloc(Layout::from_size_align_unchecked(n, l.align()));
+            if !q.is_null() {
+                std::ptr::copy_nonoverlapping(p, q, l.size().min(n));
+                self.dealloc(p, l);
+            }
+            return q;
+        }
         count(n as isize - l.size() as isize);
         MiMalloc.realloc(p, l, n)
     }
+}
+
+/// What `rofl::engine::LARGE_TO_DISK` calls.
+#[cfg(unix)]
+pub fn large_to_disk() -> usize {
+    large::to_disk()
 }
 
 #[global_allocator]
@@ -343,6 +510,30 @@ fn round_lines(l: &rofl::Loaded) {
 #[cfg(test)]
 mod tests {
     use super::parse_args;
+
+    /// THE WALL PUTS THE COLUMNS ON DISK: a column's block moved to a file keeps its bytes and its address, a table's
+    /// stays in the heap, and a column made or grown past the wall is a file from the start.
+    #[cfg(unix)]
+    #[test]
+    fn the_wall_moves_a_column_to_disk_and_leaves_a_table() {
+        use super::large;
+        use std::sync::atomic::Ordering::Relaxed;
+        let on_disk = |p: *const u32| large::on_disk(p as *mut u8);
+        let mut column: Vec<u32> = rofl::arena::appended(|| (0..1 << 20).collect());
+        let table: Vec<u32> = (0..1 << 20).collect();
+        let at = column.as_ptr();
+        assert!(!on_disk(at) && !on_disk(table.as_ptr()), "before the wall both lie in the heap");
+        assert!(large::to_disk() >= 4 << 20, "the column was not moved");
+        rofl::engine::DATA_ON_DISK.store(true, Relaxed);
+        assert!(on_disk(at) && column.as_ptr() == at, "the column moved, or did not go on disk");
+        assert!(!on_disk(table.as_ptr()), "a table went on disk");
+        assert!(column.iter().copied().eq(0..1 << 20), "the column's values changed on the way");
+        rofl::arena::appended(|| column.extend(0..1 << 20));
+        assert!(on_disk(column.as_ptr()), "a column grown past the wall lies in the heap");
+        assert_eq!(column[(1 << 20) + 7], 7);
+        let made: Vec<u32> = rofl::arena::appended(|| vec![1; 1 << 20]);
+        assert!(on_disk(made.as_ptr()), "a column made past the wall lies in the heap");
+    }
 
     fn v(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| s.to_string()).collect()

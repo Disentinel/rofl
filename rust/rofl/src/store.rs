@@ -804,9 +804,11 @@ impl TupSeg {
     }
     /// Room for `n` more tuples of about `n_args` arguments, so a bulk load grows nothing.
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.ends.to_mut().reserve(n);
-        self.sks.to_mut().reserve(n);
-        self.args.to_mut().reserve(n_args);
+        crate::arena::appended(|| {
+            self.ends.to_mut().reserve(n);
+            self.sks.to_mut().reserve(n);
+            self.args.to_mut().reserve(n_args);
+        });
         let want = ((self.ends.len() + n + 1) * 2).next_power_of_two().max(self.cons.len());
         if want > self.cons.len() {
             self.cons = vec![TUP_EMPTY; want].into();
@@ -824,10 +826,13 @@ impl TupSeg {
         if self.cons[slot] != TUP_EMPTY {
             return self.cons[slot];
         }
-        self.args.to_mut().extend_from_slice(args);
+        let sk = sk();
         let i = self.ends.len() as TupId;
-        self.ends.to_mut().push(self.args.len() as u32);
-        self.sks.to_mut().push(sk());
+        crate::arena::appended(|| {
+            self.args.to_mut().extend_from_slice(args);
+            self.ends.to_mut().push(self.args.len() as u32);
+            self.sks.to_mut().push(sk);
+        });
         self.cons.to_mut()[slot] = i;
         i
     }
@@ -1129,10 +1134,10 @@ impl Facts {
         self.recs.len()
     }
     fn push(&mut self, r: FactRec) {
-        self.recs.push(r);
+        crate::arena::appended(|| self.recs.push(r));
     }
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.recs.own.reserve(n);
+        crate::arena::appended(|| self.recs.own.reserve(n));
         self.tups.reserve(n, n_args);
     }
     #[inline]
@@ -1150,7 +1155,7 @@ impl Facts {
     }
     fn freeze(&mut self) {
         let m = self.recs.mark;
-        self.recs.freeze();
+        crate::arena::appended(|| self.recs.freeze());
         if self.recs.mark > m {
             let fresh = self.recs.base[m..].iter().map(|r| r.flags());
             Rc::make_mut(&mut self.bflags).to_mut().extend(fresh);
@@ -1956,8 +1961,10 @@ impl Store {
         self.keys_n = 0;
         self.idx.freeze();
         self.wit_head.freeze();
-        self.wits.freeze();
-        self.prem_arena.freeze();
+        crate::arena::appended(|| {
+            self.wits.freeze();
+            self.prem_arena.freeze();
+        });
         self.fired.freeze();
     }
 
@@ -3307,14 +3314,15 @@ impl Store {
             }
         }
         let at = self.prem_arena.len() as u32;
-        self.prem_arena.extend_from_slice(&w.prems);
-        self.wits.push(WitNode {
+        crate::arena::appended(|| self.prem_arena.extend_from_slice(&w.prems));
+        let node = WitNode {
             rule: w.rule,
             tick: w.tick,
             prems_at: at,
             prems_len: w.prems.len() as u32,
             next: head,
-        });
+        };
+        crate::arena::appended(|| self.wits.push(node));
         self.set_head(id, self.wits.len() as u32 - 1);
         self.wits_live += 1;
         if let Some(d) = self.dup_window.as_mut() {

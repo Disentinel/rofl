@@ -130,7 +130,7 @@ pub fn watch(answers: Option<bool>) {
                     std::process::exit(crate::load::PARTIAL);
                 }
             }
-            std::thread::sleep(std::time::Duration::from_millis(20));
+            std::thread::sleep(std::time::Duration::from_millis(rofl::engine::WATCH_EVERY_MS));
         }
     });
 }

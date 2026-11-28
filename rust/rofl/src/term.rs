@@ -243,8 +243,10 @@ impl Names {
             self.buf.len() + s.len() <= u32::MAX as usize,
             "interner: more than 4 GiB of distinct name text"
         );
-        self.buf.to_mut().extend_from_slice(s.as_bytes());
-        self.ends.to_mut().push(self.buf.len() as u32);
+        crate::arena::appended(|| {
+            self.buf.to_mut().extend_from_slice(s.as_bytes());
+            self.ends.to_mut().push(self.buf.len() as u32);
+        });
         self.slots.to_mut()[i] = id + 1;
         // 0.7 load, checked after the insert so the slot index above cannot go
         // stale under a resize that happens between finding it and filling it.
@@ -516,8 +518,10 @@ impl Funcs {
 
     /// Room for `n` more functors of `n_args` arguments in all, in a table still empty.
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.funcs.to_mut().reserve(n);
-        self.args.to_mut().reserve(n_args);
+        crate::arena::appended(|| {
+            self.funcs.to_mut().reserve(n);
+            self.args.to_mut().reserve(n_args);
+        });
         if self.funcs.is_empty() {
             self.cons = vec![CONS_EMPTY; ((n + 1) * 4).next_power_of_two()].into();
         }
@@ -532,12 +536,10 @@ impl Funcs {
             return self.cons[slot];
         }
         let start = self.args.len() as u32;
-        self.args.to_mut().extend_from_slice(args);
         let i = self.funcs.len() as u32;
-        self.funcs.to_mut().push(FuncNode {
-            name,
-            start,
-            len: args.len() as u32,
+        crate::arena::appended(|| {
+            self.args.to_mut().extend_from_slice(args);
+            self.funcs.to_mut().push(FuncNode { name, start, len: args.len() as u32 });
         });
         self.cons.to_mut()[slot] = i;
         self.cons_n += 1;
