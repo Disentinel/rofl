@@ -192,23 +192,6 @@ impl Eval {
         }
     }
 
-    /// What a lower stage of `low` proved and was given outside the cut books, put here as given facts: its lemmas and
-    /// the base facts the upper stage reads. `low` is a fork of this world's core, its own facts above `from`.
-    pub fn take_lemmas(&mut self, low: &Eval, st: &Stage, from: FactId, syms: Sym, funcs: u32) {
-        for id in from..low.store.len_ids() {
-            if !low.store.alive(id) {
-                continue;
-            }
-            let r = low.store.rec(id);
-            if st.cut.contains(&r.persp) || !(r.base() || st.given.contains(&r.rel)) {
-                continue;
-            }
-            let args: Vec<Term> = low.store.args(id).iter().map(|t| super::volumes::copy_term(*t, &low.h, &mut self.h, syms, funcs)).collect();
-            self.store.put(&self.h, r.rel, r.persp, &args, F_BASE);
-        }
-        self.store.dirty = true;
-    }
-
     /// What a staged evaluation takes away: the cut books, and the relations concluded below that nothing above reads.
     pub fn note_staged_away(&mut self, st: &Stage) {
         self.staged_away = Some((st.cut.clone(), st.heads.iter().copied().filter(|r| !st.given.contains(r)).collect()));
