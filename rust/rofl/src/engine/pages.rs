@@ -502,6 +502,7 @@ impl Eval {
                 if let Some(c) = self.wall.cutting.as_mut() {
                     c.pages = true;
                     c.comp = self.pages_at;
+                    c.news_from = self.pages_mark;
                     c.fl = Some(InFlight::Rest { sols: Vec::new(), out: Front::default(), tail });
                 }
                 Err(e)
@@ -538,9 +539,26 @@ impl Eval {
                 self.vopen_where(&|e, r| e.round_of.get(&e.books.head(&r.clause.head)).copied().unwrap_or(0) <= k);
             }
             let mut news = Front::default();
-            let tasks: Vec<Task> = fs.iter().map(|f| Task::Fire(f, None)).collect();
-            self.pages_round(&pg, &tasks, None, &mut sc, &mut news)?;
-            self.pages_news(&mut pg, &fired[..=k], &mut sc, news)?;
+            let mark = match self.pages_mark_from.take().filter(|_| k == from) {
+                // (a component the wall stopped after it fired whole meets the news in flight again, and what it
+                // made since; met twice, a firing makes nothing new)
+                Some(m) => {
+                    for id in m..self.store.len_ids() {
+                        if self.store.alive(id) {
+                            news.note(self.store.rec(id).rel, id);
+                        }
+                    }
+                    m
+                }
+                None => {
+                    self.pages_mark = None;
+                    let m = self.store.len_ids();
+                    let tasks: Vec<Task> = fs.iter().map(|f| Task::Fire(f, None)).collect();
+                    self.pages_round(&pg, &tasks, None, &mut sc, &mut news)?;
+                    m
+                }
+            };
+            self.pages_news(&mut pg, &fired[..=k], &mut sc, news, mark)?;
             for (x, _) in last.iter().enumerate().filter(|(_, &b)| b == k) {
                 pg.close_ix(x);
             }
@@ -599,8 +617,11 @@ impl Eval {
     }
 
     /// `news` to its fixpoint, each round of it meeting `rules` at each premise that reads it.
-    fn pages_news(&mut self, pg: &mut Pages, rules: &[Vec<Fired>], sc: &mut Scratch, mut news: Front) -> Result<(), Result<Back, Halt>> {
+    fn pages_news(&mut self, pg: &mut Pages, rules: &[Vec<Fired>], sc: &mut Scratch, mut news: Front, mut mark: FactId) -> Result<(), Result<Back, Halt>> {
         loop {
+            // (every fact from `mark` on is this round's news, or made by it)
+            self.pages_mark = Some(mark);
+            mark = self.store.len_ids();
             let mut fresh: Vec<FactId> = news.keys.iter().copied().collect();
             fresh.sort_unstable();
             pg.round += 1;
@@ -1127,7 +1148,7 @@ impl Eval {
             }
             let before: FxSet<FactId> = news.keys.clone();
             pg.made.clear();
-            if let Err(e) = self.pages_news(&mut pg, &fired[j..=j], &mut sc, news) {
+            if let Err(e) = self.pages_news(&mut pg, &fired[j..=j], &mut sc, news, 0) {
                 return Err(self.pages_delta_failed(e));
             }
             let out_set: FxSet<FactId> = out.iter().copied().collect();

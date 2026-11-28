@@ -1963,7 +1963,7 @@ sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_via[flow](F, C, O), via_holds[flow](C, O, Key, VK, X).
 -- via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
 -- callee's `this`, an enclosing function's parameter) stays an input, and reads as whatever any caller hands it.
-via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), resolves[code](C, F), sx_holds[flow](F, O, Key, VK, X).
+via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), sx_holds[flow](F, O, Key, VK, X), resolves[code](C, F).
 via_holds[flow](C, O, Key, lit, X)   :- via_sum[flow](C, O, Key, lit, X).
 via_holds[flow](C, O, Key, node, X)  :- via_sum[flow](C, O, Key, node, X).
 via_holds[flow](C, O, Key, inst, X)  :- via_sum[flow](C, O, Key, inst, X).

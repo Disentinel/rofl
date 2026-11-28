@@ -4959,8 +4959,8 @@ In the flow:
 
 <a id="via_sum"></a>`via_sum`(C, O, Key, VK, X) if all of:
   - [`wants`](#wants)(C, O, Key);
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`sx_holds`](#sx_holds)(F, O, Key, VK, X).
+  - [`sx_holds`](#sx_holds)(F, O, Key, VK, X);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F.
 
 <a id="via_holds"></a>`via_holds`(C, O, Key, N, X) either:
 

@@ -57,6 +57,8 @@ pub(super) struct Cut {
     pub(super) tick: u32,
     /// The wall fell in a pass of the pages core: the facts it made stand, and the pass goes on by firing again over them.
     pub(super) pages: bool,
+    /// In a pages cut, the first fact of the news in flight: the component had fired whole.
+    pub(super) news_from: Option<FactId>,
 }
 
 impl Eval {
@@ -205,6 +207,7 @@ impl Eval {
         }
         if pages {
             self.pages_from = cut.comp;
+            self.pages_mark_from = cut.news_from;
         }
         self.wall.resume_at = (!pages).then_some(cut);
         let out = self.run_pass_from();
@@ -267,7 +270,10 @@ impl Eval {
         w.u64(c.facts as u64);
         w.u32(c.tick);
         match &c.at {
-            None if c.pages => w.u32(3),
+            None if c.pages => {
+                w.u32(3);
+                opt(w, c.news_from.map(|m| m as usize));
+            }
             None => w.u32(0),
             Some(CutAt::Whole { i, front }) => {
                 w.u32(1);
@@ -331,6 +337,7 @@ impl Eval {
             0 => None,
             3 => {
                 c.pages = true;
+                c.news_from = read_opt(r)?.map(|m| m as FactId);
                 None
             }
             1 => Some(CutAt::Whole { i: r.u64()? as usize, front: read_front(r)? }),

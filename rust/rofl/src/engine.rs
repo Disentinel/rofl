@@ -831,6 +831,10 @@ pub struct Eval {
     stage_pass: StagePass,
     /// The component of relations a pages pass is in, and the one a resumed pass starts from.
     pages_at: usize,
+    /// The news of the pages round in flight, as every fact from this id on: a resumed component meets it again
+    /// instead of firing whole; None while the component fires whole.
+    pages_mark: Option<FactId>,
+    pages_mark_from: Option<FactId>,
     pages_from: usize,
     /// What the last staged evaluation took away: the cut books, and the relations concluded below that nothing above reads.
     pub staged_away: Option<(Vec<Sym>, FxSet<Sym>)>,
@@ -2350,6 +2354,8 @@ impl Eval {
             kept_carry: None,
             stage_pass: StagePass::Whole,
             pages_at: 0,
+            pages_mark: None,
+            pages_mark_from: None,
             pages_from: 0,
             staged_away: None,
             pages_declined: false,
