@@ -731,7 +731,7 @@ impl Eval {
         let outer_reads = std::mem::replace(&mut self.pages_reads, vec![(0, 0, None); r.plan.len()]);
         let outer = self.cur_rule.replace(r.id);
         let was = std::mem::replace(&mut self.firing, true);
-        let done = match found {
+        let done = match found.filter(|fd| !fd.full) {
             None => self.pages_solve(pg, f, steps, b, trail, prems, news),
             Some(fd) => {
                 self.cost.read_rows += fd.read;
@@ -1260,6 +1260,8 @@ struct Found {
     slots: Vec<Option<Term>>,
     prems: Vec<PremRef>,
     read: u64,
+    /// the memory wall was met while solving: the instances are dropped and the firing made where the wall is met
+    full: bool,
     /// by premise: the rows read, the widest read and the slots bound there
     reads: Vec<(u64, usize, Option<Vec<Option<Term>>>)>,
 }
@@ -1287,10 +1289,14 @@ fn side(f: &Fired, t: Term, b: &[Option<Term>]) -> Option<Term> {
 #[allow(clippy::too_many_arguments)]
 fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[Step], b: &mut Vec<Option<Term>>, trail: &mut Vec<usize>, prems: &mut Vec<PremRef>, out: &mut Found) {
     let r = &f.r;
+    if out.full {
+        return;
+    }
     let Some((st, rest)) = steps.split_first() else {
         out.n += 1;
         out.slots.extend_from_slice(b);
         out.prems.extend_from_slice(prems);
+        out.full = out.n & 0xfff == 0 && crate::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed);
         return;
     };
     let i = st.at;
@@ -1316,6 +1322,9 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
                     prems[i] = PremRef::Fact(id);
                     solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
                     undo(b, trail, mark);
+                }
+                if out.full {
+                    break;
                 }
             }
         }

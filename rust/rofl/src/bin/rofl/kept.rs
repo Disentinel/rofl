@@ -300,6 +300,17 @@ fn overlays_of(dir: &Path, p: &Path) -> Vec<PathBuf> {
     rd.flatten().map(|e| e.path()).filter(|q| q.extension().is_some_and(|x| x == "vol") && rofl::volume::chain_named(&q.to_string_lossy()).iter().any(|b| Path::new(b) == p)).collect()
 }
 
+/// Whether a world of at least `least` bytes may be kept at `kept`: the refusal `keep_bounded` would give once written.
+pub fn fits(kept: &str, least: u64) -> Result<(), String> {
+    // (the disk of the nearest directory there is: the cache's own may not be made yet)
+    let (cap, room) = (cap(), Path::new(kept).ancestors().skip(1).find_map(free).map(|f| f.saturating_sub(FLOOR)));
+    let most = cap.min(room.unwrap_or(u64::MAX));
+    if least <= most || rofl::brk!("kept_cap_ignored" => true; false) {
+        return Ok(());
+    }
+    Err(format!("the world is larger than {}, the most it may take: the cap is {} (ROFL_CACHE_GB){}", size(most), size(cap), room.filter(|r| *r < cap).map_or(String::new(), |r| format!(" and the disk gives {} above its {} floor", size(r), size(FLOOR)))))
+}
+
 /// `keep_capped` over `chain`; with `part`, an overlay larger than it is not kept (`arena::TOO_LARGE`, said as is).
 fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &[rofl::volume::Kept], part: Option<u64>) -> Result<u64, String> {
     let dir = Path::new(kept).parent().ok_or("no directory")?;

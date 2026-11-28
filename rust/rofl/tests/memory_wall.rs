@@ -40,7 +40,7 @@ fn a_world_at_the_memory_wall_goes_on_cooled() {
     rofl::engine::MEMORY_FULL.store(false, Relaxed);
     let dir = std::env::temp_dir().join(format!("rofl-cool-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let times = s.cool_and_go_on(&dir).expect("the world is cooled");
+    let (times, _) = s.cool_and_go_on(&dir).expect("the world is cooled");
     assert_eq!(times, 1, "cooled once");
     assert!(!s.eval.memory_cut(), "the world went on past the wall");
     assert_eq!(s.ask("p(a, X)").expect("the question is asked").rows.len(), 3, "the whole answer");

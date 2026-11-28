@@ -4338,3 +4338,7 @@ work(w_kept_cut_world_edit_beside_rule_file,
   "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
 work_state(w_kept_cut_world_edit_beside_rule_file, open).
 work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
+
+work(w_large_answer_read_in_parts,
+  "Owner, 2026-11-28, to think through: an answer too large for one body. vscode src/vs/platform answers `calls[code](A, B)` with 338 515 lines; `rofl ask` writes them all to stdout, and `rofl serve`'s `ask` answers them in one JSON line, with no limit, page or cursor; over a remote server that body is past any sane bound. The rows are facts of the kept world already (`rows` and `holding` read the store piece by piece), so a cursor over the kept world costs no evaluation. Open: what the bound is and who sets it (a gate must say its source), whether an answer over it is refused with its count and the narrower questions, or paged, and how `places` and `why` go with a page. ACCEPTANCE: an agent over serve reads the whole vs_platform answer in parts, each part bounded, the parts together equal to the whole answer.").
+work_state(w_large_answer_read_in_parts, open).

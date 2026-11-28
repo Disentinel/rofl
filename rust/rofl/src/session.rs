@@ -305,21 +305,23 @@ impl Session {
     /// opened again from it, its facts the file's pages, which the
     /// system takes back as it needs them, and goes on from where it stopped. It stops for good where going on from
     /// a cooling took it fewer steps than it went before that cooling: what it holds outside the file grows faster
-    /// than the cooling frees. Returns how many times it was cooled.
-    pub fn cool_and_go_on(&mut self, dir: &std::path::Path) -> Result<usize, String> {
+    /// than the cooling frees. Returns how many times it was cooled, and the bytes of the last cooling: the least the
+    /// world now takes on disk.
+    pub fn cool_and_go_on(&mut self, dir: &std::path::Path) -> Result<(usize, u64), String> {
         use std::sync::atomic::Ordering::Relaxed;
-        let (mut times, mut files, mut mark, mut went) = (0, Vec::new(), 0, 0);
+        let (mut times, mut files, mut mark, mut went, mut bytes) = (0, Vec::new(), 0, 0, 0);
         let done = loop {
             let steps = self.eval.steps;
             if !self.eval.memory_cut() || (times > 0 && steps - mark < went) {
-                break Ok(times);
+                break Ok((times, bytes));
             }
             (went, mark) = (steps - mark, steps);
             let p = dir.join(format!("rofl-cool-{}-{times}.vol", std::process::id())).display().to_string();
             // (whole, not over the last cooling: a world opened over a volume writes into its mapped top, which is then
             // copied to the heap whole, the tuples, the names and the key table, gigabytes with no step taken)
-            if let Err(e) = self.keep_volume_as(&p, "", None, &[]) {
-                break Err(format!("the world met the memory wall and could not be cooled to {p}: {e}"));
+            match self.keep_volume_as(&p, "", None, &[]) {
+                Ok(n) => bytes = n as u64,
+                Err(e) => break Err(format!("the world met the memory wall and could not be cooled to {p}: {e}")),
             }
             files.push(p.clone());
             // (the world on the heap is dropped before the volume is opened: both at once are past the wall)
