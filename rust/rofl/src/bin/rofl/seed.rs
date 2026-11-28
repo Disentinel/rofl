@@ -107,6 +107,10 @@ mod large {
         if p == libc::MAP_FAILED {
             return std::ptr::null_mut();
         }
+        #[cfg(target_os = "linux")]
+        if fd.is_none() {
+            libc::madvise(p, len, libc::MADV_HUGEPAGE);
+        }
         blocks().insert(p as usize, (len, fd.is_some(), column));
         p as *mut u8
     }
