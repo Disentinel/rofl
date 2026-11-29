@@ -111,7 +111,7 @@ impl TupSeg {
         w.arena(&self.cons);
     }
     fn read(r: &mut VolR) -> Result<TupSeg, String> {
-        Ok(TupSeg { ends: r.arena()?, sks: r.arena()?, args: r.arena()?, cons: r.arena()? })
+        Ok(TupSeg { ends: r.arena()?, sks: r.arena()?, args: r.arena()?, cons: r.arena()?, tags: Vec::new() })
     }
 }
 
@@ -337,7 +337,7 @@ impl Store {
             }));
             w.arena_placed(&self.keys_base, &put, &[]);
         } else {
-            w.arena(&self.key_table(0));
+            w.arena(&self.key_table(0).0);
         }
     }
 
@@ -374,6 +374,7 @@ impl Store {
             return Err("a volume's flags do not match its facts".into());
         }
         s.keys_base = Rc::new(r.arena()?);
+        s.tags_base = Rc::default();
         let mut groups = Groups::default();
         for _ in 0..r.u32()? {
             let rel = r.u32()?;

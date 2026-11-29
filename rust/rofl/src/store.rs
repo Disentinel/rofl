@@ -744,6 +744,15 @@ struct TupSeg {
     sks: Arena<u64>,
     args: Arena<Term>,
     cons: Arena<u32>,
+    /// Beside each slot of `cons`, seven bits of its tuple's hash and a high bit, or 0 where it is empty: a probe
+    /// passes a slot of another tuple without reading its arguments. Built with `cons` here, not kept in a volume (a
+    /// table mapped from one is probed by the arguments until it grows).
+    tags: Vec<u8>,
+}
+
+/// Seven bits of a hash and a high bit: what a table keeps beside a slot, 0 where it is empty.
+fn tag(hash: u64) -> u8 {
+    (hash >> 57) as u8 | 0x80
 }
 
 impl TupSeg {
@@ -777,6 +786,19 @@ impl TupSeg {
     fn slot(&self, args: &[Term], hash: u64) -> usize {
         let mask = self.cons.len() - 1;
         let mut i = (hash as usize) & mask;
+        if self.tags.len() == self.cons.len() {
+            let t = tag(hash);
+            loop {
+                let g = self.tags[i];
+                if g == 0 {
+                    return i;
+                }
+                if g == t && self.args(self.cons[i]) == args {
+                    return i;
+                }
+                i = (i + 1) & mask;
+            }
+        }
         loop {
             let s = self.cons[i];
             if s == TUP_EMPTY || self.args(s) == args {
@@ -791,16 +813,19 @@ impl TupSeg {
     fn grow(&mut self) {
         let want = ((self.ends.len() + 1) * 2).next_power_of_two().max(64);
         let mut cons = vec![TUP_EMPTY; want];
+        let mut tags = vec![0u8; want];
         let mask = want - 1;
         for k in 0..self.ends.len() {
-            let a = self.args(k as TupId);
-            let mut i = (tup_hash(a) as usize) & mask;
+            let h = tup_hash(self.args(k as TupId));
+            let mut i = (h as usize) & mask;
             while cons[i] != TUP_EMPTY {
                 i = (i + 1) & mask;
             }
             cons[i] = k as u32;
+            tags[i] = tag(h);
         }
         self.cons = cons.into();
+        self.tags = tags;
     }
     /// Room for `n` more tuples of about `n_args` arguments, so a bulk load grows nothing.
     fn reserve(&mut self, n: usize, n_args: usize) {
@@ -812,9 +837,12 @@ impl TupSeg {
         let want = ((self.ends.len() + n + 1) * 2).next_power_of_two().max(self.cons.len());
         if want > self.cons.len() {
             self.cons = vec![TUP_EMPTY; want].into();
+            self.tags = vec![0; want];
             for k in 0..self.ends.len() {
-                let i = self.slot(self.args(k as TupId), tup_hash(self.args(k as TupId)));
+                let h = tup_hash(self.args(k as TupId));
+                let i = self.slot(self.args(k as TupId), h);
                 self.cons.to_mut()[i] = k as u32;
+                self.tags[i] = tag(h);
             }
         }
     }
@@ -834,6 +862,9 @@ impl TupSeg {
             self.sks.to_mut().push(sk);
         });
         self.cons.to_mut()[slot] = i;
+        if let Some(t) = self.tags.get_mut(slot) {
+            *t = tag(hash);
+        }
         i
     }
     /// FOUR NUMBERS AND NOT TWO, because the two hid a claim. Rolled up as one
@@ -846,7 +877,7 @@ impl TupSeg {
         (
             self.ends.capacity() * 4,
             self.sks.capacity() * 8,
-            self.cons.capacity() * 4,
+            self.cons.capacity() * 4 + self.tags.capacity(),
             self.args.capacity() * 8,
         )
     }
@@ -1463,6 +1494,10 @@ pub struct Store {
     /// shared, `keys` the ids this layer added. A key is in one of the two.
     keys_base: Rc<Arena<u32>>,
     keys: Vec<u32>,
+    /// Beside each slot of the two tables, seven bits of its key's hash and a high bit (0: empty), as `TupSeg::tags`:
+    /// a probe passes another fact's slot without reading its record. A table mapped from a volume has none.
+    tags_base: Rc<Vec<u8>>,
+    tags: Vec<u8>,
     keys_n: usize,
     idx: Runs,
     /// Provenance, flattened. One `u32` per fact id for the head of its firing
@@ -1955,9 +1990,12 @@ impl Store {
         self.facts.freeze();
         if !layered {
             self.keys_base = Rc::new(std::mem::take(&mut self.keys).into());
+            self.tags_base = Rc::new(std::mem::take(&mut self.tags));
         } else if !self.keys.is_empty() {
-            self.keys_base = Rc::new(self.key_table(0).into());
+            let (k, t) = self.key_table(0);
+            (self.keys_base, self.tags_base) = (Rc::new(k.into()), Rc::new(t));
             self.keys = Vec::new();
+            self.tags = Vec::new();
         }
         self.keys_n = 0;
         self.idx.freeze();
@@ -2030,6 +2068,7 @@ impl Store {
         self.wit_head.own.reserve(n);
         if self.facts.len() == 0 {
             self.keys = vec![EMPTY; ((n + 1) * 2).next_power_of_two()];
+            self.tags = vec![0; self.keys.len()];
         }
     }
 
@@ -2073,20 +2112,37 @@ impl Store {
     fn find_rec(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
         let h = hash_key(rel, persp, args);
         if !self.keys_base.is_empty() {
-            if let Some(id) = self.probe(&self.keys_base, h, rel, persp, args) {
+            if let Some(id) = self.probe(&self.keys_base, &self.tags_base, h, rel, persp, args) {
                 return Some(id);
             }
         }
-        self.probe(&self.keys, h, rel, persp, args)
+        self.probe(&self.keys, &self.tags, h, rel, persp, args)
     }
 
     #[inline]
-    fn probe(&self, keys: &[u32], h: u64, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
+    fn probe(&self, keys: &[u32], tags: &[u8], h: u64, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
         if keys.is_empty() {
             return None;
         }
         let mask = keys.len() - 1;
         let mut i = (h as usize) & mask;
+        if tags.len() == keys.len() {
+            let t = tag(h);
+            loop {
+                let g = tags[i];
+                if g == 0 {
+                    return None;
+                }
+                if g == t {
+                    let slot = keys[i];
+                    let r = &self.facts.recs[slot as usize];
+                    if r.rel == rel && r.persp == persp && self.args(slot) == args {
+                        return Some(slot);
+                    }
+                }
+                i = (i + 1) & mask;
+            }
+        }
         loop {
             let slot = keys[i];
             if slot == EMPTY {
@@ -2171,11 +2227,15 @@ impl Store {
         }
         let mask = self.keys.len() - 1;
         let r = self.facts.recs[id as usize];
-        let mut i = (hash_key(r.rel, r.persp, self.args(id)) as usize) & mask;
+        let h = hash_key(r.rel, r.persp, self.args(id));
+        let mut i = (h as usize) & mask;
         while self.keys[i] != EMPTY {
             i = (i + 1) & mask;
         }
         self.keys[i] = id;
+        if let Some(t) = self.tags.get_mut(i) {
+            *t = tag(h);
+        }
         self.keys_n += 1;
     }
 
@@ -2183,23 +2243,26 @@ impl Store {
     /// included: a dead record is what `add` revives, so dropping it from the
     /// table would be dropping the identity it stands for.
     fn key_grow(&mut self) {
-        self.keys = self.key_table(self.facts.recs.mark);
+        (self.keys, self.tags) = self.key_table(self.facts.recs.mark);
         self.keys_n = self.facts.len() - self.facts.recs.mark;
     }
 
-    fn key_table(&self, from: usize) -> Vec<u32> {
+    fn key_table(&self, from: usize) -> (Vec<u32>, Vec<u8>) {
         let want = ((self.facts.len() - from + 1) * 2).next_power_of_two().max(64);
         let mut keys = vec![EMPTY; want];
+        let mut tags = vec![0u8; want];
         let mask = want - 1;
         for id in from as FactId..self.facts.len() as FactId {
             let r = self.facts.recs[id as usize];
-            let mut i = (hash_key(r.rel, r.persp, self.args(id)) as usize) & mask;
+            let h = hash_key(r.rel, r.persp, self.args(id));
+            let mut i = (h as usize) & mask;
             while keys[i] != EMPTY {
                 i = (i + 1) & mask;
             }
             keys[i] = id;
+            tags[i] = tag(h);
         }
-        keys
+        (keys, tags)
     }
 
     pub fn get(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
@@ -5179,7 +5242,7 @@ impl Store {
             ("tup_sks", tsks),
             ("tup_cons", tcons),
             ("args", targs),
-            ("by_key", (self.keys_base.capacity() + self.keys.capacity()) * 4),
+            ("by_key", (self.keys_base.capacity() + self.keys.capacity()) * 4 + self.tags_base.capacity() + self.tags.capacity()),
             ("idx", idx),
             ("wit_head", self.wit_head.capacity() * 4),
             ("wit_nodes", self.wits.capacity() * std::mem::size_of::<WitNode>()),
