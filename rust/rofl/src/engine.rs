@@ -871,6 +871,8 @@ pub struct Eval {
     news_pending: Vec<dist::Tag>,
     /// the news the firing being solved reads, sent with it from the node that met them
     news_ship: Option<std::sync::Arc<FxMap<u64, Vec<FactId>>>>,
+    /// ON SEVERAL NODES: the slots of the firings the others sent, which this round goes on with (`dist::Carry`)
+    carry_slots: Vec<Option<Term>>,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
     /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
@@ -2394,6 +2396,7 @@ impl Eval {
             news_tag: dist::Tag::default(),
             news_pending: Vec::new(),
             news_ship: None,
+            carry_slots: Vec::new(),
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,

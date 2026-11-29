@@ -57,21 +57,28 @@ pub struct Dist {
     pub answer: Option<Vec<String>>,
     /// what the next page to each node takes: facts, and firings to go on there
     out: Vec<Vec<FactId>>,
-    out_c: Vec<Vec<Carry>>,
-    /// the firings the others sent here, to go on
-    pub(super) came: Vec<Carry>,
+    out_c: Vec<(Vec<Carry>, Vec<Option<Term>>)>,
+    /// the firings the others sent here, to go on, their slots one after the other
+    pub(super) came: (Vec<Carry>, Vec<Option<Term>>),
 }
 
-/// A firing sent to go on at another node: its rule (component, place), its order and step, and the slots bound.
+/// A firing sent to go on at another node: its rule (component, place), its order and step, and where the slots
+/// bound stand among those of the firings it came with.
 #[derive(Clone)]
 pub(super) struct Carry {
     pub(super) rule: (u32, u32),
     pub(super) ord: u16,
     pub(super) pos: u16,
-    pub(super) slots: Vec<Option<Term>>,
+    pub(super) slots: (u32, u32),
     pub(super) tag: Tag,
     /// a firing begun here for news another node met, sent with them: the news it reads here
     pub(super) news: Option<Vec<FactId>>,
+}
+
+impl Carry {
+    pub(super) fn slots<'a>(&self, all: &'a [Option<Term>]) -> &'a [Option<Term>] {
+        &all[self.slots.0 as usize..(self.slots.0 + self.slots.1) as usize]
+    }
 }
 
 /// The node and round whose news a firing meets: a firing begun where other premises are fewer than the news goes
@@ -301,8 +308,8 @@ impl Dist {
             began: None,
             answer: None,
             out: vec![Vec::new(); n as usize],
-            out_c: vec![Vec::new(); n as usize],
-            came: Vec::new(),
+            out_c: vec![(Vec::new(), Vec::new()); n as usize],
+            came: (Vec::new(), Vec::new()),
             crossed: 0,
             trees_whole: false,
             crossed_any: false,
@@ -396,7 +403,7 @@ impl Dist {
     }
 
     /// A page to one node: the facts `ids` and the firings `carries`, a term born in the pass by its content.
-    fn encode(&self, h: &Heap, store: &Store, ids: &[FactId], carries: &[Carry]) -> Vec<u8> {
+    fn encode(&self, h: &Heap, store: &Store, ids: &[FactId], (carries, slots): &(Vec<Carry>, Vec<Option<Term>>)) -> Vec<u8> {
         let mut table: Vec<u8> = Vec::new();
         let mut n_table = 0u32;
         let mut seen: FxMap<u64, u64> = FxMap::default();
@@ -456,8 +463,9 @@ impl Dist {
             body.extend_from_slice(&c.pos.to_le_bytes());
             body.extend_from_slice(&c.tag.node.to_le_bytes());
             body.extend_from_slice(&c.tag.round.to_le_bytes());
-            body.extend_from_slice(&(c.slots.len() as u32).to_le_bytes());
-            for t in &c.slots {
+            let sl = c.slots(slots);
+            body.extend_from_slice(&(sl.len() as u32).to_le_bytes());
+            for t in sl {
                 let x = t.map_or(NONE, |t| put(&self.part, h, t, &mut table, &mut n_table, &mut seen));
                 body.extend_from_slice(&x.to_le_bytes());
             }
@@ -475,9 +483,10 @@ impl Dist {
         out
     }
 
-    /// Another node's page as facts of this heap (relation, book, arguments) and firings to go on.
+    /// Another node's page as facts of this heap (relation, book, and how many arguments of `args` are theirs, one
+    /// after the other) and firings to go on, their slots put in `slots`.
     #[allow(clippy::type_complexity)]
-    fn decode(&self, h: &mut Heap, b: &[u8], from: u32) -> Result<(Vec<(Sym, Sym, Vec<Term>)>, Vec<Carry>), String> {
+    fn decode(&self, h: &mut Heap, b: &[u8], from: u32, args: &mut Vec<Term>, slots: &mut Vec<Option<Term>>) -> Result<(Vec<(Sym, Sym, usize)>, Vec<Carry>), String> {
         let bad = || format!("the page of node {from} is damaged");
         let mut at = 0usize;
         let mut take = |n: usize| -> Result<&[u8], String> {
@@ -528,11 +537,10 @@ impl Dist {
             let n = u32_of(take(4)?) as usize;
             let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
             let persp = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
-            let mut args = Vec::with_capacity(n);
             for _ in 0..n {
                 args.push(term(u64_of(take(8)?), &table)?);
             }
-            facts.push((rel, persp, args));
+            facts.push((rel, persp, n));
         }
         let mut carries = Vec::with_capacity(n_carries as usize);
         for _ in 0..n_carries {
@@ -544,21 +552,23 @@ impl Dist {
             let rule = (u32_of(take(4)?), u32_of(take(4)?));
             let (ord, pos) = (u16_of(take(2)?), u16_of(take(2)?));
             let tag = Tag { node: u32_of(take(4)?), round: u32_of(take(4)?) };
-            let n = u32_of(take(4)?) as usize;
-            let mut slots = Vec::with_capacity(n);
+            let n = u32_of(take(4)?);
+            let at = slots.len() as u32;
             for _ in 0..n {
                 let x = u64_of(take(8)?);
                 slots.push(if x == NONE { None } else { Some(term(x, &table)?) });
             }
-            carries.push(Carry { rule, ord, pos, slots, tag, news });
+            carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news });
         }
         Ok((facts, carries))
     }
 
     /// A firing to go on at node `to`.
-    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: Vec<Option<Term>>, tag: Tag, news: Option<Vec<FactId>>) {
+    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag, news: Option<Vec<FactId>>) {
         self.said.carried += 1;
-        self.out_c[to as usize].push(Carry { rule, ord, pos, slots, tag, news });
+        let (cs, sl) = &mut self.out_c[to as usize];
+        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news });
+        sl.extend_from_slice(slots);
     }
 
     /// A fact to go to node `to`.
@@ -632,7 +642,7 @@ impl Eval {
     fn dist_give(&mut self, d: &mut Dist) -> Result<(), String> {
         d.said.pass_ms = d.began.map_or(0, |t| t.elapsed().as_millis() as u64);
         for to in 0..d.n as usize {
-            if d.out[to].is_empty() && d.out_c[to].is_empty() {
+            if d.out[to].is_empty() && d.out_c[to].0.is_empty() {
                 continue;
             }
             let mut ids = std::mem::take(&mut d.out[to]);
@@ -684,14 +694,21 @@ impl Eval {
         d.said.talk_ms += t.elapsed().as_millis() as u64;
         let t = std::time::Instant::now();
         let came = !pages.is_empty();
+        let mut args = Vec::new();
         for (j, page) in pages {
             d.taken[j as usize] += 1;
             d.said.bytes += page.len() as u64;
-            let (facts, mut carries) = d.decode(&mut self.h, &page, j)?;
+            let mut sl = std::mem::take(&mut d.came.1);
+            args.clear();
+            let got = d.decode(&mut self.h, &page, j, &mut args, &mut sl);
+            d.came.1 = sl;
+            let (facts, mut carries) = got?;
             let mut ids = Vec::with_capacity(facts.len());
-            for (rel, persp, args) in facts {
+            let mut at = 0;
+            for (rel, persp, n) in facts {
                 // (a fact had here already may still be one to hold and pass on: the pages say)
-                let (id, is_new) = self.store.put(&self.h, rel, persp, &args, F_TICK);
+                let (id, is_new) = self.store.put(&self.h, rel, persp, &args[at..at + n], F_TICK);
+                at += n;
                 news.note(rel, id);
                 ids.push(id);
                 d.said.taken += is_new as u64;
@@ -700,7 +717,7 @@ impl Eval {
                 ns.iter_mut().for_each(|p| *p = ids[*p as usize]);
             }
             d.said.carried_in += carries.len() as u64;
-            d.came.extend(carries);
+            d.came.0.extend(carries);
         }
         d.said.take_ms += t.elapsed().as_millis() as u64;
         Ok(came)

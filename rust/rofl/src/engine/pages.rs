@@ -28,8 +28,9 @@ struct Pages {
     /// the round of news each fact came in, by its id (`NO_ROW` for a fact not filed), and the round being met
     news_of: Vec<u32>,
     round: u32,
-    /// the round's news by relation
+    /// the round's news by relation, and by the key a step that meets them asks them by
     news: FxMap<Sym, Vec<FactId>>,
+    news_by: FxMap<(Sym, u64), std::sync::OnceLock<FxMap<u64, Vec<FactId>>>>,
     /// ON SEVERAL NODES: which node holds and meets what, and the facts this one meets as news, by id and of `all`
     part: Option<dist::Part>,
     mine: Vec<u64>,
@@ -339,7 +340,7 @@ impl Pages {
     /// several nodes, the news, and where the whole order begins, the facts this node meets.
     /// The facts step `st` reads under `key`; a step that reads the news of an earlier round (not `now`) reads them
     /// among all, by the key.
-    fn under_news(&self, rel: Sym, st: &Step, key: u64, now: bool) -> (impl Iterator<Item = &[FactId]> + Clone, usize) {
+    fn under_news(&self, store: &Store, rel: Sym, st: &Step, key: u64, now: bool) -> (impl Iterator<Item = &[FactId]> + Clone, usize) {
         if st.mine && st.mask == 0 {
             let v = self.all_mine.get(&rel).map_or(&[][..], |v| &v[..]);
             return (Self::layers(&[], v, key), v.len());
@@ -348,6 +349,18 @@ impl Pages {
         let n = top.len() + sealed.iter().map(|s| s.under(key).len()).sum::<usize>();
         if st.news && st.mask != 0 && now {
             let m = self.news.get(&rel).map_or(&[][..], |v| &v[..]);
+            // (the news by the key, put once in a round where a step asks them so)
+            if let Some(by) = self.news_by.get(&(rel, st.mask)).filter(|_| m.len() < n) {
+                let by = by.get_or_init(|| {
+                    let mut by: FxMap<u64, Vec<FactId>> = FxMap::default();
+                    for &id in m {
+                        by.entry(Self::key_of(store.rec(id).persp, store.args(id), st.mask)).or_default().push(id);
+                    }
+                    by
+                });
+                let m = by.get(&key).map_or(&[][..], |v| &v[..]);
+                return (Self::layers(&[], m, key), m.len());
+            }
             if m.len() < n {
                 return (Self::layers(&[], m, key), m.len());
             }
@@ -514,8 +527,7 @@ enum Pat {
 }
 
 impl Fired {
-    /// On several nodes (`dist`), the premises of an order read all that stands, not only what is older than the news.
-    fn new(h: &Heap, r: &Rc<ERule>, dist: bool) -> Fired {
+    fn new(h: &Heap, r: &Rc<ERule>) -> Fired {
         let mut vars: Vec<Sym> = Vec::new();
         for b in &r.plan {
             b.vars(h, &mut vars);
@@ -546,7 +558,6 @@ impl Fired {
         for (ord, o) in ords {
             for (pos, st) in o.iter_mut().enumerate() {
                 (st.ord, st.pos) = (ord as u16, pos as u16);
-                st.old &= !dist;
             }
         }
         let mut bound: FxSet<Sym> = FxSet::default();
@@ -618,7 +629,7 @@ impl Fired {
     }
 
     /// The order to solve from news at `at` by: the one that begins at them where they are fewer than its first step reads.
-    fn steps_in(&self, h: &Heap, pg: &Pages, at: Option<usize>) -> &[Step] {
+    fn steps_in(&self, h: &Heap, store: &Store, pg: &Pages, at: Option<usize>) -> &[Step] {
         let pos = self.steps(at);
         let Some(i) = at else { return pos };
         let Some((_, ahead)) = self.ahead.iter().find(|(k, _)| *k == i) else { return pos };
@@ -628,7 +639,7 @@ impl Fired {
         if n > 1 && !pos[0].mine {
             return ahead;
         }
-        let first = pg.under_news(l0.rel, &pos[0], key(h, self, pos[0].at, pos[0].mask, &vec![None; self.vars.len()]), true).1;
+        let first = pg.under_news(store, l0.rel, &pos[0], key(h, self, pos[0].at, pos[0].mask, &vec![None; self.vars.len()]), true).1;
         if pg.news.get(&li.rel).map_or(0, |v| v.len()) < first * n {
             ahead
         } else {
@@ -978,7 +989,7 @@ impl Eval {
             let mark = self.store.len_ids();
             let mut news = Front::default();
             let came = self.dist_news(&mut news, wait).map_err(Err)?;
-            if !news.keys.is_empty() || self.dist.as_ref().is_some_and(|d| !d.came.is_empty()) {
+            if !news.keys.is_empty() || self.dist.as_ref().is_some_and(|d| !d.came.0.is_empty()) {
                 self.pages_news(pg, rules, sc, news, mark)?;
             }
             if came {
@@ -1031,7 +1042,7 @@ impl Eval {
             all.extend(self.h.syms.find(name));
         }
         for r in &self.rules {
-            let mut f = Fired::new(&self.h, r, true);
+            let mut f = Fired::new(&self.h, r);
             f.closure = r.plan.iter().map(|b| b.lit().and_then(|l| self.vc.vclosure_for(l.rel))).collect();
             for b in &r.plan {
                 if let (BodyElem::Agg(a), false) = (b, f.whole.iter().chain(f.from.iter().chain(&f.ahead).flat_map(|(_, o)| o)).filter(|st| r.plan[st.at].lit().is_none() && std::ptr::eq(&r.plan[st.at], b)).all(|st| st.agg != NO_ROUTE)) {
@@ -1100,7 +1111,7 @@ impl Eval {
                 .iter()
                 .enumerate()
                 .map(|(i, r)| {
-                    let mut f = Fired::new(&self.h, r, self.dist.is_some());
+                    let mut f = Fired::new(&self.h, r);
                     f.closure = r.plan.iter().map(|b| b.lit().and_then(|l| self.vc.vclosure_for(l.rel))).collect();
                     f.pure = pure(&self.h, &self.v, &f);
                     f.id = (fired.len() as u32, i as u32);
@@ -1208,14 +1219,14 @@ impl Eval {
                 pg.made.extend_from_slice(&fresh);
             }
             self.peak_rows = self.peak_rows.max(fresh.len() as i64);
-            let carries = self.dist.as_mut().map(|d| std::mem::take(&mut d.came)).unwrap_or_default();
+            let (carries, cslots) = self.dist.as_mut().map(|d| std::mem::take(&mut d.came)).unwrap_or_default();
             if cur.keys.is_empty() && carries.is_empty() {
                 // (what goes on to another node goes now, and what came since is met)
                 if self.dist.is_none() {
                     return Ok(());
                 }
                 self.dist_news(&mut news, false).map_err(Err)?;
-                if news.keys.is_empty() && self.dist.as_ref().is_some_and(|d| d.came.is_empty()) {
+                if news.keys.is_empty() && self.dist.as_ref().is_some_and(|d| d.came.0.is_empty()) {
                     return Ok(());
                 }
                 continue;
@@ -1229,6 +1240,15 @@ impl Eval {
                     (*rel, ids)
                 })
                 .collect();
+            pg.news_by.clear();
+            for f in rules.iter().flatten() {
+                for st in f.from.iter().chain(&f.ahead).flat_map(|(_, o)| o).filter(|st| st.news && st.mask != 0) {
+                    let Some(l) = f.r.plan[st.at].lit() else { continue };
+                    if pg.news.contains_key(&l.rel) {
+                        pg.news_by.entry((l.rel, st.mask)).or_default();
+                    }
+                }
+            }
             let pg = &*pg;
             let mut tasks = Vec::new();
             for f in rules.iter().flatten() {
@@ -1253,6 +1273,7 @@ impl Eval {
                 }
             }
             carries.sort_by_key(|c| (c.rule, c.ord, c.pos, c.news.is_some(), c.tag.round, c.tag.node));
+            self.carry_slots = cslots;
             // (firings begun for several nodes' news of one round are begun once)
             let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos) == (b.rule, b.ord, b.pos) && a.news == b.news && (a.tag == b.tag || a.news.is_none() && a.pos == 0 && a.ord != WHOLE && a.tag.round == b.tag.round);
             tasks.extend(carries.chunk_by(alike).map(|cs| Task::Carry(&rules[cs[0].rule.0 as usize][cs[0].rule.1 as usize], cs)));
@@ -1267,7 +1288,7 @@ impl Eval {
             if let Some(d) = self.dist.as_mut() {
                 let me = d.node;
                 for to in (0..d.n).filter(|&j| j != me) {
-                    d.carry(to, f.id, WHOLE, 0, Vec::new(), dist::Tag::default(), None);
+                    d.carry(to, f.id, WHOLE, 0, &[], dist::Tag::default(), None);
                 }
             }
             return self.pages_fire(pg, f, None, None, sc, news, None);
@@ -1296,14 +1317,14 @@ impl Eval {
             })
             .collect();
         let wide = !pg.edit && ro.len() > 1;
-        let read = par::Read((&self.h, &self.v, &self.store, pg, tasks, &ro));
+        let read = par::Read((&self.h, &self.v, &self.store, pg, tasks, &ro, &self.carry_slots[..]));
         let mut found: Vec<Option<Found>> = par::spread(self.par.threads, if wide { ro.len() } else { 0 }, wide, |k| {
-            let &(h, v, store, pg, tasks, ro) = read.get();
+            let &(h, v, store, pg, tasks, ro, cslots) = read.get();
             let me = pg.part.as_ref().map_or(0, |p| p.node);
             let mut out = Found { tag: dist::Tag { node: me, round: pg.round }, ..Found::default() };
             let (mut trail, mut prems) = (Vec::new(), vec![PremRef::Bi(0); tasks_rule(&tasks[ro[k]]).r.plan.len()]);
             match tasks[ro[k]] {
-                Task::Fire(f, at) => solve_ro(h, v, store, pg, f, f.steps_in(h, pg, at), &mut vec![None; f.vars.len()], &mut trail, &mut prems, &mut out),
+                Task::Fire(f, at) => solve_ro(h, v, store, pg, f, f.steps_in(h, store, pg, at), &mut vec![None; f.vars.len()], &mut trail, &mut prems, &mut out),
                 Task::Carry(f, cs) => {
                     out.tag = cs[0].tag;
                     out.ship = shipped(store, f, cs);
@@ -1319,7 +1340,7 @@ impl Eval {
                     let mut b = Vec::with_capacity(f.vars.len());
                     for c in cs {
                         b.clear();
-                        b.extend_from_slice(&c.slots);
+                        b.extend_from_slice(c.slots(cslots));
                         solve_ro(h, v, store, pg, f, steps, &mut b, &mut trail, &mut prems, &mut out);
                     }
                 }
@@ -1363,7 +1384,7 @@ impl Eval {
         let (b, trail, prems) = (&mut sc.b, &mut sc.trail, &mut sc.prems);
         b.clear();
         match carry {
-            Some(cs) => b.extend_from_slice(&cs[0].slots),
+            Some(cs) => b.extend_from_slice(cs[0].slots(&self.carry_slots)),
             None => b.resize(f.vars.len(), None),
         }
         trail.clear();
@@ -1371,7 +1392,7 @@ impl Eval {
         prems.resize(r.plan.len(), PremRef::Bi(0));
         let steps = match carry {
             Some(cs) => &f.order(cs[0].ord)[cs[0].pos as usize..],
-            None => f.steps_in(&self.h, pg, at),
+            None => f.steps_in(&self.h, &self.store, pg, at),
         };
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
         let me = pg.part.as_ref().map_or(0, |p| p.node);
@@ -1397,7 +1418,7 @@ impl Eval {
                 let ship = b.0 > 0 && b.0 * (d.n as u64 - 1) < b.1;
                 b.0 += if ship { 0 } else { ids.len() as u64 };
                 for to in (0..d.n).filter(|&to| to != me) {
-                    d.carry(to, f.id, i as u16 + 1, 0, vec![None; f.vars.len()], tag, ship.then(|| ids.to_vec()));
+                    d.carry(to, f.id, i as u16 + 1, 0, &vec![None; f.vars.len()], tag, ship.then(|| ids.to_vec()));
                 }
             }
         }
@@ -1418,7 +1439,7 @@ impl Eval {
             None => match carry {
                 Some(cs) => cs.iter().try_for_each(|c| {
                     b.clear();
-                    b.extend_from_slice(&c.slots);
+                    b.extend_from_slice(c.slots(&self.carry_slots));
                     trail.clear();
                     self.pages_solve(pg, f, steps, b, trail, prems, news)
                 }),
@@ -1426,8 +1447,8 @@ impl Eval {
             },
             Some(fd) => {
                 if let Some(d) = self.dist.as_mut() {
-                    for (to, ord, pos, slots, tag) in fd.carries {
-                        d.carry(to, f.id, ord, pos, slots, tag, None);
+                    for (k, &(to, ord, pos, tag)) in fd.carries.iter().enumerate() {
+                        d.carry(to, f.id, ord, pos, &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()], tag, None);
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1525,12 +1546,12 @@ impl Eval {
             return Ok(());
         }
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
-            self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b.clone(), self.news_tag, None);
+            self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None);
             return Ok(());
         }
         if st.route == ORIGIN && self.news_tag.node == dist::MULTI {
             for t in news_dests(&self.h, pg, f, st, b, &self.news_pending) {
-                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b.clone(), t, None);
+                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b, t, None);
             }
             return Ok(());
         }
@@ -1557,7 +1578,11 @@ impl Eval {
             }
             BodyElem::Pos(l) => {
                 let key = key(&self.h, f, i, st.mask, b);
-                let (under, n) = pg.under_news(l.rel, st, key, self.news_tag.round == pg.round);
+                let (under, n) = pg.under_news(&self.store, l.rel, st, key, self.news_tag.round == pg.round);
+                // (on several nodes a premise before the news reads only what is older than them where it is read on the
+                // node that met them: a fact filed there in their round meets the news itself, then or later; elsewhere
+                // it reads all that stands)
+                let here = pg.part.as_ref().is_none_or(|p| p.node == self.news_tag.node);
                 self.cost.read_rows += n as u64;
                 let e = &mut self.pages_reads[i];
                 e.0 += n as u64;
@@ -1567,7 +1592,7 @@ impl Eval {
                 }
                 for part in under {
                     for &id in part {
-                        if (st.old || st.news) && (pg.news_of[id as usize] == self.news_tag.round) != st.news || pg.edit && !self.store.alive(id) || st.mine && pg.theirs(id) {
+                        if (st.old && here || st.news) && (pg.news_of[id as usize] == self.news_tag.round) != st.news || pg.edit && !self.store.alive(id) || st.mine && pg.theirs(id) {
                             continue;
                         }
                         if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
@@ -1986,8 +2011,9 @@ struct Found {
     full: bool,
     /// by premise: the rows read, the widest read and the slots bound there
     reads: Vec<(u64, usize, Option<Vec<Option<Term>>>)>,
-    /// ON SEVERAL NODES: the firings to go on at another node (`dist::Carry`)
-    carries: Vec<(u32, u16, u16, Vec<Option<Term>>, dist::Tag)>,
+    /// ON SEVERAL NODES: the firings to go on at another node (`dist::Carry`), their slots one after the other
+    carries: Vec<(u32, u16, u16, dist::Tag)>,
+    cslots: Vec<Option<Term>>,
     /// the node and round whose news it meets, and with MULTI those it was begun for
     tag: dist::Tag,
     pending: Vec<dist::Tag>,
@@ -2137,19 +2163,22 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
         return;
     }
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
-        out.carries.push((to, st.ord, st.pos, b.clone(), out.tag));
+        out.carries.push((to, st.ord, st.pos, out.tag));
+        out.cslots.extend_from_slice(b);
         return;
     }
     if st.route == ORIGIN && out.tag.node == dist::MULTI {
         for t in news_dests(h, pg, f, st, b, &out.pending) {
-            out.carries.push((t.node, st.ord, st.pos, b.clone(), t));
+            out.carries.push((t.node, st.ord, st.pos, t));
+            out.cslots.extend_from_slice(b);
         }
         return;
     }
     match &r.plan[i] {
         BodyElem::Pos(l) => {
             let k = key(h, f, i, st.mask, b);
-            let (under, n) = pg.under_news(l.rel, st, k, out.tag.round == pg.round);
+            let (under, n) = pg.under_news(store, l.rel, st, k, out.tag.round == pg.round);
+            let here = pg.part.as_ref().is_none_or(|p| p.node == out.tag.node);
             out.read += n as u64;
             if out.reads.len() < r.plan.len() {
                 out.reads.resize(r.plan.len(), (0, 0, None));
@@ -2161,7 +2190,7 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
             }
             'parts: for part in under {
                 for &id in part {
-                    if (st.old || st.news) && (pg.news_of[id as usize] == out.tag.round) != st.news {
+                    if (st.old && here || st.news) && (pg.news_of[id as usize] == out.tag.round) != st.news {
                         continue;
                     }
                     if pg.edit && !store.alive(id) || st.mine && pg.theirs(id) {

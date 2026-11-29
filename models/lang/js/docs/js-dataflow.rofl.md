@@ -4954,8 +4954,8 @@ In the flow:
    - [`sx_mset`](#sx_mset)(O, Key, VK, X);
    - [`holds_members`](#holds_members)(O);
 3. if all of:
-   - [`asked`](#asked)(F, O, Key);
    - [`ret_via`](#ret_via)(F, C, O);
+   - [`asked`](#asked)(F, O, Key);
    - [`via_holds`](#via_holds)(C, O, Key, VK, X).
 
 > via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the

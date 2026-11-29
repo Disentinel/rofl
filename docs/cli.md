@@ -535,7 +535,10 @@ still loads every file.
 Measured on eslint/lib, the release build, 2026-11-29, nodes by their files and trees held in parts against the
 commit before (dacc7c0), run alternately, answers equal: three engines on one core each 12.5-13.2 s and 613-683 MB
 against 14.0-15.6 s and 654-737 MB (each holds 1.48-1.56 M facts against 1.75-2.0 M); six sharing the 4 cores 16.0-16.1 s,
-processor time 9.4-10.4 s and 550-636 MB each, against 18.6-20.2 s, 10.5-13.0 s and 603-682 MB. Before:
+processor time 9.4-10.4 s and 550-636 MB each, against 18.6-20.2 s, 10.5-13.0 s and 603-682 MB. On hono/src
+(2026-11-30), three engines on one core each 50.0-50.9 s and 1.3-2.0 GB, one engine on one core 54-64 s and 2.4 GB:
+there the engines meet five times the rounds one alone does, and gain little (facts/findings.rofl,
+f_firings_carried_outgrow_what_they_make). Before:
 
 Measured on eslint/lib, the release build, 2026-11-29, each engine holding its part against each engine holding
 the world (the commit before, 6d6bc07), run alternately, answers equal everywhere. One core to each engine
