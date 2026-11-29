@@ -39,6 +39,10 @@ pub struct Dist {
     link: Option<std::sync::Arc<Link>>,
     pub said: Said,
     pub(super) began: Option<std::time::Instant>,
+    /// The relations the question reads when this node answers it; given, the others' facts of a relation every rule
+    /// meets only where its own split it are not put here
+    pub answer: Option<Vec<String>>,
+    pub(super) whole: Option<FxSet<Sym>>,
 }
 
 /// The threads that give this node's pages and take the others': one gives in order, one per node takes its pages in
@@ -64,6 +68,8 @@ pub struct Said {
     pub sent: u64,
     pub kept: u64,
     pub taken: u64,
+    /// the others' facts not put here: nothing here reads them
+    pub left: u64,
     pub bytes: u64,
     pub talk_ms: u64,
     pub take_ms: u64,
@@ -153,6 +159,8 @@ impl Dist {
             link: None,
             said: Said::default(),
             began: None,
+            answer: None,
+            whole: None,
         }
     }
 
@@ -449,6 +457,11 @@ impl Eval {
             d.taken[j as usize] += 1;
             d.said.bytes += page.len() as u64;
             for (rel, persp, args) in d.decode(&mut self.h, &page, j)? {
+                // (a relation read only where an order splits is read here by the facts this node meets, whoever made them)
+                if d.whole.as_ref().is_some_and(|w| !w.contains(&rel)) && !d.part.owns(&self.h, args.first().copied().unwrap_or(Term::atom(persp))) {
+                    d.said.left += 1;
+                    continue;
+                }
                 let (id, is_new) = self.store.put(&self.h, rel, persp, &args, F_TICK);
                 if is_new {
                     news.note(rel, id);

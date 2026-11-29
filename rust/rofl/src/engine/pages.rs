@@ -794,6 +794,10 @@ impl Eval {
             }
             d.start(&self.h);
         }
+        if self.dist.as_ref().is_some_and(|d| d.answer.is_some()) {
+            let w = self.read_whole();
+            self.dist.as_mut().unwrap().whole = Some(w);
+        }
         let passed = self.pages_pass(&comps, &rounds);
         self.pages_bytes = 0;
         let out = match passed {
@@ -905,6 +909,42 @@ impl Eval {
             }
             wait = true;
         }
+    }
+
+    /// ON SEVERAL NODES: the relations some rule of the world, in any stage, reads other than where its order is split,
+    /// and those the question and the closures read: of these this node holds every node's facts.
+    fn read_whole(&self) -> FxSet<Sym> {
+        fn lits(b: &BodyElem, out: &mut FxSet<Sym>) {
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => {
+                    out.insert(l.rel);
+                }
+                BodyElem::Agg(a) => a.body.iter().for_each(|b| lits(b, out)),
+                BodyElem::Bi { .. } => {}
+            }
+        }
+        let mut w: FxSet<Sym> = FxSet::default();
+        for c in self.vc.vclosures.iter() {
+            w.extend([c.rel, c.edge, c.src]);
+        }
+        for name in self.dist.as_ref().and_then(|d| d.answer.as_ref()).into_iter().flatten() {
+            if let Some(s) = self.h.syms.find(name) {
+                w.insert(s);
+            }
+        }
+        for r in &self.rules {
+            let mut f = Fired::new(&self.h, r);
+            f.closure = r.plan.iter().map(|b| b.lit().and_then(|l| self.vc.vclosure_for(l.rel))).collect();
+            split(&self.h, &mut f);
+            for (i, b) in r.plan.iter().enumerate() {
+                let plain = matches!(b, BodyElem::Pos(_)) && f.closure[i].is_none();
+                let split_only = plain && std::iter::once(&f.whole).chain(f.from.iter().chain(&f.ahead).map(|(_, o)| o)).flatten().filter(|st| st.at == i).all(|st| st.split);
+                if !split_only {
+                    lits(b, &mut w);
+                }
+            }
+        }
+        w
     }
 
     /// The pages of the facts `comps` read, and each rule as it fires.

@@ -404,13 +404,13 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     set_walls(&o, &mut s);
     if let (Some(cut), Some(p)) = (found.cut, &slot) { resume_disk_wall(&o, &world, &mut s, p, cut); }
     if let (Some(d), Some(p)) = (&by_delta, &slot) { keep_taken(&o, &world, &mut s, p, d); }
-    s.eval.dist = node;
+    s.eval.dist = node.map(|mut d| { d.answer = question_rels(&o); d });
     if !from_disk { build_world(&o, &world, &mut s, &slot); } else { grow_cone(&o, &mut s); }
     if let Some(d) = &s.eval.dist {
         let x = d.said;
         eprintln!(
-            "node {} of {}: {} rounds, met the others {} times; {} facts given, {} kept here, {} taken, {:.1} MB; {} ms waiting for pages and moving them, {} ms putting the others' facts, of a pass of {} ms",
-            d.node, d.n, x.rounds, x.phases, x.sent, x.kept, x.taken, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
+            "node {} of {}: {} rounds, met the others {} times; {} facts given, {} kept here, {} taken, {} not put here as nothing here reads them, {:.1} MB; {} ms waiting for pages and moving them, {} ms putting the others' facts, of a pass of {} ms",
+            d.node, d.n, x.rounds, x.phases, x.sent, x.kept, x.taken, x.left, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
         );
     }
     if let (Some(st), Some(p)) = (&shared, &slot) {
