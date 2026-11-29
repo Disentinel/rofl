@@ -62,7 +62,7 @@ pub struct VClosure {
     deep: u64,
     internal: u64,
     /// a nearest answers nothing before the level the stratification gives its step, which negates its condition
-    open: bool,
+    pub(super) open: bool,
 }
 
 impl Eval {

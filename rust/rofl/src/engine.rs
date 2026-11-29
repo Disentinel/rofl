@@ -865,6 +865,8 @@ pub struct Eval {
     /// the widest read of the firing the pages core is in, and the body element that read it
     /// what a pages firing read at each premise: the rows, the widest read and the binding there
     pages_reads: Vec<(u64, usize, Option<Subst>)>,
+    /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
+    news_tag: dist::Tag,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
     /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
@@ -2382,6 +2384,7 @@ impl Eval {
             pages_declined: false,
             pages_bytes: 0,
             pages_reads: Vec::new(),
+            news_tag: dist::Tag::default(),
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,

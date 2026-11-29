@@ -1,15 +1,19 @@
 //! ONE WORLD ON SEVERAL NODES. Every node loads the same files, so the names and terms it has when the pass starts are
-//! numbered alike on each (a digest says so, or the run is refused). The work is split by the facts of one premise of
-//! each rule, the first read from the pages: a fact is met there by the node the block of its first argument falls to,
-//! so what is near in the world is met on one node. A rule with no such premise is fired by the node its name falls to.
+//! numbered alike on each (a digest says so, or the run is refused). A fact is held only by the nodes that a rule
+//! asks it on: a premise read by a key goes to the node the value at one argument of that key falls to (the first
+//! keyed argument a variable fills), so the facts of a relation are held by those of its arguments its rules ask it
+//! by (`Route`). A firing goes on where the facts it reads next are: at a premise held elsewhere, what it bound so far
+//! is sent to that node, which goes on from that premise (`Carry`). A fact concluded goes from one of its holders to
+//! the next, and the last meets it as news: when it does, every holder has it, so of the facts of one firing the one
+//! held last finds the others.
 //!
-//! A node does not wait for the others between rounds: what a round concluded goes out as a page
-//! (`run/<run>/<node>/<seq>`), and the others' pages are put beside its own facts as they come, news of a later round.
-//! A positive rule meets every fact so, whatever the order the facts come in. Only before a rule that asks that a
+//! A node does not wait for the others between rounds: what a round sends a node goes out as a page
+//! (`run/<run>/<from>/<to>/<seq>`), and the pages come in as they are taken. Only before a rule that asks that a
 //! relation be whole (a negation, an aggregate, a closure answered from its tree) do the nodes wait for one another:
-//! each, when it has nothing left, says how many pages it gave and took (`run/<run>/m/<phase>/<node>`), and the phase
-//! is over when every page given was taken and two readings of all of it agree. A term born during the pass travels
-//! by its content, every other by its number.
+//! each, when it has nothing left, says how many pages it gave each node and took of each
+//! (`run/<run>/m/<phase>/<node>`), and the phase is over when every page given was taken and two readings of all of
+//! it agree. Until then a node meets news with every rule of the phase, as a fact can come before the node reaches
+//! the rule that reads it. A term born during the pass travels by its content, every other by its number.
 use super::*;
 
 /// Where the nodes leave their pages: a store's keys.
@@ -26,23 +30,44 @@ pub struct Dist {
     pub ex: std::sync::Arc<dyn Exchange>,
     pub(super) part: Part,
     digest: u64,
-    /// the pages this node gave, all phases
-    seq: u64,
-    /// the phase, and in it the pages given and taken from each node, and what the last word said of them
+    /// the pages given to each node, all phases
+    seq: Vec<u64>,
+    /// the phase, and in it the pages given to each node and taken of each, and what the last word said of them
     phase: u64,
-    given: u64,
+    given: Vec<u64>,
     taken: Vec<u64>,
-    said_at: Option<(u64, Vec<u64>)>,
+    said_at: Option<(Vec<u64>, Vec<u64>)>,
     word: u64,
     /// pages come of later phases, by node
     later: Vec<std::collections::VecDeque<Vec<u8>>>,
     link: Option<std::sync::Arc<Link>>,
     pub said: Said,
     pub(super) began: Option<std::time::Instant>,
-    /// The relations the question reads when this node answers it; given, the others' facts of a relation every rule
-    /// meets only where its own split it are not put here
+    /// The relations the question reads, which node 0 holds whole to answer it; none, every relation
     pub answer: Option<Vec<String>>,
-    pub(super) whole: Option<FxSet<Sym>>,
+    /// what the next page to each node takes: facts, and firings to go on there
+    out: Vec<Vec<FactId>>,
+    out_c: Vec<Vec<Carry>>,
+    /// the firings the others sent here, to go on
+    pub(super) came: Vec<Carry>,
+}
+
+/// A firing sent to go on at another node: its rule (component, place), its order and step, and the slots bound.
+#[derive(Clone)]
+pub(super) struct Carry {
+    pub(super) rule: (u32, u32),
+    pub(super) ord: u16,
+    pub(super) pos: u16,
+    pub(super) slots: Vec<Option<Term>>,
+    pub(super) tag: Tag,
+}
+
+/// The node and round whose news a firing meets: a firing begun where other premises are fewer than the news goes
+/// back to the node that met them, and reads the news of that round.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct Tag {
+    pub(super) node: u32,
+    pub(super) round: u32,
 }
 
 /// The threads that give this node's pages and take the others': one gives in order, one per node takes its pages in
@@ -65,11 +90,14 @@ impl Drop for Link {
 pub struct Said {
     pub rounds: u64,
     pub phases: u64,
+    /// the facts given and taken, those of the kernel's ledgers kept here, and the facts held here
     pub sent: u64,
     pub kept: u64,
     pub taken: u64,
-    /// the others' facts not put here: nothing here reads them
-    pub left: u64,
+    pub held: u64,
+    /// the firings sent to go on elsewhere, and taken to go on here
+    pub carried: u64,
+    pub carried_in: u64,
     pub bytes: u64,
     pub talk_ms: u64,
     pub take_ms: u64,
@@ -89,14 +117,26 @@ fn text_hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x1000_0000_01b3))
 }
 
-/// Which node meets what: a fact by its content, a rule by its name.
-#[derive(Clone, Copy)]
+/// Where a relation's facts are held: by the values at `pos` (places of its pattern, 1 its first argument), the first
+/// saying the node that meets a fact as news; on every node; and on node 0 too, which answers the question.
+#[derive(Clone, Default, Debug)]
+pub(super) struct Route {
+    pub(super) pos: Vec<u8>,
+    pub(super) all: bool,
+    pub(super) zero: bool,
+}
+
+/// Which node holds and meets what: a fact by the values its rules ask it by, a rule nothing splits by its name.
+#[derive(Clone)]
 pub(super) struct Part {
-    node: u32,
-    n: u32,
+    pub(super) node: u32,
+    pub(super) n: u32,
     /// the names and functors below these were made before the pass, alike on every node
     s0: Sym,
     f0: u32,
+    routes: std::sync::Arc<FxMap<Sym, Route>>,
+    /// node 0 holds every relation: the question reads them all
+    zero_all: bool,
 }
 
 impl Part {
@@ -105,6 +145,17 @@ impl Part {
             TermK::Atom(s) | TermK::Str(s) => s < self.s0,
             TermK::Func(f) => f < self.f0,
             _ => true,
+        }
+    }
+
+    /// What places `t`: a name made before the pass, itself or the last made of those inside it, so that a term
+    /// built of a file's nodes falls where they do.
+    fn anchor(&self, h: &Heap, t: Term) -> Option<Term> {
+        match t.kind() {
+            TermK::Atom(s) | TermK::Str(s) => (s < self.s0).then_some(t),
+            TermK::Func(f) if f < self.f0 => Some(t),
+            TermK::Func(f) => h.fargs(f).iter().filter_map(|a| self.anchor(h, *a)).max_by_key(|a| a.bits() >> 3),
+            _ => None,
         }
     }
 
@@ -121,23 +172,55 @@ impl Part {
         }
     }
 
-    /// Whether this node meets the fact `id` as news.
-    pub(super) fn mine(&self, h: &Heap, store: &Store, id: FactId) -> bool {
-        self.owns(h, store.args(id).first().copied().unwrap_or(Term::atom(store.rec(id).persp)))
+    /// The node a value falls to: a term made before the pass by the block of numbers it is in, so that what is near
+    /// in the world, as a file's names and nodes are, falls to one node.
+    pub(super) fn owner(&self, h: &Heap, t: Term) -> u32 {
+        let k = match self.anchor(h, t) {
+            Some(a) => mix(0, a.bits() >> 13),
+            None => self.hash(h, t),
+        };
+        (k % self.n as u64) as u32
     }
 
-    /// Whether this node meets what has `t` where it splits: a term made before the pass by the block of numbers it
-    /// is in, so that what is near in the world, as a file's names and nodes are, is met on one node.
-    pub(super) fn owns(&self, h: &Heap, t: Term) -> bool {
-        let k = if self.base(t) { mix(0, t.bits() >> 13) } else { self.hash(h, t) };
-        (k % self.n as u64) as u32 == self.node
+    /// The nodes that hold a fact, as bits, and the one of them that meets it as news.
+    pub(super) fn holders(&self, h: &Heap, rel: Sym, persp: Sym, args: &[Term]) -> (u64, u32) {
+        // (a place past a fact's arguments is of a relation of the name read at another arity)
+        let at = |p: u8| if p == 0 { Some(Term::atom(persp)) } else { args.get(p as usize - 1).copied() };
+        let r = self.routes.get(&rel);
+        let first = r.and_then(|r| r.pos.first().copied()).filter(|&p| at(p).is_some()).unwrap_or(u8::from(!args.is_empty()));
+        let last = self.owner(h, at(first).unwrap());
+        let mut m = 1u64 << last;
+        if let Some(r) = r {
+            if r.all {
+                m = (1u64 << self.n) - 1;
+            }
+            for t in r.pos.iter().skip(1).filter_map(|&p| at(p)) {
+                m |= 1 << self.owner(h, t);
+            }
+        }
+        if self.zero_all || r.is_some_and(|r| r.zero) {
+            m |= 1;
+        }
+        (m, last)
+    }
+
+    /// The node a fact held by `m` goes to after `from` (none: the first): its holders by number, the one that meets
+    /// it last.
+    pub(super) fn next(m: u64, last: u32, from: Option<u32>) -> u32 {
+        let after = from.map_or(!0, |f| !0u64 << (f + 1));
+        let rest = m & !(1 << last) & after;
+        if rest == 0 { last } else { rest.trailing_zeros() }
+    }
+
+    /// Whether every node holds the facts of `rel`.
+    pub(super) fn whole(&self, rel: Sym) -> bool {
+        self.routes.get(&rel).is_some_and(|r| r.all)
     }
 
     /// Whether this node fires rule `id` where nothing it reads splits it.
     pub(super) fn fires(&self, h: &Heap, id: Sym) -> bool {
         (self.hash(h, Term::atom(id)) % self.n as u64) as u32 == self.node
     }
-
 }
 
 impl Dist {
@@ -147,11 +230,11 @@ impl Dist {
             n,
             run,
             ex,
-            part: Part { node, n, s0: 0, f0: 0 },
+            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false },
             digest: 0,
-            seq: 0,
+            seq: vec![0; n as usize],
             phase: 0,
-            given: 0,
+            given: vec![0; n as usize],
             taken: vec![0; n as usize],
             said_at: None,
             word: 0,
@@ -160,17 +243,18 @@ impl Dist {
             said: Said::default(),
             began: None,
             answer: None,
-            whole: None,
+            out: vec![Vec::new(); n as usize],
+            out_c: vec![Vec::new(); n as usize],
+            came: Vec::new(),
         }
     }
 
-    /// The heap as the pass found it: what every node must hold alike.
-    pub(super) fn start(&mut self, h: &Heap) {
-        if self.began.is_some() {
-            return;
-        }
+    /// The heap as the pass found it: what every node must hold alike; and where each relation is held.
+    pub(super) fn start(&mut self, h: &Heap, routes: FxMap<Sym, Route>) {
         self.began = Some(std::time::Instant::now());
         let p = &mut self.part;
+        p.routes = std::sync::Arc::new(routes);
+        p.zero_all = self.answer.is_none();
         p.s0 = h.syms.len().min(crate::dict::SHARED0 as usize) as Sym;
         p.f0 = h.funcs_len();
         let mut d = mix(p.s0 as u64, p.f0 as u64);
@@ -208,12 +292,12 @@ impl Dist {
             });
         }
         for (j, lane) in (0..self.n).filter(|&j| j != self.node).flat_map(|j| (0..LANES).map(move |l| (j, l))) {
-            let (ex, f, stop, comes, run) = (self.ex.clone(), fault.clone(), stop.clone(), comes.clone(), self.run.clone());
+            let (ex, f, stop, comes, run, me) = (self.ex.clone(), fault.clone(), stop.clone(), comes.clone(), self.run.clone(), self.node);
             std::thread::spawn(move || {
                 let mut seq = 1 + lane;
                 let mut nap = std::time::Duration::from_millis(1);
                 while !stop.load(Relaxed) {
-                    match ex.get(&format!("run/{run}/{j}/{seq}")) {
+                    match ex.get(&format!("run/{run}/{j}/{me}/{seq}")) {
                         Ok(Some(b)) => {
                             if comes.send((j, b)).is_err() {
                                 return;
@@ -248,12 +332,12 @@ impl Dist {
         self.link()?.out.lock().unwrap().send((key, b)).map_err(|_| "the thread that gives pages is gone".to_string())
     }
 
-    /// The round's page of this node: the facts `ids`, a term born in the pass by its content.
-    fn encode(&self, h: &Heap, store: &Store, ids: &[FactId]) -> Vec<u8> {
+    /// A page to one node: the facts `ids` and the firings `carries`, a term born in the pass by its content.
+    fn encode(&self, h: &Heap, store: &Store, ids: &[FactId], carries: &[Carry]) -> Vec<u8> {
         let mut table: Vec<u8> = Vec::new();
         let mut n_table = 0u32;
         let mut seen: FxMap<u64, u64> = FxMap::default();
-        let mut facts: Vec<u8> = Vec::with_capacity(ids.len() * 40);
+        let mut body: Vec<u8> = Vec::with_capacity(ids.len() * 40 + carries.len() * 48);
         fn put(d: &Part, h: &Heap, t: Term, table: &mut Vec<u8>, n: &mut u32, seen: &mut FxMap<u64, u64>) -> u64 {
             if d.base(t) {
                 return t.bits();
@@ -288,26 +372,41 @@ impl Dist {
         for &id in ids {
             let r = store.rec(id);
             let args = store.args(id);
-            facts.extend_from_slice(&(args.len() as u32).to_le_bytes());
+            body.extend_from_slice(&(args.len() as u32).to_le_bytes());
             for t in [Term::atom(r.rel), Term::atom(r.persp)].into_iter().chain(args.iter().copied()) {
                 let x = put(&self.part, h, t, &mut table, &mut n_table, &mut seen);
-                facts.extend_from_slice(&x.to_le_bytes());
+                body.extend_from_slice(&x.to_le_bytes());
             }
         }
-        let mut out = Vec::with_capacity(36 + table.len() + facts.len());
-        out.extend_from_slice(b"RX2\0");
+        for c in carries {
+            body.extend_from_slice(&c.rule.0.to_le_bytes());
+            body.extend_from_slice(&c.rule.1.to_le_bytes());
+            body.extend_from_slice(&c.ord.to_le_bytes());
+            body.extend_from_slice(&c.pos.to_le_bytes());
+            body.extend_from_slice(&c.tag.node.to_le_bytes());
+            body.extend_from_slice(&c.tag.round.to_le_bytes());
+            body.extend_from_slice(&(c.slots.len() as u32).to_le_bytes());
+            for t in &c.slots {
+                let x = t.map_or(NONE, |t| put(&self.part, h, t, &mut table, &mut n_table, &mut seen));
+                body.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        let mut out = Vec::with_capacity(40 + table.len() + body.len());
+        out.extend_from_slice(b"RX4\0");
         out.extend_from_slice(&self.digest.to_le_bytes());
         out.extend_from_slice(&self.phase.to_le_bytes());
         out.extend_from_slice(&n_table.to_le_bytes());
         out.extend_from_slice(&(table.len() as u64).to_le_bytes());
         out.extend_from_slice(&(ids.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(carries.len() as u32).to_le_bytes());
         out.extend_from_slice(&table);
-        out.extend_from_slice(&facts);
+        out.extend_from_slice(&body);
         out
     }
 
-    /// Another node's page as facts of this heap: (relation, book, arguments).
-    fn decode(&self, h: &mut Heap, b: &[u8], from: u32) -> Result<Vec<(Sym, Sym, Vec<Term>)>, String> {
+    /// Another node's page as facts of this heap (relation, book, arguments) and firings to go on.
+    #[allow(clippy::type_complexity)]
+    fn decode(&self, h: &mut Heap, b: &[u8], from: u32) -> Result<(Vec<(Sym, Sym, Vec<Term>)>, Vec<Carry>), String> {
         let bad = || format!("the page of node {from} is damaged");
         let mut at = 0usize;
         let mut take = |n: usize| -> Result<&[u8], String> {
@@ -315,11 +414,12 @@ impl Dist {
             at += n;
             Ok(s)
         };
-        if take(4)? != b"RX2\0" {
+        if take(4)? != b"RX4\0" {
             return Err(bad());
         }
         let u64_of = |s: &[u8]| u64::from_le_bytes(s.try_into().unwrap());
         let u32_of = |s: &[u8]| u32::from_le_bytes(s.try_into().unwrap());
+        let u16_of = |s: &[u8]| u16::from_le_bytes(s.try_into().unwrap());
         let digest = u64_of(take(8)?);
         if digest != self.digest {
             return Err(format!("node {from} began the pass with other names or terms than node {}: the nodes loaded different worlds, or loaded them in another order", self.node));
@@ -328,6 +428,7 @@ impl Dist {
         let n_table = u32_of(take(4)?);
         let _ = u64_of(take(8)?);
         let n_facts = u32_of(take(4)?);
+        let n_carries = u32_of(take(4)?);
         let mut table: Vec<Term> = Vec::with_capacity(n_table as usize);
         let term = |x: u64, table: &[Term]| -> Result<Term, String> { if x & TOP != 0 { table.get((x & !TOP) as usize).copied().ok_or_else(bad) } else { Ok(Term::from_bits(x)) } };
         for _ in 0..n_table {
@@ -351,7 +452,7 @@ impl Dist {
             };
             table.push(t);
         }
-        let mut out = Vec::with_capacity(n_facts as usize);
+        let mut facts = Vec::with_capacity(n_facts as usize);
         for _ in 0..n_facts {
             let n = u32_of(take(4)?) as usize;
             let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
@@ -360,11 +461,39 @@ impl Dist {
             for _ in 0..n {
                 args.push(term(u64_of(take(8)?), &table)?);
             }
-            out.push((rel, persp, args));
+            facts.push((rel, persp, args));
         }
-        Ok(out)
+        let mut carries = Vec::with_capacity(n_carries as usize);
+        for _ in 0..n_carries {
+            let rule = (u32_of(take(4)?), u32_of(take(4)?));
+            let (ord, pos) = (u16_of(take(2)?), u16_of(take(2)?));
+            let tag = Tag { node: u32_of(take(4)?), round: u32_of(take(4)?) };
+            let n = u32_of(take(4)?) as usize;
+            let mut slots = Vec::with_capacity(n);
+            for _ in 0..n {
+                let x = u64_of(take(8)?);
+                slots.push(if x == NONE { None } else { Some(term(x, &table)?) });
+            }
+            carries.push(Carry { rule, ord, pos, slots, tag });
+        }
+        Ok((facts, carries))
+    }
+
+    /// A firing to go on at node `to`.
+    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: Vec<Option<Term>>, tag: Tag) {
+        self.said.carried += 1;
+        self.out_c[to as usize].push(Carry { rule, ord, pos, slots, tag });
+    }
+
+    /// A fact to go to node `to`.
+    pub(super) fn send(&mut self, to: u32, id: FactId) {
+        self.said.sent += 1;
+        self.out[to as usize].push(id);
     }
 }
+
+/// A slot not bound, in a page.
+const NONE: u64 = u64::MAX;
 
 /// The pages given or taken at once, of each node.
 const LANES: u64 = 2;
@@ -374,19 +503,39 @@ fn phase_of(b: &[u8]) -> Option<u64> {
 }
 
 impl Eval {
-    /// The end of a round on several nodes: this node's conclusions `news` given as its page, and the others' pages
-    /// come so far put beside its facts, those new here noted as news.
+    /// The end of a round on several nodes: of this node's conclusions `news`, those whose first holder is another
+    /// sent it, the rest kept as news here; what is to go out given; and the others' pages come so far taken.
     pub(super) fn dist_round(&mut self, news: &mut Front) -> Result<(), Halt> {
         let Some(mut d) = self.dist.take() else { return Ok(()) };
-        let done = self.dist_give(&mut d, news).and_then(|_| self.dist_take(&mut d, news, false));
+        d.said.rounds += 1;
+        let mut keep = Front::default();
+        for (rel, ids) in news.by_rel.drain() {
+            for id in ids {
+                let r = self.store.rec(id);
+                // (the kernel's ledgers of a firing, `derived_by`, stay with the node that fired, as its witnesses do)
+                if is_kernel_ledger(&self.h, r.persp) {
+                    d.said.kept += 1;
+                    keep.note(rel, id);
+                    continue;
+                }
+                let (m, last) = d.part.holders(&self.h, rel, r.persp, self.store.args(id));
+                match Part::next(m, last, None) {
+                    to if to == d.node => keep.note(rel, id),
+                    to => d.send(to, id),
+                }
+            }
+        }
+        *news = keep;
+        let done = self.dist_give(&mut d).and_then(|_| self.dist_take(&mut d, news, false));
         self.dist = Some(d);
         done.map(|_| ()).map_err(|e| Halt::Bug(format!("the nodes could not meet: {e}")))
     }
 
-    /// The others' pages come since, as news; with `wait`, until one comes or a short while has gone. Whether one came.
+    /// What is to go out given, and the others' pages come since taken, their facts as news; with `wait`, until one
+    /// comes or a short while has gone. Whether one came.
     pub(super) fn dist_news(&mut self, news: &mut Front, wait: bool) -> Result<bool, Halt> {
         let Some(mut d) = self.dist.take() else { return Ok(false) };
-        let done = self.dist_take(&mut d, news, wait);
+        let done = self.dist_give(&mut d).and_then(|_| self.dist_take(&mut d, news, wait));
         self.dist = Some(d);
         done.map_err(|e| Halt::Bug(format!("the nodes could not meet: {e}")))
     }
@@ -394,27 +543,28 @@ impl Eval {
     /// With nothing left here: whether every node has nothing left and every page given was taken, the phase then over.
     pub(super) fn dist_settled(&mut self) -> Result<bool, Halt> {
         let Some(mut d) = self.dist.take() else { return Ok(true) };
-        let done = d.settled();
+        let done = self.dist_give(&mut d).and_then(|_| d.settled());
         self.dist = Some(d);
         done.map_err(|e| Halt::Bug(format!("the nodes could not meet: {e}")))
     }
 
-    fn dist_give(&mut self, d: &mut Dist, news: &Front) -> Result<(), String> {
-        // (the kernel's ledgers of a firing, `derived_by`, stay with the node that fired, as its witnesses do)
-        let mut ids: Vec<FactId> = news.keys.iter().copied().filter(|&id| !is_kernel_ledger(&self.h, self.store.rec(id).persp)).collect();
-        d.said.kept += news.keys.len() as u64 - ids.len() as u64;
+    fn dist_give(&mut self, d: &mut Dist) -> Result<(), String> {
         d.said.pass_ms = d.began.map_or(0, |t| t.elapsed().as_millis() as u64);
-        d.said.rounds += 1;
-        if ids.is_empty() {
-            return Ok(());
+        for to in 0..d.n as usize {
+            if d.out[to].is_empty() && d.out_c[to].is_empty() {
+                continue;
+            }
+            let mut ids = std::mem::take(&mut d.out[to]);
+            ids.sort_unstable();
+            ids.dedup();
+            let carries = std::mem::take(&mut d.out_c[to]);
+            let page = d.encode(&self.h, &self.store, &ids, &carries);
+            d.seq[to] += 1;
+            d.given[to] += 1;
+            d.said.bytes += page.len() as u64;
+            d.give(format!("run/{}/{}/{}/{}", d.run, d.node, to, d.seq[to]), page)?;
         }
-        ids.sort_unstable();
-        let page = d.encode(&self.h, &self.store, &ids);
-        d.seq += 1;
-        d.given += 1;
-        d.said.sent += ids.len() as u64;
-        d.said.bytes += page.len() as u64;
-        d.give(format!("run/{}/{}/{}", d.run, d.node, d.seq), page)
+        Ok(())
     }
 
     fn dist_take(&mut self, d: &mut Dist, news: &mut Front, wait: bool) -> Result<bool, String> {
@@ -444,10 +594,10 @@ impl Eval {
             }
         }
         for (j, b) in come {
-            if phase_of(&b) == Some(d.phase) {
-                pages.push((j, b));
-            } else {
-                d.later[j as usize].push_back(b);
+            match phase_of(&b) {
+                Some(p) if p == d.phase => pages.push((j, b)),
+                Some(p) if p < d.phase => return Err(format!("a page of node {j} came after its phase {p} was over")),
+                _ => d.later[j as usize].push_back(b),
             }
         }
         d.said.talk_ms += t.elapsed().as_millis() as u64;
@@ -456,18 +606,15 @@ impl Eval {
         for (j, page) in pages {
             d.taken[j as usize] += 1;
             d.said.bytes += page.len() as u64;
-            for (rel, persp, args) in d.decode(&mut self.h, &page, j)? {
-                // (a relation read only where an order splits is read here by the facts this node meets, whoever made them)
-                if d.whole.as_ref().is_some_and(|w| !w.contains(&rel)) && !d.part.owns(&self.h, args.first().copied().unwrap_or(Term::atom(persp))) {
-                    d.said.left += 1;
-                    continue;
-                }
+            let (facts, carries) = d.decode(&mut self.h, &page, j)?;
+            for (rel, persp, args) in facts {
+                // (a fact had here already may still be one to hold and pass on: the pages say)
                 let (id, is_new) = self.store.put(&self.h, rel, persp, &args, F_TICK);
-                if is_new {
-                    news.note(rel, id);
-                    d.said.taken += 1;
-                }
+                news.note(rel, id);
+                d.said.taken += is_new as u64;
             }
+            d.said.carried_in += carries.len() as u64;
+            d.came.extend(carries);
         }
         d.said.take_ms += t.elapsed().as_millis() as u64;
         Ok(came)
@@ -475,12 +622,11 @@ impl Eval {
 }
 
 impl Dist {
-    /// This node's word for the phase: how many pages it gave, and took of each node.
+    /// This node's word for the phase: how many pages it gave each node and took of each.
     fn word(&self) -> Vec<u8> {
-        let mut b = Vec::with_capacity(16 + 8 * self.n as usize);
+        let mut b = Vec::with_capacity(8 + 16 * self.n as usize);
         b.extend_from_slice(&self.word.to_le_bytes());
-        b.extend_from_slice(&self.given.to_le_bytes());
-        for t in &self.taken {
+        for t in self.given.iter().chain(&self.taken) {
             b.extend_from_slice(&t.to_le_bytes());
         }
         b
@@ -488,36 +634,37 @@ impl Dist {
 
     fn settled(&mut self) -> Result<bool, String> {
         let t = std::time::Instant::now();
-        let now = (self.given, self.taken.clone());
+        let now = (self.given.clone(), self.taken.clone());
         if self.said_at.as_ref() != Some(&now) {
             self.word += 1;
             self.said_at = Some(now);
             // (put here, not by the lanes: two lanes could land an older word over a newer one)
             self.ex.put(&format!("run/{}/m/{}/{}", self.run, self.phase, self.node), &self.word())?;
         }
-        let read = || -> Result<Option<Vec<(u64, u64, Vec<u64>)>>, String> {
+        let n = self.n as usize;
+        #[allow(clippy::type_complexity)]
+        let read = || -> Result<Option<Vec<(u64, Vec<u64>, Vec<u64>)>>, String> {
             let ex = &*self.ex;
             let keys: Vec<String> = (0..self.n).filter(|&j| j != self.node).map(|j| format!("run/{}/m/{}/{}", self.run, self.phase, j)).collect();
             let words: Vec<Result<Option<Vec<u8>>, String>> = std::thread::scope(|sc| {
                 let hs: Vec<_> = keys.iter().map(|k| sc.spawn(move || ex.get(k))).collect();
                 hs.into_iter().map(|h| h.join().unwrap()).collect()
             });
-            let mut all = Vec::with_capacity(self.n as usize);
+            let mut all = Vec::with_capacity(n);
             let mut words = words.into_iter();
             for j in 0..self.n {
                 if j == self.node {
-                    all.push((self.word, self.given, self.taken.clone()));
+                    all.push((self.word, self.given.clone(), self.taken.clone()));
                     continue;
                 }
                 let Some(b) = words.next().unwrap()? else { return Ok(None) };
-                let u = |k: usize| b.get(k * 8..k * 8 + 8).map(|s| u64::from_le_bytes(s.try_into().unwrap()));
                 let bad = || format!("the word of node {j} is damaged");
-                let taken = (0..self.n as usize).map(|k| u(2 + k).ok_or_else(bad)).collect::<Result<Vec<u64>, String>>()?;
-                all.push((u(0).ok_or_else(bad)?, u(1).ok_or_else(bad)?, taken));
+                let u: Vec<u64> = (0..1 + 2 * n).map(|k| b.get(k * 8..k * 8 + 8).map(|s| u64::from_le_bytes(s.try_into().unwrap())).ok_or_else(bad)).collect::<Result<_, String>>()?;
+                all.push((u[0], u[1..1 + n].to_vec(), u[1 + n..].to_vec()));
             }
             Ok(Some(all))
         };
-        let whole = |all: &[(u64, u64, Vec<u64>)]| (0..all.len()).all(|i| (0..all.len()).all(|j| i == j || all[i].2[j] == all[j].1));
+        let whole = |all: &[(u64, Vec<u64>, Vec<u64>)]| (0..n).all(|i| (0..n).all(|j| i == j || all[i].2[j] == all[j].1[i]));
         let first = read()?;
         let done = match &first {
             Some(a) if whole(a) => read()?.is_some_and(|b| b.iter().zip(a).all(|(x, y)| x.0 == y.0)),
@@ -527,10 +674,11 @@ impl Dist {
         if done {
             self.said.phases += 1;
             self.phase += 1;
-            self.given = 0;
+            self.given.iter_mut().for_each(|t| *t = 0);
             self.taken.iter_mut().for_each(|t| *t = 0);
             self.said_at = None;
         }
         Ok(done)
     }
 }
+

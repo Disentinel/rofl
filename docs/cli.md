@@ -501,27 +501,43 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 **`ROFL_NODE=i/n/run` makes the run engine `i` of `n` that evaluate one world together** (2026-11-29), meeting
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
 and the same question, and loads the world whole; the names and terms it holds when the pass begins must be
-numbered alike on every engine (a digest says so in every page, or the run fails). The work of each rule is split
-by the value of one of its variables, the one its orders meet soonest, judged at the first step that binds it: a
-firing is found by the engine the block of that value falls to, read straight from a premise whose first argument
-it is (an engine indexes the facts it meets apart), so what is near in the world, a file's names and nodes, is met
-on one engine; a rule with no variable to split by is fired by the engine its name falls to. An engine does not wait for the others between rounds: what a round concluded goes out
-as a page (`run/<run>/<engine>/<seq>`, its terms born during the pass by their content, the rest by number), and
-the others' pages are put beside its facts as they come, news of a later round; a positive rule meets every fact so,
-whatever order the facts come in. Before a component with a rule that asks that what it reads be whole (a
-negation, an aggregate, a closure answered from its tree) and at the end of the pass, the engines meet: each, with
-nothing left, writes how many pages it gave and took (`run/<run>/m/<phase>/<engine>`), and the phase is over when
-every page given was taken and two readings agree. Every engine holds the others' facts of each relation a rule
-reads other than where its order splits, of the question's relations and the closures', and of the rest those it
-meets; it answers the question whole, the same answer as one engine alone, and says on stderr `node i of n: R
-rounds, met the others M times; ...`, the facts it gave, took and did not put. The kernel's ledgers of a firing
-(`derived_by`) stay with the engine that fired, as its witnesses do. Nothing is kept. Not yet: a world of cells
-(lattices), a pass a wall stopped (refused, exit 70); each engine still loads every file and puts most of the
-others' facts, about a third of its time on eslint (an engine holding its part only and reading the rest in waves
-is to come).
+numbered alike on every engine (a digest says so in every page, or the run fails). **Each engine holds its part of
+the facts, not the world.** A value falls to one engine: a name made before the pass by the block of numbers it is
+in (a file's names and nodes are near), a term by the last such name inside it, else by its content. A fact is held
+by the engines its values fall to at the arguments the rules ask it by (`rofl` reads them off the rules' orders,
+most asked first), and by every engine where a rule reads it with nothing to ask by, or a closure answered from its
+tree does; engine 0 also holds the question's relations and those the plan's sites name. A firing goes on where
+what its next step reads is held: the slots bound so far go to that engine, which goes on from that step (and so an
+aggregate over one premise asked by a bound variable). A rule fired from news begins where it would alone, at its
+narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
+them; a firing that begins at the news reads them first. An engine does not wait for the others between rounds:
+what a round concluded goes out as a page to each engine that holds it (`run/<run>/<from>/<to>/<seq>`, the facts
+and the firings sent on, its terms born during the pass by their content), and the facts reach their last holder
+only after every other holder filed them. Before a component with a rule that asks that what it reads be whole (a
+negation, an aggregate, a closure answered from its tree), where a closure opens, and at the end of the pass, the
+engines meet: each, with nothing left, writes how many pages it gave to and took from each other
+(`run/<run>/m/<phase>/<engine>`), and the phase is over when every page given was taken and two readings agree.
+Engine 0 answers the question, the same answer as one engine alone; the others print nothing; each says on stderr
+`node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept and the firings it
+sent on and took. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
+do. Nothing is kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine
+still loads every file, and a closure's relations are held by every engine.
 
-Measured on eslint/lib, one core to each engine (taskset, 4 cores in all; answers equal everywhere). The release
-build, 2026-11-29, after orders from news began at them and the others' facts nothing reads were left out:
+Measured on eslint/lib, the release build, 2026-11-29, each engine holding its part against each engine holding
+the world (the commit before, 6d6bc07), run alternately, answers equal everywhere. One core to each engine
+(taskset, 4 cores in all):
+
+| | the world on each | its part on each |
+|---|---|---|
+| one engine | 21.4-22.3 s, 917 MB | 20.7-20.9 s, 945 MB |
+| three, a directory | 15.5-15.7 s, 755-822 MB | 17.5-18.0 s, 743-790 MB |
+
+Six engines sharing the 4 cores, the processor time of each: 15.8-16.6 s and 816-897 MB holding the world,
+14.8-18.2 s and 626-725 MB holding its part. Neither goes much below 15 s an engine: each loads every file and
+files every base fact it holds, and holding its part sends 3.3-3.5 M firings on from each of three engines.
+
+Before, holding the world, the release build after orders from news began at them and the others' facts nothing
+reads were left out:
 
 | | time |
 |---|---|
