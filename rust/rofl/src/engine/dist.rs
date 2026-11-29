@@ -479,7 +479,8 @@ impl Dist {
         if self.said_at.as_ref() != Some(&now) {
             self.word += 1;
             self.said_at = Some(now);
-            self.give(format!("run/{}/m/{}/{}", self.run, self.phase, self.node), self.word())?;
+            // (put here, not by the lanes: two lanes could land an older word over a newer one)
+            self.ex.put(&format!("run/{}/m/{}/{}", self.run, self.phase, self.node), &self.word())?;
         }
         let read = || -> Result<Option<Vec<(u64, u64, Vec<u64>)>>, String> {
             let ex = &*self.ex;
