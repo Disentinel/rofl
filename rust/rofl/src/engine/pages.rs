@@ -427,7 +427,7 @@ fn ix_spans(pg: &Pages, fired: &[Vec<Fired>]) -> (Vec<usize>, Vec<usize>) {
     for (k, fs) in fired.iter().enumerate() {
         for f in fs {
             let until = f.r.plan.iter().filter_map(|b| b.lit()).filter_map(|l| last_head.get(&l.rel)).fold(k, |a, &b| a.max(b));
-            let mut ixs: Vec<usize> = f.whole.iter().chain(f.from.iter().flat_map(|(_, o)| o.iter())).map(|st| st.ix).filter(|&x| x != usize::MAX).collect();
+            let mut ixs: Vec<usize> = f.whole.iter().chain(f.from.iter().chain(&f.ahead).flat_map(|(_, o)| o.iter())).map(|st| st.ix).filter(|&x| x != usize::MAX).collect();
             ixs.extend(f.r.plan.iter().filter_map(|b| if let BodyElem::Neg(l) = b { pg.ix_of.get(&(l.rel, (1u64 << (l.args.len() + 1).min(63)) - 1)).copied() } else { None }));
             for x in ixs {
                 first[x] = first[x].min(k);
@@ -473,6 +473,9 @@ struct Fired {
     r: Rc<ERule>,
     whole: Vec<Step>,
     from: Vec<(usize, Vec<Step>)>,
+    /// from news at a premise not first in its order, the order that begins at them: taken where they are fewer than
+    /// what the first step reads
+    ahead: Vec<(usize, Vec<Step>)>,
     /// the rule's variables, a slot each
     vars: Vec<Sym>,
     /// each premise and negation as patterns over the slots: its book, then its arguments
@@ -524,10 +527,11 @@ impl Fired {
             .iter()
             .map(|b| b.lit().map_or_else(Vec::new, |l| std::iter::once(l.persp).chain(l.args.iter().copied()).map(pat).collect()))
             .collect();
-        let from = (0..r.plan.len())
+        let from: Vec<(usize, Vec<Step>)> = (0..r.plan.len())
             .filter(|&i| matches!(&r.plan[i], BodyElem::Pos(_) | BodyElem::Neg(_)))
-            .map(|i| (i, order(h, r, Some(i))))
+            .map(|i| (i, order(h, r, Some(i), false)))
             .collect();
+        let ahead = from.iter().filter(|(i, o)| matches!(r.plan[*i], BodyElem::Pos(_)) && o[0].at != *i).map(|&(i, _)| (i, order(h, r, Some(i), true))).collect();
         let mut bound: FxSet<Sym> = FxSet::default();
         let mut open_book = Vec::with_capacity(r.plan.len());
         for b in &r.plan {
@@ -540,7 +544,7 @@ impl Fired {
             b.vars(h, &mut vs);
             bound.extend(vs);
         }
-        Fired { r: r.clone(), whole: order(h, r, None), from, vars, pats, open_book, closure: Vec::new(), pure: false, own: usize::MAX }
+        Fired { r: r.clone(), whole: order(h, r, None, false), from, ahead, vars, pats, open_book, closure: Vec::new(), pure: false, own: usize::MAX }
     }
 
     /// Whether an order of this rule is split among the nodes by the facts of one premise.
@@ -553,6 +557,24 @@ impl Fired {
             None => &self.whole[..],
             Some(i) => &self.from.iter().find(|(k, _)| *k == i).unwrap().1[..],
         }
+    }
+
+    /// The order to solve from news at `at` by: the one that begins at them where they are fewer than its first step reads.
+    fn steps_in(&self, h: &Heap, pg: &Pages, at: Option<usize>) -> &[Step] {
+        let pos = self.steps(at);
+        let Some(i) = at else { return pos };
+        let Some((_, ahead)) = self.ahead.iter().find(|(k, _)| *k == i) else { return pos };
+        let (Some(l0), Some(li)) = (self.r.plan[pos[0].at].lit(), self.r.plan[i].lit()) else { return pos };
+        let first = pg.under_news(l0.rel, &pos[0], key(h, self, pos[0].at, pos[0].mask, &vec![None; self.vars.len()])).1;
+        if pg.news.get(&li.rel).map_or(0, |v| v.len()) < first {
+            ahead
+        } else {
+            pos
+        }
+    }
+
+    fn orders_mut(&mut self) -> impl Iterator<Item = &mut Vec<Step>> {
+        std::iter::once(&mut self.whole).chain(self.from.iter_mut().chain(self.ahead.iter_mut()).map(|(_, o)| o))
     }
 
     fn subst(&self, b: &[Option<Term>]) -> Subst {
@@ -612,7 +634,7 @@ fn term_vars(h: &Heap, t: Term, out: &mut Vec<Sym>) {
 /// The order of `r`'s body read, and the arguments bound at each premise: as written, but that a premise sharing no
 /// variable with what is bound waits for one that binds it. Met from a new fact at `first`, the premises written
 /// before it read only what is older.
-fn order(h: &Heap, r: &ERule, first: Option<usize>) -> Vec<Step> {
+fn order(h: &Heap, r: &ERule, first: Option<usize>, ahead: bool) -> Vec<Step> {
     let mut bound: FxSet<Sym> = FxSet::default();
     let mut steps = Vec::with_capacity(r.plan.len());
     let mut vs = Vec::new();
@@ -620,6 +642,42 @@ fn order(h: &Heap, r: &ERule, first: Option<usize>) -> Vec<Step> {
     let mut seq = plan_order_with(h, &[], &r.plan, &[], &[], Hold::Cross).0;
     if seq.len() != r.plan.len() {
         seq = (0..r.plan.len()).collect();
+    }
+    // (an order from news begins at them, and goes on to the premise they key best: a premise before them would be read
+    // whole at every round. A builtin or negation comes once all before it in the whole order has)
+    if let Some(i) = first.filter(|&i| ahead && matches!(r.plan[i], BodyElem::Pos(_))) {
+        let pos = |k: usize| matches!(r.plan[k], BodyElem::Pos(_));
+        let mut placed = vec![false; seq.len()];
+        let mut out = vec![i];
+        placed[i] = true;
+        let mut bound: FxSet<Sym> = FxSet::default();
+        r.plan[i].vars(h, &mut vs);
+        bound.extend(vs.drain(..));
+        while out.len() < seq.len() {
+            let ready = seq.iter().enumerate().find(|&(p, &k)| !placed[k] && !pos(k) && seq[..p].iter().all(|&j| placed[j])).map(|(_, &k)| k);
+            let keyed = |k: usize| {
+                r.plan[k].lit().map_or(0, |l| {
+                    l.args.iter().filter(|&&t| {
+                        let mut v = Vec::new();
+                        term_vars(h, t, &mut v);
+                        !v.is_empty() && v.iter().all(|x| bound.contains(x))
+                    }).count()
+                })
+            };
+            let best = seq.iter().copied().filter(|&k| !placed[k] && pos(k)).map(|k| (keyed(k), k)).filter(|x| x.0 > 0).fold(None, |a: Option<(usize, usize)>, x| if a.is_none_or(|a| x.0 > a.0) { Some(x) } else { a });
+            let k = match (ready, best) {
+                (Some(k), _) => k,
+                (None, Some((_, k))) => k,
+                (None, None) => seq.iter().copied().find(|&k| !placed[k] && pos(k)).unwrap_or_else(|| seq.iter().copied().find(|&k| !placed[k]).unwrap()),
+            };
+            placed[k] = true;
+            out.push(k);
+            if !matches!(r.plan[k], BodyElem::Neg(_)) {
+                r.plan[k].vars(h, &mut vs);
+                bound.extend(vs.drain(..));
+            }
+        }
+        seq = out;
     }
     for k in seq {
         let b = &r.plan[k];
@@ -869,7 +927,7 @@ impl Eval {
                 .collect();
             for f in &mut fs {
                 let r = f.r.clone();
-                for st in f.whole.iter_mut().chain(f.from.iter_mut().flat_map(|(_, o)| o.iter_mut())) {
+                for st in f.orders_mut().flat_map(|o| o.iter_mut()) {
                     if let Some(l) = r.plan[st.at].lit() {
                         read.insert(l.rel);
                         st.ix = pg.want(l.rel, st.mask | if st.split && st.mask != 0 { MINE } else { 0 });
@@ -981,7 +1039,7 @@ impl Eval {
             let Task::Fire(f, at) = tasks[ro[k]] else { unreachable!() };
             let mut out = Found::default();
             let (mut b, mut trail, mut prems) = (vec![None; f.vars.len()], Vec::new(), vec![PremRef::Bi(0); f.r.plan.len()]);
-            solve_ro(h, v, store, pg, f, f.steps(at), &mut b, &mut trail, &mut prems, &mut out);
+            solve_ro(h, v, store, pg, f, f.steps_in(h, pg, at), &mut b, &mut trail, &mut prems, &mut out);
             Some(out)
         });
         found.reverse();
@@ -1015,7 +1073,7 @@ impl Eval {
         trail.clear();
         prems.clear();
         prems.resize(r.plan.len(), PremRef::Bi(0));
-        let steps = f.steps(at);
+        let steps = f.steps_in(&self.h, pg, at);
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
         let fresh0 = news.keys.len();
         if at.is_none() {
@@ -1585,36 +1643,41 @@ fn pure(h: &Heap, v: &Vocab, f: &Fired) -> bool {
 /// the first the whole order reads from the pages, whatever order its facts come in. Where that fact's first argument
 /// is a variable, by its value, as soon as a premise read from the pages binds it; else at that premise, by its fact.
 fn split(h: &Heap, f: &mut Fired) {
-    let plain = |f: &Fired, st: &Step| matches!(f.r.plan[st.at], BodyElem::Pos(_)) && f.closure[st.at].is_none();
-    let Some(at) = f.whole.iter().find(|st| plain(f, st)).map(|st| st.at) else { return };
-    let first = f.r.plan[at].lit().and_then(|l| l.args.first()).and_then(|t| match t.kind() {
-        TermK::Var(v) => f.vars.iter().position(|x| *x == v),
-        _ => None,
-    });
-    f.own = first.unwrap_or(usize::MAX);
     let r = f.r.clone();
     let closure = f.closure.clone();
-    let orders: Vec<&mut Vec<Step>> = std::iter::once(&mut f.whole).chain(f.from.iter_mut().map(|(_, o)| o)).collect();
-    for o in orders {
-        let binds = first.and_then(|k| {
-            let v = f.vars[k];
-            o.iter().position(|st| {
-                let mut vs = Vec::new();
-                r.plan[st.at].vars(h, &mut vs);
-                vs.contains(&v)
-            })
-        });
-        // (a premise whose first argument is that variable is split by its fact, which its own lists and indexes hold)
-        let leads = |s: usize| r.plan[o[s].at].lit().and_then(|l| l.args.first()).is_some_and(|t| t.kind() == TermK::Var(f.vars[first.unwrap()]));
-        match binds {
-            Some(s) if matches!(r.plan[o[s].at], BodyElem::Pos(_)) && closure[o[s].at].is_none() => {
-                if leads(s) {
-                    o[s].split = true;
-                } else {
-                    o[s].owns = true;
-                }
-            }
-            _ => o.iter_mut().filter(|st| st.at == at).for_each(|st| st.split = true),
+    let plain = |i: usize| matches!(r.plan[i], BodyElem::Pos(_)) && closure[i].is_none();
+    let Some(at) = f.whole.iter().find(|st| plain(st.at)).map(|st| st.at) else { return };
+    let has = |i: usize, v| {
+        let mut vs = Vec::new();
+        r.plan[i].vars(h, &mut vs);
+        vs.contains(&v)
+    };
+    let leads = |i: usize, v| r.plan[i].lit().and_then(|l| l.args.first()).is_some_and(|t| t.kind() == TermK::Var(v));
+    // (an order decides by `v` at the first plain step from the one that binds it: by the fact there, where its first
+    // argument is `v`, else by `v`'s value; every step before it is gone through on every node)
+    let place = |o: &[Step], v| -> Option<(usize, bool)> {
+        let b = o.iter().position(|st| has(st.at, v))?;
+        let s = (b..o.len()).find(|&s| plain(o[s].at))?;
+        Some((s, s == b && leads(o[s].at, v)))
+    };
+    let all: Vec<Vec<Step>> = std::iter::once(f.whole.clone()).chain(f.from.iter().chain(&f.ahead).map(|(_, o)| o.clone())).collect();
+    let cost = |v| all.iter().map(|o| place(o, v).map(|(s, l)| 2 * s + usize::from(!l))).sum::<Option<usize>>();
+    let p0 = r.plan[at].lit().and_then(|l| l.args.first()).and_then(|t| match t.kind() {
+        TermK::Var(v) => Some(v),
+        _ => None,
+    });
+    let best = p0.into_iter().chain(f.vars.iter().copied()).filter_map(|v| Some((cost(v)?, v))).min_by_key(|x| x.0).map(|x| x.1);
+    let Some(v) = best else {
+        f.orders_mut().flat_map(|o| o.iter_mut()).filter(|st| st.at == at).for_each(|st| st.split = true);
+        return;
+    };
+    f.own = f.vars.iter().position(|x| *x == v).unwrap();
+    for o in f.orders_mut() {
+        let (s, lead) = place(o, v).unwrap();
+        if lead {
+            o[s].split = true;
+        } else {
+            o[s].owns = true;
         }
     }
 }

@@ -1069,7 +1069,7 @@ golden_cost("agg_minmax_syntax", 2659, 2672).
 golden_cost("agg_minmax_ticks", 896, 94).
 golden_cost("agg_minmax_wfs", 738, 276).
 golden_cost("agg_minmax_why", 327, 531).
-golden_cost("agg_minmax_witness", 470, 598).
+golden_cost("agg_minmax_witness", 470, 597).
 golden_cost("agg_narrow_eval", 414, 549).
 golden_cost("agg_narrow_why", 603, 219).
 golden_cost("agg_precise_holes", 628, 960).
