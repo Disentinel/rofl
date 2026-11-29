@@ -70,6 +70,10 @@ pub struct Tag {
     pub(super) round: u32,
 }
 
+/// The tag of a firing begun once for several nodes that met news: each news step goes to those of them its key may
+/// hold (`Eval::news_pending`).
+pub(super) const MULTI: u32 = u32::MAX;
+
 /// The threads that give this node's pages and take the others': one gives in order, one per node takes its pages in
 /// order as they appear.
 struct Link {
@@ -134,7 +138,7 @@ pub(super) struct Part {
     /// the names and functors below these were made before the pass, alike on every node
     s0: Sym,
     f0: u32,
-    routes: std::sync::Arc<FxMap<Sym, Route>>,
+    pub(super) routes: std::sync::Arc<FxMap<Sym, Route>>,
     /// node 0 holds every relation: the question reads them all
     zero_all: bool,
 }

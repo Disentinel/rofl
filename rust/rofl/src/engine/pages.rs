@@ -1196,8 +1196,9 @@ impl Eval {
                 }
             }
             let mut carries = carries;
-            carries.sort_by_key(|c| (c.rule, c.ord, c.pos, c.tag.node, c.tag.round));
-            let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos, a.tag) == (b.rule, b.ord, b.pos, b.tag);
+            carries.sort_by_key(|c| (c.rule, c.ord, c.pos, c.tag.round, c.tag.node));
+            // (firings begun for several nodes' news of one round are begun once)
+            let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos) == (b.rule, b.ord, b.pos) && (a.tag == b.tag || a.pos == 0 && a.ord != WHOLE && a.tag.round == b.tag.round);
             tasks.extend(carries.chunk_by(alike).map(|cs| Task::Carry(&rules[cs[0].rule.0 as usize][cs[0].rule.1 as usize], cs)));
             self.pages_round(pg, &tasks, Some(&cur), sc, &mut news)?;
         }
@@ -1249,6 +1250,14 @@ impl Eval {
                 Task::Fire(f, at) => solve_ro(h, v, store, pg, f, f.steps_in(h, pg, at), &mut vec![None; f.vars.len()], &mut trail, &mut prems, &mut out),
                 Task::Carry(f, cs) => {
                     out.tag = cs[0].tag;
+                    let cs = match begun(cs) {
+                        Some(p) => {
+                            out.tag = dist::Tag { node: dist::MULTI, round: cs[0].tag.round };
+                            out.pending = p;
+                            &cs[..1]
+                        }
+                        None => cs,
+                    };
                     let steps = &f.order(cs[0].ord)[cs[0].pos as usize..];
                     let mut b = Vec::with_capacity(f.vars.len());
                     for c in cs {
@@ -1309,7 +1318,16 @@ impl Eval {
         };
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
         let me = pg.part.as_ref().map_or(0, |p| p.node);
-        let tag = carry.map_or(dist::Tag { node: me, round: pg.round }, |cs| cs[0].tag);
+        let mut tag = carry.map_or(dist::Tag { node: me, round: pg.round }, |cs| cs[0].tag);
+        let pending = carry.and_then(begun);
+        let carry = match (&pending, carry) {
+            (Some(_), Some(cs)) => {
+                tag.node = dist::MULTI;
+                Some(&cs[..1])
+            }
+            _ => carry,
+        };
+        let outer_pending = std::mem::replace(&mut self.news_pending, pending.unwrap_or_default());
         // (an order begun elsewhere than at the news is begun on every node: each reads what it meets, and comes
         // back here to read the news)
         if let (None, Some(i), Some(d)) = (carry, at, self.dist.as_mut()) {
@@ -1344,8 +1362,8 @@ impl Eval {
             },
             Some(fd) => {
                 if let Some(d) = self.dist.as_mut() {
-                    for (to, ord, pos, slots) in fd.carries {
-                        d.carry(to, f.id, ord, pos, slots, fd.tag);
+                    for (to, ord, pos, slots, tag) in fd.carries {
+                        d.carry(to, f.id, ord, pos, slots, tag);
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1393,6 +1411,7 @@ impl Eval {
         self.firing = was;
         self.cur_rule = outer;
         self.news_tag = outer_tag;
+        self.news_pending = outer_pending;
         done
     }
 
@@ -1431,6 +1450,12 @@ impl Eval {
         let mark = trail.len();
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
             self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b.clone(), self.news_tag);
+            return Ok(());
+        }
+        if st.route == ORIGIN && self.news_tag.node == dist::MULTI {
+            for t in news_dests(&self.h, pg, f, st, b, &self.news_pending) {
+                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b.clone(), t);
+            }
             return Ok(());
         }
         match &r.plan[i] {
@@ -1886,9 +1911,10 @@ struct Found {
     /// by premise: the rows read, the widest read and the slots bound there
     reads: Vec<(u64, usize, Option<Vec<Option<Term>>>)>,
     /// ON SEVERAL NODES: the firings to go on at another node (`dist::Carry`)
-    carries: Vec<(u32, u16, u16, Vec<Option<Term>>)>,
-    /// the node and round whose news it meets
+    carries: Vec<(u32, u16, u16, Vec<Option<Term>>, dist::Tag)>,
+    /// the node and round whose news it meets, and with MULTI those it was begun for
     tag: dist::Tag,
+    pending: Vec<dist::Tag>,
 }
 
 /// Whether `f` is solved without writing: no closure, no aggregate, a builtin only `=` or `!=` over variables and
@@ -1927,7 +1953,7 @@ fn elsewhere(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], tag
     }
     let p = pg.part.as_ref()?;
     if st.route == ORIGIN {
-        return (tag.node != p.node).then_some(tag.node);
+        return (tag.node != p.node && tag.node != dist::MULTI).then_some(tag.node);
     }
     if let BodyElem::Agg(a) = &f.r.plan[st.at] {
         let TermK::Var(v) = a.body[0].lit()?.args[st.route as usize - 1].kind() else { return None };
@@ -1941,6 +1967,33 @@ fn elsewhere(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], tag
     };
     let o = p.owner(h, t);
     (o != p.node).then_some(o)
+}
+
+/// ON SEVERAL NODES: for a firing begun once for several nodes that met news, those of them whose news the news step
+/// `st` may read under `b`: the node its key falls to, where the key is bound, else all.
+fn news_dests(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], pending: &[dist::Tag]) -> Vec<dist::Tag> {
+    let p = pg.part.as_ref().unwrap();
+    let rel = f.r.plan[st.at].lit().unwrap().rel;
+    let j = p.routes.get(&rel).and_then(|r| r.pos.first().copied()).unwrap_or(1) as usize;
+    let k = (st.mask >> j & 1 != 0).then(|| f.pats[st.at].get(j)).flatten().and_then(|x| match *x {
+        Pat::Slot(s) => b[s],
+        Pat::Val(c) => Some(c),
+        Pat::Open(_) => None,
+    });
+    match k {
+        Some(t) => {
+            let o = p.owner(h, t);
+            pending.iter().copied().filter(|x| x.node == o).collect()
+        }
+        None => pending.to_vec(),
+    }
+}
+
+/// The nodes and rounds of firings sent to begin here, where they are more than one (begun once for all).
+fn begun(cs: &[dist::Carry]) -> Option<Vec<dist::Tag>> {
+    let mut v: Vec<dist::Tag> = cs.iter().map(|c| c.tag).collect();
+    v.dedup();
+    (cs[0].pos == 0 && cs[0].ord != WHOLE && v.len() > 1).then_some(v)
 }
 
 fn tasks_rule<'a>(t: &Task<'a>) -> &'a Fired {
@@ -1979,7 +2032,13 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
     let i = st.at;
     let mark = trail.len();
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
-        out.carries.push((to, st.ord, st.pos, b.clone()));
+        out.carries.push((to, st.ord, st.pos, b.clone(), out.tag));
+        return;
+    }
+    if st.route == ORIGIN && out.tag.node == dist::MULTI {
+        for t in news_dests(h, pg, f, st, b, &out.pending) {
+            out.carries.push((t.node, st.ord, st.pos, b.clone(), t));
+        }
         return;
     }
     match &r.plan[i] {

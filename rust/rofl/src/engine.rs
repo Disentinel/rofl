@@ -867,6 +867,8 @@ pub struct Eval {
     pages_reads: Vec<(u64, usize, Option<Subst>)>,
     /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
     news_tag: dist::Tag,
+    /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for
+    news_pending: Vec<dist::Tag>,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
     /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
@@ -2385,6 +2387,7 @@ impl Eval {
             pages_bytes: 0,
             pages_reads: Vec::new(),
             news_tag: dist::Tag::default(),
+            news_pending: Vec::new(),
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,
