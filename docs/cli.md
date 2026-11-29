@@ -502,12 +502,18 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
 and the same question, and loads the world whole; the names and terms it holds when the pass begins must be
 numbered alike on every engine (a digest says so in every page, or the run fails). **Each engine holds its part of
-the facts, not the world.** A value falls to one engine: a name made before the pass by the block of numbers it is
-in (a file's names and nodes are near), a term by the last such name inside it, else by its content. A fact is held
-by the engines its values fall to at the arguments the rules ask it by (`rofl` reads them off the rules' orders,
-most asked first), and by every engine where a rule reads it with nothing to ask by, or a closure answered from its
-tree does, and a relation no rule concludes is held whole by every engine as each loaded it; engine 0 also holds
-the question's relations and those the plan's sites name. A firing goes on where
+the facts, not the world.** A value falls to one engine: a node's name by its file (`n<16 hex>_...`, the file a volume
+names; the files go to the engines largest first, each to the one with the fewest names so far), any other name made
+before the pass by the block of numbers it is in, a term by such a name inside it (one of a file first, else the last
+made), else by its content. A fact is held by the engines its values fall to at the arguments the rules ask it by
+(`rofl` reads them off the rules' orders, most asked first), and by every engine where a rule reads it with nothing to
+ask by, and a relation no rule concludes is held whole by every engine as each loaded it; engine 0 also holds the
+question's relations and those the plan's sites name. **A closure of a tree is held in parts** where every rule asks
+it by an end: an edge by its child, a nearest's condition by its node, and each engine answers from the trees of the
+edges it holds; a reader goes where its key is held. Where an edge joins nodes of two engines, the next meeting says
+so, every engine gives the others the edges it holds, the trees are held whole from then on and their readers fire
+again over them (examples/store/trees.sh checks both against one engine). A graph's closure, an aliased edge, a
+closure whose witnesses are read or which the question reads is held whole. A firing goes on where
 what its next step reads is held: the slots bound so far go to that engine, which goes on from that step (and so an
 aggregate over one premise asked by a bound variable). A rule fired from news begins where it would alone, at its
 narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
@@ -522,7 +528,12 @@ Engine 0 answers the question, the same answer as one engine alone; the others p
 `node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept and the firings it
 sent on and took. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
 do. Nothing is kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine
-still loads every file, and a closure's relations are held by every engine.
+still loads every file.
+
+Measured on eslint/lib, the release build, 2026-11-29, nodes by their files and trees held in parts against the
+commit before (dacc7c0), run alternately, answers equal: three engines on one core each 12.5-13.2 s and 613-683 MB
+against 14.0-15.6 s and 654-737 MB (each holds 1.48-1.56 M facts against 1.75-2.0 M); six sharing the 4 cores 16.0-16.1 s,
+processor time 9.4-10.4 s and 550-636 MB each, against 18.6-20.2 s, 10.5-13.0 s and 603-682 MB. Before:
 
 Measured on eslint/lib, the release build, 2026-11-29, each engine holding its part against each engine holding
 the world (the commit before, 6d6bc07), run alternately, answers equal everywhere. One core to each engine

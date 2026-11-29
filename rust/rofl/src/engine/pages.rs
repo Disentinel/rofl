@@ -578,7 +578,7 @@ impl Fired {
     /// ON SEVERAL NODES: the steps that read a relation held by a key, other than where an order begins at the facts
     /// this node meets; each with the place of the key's argument that says where (none: the relation is held whole).
     fn routed(&self) -> Vec<(usize, Sym, Option<u8>)> {
-        let plain = |i: usize| matches!(self.r.plan[i], BodyElem::Pos(_) | BodyElem::Neg(_)) && self.closure[i].is_none();
+        let plain = |i: usize| matches!(self.r.plan[i], BodyElem::Pos(_) | BodyElem::Neg(_));
         let mut out = Vec::new();
         let orders = std::iter::once(&self.whole).chain(self.from.iter().chain(&self.ahead).filter(|(i, _)| matches!(self.r.plan[*i], BodyElem::Pos(_))).map(|(_, o)| o));
         for o in orders {
@@ -986,7 +986,36 @@ impl Eval {
                 continue;
             }
             if self.dist_settled().map_err(Err)? {
-                return Ok(());
+                if self.dist.as_mut().is_some_and(|d| std::mem::take(&mut d.refire)) {
+                    let mark = self.store.len_ids();
+                    let mut news = Front::default();
+                    let tasks: Vec<Task> = rules.iter().flatten().filter(|f| f.closure.iter().any(Option::is_some)).map(|f| Task::Fire(f, None)).collect();
+                    self.pages_round(pg, &tasks, None, sc, &mut news)?;
+                    self.pages_news(pg, rules, sc, news, mark)?;
+                    wait = false;
+                    continue;
+                }
+                // (an edge of a tree held in parts made across two nodes: each node gives every node the edges it
+                // meets, the trees are held whole, and their readers fire again over them once the edges came)
+                let went = self.dist.as_mut().map(|d| d.trees_go_whole()).unwrap_or_default();
+                if went.is_empty() {
+                    return Ok(());
+                }
+                self.vc.vforget_trees();
+                let d = self.dist.as_mut().unwrap();
+                d.refire = true;
+                pg.part = Some(d.part.clone());
+                for id in 0..self.store.len_ids() {
+                    let r = self.store.rec(id);
+                    if self.store.alive(id) && pg.filed(id) && went.contains(&r.rel) && d.part.holders(&self.h, r.rel, r.persp, self.store.args(id)).1 == d.node {
+                        let me = d.node;
+                        for to in (0..d.n).filter(|&to| to != me) {
+                            d.send(to, id);
+                        }
+                    }
+                }
+                wait = false;
+                continue;
             }
             wait = true;
         }
@@ -998,10 +1027,6 @@ impl Eval {
     fn dist_routes(&mut self) -> FxMap<Sym, dist::Route> {
         let mut by: FxMap<Sym, FxMap<u8, usize>> = FxMap::default();
         let mut all: FxSet<Sym> = FxSet::default();
-        for (ci, c) in self.vc.vclosures.iter().enumerate() {
-            all.extend([c.rel, c.edge, c.src]);
-            all.extend(self.store.virtuals.get(ci).and_then(|v| v.near).map(|n| n.cond));
-        }
         for name in ["scan_request", "want_of", "permit"] {
             all.extend(self.h.syms.find(name));
         }
@@ -1028,6 +1053,22 @@ impl Eval {
             zero.insert(site);
             zero.extend(self.store.rel_persp(&self.h, site, plan).into_iter().filter_map(|f| self.store.args(f).first()?.as_atom()));
         }
+        // (a closure of a tree every rule asks by an end is held in parts: an edge by its child, a nearest's
+        // condition by its node, each node's trees of the edges it holds; else whole by every node)
+        let mut tree: FxSet<Sym> = FxSet::default();
+        for (ci, c) in self.vc.vclosures.iter().enumerate() {
+            let cond = self.store.virtuals.get(ci).and_then(|v| v.near).map(|n| n.cond);
+            let rels: Vec<Sym> = [c.rel, c.edge, c.src].into_iter().chain(cond).collect();
+            if self.vc.vparts(ci) && !self.dist.as_ref().is_some_and(|d| d.trees_whole) && !rels.iter().any(|r| all.contains(r) || zero.contains(r)) {
+                *by.entry(c.src).or_default().entry(2).or_default() += 1;
+                tree.extend([c.src, c.edge].into_iter().chain(cond));
+                if let Some(x) = cond {
+                    *by.entry(x).or_default().entry(1).or_default() += 1;
+                }
+            } else {
+                all.extend(rels);
+            }
+        }
         // (a relation no rule concludes is loaded whole by every node: each reads it where it stands)
         let heads: FxSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
         all.extend(by.keys().copied().filter(|r| !heads.contains(r)));
@@ -1042,6 +1083,9 @@ impl Eval {
         }
         for rel in zero {
             out.entry(rel).or_default().zero = true;
+        }
+        for rel in tree {
+            out.entry(rel).or_default().tree = true;
         }
         out
     }
@@ -1135,6 +1179,9 @@ impl Eval {
                     let r = self.store.rec(id);
                     let (m, last) = if is_kernel_ledger(&self.h, r.persp) { (1 << me, me) } else { d.part.holders(&self.h, r.rel, r.persp, self.store.args(id)) };
                     if m >> me & 1 == 0 {
+                        if d.part.tree(&self.h, r.rel, self.store.args(id)).0 {
+                            self.vc.foreign.insert(id);
+                        }
                         return false;
                     }
                     if last == me {
@@ -1932,7 +1979,10 @@ fn pure(h: &Heap, v: &Vocab, f: &Fired) -> bool {
 /// where it begins at a premise read from the pages, begins at the facts this node meets.
 fn place(f: &mut Fired, p: &dist::Part) {
     let r = f.r.clone();
-    if let Some(st) = f.whole.first_mut().filter(|st| matches!(r.plan[st.at], BodyElem::Pos(_)) && f.closure[st.at].is_none()) {
+    // (a closure held in parts begins on every node over its trees here)
+    let local = |i: usize| f.closure[i].is_none() || r.plan[i].lit().is_some_and(|l| !p.whole(l.rel));
+    let local: Vec<bool> = (0..r.plan.len()).map(local).collect();
+    if let Some(st) = f.whole.first_mut().filter(|st| matches!(r.plan[st.at], BodyElem::Pos(_)) && local[st.at]) {
         st.mine = true;
     }
     for (code, rel, by) in f.routed() {
@@ -1940,7 +1990,7 @@ fn place(f: &mut Fired, p: &dist::Part) {
         st.route = if st.news { ORIGIN } else { by.filter(|_| !p.whole(rel)).unwrap_or(NO_ROUTE) };
     }
     for (_, o) in &mut f.from {
-        if let Some(st) = o.first_mut().filter(|st| !st.news && matches!(r.plan[st.at], BodyElem::Pos(_)) && f.closure[st.at].is_none()) {
+        if let Some(st) = o.first_mut().filter(|st| !st.news && matches!(r.plan[st.at], BodyElem::Pos(_)) && local[st.at]) {
             st.mine = true;
         }
     }

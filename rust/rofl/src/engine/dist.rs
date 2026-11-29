@@ -24,6 +24,13 @@ pub trait Exchange: Send + Sync {
 
 #[derive(Clone)]
 pub struct Dist {
+    /// the edges made here of a closure held in parts whose ends fall to two nodes
+    pub(super) crossed: u64,
+    /// some node made such an edge, as the last meeting found: every closure's tree is then held whole
+    pub(super) trees_whole: bool,
+    crossed_any: bool,
+    /// the trees went whole at the last meeting: their readers fire again over them once the edges came
+    pub(super) refire: bool,
     pub node: u32,
     pub n: u32,
     pub run: String,
@@ -36,7 +43,7 @@ pub struct Dist {
     phase: u64,
     given: Vec<u64>,
     taken: Vec<u64>,
-    said_at: Option<(Vec<u64>, Vec<u64>)>,
+    said_at: Option<(Vec<u64>, Vec<u64>, u64)>,
     word: u64,
     /// pages come of later phases, by node
     later: Vec<std::collections::VecDeque<Vec<u8>>>,
@@ -128,6 +135,8 @@ pub(super) struct Route {
     pub(super) pos: Vec<u8>,
     pub(super) all: bool,
     pub(super) zero: bool,
+    /// the edges or condition of a closure held in parts
+    pub(super) tree: bool,
 }
 
 /// Which node holds and meets what: a fact by the values its rules ask it by, a rule nothing splits by its name.
@@ -141,7 +150,11 @@ pub(super) struct Part {
     pub(super) routes: std::sync::Arc<FxMap<Sym, Route>>,
     /// node 0 holds every relation: the question reads them all
     zero_all: bool,
+    /// the node each name made before the pass falls to, `BY_FILE` where its file placed it
+    place: std::sync::Arc<Vec<u32>>,
 }
+
+const BY_FILE: u32 = 1 << 31;
 
 impl Part {
     fn base(&self, t: Term) -> bool {
@@ -152,13 +165,15 @@ impl Part {
         }
     }
 
-    /// What places `t`: a name made before the pass, itself or the last made of those inside it, so that a term
-    /// built of a file's nodes falls where they do.
-    fn anchor(&self, h: &Heap, t: Term) -> Option<Term> {
+    /// What places `t`: a name made before the pass, itself or of those inside it one a file placed, else the last
+    /// made, so that a term built of a file's nodes falls where they do; as (by a file, number, node).
+    fn anchor(&self, h: &Heap, t: Term) -> Option<(bool, u32, u32)> {
         match t.kind() {
-            TermK::Atom(s) | TermK::Str(s) => (s < self.s0).then_some(t),
-            TermK::Func(f) if f < self.f0 => Some(t),
-            TermK::Func(f) => h.fargs(f).iter().filter_map(|a| self.anchor(h, *a)).max_by_key(|a| a.bits() >> 3),
+            TermK::Atom(s) | TermK::Str(s) if s < self.s0 => {
+                let p = self.place[s as usize];
+                Some((p & BY_FILE != 0, s, p & !BY_FILE))
+            }
+            TermK::Func(f) => h.fargs(f).iter().filter_map(|a| self.anchor(h, *a)).max().or_else(|| (f < self.f0).then(|| (false, 0, (mix(4, f as u64 >> 10) % self.n as u64) as u32))),
             _ => None,
         }
     }
@@ -176,14 +191,39 @@ impl Part {
         }
     }
 
-    /// The node a value falls to: a term made before the pass by the block of numbers it is in, so that what is near
-    /// in the world, as a file's names and nodes are, falls to one node.
+    /// The node a value falls to: a name made before the pass by its file where it names one (a file is a volume,
+    /// docs/cli.md), else by the block of numbers it is in, as what is near in the world falls to one node; a term
+    /// by what places it.
     pub(super) fn owner(&self, h: &Heap, t: Term) -> u32 {
-        let k = match self.anchor(h, t) {
-            Some(a) => mix(0, a.bits() >> 13),
-            None => self.hash(h, t),
-        };
-        (k % self.n as u64) as u32
+        match self.anchor(h, t) {
+            Some((_, _, p)) => p,
+            None => (self.hash(h, t) % self.n as u64) as u32,
+        }
+    }
+
+    /// Where each name made before the pass falls: the files the names of nodes name, the largest first, each to
+    /// the node that holds the fewest names so far; any other name by its block of numbers.
+    fn places(h: &Heap, s0: Sym, n: u32) -> Vec<u32> {
+        let mut files: FxMap<&str, (u32, u32)> = FxMap::default();
+        for s in 0..s0 {
+            if let Some(f) = super::volumes::node_file(h.name(s)) {
+                files.entry(f).or_default().0 += 1;
+            }
+        }
+        let mut by: Vec<(&str, u32)> = files.iter().map(|(f, c)| (*f, c.0)).collect();
+        by.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        let mut load = vec![0u64; n as usize];
+        for (f, c) in by {
+            let k = (0..n as usize).min_by_key(|&k| load[k]).unwrap();
+            load[k] += c as u64;
+            files.get_mut(f).unwrap().1 = k as u32;
+        }
+        (0..s0)
+            .map(|s| match super::volumes::node_file(h.name(s)) {
+                Some(f) => files[f].1 | BY_FILE,
+                None => (mix(0, s as u64 >> 10) % n as u64) as u32,
+            })
+            .collect()
     }
 
     /// The nodes that hold a fact, as bits, and the one of them that meets it as news.
@@ -216,6 +256,14 @@ impl Part {
         if rest == 0 { last } else { rest.trailing_zeros() }
     }
 
+    /// Whether a fact of `rel` is of a closure held in parts; and an edge whose ends fall to two nodes.
+    pub(super) fn tree(&self, h: &Heap, rel: Sym, args: &[Term]) -> (bool, bool) {
+        if !self.routes.get(&rel).is_some_and(|r| r.tree) {
+            return (false, false);
+        }
+        (true, matches!(args, [p, c] if self.owner(h, *p) != self.owner(h, *c)))
+    }
+
     /// Whether every node holds the facts of `rel`.
     pub(super) fn whole(&self, rel: Sym) -> bool {
         self.routes.get(&rel).is_some_and(|r| r.all)
@@ -234,7 +282,7 @@ impl Dist {
             n,
             run,
             ex,
-            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false },
+            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false, place: Default::default() },
             digest: 0,
             seq: vec![0; n as usize],
             phase: 0,
@@ -250,6 +298,10 @@ impl Dist {
             out: vec![Vec::new(); n as usize],
             out_c: vec![Vec::new(); n as usize],
             came: Vec::new(),
+            crossed: 0,
+            trees_whole: false,
+            crossed_any: false,
+            refire: false,
         }
     }
 
@@ -261,6 +313,7 @@ impl Dist {
         p.zero_all = self.answer.is_none();
         p.s0 = h.syms.len().min(crate::dict::SHARED0 as usize) as Sym;
         p.f0 = h.funcs_len();
+        p.place = std::sync::Arc::new(Part::places(h, p.s0, p.n));
         let mut d = mix(p.s0 as u64, p.f0 as u64);
         for s in 0..p.s0 {
             d = mix(d, text_hash(h.name(s)));
@@ -523,6 +576,11 @@ impl Eval {
                     continue;
                 }
                 let (m, last) = d.part.holders(&self.h, rel, r.persp, self.store.args(id));
+                let (tree, cross) = d.part.tree(&self.h, rel, self.store.args(id));
+                d.crossed += cross as u64;
+                if tree && m >> d.node & 1 == 0 {
+                    self.vc.foreign.insert(id);
+                }
                 match Part::next(m, last, None) {
                     to if to == d.node => keep.note(rel, id),
                     to => d.send(to, id),
@@ -626,19 +684,36 @@ impl Eval {
 }
 
 impl Dist {
-    /// This node's word for the phase: how many pages it gave each node and took of each.
+    /// This node's word for the phase: how many pages it gave each node and took of each, and how many edges of a
+    /// tree held in parts it made across two nodes.
     fn word(&self) -> Vec<u8> {
-        let mut b = Vec::with_capacity(8 + 16 * self.n as usize);
+        let mut b = Vec::with_capacity(16 + 16 * self.n as usize);
         b.extend_from_slice(&self.word.to_le_bytes());
-        for t in self.given.iter().chain(&self.taken) {
+        for t in self.given.iter().chain(&self.taken).chain([&self.crossed]) {
             b.extend_from_slice(&t.to_le_bytes());
         }
         b
     }
 
+    /// Whether a meeting just found an edge made across two nodes of a tree held in parts: from here on every tree
+    /// is held whole.
+    pub(super) fn trees_go_whole(&mut self) -> Vec<Sym> {
+        if !self.crossed_any || self.trees_whole {
+            return Vec::new();
+        }
+        self.trees_whole = true;
+        let mut went = Vec::new();
+        for (rel, r) in std::sync::Arc::make_mut(&mut self.part.routes).iter_mut().filter(|(_, r)| r.tree) {
+            r.all = true;
+            r.tree = false;
+            went.push(*rel);
+        }
+        went
+    }
+
     fn settled(&mut self) -> Result<bool, String> {
         let t = std::time::Instant::now();
-        let now = (self.given.clone(), self.taken.clone());
+        let now = (self.given.clone(), self.taken.clone(), self.crossed);
         if self.said_at.as_ref() != Some(&now) {
             self.word += 1;
             self.said_at = Some(now);
@@ -647,7 +722,7 @@ impl Dist {
         }
         let n = self.n as usize;
         #[allow(clippy::type_complexity)]
-        let read = || -> Result<Option<Vec<(u64, Vec<u64>, Vec<u64>)>>, String> {
+        let read = || -> Result<Option<Vec<(u64, Vec<u64>, Vec<u64>, u64)>>, String> {
             let ex = &*self.ex;
             let keys: Vec<String> = (0..self.n).filter(|&j| j != self.node).map(|j| format!("run/{}/m/{}/{}", self.run, self.phase, j)).collect();
             let words: Vec<Result<Option<Vec<u8>>, String>> = std::thread::scope(|sc| {
@@ -658,17 +733,17 @@ impl Dist {
             let mut words = words.into_iter();
             for j in 0..self.n {
                 if j == self.node {
-                    all.push((self.word, self.given.clone(), self.taken.clone()));
+                    all.push((self.word, self.given.clone(), self.taken.clone(), self.crossed));
                     continue;
                 }
                 let Some(b) = words.next().unwrap()? else { return Ok(None) };
                 let bad = || format!("the word of node {j} is damaged");
-                let u: Vec<u64> = (0..1 + 2 * n).map(|k| b.get(k * 8..k * 8 + 8).map(|s| u64::from_le_bytes(s.try_into().unwrap())).ok_or_else(bad)).collect::<Result<_, String>>()?;
-                all.push((u[0], u[1..1 + n].to_vec(), u[1 + n..].to_vec()));
+                let u: Vec<u64> = (0..2 + 2 * n).map(|k| b.get(k * 8..k * 8 + 8).map(|s| u64::from_le_bytes(s.try_into().unwrap())).ok_or_else(bad)).collect::<Result<_, String>>()?;
+                all.push((u[0], u[1..1 + n].to_vec(), u[1 + n..1 + 2 * n].to_vec(), u[1 + 2 * n]));
             }
             Ok(Some(all))
         };
-        let whole = |all: &[(u64, Vec<u64>, Vec<u64>)]| (0..n).all(|i| (0..n).all(|j| i == j || all[i].2[j] == all[j].1[i]));
+        let whole = |all: &[(u64, Vec<u64>, Vec<u64>, u64)]| (0..n).all(|i| (0..n).all(|j| i == j || all[i].2[j] == all[j].1[i]));
         let first = read()?;
         let done = match &first {
             Some(a) if whole(a) => read()?.is_some_and(|b| b.iter().zip(a).all(|(x, y)| x.0 == y.0)),
@@ -676,6 +751,7 @@ impl Dist {
         };
         self.said.talk_ms += t.elapsed().as_millis() as u64;
         if done {
+            self.crossed_any |= first.iter().flatten().any(|w| w.3 > 0);
             self.said.phases += 1;
             self.phase += 1;
             self.given.iter_mut().for_each(|t| *t = 0);

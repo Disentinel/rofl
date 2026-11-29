@@ -1144,6 +1144,9 @@ impl Spent {
 /// The closures answered from their trees (engine/vclosure.rs) and the rules that read them. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct VClosureState {
+    /// ON SEVERAL NODES: the facts of a closure's edges or condition made here and held by others, which its trees
+    /// here leave out
+    pub(super) foreign: FxSet<FactId>,
     /// The closures of declared trees answered from their trees, not stored (engine/vclosure.rs): by relation, the
     /// lowered rules they stand for, the rules that read them, and the edge rows each reader last fired over.
     vclosures: Vec<vclosure::VClosure>,

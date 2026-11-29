@@ -1184,7 +1184,7 @@ impl VClosureState {
                     let mut marked: FxSet<u64> = FxSet::default();
                     store.each_row(s.cond, |persp, id| {
                         if let [x] = store.args(id) {
-                            if persp == s.sbook {
+                            if persp == s.sbook && !self.foreign.contains(&id) {
                                 marked.insert(x.bits());
                             }
                         }
@@ -1306,8 +1306,28 @@ impl VClosureState {
         Some(vec![(book, f)])
     }
 
+    /// Every tree built again when next read, of the edges as they stand.
+    pub(super) fn vforget_trees(&mut self) {
+        self.foreign.clear();
+        for c in &mut self.vclosures {
+            c.built = None;
+        }
+        self.reader_seen.clear();
+        self.reader_forest.clear();
+    }
+
+    /// Whether closure `ci` may be held in parts on several nodes: a tree's, its edges read as they lie, no witnesses
+    /// read.
+    pub(super) fn vparts(&self, ci: usize) -> bool {
+        let c = &self.vclosures[ci];
+        !c.graph && c.view.is_none() && !c.prov_read
+    }
+
     /// The edge a fact of the closure's edge relation is, its parent and child; an alias's from the row of its source.
     fn vedge(&self, store: &Store, ci: usize, id: FactId) -> Option<(Term, Term)> {
+        if self.foreign.contains(&id) {
+            return None;
+        }
         let args = store.args(id);
         match &self.vclosures[ci].view {
             Some(v) => match v.project(args)?.as_slice() {
