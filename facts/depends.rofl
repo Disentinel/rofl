@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 2269 artifacts, 6076 edges, 284 unreadable path expressions.
+-- 2271 artifacts, 6077 edges, 284 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -1360,6 +1360,7 @@ artifact[dep]("examples/start/whatif.rofl.md", md).
 artifact[dep]("examples/store/Dockerfile", other).
 artifact[dep]("examples/store/bench.sh", sh).
 artifact[dep]("examples/store/compose.yml", yml).
+artifact[dep]("examples/store/pods.sh", sh).
 artifact[dep]("examples/store/toxiproxy.json", json).
 artifact[dep]("examples/sus/README.md", md).
 artifact[dep]("examples/sus/demo.ts", ts).
@@ -1907,6 +1908,7 @@ artifact[dep]("rust/rofl/src/engine/books.rs", rs).
 artifact[dep]("rust/rofl/src/engine/cost.rs", rs).
 artifact[dep]("rust/rofl/src/engine/datastrat.rs", rs).
 artifact[dep]("rust/rofl/src/engine/delta.rs", rs).
+artifact[dep]("rust/rofl/src/engine/dist.rs", rs).
 artifact[dep]("rust/rofl/src/engine/joinplan.rs", rs).
 artifact[dep]("rust/rofl/src/engine/labeled.rs", rs).
 artifact[dep]("rust/rofl/src/engine/latkept.rs", rs).
@@ -5952,6 +5954,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/books.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/cost.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/datastrat.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/delta.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/dist.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/joinplan.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/labeled.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/engine/latkept.rs", ledger_ref).

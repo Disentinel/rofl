@@ -502,22 +502,33 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
 and the same question, and loads the world whole; the names and terms it holds when the pass begins must be
 numbered alike on every engine (a digest says so in every page, or the run fails). The work of each rule is split
-by one premise, the first its whole order reads from the pages: a firing is found by the engine the block of that
-fact's first argument falls to (a variable there is judged by its value as soon as a premise binds it), so what is
-near in the world, a file's names and nodes, is met on one engine; a rule with no such premise is fired by the
-engine its name falls to. An engine does not wait for the others between rounds: what a round concluded goes out
+by the value of one of its variables, the one its orders meet soonest, judged at the first step that binds it: a
+firing is found by the engine the block of that value falls to, read straight from a premise whose first argument
+it is (an engine indexes the facts it meets apart), so what is near in the world, a file's names and nodes, is met
+on one engine; a rule with no variable to split by is fired by the engine its name falls to. An engine does not wait for the others between rounds: what a round concluded goes out
 as a page (`run/<run>/<engine>/<seq>`, its terms born during the pass by their content, the rest by number), and
 the others' pages are put beside its facts as they come, news of a later round; a positive rule meets every fact so,
 whatever order the facts come in. Before a component with a rule that asks that what it reads be whole (a
 negation, an aggregate, a closure answered from its tree) and at the end of the pass, the engines meet: each, with
 nothing left, writes how many pages it gave and took (`run/<run>/m/<phase>/<engine>`), and the phase is over when
-every page given was taken and two readings agree. Every engine then holds every fact and answers the question
-whole, the same answer as one engine alone; it says on stderr `node i of n: R rounds, met the others M times; ...`.
-The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses do. Nothing is
-kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine still puts every
-fact the others concluded (step B, a foreign fact in a light table, is to come).
+every page given was taken and two readings agree. Every engine holds the others' facts of each relation a rule
+reads other than where its order splits, of the question's relations and the closures', and of the rest those it
+meets; it answers the question whole, the same answer as one engine alone, and says on stderr `node i of n: R
+rounds, met the others M times; ...`, the facts it gave, took and did not put. The kernel's ledgers of a firing
+(`derived_by`) stay with the engine that fired, as its witnesses do. Nothing is kept. Not yet: a world of cells
+(lattices), a pass a wall stopped (refused, exit 70); each engine still loads every file and puts most of the
+others' facts, about a third of its time on eslint (an engine holding its part only and reading the rest in waves
+is to come).
 
-Measured on eslint/lib, one core to each engine (taskset, 4 cores in all; the fast build; answers equal everywhere):
+Measured on eslint/lib, one core to each engine (taskset, 4 cores in all; answers equal everywhere). The release
+build, 2026-11-29, after orders from news began at them and the others' facts nothing reads were left out:
+
+| | time |
+|---|---|
+| one engine | 19.4-20.4 s |
+| three, a directory | 14.1-14.2 s |
+
+Before those two, the fast build:
 
 | | time | meetings | waiting for pages | putting the others' facts |
 |---|---|---|---|---|
