@@ -695,6 +695,12 @@ pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLo
 pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The bytes of columns the wall moved to disk.
 pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// THE PAGES SEALED. With the data on disk, the wall met asks the pages core to seal its indexes (`SEAL_PAGES`): what
+/// they hold is copied once into a layer written only then, so a column that lies on disk, and the index goes on
+/// in a new layer above it. It is asked again while what a seal would move (`PAGES_SEALABLE`, said at each round)
+/// is a sixteenth of the memory it may use; else the world is cooled.
+pub static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 /// How often the watcher looks at the memory, in milliseconds.
 pub const WATCH_EVERY_MS: u64 = 20;
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -6034,11 +6040,25 @@ impl Eval {
         }
         // (the data goes to disk first, where the binary gives large blocks there; the watcher looks again before
         // the wall is met again, so that what left the heap is counted gone)
-        if let Some(to_disk) = LARGE_TO_DISK.get().filter(|_| !DATA_ON_DISK.swap(true, Relaxed)) {
-            LARGE_MOVED.store(to_disk(), Relaxed);
-            MEMORY_FULL.store(false, Relaxed);
-            std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
-            return Ok(());
+        if let Some(to_disk) = LARGE_TO_DISK.get() {
+            if !DATA_ON_DISK.swap(true, Relaxed) {
+                LARGE_MOVED.store(to_disk(), Relaxed);
+                SEAL_PAGES.store(true, Relaxed);
+                MEMORY_FULL.store(false, Relaxed);
+                std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
+                return Ok(());
+            }
+            // (a seal asked is made where the round files its news: until then the wall gives an eighth more)
+            let may = MEMORY_LIMIT.load(Relaxed).max(0);
+            if SEAL_PAGES.load(Relaxed) && MEMORY_USED.load(Relaxed) < may + may / 8 {
+                return Ok(());
+            }
+            if !SEAL_PAGES.load(Relaxed) && PAGES_SEALABLE.load(Relaxed) >= may as usize / 16 {
+                SEAL_PAGES.store(true, Relaxed);
+                MEMORY_FULL.store(false, Relaxed);
+                return Ok(());
+            }
+            SEAL_PAGES.store(false, Relaxed);
         }
         self.memory_hit = true;
         MEMORY_STOPPED.store(true, Relaxed);

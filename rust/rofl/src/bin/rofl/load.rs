@@ -381,6 +381,12 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         }
     }
     let slot = question_slot(&o, &world);
+    let shared = slot.as_ref().and_then(|_| crate::remote::store()).map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
+    if let (Some(st), Some(p)) = (&shared, &slot) {
+        if let Err(e) = crate::remote::fetch(st.as_ref(), p) {
+            eprintln!("{e}; the world is taken as it is here");
+        }
+    }
     let found = open_slot(&o, &world, &slot);
     let mut opened = opened.or(found.opened);
     let mut by_delta = None;
@@ -398,6 +404,11 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if let (Some(cut), Some(p)) = (found.cut, &slot) { resume_disk_wall(&o, &world, &mut s, p, cut); }
     if let (Some(d), Some(p)) = (&by_delta, &slot) { keep_taken(&o, &world, &mut s, p, d); }
     if !from_disk { build_world(&o, &world, &mut s, &slot); } else { grow_cone(&o, &mut s); }
+    if let (Some(st), Some(p)) = (&shared, &slot) {
+        if let Err(e) = crate::remote::push(st.as_ref(), p) {
+            eprintln!("{e}; the world is kept here only");
+        }
+    }
     if let Some(f) = &o.save {
         std::fs::write(f, s.save()).unwrap_or_else(|e| fail(json, USAGE, &format!("{f}: {e}")));
     }

@@ -15,6 +15,8 @@ struct Pages {
     /// the facts of a relation by the hash of the values a key binds, in pages by the key: what a hash shares by
     /// chance a meeting drops; a fact's id where the key holds one, else `MANY` and the place of its list in `many`
     ix: Vec<Paged>,
+    /// what each index held when the memory wall sealed it, below what it took since (`Sealed`)
+    sealed: Vec<Vec<Sealed>>,
     /// each index's relation and mask, and whether it is open: filled and kept up while a component reads it
     ix_rel: Vec<(Sym, u64)>,
     open: Vec<bool>,
@@ -117,6 +119,50 @@ impl Paged {
     }
 }
 
+/// An index as the memory wall sealed it: its pages copied once as a column (`arena::appended`), so that they lie on
+/// disk and only what a step reads comes back; a key that held more than one fact holds `MANY` and the place in
+/// `many` of their count, the facts after it.
+struct Sealed {
+    pages: Vec<hashbrown::HashTable<(FactId, u32)>>,
+    many: Vec<FactId>,
+}
+
+impl Sealed {
+    fn of(top: Paged, many: &[Vec<FactId>]) -> Sealed {
+        let mut flat = Vec::new();
+        let pages = top
+            .pages
+            .into_iter()
+            .map(|t| {
+                let mut c = t.clone();
+                drop(t);
+                for e in c.iter_mut().filter(|e| e.0 & MANY != 0) {
+                    let l = &many[(e.0 & !MANY) as usize];
+                    e.0 = MANY | flat.len() as FactId;
+                    flat.push(l.len() as FactId);
+                    flat.extend_from_slice(l);
+                }
+                c
+            })
+            .collect();
+        Sealed { pages, many: flat }
+    }
+    fn bytes(&self) -> usize {
+        self.pages.iter().map(|t| t.capacity() * 9).sum::<usize>() + self.many.capacity() * 4
+    }
+    fn under(&self, k: u64) -> &[FactId] {
+        let t = &self.pages[(k >> PAGE_BIT) as usize & (self.pages.len() - 1)];
+        match t.find(spread(k), |e| e.1 == high(k)) {
+            None => &[],
+            Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
+            Some((x, _)) => {
+                let at = (x & !MANY) as usize;
+                &self.many[at + 1..at + 1 + self.many[at] as usize]
+            }
+        }
+    }
+}
+
 impl Pages {
     fn key_of(persp: Sym, args: &[Term], mask: u64) -> u64 {
         let mut k = KeyHash::default();
@@ -138,6 +184,7 @@ impl Pages {
         }
         let x = self.ix.len();
         self.ix.push(Paged::default());
+        self.sealed.push(Vec::new());
         self.ix_rel.push((rel, mask));
         self.open.push(false);
         self.ix_of.insert((rel, mask), x);
@@ -176,6 +223,29 @@ impl Pages {
                 self.many_ids -= l.len();
             }
         }
+        self.sealed[x].clear();
+    }
+
+    /// What `seal` would move: the open indexes and their lists.
+    fn sealable(&self) -> usize {
+        self.ix.iter().map(|m| m.capacity() * 9).sum::<usize>() + self.many_ids * 4
+    }
+
+    /// Every open index sealed (`Sealed`), each to go on in a layer of its own above: the bytes sealed.
+    fn seal(&mut self) -> usize {
+        let mut bytes = 0;
+        for x in 0..self.ix.len() {
+            if self.ix[x].keys == 0 {
+                continue;
+            }
+            let top = std::mem::take(&mut self.ix[x]);
+            let s = crate::arena::appended(|| Sealed::of(top, &self.many));
+            bytes += s.bytes();
+            self.sealed[x].push(s);
+        }
+        self.many = Vec::new();
+        self.many_ids = 0;
+        bytes
     }
 
     fn put(&mut self, store: &Store, x: usize, m: u64, id: FactId, persp: Sym, args: &[Term]) {
@@ -202,7 +272,7 @@ impl Pages {
 
     fn file(&mut self, h: &Heap, store: &Store, rel: Sym, id: FactId) {
         if self.news_of.len() <= id as usize {
-            self.news_of.resize(id as usize + 1, NO_ROW);
+            crate::arena::appended(|| self.news_of.resize(id as usize + 1, NO_ROW));
         }
         let filed = self.news_of[id as usize] != NO_ROW;
         self.news_of[id as usize] = self.round;
@@ -213,7 +283,7 @@ impl Pages {
         if is_kernel_ledger(h, persp) {
             self.kernel.insert(persp);
         }
-        self.all.entry(rel).or_default().push(id);
+        crate::arena::appended(|| self.all.entry(rel).or_default().push(id));
         if let Some(ms) = self.masks.get(&rel) {
             let args = store.args(id);
             for &(m, x) in ms {
@@ -242,16 +312,36 @@ impl Pages {
             + self.news.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
     }
 
-    fn under(&self, rel: Sym, ix: usize, key: u64) -> &[FactId] {
-        if ix == usize::MAX {
-            return self.all.get(&rel).map_or(&[][..], |v| &v[..]);
-        }
-        match self.ix[ix].find(key) {
-            None => &[],
-            Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
-            Some((x, _)) => &self.many[(x & !MANY) as usize],
-        }
+    /// The facts under `key` of index `ix`, layer by layer (all of `rel` without an index, its round's news with `news`).
+    fn under(&self, rel: Sym, ix: usize, key: u64, news: bool) -> impl Iterator<Item = &[FactId]> + Clone {
+        let (sealed, top): (&[Sealed], &[FactId]) = if news {
+            (&[], self.news.get(&rel).map_or(&[][..], |v| &v[..]))
+        } else if ix == usize::MAX {
+            (&[], self.all.get(&rel).map_or(&[][..], |v| &v[..]))
+        } else {
+            let top = match self.ix[ix].find(key) {
+                None => &[][..],
+                Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
+                Some((x, _)) => &self.many[(x & !MANY) as usize][..],
+            };
+            (&self.sealed[ix][..], top)
+        };
+        sealed.iter().map(move |s| s.under(key)).chain(std::iter::once(top))
     }
+}
+
+/// The pages sealed where the memory wall asked it (`SEAL_PAGES`), at a round's filing, when nothing reads them.
+fn seal_due(pg: &mut Pages) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if !crate::engine::SEAL_PAGES.load(Relaxed) {
+        return;
+    }
+    let moved = pg.seal();
+    crate::engine::PAGES_SEALABLE.store(0, Relaxed);
+    crate::engine::LARGE_MOVED.fetch_add(moved, Relaxed);
+    crate::engine::SEAL_PAGES.store(false, Relaxed);
+    crate::engine::MEMORY_FULL.store(false, Relaxed);
+    std::thread::sleep(std::time::Duration::from_millis(3 * crate::engine::WATCH_EVERY_MS));
 }
 
 /// The half of a key an index keeps beside the fact: the other half placed it, and the whole is the fact's to say
@@ -704,11 +794,13 @@ impl Eval {
             for (k, &id) in fresh.iter().enumerate() {
                 if k & 0xffff == 0 {
                     self.memory_met().map_err(Err)?;
+                    seal_due(pg);
                 }
                 let rel = self.store.rec(id).rel;
                 pg.file(&self.h, &self.store, rel, id);
             }
             self.pages_bytes = pg.bytes();
+            crate::engine::PAGES_SEALABLE.store(pg.sealable(), std::sync::atomic::Ordering::Relaxed);
             if pg.edit {
                 pg.made.extend_from_slice(&fresh);
             }
@@ -913,23 +1005,26 @@ impl Eval {
             }
             BodyElem::Pos(l) => {
                 let key = key(&self.h, f, i, st.mask, b);
-                let under = if st.news && st.mask == 0 { pg.news.get(&l.rel).map_or(&[][..], |v| &v[..]) } else { pg.under(l.rel, st.ix, key) };
-                self.cost.read_rows += under.len() as u64;
+                let under = pg.under(l.rel, st.ix, key, st.news && st.mask == 0);
+                let n: usize = under.clone().map(<[FactId]>::len).sum();
+                self.cost.read_rows += n as u64;
                 let e = &mut self.pages_reads[i];
-                e.0 += under.len() as u64;
-                if under.len() > e.1 {
-                    e.1 = under.len();
+                e.0 += n as u64;
+                if n > e.1 {
+                    e.1 = n;
                     e.2 = Some(f.subst(b));
                 }
-                for &id in under {
-                    if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !self.store.alive(id) {
-                        continue;
-                    }
-                    if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
-                        prems[i] = PremRef::Fact(id);
-                        let done = self.pages_solve(pg, f, rest, b, trail, prems, news);
-                        undo(b, trail, mark);
-                        done?;
+                for part in under {
+                    for &id in part {
+                        if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !self.store.alive(id) {
+                            continue;
+                        }
+                        if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
+                            prems[i] = PremRef::Fact(id);
+                            let done = self.pages_solve(pg, f, rest, b, trail, prems, news);
+                            undo(b, trail, mark);
+                            done?;
+                        }
                     }
                 }
                 Ok(())
@@ -1316,7 +1411,7 @@ fn held(h: &Heap, store: &Store, pg: &Pages, f: &Fired, i: usize, b: &mut [Optio
     let BodyElem::Neg(l) = &f.r.plan[i] else { unreachable!() };
     let ix = pg.ix_of.get(&(l.rel, mask)).copied().filter(|&x| pg.open[x]).unwrap_or(usize::MAX);
     let key = if ix == usize::MAX { 0 } else { key(h, f, i, mask, b) };
-    for &id in pg.under(l.rel, ix, key) {
+    for &id in pg.under(l.rel, ix, key, false).flatten() {
         if pg.edit && !store.alive(id) {
             continue;
         }
@@ -1380,27 +1475,30 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
     match &r.plan[i] {
         BodyElem::Pos(l) => {
             let k = key(h, f, i, st.mask, b);
-            let under = if st.news && st.mask == 0 { pg.news.get(&l.rel).map_or(&[][..], |v| &v[..]) } else { pg.under(l.rel, st.ix, k) };
-            out.read += under.len() as u64;
+            let under = pg.under(l.rel, st.ix, k, st.news && st.mask == 0);
+            let n: usize = under.clone().map(<[FactId]>::len).sum();
+            out.read += n as u64;
             if out.reads.len() < r.plan.len() {
                 out.reads.resize(r.plan.len(), (0, 0, None));
             }
             let e = &mut out.reads[i];
-            e.0 += under.len() as u64;
-            if under.len() > e.1 {
-                (e.1, e.2) = (under.len(), Some(b.to_vec()));
+            e.0 += n as u64;
+            if n > e.1 {
+                (e.1, e.2) = (n, Some(b.to_vec()));
             }
-            for &id in under {
-                if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !store.alive(id) {
-                    continue;
-                }
-                if meet(h, store, pg, f, i, id, b, trail) {
-                    prems[i] = PremRef::Fact(id);
-                    solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
-                    undo(b, trail, mark);
-                }
-                if out.full {
-                    break;
+            'parts: for part in under {
+                for &id in part {
+                    if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !store.alive(id) {
+                        continue;
+                    }
+                    if meet(h, store, pg, f, i, id, b, trail) {
+                        prems[i] = PremRef::Fact(id);
+                        solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+                        undo(b, trail, mark);
+                    }
+                    if out.full {
+                        break 'parts;
+                    }
                 }
             }
         }
@@ -1450,5 +1548,50 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
 fn undo(b: &mut [Option<Term>], trail: &mut Vec<usize>, mark: usize) {
     for k in trail.drain(mark..) {
         b[k] = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn put(pg: &mut Pages, x: usize, id: FactId, key: impl Fn(FactId) -> u64) {
+        let ms = &pg.many;
+        let (v, new) = pg.ix[x].entry(key(id), |e| key(Pages::first(ms, e.0)));
+        if new {
+            *v = id;
+            return;
+        }
+        if *v & MANY == 0 {
+            pg.many.push(vec![*v]);
+            *v = MANY | (pg.many.len() - 1) as FactId;
+        }
+        pg.many[(*v & !MANY) as usize].push(id);
+    }
+
+    #[test]
+    fn a_sealed_index_answers_below_what_it_took_since() {
+        let key = |id: FactId| {
+            let mut h = KeyHash::default();
+            h.add(Term::int((id % 200_000) as i64));
+            h.0
+        };
+        let mut pg = Pages::default();
+        let x = pg.want(7, 1);
+        for id in 0..400_000 {
+            put(&mut pg, x, id, key);
+        }
+        assert!(pg.ix[x].pages.len() > 1);
+        assert!(pg.seal() > 0);
+        assert!(pg.many.is_empty() && pg.ix[x].keys == 0);
+        for id in 400_000..500_000 {
+            put(&mut pg, x, id, key);
+        }
+        for j in [0, 1, 99_999, 100_000, 199_999] {
+            let got: Vec<FactId> = pg.under(7, x, key(j), false).flatten().copied().collect();
+            let want: Vec<FactId> = (0..500_000).filter(|id| id % 200_000 == j).collect();
+            assert_eq!(got, want);
+        }
+        assert_eq!(pg.under(7, x, 12345, false).flatten().count(), 0);
     }
 }

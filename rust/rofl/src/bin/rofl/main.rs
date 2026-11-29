@@ -27,6 +27,7 @@ mod memory;
 mod progress;
 mod nb;
 mod place;
+mod remote;
 mod render;
 mod seed;
 mod serve;

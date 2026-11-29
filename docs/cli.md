@@ -259,6 +259,15 @@ and still cools once (its heap past the wall is tables): 188 s against 358 s wit
 (141 s with room). Nothing to turn on or off; on a
 system that is not Unix the wall cools at once.
 
+**Then it seals the pages' indexes** (2026-11-29). At the first wall, and at a later one while a seal would move a
+sixteenth of the memory the run may use (less buys less than a round), the next round of the pages core copies every
+index it holds open into a layer of its own, written once and then only read, so a column that lies on disk; the
+index goes on in a new layer above it, and a premise reads the layers one after the other. The list of the facts
+each relation filed and the round each fact came in are columns too. Until the round seals, the wall gives an
+eighth more; past it, or where a seal would move less, the world is cooled as above. Measured, fast build, answers
+equal: vscode/src/vs/base in 2.5 GB, no cooling, 192 s against 223 s with one cooling; hono in 2.5 GB 62-66 s
+against 62-64; with room nothing moves (eslint/lib 28.3-30.6 s against 28.4-31.0 on a busy machine).
+
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
 rows only where a caller asks for one, a check harness whose world's meaning is
@@ -459,6 +468,33 @@ bench commit, 250 files, kept whole (fast build, 2026-11-19): evaluated 82 s;
 the 13 assumptions put in 3.4 s, taken out 2.6 s, each the answer of the files
 evaluated anew. A file whose facts the lower stage reads goes by delta too, its
 lower stage proved again for the parts it moved (*Lemma stages*, below).
+
+## A world kept in a shared store
+
+**`ROFL_STORE` shares the kept worlds of the question verbs between engines** (2026-11-29). With
+`ROFL_STORE=DIR` (a directory) or `ROFL_STORE=s3://host[:port]/bucket[/prefix]` (an S3 bucket, path-style over
+http, keys in `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION`: MinIO, S3 itself), a kept world's files
+are cut into pages by their content (about 1 MB, a rolling hash choosing where, so that an edit moves only the
+pages it falls in), each page stored under the SHA-256 of its bytes and never written again, and the world's root,
+the list of its files and their pages, stored under the world's name (`roots/<name>`) and replaced only over the
+root it was read as (compare and swap: `If-Match`, `If-None-Match: *`). Before a question verb opens its kept
+world it takes the root; where it differs from what it took last, it fetches the pages it lacks, 32 in flight at a
+time, and writes the files (a file it holds whole under another name is linked); after it kept a world it puts the
+pages the store lacks and then the root, and says both on stderr (`the world was taken from the store: N of its M
+pages fetched ...`, `the world was given to the store: ...`). A root another engine replaced first is left as it
+is. The engines must share the paths of the world's files and the engine (the world's name is made of them);
+`rust/rofl/src/bin/rofl/remote.rs`. Measured on eslint/lib (a kept world of 683 MB, 521 pages; an S3 server in
+Python, moto, behind toxiproxy; the fast build on a busy machine; answers equal everywhere):
+
+| latency | A computes, gives | B takes | B again | A takes an edit, gives | B takes it | C takes all |
+|---|---|---|---|---|---|---|
+| 0 ms | 37.2 s (8.4 s giving) | 5.5 s | 0.24 s | 4.9 s, 14 pages, 11 MB | 0.91 s | 5.4 s |
+| 1 ms | 31.0 s | 3.7 s | 0.27 s | 4.3 s | 0.66 s | 4.7 s |
+| 30 ms | 30.4 s | 3.8 s | 0.30 s | 4.3 s | 0.72 s | 5.2 s |
+
+examples/store/ holds a docker-compose of MinIO, toxiproxy and three engines, and bench.sh, which times the same
+steps at each latency. Not yet: an evaluation reading its pages from the store as a rule step needs them (the whole
+world is fetched before it is opened); a world evaluated in parts by several engines.
 
 ## Exit codes
 
