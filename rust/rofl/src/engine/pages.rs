@@ -12,9 +12,9 @@ struct Pages {
     /// the books that are the kernel's ledgers, which a book left open does not range over
     kernel: FxSet<Sym>,
     all: FxMap<Sym, Vec<FactId>>,
-    /// the facts of a relation by the hash of the values a key binds: what a hash shares by chance a meeting drops
-    /// a fact's id where the key holds one, else `MANY` and the place of its list in `many`
-    ix: Vec<hashbrown::HashTable<(FactId, u32)>>,
+    /// the facts of a relation by the hash of the values a key binds, in pages by the key: what a hash shares by
+    /// chance a meeting drops; a fact's id where the key holds one, else `MANY` and the place of its list in `many`
+    ix: Vec<Paged>,
     /// each index's relation and mask, and whether it is open: filled and kept up while a component reads it
     ix_rel: Vec<(Sym, u64)>,
     open: Vec<bool>,
@@ -40,6 +40,83 @@ struct Pages {
 
 const NO_ROW: u32 = u32::MAX;
 
+/// An index in pages: a key's page is bits of its hash that the tables within leave alone (the low bits place a key
+/// in its page's table, the top seven tell keys apart in a group), so a page is a table of its own, as small as
+/// `PAGE` keys, which a step reads whole and the memory wall can lay down whole.
+#[derive(Default)]
+struct Paged {
+    pages: Vec<hashbrown::HashTable<(FactId, u32)>>,
+    keys: usize,
+}
+
+/// The keys a page holds before the index doubles its pages.
+const PAGE: usize = 1 << 17;
+/// The lowest bit of a key that says its page.
+const PAGE_BIT: u32 = 40;
+
+impl Paged {
+    fn page(&self, k: u64) -> usize {
+        (k >> PAGE_BIT) as usize & (self.pages.len() - 1)
+    }
+    fn capacity(&self) -> usize {
+        self.pages.iter().map(|t| t.capacity()).sum()
+    }
+    fn find(&self, k: u64) -> Option<&(FactId, u32)> {
+        if self.pages.is_empty() {
+            return None;
+        }
+        self.pages[self.page(k)].find(spread(k), |e| e.1 == high(k))
+    }
+    /// The key's entry, and whether it is new (then to be set): `rekey` says a fact's key again from it.
+    fn entry(&mut self, k: u64, rekey: impl Fn(&(FactId, u32)) -> u64) -> (&mut FactId, bool) {
+        if self.pages.is_empty() {
+            self.pages.push(hashbrown::HashTable::new());
+        }
+        if self.keys >= self.pages.len() * PAGE {
+            self.double(&rekey);
+        }
+        let p = self.page(k);
+        match self.pages[p].entry(spread(k), |e| e.1 == high(k), |e| spread(rekey(e))) {
+            hashbrown::hash_table::Entry::Occupied(o) => (&mut o.into_mut().0, false),
+            hashbrown::hash_table::Entry::Vacant(v) => {
+                self.keys += 1;
+                (&mut v.insert((FactId::MAX, high(k))).into_mut().0, true)
+            }
+        }
+    }
+    /// Room for `n` keys more, in as many pages as they take, so that filling an index grows nothing.
+    fn reserve(&mut self, n: usize, rekey: &impl Fn(&(FactId, u32)) -> u64) {
+        if self.pages.is_empty() {
+            self.pages.push(hashbrown::HashTable::new());
+        }
+        while (self.keys + n) > self.pages.len() * PAGE {
+            self.double(rekey);
+        }
+        let each = (self.keys + n).div_ceil(self.pages.len());
+        for t in &mut self.pages {
+            t.reserve(each.saturating_sub(t.len()), |e| spread(rekey(e)));
+        }
+    }
+    /// Twice the pages, each split by the next bit of its keys.
+    fn double(&mut self, rekey: &impl Fn(&(FactId, u32)) -> u64) {
+        let n = self.pages.len() * 2;
+        let each = self.keys.div_ceil(n) * 9 / 8;
+        let mut pages: Vec<hashbrown::HashTable<(FactId, u32)>> = (0..n).map(|_| hashbrown::HashTable::with_capacity(each)).collect();
+        for t in std::mem::take(&mut self.pages) {
+            for e in t {
+                let k = rekey(&e);
+                let p = (k >> PAGE_BIT) as usize & (n - 1);
+                pages[p].insert_unique(spread(k), e, |e| spread(rekey(e)));
+            }
+        }
+        self.pages = pages;
+    }
+    fn drain(&mut self) -> impl Iterator<Item = (FactId, u32)> {
+        self.keys = 0;
+        std::mem::take(&mut self.pages).into_iter().flatten()
+    }
+}
+
 impl Pages {
     fn key_of(persp: Sym, args: &[Term], mask: u64) -> u64 {
         let mut k = KeyHash::default();
@@ -60,7 +137,7 @@ impl Pages {
             return x;
         }
         let x = self.ix.len();
-        self.ix.push(hashbrown::HashTable::new());
+        self.ix.push(Paged::default());
         self.ix_rel.push((rel, mask));
         self.open.push(false);
         self.ix_of.insert((rel, mask), x);
@@ -77,7 +154,7 @@ impl Pages {
         self.masks.entry(rel).or_default().push((m, x));
         let ids = self.all.get(&rel).cloned().unwrap_or_default();
         let many = &self.many;
-        self.ix[x].reserve(ids.len(), |e| spread(Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m)));
+        self.ix[x].reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m));
         for id in ids {
             self.put(store, x, m, id, store.rec(id).persp, store.args(id));
         }
@@ -93,7 +170,7 @@ impl Pages {
         if let Some(ms) = self.masks.get_mut(&rel) {
             ms.retain(|&(_, y)| y != x);
         }
-        for (v, _) in std::mem::take(&mut self.ix[x]) {
+        for (v, _) in self.ix[x].drain() {
             if v & MANY != 0 {
                 let l = std::mem::take(&mut self.many[(v & !MANY) as usize]);
                 self.many_ids -= l.len();
@@ -106,22 +183,21 @@ impl Pages {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn put_in(ix: &mut hashbrown::HashTable<(FactId, u32)>, many: &mut Vec<Vec<FactId>>, many_ids: &mut usize, store: &Store, m: u64, id: FactId, persp: Sym, args: &[Term]) {
+    fn put_in(ix: &mut Paged, many: &mut Vec<Vec<FactId>>, many_ids: &mut usize, store: &Store, m: u64, id: FactId, persp: Sym, args: &[Term]) {
         let k = Self::key_of(persp, args, m);
-        match ix.find_mut(spread(k), |e| e.1 == high(k)) {
-            None => {
-                ix.insert_unique(spread(k), (id, high(k)), |e| spread(Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m)));
-            }
-            Some((v, _)) => {
-                if *v & MANY == 0 {
-                    many.push(vec![*v]);
-                    *v = MANY | (many.len() - 1) as FactId;
-                    *many_ids += 1;
-                }
-                many[(*v & !MANY) as usize].push(id);
-                *many_ids += 1;
-            }
+        let ms = &*many;
+        let (v, new) = ix.entry(k, |e| Self::key_of(store.rec(Self::first(ms, e.0)).persp, store.args(Self::first(ms, e.0)), m));
+        if new {
+            *v = id;
+            return;
         }
+        if *v & MANY == 0 {
+            many.push(vec![*v]);
+            *v = MANY | (many.len() - 1) as FactId;
+            *many_ids += 1;
+        }
+        many[(*v & !MANY) as usize].push(id);
+        *many_ids += 1;
     }
 
     fn file(&mut self, h: &Heap, store: &Store, rel: Sym, id: FactId) {
@@ -170,7 +246,7 @@ impl Pages {
         if ix == usize::MAX {
             return self.all.get(&rel).map_or(&[][..], |v| &v[..]);
         }
-        match self.ix[ix].find(spread(key), |e| e.1 == high(key)) {
+        match self.ix[ix].find(key) {
             None => &[],
             Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
             Some((x, _)) => &self.many[(x & !MANY) as usize],

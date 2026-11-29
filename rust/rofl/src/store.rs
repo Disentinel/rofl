@@ -1479,8 +1479,9 @@ pub struct Store {
     /// How each rule's negations are said again from its premises, set by the engine with its rules.
     pub lazy: Option<Rc<Lazy>>,
     prem_arena: Col<PremRef>,
-    /// `firing_hash` of every node on a chain, and of some that left one: a
-    /// firing whose hash is absent is new without walking its fact's chain.
+    /// `firing_hash` of every node on a chain of more than one, and of some that
+    /// left one: such a firing whose hash is absent is new without walking its
+    /// fact's chain.
     fired: Fired,
     /// While open (`open_dup_window`), the firings put on a chain since: a firing found again, or found anew on a
     /// chain begun since, is known without walking the chain. Any cut of a chain closes it.
@@ -3278,7 +3279,19 @@ impl Store {
     pub fn support(&mut self, id: FactId, w: Witness) -> bool {
         let h = firing_hash(id, w.rule, &w.prems);
         let head = self.head(id);
-        let c = if self.fired.insert(h) {
+        // (`fired` holds the firings of the facts fired more than once: a fact's first firing is new by its empty
+        // chain, and its second is met with the first itself, which then goes in with it)
+        let one = (head != EMPTY && self.wits[head as usize].next == EMPTY).then(|| self.wits[head as usize]);
+        let c = if head == EMPTY {
+            EMPTY
+        } else if let Some(n) = one {
+            if n.rule == w.rule && self.prems_of(&n) == &w.prems[..] {
+                return false;
+            }
+            self.fired.insert(firing_hash(id, n.rule, self.prems_of(&n)));
+            self.fired.insert(h);
+            EMPTY
+        } else if self.fired.insert(h) {
             EMPTY
         } else if let Some(d) = &self.dup_window {
             if let Some(&(f, at)) = d.nodes.get(&h) {
