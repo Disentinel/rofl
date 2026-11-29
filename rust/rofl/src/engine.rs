@@ -22,6 +22,7 @@ use crate::term::*;
 
 mod datastrat;
 mod pages;
+pub mod dist;
 mod addition;
 pub mod meter;
 mod delta;
@@ -727,6 +728,8 @@ pub struct Eval {
     disk_held: i64,
     /// Set from outside while an evaluation runs (the clock or the heap of a caller's limit): the evaluation stops as at its step budget.
     pub halt: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// The nodes this evaluation is one of (`dist.rs`).
+    pub dist: Option<dist::Dist>,
     /// WHICH RULE IS FIRING, and how many index probes each one has asked for.
     ///
     /// `argm_calls` on the store is the aggregate, and it is what showed that
@@ -2303,6 +2306,7 @@ impl Eval {
             store,
             budget,
             halt: None,
+            dist: None,
             space: BREAK_ROWS,
             disk: i64::MAX,
             disk_hit: false,

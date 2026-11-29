@@ -30,6 +30,12 @@ struct Pages {
     round: u32,
     /// the round's news by relation
     news: FxMap<Sym, Vec<FactId>>,
+    /// ON SEVERAL NODES: which node meets what, and the facts this one meets where an order splits, by id
+    part: Option<dist::Part>,
+    mine: Vec<u64>,
+    /// of `all` and of `news`, the facts this node meets
+    all_mine: FxMap<Sym, Vec<FactId>>,
+    news_mine: FxMap<Sym, Vec<FactId>>,
     /// AN EDIT: facts filed that died are skipped; the facts a negation meets as news, by relation; whether a firing
     /// found is withdrawn instead of concluded (and a negation met as news is not asked again), and those withdrawn
     edit: bool,
@@ -41,6 +47,8 @@ struct Pages {
 }
 
 const NO_ROW: u32 = u32::MAX;
+/// The bit of a mask that keeps an index of only the facts this node meets (`Pages::part`).
+const MINE: u64 = 1 << 63;
 
 /// An index in pages: a key's page is bits of its hash that the tables within leave alone (the low bits place a key
 /// in its page's table, the top seven tell keys apart in a group), so a page is a table of its own, as small as
@@ -165,6 +173,7 @@ impl Sealed {
 
 impl Pages {
     fn key_of(persp: Sym, args: &[Term], mask: u64) -> u64 {
+        let mask = mask & !MINE;
         let mut k = KeyHash::default();
         for (j, t) in std::iter::once(Term::atom(persp)).chain(args.iter().copied()).enumerate() {
             if mask >> j & 1 != 0 {
@@ -203,7 +212,9 @@ impl Pages {
         let many = &self.many;
         self.ix[x].reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m));
         for id in ids {
-            self.put(store, x, m, id, store.rec(id).persp, store.args(id));
+            if m & MINE == 0 || !self.theirs(id) {
+                self.put(store, x, m, id, store.rec(id).persp, store.args(id));
+            }
         }
     }
 
@@ -279,6 +290,15 @@ impl Pages {
         if filed {
             return;
         }
+        let mine = self.part.is_some_and(|p| p.mine(h, store, id));
+        if mine {
+            let w = id as usize / 64;
+            if self.mine.len() <= w {
+                self.mine.resize(w + 1, 0);
+            }
+            self.mine[w] |= 1 << (id % 64);
+            self.all_mine.entry(rel).or_default().push(id);
+        }
         let persp = store.rec(id).persp;
         if is_kernel_ledger(h, persp) {
             self.kernel.insert(persp);
@@ -287,9 +307,22 @@ impl Pages {
         if let Some(ms) = self.masks.get(&rel) {
             let args = store.args(id);
             for &(m, x) in ms {
+                if m & MINE != 0 && !mine {
+                    continue;
+                }
                 Self::put_in(&mut self.ix[x], &mut self.many, &mut self.many_ids, store, m, id, persp, args);
             }
         }
+    }
+
+    /// Whether another node finds a firing whose splitting slot holds `t`.
+    fn theirs_by(&self, h: &Heap, t: Option<Term>) -> bool {
+        self.part.is_some_and(|p| !p.owns(h, t.expect("the splitting slot is bound where it splits")))
+    }
+
+    /// Whether another node meets fact `id` where an order splits.
+    fn theirs(&self, id: FactId) -> bool {
+        self.part.is_some() && self.mine.get(id as usize / 64).is_none_or(|w| w & (1 << (id % 64)) == 0)
     }
 
     /// The fact a key's entry starts with: its one fact, or the first of its list.
@@ -312,9 +345,32 @@ impl Pages {
             + self.news.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
     }
 
+    /// What step `st` reads under `key` and how many: a news step its key's facts or the round's news, the fewer; on
+    /// several nodes, the step that splits an order reads of a relation or its news what this node meets.
+    fn under_news(&self, rel: Sym, st: &Step, key: u64) -> (impl Iterator<Item = &[FactId]> + Clone, usize) {
+        if st.split && st.mask == 0 && self.part.is_some() {
+            let v = if st.news { &self.news_mine } else { &self.all_mine }.get(&rel).map_or(&[][..], |v| &v[..]);
+            return (Self::layers(&[], v, key), v.len());
+        }
+        let (sealed, top) = self.parts(rel, st.ix, key, st.news && st.mask == 0);
+        let n = top.len() + sealed.iter().map(|s| s.under(key).len()).sum::<usize>();
+        if st.news && st.mask != 0 {
+            let m = if st.split && self.part.is_some() { &self.news_mine } else { &self.news }.get(&rel).map_or(&[][..], |v| &v[..]);
+            if m.len() < n {
+                return (Self::layers(&[], m, key), m.len());
+            }
+        }
+        (Self::layers(sealed, top, key), n)
+    }
+
     /// The facts under `key` of index `ix`, layer by layer (all of `rel` without an index, its round's news with `news`).
     fn under(&self, rel: Sym, ix: usize, key: u64, news: bool) -> impl Iterator<Item = &[FactId]> + Clone {
-        let (sealed, top): (&[Sealed], &[FactId]) = if news {
+        let (sealed, top) = self.parts(rel, ix, key, news);
+        Self::layers(sealed, top, key)
+    }
+
+    fn parts(&self, rel: Sym, ix: usize, key: u64, news: bool) -> (&[Sealed], &[FactId]) {
+        if news {
             (&[], self.news.get(&rel).map_or(&[][..], |v| &v[..]))
         } else if ix == usize::MAX {
             (&[], self.all.get(&rel).map_or(&[][..], |v| &v[..]))
@@ -325,7 +381,10 @@ impl Pages {
                 Some((x, _)) => &self.many[(x & !MANY) as usize][..],
             };
             (&self.sealed[ix][..], top)
-        };
+        }
+    }
+
+    fn layers<'a>(sealed: &'a [Sealed], top: &'a [FactId], key: u64) -> impl Iterator<Item = &'a [FactId]> + Clone {
         sealed.iter().map(move |s| s.under(key)).chain(std::iter::once(top))
     }
 }
@@ -403,6 +462,10 @@ struct Step {
     old: bool,
     /// the premise the round's news meets: it reads only the news
     news: bool,
+    /// ON SEVERAL NODES: where the order is split among the nodes, by the fact read here or by the value its
+    /// premise binds to the rule's splitting slot (`Fired::own`)
+    split: bool,
+    owns: bool,
 }
 
 /// A rule and the orders its body is read in: whole, and from a new fact at each premise.
@@ -420,6 +483,8 @@ struct Fired {
     closure: Vec<Option<usize>>,
     /// solved without writing (`pure`), so on the threads
     pure: bool,
+    /// ON SEVERAL NODES: the slot whose value says which node finds a firing
+    own: usize,
 }
 
 /// A firing of a round: a rule fired whole or from its news at one premise, or a reader of a closure, fired as
@@ -475,7 +540,12 @@ impl Fired {
             b.vars(h, &mut vs);
             bound.extend(vs);
         }
-        Fired { r: r.clone(), whole: order(h, r, None), from, vars, pats, open_book, closure: Vec::new(), pure: false }
+        Fired { r: r.clone(), whole: order(h, r, None), from, vars, pats, open_book, closure: Vec::new(), pure: false, own: usize::MAX }
+    }
+
+    /// Whether an order of this rule is split among the nodes by the facts of one premise.
+    fn split_in(&self, at: Option<usize>) -> bool {
+        self.steps(at).iter().any(|s| s.split || s.owns)
     }
 
     fn steps(&self, at: Option<usize>) -> &[Step] {
@@ -563,7 +633,7 @@ fn order(h: &Heap, r: &ERule, first: Option<usize>) -> Vec<Step> {
                 }
             }
         }
-        steps.push(Step { at: k, mask, ix: usize::MAX, old: first.is_some_and(|i| k < i), news: first == Some(k) });
+        steps.push(Step { at: k, mask, ix: usize::MAX, old: first.is_some_and(|i| k < i), news: first == Some(k), split: false, owns: false });
         vs.clear();
         b.vars(h, &mut vs);
         bound.extend(vs.iter().copied());
@@ -659,6 +729,13 @@ impl Eval {
                 c
             })
             .collect();
+        if let Some(d) = self.dist.as_mut() {
+            let not_yet = [(self.lat.has_cells(), "cells"), (self.pages_from > 0, "a pass a wall stopped")];
+            if let Some((_, what)) = not_yet.iter().find(|x| x.0) {
+                return Err(Halt::Bug(format!("{what}: not yet evaluated on several nodes")));
+            }
+            d.start(&self.h);
+        }
         let passed = self.pages_pass(&comps, &rounds);
         self.pages_bytes = 0;
         let out = match passed {
@@ -692,8 +769,16 @@ impl Eval {
         // (a pass a wall stopped goes on from the component it stopped in: those below it are whole)
         let from = std::mem::take(&mut self.pages_from);
         let (first, last) = ix_spans(&pg, &fired);
+        // (on several nodes an index is kept open until the nodes have all met: a fact of a component below may come late)
+        let mut shut: Vec<usize> = Vec::new();
         for (k, fs) in fired.iter().enumerate().skip(from) {
             self.pages_at = k;
+            if self.dist.is_some() && fs.iter().any(|f| asks_whole(&self.vc, f)) {
+                self.dist_meet(&mut pg, &fired[..k], &mut sc)?;
+                for x in shut.drain(..) {
+                    pg.close_ix(x);
+                }
+            }
             for (x, (&a, &b)) in first.iter().zip(&last).enumerate() {
                 if a <= k && k <= b {
                     pg.open_ix(&self.store, x);
@@ -726,8 +811,15 @@ impl Eval {
             };
             self.pages_news(&mut pg, &fired[..=k], &mut sc, news, mark)?;
             for (x, _) in last.iter().enumerate().filter(|(_, &b)| b == k) {
-                pg.close_ix(x);
+                if self.dist.is_some() {
+                    shut.push(x);
+                } else {
+                    pg.close_ix(x);
+                }
             }
+        }
+        if self.dist.is_some() {
+            self.dist_meet(&mut pg, &fired, &mut sc)?;
         }
         // what a fault or an unknown left to be carried to its readers is carried by the levels
         if !self.lat.pass.plain_pending.is_empty() || !self.lat.pass.plain_undecided.is_empty() || !self.lat.carry.undecided.is_empty() {
@@ -736,9 +828,30 @@ impl Eval {
         Ok(())
     }
 
+    /// ON SEVERAL NODES, until every node has nothing left: the others' pages met by `rules` as they come.
+    fn dist_meet(&mut self, pg: &mut Pages, rules: &[Vec<Fired>], sc: &mut Scratch) -> Result<(), Result<Back, Halt>> {
+        let mut wait = false;
+        loop {
+            let mark = self.store.len_ids();
+            let mut news = Front::default();
+            let came = self.dist_news(&mut news, wait).map_err(Err)?;
+            if !news.keys.is_empty() {
+                self.pages_news(pg, rules, sc, news, mark)?;
+            }
+            if came {
+                wait = false;
+                continue;
+            }
+            if self.dist_settled().map_err(Err)? {
+                return Ok(());
+            }
+            wait = true;
+        }
+    }
+
     /// The pages of the facts `comps` read, and each rule as it fires.
     fn pages_build(&mut self, comps: &[Vec<Rc<ERule>>]) -> Result<(Pages, Vec<Vec<Fired>>), Halt> {
-        let mut pg = Pages::default();
+        let mut pg = Pages { part: self.dist.as_ref().map(|d| d.part), ..Default::default() };
         let mut read: FxSet<Sym> = FxSet::default();
         let mut fired: Vec<Vec<Fired>> = Vec::with_capacity(comps.len());
         for comp in comps {
@@ -748,6 +861,9 @@ impl Eval {
                     let mut f = Fired::new(&self.h, r);
                     f.closure = r.plan.iter().map(|b| b.lit().and_then(|l| self.vc.vclosure_for(l.rel))).collect();
                     f.pure = pure(&self.h, &self.v, &f);
+                    if self.dist.is_some() {
+                        split(&self.h, &mut f);
+                    }
                     f
                 })
                 .collect();
@@ -756,7 +872,7 @@ impl Eval {
                 for st in f.whole.iter_mut().chain(f.from.iter_mut().flat_map(|(_, o)| o.iter_mut())) {
                     if let Some(l) = r.plan[st.at].lit() {
                         read.insert(l.rel);
-                        st.ix = pg.want(l.rel, st.mask);
+                        st.ix = pg.want(l.rel, st.mask | if st.split && st.mask != 0 { MINE } else { 0 });
                     }
                 }
                 // (a negation met by an edit's news is asked whole)
@@ -818,6 +934,9 @@ impl Eval {
                     (*rel, ids)
                 })
                 .collect();
+            if pg.part.is_some() {
+                pg.news_mine = pg.news.iter().map(|(rel, ids)| (*rel, ids.iter().copied().filter(|&id| !pg.theirs(id)).collect())).collect();
+            }
             let pg = &*pg;
             let mut tasks = Vec::new();
             for f in rules.iter().flatten() {
@@ -847,9 +966,14 @@ impl Eval {
         Ok(())
     }
 
+    /// Whether this node fires `f` in the order `at`: every node does where a premise splits it, else the rule's own.
+    fn takes(&self, pg: &Pages, f: &Fired, at: Option<usize>) -> bool {
+        pg.part.is_none_or(|p| f.split_in(at) || p.fires(&self.h, f.r.id))
+    }
+
     /// A round's firings, the pure ones solved first on the threads, then concluded in their order with the rest.
     fn pages_round(&mut self, pg: &Pages, tasks: &[Task], cur: Option<&Front>, sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
-        let ro: Vec<usize> = (0..tasks.len()).filter(|&k| matches!(tasks[k], Task::Fire(f, _) if f.pure && !self.vc.readers.contains_key(&f.r.id))).collect();
+        let ro: Vec<usize> = (0..tasks.len()).filter(|&k| matches!(tasks[k], Task::Fire(f, at) if f.pure && !self.vc.readers.contains_key(&f.r.id) && self.takes(pg, f, at))).collect();
         let wide = !pg.edit && ro.len() > 1;
         let read = par::Read((&self.h, &self.v, &self.store, pg, tasks, &ro));
         let mut found: Vec<Option<Found>> = par::spread(self.par.threads, if wide { ro.len() } else { 0 }, wide, |k| {
@@ -873,11 +997,17 @@ impl Eval {
                 }
             }
         }
-        Ok(())
+        self.dist_round(news).map_err(Err)
     }
 
     /// `f` fired whole, or from one new fact at premise `at`, its conclusions concluded into `news`.
     fn pages_fire(&mut self, pg: &Pages, f: &Fired, at: Option<usize>, found: Option<Found>, sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
+        if !self.takes(pg, f, at) {
+            if at.is_none() && self.vc.any {
+                self.vc.vreader_fired(&self.store, &f.r);
+            }
+            return Ok(());
+        }
         let r = &f.r;
         let (b, trail, prems) = (&mut sc.b, &mut sc.trail, &mut sc.prems);
         b.clear();
@@ -1005,8 +1135,7 @@ impl Eval {
             }
             BodyElem::Pos(l) => {
                 let key = key(&self.h, f, i, st.mask, b);
-                let under = pg.under(l.rel, st.ix, key, st.news && st.mask == 0);
-                let n: usize = under.clone().map(<[FactId]>::len).sum();
+                let (under, n) = pg.under_news(l.rel, st, key);
                 self.cost.read_rows += n as u64;
                 let e = &mut self.pages_reads[i];
                 e.0 += n as u64;
@@ -1016,10 +1145,14 @@ impl Eval {
                 }
                 for part in under {
                     for &id in part {
-                        if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !self.store.alive(id) {
+                        if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !self.store.alive(id) || st.split && pg.theirs(id) {
                             continue;
                         }
                         if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
+                            if st.owns && pg.theirs_by(&self.h, b[f.own]) {
+                                undo(b, trail, mark);
+                                continue;
+                            }
                             prems[i] = PremRef::Fact(id);
                             let done = self.pages_solve(pg, f, rest, b, trail, prems, news);
                             undo(b, trail, mark);
@@ -1448,6 +1581,49 @@ fn pure(h: &Heap, v: &Vocab, f: &Fired) -> bool {
         })
 }
 
+/// ON SEVERAL NODES, where each order of `f` is split: a firing is found by the node its fact at one premise falls to,
+/// the first the whole order reads from the pages, whatever order its facts come in. Where that fact's first argument
+/// is a variable, by its value, as soon as a premise read from the pages binds it; else at that premise, by its fact.
+fn split(h: &Heap, f: &mut Fired) {
+    let plain = |f: &Fired, st: &Step| matches!(f.r.plan[st.at], BodyElem::Pos(_)) && f.closure[st.at].is_none();
+    let Some(at) = f.whole.iter().find(|st| plain(f, st)).map(|st| st.at) else { return };
+    let first = f.r.plan[at].lit().and_then(|l| l.args.first()).and_then(|t| match t.kind() {
+        TermK::Var(v) => f.vars.iter().position(|x| *x == v),
+        _ => None,
+    });
+    f.own = first.unwrap_or(usize::MAX);
+    let r = f.r.clone();
+    let closure = f.closure.clone();
+    let orders: Vec<&mut Vec<Step>> = std::iter::once(&mut f.whole).chain(f.from.iter_mut().map(|(_, o)| o)).collect();
+    for o in orders {
+        let binds = first.and_then(|k| {
+            let v = f.vars[k];
+            o.iter().position(|st| {
+                let mut vs = Vec::new();
+                r.plan[st.at].vars(h, &mut vs);
+                vs.contains(&v)
+            })
+        });
+        // (a premise whose first argument is that variable is split by its fact, which its own lists and indexes hold)
+        let leads = |s: usize| r.plan[o[s].at].lit().and_then(|l| l.args.first()).is_some_and(|t| t.kind() == TermK::Var(f.vars[first.unwrap()]));
+        match binds {
+            Some(s) if matches!(r.plan[o[s].at], BodyElem::Pos(_)) && closure[o[s].at].is_none() => {
+                if leads(s) {
+                    o[s].split = true;
+                } else {
+                    o[s].owns = true;
+                }
+            }
+            _ => o.iter_mut().filter(|st| st.at == at).for_each(|st| st.split = true),
+        }
+    }
+}
+
+/// Whether `f` reads a relation that must be whole when it fires: a negation, an aggregate, a closure.
+fn asks_whole(vc: &VClosureState, f: &Fired) -> bool {
+    vc.readers.contains_key(&f.r.id) || f.closure.iter().any(Option::is_some) || f.r.plan.iter().any(|b| matches!(b, BodyElem::Neg(_) | BodyElem::Agg(_)))
+}
+
 /// A side of a pure builtin under the slots.
 fn side(f: &Fired, t: Term, b: &[Option<Term>]) -> Option<Term> {
     match t.kind() {
@@ -1475,8 +1651,7 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
     match &r.plan[i] {
         BodyElem::Pos(l) => {
             let k = key(h, f, i, st.mask, b);
-            let under = pg.under(l.rel, st.ix, k, st.news && st.mask == 0);
-            let n: usize = under.clone().map(<[FactId]>::len).sum();
+            let (under, n) = pg.under_news(l.rel, st, k);
             out.read += n as u64;
             if out.reads.len() < r.plan.len() {
                 out.reads.resize(r.plan.len(), (0, 0, None));
@@ -1488,10 +1663,17 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
             }
             'parts: for part in under {
                 for &id in part {
-                    if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news || pg.edit && !store.alive(id) {
+                    if (st.old || st.news) && (pg.news_of[id as usize] == pg.round) != st.news {
+                        continue;
+                    }
+                    if pg.edit && !store.alive(id) || st.split && pg.theirs(id) {
                         continue;
                     }
                     if meet(h, store, pg, f, i, id, b, trail) {
+                        if st.owns && pg.theirs_by(h, b[f.own]) {
+                            undo(b, trail, mark);
+                            continue;
+                        }
                         prems[i] = PremRef::Fact(id);
                         solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
                         undo(b, trail, mark);

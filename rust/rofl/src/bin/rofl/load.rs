@@ -380,7 +380,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             opened = Some(open_kept(&o, &world, k, pre.take()));
         }
     }
-    let slot = question_slot(&o, &world);
+    let node = crate::remote::node().map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
+    let slot = if node.is_some() { None } else { question_slot(&o, &world) };
     let shared = slot.as_ref().and_then(|_| crate::remote::store()).map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
     if let (Some(st), Some(p)) = (&shared, &slot) {
         if let Err(e) = crate::remote::fetch(st.as_ref(), p) {
@@ -403,7 +404,15 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     set_walls(&o, &mut s);
     if let (Some(cut), Some(p)) = (found.cut, &slot) { resume_disk_wall(&o, &world, &mut s, p, cut); }
     if let (Some(d), Some(p)) = (&by_delta, &slot) { keep_taken(&o, &world, &mut s, p, d); }
+    s.eval.dist = node;
     if !from_disk { build_world(&o, &world, &mut s, &slot); } else { grow_cone(&o, &mut s); }
+    if let Some(d) = &s.eval.dist {
+        let x = d.said;
+        eprintln!(
+            "node {} of {}: {} rounds, met the others {} times; {} facts given, {} kept here, {} taken, {:.1} MB; {} ms waiting for pages and moving them, {} ms putting the others' facts, of a pass of {} ms",
+            d.node, d.n, x.rounds, x.phases, x.sent, x.kept, x.taken, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
+        );
+    }
     if let (Some(st), Some(p)) = (&shared, &slot) {
         if let Err(e) = crate::remote::push(st.as_ref(), p) {
             eprintln!("{e}; the world is kept here only");

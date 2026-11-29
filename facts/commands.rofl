@@ -136,6 +136,8 @@ knob_note("ROFL_CACHE_GB", "env", "the hard cap in GB (default 50) on the worlds
 
 knob_shown("ROFL_STORE", 13).
 knob_note("ROFL_STORE", "env", "a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`").
+knob_shown("ROFL_NODE", 14).
+knob_note("ROFL_NODE", "env", "`i/n/run`: this run is engine `i` of `n` evaluating one world together, meeting through `ROFL_STORE` (docs/cli.md, *One world on several engines*)").
 
 knob_shown("--kept", 11).
 knob_note("--kept", "rofl load", "`--kept F [--anew]`, with any verb: the world evaluated once and kept at F; later runs answer from F without evaluating, with or without the files, and refuse it (exit 2) naming what changed since; `--anew` evaluates it again (docs/cli.md)").

@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 2263 artifacts, 6073 edges, 284 unreadable path expressions.
+-- 2269 artifacts, 6076 edges, 284 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -13,6 +13,7 @@ artifact[dep](".claude/hooks/session-start.sh", sh).
 artifact[dep](".claude/settings.json", json).
 artifact[dep](".claude/skills/forecast-engine-change/SKILL.md", md).
 artifact[dep](".claude/skills/refine-plan/SKILL.md", md).
+artifact[dep](".dockerignore", other).
 artifact[dep](".gitattributes", other).
 artifact[dep](".github/workflows/ci.yml", yml).
 artifact[dep](".github/workflows/merge-train.yml", yml).
@@ -1356,6 +1357,10 @@ artifact[dep]("examples/start/pets.rofl.md", md).
 artifact[dep]("examples/start/shop.js", ts).
 artifact[dep]("examples/start/shop.rofl.md", md).
 artifact[dep]("examples/start/whatif.rofl.md", md).
+artifact[dep]("examples/store/Dockerfile", other).
+artifact[dep]("examples/store/bench.sh", sh).
+artifact[dep]("examples/store/compose.yml", yml).
+artifact[dep]("examples/store/toxiproxy.json", json).
 artifact[dep]("examples/sus/README.md", md).
 artifact[dep]("examples/sus/demo.ts", ts).
 artifact[dep]("examples/sus/page.html", other).
@@ -1885,6 +1890,7 @@ artifact[dep]("rust/rofl/src/bin/rofl/memory.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/nb.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/place.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/progress.rs", rs).
+artifact[dep]("rust/rofl/src/bin/rofl/remote.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/render.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/seed.rs", rs).
 artifact[dep]("rust/rofl/src/bin/rofl/serve.rs", rs).
@@ -2450,6 +2456,7 @@ edge[dep]("docs/cli.md", "models/lang/js/scanner/oxc_wasm.ts", doc_ref).
 edge[dep]("docs/cli.md", "notebook/front.ts", doc_ref).
 edge[dep]("docs/cli.md", "npm/rofl.ts", doc_ref).
 edge[dep]("docs/cli.md", "runtime/port.ts", doc_ref).
+edge[dep]("docs/cli.md", "rust/rofl/src/bin/rofl/remote.rs", doc_ref).
 edge[dep]("docs/cli.md", "rust/rofl/src/bin/rofl/serve.rs", doc_ref).
 edge[dep]("docs/cli.md", "scripts/read.ts", doc_ref).
 edge[dep]("docs/cli.md", "src/api.ts", doc_ref).
@@ -2532,6 +2539,7 @@ edge[dep]("docs/knobs.md", "runtime/port.ts", doc_ref).
 edge[dep]("docs/knobs.md", "rust/bytes_table.sh", doc_ref).
 edge[dep]("docs/knobs.md", "rust/rofl/build.rs", doc_ref).
 edge[dep]("docs/knobs.md", "rust/rofl/src/bin/rofl/load.rs", doc_ref).
+edge[dep]("docs/knobs.md", "rust/rofl/src/bin/rofl/remote.rs", doc_ref).
 edge[dep]("docs/knobs.md", "rust/rofl/src/bin/rofl/render.rs", doc_ref).
 edge[dep]("docs/knobs.md", "rust/rofl/src/bin/rofl/seed.rs", doc_ref).
 edge[dep]("docs/knobs.md", "rust/rofl/src/bin/rofl/serve.rs", doc_ref).
@@ -5928,6 +5936,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/memory.rs", ledger_ref)
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/nb.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/place.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/progress.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/remote.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/render.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/seed.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/bin/rofl/serve.rs", ledger_ref).

@@ -496,6 +496,40 @@ examples/store/ holds a docker-compose of MinIO, toxiproxy and three engines, an
 steps at each latency. Not yet: an evaluation reading its pages from the store as a rule step needs them (the whole
 world is fetched before it is opened); a world evaluated in parts by several engines.
 
+## One world on several engines
+
+**`ROFL_NODE=i/n/run` makes the run engine `i` of `n` that evaluate one world together** (2026-11-29), meeting
+through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
+and the same question, and loads the world whole; the names and terms it holds when the pass begins must be
+numbered alike on every engine (a digest says so in every page, or the run fails). The work of each rule is split
+by one premise, the first its whole order reads from the pages: a firing is found by the engine the block of that
+fact's first argument falls to (a variable there is judged by its value as soon as a premise binds it), so what is
+near in the world, a file's names and nodes, is met on one engine; a rule with no such premise is fired by the
+engine its name falls to. An engine does not wait for the others between rounds: what a round concluded goes out
+as a page (`run/<run>/<engine>/<seq>`, its terms born during the pass by their content, the rest by number), and
+the others' pages are put beside its facts as they come, news of a later round; a positive rule meets every fact so,
+whatever order the facts come in. Before a component with a rule that asks that what it reads be whole (a
+negation, an aggregate, a closure answered from its tree) and at the end of the pass, the engines meet: each, with
+nothing left, writes how many pages it gave and took (`run/<run>/m/<phase>/<engine>`), and the phase is over when
+every page given was taken and two readings agree. Every engine then holds every fact and answers the question
+whole, the same answer as one engine alone; it says on stderr `node i of n: R rounds, met the others M times; ...`.
+The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses do. Nothing is
+kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine still puts every
+fact the others concluded (step B, a foreign fact in a light table, is to come).
+
+Measured on eslint/lib, one core to each engine (taskset, 4 cores in all; the fast build; answers equal everywhere):
+
+| | time | meetings | waiting for pages | putting the others' facts |
+|---|---|---|---|---|
+| one engine | 31.3 s | | | |
+| three, a directory | 21.6 s | 21 | 0.5-1.3 s | 4.5-4.8 s |
+| three, S3 at 0 ms | 25.5 s | 21 | 0.7 s | 4.7-5.9 s |
+| three, S3 at 30 ms | 26.8 s | 21 | 4.1-5.2 s | 4.4-4.8 s |
+
+(S3: a small object server in memory behind toxiproxy; meeting after every round instead, 178 times, cost 2 to 3
+round trips each: 34.9 s at 30 ms.) examples/store/pods.sh runs the same over compose.yml: a alone, then a, b and c
+together, at each latency.
+
 ## Exit codes
 
 | code | meaning |
