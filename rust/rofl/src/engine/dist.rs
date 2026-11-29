@@ -31,6 +31,9 @@ pub struct Dist {
     crossed_any: bool,
     /// the trees went whole at the last meeting: their readers fire again over them once the edges came
     pub(super) refire: bool,
+    /// of each order begun on every node for the news met here: the news it was begun for, and the firings that came
+    /// back to read them; the news go with it where they are fewer than what came back
+    pub(super) begun: FxMap<((u32, u32), u16), (u64, u64)>,
     pub node: u32,
     pub n: u32,
     pub run: String,
@@ -67,6 +70,8 @@ pub(super) struct Carry {
     pub(super) pos: u16,
     pub(super) slots: Vec<Option<Term>>,
     pub(super) tag: Tag,
+    /// a firing begun here for news another node met, sent with them: the news it reads here
+    pub(super) news: Option<Vec<FactId>>,
 }
 
 /// The node and round whose news a firing meets: a firing begun where other premises are fewer than the news goes
@@ -302,6 +307,7 @@ impl Dist {
             trees_whole: false,
             crossed_any: false,
             refire: false,
+            begun: FxMap::default(),
         }
     }
 
@@ -426,7 +432,11 @@ impl Dist {
             seen.insert(t.bits(), r);
             r
         }
-        for &id in ids {
+        // (the news a firing begun elsewhere reads go as facts of the page, the firing naming them by place)
+        let mut facts: Vec<FactId> = ids.to_vec();
+        let mut at: FxMap<FactId, u32> = ids.iter().enumerate().map(|(k, &id)| (id, k as u32)).collect();
+        let places: Vec<Option<Vec<u32>>> = carries.iter().map(|c| c.news.as_ref().map(|ns| ns.iter().map(|&id| *at.entry(id).or_insert_with(|| { facts.push(id); facts.len() as u32 - 1 })).collect())).collect();
+        for &id in &facts {
             let r = store.rec(id);
             let args = store.args(id);
             body.extend_from_slice(&(args.len() as u32).to_le_bytes());
@@ -435,7 +445,11 @@ impl Dist {
                 body.extend_from_slice(&x.to_le_bytes());
             }
         }
-        for c in carries {
+        for (c, places) in carries.iter().zip(&places) {
+            body.extend_from_slice(&places.as_ref().map_or(u32::MAX, |p| p.len() as u32).to_le_bytes());
+            for p in places.iter().flatten() {
+                body.extend_from_slice(&p.to_le_bytes());
+            }
             body.extend_from_slice(&c.rule.0.to_le_bytes());
             body.extend_from_slice(&c.rule.1.to_le_bytes());
             body.extend_from_slice(&c.ord.to_le_bytes());
@@ -449,12 +463,12 @@ impl Dist {
             }
         }
         let mut out = Vec::with_capacity(40 + table.len() + body.len());
-        out.extend_from_slice(b"RX4\0");
+        out.extend_from_slice(b"RX5\0");
         out.extend_from_slice(&self.digest.to_le_bytes());
         out.extend_from_slice(&self.phase.to_le_bytes());
         out.extend_from_slice(&n_table.to_le_bytes());
         out.extend_from_slice(&(table.len() as u64).to_le_bytes());
-        out.extend_from_slice(&(ids.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(facts.len() as u32).to_le_bytes());
         out.extend_from_slice(&(carries.len() as u32).to_le_bytes());
         out.extend_from_slice(&table);
         out.extend_from_slice(&body);
@@ -471,7 +485,7 @@ impl Dist {
             at += n;
             Ok(s)
         };
-        if take(4)? != b"RX4\0" {
+        if take(4)? != b"RX5\0" {
             return Err(bad());
         }
         let u64_of = |s: &[u8]| u64::from_le_bytes(s.try_into().unwrap());
@@ -522,6 +536,11 @@ impl Dist {
         }
         let mut carries = Vec::with_capacity(n_carries as usize);
         for _ in 0..n_carries {
+            let k = u32_of(take(4)?);
+            let news = match k {
+                u32::MAX => None,
+                k => Some((0..k).map(|_| take(4).map(u32_of).and_then(|p| if p < n_facts { Ok(p) } else { Err(bad()) })).collect::<Result<Vec<u32>, String>>()?),
+            };
             let rule = (u32_of(take(4)?), u32_of(take(4)?));
             let (ord, pos) = (u16_of(take(2)?), u16_of(take(2)?));
             let tag = Tag { node: u32_of(take(4)?), round: u32_of(take(4)?) };
@@ -531,15 +550,15 @@ impl Dist {
                 let x = u64_of(take(8)?);
                 slots.push(if x == NONE { None } else { Some(term(x, &table)?) });
             }
-            carries.push(Carry { rule, ord, pos, slots, tag });
+            carries.push(Carry { rule, ord, pos, slots, tag, news });
         }
         Ok((facts, carries))
     }
 
     /// A firing to go on at node `to`.
-    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: Vec<Option<Term>>, tag: Tag) {
+    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: Vec<Option<Term>>, tag: Tag, news: Option<Vec<FactId>>) {
         self.said.carried += 1;
-        self.out_c[to as usize].push(Carry { rule, ord, pos, slots, tag });
+        self.out_c[to as usize].push(Carry { rule, ord, pos, slots, tag, news });
     }
 
     /// A fact to go to node `to`.
@@ -668,12 +687,17 @@ impl Eval {
         for (j, page) in pages {
             d.taken[j as usize] += 1;
             d.said.bytes += page.len() as u64;
-            let (facts, carries) = d.decode(&mut self.h, &page, j)?;
+            let (facts, mut carries) = d.decode(&mut self.h, &page, j)?;
+            let mut ids = Vec::with_capacity(facts.len());
             for (rel, persp, args) in facts {
                 // (a fact had here already may still be one to hold and pass on: the pages say)
                 let (id, is_new) = self.store.put(&self.h, rel, persp, &args, F_TICK);
                 news.note(rel, id);
+                ids.push(id);
                 d.said.taken += is_new as u64;
+            }
+            for ns in carries.iter_mut().filter_map(|c| c.news.as_mut()) {
+                ns.iter_mut().for_each(|p| *p = ids[*p as usize]);
             }
             d.said.carried_in += carries.len() as u64;
             d.came.extend(carries);

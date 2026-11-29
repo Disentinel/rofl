@@ -1243,9 +1243,18 @@ impl Eval {
                 }
             }
             let mut carries = carries;
-            carries.sort_by_key(|c| (c.rule, c.ord, c.pos, c.tag.round, c.tag.node));
+            if let Some(d) = self.dist.as_mut() {
+                let me = d.node;
+                for c in carries.iter().filter(|c| c.tag.node == me && c.ord != WHOLE && c.pos > 0) {
+                    let f = &rules[c.rule.0 as usize][c.rule.1 as usize];
+                    if f.order(c.ord)[c.pos as usize].route == ORIGIN {
+                        d.begun.entry((c.rule, c.ord)).or_default().1 += 1;
+                    }
+                }
+            }
+            carries.sort_by_key(|c| (c.rule, c.ord, c.pos, c.news.is_some(), c.tag.round, c.tag.node));
             // (firings begun for several nodes' news of one round are begun once)
-            let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos) == (b.rule, b.ord, b.pos) && (a.tag == b.tag || a.pos == 0 && a.ord != WHOLE && a.tag.round == b.tag.round);
+            let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos) == (b.rule, b.ord, b.pos) && a.news == b.news && (a.tag == b.tag || a.news.is_none() && a.pos == 0 && a.ord != WHOLE && a.tag.round == b.tag.round);
             tasks.extend(carries.chunk_by(alike).map(|cs| Task::Carry(&rules[cs[0].rule.0 as usize][cs[0].rule.1 as usize], cs)));
             self.pages_round(pg, &tasks, Some(&cur), sc, &mut news)?;
         }
@@ -1258,7 +1267,7 @@ impl Eval {
             if let Some(d) = self.dist.as_mut() {
                 let me = d.node;
                 for to in (0..d.n).filter(|&j| j != me) {
-                    d.carry(to, f.id, WHOLE, 0, Vec::new(), dist::Tag::default());
+                    d.carry(to, f.id, WHOLE, 0, Vec::new(), dist::Tag::default(), None);
                 }
             }
             return self.pages_fire(pg, f, None, None, sc, news, None);
@@ -1297,6 +1306,7 @@ impl Eval {
                 Task::Fire(f, at) => solve_ro(h, v, store, pg, f, f.steps_in(h, pg, at), &mut vec![None; f.vars.len()], &mut trail, &mut prems, &mut out),
                 Task::Carry(f, cs) => {
                     out.tag = cs[0].tag;
+                    out.ship = shipped(store, f, cs);
                     let cs = match begun(cs) {
                         Some(p) => {
                             out.tag = dist::Tag { node: dist::MULTI, round: cs[0].tag.round };
@@ -1367,6 +1377,7 @@ impl Eval {
         let me = pg.part.as_ref().map_or(0, |p| p.node);
         let mut tag = carry.map_or(dist::Tag { node: me, round: pg.round }, |cs| cs[0].tag);
         let pending = carry.and_then(begun);
+        let outer_ship = std::mem::replace(&mut self.news_ship, carry.and_then(|cs| shipped(&self.store, f, cs)));
         let carry = match (&pending, carry) {
             (Some(_), Some(cs)) => {
                 tag.node = dist::MULTI;
@@ -1377,10 +1388,16 @@ impl Eval {
         let outer_pending = std::mem::replace(&mut self.news_pending, pending.unwrap_or_default());
         // (an order begun elsewhere than at the news is begun on every node: each reads what it meets, and comes
         // back here to read the news)
+        // (the news go with it where fewer than the firings that came back to read them before, news for news)
         if let (None, Some(i), Some(d)) = (carry, at, self.dist.as_mut()) {
             if steps[0].at != i {
+                let rel = r.plan[i].lit().unwrap().rel;
+                let ids = pg.news.get(&rel).map_or(&[][..], |v| &v[..]);
+                let b = d.begun.entry((f.id, i as u16 + 1)).or_default();
+                let ship = b.0 > 0 && b.0 * (d.n as u64 - 1) < b.1;
+                b.0 += if ship { 0 } else { ids.len() as u64 };
                 for to in (0..d.n).filter(|&to| to != me) {
-                    d.carry(to, f.id, i as u16 + 1, 0, vec![None; f.vars.len()], tag);
+                    d.carry(to, f.id, i as u16 + 1, 0, vec![None; f.vars.len()], tag, ship.then(|| ids.to_vec()));
                 }
             }
         }
@@ -1410,7 +1427,7 @@ impl Eval {
             Some(fd) => {
                 if let Some(d) = self.dist.as_mut() {
                     for (to, ord, pos, slots, tag) in fd.carries {
-                        d.carry(to, f.id, ord, pos, slots, tag);
+                        d.carry(to, f.id, ord, pos, slots, tag, None);
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1459,6 +1476,7 @@ impl Eval {
         self.cur_rule = outer;
         self.news_tag = outer_tag;
         self.news_pending = outer_pending;
+        self.news_ship = outer_ship;
         done
     }
 
@@ -1495,13 +1513,24 @@ impl Eval {
         };
         let i = st.at;
         let mark = trail.len();
+        if let (true, Some(ship)) = (st.news && matches!(r.plan[i], BodyElem::Pos(_)), self.news_ship.clone()) {
+            for &id in ship.get(&key(&self.h, f, i, st.mask, b)).map_or(&[][..], |v| &v[..]) {
+                if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
+                    prems[i] = PremRef::Fact(id);
+                    let done = self.pages_solve(pg, f, rest, b, trail, prems, news);
+                    undo(b, trail, mark);
+                    done?;
+                }
+            }
+            return Ok(());
+        }
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
-            self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b.clone(), self.news_tag);
+            self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b.clone(), self.news_tag, None);
             return Ok(());
         }
         if st.route == ORIGIN && self.news_tag.node == dist::MULTI {
             for t in news_dests(&self.h, pg, f, st, b, &self.news_pending) {
-                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b.clone(), t);
+                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b.clone(), t, None);
             }
             return Ok(());
         }
@@ -1962,6 +1991,8 @@ struct Found {
     /// the node and round whose news it meets, and with MULTI those it was begun for
     tag: dist::Tag,
     pending: Vec<dist::Tag>,
+    /// the news it reads, sent with it (`dist::Carry::news`)
+    ship: Option<Ship>,
 }
 
 /// Whether `f` is solved without writing: no closure, no aggregate, a builtin only `=` or `!=` over variables and
@@ -2046,6 +2077,20 @@ fn begun(cs: &[dist::Carry]) -> Option<Vec<dist::Tag>> {
     (cs[0].pos == 0 && cs[0].ord != WHOLE && v.len() > 1).then_some(v)
 }
 
+/// The news a firing begun here for another node's news reads here, where they came with it, by the key its news
+/// step asks them by.
+type Ship = std::sync::Arc<FxMap<u64, Vec<FactId>>>;
+
+fn shipped(store: &Store, f: &Fired, cs: &[dist::Carry]) -> Option<Ship> {
+    let ids = cs[0].news.as_ref()?;
+    let mask = f.order(cs[0].ord).iter().find(|st| st.news)?.mask;
+    let mut by: FxMap<u64, Vec<FactId>> = FxMap::default();
+    for &id in ids {
+        by.entry(Pages::key_of(store.rec(id).persp, store.args(id), mask)).or_default().push(id);
+    }
+    Some(std::sync::Arc::new(by))
+}
+
 fn tasks_rule<'a>(t: &Task<'a>) -> &'a Fired {
     match *t {
         Task::Fire(f, _) | Task::Rule(f) | Task::Carry(f, _) => f,
@@ -2081,6 +2126,16 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
     };
     let i = st.at;
     let mark = trail.len();
+    if let (true, Some(ship)) = (st.news && matches!(r.plan[i], BodyElem::Pos(_)), out.ship.clone()) {
+        for &id in ship.get(&key(h, f, i, st.mask, b)).map_or(&[][..], |v| &v[..]) {
+            if meet(h, store, pg, f, i, id, b, trail) {
+                prems[i] = PremRef::Fact(id);
+                solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+                undo(b, trail, mark);
+            }
+        }
+        return;
+    }
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
         out.carries.push((to, st.ord, st.pos, b.clone(), out.tag));
         return;

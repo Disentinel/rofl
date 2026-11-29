@@ -1962,7 +1962,7 @@ ret_bare[flow](F, M)                 :- ret_node[flow](F, M), made_of[flow](M, _
 ret_via[flow](F, C, O)               :- call_returns[flow](F, E), may_be[flow](E, inst, via(C, O)).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), member_plain[flow](O, Key, V), may_be[flow](V, VK, X).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), sx_mset[flow](O, Key, VK, X), holds_members[flow](O).
-sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_via[flow](F, C, O), via_holds[flow](C, O, Key, VK, X).
+sx_holds[flow](F, O, Key, VK, X)  :- ret_via[flow](F, C, O), asked[flow](F, O, Key), via_holds[flow](C, O, Key, VK, X).
 -- via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
 -- callee's `this`, an enclosing function's parameter) stays an input, and reads as whatever any caller hands it.
 via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), sx_holds[flow](F, O, Key, VK, X), resolves[code](C, F).
