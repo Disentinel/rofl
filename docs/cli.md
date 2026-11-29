@@ -506,7 +506,8 @@ the facts, not the world.** A value falls to one engine: a name made before the 
 in (a file's names and nodes are near), a term by the last such name inside it, else by its content. A fact is held
 by the engines its values fall to at the arguments the rules ask it by (`rofl` reads them off the rules' orders,
 most asked first), and by every engine where a rule reads it with nothing to ask by, or a closure answered from its
-tree does; engine 0 also holds the question's relations and those the plan's sites name. A firing goes on where
+tree does, and a relation no rule concludes is held whole by every engine as each loaded it; engine 0 also holds
+the question's relations and those the plan's sites name. A firing goes on where
 what its next step reads is held: the slots bound so far go to that engine, which goes on from that step (and so an
 aggregate over one premise asked by a bound variable). A rule fired from news begins where it would alone, at its
 narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
@@ -529,12 +530,13 @@ the world (the commit before, 6d6bc07), run alternately, answers equal everywher
 
 | | the world on each | its part on each |
 |---|---|---|
-| one engine | 21.4-22.3 s, 917 MB | 20.7-20.9 s, 945 MB |
-| three, a directory | 15.5-15.7 s, 755-822 MB | 17.5-18.0 s, 743-790 MB |
+| one engine | 21.8-25.0 s, 920 MB | 20.6-22.3 s, 945 MB |
+| three, a directory | 15.2-15.8 s, 770-810 MB | 14.8-15.2 s, 672-714 MB |
 
 Six engines sharing the 4 cores, the processor time of each: 15.8-16.6 s and 816-897 MB holding the world,
-14.8-18.2 s and 626-725 MB holding its part. Neither goes much below 15 s an engine: each loads every file and
-files every base fact it holds, and holding its part sends 3.3-3.5 M firings on from each of three engines.
+12.1-13.9 s and 626-669 MB holding its part. Each of three holding its part sends on 2.1-2.7 M firings; a
+relation no rule concludes is loaded and read whole by each (held by its value, a table of the model sent every
+node of the tree on to read it: 17.0 s before).
 
 Before, holding the world, the release build after orders from news began at them and the others' facts nothing
 reads were left out:

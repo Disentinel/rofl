@@ -1028,6 +1028,9 @@ impl Eval {
             zero.insert(site);
             zero.extend(self.store.rel_persp(&self.h, site, plan).into_iter().filter_map(|f| self.store.args(f).first()?.as_atom()));
         }
+        // (a relation no rule concludes is loaded whole by every node: each reads it where it stands)
+        let heads: FxSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
+        all.extend(by.keys().copied().filter(|r| !heads.contains(r)));
         let mut out: FxMap<Sym, dist::Route> = FxMap::default();
         for (rel, ps) in by {
             let mut ps: Vec<(u8, usize)> = ps.into_iter().collect();
