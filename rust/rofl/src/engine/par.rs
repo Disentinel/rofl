@@ -162,6 +162,12 @@ struct Piece {
 /// The threads kept for `spread`, each waiting for a batch.
 static POOL: Mutex<Vec<std::sync::mpsc::Sender<Arc<Batch>>>> = Mutex::new(Vec::new());
 
+/// The kept threads forgotten: a forked child has none of them, and their channels' locks may be held as they were
+/// at the fork, so not even dropped.
+pub(crate) fn forget_threads() {
+    std::mem::forget(std::mem::take(&mut *POOL.lock().unwrap_or_else(|e| e.into_inner())));
+}
+
 /// One `spread` call: the tasks, the next to take, the threads still holding it, and whether a task panicked.
 struct Batch {
     f: *const (dyn Fn(usize) + Sync),

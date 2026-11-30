@@ -183,6 +183,16 @@ in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
 a 5 GB floor.
 
+**The world is written behind the answer.** A question verb answers, and a
+child it leaves behind writes the world while the run ends: the answer does not
+wait for the volume (vscode/platform, 3085 files, wrote ~35 s of its 245). The
+child holds `keeping.lock` in the directory of the kept worlds until the world
+is in place, and the next question verb waits on that lock before it looks for
+its world, so it is answered from the world the last run kept. The child says
+nothing; a world whose tables do not fit the cap, a cache whose directory
+cannot be made, and a run with `ROFL_STORE` keep the world before answering, as
+before, and say on stderr why it is not kept.
+
 **A world larger than its cache stops there** (w_disk_wall). While a question
 verb's world evaluates, the bytes its volume would take are counted (from the
 lengths of what the store and the heap hold, never less than the volume: 0.76

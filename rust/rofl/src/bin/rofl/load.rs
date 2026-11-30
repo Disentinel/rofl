@@ -353,7 +353,8 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
     // environment and the engine, opened while nothing else it read has moved, else computed anew and kept over
     // it, said in one line. Never `rofl load`, `rofl serve` or a harness: a gate computes.
     if o.implicit && o.kept.is_none() && o.save.is_none() && !o.files.is_empty() {
-        crate::kept::slot(world, files_of(o, world))
+        // (a world an earlier run left to be written behind its answer is waited for)
+        crate::kept::slot(world, files_of(o, world)).inspect(|p| crate::kept::wait(p))
     } else {
         None
     }
@@ -499,22 +500,24 @@ fn take_by_delta(o: &Opts, world: &[String], stale: (String, crate::kept::Record
 /// A world taken by delta is kept again over the one it went on from, which goes unless something else keeps it.
 fn keep_taken(o: &Opts, world: &[String], s: &mut Session, p: &str, t: &Taken) {
     let files_now = files_of(o, world);
-    // the world it went on from: gone once this one is kept, unless this one is kept over it
-    let mut gone = t.from != p;
-    match crate::kept::record(world, files_now, &t.units, files_now, &t.scans, None) {
-        Err(e) => eprintln!("the world is not kept: {e}"),
-        Ok(note) => {
-            let t1 = std::time::Instant::now();
-            match crate::kept::keep_capped_over(s, p, &note, true) {
-                Ok((n, over)) => {
-                    gone &= !over || s.kept.files.iter().all(|b| b.path != t.from);
-                    eprintln!("{}, kept again in {} ms, {n} bytes written{})", t.said, t1.elapsed().as_millis(), if over { " over the world it was kept from" } else { "" });
-                }
-                Err(e) => eprintln!("{}); the world is not kept: {e}", t.said),
+    let note = match crate::kept::record(world, files_now, &t.units, files_now, &t.scans, None) {
+        Ok(note) => note,
+        Err(e) => return eprintln!("the world is not kept: {e}"),
+    };
+    let behind = crate::kept::behind(p, crate::kept::tables(s), || {
+        // the world it went on from: gone once this one is kept, unless this one is kept over it
+        let mut gone = t.from != p;
+        let t1 = std::time::Instant::now();
+        match crate::kept::keep_capped_over(s, p, &note, true) {
+            Ok((n, over)) => {
+                gone &= !over || s.kept.files.iter().all(|b| b.path != t.from);
+                eprintln!("{}, kept again in {} ms, {n} bytes written{})", t.said, t1.elapsed().as_millis(), if over { " over the world it was kept from" } else { "" });
             }
+            Err(e) => eprintln!("{}); the world is not kept: {e}", t.said),
         }
-    }
-    if gone { let _ = std::fs::remove_file(&t.from); }
+        if gone { let _ = std::fs::remove_file(&t.from); }
+    });
+    if behind { eprintln!("{}; kept again behind the answer)", t.said); }
 }
 
 /// A world that stopped at the disk wall goes on from where it stopped when its cache now gives it more (w_disk_wall).
@@ -821,12 +824,21 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, mut units: Vec<crate
     } else if let Some(p) = slot {
         // keeping is a convenience of the question: a world that cannot be kept is answered all the same
         let cut = disk.filter(|_| s.eval.disk_cut());
-        let kept = crate::kept::record(world, files_now, &units, read, &scan_units(s), cut).and_then(|note| {
+        let note = crate::kept::record(world, files_now, &units, read, &scan_units(s), cut);
+        let keep = |s: &mut Session, note: String| {
             // kept with what a delta reads, so no later run indexes the world again
             s.eval.index_for_retraction();
-            crate::kept::keep_capped(&mut *s, p, &note)
-        });
-        match (kept, cut) {
+            crate::kept::keep_capped(s, p, &note)
+        };
+        let note = match note {
+            // (a world stopped at the disk cap goes on here when it cannot be kept)
+            Ok(note) if cut.is_none() => {
+                crate::kept::behind(p, crate::kept::tables(s), || if let Err(e) = keep(s, note) { eprintln!("the world is not kept: {e}") });
+                return;
+            }
+            note => note,
+        };
+        match (note.and_then(|note| keep(s, note)), cut) {
             (Ok(_), Some(m)) => eprintln!("the world reached the disk cap of its cache, {} (ROFL_CACHE_GB), and stopped there: its answers are partial; a larger cap goes on from where it stopped", crate::kept::said_size(m)),
             (Ok(_), None) => {}
             (Err(e), None) => eprintln!("the world is not kept: {e}"),

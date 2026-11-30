@@ -106,9 +106,19 @@ fn fresh(dir: &Dir, brk: Option<&str>, args: &[&str]) -> Ran {
     rofl_in(BIN, dir, &dir.0.join(format!("fresh-{n}")), brk, args)
 }
 
-/// The kept worlds the question verbs keep by themselves under `cache`, each by its file's identity.
+/// The lock of the directory the verbs keep their worlds in, which a world written behind its answer holds; `wait`,
+/// until it is free; whether it was.
+fn free_lock(cache: &Path, wait: bool) -> bool {
+    use std::os::fd::AsRawFd;
+    let Ok(f) = std::fs::File::open(cache.join("rofl/worlds/keeping.lock")) else { return true };
+    // SAFETY: a descriptor of an open file
+    unsafe { libc::flock(f.as_raw_fd(), if wait { libc::LOCK_SH } else { libc::LOCK_SH | libc::LOCK_NB }) == 0 }
+}
+
+/// The kept worlds the question verbs keep by themselves under `cache`, each by its file's identity, once written.
 fn implicit(cache: &Path) -> Vec<(PathBuf, u64)> {
     use std::os::unix::fs::MetadataExt;
+    free_lock(cache, true);
     let Ok(rd) = std::fs::read_dir(cache.join("rofl/worlds")) else { return Vec::new() };
     let mut v: Vec<(PathBuf, u64)> = rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vol")).map(|e| (e.path(), e.metadata().unwrap().ino())).collect();
     v.sort();
@@ -532,10 +542,10 @@ fn the_cache_cap_is_hard(brk: Option<&str>) -> Result<(), String> {
         || format!("two worlds over the cap, wanted the older gone: {:?}, kept {now:?}", second.err))
 }
 
-/// Every file in the directory the verbs keep their worlds in, with its size.
+/// Every file in the directory the verbs keep their worlds in, with its size, its lock left out.
 fn files_in(cache: &Path) -> Vec<(String, u64)> {
     let Ok(rd) = std::fs::read_dir(cache.join("rofl/worlds")) else { return Vec::new() };
-    let mut v: Vec<(String, u64)> = rd.flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.metadata().map_or(0, |m| m.len()))).collect();
+    let mut v: Vec<(String, u64)> = rd.flatten().filter(|e| e.file_name() != "keeping.lock").map(|e| (e.file_name().to_string_lossy().into_owned(), e.metadata().map_or(0, |m| m.len()))).collect();
     v.sort();
     v
 }
@@ -553,7 +563,7 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
         // what the writers write under while they write (`<world>.<pid>.new.<pid>.part`): each its own name, or two
         // write one file
         let mut temps = std::collections::BTreeSet::new();
-        while !hs.iter().all(|h| h.is_finished()) {
+        while !hs.iter().all(|h| h.is_finished()) || !free_lock(&cache, false) {
             temps.extend(files_in(&cache).into_iter().map(|f| f.0).filter(|n| n.ends_with(".part")));
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
@@ -737,7 +747,18 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     d.write("big.rofl", &format!("{big}reach(X, Y) :- edge(X, Y).\n"));
     let worlds = d.0.join("cache/rofl/worlds");
     let temps = || -> Vec<String> {
-        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol")).collect()).unwrap_or_default()
+        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol") && n != "keeping.lock").collect()).unwrap_or_default()
+    };
+    // a writer, by the process named in what it writes (`<world>.<pid>.new.<pid>.part`): the run, or the child it left
+    let writer = |n: &str| n.split_once(".vol.").and_then(|(_, r)| r.split('.').next()?.parse::<i32>().ok());
+    let kill = |n: &str| if let Some(pid) = writer(n) {
+        // SAFETY: a signal to a process of this test's, then signal 0 until it is gone
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+            while libc::kill(pid, 0) == 0 {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
     };
     let mut killed = 0;
     for tries in 0..40 {
@@ -751,9 +772,9 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
         if let Some(b) = brk { c.env("ROFL_BREAK", b); }
         let mut child = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         let t0 = std::time::Instant::now();
-        let mine = format!(".vol.{}.", child.id());
         loop {
-            if temps().iter().any(|n| n.contains(&mine)) {
+            if let Some(n) = temps().into_iter().find(|n| n.ends_with(".part")) {
+                kill(&n);
                 let _ = child.kill();
                 let _ = child.wait();
                 killed += 1;
@@ -764,7 +785,7 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
                 }
                 break;
             }
-            if child.try_wait().ok().flatten().is_some() || t0.elapsed().as_secs() > 60 {
+            if (child.try_wait().ok().flatten().is_some() && free_lock(&d.0.join("cache"), false)) || t0.elapsed().as_secs() > 60 {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_micros(200));
@@ -775,6 +796,7 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     let all = |w: &Path| -> u64 { std::fs::read_dir(w).map(|rd| rd.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0) };
     let r = rofl(&d, brk, &["ask", "reach(n1, X)", "--budget", "300000099", "big.rofl"]);
     ensure(r.code == 0, || format!("the next run: {} {:?}", r.code, r.err))?;
+    free_lock(&d.0.join("cache"), true);
     ensure(temps().is_empty(), || format!("left after the next run: {:?}", temps()))?;
     // a cap the kept worlds fit and the kept worlds and orphans together do not
     let vols = all(&worlds);
@@ -785,8 +807,8 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
         if let Some(b) = brk { c.env("ROFL_BREAK", b); }
         let mut child = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         loop {
-            if !temps().is_empty() { let _ = child.kill(); let _ = child.wait(); break; }
-            if child.try_wait().ok().flatten().is_some() { break; }
+            if let Some(n) = temps().first() { kill(n); let _ = child.kill(); let _ = child.wait(); break; }
+            if child.try_wait().ok().flatten().is_some() && free_lock(&d.0.join("cache"), false) { break; }
             std::thread::sleep(std::time::Duration::from_micros(200));
         }
     }
@@ -795,6 +817,7 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     let r = rofl_env(BIN, &d, &d.0.join("cache"), &[("ROFL_CACHE_GB", gb)], brk, &["ask", "reach(n1, X)", "--budget", "300000199", "big.rofl"]);
     // the world may stop at the disk wall under this cap (w_disk_wall): what is asked of it is that the cap holds
     ensure(r.code == 0 || r.code == 5, || format!("the run under the cap: {} {:?}", r.code, r.err))?;
+    free_lock(&d.0.join("cache"), true);
     ensure(all(&worlds) <= cap, || format!("the cache holds {} over a cap of {cap}: {:?}", all(&worlds), temps()))
 }
 

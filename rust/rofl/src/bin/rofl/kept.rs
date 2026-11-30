@@ -234,6 +234,65 @@ pub fn said_size(bytes: u64) -> String {
 const OVER_PART: u64 = 4;
 const OVER_MOST: usize = 64;
 
+/// `keep` run by a child this run leaves behind, so the question is answered and the run ends while the world is
+/// written: the child holds the lock of the slot's directory until it is (`wait`), and says nothing. Here, where the
+/// lock or the child cannot be had, where a shared store takes the world from the slot once it is kept, and where the
+/// world's tables (`tables`) do not fit the cap: why it is not kept is said then. Whether it went behind.
+pub fn behind(slot: &str, tables: u64, keep: impl FnOnce()) -> bool {
+    let here = std::env::var_os("ROFL_STORE").is_some() || fits(slot, tables).is_err();
+    let Some(_lock) = (!here).then(|| lock(slot, true)).flatten() else {
+        keep();
+        return false;
+    };
+    let held = (std::io::stdout().lock(), std::io::stderr().lock());
+    // SAFETY: the threads besides this one wait on their channels or sleep; the child keeps on the threads it makes
+    match unsafe { libc::fork() } {
+        0 => {
+            drop(held);
+            if let Ok(null) = std::fs::OpenOptions::new().read(true).write(true).open("/dev/null") {
+                for fd in 0..3 {
+                    // SAFETY: the standard descriptors made /dev/null
+                    unsafe { libc::dup2(std::os::fd::AsRawFd::as_raw_fd(&null), fd) };
+                }
+            }
+            // SAFETY: a new session, so the run's terminal and its group's signals do not reach the writer
+            unsafe { libc::setsid() };
+            rofl::engine::forked();
+            crate::memory::watch(None);
+            keep();
+            // SAFETY: nothing of the parent's is to run at exit in the child
+            unsafe { libc::_exit(0) }
+        }
+        -1 => {
+            drop(held);
+            keep();
+            false
+        }
+        _ => true,
+    }
+}
+
+/// The bytes of the tables of the world `s`: about what keeping it writes.
+pub fn tables(s: &rofl::session::Session) -> u64 {
+    s.eval.store.bytes().iter().map(|b| b.1 as u64).sum()
+}
+
+/// Until a world a run left behind in the directory of `slot` is written (`behind`).
+pub fn wait(slot: &str) {
+    drop(lock(slot, false));
+}
+
+/// The lock of the directory of `slot`, held: alone to write, shared to read; made only to write.
+fn lock(slot: &str, write: bool) -> Option<std::fs::File> {
+    let dir = Path::new(slot).parent()?;
+    if write {
+        std::fs::create_dir_all(dir).ok()?;
+    }
+    let f = std::fs::OpenOptions::new().read(true).write(true).create(write).truncate(false).open(dir.join("keeping.lock")).ok()?;
+    // SAFETY: a descriptor of an open file
+    (unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&f), if write { libc::LOCK_EX } else { libc::LOCK_SH }) } == 0).then_some(f)
+}
+
 /// `keep_capped`; with `over`, as an overlay over the volumes the world was opened from, while they are there and
 /// the overlays stay few and small beside the whole one. Whether it was written as one.
 pub fn keep_capped_over(s: &mut rofl::session::Session, kept: &str, note: &str, over: bool) -> Result<(u64, bool), String> {

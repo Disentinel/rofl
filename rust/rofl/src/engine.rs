@@ -709,6 +709,11 @@ pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomic
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
 pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// In a child forked from this process: the threads kept for `spread` stayed in the parent.
+pub fn forked() {
+    par::forget_threads();
+}
+
 /// Whether `dirty` bytes written and not yet on disk would take half the room left before the edge: a cgroup counts
 /// its page cache against its limit. Without a measure, the system's own writeback bounds them.
 pub fn no_room_for(dirty: usize) -> bool {
