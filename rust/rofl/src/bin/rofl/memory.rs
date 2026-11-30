@@ -11,7 +11,7 @@
 //! that takes more than the quarter left passes the wall. So the watcher keeps the largest rise it has seen between
 //! two looks, and when the next such rise would reach the edge while the evaluation has not stopped, it says so and
 //! ends the process itself, exit 5, before the kernel does it without a word.
-use rofl::engine::{MEMORY_FULL, MEMORY_LIMIT, MEMORY_USED};
+use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_USED};
 use std::sync::atomic::Ordering::Relaxed;
 
 const RESERVE_MIN: i64 = 256 << 20;
@@ -117,6 +117,7 @@ pub fn watch(answers: Option<bool>) {
                 last = used;
                 MEMORY_USED.store(used, Relaxed);
                 MEMORY_LIMIT.store(may, Relaxed);
+                MEMORY_EDGE.store(edge, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;

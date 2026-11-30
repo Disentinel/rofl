@@ -707,6 +707,15 @@ pub const WATCH_EVERY_MS: u64 = 20;
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
+pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Whether `dirty` bytes written and not yet on disk would take half the room left before the edge: a cgroup counts
+/// its page cache against its limit. Without a measure, the system's own writeback bounds them.
+pub fn no_room_for(dirty: usize) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let edge = MEMORY_EDGE.load(Relaxed);
+    edge > 0 && dirty as i64 * 2 > edge - MEMORY_USED.load(Relaxed)
+}
 /// The steps every evaluation of the process has taken, told a thousand at a time: what a run's progress line says moved.
 pub static STEPS_DONE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
