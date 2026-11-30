@@ -536,11 +536,9 @@ struct Fired {
     id: (u32, u32),
 }
 
-/// A firing of a round: a rule fired whole or from its news at one premise, or a reader of a closure, fired as
-/// its closure's news asks.
+/// A firing of a round: a rule fired whole or from its news at one premise.
 enum Task<'a> {
     Fire(&'a Fired, Option<usize>),
-    Rule(&'a Fired),
     /// firings sent from other nodes, alike in order, step and news
     Carry(&'a Fired, &'a [dist::Carry]),
 }
@@ -989,7 +987,7 @@ impl Eval {
                     self.pages_mark = None;
                     let m = self.store.len_ids();
                     let tasks: Vec<Task> = fs.iter().map(|f| Task::Fire(f, None)).collect();
-                    self.pages_round(&pg, &tasks, None, &mut sc, &mut news)?;
+                    self.pages_round(&pg, &tasks, &mut sc, &mut news)?;
                     m
                 }
             };
@@ -1069,7 +1067,7 @@ impl Eval {
                     let mark = self.store.len_ids();
                     let mut news = Front::default();
                     let tasks: Vec<Task> = rules.iter().flatten().filter(|f| f.closure.iter().any(Option::is_some)).map(|f| Task::Fire(f, None)).collect();
-                    self.pages_round(pg, &tasks, None, sc, &mut news)?;
+                    self.pages_round(pg, &tasks, sc, &mut news)?;
                     self.pages_news(pg, rules, sc, news, mark)?;
                     wait = false;
                     continue;
@@ -1328,8 +1326,17 @@ impl Eval {
             let pg = &*pg;
             let mut tasks = Vec::new();
             for f in rules.iter().flatten() {
-                if self.vc.readers.contains_key(&f.r.id) {
-                    tasks.push(Task::Rule(f));
+                // (a reader of a closure is fired whole once its edges moved since it last was, else from its news)
+                if self.vc.any && self.vc.vreader_due(&self.store, &f.r, &cur) {
+                    // (on several nodes a closure's edges are met as news by one node: every node fires the reader
+                    // whole over the facts it meets, once every node holds what made it due)
+                    if let Some(d) = self.dist.as_mut() {
+                        let me = d.node;
+                        for to in (0..d.n).filter(|&j| j != me) {
+                            d.carry(to, f.id, WHOLE, 0, &[], dist::Tag::default(), None, None);
+                        }
+                    }
+                    tasks.push(Task::Fire(f, None));
                     continue;
                 }
                 for (i, _) in &f.from {
@@ -1353,28 +1360,8 @@ impl Eval {
             // (firings begun for several nodes' news of one round are begun once)
             let alike = |a: &dist::Carry, b: &dist::Carry| (a.rule, a.ord, a.pos) == (b.rule, b.ord, b.pos) && a.news == b.news && (a.tag == b.tag || a.news.is_none() && a.pos == 0 && a.ord != WHOLE && a.tag.round == b.tag.round);
             tasks.extend(carries.chunk_by(alike).map(|cs| Task::Carry(&rules[cs[0].rule.0 as usize][cs[0].rule.1 as usize], cs)));
-            self.pages_round(pg, &tasks, Some(&cur), sc, &mut news)?;
+            self.pages_round(pg, &tasks, sc, &mut news)?;
         }
-    }
-
-    fn pages_rule(&mut self, pg: &Pages, f: &Fired, due: bool, sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
-        if due {
-            // (on several nodes a closure's edges are met as news by one node: every node fires the reader whole over
-            // the facts it meets, once every node holds what made it due)
-            if let Some(d) = self.dist.as_mut() {
-                let me = d.node;
-                for to in (0..d.n).filter(|&j| j != me) {
-                    d.carry(to, f.id, WHOLE, 0, &[], dist::Tag::default(), None, None);
-                }
-            }
-            return self.pages_fire(pg, f, None, None, sc, news, None);
-        }
-        for (i, _) in &f.from {
-            if matches!(&f.r.plan[*i], BodyElem::Pos(l) if pg.news.contains_key(&l.rel)) {
-                self.pages_fire(pg, f, Some(*i), None, sc, news, None)?;
-            }
-        }
-        Ok(())
     }
 
     /// Whether this node fires `f` in the order `at`: from news it met, or whole where it begins at the facts each
@@ -1384,16 +1371,31 @@ impl Eval {
     }
 
     /// A round's firings, the pure ones solved first on the threads, then concluded in their order with the rest.
-    fn pages_round(&mut self, pg: &Pages, tasks: &[Task], cur: Option<&Front>, sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
+    fn pages_round(&mut self, pg: &Pages, tasks: &[Task], sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
         let ro: Vec<usize> = (0..tasks.len())
             .filter(|&k| match tasks[k] {
-                Task::Fire(f, at) => f.pure && !self.vc.readers.contains_key(&f.r.id) && self.takes(pg, f, at),
+                Task::Fire(f, at) => f.pure && self.takes(pg, f, at),
                 Task::Carry(f, cs) => f.pure && cs[0].ord != WHOLE,
-                Task::Rule(_) => false,
             })
             .collect();
         let wide = !pg.edit && ro.len() > 1;
-        let read = par::Read((&self.h, &self.v, &self.store, pg, tasks, &ro, &self.carry_slots[..]));
+        // (the trees of the closures they read, as the round begins: a reader fired whole has seen their edges as they
+        // stand now, and what the round adds to them makes it due again)
+        let mut trees: Vec<Rc<[(Sym, Rc<crate::forest::Forest>)]>> = Vec::new();
+        if wide && self.vc.any {
+            trees = vec![Rc::from(Vec::new()); self.vc.vclosures.len()];
+            for &k in &ro {
+                let f = tasks_rule(&tasks[k]);
+                for &ci in f.closure.iter().flatten() {
+                    trees[ci] = self.vc.vforests(&mut self.store, ci);
+                }
+                if matches!(tasks[k], Task::Fire(_, None)) {
+                    self.vc.vreader_fired(&self.store, &f.r);
+                }
+            }
+        }
+        let v = Ro { v: &self.v, trees: trees.iter().map(|t| &t[..]).collect() };
+        let read = par::Read((&self.h, &v, &self.store, pg, tasks, &ro, &self.carry_slots[..]));
         let mut found: Vec<Option<Found>> = par::spread(self.par.threads, if wide { ro.len() } else { 0 }, wide, |k| {
             let &(h, v, store, pg, tasks, ro, cslots) = read.get();
             let me = pg.part.as_ref().map_or(0, |p| p.node);
@@ -1421,7 +1423,6 @@ impl Eval {
                         solve_ro(h, v, store, pg, f, steps, &mut b, &mut trail, &mut prems, &mut out);
                     }
                 }
-                Task::Rule(_) => unreachable!(),
             }
             Some(out)
         });
@@ -1436,10 +1437,6 @@ impl Eval {
                 Task::Carry(f, cs) => {
                     let fd = if wide && ro.binary_search(&k).is_ok() { found.pop().unwrap() } else { None };
                     self.pages_fire(pg, f, None, fd, sc, news, Some(cs))?;
-                }
-                Task::Rule(f) => {
-                    let due = self.vc.any && self.vc.vreader_due(&self.store, &f.r, cur.unwrap());
-                    self.pages_rule(pg, f, due, sc, news)?;
                 }
             }
         }
@@ -1515,7 +1512,7 @@ impl Eval {
         let outer_tag = std::mem::replace(&mut self.news_tag, tag);
         let fresh0 = news.keys.len();
         if whole {
-            if self.vc.any {
+            if self.vc.any && found.is_none() {
                 self.vc.vreader_fired(&self.store, r);
             }
             let n = self.cost.activation_by_rule.len() as u64 + 1;
@@ -1542,6 +1539,7 @@ impl Eval {
                     }
                 }
                 self.cost.read_rows += fd.read;
+                self.vc.rows_read += fd.vread;
                 for (e, (n, w, at)) in self.pages_reads.iter_mut().zip(&fd.reads) {
                     *e = (*n, *w, at.as_ref().map(|b| f.subst(b)));
                 }
@@ -2166,6 +2164,8 @@ struct Found {
     slots: Vec<Option<Term>>,
     prems: Vec<PremRef>,
     read: u64,
+    /// the rows of closures read
+    vread: u64,
     /// the memory wall was met while solving: the instances are dropped and the firing made where the wall is met
     full: bool,
     /// by premise: the rows read, the widest read and the slots bound there
@@ -2182,12 +2182,12 @@ struct Found {
     sieves: Sieves,
 }
 
-/// Whether `f` is solved without writing: no closure, no aggregate, a builtin only `=` or `!=` over variables and
-/// values.
+/// Whether `f` is solved without writing: no aggregate, a builtin only `=` or `!=` over variables and values, and a
+/// closure read by variables and values.
 fn pure(h: &Heap, v: &Vocab, f: &Fired) -> bool {
-    f.closure.iter().all(Option::is_none)
-        && f.r.plan.iter().all(|b| match b {
-            BodyElem::Pos(_) | BodyElem::Neg(_) => true,
+    let plain = |t: &Term| matches!(t.kind(), TermK::Var(_)) || h.is_ground(*t);
+    f.r.plan.iter().enumerate().all(|(i, b)| match b {
+            BodyElem::Pos(l) | BodyElem::Neg(l) => f.closure[i].is_none() || std::iter::once(&l.persp).chain(&l.args).all(plain),
             BodyElem::Bi { op, l, r } => (*op == v.op_eq || *op == v.op_ne) && [*l, *r].iter().all(|t| matches!(t.kind(), TermK::Var(_)) || h.is_ground(*t)),
             BodyElem::Agg(_) => false,
         })
@@ -2301,7 +2301,7 @@ fn passes(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], sv: &S
 
 fn tasks_rule<'a>(t: &Task<'a>) -> &'a Fired {
     match *t {
-        Task::Fire(f, _) | Task::Rule(f) | Task::Carry(f, _) => f,
+        Task::Fire(f, _) | Task::Carry(f, _) => f,
     }
 }
 
@@ -2318,9 +2318,56 @@ fn side(f: &Fired, t: Term, b: &[Option<Term>]) -> Option<Term> {
     }
 }
 
+/// What a firing solved on the threads reads beside the store: the vocabulary, and the trees of the closures by
+/// their number as the round began.
+struct Ro<'a> {
+    v: &'a Vocab,
+    trees: Vec<&'a [(Sym, Rc<crate::forest::Forest>)]>,
+}
+
+/// The rows of closure `ci` that `l` meets under `b`, each with the slots it binds (`VClosureState::vmatch`, read
+/// only, from the trees as the round began).
+fn closure_rows(h: &Heap, v: &Ro, store: &Store, f: &Fired, ci: usize, l: &Lit, b: &[Option<Term>], out: &mut Found) -> Vec<(Sym, Term, Term)> {
+    if l.args.len() != 2 || (l.temporal == Temporal::Init && store.tick != 0) {
+        return Vec::new();
+    }
+    let persp = side(f, l.persp, b).and_then(|t| t.as_atom());
+    let mut rows = super::vclosure::rows_in(v.trees.get(ci).copied().unwrap_or(&[]), persp, side(f, l.args[0], b), side(f, l.args[1], b));
+    if persp.is_none() {
+        rows.retain(|r| !is_kernel_ledger(h, r.0));
+    }
+    out.vread += rows.len() as u64;
+    // (the rows in the order a stored closure's are read: by key, unless a firing's order is unobservable)
+    if !store.unordered {
+        let rel = l.rel;
+        let mut keyed: Vec<(String, (Sym, Term, Term))> = rows.into_iter().map(|r| (fact_key(h, rel, r.0, &[r.1, r.2]), r)).collect();
+        keyed.sort_by(|p, q| cmp_js(&p.0, &q.0));
+        rows = keyed.into_iter().map(|x| x.1).collect();
+    }
+    rows
+}
+
+/// The slots a row of a closure binds where `l` holds variables: false where a value bound already differs.
+fn bind_row(f: &Fired, l: &Lit, (book, x, y): (Sym, Term, Term), b: &mut [Option<Term>], trail: &mut Vec<usize>) -> bool {
+    [(l.persp, Term::atom(book)), (l.args[0], x), (l.args[1], y)].into_iter().all(|(t, val)| match t.kind() {
+        TermK::Var(x) => {
+            let k = f.vars.iter().position(|y| *y == x).unwrap();
+            match b[k] {
+                Some(w) => w == val,
+                None => {
+                    b[k] = Some(val);
+                    trail.push(k);
+                    true
+                }
+            }
+        }
+        _ => t == val,
+    })
+}
+
 /// `pages_solve` over a pure rule, read only: the instances found go to `out`, to be concluded in their order.
 #[allow(clippy::too_many_arguments)]
-fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[Step], b: &mut Vec<Option<Term>>, trail: &mut Vec<usize>, prems: &mut Vec<PremRef>, out: &mut Found) {
+fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Step], b: &mut Vec<Option<Term>>, trail: &mut Vec<usize>, prems: &mut Vec<PremRef>, out: &mut Found) {
     let r = &f.r;
     if out.full {
         return;
@@ -2361,6 +2408,26 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
         return;
     }
     match &r.plan[i] {
+        BodyElem::Pos(l) if f.closure[i].is_some() => {
+            for row in closure_rows(h, v, store, f, f.closure[i].unwrap(), l, b, out) {
+                if bind_row(f, l, row, b, trail) {
+                    prems[i] = PremRef::VRow(0);
+                    solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+                }
+                undo(b, trail, mark);
+            }
+        }
+        BodyElem::Neg(l) if f.closure[i].is_some() => {
+            let held = closure_rows(h, v, store, f, f.closure[i].unwrap(), l, b, out).into_iter().any(|row| {
+                let ok = bind_row(f, l, row, b, trail);
+                undo(b, trail, mark);
+                ok
+            });
+            if !held {
+                prems[i] = PremRef::Neg(0);
+                solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+            }
+        }
         BodyElem::Pos(l) => {
             let k = key(h, f, i, st.mask, b);
             let (under, n) = pg.under_news(store, l.rel, st, k, out.tag.round == pg.round);
@@ -2412,7 +2479,7 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
         }
         BodyElem::Bi { op, l, r } => {
             let (x, y) = (side(f, *l, b), side(f, *r, b));
-            let go = if *op == v.op_ne {
+            let go = if *op == v.v.op_ne {
                 x.is_some() && y.is_some() && x != y
             } else {
                 match (x, y, l.kind(), r.kind()) {

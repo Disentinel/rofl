@@ -1416,31 +1416,7 @@ impl VClosureState {
 
     /// The rows of the closure `ci` that hold the ends given (a bound end is a ground term), in the book given or in every one.
     pub fn vrows(&mut self, store: &mut Store, ci: usize, book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
-        let forests = self.vforests(store, ci);
-        let mut out = Vec::new();
-        for (b, f) in forests.iter() {
-            if book.is_some_and(|p| p != *b) && !brk!("vclosure_book_merged" => true; false) {
-                continue;
-            }
-            match (a, d) {
-                (Some(a), Some(d)) => {
-                    if f.is_ancestor(a, d) {
-                        out.push((*b, a, d));
-                    }
-                }
-                (Some(a), None) => {
-                    let mut v = Vec::new();
-                    f.descendants(a, &mut v);
-                    out.extend(v.into_iter().map(|d| (*b, a, d)));
-                }
-                (None, Some(d)) => {
-                    let mut v = Vec::new();
-                    f.ancestors(d, &mut v);
-                    out.extend(v.into_iter().map(|a| (*b, a, d)));
-                }
-                (None, None) => f.each_pair(|a, d| out.push((*b, a, d))),
-            }
-        }
+        let out = rows_in(&self.vforests(store, ci), book, a, d);
         self.rows_read += out.len() as u64;
         out
     }
@@ -1595,4 +1571,34 @@ impl VClosureState {
         }
         k
     }
+}
+
+/// The rows of the trees `forests` that hold the ends given (a bound end is a ground term), in the book given or in
+/// every one.
+pub(super) fn rows_in(forests: &[(Sym, Rc<crate::forest::Forest>)], book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
+    let mut out = Vec::new();
+    for (b, f) in forests.iter() {
+        if book.is_some_and(|p| p != *b) && !brk!("vclosure_book_merged" => true; false) {
+            continue;
+        }
+        match (a, d) {
+            (Some(a), Some(d)) => {
+                if f.is_ancestor(a, d) {
+                    out.push((*b, a, d));
+                }
+            }
+            (Some(a), None) => {
+                let mut v = Vec::new();
+                f.descendants(a, &mut v);
+                out.extend(v.into_iter().map(|d| (*b, a, d)));
+            }
+            (None, Some(d)) => {
+                let mut v = Vec::new();
+                f.ancestors(d, &mut v);
+                out.extend(v.into_iter().map(|a| (*b, a, d)));
+            }
+            (None, None) => f.each_pair(|a, d| out.push((*b, a, d))),
+        }
+    }
+    out
 }
