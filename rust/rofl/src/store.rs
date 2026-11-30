@@ -2060,16 +2060,40 @@ const NO_CLOSURE: u32 = u32::MAX;
 pub struct VRows {
     pub(crate) kept: Arena<u64>,
     own: Vec<u64>,
-    /// the number of each row, made when a row is named
-    of: FxMap<[u64; 4], u32>,
+    /// the numbers of the rows, found by their words, made when a row is named
+    of: hashbrown::HashTable<u32>,
+    /// a row a snapshot named by its text, read since: its text still names it
+    read_texts: FxMap<[u64; 4], u32>,
+}
+
+fn row_hash(w: &[u64; 4]) -> u64 {
+    w.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &v| (h ^ v).wrapping_mul(0x1000_0000_01b3).rotate_left(23))
+}
+
+fn row_at(kept: &[u64], own: &[u64], k: Sym) -> Option<[u64; 4]> {
+    let i = (k as usize).checked_sub(1)? * 4;
+    let n = kept.len();
+    let w = if i < n { kept.get(i..i + 4)? } else { own.get(i - n..i - n + 4)? };
+    Some([w[0], w[1], w[2], w[3]])
 }
 
 impl VRows {
     fn at(&self, k: Sym) -> Option<[u64; 4]> {
-        let i = (k as usize).checked_sub(1)? * 4;
-        let n = self.kept.len();
-        let w = if i < n { self.kept.get(i..i + 4)? } else { self.own.get(i - n..i - n + 4)? };
-        Some([w[0], w[1], w[2], w[3]])
+        row_at(&self.kept, &self.own, k)
+    }
+    /// Every row numbered in the table again.
+    fn index(&mut self) {
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        self.of = hashbrown::HashTable::with_capacity(self.len());
+        for k in 1..=self.len() as u32 {
+            let w = row_at(kept, own, k).unwrap();
+            match self.of.find_mut(row_hash(&w), |&j| row_at(kept, own, j) == Some(w)) {
+                Some(j) => *j = k,
+                None => {
+                    self.of.insert_unique(row_hash(&w), k, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+                }
+            }
+        }
     }
     pub fn get(&self, k: &Sym) -> Option<VRow> {
         self.at(*k).filter(|w| w[0] != TEXT && w[0] as u32 != NO_CLOSURE).map(|w| (w[0] as u32 as usize, w[1] as Sym, Term::from_bits(w[2]), Term::from_bits(w[3])))
@@ -2086,8 +2110,9 @@ impl VRows {
             w[0] = to(w[0]);
         }
         self.kept = Arena::default();
-        self.of = all.chunks_exact(4).enumerate().map(|(i, w)| ([w[0], w[1], w[2], w[3]], i as u32 + 1)).collect();
         self.own = all;
+        self.read_texts.clear();
+        self.index();
     }
     /// The text of row `k`, as a firing's premise spells it.
     pub fn spelled(&self, h: &Heap, k: Sym) -> String {
@@ -2102,16 +2127,22 @@ impl VRows {
         self.at(k).filter(|w| w[0] == TEXT).map(|w| w[1] as Sym)
     }
     fn push(&mut self, w: [u64; 4]) -> Sym {
-        if self.of.is_empty() && !self.kept.is_empty() {
-            for (i, x) in self.kept.chunks_exact(4).enumerate() {
-                self.of.insert([x[0], x[1], x[2], x[3]], i as u32 + 1);
-            }
+        if self.of.is_empty() && !self.is_empty() {
+            self.index();
         }
-        let next = ((self.kept.len() + self.own.len()) / 4) as u32 + 1;
-        *self.of.entry(w).or_insert_with(|| {
-            self.own.extend_from_slice(&w);
-            next
-        })
+        if let Some(&k) = self.read_texts.get(&w) {
+            return k;
+        }
+        let h = row_hash(&w);
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        if let Some(&k) = self.of.find(h, |&j| row_at(kept, own, j) == Some(w)) {
+            return k;
+        }
+        self.own.extend_from_slice(&w);
+        let next = self.len() as u32;
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        self.of.insert_unique(h, next, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+        next
     }
     /// The number of row `v` of the closure of `rel`, named now where it was not.
     pub fn name(&mut self, rel: Sym, (ci, book, a, d): VRow) -> Sym {
@@ -2134,8 +2165,22 @@ impl VRows {
             self.of.clear();
             return self.read(k, rel, (ci, book, a, d));
         }
+        if self.of.is_empty() {
+            self.index();
+        }
+        let was = self.at(k).unwrap();
+        if let Ok(e) = self.of.find_entry(row_hash(&was), |&j| j == k) {
+            e.remove();
+        }
+        self.read_texts.insert(was, k);
         self.own[i - n..i - n + 4].copy_from_slice(&w);
-        self.of.insert(w, k);
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        match self.of.find_mut(row_hash(&w), |&j| j != k && row_at(kept, own, j) == Some(w)) {
+            Some(j) => *j = k,
+            None => {
+                self.of.insert_unique(row_hash(&w), k, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+            }
+        }
     }
     /// Whether every row named is one a snapshot named by its text, not read yet: none came from a volume.
     pub fn only_texts(&self) -> bool {
