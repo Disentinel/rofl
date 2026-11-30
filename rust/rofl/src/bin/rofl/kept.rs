@@ -244,6 +244,12 @@ pub fn behind(slot: &str, tables: u64, keep: impl FnOnce()) -> bool {
         keep();
         return false;
     };
+    fork_keep(keep)
+}
+
+/// `keep` in a child forked from this process; whether it was.
+#[cfg(unix)]
+fn fork_keep(keep: impl FnOnce()) -> bool {
     let held = (std::io::stdout().lock(), std::io::stderr().lock());
     // SAFETY: the threads besides this one wait on their channels or sleep; the child keeps on the threads it makes
     match unsafe { libc::fork() } {
@@ -272,6 +278,12 @@ pub fn behind(slot: &str, tables: u64, keep: impl FnOnce()) -> bool {
     }
 }
 
+#[cfg(not(unix))]
+fn fork_keep(keep: impl FnOnce()) -> bool {
+    keep();
+    false
+}
+
 /// The bytes of the tables of the world `s`: about what keeping it writes.
 pub fn tables(s: &rofl::session::Session) -> u64 {
     s.eval.store.bytes().iter().map(|b| b.1 as u64).sum()
@@ -283,6 +295,12 @@ pub fn wait(slot: &str) {
 }
 
 /// The lock of the directory of `slot`, held: alone to write, shared to read; made only to write.
+#[cfg(not(unix))]
+fn lock(_: &str, _: bool) -> Option<std::fs::File> {
+    None
+}
+
+#[cfg(unix)]
 fn lock(slot: &str, write: bool) -> Option<std::fs::File> {
     let dir = Path::new(slot).parent()?;
     if write {
