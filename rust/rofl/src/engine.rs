@@ -2840,7 +2840,8 @@ impl Eval {
         self.rule_at = self.rules.iter().enumerate().map(|(i, r)| (r.id, i)).collect();
         let plain = |rel: Sym| !self.lat.is_cell(rel) && self.lat.algebra(rel).tag.is_none() && self.lat.algebra(rel).sub.is_none();
         let plain: Vec<Rc<ERule>> = self.rules.iter().filter(|r| plain(r.clause.head.rel)).cloned().collect();
-        self.store.lazy = Some(Rc::new(lazy_negs(&self.h, &plain)));
+        let demanded: HashSet<Sym> = demand.iter().map(|(r, _)| *r).collect();
+        self.store.lazy = Some(Rc::new(lazy_negs(&mut self.h, &plain, &demanded)));
         self.lat.widen_rec = self.widen_back_edges();
         self.lat.widen_th = self.widen_thresholds();
         let rels = demand.into_iter().map(|(rel, is)| (rel, is.into_iter().map(|i| self.rules[i].clone()).collect())).collect();
@@ -13837,9 +13838,11 @@ pub fn plan_body(h: &Heap, c: &Clause) -> (Vec<BodyElem>, Option<usize>, bool, V
     plan_elems(h, &must, &c.body, &[], &outside)
 }
 
-/// Each rule's negations that its positive premises bind whole, so a firing need not spell them
-/// (`store::Lazy`): for each variable of the negation, the first positive premise of the plan that holds it.
-fn lazy_negs(h: &Heap, rules: &[Rc<ERule>]) -> crate::store::Lazy {
+/// Each rule's negations that its positive premises bind, so a firing need not spell them (`store::Lazy`): for each
+/// variable of the negation, the first positive premise of the plan that holds it. A variable none holds is left
+/// open, named as a firing names it (`canon_vars`: by its place among the open ones); not in a rule answered on
+/// demand, whose firings name the same negation now lazily and now by its text.
+fn lazy_negs(h: &mut Heap, rules: &[Rc<ERule>], demanded: &HashSet<Sym>) -> crate::store::Lazy {
     let mut out = crate::store::Lazy::default();
     for r in rules {
         let mut lr = crate::store::LazyRule::default();
@@ -13853,6 +13856,15 @@ fn lazy_negs(h: &Heap, rules: &[Rc<ERule>]) -> crate::store::Lazy {
             }
             _ => None,
         }).collect();
+        // (what a builtin or an aggregate may bind is no open variable: a rule with an aggregate leaves none open)
+        let mut bound: Vec<Sym> = pos_vars.iter().flat_map(|(_, vs)| vs.iter().copied()).collect();
+        for b in &r.plan {
+            if let BodyElem::Bi { l, r, .. } = b {
+                h.vars_of(*l, &mut bound);
+                h.vars_of(*r, &mut bound);
+            }
+        }
+        let shut = r.has_demand_prem || demanded.contains(&r.clause.head.rel) || r.plan.iter().any(|b| matches!(b, BodyElem::Agg(_)));
         for (i, b) in r.plan.iter().enumerate() {
             let mut vs = Vec::new();
             let said = match b {
@@ -13860,7 +13872,16 @@ fn lazy_negs(h: &Heap, rules: &[Rc<ERule>]) -> crate::store::Lazy {
                     for t in std::iter::once(&l.persp).chain(&l.args) {
                         h.vars_of(*t, &mut vs);
                     }
-                    crate::store::Said::Neg(l.rel, l.persp, l.args.clone().into())
+                    let open: Vec<Sym> = vs.iter().copied().filter(|v| !shut && !bound.contains(v)).collect();
+                    vs.retain(|v| !open.contains(v));
+                    let mut sb: Subst = Vec::new();
+                    for (k, v) in open.iter().enumerate() {
+                        let c = h.var(&k.to_string());
+                        sb.push((*v, c));
+                    }
+                    let persp = resolve(h, l.persp, &sb);
+                    let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, &sb)).collect();
+                    crate::store::Said::Neg(l.rel, persp, args.into())
                 }
                 BodyElem::Bi { op, l, r } => {
                     h.vars_of(*l, &mut vs);
