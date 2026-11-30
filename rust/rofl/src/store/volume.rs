@@ -90,17 +90,27 @@ impl Tuples {
         let pad = vec![0u64; if t.sks.is_empty() { 0 } else { b.len() - b.sks.len() }];
         w.arena_parts(&b.sks, &[&pad, &t.sks]);
         w.arena_parts(&b.args, &[&t.args]);
-        let mut cap = b.cons.len();
+        let (mut cap, mut grew) = (b.cons.len(), 0);
         for len in b.len()..self.len() {
             if (len + 1) * 4 >= cap * 3 {
-                cap = ((len + 1) * 2).next_power_of_two().max(64);
+                (cap, grew) = (((len + 1) * 2).next_power_of_two().max(64), len);
             }
         }
         if cap == b.cons.len() {
             let put = placed(&b.cons, TUP_EMPTY, (0..t.len() as TupId).map(|k| (tup_hash(t.args(k)), self.t0 + k)));
             w.arena_placed(&b.cons, &put, &[]);
         } else {
-            w.arena(&crate::arena::table(cap, TUP_EMPTY, (0..self.len() as TupId).map(|k| (tup_hash(self.args(k)), k))));
+            // (as freezing makes it: the tuples before its last growth placed at once, the rest one by one after them)
+            let (mut cons, mut tags) = (vec![TUP_EMPTY; cap], vec![0u8; cap]);
+            super::rehash(grew, &mut cons, &mut tags, TUP_EMPTY, |k| (k as u32, tup_hash(self.args(k as TupId))));
+            for k in grew..self.len() {
+                let mut i = tup_hash(self.args(k as TupId)) as usize & (cap - 1);
+                while cons[i] != TUP_EMPTY {
+                    i = (i + 1) & (cap - 1);
+                }
+                cons[i] = k as u32;
+            }
+            w.arena(&cons);
         }
     }
 }
