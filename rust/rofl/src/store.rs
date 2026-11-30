@@ -933,7 +933,6 @@ impl TupSeg {
     fn reserve(&mut self, n: usize, n_args: usize) {
         crate::arena::appended(|| {
             self.ends.to_mut().reserve(n);
-            self.sks.to_mut().reserve(n);
             self.args.to_mut().reserve(n_args);
         });
         let want = ((self.ends.len() + n + 1) * 2).next_power_of_two().max(self.cons.len());
@@ -963,14 +962,22 @@ impl TupSeg {
         }
         i
     }
+    /// A tuple appended, with its sort key where it has one (not 0): a store whose order nothing observes keeps none.
     fn push(&mut self, args: &[Term], sk: u64) -> TupId {
         let i = self.ends.len() as TupId;
         crate::arena::appended(|| {
             self.args.to_mut().extend_from_slice(args);
             self.ends.to_mut().push(self.args.len() as u32);
-            self.sks.to_mut().push(sk);
+            if sk != 0 {
+                let sks = self.sks.to_mut();
+                sks.resize(i as usize, 0);
+                sks.push(sk);
+            }
         });
         i
+    }
+    fn sk(&self, t: TupId) -> u64 {
+        self.sks.get(t as usize).copied().unwrap_or(0)
     }
     /// The tuples `new` pushed (each its id and hash) placed in the table, or the table grown over them.
     fn place(&mut self, threads: usize, new: &[(TupId, u64)]) {
@@ -1043,14 +1050,14 @@ impl Tuples {
         self.t0 + self.top.push(args, sk)
     }
     /// The tuple's identity, created if this is the first fact to carry it.
-    fn intern(&mut self, h: &Heap, args: &[Term]) -> TupId {
+    fn intern(&mut self, h: &Heap, args: &[Term], ordered: bool) -> TupId {
         let hash = tup_hash(args);
         if self.t0 > 0 {
             if let Some(t) = self.base.find(args, hash) {
                 return t;
             }
         }
-        self.t0 + self.top.intern(args, hash, || args_sortkey(h, args))
+        self.t0 + self.top.intern(args, hash, || if ordered { args_sortkey(h, args) } else { 0 })
     }
     fn reserve(&mut self, n: usize, n_args: usize) {
         self.top.reserve(n, n_args);
@@ -1059,7 +1066,7 @@ impl Tuples {
         freeze_layer(&mut self.base, &mut self.top, TupSeg::len, |top, b| {
             for t in 0..top.len() as TupId {
                 let a = top.args(t);
-                b.intern(a, tup_hash(a), || top.sks[t as usize]);
+                b.intern(a, tup_hash(a), || top.sk(t));
             }
         });
         self.t0 = self.base.len() as TupId;
@@ -1327,7 +1334,7 @@ impl Facts {
         if std::ptr::eq(sa, sb) && ia == ib {
             return Ordering::Equal;
         }
-        let (ka, kb) = (sa.sks[ia as usize], sb.sks[ib as usize]);
+        let (ka, kb) = (sa.sk(ia), sb.sk(ib));
         if ka != 0 && kb != 0 && ka != kb {
             return ka.cmp(&kb);
         }
@@ -2260,7 +2267,7 @@ impl Store {
     /// `put` for a fact the caller knows is new: a kept image holds each key once, so nothing looks the key up, and
     /// the caller bumps the version once, after the load.
     pub fn put_kept(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8, ground: bool) -> FactId {
-        let tup = self.facts.tups.intern(h, args);
+        let tup = self.facts.tups.intern(h, args, !self.unordered);
         let id = self.facts.len() as FactId;
         self.facts.push(FactRec::new(rel, persp, tup, flags));
         self.wit_head.push(EMPTY);
@@ -2488,7 +2495,7 @@ impl Store {
                 id
             }
             None => {
-                let tup = self.facts.tups.intern(h, args);
+                let tup = self.facts.tups.intern(h, args, !self.unordered);
                 let id = self.facts.len() as FactId;
                 self.facts.push(FactRec::new(rel, persp, tup, flags));
                 self.wit_head.push(EMPTY);
@@ -2594,7 +2601,7 @@ impl Store {
                         None => {
                             let th = tup_hash(a);
                             let t = st.facts.tups.find(a, th);
-                            (hk, None, th, if t.is_none() { args_sortkey(h, a) } else { 0 }, t)
+                            (hk, None, th, if t.is_none() && !st.unordered { args_sortkey(h, a) } else { 0 }, t)
                         }
                     }
                 })

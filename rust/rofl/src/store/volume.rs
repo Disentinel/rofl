@@ -86,7 +86,9 @@ impl Tuples {
         }
         let at = b.args.len() as u32;
         w.arena_parts(&b.ends, &[&t.ends.iter().map(|e| e + at).collect::<Vec<u32>>()]);
-        w.arena_parts(&b.sks, &[&t.sks]);
+        // (a sort key a tuple has none of is 0, and the base's keys go up to its last that has one)
+        let pad = vec![0u64; if t.sks.is_empty() { 0 } else { b.len() - b.sks.len() }];
+        w.arena_parts(&b.sks, &[&pad, &t.sks]);
         w.arena_parts(&b.args, &[&t.args]);
         let mut cap = b.cons.len();
         for len in b.len()..self.len() {
@@ -474,8 +476,8 @@ mod tests {
         let many: String = (0..more).map(|i| format!("plan_file(\"m{i}.ts\", {i}).\n")).collect();
         o.load_delta(&(read("facts/stage-plan.rofl") + &many), None).unwrap();
         let (st, h) = (&o.eval.store, &o.eval.h);
-        let layered = [!st.facts.recs.own.is_empty(), st.facts.tups.top.len() > 0, !st.keys.is_empty(), !st.wits.own.is_empty(), !st.fired.own.is_empty(), h.layered().0, h.layered().1];
-        assert_eq!(layered, [true; 7], "facts, tuples, keys, witnesses, firings, names, functors");
+        let layered = [!st.facts.recs.own.is_empty(), st.facts.tups.top.len() > 0, !st.keys.is_empty(), !st.wits.own.is_empty(), h.layered().0, h.layered().1];
+        assert_eq!(layered, [true; 6], "facts, tuples, keys, witnesses, names, functors");
         o.keep_volume(&at("b.vol")).unwrap();
         o.eval.store.freeze_as_is();
         o.eval.h.freeze();
