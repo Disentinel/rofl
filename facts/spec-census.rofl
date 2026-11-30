@@ -982,6 +982,7 @@ check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "scan_requests", world).
 check[checks]("facts/goldens.rofl", "sealed_provenance", world).
+check[checks]("facts/goldens.rofl", "sealed_retract", world).
 check[checks]("facts/goldens.rofl", "sensors_t3", world).
 check[checks]("facts/goldens.rofl", "services", world).
 check[checks]("facts/goldens.rofl", "set_spelling", world).
