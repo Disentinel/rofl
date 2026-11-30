@@ -344,6 +344,7 @@ impl Eval {
         let mut v: Vec<(String, usize)> = self.store.bytes().into_iter().chain(self.h.parts()).map(|(n, b)| (n.replace('.', "_"), b)).collect();
         v.push(("heights".into(), self.memo.height_memo.bytes() + self.heights_kept.bytes()));
         v.push(("pages".into(), self.pages_bytes));
+        v.push(("forests".into(), self.store.virtuals.iter().flat_map(|c| c.forests.iter()).map(|(_, f)| f.bytes()).sum()));
         v
     }
 
