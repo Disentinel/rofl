@@ -776,16 +776,22 @@ fn place_all(threads: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, new:
         return;
     }
     let len = keys.len() / CUTS;
-    let mut by: Vec<Vec<(usize, u32, u8)>> = vec![Vec::new(); CUTS];
-    for &(v, h) in new {
-        let i = h as usize & mask;
-        by[i / len].push((i, v, tag(h)));
-    }
+    // (each thread cuts its share of the entries; each stretch gathers its own from every share)
+    let step = new.len().div_ceil(threads);
+    let by: Vec<Vec<Vec<(usize, u32, u8)>>> = crate::engine::par::spread(threads, threads, true, |j| {
+        let mut by = vec![Vec::new(); CUTS];
+        for &(v, h) in &new[(j * step).min(new.len())..((j + 1) * step).min(new.len())] {
+            let i = h as usize & mask;
+            by[i / len].push((i, v, tag(h)));
+        }
+        by
+    });
     let tags_cut: Vec<&mut [u8]> = if tagged { tags.chunks_mut(len).collect() } else { (0..CUTS).map(|_| &mut [][..]).collect() };
-    let jobs: Vec<_> = keys.chunks_mut(len).zip(tags_cut).zip(by).map(std::sync::Mutex::new).collect();
+    let jobs: Vec<_> = keys.chunks_mut(len).zip(tags_cut).map(std::sync::Mutex::new).collect();
     let spill: Vec<Vec<(usize, u32, u8)>> = crate::engine::par::spread(threads, CUTS, true, |c| {
         let mut j = jobs[c].lock().unwrap();
-        let ((keys, tags), es) = &mut *j;
+        let (keys, tags) = &mut *j;
+        let mut es: Vec<(usize, u32, u8)> = by.iter().flat_map(|b| b[c].iter().copied()).collect();
         es.sort_unstable();
         let mut spill = Vec::new();
         for &(i, v, t) in es.iter() {
@@ -828,10 +834,7 @@ fn rehash(n: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, f: impl Fn(us
     const PIECE: usize = 1 << 14;
     for lo in (0..n).step_by(1 << 20) {
         let hi = (lo + (1 << 20)).min(n);
-        let some: Vec<(u32, u64)> = crate::engine::par::spread(cores(), (hi - lo).div_ceil(PIECE), hi - lo > PIECE, |c| (lo + c * PIECE..(lo + (c + 1) * PIECE).min(hi)).map(&f).collect::<Vec<_>>())
-            .into_iter()
-            .flatten()
-            .collect();
+        let some: Vec<(u32, u64)> = crate::engine::par::spread(cores(), (hi - lo).div_ceil(PIECE), hi - lo > PIECE, |c| (lo + c * PIECE..(lo + (c + 1) * PIECE).min(hi)).map(&f).collect::<Vec<_>>()).concat();
         place_all(cores(), keys, tags, empty, &some);
     }
 }
@@ -2607,9 +2610,7 @@ impl Store {
                 })
                 .collect::<Vec<_>>()
         })
-        .into_iter()
-        .flatten()
-        .collect();
+        .concat();
         // (the first instance of each new key, and of each new tuple among them)
         let threads = if wide { threads } else { 1 };
         let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));
