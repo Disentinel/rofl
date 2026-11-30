@@ -325,19 +325,8 @@ impl Eval {
 
     /// What cites a row of a tree, by the row's descendant (`Store::vciters`), from every firing the store keeps.
     pub(super) fn vindex_citers(&mut self) {
-        let mut cited: Vec<(FactId, Sym)> = Vec::new();
         super::meter::walk("row_citer_index", self.store.len_ids() as usize);
-        for id in self.store.firing_keys() {
-            for (_, _, prems) in self.store.firings(id) {
-                for p in prems {
-                    if let Prem::VRow(k) = p.kind() {
-                        if k != 0 {
-                            cited.push((id, k));
-                        }
-                    }
-                }
-            }
-        }
+        let cited = self.store.cited_rows();
         let mut rows: Vec<[u32; 4]> = cited.into_iter().filter_map(|(id, k)| self.vrow_entry(k).map(|(_, _, _, d)| [d.bits() as u32, (d.bits() >> 32) as u32, id, k])).collect();
         rows.sort_unstable();
         self.store.vciters = Some(Rc::new(crate::store::VCiters { rows: rows.concat().into(), ..Default::default() }));

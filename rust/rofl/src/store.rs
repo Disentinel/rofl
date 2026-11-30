@@ -3447,6 +3447,31 @@ impl Store {
         self.citers = Some(Rc::new(Citers { offs: offs.into(), ids: ids.into(), more: HashMap::new(), more_was: None }));
     }
 
+    /// Every firing's premise that names a row of a closure by its number, with the fact it supports, in the order of
+    /// the facts; walked on threads.
+    pub fn cited_rows(&self) -> Vec<(FactId, u32)> {
+        const PIECE: usize = 1 << 14;
+        let keys = self.firing_keys();
+        let read = crate::engine::par::Read(self);
+        crate::engine::par::spread(cores(), keys.len().div_ceil(PIECE), keys.len() > 2 * PIECE, |c| {
+            let st = *read.get();
+            let mut out = Vec::new();
+            for &id in &keys[c * PIECE..((c + 1) * PIECE).min(keys.len())] {
+                for nd in st.chain(id) {
+                    for p in st.prems_of(&nd) {
+                        if let Prem::VRow(k) = p.kind() {
+                            if k != 0 {
+                                out.push((id, k));
+                            }
+                        }
+                    }
+                }
+            }
+            out
+        })
+        .concat()
+    }
+
     /// Drop the dead ids `retire` left in the runs. A key is revived only
     /// after this, so a revival never finds its old id still in a run.
     pub fn sweep(&mut self) {

@@ -197,20 +197,37 @@ impl Pages {
         x
     }
 
-    /// Index `x` filled with every fact of its relation filed so far, and kept up from here on.
-    fn open_ix(&mut self, store: &Store, x: usize) {
-        if self.open[x] {
-            return;
+    /// The indexes `xs` filled with every fact of their relations filed so far, each on a thread of its own, and kept up
+    /// from here on.
+    fn open_all(&mut self, store: &Store, threads: usize, xs: &[usize]) {
+        let mut shut: Vec<usize> = xs.iter().copied().filter(|&x| !self.open[x]).collect();
+        shut.sort_unstable();
+        shut.dedup();
+        for &x in &shut {
+            self.open[x] = true;
+            let (rel, m) = self.ix_rel[x];
+            self.masks.entry(rel).or_default().push((m, x));
         }
-        self.open[x] = true;
-        let (rel, m) = self.ix_rel[x];
-        self.masks.entry(rel).or_default().push((m, x));
-        let ids = self.all.get(&rel).cloned().unwrap_or_default();
-        let many = &self.many[x];
-        self.ix[x].reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m));
-        for id in ids {
-            self.put(store, x, m, id, store.rec(id).persp, store.args(id));
-        }
+        let all = &self.all;
+        let mut jobs: Vec<_> = self.ix.iter_mut().zip(&mut self.many).zip(&mut self.many_ids).zip(&self.ix_rel).enumerate()
+            .filter(|(x, _)| shut.binary_search(x).is_ok())
+            .map(|(_, (((ix, many), n), &(rel, m)))| {
+                let ids = all.get(&rel).map_or(&[][..], |v| &v[..]);
+                (ids.len(), std::sync::Mutex::new((ix, many, n, m, ids)))
+            })
+            .collect();
+        jobs.sort_by_key(|j| std::cmp::Reverse(j.0));
+        let read = par::Read(store);
+        par::spread(threads, jobs.len(), jobs.iter().map(|j| j.0).sum::<usize>() > 4096, |k| {
+            let mut j = jobs[k].1.lock().unwrap();
+            let (ix, many, n, m, ids) = &mut *j;
+            let store = *read.get();
+            let ms = &**many;
+            ix.reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(ms, e.0)).persp, store.args(Self::first(ms, e.0)), *m));
+            for &id in ids.iter() {
+                Self::put_in(ix, many, n, store, *m, id, store.rec(id).persp, store.args(id));
+            }
+        });
     }
 
     /// Index `x` emptied: nothing read later asks it.
@@ -249,10 +266,6 @@ impl Pages {
             self.many_ids[x] = 0;
         }
         bytes
-    }
-
-    fn put(&mut self, store: &Store, x: usize, m: u64, id: FactId, persp: Sym, args: &[Term]) {
-        Self::put_in(&mut self.ix[x], &mut self.many[x], &mut self.many_ids[x], store, m, id, persp, args);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -960,11 +973,8 @@ impl Eval {
                 }
             }
             let end = if self.dist.is_some() { (k + 1..fired.len()).find(|&j| meets[j]).unwrap_or(fired.len()) } else { k + 1 };
-            for (x, (&a, &b)) in first.iter().zip(&last).enumerate() {
-                if a < end && k <= b {
-                    pg.open_ix(&self.store, x);
-                }
-            }
+            let opens: Vec<usize> = (0..first.len()).filter(|&x| first[x] < end && k <= last[x]).collect();
+            pg.open_all(&self.store, self.par.threads, &opens);
             // a nearest answers from the round of its step on, which negates its condition
             if self.vc.any {
                 let k = rounds[k];
@@ -1969,9 +1979,8 @@ impl Eval {
             e.round_of.get(&e.books.fact(r.rel, r.persp)).and_then(|k| index.get(k)).copied().unwrap_or(0)
         };
         let (mut pg, fired) = self.pages_build(&comps).map_err(|h| crate::describe(&h))?;
-        for x in 0..pg.ix.len() {
-            pg.open_ix(&self.store, x);
-        }
+        let xs: Vec<usize> = (0..pg.ix.len()).collect();
+        pg.open_all(&self.store, self.par.threads, &xs);
         pg.edit = true;
         // (what was taken out is met where a negation reads it, so it is filed though dead)
         for &x in removed {
