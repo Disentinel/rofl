@@ -410,6 +410,7 @@ impl Pages {
             + self.ix.iter().map(|m| map(m.capacity(), 8) + m.lists() * 40 + m.listed * 4).sum::<usize>()
             + self.news_of.capacity() * 4
             + self.news.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
+            + self.sealed.iter().flatten().map(Sealed::bytes).sum::<usize>()
     }
 
     /// What step `st` reads under `key` and how many: a news step its key's facts or the round's news, the fewer; on
