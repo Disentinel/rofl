@@ -221,13 +221,15 @@ site[code](N) :- accessor_read[code](N, _).
 -- the declarator form: a pattern in a parameter reads the argument, a
 -- call-site question, so it is silent here rather than wrong.
 
-pattern_accessor[code](P, M) :- accessor_of[flow](Obj, Key, M), node_of[flow](Init, Obj),
-                                pattern_source[code](P, Init),
-                                pattern_takes[code](P, Key).
+-- The objects a pattern or a spread may read are joined once, by the pattern:
+-- a getter joined to every value of an object everything flows into reads
+-- them all for each getter.
+pat_obj[flow](P, Obj)    :- pattern_source[code](P, Init), node_of[flow](Init, Obj).
+spread_obj[flow](A, Obj) :- spread_props[value](O, _, A), obj_lit[code](O), node_of[flow](A, Obj).
+pattern_accessor[code](P, M) :- accessor_of[flow](Obj, Key, M), pat_obj[flow](P, Obj), pattern_takes[code](P, Key).
 pattern_accessor[code](R, M) :- obj_rest[code](P, R, Src), pattern_source[code](P, Src), node_of[flow](Src, Obj),
                                 accessor_of[flow](Obj, Key, M), not pattern_takes[code](P, Key).
-pattern_accessor[code](A, M) :- accessor_of[flow](Obj, Key, M), node_of[flow](A, Obj),
-                                spread_props[value](O, _, A), obj_lit[code](O).
+pattern_accessor[code](A, M) :- accessor_of[flow](Obj, Key, M), spread_obj[flow](A, Obj).
 
 -- `spread_element` is one kind doing two things: in `properties` it copies
 -- keys, in `elements`/`arguments` it exhausts an iterator — keyed by FIELD.

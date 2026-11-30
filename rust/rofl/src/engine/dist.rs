@@ -60,6 +60,52 @@ pub struct Dist {
     out_c: Vec<(Vec<Carry>, Vec<Option<Term>>)>,
     /// the firings the others sent here, to go on, their slots one after the other
     pub(super) came: (Vec<Carry>, Vec<Option<Term>>),
+    /// where each node loaded only its own files: which node loads each, and the given facts it gives the others
+    pub files: Option<Files>,
+    /// the facts taken are given ones, of files another node loaded
+    pub(super) take_given: bool,
+}
+
+/// THE FILES SPLIT: every node loads the core (the model, the facts that name no one file) alike, then only the files
+/// that fall to it, the largest first to the node that has the fewest bytes so far; a name of its files is then made
+/// after the core, and travels by its content.
+#[derive(Clone, Default)]
+pub struct Files {
+    pub(super) node_of: std::sync::Arc<FxMap<Box<str>, u32>>,
+    /// the relations a file has facts of: held by their keys, not whole
+    pub(super) rels: FxSet<Box<str>>,
+    s0: Sym,
+    f0: u32,
+    /// the first of this node's own files' facts
+    pub(super) own: FactId,
+}
+
+impl Files {
+    /// Each file (its name, its bytes, the relations it has facts of) to a node; and what this node loads.
+    pub fn split(n: u32, node: u32, files: &[(String, usize, Vec<String>)]) -> (Files, Vec<usize>) {
+        let mut by: Vec<usize> = (0..files.len()).collect();
+        by.sort_by(|&a, &b| files[b].1.cmp(&files[a].1).then(files[a].0.cmp(&files[b].0)));
+        let mut load = vec![0usize; n as usize];
+        let (mut node_of, mut mine) = (FxMap::default(), Vec::new());
+        for i in by {
+            let k = (0..n as usize).min_by_key(|&k| load[k]).unwrap();
+            load[k] += files[i].1;
+            node_of.insert(files[i].0.clone().into_boxed_str(), k as u32);
+            if k as u32 == node {
+                mine.push(i);
+            }
+        }
+        mine.sort_unstable();
+        let rels = files.iter().flat_map(|f| f.2.iter().map(|r| r.clone().into_boxed_str())).collect();
+        (Files { node_of: std::sync::Arc::new(node_of), rels, ..Files::default() }, mine)
+    }
+
+    /// The core is loaded: what is made from here on is this node's own.
+    pub fn core_loaded(&mut self, h: &Heap, facts: FactId) {
+        self.s0 = h.syms.len().min(crate::dict::SHARED0 as usize) as Sym;
+        self.f0 = h.funcs_len();
+        self.own = facts;
+    }
 }
 
 /// A firing sent to go on at another node: its rule (component, place), its order and step, and where the slots
@@ -164,9 +210,12 @@ pub(super) struct Part {
     zero_all: bool,
     /// the node each name made before the pass falls to, `BY_FILE` where its file placed it
     place: std::sync::Arc<Vec<u32>>,
+    /// where the files are split, the node each falls to
+    files: std::sync::Arc<FxMap<Box<str>, u32>>,
 }
 
 const BY_FILE: u32 = 1 << 31;
+const NOWHERE: u32 = u32::MAX;
 
 impl Part {
     fn base(&self, t: Term) -> bool {
@@ -179,14 +228,24 @@ impl Part {
 
     /// What places `t`: a name made before the pass, itself or of those inside it one a file placed, else the last
     /// made, so that a term built of a file's nodes falls where they do; as (by a file, number, node).
-    fn anchor(&self, h: &Heap, t: Term) -> Option<(bool, u32, u32)> {
+    fn anchor(&self, h: &Heap, t: Term) -> Option<(bool, u64, u32)> {
         match t.kind() {
             TermK::Atom(s) | TermK::Str(s) if s < self.s0 => {
                 let p = self.place[s as usize];
-                Some((p & BY_FILE != 0, s, p & !BY_FILE))
+                Some((p & BY_FILE != 0, s as u64, p & !BY_FILE))
             }
+            // (a name of a file loaded on one node, by its file and its content)
+            TermK::Atom(s) | TermK::Str(s) if !self.files.is_empty() => Some((true, TOP | text_hash(h.name(s)), self.late(h, s)?)),
             TermK::Func(f) => h.fargs(f).iter().filter_map(|a| self.anchor(h, *a)).max().or_else(|| (f < self.f0).then(|| (false, 0, (mix(4, f as u64 >> 10) % self.n as u64) as u32))),
             _ => None,
+        }
+    }
+
+    /// The node a name made after the core falls to by its file, where the files are split.
+    fn late(&self, h: &Heap, s: Sym) -> Option<u32> {
+        match self.place.get(s as usize) {
+            Some(&p) => (p != NOWHERE).then_some(p & !BY_FILE),
+            None => super::volumes::node_file(h.name(s)).and_then(|f| self.files.get(f)).copied(),
         }
     }
 
@@ -207,6 +266,11 @@ impl Part {
     /// docs/cli.md), else by the block of numbers it is in, as what is near in the world falls to one node; a term
     /// by what places it.
     pub(super) fn owner(&self, h: &Heap, t: Term) -> u32 {
+        if let TermK::Atom(s) | TermK::Str(s) = t.kind() {
+            if s >= self.s0 && !self.files.is_empty() {
+                return self.late(h, s).unwrap_or_else(|| (self.hash(h, t) % self.n as u64) as u32);
+            }
+        }
         match self.anchor(h, t) {
             Some((_, _, p)) => p,
             None => (self.hash(h, t) % self.n as u64) as u32,
@@ -215,7 +279,17 @@ impl Part {
 
     /// Where each name made before the pass falls: the files the names of nodes name, the largest first, each to
     /// the node that holds the fewest names so far; any other name by its block of numbers.
-    fn places(h: &Heap, s0: Sym, n: u32) -> Vec<u32> {
+    fn places(h: &Heap, s0: Sym, n: u32, split: &FxMap<Box<str>, u32>) -> Vec<u32> {
+        // (where the files are split, and of the names made after the core and before the pass, the file of each)
+        if !split.is_empty() {
+            return (0..h.syms.len() as Sym)
+                .map(|s| match super::volumes::node_file(h.name(s)).and_then(|f| split.get(f)) {
+                    Some(&k) => k | BY_FILE,
+                    None if s >= s0 => NOWHERE,
+                    None => (mix(0, s as u64 >> 10) % n as u64) as u32,
+                })
+                .collect();
+        }
         let mut files: FxMap<&str, (u32, u32)> = FxMap::default();
         for s in 0..s0 {
             if let Some(f) = super::volumes::node_file(h.name(s)) {
@@ -294,7 +368,7 @@ impl Dist {
             n,
             run,
             ex,
-            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false, place: Default::default() },
+            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false, place: Default::default(), files: Default::default() },
             digest: 0,
             seq: vec![0; n as usize],
             phase: 0,
@@ -315,6 +389,8 @@ impl Dist {
             crossed_any: false,
             refire: false,
             begun: FxMap::default(),
+            files: None,
+            take_given: false,
         }
     }
 
@@ -324,9 +400,17 @@ impl Dist {
         let p = &mut self.part;
         p.routes = std::sync::Arc::new(routes);
         p.zero_all = self.answer.is_none();
-        p.s0 = h.syms.len().min(crate::dict::SHARED0 as usize) as Sym;
-        p.f0 = h.funcs_len();
-        p.place = std::sync::Arc::new(Part::places(h, p.s0, p.n));
+        match &self.files {
+            Some(f) => {
+                (p.s0, p.f0) = (f.s0, f.f0);
+                p.files = f.node_of.clone();
+            }
+            None => {
+                p.s0 = h.syms.len().min(crate::dict::SHARED0 as usize) as Sym;
+                p.f0 = h.funcs_len();
+            }
+        }
+        p.place = std::sync::Arc::new(Part::places(h, p.s0, p.n, &p.files));
         let mut d = mix(p.s0 as u64, p.f0 as u64);
         for s in 0..p.s0 {
             d = mix(d, text_hash(h.name(s)));
@@ -707,7 +791,7 @@ impl Eval {
             let mut at = 0;
             for (rel, persp, n) in facts {
                 // (a fact had here already may still be one to hold and pass on: the pages say)
-                let (id, is_new) = self.store.put(&self.h, rel, persp, &args[at..at + n], F_TICK);
+                let (id, is_new) = self.store.put(&self.h, rel, persp, &args[at..at + n], if d.take_given { F_BASE } else { F_TICK });
                 at += n;
                 news.note(rel, id);
                 ids.push(id);

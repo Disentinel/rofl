@@ -843,6 +843,19 @@ impl Eval {
         if self.pages_unfit(rules).is_some() || self.planned_by_profile() {
             return Ok(None);
         }
+        // (on several nodes the engines meet before the rounds are peeled: where each loaded its own files, the given
+        // facts go first to the engines that hold them, so that every engine peels what it holds)
+        if self.dist.is_some() {
+            let not_yet = [(self.lat.has_cells(), "cells"), (self.pages_from > 0, "a pass a wall stopped")];
+            if let Some((_, what)) = not_yet.iter().find(|x| x.0) {
+                return Err(Halt::Bug(format!("{what}: not yet evaluated on several nodes")));
+            }
+        }
+        if self.dist.as_ref().is_some_and(|d| d.began.is_none()) {
+            let routes = self.dist_routes();
+            self.dist.as_mut().unwrap().start(&self.h, routes);
+            self.dist_scatter()?;
+        }
         // THE ROUNDS ARE THE LEVELS' OWN: peeled by book, a negation or an aggregate reading a round below its own
         if self.peel_levels(mono, strat).is_err() || !self.ds.comps.is_empty() {
             self.pages_declined = true;
@@ -868,16 +881,6 @@ impl Eval {
                 c
             })
             .collect();
-        if self.dist.is_some() {
-            let not_yet = [(self.lat.has_cells(), "cells"), (self.pages_from > 0, "a pass a wall stopped")];
-            if let Some((_, what)) = not_yet.iter().find(|x| x.0) {
-                return Err(Halt::Bug(format!("{what}: not yet evaluated on several nodes")));
-            }
-        }
-        if self.dist.as_ref().is_some_and(|d| d.began.is_none()) {
-            let routes = self.dist_routes();
-            self.dist.as_mut().unwrap().start(&self.h, routes);
-        }
         let passed = self.pages_pass(&comps, &rounds);
         self.pages_bytes = 0;
         let out = match passed {
@@ -982,6 +985,44 @@ impl Eval {
         Ok(())
     }
 
+    /// ON SEVERAL NODES, where each loaded its own files, before the first pass: each given fact of them goes to the
+    /// nodes that hold it, and the nodes meet.
+    fn dist_scatter(&mut self) -> Result<(), Halt> {
+        let Some(d) = self.dist.as_mut() else { return Ok(()) };
+        let Some(own) = d.files.as_ref().map(|f| f.own) else { return Ok(()) };
+        let me = d.node;
+        for id in own..self.store.len_ids() {
+            let r = self.store.rec(id);
+            if !self.store.alive(id) || !r.base() || is_kernel_ledger(&self.h, r.persp) {
+                continue;
+            }
+            let (m, _) = d.part.holders(&self.h, r.rel, r.persp, self.store.args(id));
+            for to in (0..d.n).filter(|&to| to != me && m >> to & 1 != 0) {
+                d.send(to, id);
+            }
+        }
+        d.take_given = true;
+        let mut wait = false;
+        let out = loop {
+            let mut news = Front::default();
+            match self.dist_news(&mut news, wait) {
+                Ok(true) => {
+                    wait = false;
+                    continue;
+                }
+                Ok(false) => {}
+                Err(e) => break Err(e),
+            }
+            match self.dist_settled() {
+                Ok(true) => break Ok(()),
+                Ok(false) => wait = true,
+                Err(e) => break Err(e),
+            }
+        };
+        self.dist.as_mut().unwrap().take_given = false;
+        out
+    }
+
     /// ON SEVERAL NODES, until every node has nothing left: the others' pages met by `rules` as they come.
     fn dist_meet(&mut self, pg: &mut Pages, rules: &[Vec<Fired>], sc: &mut Scratch) -> Result<(), Result<Back, Halt>> {
         let mut wait = false;
@@ -1080,9 +1121,11 @@ impl Eval {
                 all.extend(rels);
             }
         }
-        // (a relation no rule concludes is loaded whole by every node: each reads it where it stands)
+        // (a relation no rule concludes is loaded whole by every node: each reads it where it stands; where each node
+        // loaded its own files, one a file has facts of is held by its keys)
         let heads: FxSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
-        all.extend(by.keys().copied().filter(|r| !heads.contains(r)));
+        let files = self.dist.as_ref().and_then(|d| d.files.as_ref());
+        all.extend(by.keys().copied().filter(|r| !heads.contains(r) && !files.is_some_and(|f| f.rels.contains(self.h.name(*r)))));
         let mut out: FxMap<Sym, dist::Route> = FxMap::default();
         for (rel, ps) in by {
             let mut ps: Vec<(u8, usize)> = ps.into_iter().collect();

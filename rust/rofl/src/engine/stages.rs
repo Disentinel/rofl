@@ -19,6 +19,11 @@ pub struct Stage {
 }
 
 impl Eval {
+    /// Whether the plan cuts a book (`cut[fixpointplan](B)`): the world is evaluated in two stages.
+    pub fn staged(&mut self) -> bool {
+        !self.cut_books().is_empty()
+    }
+
     /// The books the plan cuts: `cut[fixpointplan](B)`.
     fn cut_books(&mut self) -> Vec<Sym> {
         let (rel, book) = (self.h.intern("cut"), self.h.intern("fixpointplan"));
@@ -143,7 +148,13 @@ impl Eval {
     /// The evaluation in two stages: the lower one whole, its conclusions outside the cut books made lemmas, the cut
     /// books' facts dropped, then the rest over them.
     pub(super) fn run_staged(&mut self, st: Stage) -> Result<Outcome, Halt> {
+        // (where each node loaded only its own files, the lower stage is each file's alone: a node evaluates it over
+        // its files by itself, and its lemmas go to the nodes that hold them when the pass above begins)
+        let alone = self.dist.take_if(|d| d.files.is_some() && d.began.is_none());
         let low = self.lower_stage(&st);
+        if alone.is_some() {
+            self.dist = alone;
+        }
         if let Err(Halt::Budget(..)) = low {
             return Ok(Outcome { partial: true, staged: 0 });
         }

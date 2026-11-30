@@ -700,8 +700,29 @@ fn load_sources(o: &Opts) -> Vec<(String, Option<String>)> {
 fn load_files(o: &Opts, s: &mut Session, sources: &[(String, Option<String>)]) -> Vec<(String, String, rofl::program::Loaded)> {
     let loaded: Vec<(String, String)> = sources.iter().map(|(f, text)| (f.clone(), text.clone().unwrap_or_else(|| read(o.json, f)))).collect();
     let texts: Vec<&str> = loaded.iter().map(|(_, t)| t.as_str()).collect();
+    if s.eval.dist.is_some() {
+        load_own_files(o, s, &texts);
+        return Vec::new();
+    }
     let read = s.load_each(&texts, None).unwrap_or_else(|(i, d)| fail(o.json, FILE_REFUSED, &format!("{} refused:\n  {}", loaded[i].0, d.join("\n  "))));
     loaded.into_iter().zip(read).map(|((f, t), r)| (f, t, r)).collect()
+}
+
+/// ONE WORLD ON SEVERAL ENGINES: the core loaded alike by every engine, then only the files that fall to this one.
+fn load_own_files(o: &Opts, s: &mut Session, texts: &[&str]) {
+    let cut = rofl::engine::volumes::cut(texts);
+    let files: Vec<(String, usize, Vec<String>)> = cut.files.iter().map(|(f, t)| (f.clone(), t.len(), rofl::engine::volumes::rels_in(&t.text()))).collect();
+    let d = s.eval.dist.as_ref().unwrap();
+    let (mut split, mine) = rofl::engine::dist::Files::split(d.n, d.node, &files);
+    if let Err((_, e)) = s.load_each(&[cut.core.as_str()], None) { fail(o.json, FILE_REFUSED, &format!("the core refused:\n  {}", e.join("\n  "))); }
+    // (a world of one stage is planned over what every engine holds alike: each loads every file)
+    let mine = if s.eval.staged() { mine } else { (0..cut.files.len()).collect() };
+    split.core_loaded(&s.eval.h, s.eval.store.len_ids());
+    let own: Vec<_> = mine.iter().map(|&i| cut.files[i].1.text()).collect();
+    if let Err((k, e)) = s.load_each(&own.iter().map(|t| t.as_ref()).collect::<Vec<_>>(), None) { fail(o.json, FILE_REFUSED, &format!("file {} refused:\n  {}", cut.files[mine[k]].0, e.join("\n  "))); }
+    if s.eval.staged() {
+        s.eval.dist.as_mut().unwrap().files = Some(split);
+    }
 }
 
 /// The world below (`--below`), built and evaluated under the run's walls, and fed to this one before it evaluates.

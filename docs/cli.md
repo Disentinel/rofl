@@ -500,14 +500,21 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 
 **`ROFL_NODE=i/n/run` makes the run engine `i` of `n` that evaluate one world together** (2026-11-29), meeting
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
-and the same question, and loads the world whole; the names and terms it holds when the pass begins must be
-numbered alike on every engine (a digest says so in every page, or the run fails). **Each engine holds its part of
+and the same question. **Each loads the core alike and only its own files** (2026-11-30): the files' texts are cut
+as a volume's are (a fact of one file's nodes is that file's, the rest is the core), the files go to the engines
+largest first by bytes, each to the one with the fewest so far, and an engine loads the core, then its files; it
+evaluates the lower stage of the plan's cut (`cut[fixpointplan]`, the roles of each file) by itself over them, as a
+file's lemmas are its own, and when the pass above begins each engine gives the given facts and lemmas of its files
+to the engines that hold them, before the rounds are peeled. A world the plan does not cut is loaded whole by every
+engine (its rounds are peeled over what each holds). The names and terms of the core must be numbered alike on every
+engine (a digest says so in every page, or the run fails); a name of a file travels by its content. **Each engine holds its part of
 the facts, not the world.** A value falls to one engine: a node's name by its file (`n<16 hex>_...`, the file a volume
 names; the files go to the engines largest first, each to the one with the fewest names so far), any other name made
 before the pass by the block of numbers it is in, a term by such a name inside it (one of a file first, else the last
 made), else by its content. A fact is held by the engines its values fall to at the arguments the rules ask it by
 (`rofl` reads them off the rules' orders, most asked first), and by every engine where a rule reads it with nothing to
-ask by, and a relation no rule concludes is held whole by every engine as each loaded it; engine 0 also holds the
+ask by, and a relation no rule concludes is held whole by every engine as each loaded it, unless a file has facts of
+it, then by its keys; engine 0 also holds the
 question's relations and those the plan's sites name. **A closure of a tree is held in parts** where every rule asks
 it by an end: an edge by its child, a nearest's condition by its node, and each engine answers from the trees of the
 edges it holds; a reader goes where its key is held. Where an edge joins nodes of two engines, the next meeting says
@@ -530,7 +537,14 @@ Engine 0 answers the question, the same answer as one engine alone; the others p
 `node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept and the firings it
 sent on and took. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
 do. Nothing is kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine
-still loads every file.
+still reads every file's text to cut it.
+
+Measured, the release build, 2026-11-30, each engine loading its own files against each loading every file (4c417e3),
+run alternately, answers equal, one core to each engine: eslint/lib three engines 11.3-12.2 s and 562-625 MB against
+13.9-15.2 s and 629-721 MB; six sharing the 4 cores 13.9-14.9 s, processor time 8.5-9.5 s and 473-586 MB each,
+against 16.8-17.3 s, 9.9-11.3 s and 549-638 MB; hono/src three engines 59.2-60.5 s and 1.16-1.71 GB against
+58.1-59.3 s and 1.35-2.0 GB (that hour; its lower stage takes 3.0-3.5 s on each against 6.9 s, the stage above
+does not divide: f_three_ways_to_carry_less_that_did_not_pay).
 
 Measured on eslint/lib, the release build, 2026-11-29, nodes by their files and trees held in parts against the
 commit before (dacc7c0), run alternately, answers equal: three engines on one core each 12.5-13.2 s and 613-683 MB

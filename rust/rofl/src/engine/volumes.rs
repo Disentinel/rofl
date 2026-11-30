@@ -210,6 +210,24 @@ impl Files {
     }
 }
 
+/// The relations a file's text has facts of: a block's of columns, a line's head.
+pub fn rels_in(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let columns = crate::rofl_parse::is_columns(text);
+    for l in text.lines() {
+        let head = if columns {
+            l.strip_prefix("R ").and_then(|h| h.split(' ').next())
+        } else {
+            let end = l.find(['(', '[']).unwrap_or(0);
+            Some(&l[..end]).filter(|h| !h.is_empty() && h.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
+        };
+        if let Some(h) = head.filter(|h| !out.iter().any(|r| r == h)) {
+            out.push(h.to_string());
+        }
+    }
+    out
+}
+
 /// The texts cut into core and files. A clause spans lines while a string in it is open.
 pub fn cut(texts: &[&str]) -> Cut {
     cut_by(texts, false, None).unwrap_or_else(|_| unreachable!("a cut on the heap writes no file"))

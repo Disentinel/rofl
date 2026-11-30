@@ -885,6 +885,8 @@ unit_concludes("models/lang/js/rules/js-controlflow.rofl", written_member).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", only_written).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", resolves).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", site).
+unit_concludes("models/lang/js/rules/js-controlflow.rofl", pat_obj).
+unit_concludes("models/lang/js/rules/js-controlflow.rofl", spread_obj).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", pattern_accessor).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", spread_iterated).
 unit_concludes("models/lang/js/rules/js-controlflow.rofl", pattern_iterates).
