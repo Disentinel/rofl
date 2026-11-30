@@ -285,7 +285,7 @@ impl Eval {
                 None => if let Some(f) = super::volumes::node_file(v) { by_file.entry(f.to_string()).or_default().push(v) },
             }
         }
-        if by_file.is_empty() || self.thawed {
+        if by_file.is_empty() || self.thawed.is_some() {
             return out;
         }
         let Some(mut st) = self.cut_stage() else { return out };

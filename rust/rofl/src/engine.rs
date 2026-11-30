@@ -892,8 +892,9 @@ pub struct Eval {
     pub lower_sources: Option<Rc<Vec<(String, Option<String>)>>>,
     /// a delta takes out lemmas of files whose lower stage it proved again (`Session::as_staged`)
     pub retaking: bool,
-    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut.
-    thawed: bool,
+    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut; the
+    /// records before it read the file.
+    thawed: Option<FactId>,
     /// The heads of the whole program's lower stage, where asks prunes it (`Eval::lemma_stage`).
     lower_full: Option<HashSet<(Sym, Option<Sym>)>>,
     /// What a delta under way leaves to the full pass after it: the relations a hole or a shrug may move that the
@@ -2414,7 +2415,7 @@ impl Eval {
             lower_texts: None,
             lower_sources: None,
             retaking: false,
-            thawed: false,
+            thawed: None,
             lower_full: None,
             aside: HashSet::new(),
             firing: false,
@@ -3646,7 +3647,7 @@ impl Eval {
     fn run_pass(&mut self) -> Result<Outcome, Halt> {
         // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
         // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
-        if !(self.thawed && matches!(self.stage_pass, StagePass::Lower(_))) {
+        if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
             self.clear_derived();
         }
         self.store.vlisted = false;
@@ -3967,7 +3968,11 @@ impl Eval {
         brk!("function_dirty_cleared_first" => self.store.dirty = false; ());
         self.vc.vpublish(&mut self.store);
         self.vsettle_forests();
-        self.ds.check_promises(&self.h, &self.store)?;
+        // a thawed file's fork held its promises before it read the file and took nothing in since but the file
+        match self.thawed.map(|from| (from..self.store.len_ids()).collect::<Vec<_>>()) {
+            Some(new) if !cfg!(feature = "breaks") && self.promises_hold_at(&new) => self.ds.promise_broken = None,
+            _ => self.ds.check_promises(&self.h, &self.store)?,
+        }
         self.store.dirty = false;
         self.store.partial_eval = partial;
         // EVERY EXIT NOTES, including this one, because the record is what a
@@ -17121,7 +17126,7 @@ impl Eval {
     /// fork over the core alone (`thaw`), and the walk goes on there: the lower stage reads no other file. One that
     /// names no file, or whose text this world was not given, is said, not walked.
     fn explain_thawed(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx) -> Result<Option<Vec<WnLine>>, Halt> {
-        if self.thawed {
+        if self.thawed.is_some() {
             return Ok(None);
         }
         if ctx.stage.is_none() {
@@ -17221,7 +17226,7 @@ impl Eval {
         let mut low = self.fork();
         low.lower_texts = None;
         low.lower_sources = None;
-        low.thawed = true;
+        low.thawed = Some(low.store.len_ids());
         let held: Vec<FactId> = match held {
             Some(h) => h.to_vec(),
             None => low.store.all_facts().into_iter().filter(|&id| { let r = low.store.rec(id); r.base() && st.heads.contains(&r.rel) && !st.cut.contains(&r.persp) }).collect(),
@@ -17373,7 +17378,7 @@ impl Eval {
     /// A question of one file whose rules are of the lower stage a world cut: the file thawed, and the question there.
     fn thawed_for(&mut self, lit: &Lit, vols: &[(String, String)]) -> Result<Option<(Eval, Lit)>, Halt> {
         let [(prefix, _)] = vols else { return Ok(None) };
-        if self.thawed {
+        if self.thawed.is_some() {
             return Ok(None);
         }
         let Some(st) = self.cut_stage() else { return Ok(None) };

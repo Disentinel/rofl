@@ -62,12 +62,21 @@ fn read(p: &str) -> Result<String, String> {
     std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", kept::shown(p)))
 }
 
-/// `ids` less `stays`, each once: the few that go are looked for among the many that stay.
+/// `ids` less `stays`, each once.
 fn going(ids: Vec<u32>, stays: &[u32]) -> Vec<rofl::store::FactId> {
-    let go: HashSet<u32> = ids.iter().copied().collect();
-    let held: HashSet<u32> = stays.iter().copied().filter(|f| go.contains(f)).collect();
-    let mut seen = HashSet::new();
-    ids.into_iter().filter(|f| !held.contains(f) && seen.insert(*f)).collect()
+    let n = ids.iter().chain(stays).max().map_or(0, |&m| m as usize + 1);
+    let mut held = vec![0u64; n.div_ceil(64)];
+    for &f in stays {
+        held[f as usize / 64] |= 1 << (f % 64);
+    }
+    ids.into_iter()
+        .filter(|&f| {
+            let (w, b) = (f as usize / 64, 1u64 << (f % 64));
+            let out = held[w] & b == 0;
+            held[w] |= b;
+            out
+        })
+        .collect()
 }
 
 /// `s`, opened from the kept world `r`, brought by delta to the world of the files `files` (absolute, as the run
