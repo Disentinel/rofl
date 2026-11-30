@@ -536,6 +536,7 @@ unit_concludes("models/lang/js/rules/js-dataflow.rofl", member_via).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", member_obj_any).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", member_any).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", wants).
+unit_concludes("models/lang/js/rules/js-dataflow.rofl", ret_holds).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", asked).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", ret_node).
 unit_concludes("models/lang/js/rules/js-dataflow.rofl", ret_bare).

@@ -4917,7 +4917,19 @@ In the flow:
   - [`wants`](#wants)(C, O, Key);
   - [`ret_via`](#ret_via)(F, B, O).
 
-<a id="asked"></a>`asked`(F, O, Key) if [`wants`](#wants)(C, O, Key) and a call C [resolves to](js-callgraph.rofl.md#resolves) F.
+> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
+
+`ret_holds` of A and B is read through its rules and never stored.
+
+<a id="ret_holds"></a>`ret_holds`(F, O) either:
+
+1. if [`ret_bare`](#ret_bare)(F, O);
+2. if [`ret_via`](#ret_via)(F, something, O).
+
+<a id="asked"></a>`asked`(F, O, Key) if all of:
+  - [`wants`](#wants)(C, O, Key);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`ret_holds`](#ret_holds)(F, O).
 
 > sx_holds(F, O, Key, VK, X): the O that F hands out holds (VK, X) under Key, in F's terms. Where F returns the
 > object itself, what its members hold; where F returns what a call handed it, that call's view of it.

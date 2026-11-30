@@ -1949,7 +1949,11 @@ member_any[flow](N, O, Obj, Key)     :- member_via[flow](N, O, _, Obj, Key).
 wants[flow](C, O, Key)               :- member_via[flow](_, _, C, O, Key).
 wants[flow](C, O, Key)               :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
 wants[flow](B, O, Key)               :- resolves[code](C, F), wants[flow](C, O, Key), ret_via[flow](F, B, O).
-asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F).
+-- Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
+view ret_holds(A, B).
+ret_holds[flow](F, O)                :- ret_bare[flow](F, O).
+ret_holds[flow](F, O)                :- ret_via[flow](F, _, O).
+asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F), ret_holds[flow](F, O).
 -- sx_holds(F, O, Key, VK, X): the O that F hands out holds (VK, X) under Key, in F's terms. Where F returns the
 -- object itself, what its members hold; where F returns what a call handed it, that call's view of it.
 -- Returned bare is every way `sx_ret_own` names an object but through a label (rules/js-surface.rofl): the
