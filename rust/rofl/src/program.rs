@@ -1106,6 +1106,10 @@ pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     // the text, so a pack is cut between clauses and each piece parsed and checked before the next. A piece the
     // parser refuses is refused as the whole text is, with the whole text's line.
     let mut cols = rofl_parse::is_columns(text).then(|| rofl_parse::Columns::new(text));
+    if cols.is_some() {
+        let n = rofl_parse::scanned_facts(text);
+        e.store.reserve(n, 3 * n);
+    }
     let mut pieces = Pieces { all: if cols.is_some() { Vec::new() } else { rofl_parse::pieces(text, 1 << 20) }, at: 0, threads: e.par.threads.max(1), lexed: Default::default() };
     let mut next = |e: &mut Eval| match &mut cols {
         Some(c) => c.next_rows(&mut e.h),

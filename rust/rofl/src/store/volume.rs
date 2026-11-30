@@ -337,7 +337,7 @@ impl Store {
             }));
             w.arena_placed(&self.keys_base, &put, &[]);
         } else {
-            w.arena(&self.key_table(0).0);
+            w.arena(&self.key_table(0, 0).0);
         }
     }
 

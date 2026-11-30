@@ -570,7 +570,7 @@ fn read_facts(r: &mut R, h: &mut Heap, s: &mut Store, ids: &mut Vec<u32>) -> Res
     for part in 0..2 {
         let from = ids.len();
         let n = r.u32()? as usize;
-        s.reserve_kept(n, 3 * n);
+        s.reserve(n, 3 * n);
         ids.reserve(n);
         for _ in 0..n {
             let rel = r.sym()?;

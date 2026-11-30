@@ -2178,7 +2178,7 @@ impl Store {
             self.keys_base = Rc::new(std::mem::take(&mut self.keys).into());
             self.tags_base = Rc::new(std::mem::take(&mut self.tags));
         } else if !self.keys.is_empty() {
-            let (k, t) = self.key_table(0);
+            let (k, t) = self.key_table(0, 0);
             (self.keys_base, self.tags_base) = (Rc::new(k.into()), Rc::new(t));
             self.keys = Vec::new();
             self.tags = Vec::new();
@@ -2248,13 +2248,12 @@ impl Store {
             .collect()
     }
 
-    /// Room for `n` facts of about `n_args` arguments in all, ahead of a load of `put_kept`.
-    pub fn reserve_kept(&mut self, n: usize, n_args: usize) {
+    /// Room for `n` facts more of about `n_args` arguments in all, ahead of a load, so that it grows nothing.
+    pub fn reserve(&mut self, n: usize, n_args: usize) {
         self.facts.reserve(n, n_args);
         self.wit_head.own.reserve(n);
-        if self.facts.len() == 0 {
-            self.keys = vec![EMPTY; ((n + 1) * 2).next_power_of_two()];
-            self.tags = vec![0; self.keys.len()];
+        if (self.keys_n + n) * 4 >= self.keys.len() * 3 {
+            (self.keys, self.tags) = self.key_table(self.facts.recs.mark, n);
         }
     }
 
@@ -2417,12 +2416,13 @@ impl Store {
     /// included: a dead record is what `add` revives, so dropping it from the
     /// table would be dropping the identity it stands for.
     fn key_grow(&mut self) {
-        (self.keys, self.tags) = self.key_table(self.facts.recs.mark);
+        (self.keys, self.tags) = self.key_table(self.facts.recs.mark, 0);
         self.keys_n = self.facts.len() - self.facts.recs.mark;
     }
 
-    fn key_table(&self, from: usize) -> (Vec<u32>, Vec<u8>) {
-        let want = ((self.facts.len() - from + 1) * 2).next_power_of_two().max(64);
+    /// The table of the keys of the facts from `from` on, with room for `more`.
+    fn key_table(&self, from: usize, more: usize) -> (Vec<u32>, Vec<u8>) {
+        let want = ((self.facts.len() - from + more + 1) * 2).next_power_of_two().max(64);
         let (mut keys, mut tags) = (vec![EMPTY; want], vec![0u8; want]);
         let read = crate::engine::par::Read(self);
         rehash(self.facts.len() - from, &mut keys, &mut tags, EMPTY, |k| {
