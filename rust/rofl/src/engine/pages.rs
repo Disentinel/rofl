@@ -20,10 +20,6 @@ struct Pages {
     /// each index's relation and mask, and whether it is open: filled and kept up while a component reads it
     ix_rel: Vec<(Sym, u64)>,
     open: Vec<bool>,
-    /// by index, its keys' lists, and the ids in them, counted as they come so that the pages' bytes are said
-    /// without walking them
-    many: Vec<Vec<Vec<FactId>>>,
-    many_ids: Vec<usize>,
     ix_of: FxMap<(Sym, u64), usize>,
     masks: FxMap<Sym, Vec<(u64, usize)>>,
     /// the round of news each fact came in, by its id (`NO_ROW` for a fact not filed), and the round being met
@@ -52,11 +48,44 @@ const NO_ROW: u32 = u32::MAX;
 
 /// An index in pages: a key's page is bits of its hash that the tables within leave alone (the low bits place a key
 /// in its page's table, the top seven tell keys apart in a group), so a page is a table of its own, as small as
-/// `PAGE` keys, which a step reads whole and the memory wall can lay down whole.
+/// `PAGE` keys, which a step reads whole and the memory wall can lay down whole. A key that holds more than one fact
+/// holds `MANY` and the place of their list among its page's, so that a page is filled alone.
 #[derive(Default)]
 struct Paged {
     pages: Vec<hashbrown::HashTable<(FactId, u32)>>,
+    many: Vec<Vec<Vec<FactId>>>,
     keys: usize,
+    /// the ids in the lists, counted as they come so that the bytes are said without walking them
+    listed: usize,
+}
+
+/// The fact a key's entry starts with: its one fact, or the first of its list.
+fn first(many: &[Vec<FactId>], v: FactId) -> FactId {
+    if v & MANY == 0 {
+        v
+    } else {
+        many[(v & !MANY) as usize][0]
+    }
+}
+
+/// Fact `id` filed under `k` in a page and its lists, `key` saying a fact's key again: whether the key is new, and the
+/// ids its lists took.
+fn page_put(t: &mut hashbrown::HashTable<(FactId, u32)>, many: &mut Vec<Vec<FactId>>, k: u64, id: FactId, key: &impl Fn(FactId) -> u64) -> (bool, usize) {
+    let ms = &*many;
+    let v = match t.entry(spread(k), |e| e.1 == high(k), |e| spread(key(first(ms, e.0)))) {
+        hashbrown::hash_table::Entry::Occupied(o) => &mut o.into_mut().0,
+        hashbrown::hash_table::Entry::Vacant(v) => {
+            v.insert((id, high(k)));
+            return (true, 0);
+        }
+    };
+    if *v & MANY == 0 {
+        many.push(vec![*v, id]);
+        *v = MANY | (many.len() - 1) as FactId;
+        return (false, 2);
+    }
+    many[(*v & !MANY) as usize].push(id);
+    (false, 1)
 }
 
 /// The keys a page holds before the index doubles its pages.
@@ -71,55 +100,67 @@ impl Paged {
     fn capacity(&self) -> usize {
         self.pages.iter().map(|t| t.capacity()).sum()
     }
-    fn find(&self, k: u64) -> Option<&(FactId, u32)> {
-        if self.pages.is_empty() {
-            return None;
-        }
-        self.pages[self.page(k)].find(spread(k), |e| e.1 == high(k))
+    fn lists(&self) -> usize {
+        self.many.iter().map(|m| m.len()).sum()
     }
-    /// The key's entry, and whether it is new (then to be set): `rekey` says a fact's key again from it.
-    fn entry(&mut self, k: u64, rekey: impl Fn(&(FactId, u32)) -> u64) -> (&mut FactId, bool) {
+    fn find(&self, k: u64) -> &[FactId] {
         if self.pages.is_empty() {
-            self.pages.push(hashbrown::HashTable::new());
-        }
-        if self.keys >= self.pages.len() * PAGE {
-            self.double(&rekey);
+            return &[];
         }
         let p = self.page(k);
-        match self.pages[p].entry(spread(k), |e| e.1 == high(k), |e| spread(rekey(e))) {
-            hashbrown::hash_table::Entry::Occupied(o) => (&mut o.into_mut().0, false),
-            hashbrown::hash_table::Entry::Vacant(v) => {
-                self.keys += 1;
-                (&mut v.insert((FactId::MAX, high(k))).into_mut().0, true)
-            }
+        match self.pages[p].find(spread(k), |e| e.1 == high(k)) {
+            None => &[],
+            Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
+            Some((x, _)) => &self.many[p][(x & !MANY) as usize],
         }
     }
-    /// Room for `n` keys more, in as many pages as they take, so that filling an index grows nothing.
-    fn reserve(&mut self, n: usize, rekey: &impl Fn(&(FactId, u32)) -> u64) {
+    /// Fact `id` filed under `k`; `key` says a fact's key again.
+    fn put(&mut self, k: u64, id: FactId, key: &impl Fn(FactId) -> u64) {
+        self.reserve(1, key);
+        let p = self.page(k);
+        let (new, listed) = page_put(&mut self.pages[p], &mut self.many[p], k, id, key);
+        self.keys += new as usize;
+        self.listed += listed;
+    }
+    /// Room for `n` keys more, in as many pages as they take, so that filling an index grows nothing; with `n` 0, the
+    /// pages its keys take.
+    fn reserve(&mut self, n: usize, key: &impl Fn(FactId) -> u64) {
         if self.pages.is_empty() {
             self.pages.push(hashbrown::HashTable::new());
+            self.many.push(Vec::new());
         }
         while (self.keys + n) > self.pages.len() * PAGE {
-            self.double(rekey);
+            self.double(key);
+        }
+        if n <= 1 {
+            return;
         }
         let each = (self.keys + n).div_ceil(self.pages.len());
-        for t in &mut self.pages {
-            t.reserve(each.saturating_sub(t.len()), |e| spread(rekey(e)));
+        for (t, ms) in self.pages.iter_mut().zip(&self.many) {
+            t.reserve(each.saturating_sub(t.len()), |e| spread(key(first(ms, e.0))));
         }
     }
-    /// Twice the pages, each split by the next bit of its keys.
-    fn double(&mut self, rekey: &impl Fn(&(FactId, u32)) -> u64) {
+    /// Twice the pages, each split by the next bit of its keys, a list going with its key.
+    fn double(&mut self, key: &impl Fn(FactId) -> u64) {
         let n = self.pages.len() * 2;
         let each = self.keys.div_ceil(n) * 9 / 8;
         let mut pages: Vec<hashbrown::HashTable<(FactId, u32)>> = (0..n).map(|_| hashbrown::HashTable::with_capacity(each)).collect();
-        for t in std::mem::take(&mut self.pages) {
-            for e in t {
-                let k = rekey(&e);
+        let mut many: Vec<Vec<Vec<FactId>>> = (0..n).map(|_| Vec::new()).collect();
+        for (t, mut ms) in std::mem::take(&mut self.pages).into_iter().zip(std::mem::take(&mut self.many)) {
+            for mut e in t {
+                let k = key(first(&ms, e.0));
                 let p = (k >> PAGE_BIT) as usize & (n - 1);
-                pages[p].insert_unique(spread(k), e, |e| spread(rekey(e)));
+                if e.0 & MANY != 0 {
+                    let l = std::mem::take(&mut ms[(e.0 & !MANY) as usize]);
+                    e.0 = MANY | many[p].len() as FactId;
+                    many[p].push(l);
+                }
+                let mp = &many[p];
+                pages[p].insert_unique(spread(k), e, |e| spread(key(first(mp, e.0))));
             }
         }
         self.pages = pages;
+        self.many = many;
     }
 }
 
@@ -132,12 +173,13 @@ struct Sealed {
 }
 
 impl Sealed {
-    fn of(top: Paged, many: &[Vec<FactId>]) -> Sealed {
+    fn of(top: Paged) -> Sealed {
         let mut flat = Vec::new();
         let pages = top
             .pages
             .into_iter()
-            .map(|t| {
+            .zip(top.many)
+            .map(|(t, many)| {
                 let mut c = t.clone();
                 drop(t);
                 for e in c.iter_mut().filter(|e| e.0 & MANY != 0) {
@@ -178,6 +220,11 @@ impl Pages {
         k.0
     }
 
+    /// A fact's key by `mask`.
+    fn keyer(store: &Store, mask: u64) -> impl Fn(FactId) -> u64 + '_ {
+        move |id| Self::key_of(store.rec(id).persp, store.args(id), mask)
+    }
+
     /// The index of the facts of `rel` by the arguments `mask` binds.
     fn want(&mut self, rel: Sym, mask: u64) -> usize {
         if mask == 0 {
@@ -188,8 +235,6 @@ impl Pages {
         }
         let x = self.ix.len();
         self.ix.push(Paged::default());
-        self.many.push(Vec::new());
-        self.many_ids.push(0);
         self.sealed.push(Vec::new());
         self.ix_rel.push((rel, mask));
         self.open.push(false);
@@ -209,25 +254,57 @@ impl Pages {
             self.masks.entry(rel).or_default().push((m, x));
         }
         let all = &self.all;
-        let mut jobs: Vec<_> = self.ix.iter_mut().zip(&mut self.many).zip(&mut self.many_ids).zip(&self.ix_rel).enumerate()
+        let jobs = self.ix.iter_mut().zip(&self.ix_rel).enumerate()
             .filter(|(x, _)| shut.binary_search(x).is_ok())
-            .map(|(_, (((ix, many), n), &(rel, m)))| {
-                let ids = all.get(&rel).map_or(&[][..], |v| &v[..]);
-                (ids.len(), std::sync::Mutex::new((ix, many, n, m, ids)))
-            })
+            .map(|(_, (ix, &(rel, m)))| (ix, m, all.get(&rel).map_or(&[][..], |v| &v[..])))
             .collect();
-        jobs.sort_by_key(|j| std::cmp::Reverse(j.0));
+        Self::fill(store, threads, jobs, true);
+    }
+
+    /// Each index of `jobs` given its facts: its pages made (`room`: and the room for every fact as a key of its own)
+    /// and their keys said by page, an index to a thread, then each page filled on a thread of its own.
+    fn fill(store: &Store, threads: usize, mut jobs: Vec<(&mut Paged, u64, &[FactId])>, room: bool) {
+        let wide = jobs.iter().map(|j| j.2.len()).sum::<usize>() > 4096;
         let read = par::Read(store);
-        par::spread(threads, jobs.len(), jobs.iter().map(|j| j.0).sum::<usize>() > 4096, |k| {
-            let mut j = jobs[k].1.lock().unwrap();
-            let (ix, many, n, m, ids) = &mut *j;
-            let store = *read.get();
-            let ms = &**many;
-            ix.reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(ms, e.0)).persp, store.args(Self::first(ms, e.0)), *m));
-            for &id in ids.iter() {
-                Self::put_in(ix, many, n, store, *m, id, store.rec(id).persp, store.args(id));
+        let by: Vec<Vec<Vec<(u64, FactId)>>> = {
+            let cell: Vec<_> = jobs.iter_mut().map(std::sync::Mutex::new).collect();
+            par::spread(threads, cell.len(), wide, |j| {
+                let mut g = cell[j].lock().unwrap();
+                let (ix, m, ids) = &mut **g;
+                let key = Self::keyer(read.get(), *m);
+                ix.reserve(if room { ids.len() } else { 0 }, &key);
+                let mut by = vec![Vec::new(); ix.pages.len()];
+                for &id in ids.iter() {
+                    let k = key(id);
+                    by[ix.page(k)].push((k, id));
+                }
+                by
+            })
+        };
+        let mut cell = Vec::new();
+        for (j, ((ix, m, _), by)) in jobs.iter_mut().zip(&by).enumerate() {
+            for ((t, ms), b) in ix.pages.iter_mut().zip(ix.many.iter_mut()).zip(by) {
+                if !b.is_empty() {
+                    cell.push((j, b.len(), std::sync::Mutex::new((t, ms, &b[..], *m))));
+                }
             }
+        }
+        cell.sort_by_key(|c| std::cmp::Reverse(c.1));
+        let took = par::spread(threads, cell.len(), wide, |c| {
+            let mut g = cell[c].2.lock().unwrap();
+            let (t, ms, b, m) = &mut *g;
+            let key = Self::keyer(read.get(), *m);
+            b.iter().fold((0, 0), |(n, l), &(k, id)| {
+                let (new, listed) = page_put(t, ms, k, id, &key);
+                (n + new as usize, l + listed)
+            })
         });
+        let at: Vec<usize> = cell.iter().map(|c| c.0).collect();
+        drop(cell);
+        for (j, (n, l)) in at.into_iter().zip(took) {
+            jobs[j].0.keys += n;
+            jobs[j].0.listed += l;
+        }
     }
 
     /// Index `x` emptied: nothing read later asks it.
@@ -241,14 +318,12 @@ impl Pages {
             ms.retain(|&(_, y)| y != x);
         }
         self.ix[x] = Paged::default();
-        self.many[x] = Vec::new();
-        self.many_ids[x] = 0;
         self.sealed[x].clear();
     }
 
     /// What `seal` would move: the open indexes and their lists.
     fn sealable(&self) -> usize {
-        self.ix.iter().map(|m| m.capacity() * 9).sum::<usize>() + self.many_ids.iter().sum::<usize>() * 4
+        self.ix.iter().map(|m| m.capacity() * 9 + m.listed * 4).sum::<usize>()
     }
 
     /// Every open index sealed (`Sealed`), each to go on in a layer of its own above: the bytes sealed.
@@ -259,31 +334,11 @@ impl Pages {
                 continue;
             }
             let top = std::mem::take(&mut self.ix[x]);
-            let s = crate::arena::appended(|| Sealed::of(top, &self.many[x]));
+            let s = crate::arena::appended(|| Sealed::of(top));
             bytes += s.bytes();
             self.sealed[x].push(s);
-            self.many[x] = Vec::new();
-            self.many_ids[x] = 0;
         }
         bytes
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn put_in(ix: &mut Paged, many: &mut Vec<Vec<FactId>>, many_ids: &mut usize, store: &Store, m: u64, id: FactId, persp: Sym, args: &[Term]) {
-        let k = Self::key_of(persp, args, m);
-        let ms = &*many;
-        let (v, new) = ix.entry(k, |e| Self::key_of(store.rec(Self::first(ms, e.0)).persp, store.args(Self::first(ms, e.0)), m));
-        if new {
-            *v = id;
-            return;
-        }
-        if *v & MANY == 0 {
-            many.push(vec![*v]);
-            *v = MANY | (many.len() - 1) as FactId;
-            *many_ids += 1;
-        }
-        many[(*v & !MANY) as usize].push(id);
-        *many_ids += 1;
     }
 
     fn filed(&self, id: FactId) -> bool {
@@ -302,27 +357,19 @@ impl Pages {
             match self.masks.get(&rel) {
                 Some(ms) if threads < 2 => {
                     for &(m, x) in ms {
-                        Self::put_in(&mut self.ix[x], &mut self.many[x], &mut self.many_ids[x], store, m, id, store.rec(id).persp, store.args(id));
+                        let key = Self::keyer(store, m);
+                        self.ix[x].put(key(id), id, &key);
                     }
                 }
                 Some(_) => by.entry(rel).or_default().push(id),
                 None => {}
             }
         }
-        let mut jobs: Vec<_> = self.ix.iter_mut().zip(&mut self.many).zip(&mut self.many_ids).zip(&self.ix_rel).zip(&self.open)
+        let jobs = self.ix.iter_mut().zip(&self.ix_rel).zip(&self.open)
             .filter(|(_, open)| **open)
-            .filter_map(|((((ix, many), n), &(rel, m)), _)| by.get(&rel).map(|ids| (ids.len(), std::sync::Mutex::new((ix, many, n, m, &ids[..])))))
+            .filter_map(|((ix, &(rel, m)), _)| by.get(&rel).map(|ids| (ix, m, &ids[..])))
             .collect();
-        jobs.sort_by_key(|j| std::cmp::Reverse(j.0));
-        let read = par::Read(store);
-        par::spread(threads, jobs.len(), jobs.iter().map(|j| j.0).sum::<usize>() > 4096, |k| {
-            let mut j = jobs[k].1.lock().unwrap();
-            let (ix, many, n, m, ids) = &mut *j;
-            let store = *read.get();
-            for &id in ids.iter() {
-                Self::put_in(ix, many, n, store, *m, id, store.rec(id).persp, store.args(id));
-            }
-        });
+        Self::fill(store, threads, jobs, false);
     }
 
     /// Fact `id` noted as filed, in its round and among all of its relation: whether it was not filed before.
@@ -356,22 +403,11 @@ impl Pages {
         self.part.is_some() && self.mine.get(id as usize / 64).is_none_or(|w| w & (1 << (id % 64)) == 0)
     }
 
-    /// The fact a key's entry starts with: its one fact, or the first of its list.
-    fn first(many: &[Vec<FactId>], v: FactId) -> FactId {
-        if v & MANY == 0 {
-            v
-        } else {
-            many[(v & !MANY) as usize][0]
-        }
-    }
-
     /// What the pages hold, as `mem_parts` counts it: a hash slot is its entry and a byte of control.
     fn bytes(&self) -> usize {
         let map = |cap: usize, entry: usize| cap * (entry + 1);
         self.all.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
-            + self.ix.iter().map(|m| map(m.capacity(), 8)).sum::<usize>()
-            + self.many.iter().map(|l| l.len() * 40).sum::<usize>()
-            + self.many_ids.iter().sum::<usize>() * 4
+            + self.ix.iter().map(|m| map(m.capacity(), 8) + m.lists() * 40 + m.listed * 4).sum::<usize>()
             + self.news_of.capacity() * 4
             + self.news.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
     }
@@ -420,12 +456,7 @@ impl Pages {
         } else if ix == usize::MAX {
             (&[], self.all.get(&rel).map_or(&[][..], |v| &v[..]))
         } else {
-            let top = match self.ix[ix].find(key) {
-                None => &[][..],
-                Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
-                Some((x, _)) => &self.many[ix][(x & !MANY) as usize][..],
-            };
-            (&self.sealed[ix][..], top)
+            (&self.sealed[ix][..], self.ix[ix].find(key))
         }
     }
 
@@ -2610,18 +2641,7 @@ mod tests {
     use super::*;
 
     fn put(pg: &mut Pages, x: usize, id: FactId, key: impl Fn(FactId) -> u64) {
-        let ms = &pg.many[x];
-        let (v, new) = pg.ix[x].entry(key(id), |e| key(Pages::first(ms, e.0)));
-        if new {
-            *v = id;
-            return;
-        }
-        let many = &mut pg.many[x];
-        if *v & MANY == 0 {
-            many.push(vec![*v]);
-            *v = MANY | (many.len() - 1) as FactId;
-        }
-        many[(*v & !MANY) as usize].push(id);
+        pg.ix[x].put(key(id), id, &key);
     }
 
     #[test]
@@ -2638,7 +2658,7 @@ mod tests {
         }
         assert!(pg.ix[x].pages.len() > 1);
         assert!(pg.seal() > 0);
-        assert!(pg.many[x].is_empty() && pg.ix[x].keys == 0);
+        assert!(pg.ix[x].many.is_empty() && pg.ix[x].keys == 0);
         for id in 400_000..500_000 {
             put(&mut pg, x, id, key);
         }
