@@ -824,7 +824,6 @@ impl Eval {
             (self.lat.has_cells(), "cells"),
             (!self.demand.by_rel.is_empty(), "demand"),
             (!self.shrug_readers.is_empty(), "shrug"),
-            (!self.store.aliases.is_empty(), "alias"),
             (self.add.adding, "adding"),
             (self.wall.resume_at.is_some(), "resume"),
             (!self.store.kept_layer.is_empty(), "kept_layer"),
