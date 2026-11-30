@@ -3709,17 +3709,21 @@ impl Store {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
         let h = || firing_hash(id, rule, prems);
         let head = self.head(id);
-        // (`fired` holds the firings of the facts fired more than once: a fact's first firing is new by its empty
-        // chain, and its second is met with the first itself, which then goes in with it)
-        let one = (head != EMPTY && self.wits[head as usize].next == EMPTY).then(|| self.wits[head as usize]);
-        let c = if head == EMPTY {
-            EMPTY
-        } else if let Some(n) = one {
-            if n.rule == rule && self.prems_of(&n) == prems {
+        // (a short chain is walked; `fired` holds the firings of the facts fired more than a walk takes, put in as the
+        // chain grows past it)
+        let same = |s: &Self, n: &WitNode| n.rule == rule && n.prems_len as usize == prems.len() && s.prems_of(n) == prems;
+        let short = self.nodes_from(head).take(SHORT_CHAIN + 1).count();
+        let c = if short <= SHORT_CHAIN {
+            if self.nodes_from(head).any(|n| same(self, &n)) {
                 return false;
             }
-            self.fired.insert(firing_hash(id, n.rule, self.prems_of(&n)));
-            self.fired.insert(h());
+            if short == SHORT_CHAIN {
+                let hs: Vec<u64> = self.nodes_from(head).map(|n| firing_hash(id, n.rule, self.prems_of(&n))).collect();
+                for x in hs {
+                    self.fired.insert(x);
+                }
+                self.fired.insert(h());
+            }
             EMPTY
         } else if self.fired.insert(h()) {
             EMPTY
@@ -5671,6 +5675,9 @@ fn pat_sig(h: &Heap, pos: &[usize], args: &[Term], out: &mut Vec<Term>) -> bool 
     true
 }
 
+
+/// The firings of a fact walked to tell a new one; past them, told by their hashes (`Store::fired`).
+const SHORT_CHAIN: usize = 8;
 
 fn firing_hash(id: FactId, rule: Sym, prems: &[PremRef]) -> u64 {
     let mut f = Fx::default();
