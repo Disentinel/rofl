@@ -3590,7 +3590,13 @@ impl Store {
     /// candidates of a fact that has more than one (measured at 1.0 to 1.9 per
     /// fact on the JS side, src/store.ts:693).
     pub fn support(&mut self, id: FactId, w: Witness) -> bool {
-        let h = firing_hash(id, w.rule, &w.prems);
+        self.support_of(id, w.rule, w.tick, &w.prems)
+    }
+
+    /// `support` of a firing whose premises are a slice.
+    pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
+        // (the firing's hash only where a chain is met: a fact's first firing needs none)
+        let h = || firing_hash(id, rule, prems);
         let head = self.head(id);
         // (`fired` holds the firings of the facts fired more than once: a fact's first firing is new by its empty
         // chain, and its second is met with the first itself, which then goes in with it)
@@ -3598,18 +3604,18 @@ impl Store {
         let c = if head == EMPTY {
             EMPTY
         } else if let Some(n) = one {
-            if n.rule == w.rule && self.prems_of(&n) == &w.prems[..] {
+            if n.rule == rule && self.prems_of(&n) == prems {
                 return false;
             }
             self.fired.insert(firing_hash(id, n.rule, self.prems_of(&n)));
-            self.fired.insert(h);
+            self.fired.insert(h());
             EMPTY
-        } else if self.fired.insert(h) {
+        } else if self.fired.insert(h()) {
             EMPTY
         } else if let Some(d) = &self.dup_window {
-            if let Some(&(f, at)) = d.nodes.get(&h) {
+            if let Some(&(f, at)) = d.nodes.get(&h()) {
                 let n = self.wits[at as usize];
-                if f == id && n.rule == w.rule && self.prems_of(&n) == &w.prems[..] {
+                if f == id && n.rule == rule && self.prems_of(&n) == prems {
                     return false;
                 }
             }
@@ -3617,18 +3623,18 @@ impl Store {
         } else {
             head
         };
-        if self.nodes_from(c).any(|n| n.rule == w.rule && n.prems_len as usize == w.prems.len() && self.prems_of(&n) == &w.prems[..]) {
+        if self.nodes_from(c).any(|n| n.rule == rule && n.prems_len as usize == prems.len() && self.prems_of(&n) == prems) {
             return false;
         }
         if let Some(ix) = self.citers.as_mut().map(Rc::make_mut).filter(|_| brk!("citers_unkept" => false; true)) {
-            for p in &w.prems {
+            for p in prems {
                 if let Prem::Fact(g) = p.kind() {
                     ix.more.entry(g).or_default().push(id);
                 }
             }
         }
         if self.vciters.is_some() && brk!("vciters_unkept" => false; true) {
-            for p in &w.prems {
+            for p in prems {
                 let Prem::VRow(k) = p.kind() else { continue };
                 match self.vrow_of.get(&k) {
                     Some((_, _, _, d)) => Rc::make_mut(self.vciters.as_mut().unwrap()).put(d.bits(), id, k),
@@ -3640,12 +3646,12 @@ impl Store {
             }
         }
         let at = self.prem_arena.len() as u32;
-        crate::arena::appended(|| self.prem_arena.extend_from_slice(&w.prems));
+        crate::arena::appended(|| self.prem_arena.extend_from_slice(prems));
         let node = WitNode {
-            rule: w.rule,
-            tick: w.tick,
+            rule,
+            tick,
             prems_at: at,
-            prems_len: w.prems.len() as u32,
+            prems_len: prems.len() as u32,
             next: head,
         };
         crate::arena::appended(|| self.wits.push(node));
@@ -3655,7 +3661,7 @@ impl Store {
             if head == EMPTY {
                 d.begun.insert(id);
             }
-            if let Some((f, _)) = d.nodes.insert(h, (id, self.wits.len() as u32 - 1)) {
+            if let Some((f, _)) = d.nodes.insert(h(), (id, self.wits.len() as u32 - 1)) {
                 d.begun.remove(&f);
                 d.begun.remove(&id);
             }

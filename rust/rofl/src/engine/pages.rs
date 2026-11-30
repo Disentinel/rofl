@@ -1545,15 +1545,20 @@ impl Eval {
                 let put = self.heads_put(pg, f, &fd);
                 let (v, p) = (f.vars.len(), r.plan.len());
                 let mut done = Ok(());
-                for k in 0..fd.n {
-                    done = self.pages_leaf(pg, f, &fd.slots[k * v..(k + 1) * v], &fd.prems[k * p..(k + 1) * p], news, put.as_ref().map(|x| x[k]));
-                    if done.is_err() {
-                        // (the facts put for the instances after a wall are taken out again: nothing concluded them)
-                        if let Some(put) = &put {
-                            let after: Vec<FactId> = put[k + 1..].iter().filter(|x| x.1).map(|x| x.0).collect();
-                            self.store.remove_many(&after);
+                match &put {
+                    Some(put) if !pg.withdraw && !self.add.adding && !self.ds.check => done = self.pages_conclude_many(f, &fd, put, news),
+                    _ => {
+                        for k in 0..fd.n {
+                            done = self.pages_leaf(pg, f, &fd.slots[k * v..(k + 1) * v], &fd.prems[k * p..(k + 1) * p], news, put.as_ref().map(|x| x[k]));
+                            if done.is_err() {
+                                // (the facts put for the instances after a wall are taken out again: nothing concluded them)
+                                if let Some(put) = &put {
+                                    let after: Vec<FactId> = put[k + 1..].iter().filter(|x| x.1).map(|x| x.0).collect();
+                                    self.store.remove_many(&after);
+                                }
+                                break;
+                            }
                         }
-                        break;
                     }
                 }
                 done
@@ -1625,30 +1630,42 @@ impl Eval {
             _ => None,
         };
         let terms: Vec<Result<Term, usize>> = std::iter::once(head.persp).chain(head.args.iter().copied()).map(at).collect::<Option<_>>()?;
-        let v = f.vars.len();
-        let made = |k: usize, j: usize| match terms[j] {
-            Ok(t) => Some(t),
-            Err(i) => fd.slots[k * v + i],
-        };
-        if !(0..fd.n).all(|k| (0..terms.len()).all(|j| made(k, j).is_some_and(|t| self.h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(&self.h, p)))))) {
+        if matches!(terms[0], Ok(p) if p.as_atom().is_none_or(|p| is_kernel_ledger(&self.h, p))) {
             return None;
         }
+        let v = f.vars.len();
+        let made = |h: &Heap, k: usize, j: usize| match terms[j] {
+            Ok(t) => Some(t),
+            Err(i) => fd.slots[k * v + i].filter(|&t| h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(h, p)))),
+        };
+        // (the heads checked and made on the threads, a chunk each)
+        const CH: usize = 1 << 12;
+        let read = par::Read(&self.h);
+        let chunk = |lo: usize, hi: usize| {
+            let h = *read.get();
+            let mut out = Vec::with_capacity((hi - lo) * terms.len());
+            for k in lo..hi {
+                for j in 0..terms.len() {
+                    out.push(made(h, k, j)?);
+                }
+            }
+            Some(out)
+        };
+        let parts = par::spread(self.par.threads, fd.n.div_ceil(CH), fd.n >= 2 * CH, |c| chunk(c * CH, ((c + 1) * CH).min(fd.n)));
+        let heads: Vec<Term> = parts.into_iter().collect::<Option<Vec<Vec<Term>>>>()?.concat();
         // (a piece at a time, so that what the store holds while it puts them stays small)
         let mut put = Vec::with_capacity(fd.n);
-        for lo in (0..fd.n).step_by(1 << 16) {
-            let heads: Vec<Term> = (lo..(lo + (1 << 16)).min(fd.n)).flat_map(|k| (0..terms.len()).map(move |j| made(k, j).unwrap())).collect();
-            put.extend(self.store.put_many(&self.h, self.par.threads, head.rel, &heads, head.args.len(), F_TICK));
+        for piece in heads.chunks(terms.len() << 16) {
+            put.extend(self.store.put_many(&self.h, self.par.threads, head.rel, piece, head.args.len(), F_TICK));
         }
         Some(put)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn pages_leaf(&mut self, pg: &Pages, f: &Fired, b: &[Option<Term>], prems: &[PremRef], news: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Result<Back, Halt>> {
+    /// The premises of an instance named, the positive first: a negation or a builtin is said lazily from them, a row
+    /// of a closure among them; the substitution, where one was made to say a premise.
+    fn name_prems(&mut self, f: &Fired, b: &[Option<Term>], ps: &mut [PremRef]) -> Option<Subst> {
         let r = &f.r;
-        // (the substitution is made only where a premise is said by it)
         let mut sb: Option<Subst> = None;
-        // (the positive premises first: a negation or a builtin is said lazily from them, a row of a closure among them)
-        let mut ps = prems.to_vec();
         for (j, p) in ps.iter_mut().enumerate() {
             if matches!(r.plan[j], BodyElem::Pos(_)) && !matches!(p.kind(), Prem::Fact(_)) {
                 let s = sb.get_or_insert_with(|| f.subst(b));
@@ -1660,7 +1677,7 @@ impl Eval {
                 continue;
             }
             ps[j] = match &r.plan[j] {
-                _ if !self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, &ps, j)) => {
+                _ if !self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, ps, j)) => {
                     let s = sb.get_or_insert_with(|| f.subst(b));
                     self.record_prem(&r.plan[j], ps[j], s)
                 }
@@ -1668,6 +1685,70 @@ impl Eval {
                 _ => PremRef::Bi(crate::store::LAZY),
             };
         }
+        sb
+    }
+
+    /// The instances of `fd`, whose heads `put` holds, concluded in their order: each witness written from one buffer
+    /// of the batch's premises, and what is counted by rule counted once for the batch.
+    fn pages_conclude_many(&mut self, f: &Fired, fd: &Found, put: &[(FactId, bool)], news: &mut Front) -> Result<(), Result<Back, Halt>> {
+        let r = &f.r;
+        let (v, p, rel) = (f.vars.len(), r.plan.len(), r.clause.head.rel);
+        let mut ps = fd.prems[..fd.n * p].to_vec();
+        for k in 0..fd.n {
+            self.name_prems(f, &fd.slots[k * v..(k + 1) * v], &mut ps[k * p..(k + 1) * p]);
+        }
+        let (tick, keep, defers) = (self.store.tick, !self.prov.no_witness || self.lat.has_cells(), self.defers(rel));
+        let (mut fresh, mut again) = (0, 0);
+        let mut noted = Vec::with_capacity(fd.n);
+        let mut done = Ok(());
+        for (k, &(id, is_new)) in put.iter().enumerate() {
+            fresh += is_new as u64;
+            if !(if keep { self.store.support_of(id, r.id, tick, &ps[k * p..(k + 1) * p]) } else { is_new }) {
+                again += 1;
+                if self.ds.charge {
+                    done = self.bump_steps();
+                }
+            } else if let Err(e) = self.bump_steps() {
+                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel, persp: self.store.rec(id).persp, args: self.store.args(id).to_vec(), id, is_new });
+                done = Err(e);
+            } else {
+                done = self.charge_row(Some(r.id), true);
+                if done.is_ok() {
+                    if defers {
+                        self.prov.defer_derived_by(&self.store, id, r.id);
+                    } else {
+                        let (persp, args) = (self.store.rec(id).persp, self.store.args(id).to_vec());
+                        self.write_derived_by(r.id, rel, persp, &args, id, news);
+                    }
+                }
+            }
+            if done.is_err() {
+                // (the facts put for the instances after a wall are taken out again: nothing concluded them)
+                let after: Vec<FactId> = put[k + 1..].iter().filter(|x| x.1).map(|x| x.0).collect();
+                self.store.remove_many(&after);
+                break;
+            }
+            if is_new {
+                noted.push(id);
+            }
+        }
+        news.keys.extend(&noted);
+        news.by_rel.entry(rel).or_default().extend(noted);
+        if fresh > 0 {
+            *self.cost.new_by_rule.entry(r.id).or_insert(0) += fresh;
+        }
+        if again > 0 {
+            *self.cost.again_by_rule.entry(r.id).or_insert(0) += again;
+        }
+        done.map_err(Err)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn pages_leaf(&mut self, pg: &Pages, f: &Fired, b: &[Option<Term>], prems: &[PremRef], news: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Result<Back, Halt>> {
+        let r = &f.r;
+        // (the substitution is made only where a premise is said by it)
+        let mut ps = prems.to_vec();
+        let sb = self.name_prems(f, b, &mut ps);
         if let (Some((id, is_new)), false) = (put, pg.withdraw) {
             let persp = self.store.rec(id).persp;
             return self.concluded(r, persp, None, ps, id, is_new, news).map_err(Err);
