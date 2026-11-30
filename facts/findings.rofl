@@ -14796,3 +14796,8 @@ finding(f_the_owner_keeps_provenance_by_default, decision).
 recorded(f_the_owner_keeps_provenance_by_default, "2026-11-30").
 finding_note(f_the_owner_keeps_provenance_by_default,
   "The owner, 2026-11-30, answering whether `why` should be proved on demand instead of witnesses kept: dropping provenance by default is forbidden; a sealed world (`sealed(provenance)`) is strictly an option of the world. So the speed and memory of the default are those of a witnessed world, and the edit without witnesses (f_an_edit_needs_no_witness_where_the_rules_find_the_citers) stays a sealed world's, not extended to the JS model's aggregates, closures and trees for a default.").
+
+finding(f_the_evening_of_2026_11_30_measured_on_release, measurement).
+recorded(f_the_evening_of_2026_11_30_measured_on_release, "2026-11-30").
+finding_note(f_the_evening_of_2026_11_30_measured_on_release,
+  "Release builds, d135492 (the thawed stage that clears nothing, indexes kept over a base, the world written behind the answer, files stamped before it, an index filed in pieces) against b8b7892 (the head at 20:00), the JS model witnessed as by default, alternated, time to the answer: hono 15.9-16.5 s against 18.0-19.3 s, 1843-1858 against 1870-1889 MB resident (three each, answers b0afbb2a); vscode/src/vs/base 42.1-44.1 s against 46.9-47.0 s, 3.69-3.70 against 3.81 GB (two each, b6ac3332); eslint, one file edited again and again in its kept world, 0.98-1.07 s against 2.43-2.73 s after the first edit (3.4 s each, which builds the indexes); vscode/src/vs/platform 281 s against 278 s, 13.5 GB each (one each, 5a1cf2e1; neither kept, the disk gave 3.45 GB above its floor): at that scale the evaluation is the time, and nothing of this evening moved it.").
