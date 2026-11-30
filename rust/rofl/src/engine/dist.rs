@@ -119,7 +119,12 @@ pub(super) struct Carry {
     pub(super) tag: Tag,
     /// a firing begun here for news another node met, sent with them: the news it reads here
     pub(super) news: Option<Vec<FactId>>,
+    /// or the keys of those news, by the mask its news step asks them by: a firing whose key is none of them ends here
+    pub(super) sieve: Option<Sieve>,
 }
+
+/// The keys of a round's news, in order.
+pub(super) type Sieve = std::sync::Arc<[u64]>;
 
 impl Carry {
     pub(super) fn slots<'a>(&self, all: &'a [Option<Term>]) -> &'a [Option<Term>] {
@@ -247,6 +252,11 @@ impl Part {
             Some(&p) => (p != NOWHERE).then_some(p & !BY_FILE),
             None => super::volumes::node_file(h.name(s)).and_then(|f| self.files.get(f)).copied(),
         }
+    }
+
+    /// A hash of the terms `ts` that every node gives alike.
+    pub(super) fn key(&self, h: &Heap, ts: impl Iterator<Item = Term>) -> u64 {
+        ts.fold(5, |a, t| mix(a, self.hash(h, t)))
     }
 
     /// A hash of `t` that every node gives alike.
@@ -536,7 +546,27 @@ impl Dist {
                 body.extend_from_slice(&x.to_le_bytes());
             }
         }
-        for (c, places) in carries.iter().zip(&places) {
+        // (the sieves go once a page, before the firings that name them by place)
+        let mut sv: Vec<&Sieve> = Vec::new();
+        let sv_at: Vec<u32> = carries
+            .iter()
+            .map(|c| match &c.sieve {
+                None => u32::MAX,
+                Some(s) => sv.iter().position(|x| std::sync::Arc::ptr_eq(x, s)).unwrap_or_else(|| {
+                    sv.push(s);
+                    sv.len() - 1
+                }) as u32,
+            })
+            .collect();
+        body.extend_from_slice(&(sv.len() as u32).to_le_bytes());
+        for s in &sv {
+            body.extend_from_slice(&(s.len() as u32).to_le_bytes());
+            for k in s.iter() {
+                body.extend_from_slice(&k.to_le_bytes());
+            }
+        }
+        for ((c, places), at) in carries.iter().zip(&places).zip(sv_at) {
+            body.extend_from_slice(&at.to_le_bytes());
             body.extend_from_slice(&places.as_ref().map_or(u32::MAX, |p| p.len() as u32).to_le_bytes());
             for p in places.iter().flatten() {
                 body.extend_from_slice(&p.to_le_bytes());
@@ -555,7 +585,7 @@ impl Dist {
             }
         }
         let mut out = Vec::with_capacity(40 + table.len() + body.len());
-        out.extend_from_slice(b"RX5\0");
+        out.extend_from_slice(b"RX6\0");
         out.extend_from_slice(&self.digest.to_le_bytes());
         out.extend_from_slice(&self.phase.to_le_bytes());
         out.extend_from_slice(&n_table.to_le_bytes());
@@ -578,7 +608,7 @@ impl Dist {
             at += n;
             Ok(s)
         };
-        if take(4)? != b"RX5\0" {
+        if take(4)? != b"RX6\0" {
             return Err(bad());
         }
         let u64_of = |s: &[u8]| u64::from_le_bytes(s.try_into().unwrap());
@@ -626,8 +656,18 @@ impl Dist {
             }
             facts.push((rel, persp, n));
         }
+        let n_sv = u32_of(take(4)?);
+        let mut sv: Vec<Sieve> = Vec::with_capacity(n_sv as usize);
+        for _ in 0..n_sv {
+            let n = u32_of(take(4)?) as usize;
+            sv.push(take(8 * n)?.chunks_exact(8).map(u64_of).collect());
+        }
         let mut carries = Vec::with_capacity(n_carries as usize);
         for _ in 0..n_carries {
+            let sieve = match u32_of(take(4)?) {
+                u32::MAX => None,
+                k => Some(sv.get(k as usize).ok_or_else(bad)?.clone()),
+            };
             let k = u32_of(take(4)?);
             let news = match k {
                 u32::MAX => None,
@@ -642,16 +682,17 @@ impl Dist {
                 let x = u64_of(take(8)?);
                 slots.push(if x == NONE { None } else { Some(term(x, &table)?) });
             }
-            carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news });
+            carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news, sieve });
         }
         Ok((facts, carries))
     }
 
     /// A firing to go on at node `to`.
-    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag, news: Option<Vec<FactId>>) {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag, news: Option<Vec<FactId>>, sieve: Option<Sieve>) {
         self.said.carried += 1;
         let (cs, sl) = &mut self.out_c[to as usize];
-        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news });
+        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news, sieve });
         sl.extend_from_slice(slots);
     }
 

@@ -32,6 +32,8 @@ struct Pages {
     /// the round's news by relation, and by the key a step that meets them asks them by
     news: FxMap<Sym, Vec<FactId>>,
     news_by: FxMap<(Sym, u64), std::sync::OnceLock<FxMap<u64, Vec<FactId>>>>,
+    /// ON SEVERAL NODES: the keys of the round's news by those masks, sent with an order begun on the others
+    news_keys: FxMap<(Sym, u64), std::sync::OnceLock<dist::Sieve>>,
     /// ON SEVERAL NODES: which node holds and meets what, and the facts this one meets as news, by id and of `all`
     part: Option<dist::Part>,
     mine: Vec<u64>,
@@ -1311,11 +1313,15 @@ impl Eval {
                 })
                 .collect();
             pg.news_by.clear();
+            pg.news_keys.clear();
             for f in rules.iter().flatten() {
                 for st in f.from.iter().chain(&f.ahead).flat_map(|(_, o)| o).filter(|st| st.news && st.mask != 0) {
                     let Some(l) = f.r.plan[st.at].lit() else { continue };
                     if pg.news.contains_key(&l.rel) {
                         pg.news_by.entry((l.rel, st.mask)).or_default();
+                        if self.dist.is_some() {
+                            pg.news_keys.entry((l.rel, st.mask)).or_default();
+                        }
                     }
                 }
             }
@@ -1358,7 +1364,7 @@ impl Eval {
             if let Some(d) = self.dist.as_mut() {
                 let me = d.node;
                 for to in (0..d.n).filter(|&j| j != me) {
-                    d.carry(to, f.id, WHOLE, 0, &[], dist::Tag::default(), None);
+                    d.carry(to, f.id, WHOLE, 0, &[], dist::Tag::default(), None, None);
                 }
             }
             return self.pages_fire(pg, f, None, None, sc, news, None);
@@ -1398,6 +1404,7 @@ impl Eval {
                 Task::Carry(f, cs) => {
                     out.tag = cs[0].tag;
                     out.ship = shipped(store, f, cs);
+                    out.sieves = sieves(cs);
                     let cs = match begun(cs) {
                         Some(p) => {
                             out.tag = dist::Tag { node: dist::MULTI, round: cs[0].tag.round };
@@ -1469,6 +1476,7 @@ impl Eval {
         let mut tag = carry.map_or(dist::Tag { node: me, round: pg.round }, |cs| cs[0].tag);
         let pending = carry.and_then(begun);
         let outer_ship = std::mem::replace(&mut self.news_ship, carry.and_then(|cs| shipped(&self.store, f, cs)));
+        let outer_sieves = std::mem::replace(&mut self.news_sieves, carry.map(sieves).unwrap_or_default());
         let carry = match (&pending, carry) {
             (Some(_), Some(cs)) => {
                 tag.node = dist::MULTI;
@@ -1487,8 +1495,20 @@ impl Eval {
                 let b = d.begun.entry((f.id, i as u16 + 1)).or_default();
                 let ship = b.0 > 0 && b.0 * (d.n as u64 - 1) < b.1;
                 b.0 += if ship { 0 } else { ids.len() as u64 };
+                // (else the keys of the news go with it: a firing whose key no news has ends there)
+                let mask = f.order(i as u16 + 1).iter().find(|st| st.news).map_or(0, |st| st.mask);
+                let sieve = pg.news_keys.get(&(rel, mask)).filter(|_| !ship).map(|c| {
+                    c.get_or_init(|| {
+                        let (h, store) = (&self.h, &self.store);
+                        let mut k: Vec<u64> = ids.iter().map(|&id| d.part.key(h, std::iter::once(Term::atom(store.rec(id).persp)).chain(store.args(id).iter().copied()).enumerate().filter(|(j, _)| mask >> j & 1 != 0).map(|x| x.1))).collect();
+                        k.sort_unstable();
+                        k.dedup();
+                        k.into()
+                    })
+                    .clone()
+                });
                 for to in (0..d.n).filter(|&to| to != me) {
-                    d.carry(to, f.id, i as u16 + 1, 0, &vec![None; f.vars.len()], tag, ship.then(|| ids.to_vec()));
+                    d.carry(to, f.id, i as u16 + 1, 0, &vec![None; f.vars.len()], tag, ship.then(|| ids.to_vec()), sieve.clone());
                 }
             }
         }
@@ -1518,7 +1538,7 @@ impl Eval {
             Some(fd) => {
                 if let Some(d) = self.dist.as_mut() {
                     for (k, &(to, ord, pos, tag)) in fd.carries.iter().enumerate() {
-                        d.carry(to, f.id, ord, pos, &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()], tag, None);
+                        d.carry(to, f.id, ord, pos, &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()], tag, None, None);
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1579,6 +1599,7 @@ impl Eval {
         self.news_tag = outer_tag;
         self.news_pending = outer_pending;
         self.news_ship = outer_ship;
+        self.news_sieves = outer_sieves;
         done
     }
 
@@ -1680,12 +1701,16 @@ impl Eval {
             return Ok(());
         }
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
-            self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None);
+            if passes(&self.h, pg, f, st, b, &self.news_sieves, self.news_tag) {
+                self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None, None);
+            }
             return Ok(());
         }
         if st.route == ORIGIN && self.news_tag.node == dist::MULTI {
             for t in news_dests(&self.h, pg, f, st, b, &self.news_pending) {
-                self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b, t, None);
+                if passes(&self.h, pg, f, st, b, &self.news_sieves, t) {
+                    self.dist.as_mut().unwrap().carry(t.node, f.id, st.ord, st.pos, b, t, None, None);
+                }
             }
             return Ok(());
         }
@@ -2153,6 +2178,8 @@ struct Found {
     pending: Vec<dist::Tag>,
     /// the news it reads, sent with it (`dist::Carry::news`)
     ship: Option<Ship>,
+    /// the keys of the news of the node and round of each tag, sent with it (`dist::Carry::sieve`)
+    sieves: Sieves,
 }
 
 /// Whether `f` is solved without writing: no closure, no aggregate, a builtin only `=` or `!=` over variables and
@@ -2251,6 +2278,27 @@ fn shipped(store: &Store, f: &Fired, cs: &[dist::Carry]) -> Option<Ship> {
     Some(std::sync::Arc::new(by))
 }
 
+/// The keys of the news a firing begun here reads at the nodes that met them, by their tags.
+pub(super) type Sieves = Vec<(dist::Tag, dist::Sieve)>;
+
+fn sieves(cs: &[dist::Carry]) -> Sieves {
+    let mut v: Sieves = cs.iter().filter_map(|c| Some((c.tag, c.sieve.clone()?))).collect();
+    v.dedup_by_key(|x| x.0);
+    v
+}
+
+/// Whether the news step `st` of `f` may meet news under `b` at the node and round of `t`: its key is among the keys of
+/// those news, where they came with the firing.
+fn passes(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], sv: &Sieves, t: dist::Tag) -> bool {
+    let Some(x) = sv.iter().find(|x| x.0 == t).filter(|_| st.route == ORIGIN) else { return true };
+    let ts = f.pats[st.at].iter().enumerate().filter(|(j, _)| st.mask >> j & 1 != 0).map(|(_, p)| match *p {
+        Pat::Val(c) => c,
+        Pat::Slot(k) => b[k].unwrap(),
+        Pat::Open(t) => build_open(h, t, &f.vars, b).unwrap_or(Term::var(Sym::MAX)),
+    });
+    x.1.binary_search(&pg.part.as_ref().unwrap().key(h, ts)).is_ok()
+}
+
 fn tasks_rule<'a>(t: &Task<'a>) -> &'a Fired {
     match *t {
         Task::Fire(f, _) | Task::Rule(f) | Task::Carry(f, _) => f,
@@ -2297,14 +2345,18 @@ fn solve_ro(h: &Heap, v: &Vocab, store: &Store, pg: &Pages, f: &Fired, steps: &[
         return;
     }
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
-        out.carries.push((to, st.ord, st.pos, out.tag));
-        out.cslots.extend_from_slice(b);
+        if passes(h, pg, f, st, b, &out.sieves, out.tag) {
+            out.carries.push((to, st.ord, st.pos, out.tag));
+            out.cslots.extend_from_slice(b);
+        }
         return;
     }
     if st.route == ORIGIN && out.tag.node == dist::MULTI {
         for t in news_dests(h, pg, f, st, b, &out.pending) {
-            out.carries.push((t.node, st.ord, st.pos, t));
-            out.cslots.extend_from_slice(b);
+            if passes(h, pg, f, st, b, &out.sieves, t) {
+                out.carries.push((t.node, st.ord, st.pos, t));
+                out.cslots.extend_from_slice(b);
+            }
         }
         return;
     }

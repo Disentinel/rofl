@@ -525,7 +525,9 @@ what its next step reads is held: the slots bound so far go to that engine, whic
 aggregate over one premise asked by a bound variable). A rule fired from news begins where it would alone, at its
 narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
 them; where the firings that came back for an engine's news outnumbered them, counted over the rounds before, news
-for news, the news go with the request and each engine reads them where it is, by the key it asks them by. A firing
+for news, the news go with the request and each engine reads them where it is, by the key it asks them by; where they do not,
+the keys of the news go with it (each a hash every engine gives alike, by the arguments its news step asks them by),
+and a firing whose key no news has ends where it is instead of coming back. A firing
 that begins at the news reads them first. An engine does not wait for the others between rounds:
 what a round concluded goes out as a page to each engine that holds it (`run/<run>/<from>/<to>/<seq>`, the facts
 and the firings sent on, its terms born during the pass by their content), and the facts reach their last holder
