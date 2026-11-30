@@ -36,7 +36,7 @@ mod resume;
 mod cost;
 pub use cost::HEAP_PEAK;
 pub use cost::heap_said_over;
-mod par;
+pub(crate) mod par;
 mod latkept;
 mod want;
 mod layer;
@@ -5802,7 +5802,12 @@ impl Eval {
         Ok(out)
     }
 
-    fn conclude(&mut self, r: &Rc<ERule>, mut sol: Sol, out: &mut Front) -> Result<(), Halt> {
+    fn conclude(&mut self, r: &Rc<ERule>, sol: Sol, out: &mut Front) -> Result<(), Halt> {
+        self.conclude_put(r, sol, out, None)
+    }
+
+    /// `conclude`, the fact put already where `put` says what `Store::put` gave.
+    fn conclude_put(&mut self, r: &Rc<ERule>, mut sol: Sol, out: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Halt> {
         self.settle_negs(r, &mut sol.prems, &sol.s);
         let head = &r.clause.head;
         let persp_t = walk(&self.h, head.persp, &sol.s);
@@ -5861,7 +5866,7 @@ impl Eval {
             },
             _ => None,
         };
-        let (id, is_new) = self.store.put(&self.h, head.rel, persp, &args, F_TICK);
+        let (id, is_new) = put.unwrap_or_else(|| self.store.put(&self.h, head.rel, persp, &args, F_TICK));
         if is_new {
             *self.cost.new_by_rule.entry(r.id).or_insert(0) += 1;
         }

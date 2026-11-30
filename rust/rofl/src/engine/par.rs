@@ -209,7 +209,7 @@ pub(super) fn free(threads: usize) -> usize {
 }
 
 /// `f` over `0..n`, on the free of `threads` threads when `wide`, the results in the order of the indexes.
-pub(super) fn spread<T: Send>(threads: usize, n: usize, wide: bool, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+pub(crate) fn spread<T: Send>(threads: usize, n: usize, wide: bool, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     let threads = free(threads);
     if !wide || threads < 2 || n < 2 {
         return (0..n).map(f).collect();
@@ -434,10 +434,10 @@ struct Level {
 }
 
 /// What the threads only read.
-pub(super) struct Read<T>(pub(super) T);
+pub(crate) struct Read<T>(pub(crate) T);
 
 impl<T> Read<T> {
-    pub(super) fn get(&self) -> &T {
+    pub(crate) fn get(&self) -> &T {
         &self.0
     }
 }

@@ -755,6 +755,117 @@ fn tag(hash: u64) -> u8 {
     (hash >> 57) as u8 | 0x80
 }
 
+/// Entries new to an open table (each its value and hash) placed where a probe from the hash finds them: the table
+/// cut in stretches, each filled on a thread in the order of the entries' first slots, and what would run past its
+/// stretch placed after, in order; so the table is the same on any number of threads.
+fn place_all(threads: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, new: &[(u32, u64)]) {
+    const CUTS: usize = 64;
+    let mask = keys.len() - 1;
+    let tagged = tags.len() == keys.len();
+    if threads < 2 || new.len() < 1 << 12 || keys.len() < CUTS * 64 {
+        for &(v, h) in new {
+            let mut i = h as usize & mask;
+            while keys[i] != empty {
+                i = (i + 1) & mask;
+            }
+            keys[i] = v;
+            if tagged {
+                tags[i] = tag(h);
+            }
+        }
+        return;
+    }
+    let len = keys.len() / CUTS;
+    let mut by: Vec<Vec<(usize, u32, u8)>> = vec![Vec::new(); CUTS];
+    for &(v, h) in new {
+        let i = h as usize & mask;
+        by[i / len].push((i, v, tag(h)));
+    }
+    let tags_cut: Vec<&mut [u8]> = if tagged { tags.chunks_mut(len).collect() } else { (0..CUTS).map(|_| &mut [][..]).collect() };
+    let jobs: Vec<_> = keys.chunks_mut(len).zip(tags_cut).zip(by).map(std::sync::Mutex::new).collect();
+    let spill: Vec<Vec<(usize, u32, u8)>> = crate::engine::par::spread(threads, CUTS, true, |c| {
+        let mut j = jobs[c].lock().unwrap();
+        let ((keys, tags), es) = &mut *j;
+        es.sort_unstable();
+        let mut spill = Vec::new();
+        for &(i, v, t) in es.iter() {
+            let mut i = i - c * len;
+            while i < len && keys[i] != empty {
+                i += 1;
+            }
+            if i == len {
+                spill.push((c * len + len - 1, v, t));
+                continue;
+            }
+            keys[i] = v;
+            if tagged {
+                tags[i] = t;
+            }
+        }
+        spill
+    });
+    drop(jobs);
+    for (i, v, t) in spill.into_iter().flatten() {
+        let mut i = (i + 1) & mask;
+        while keys[i] != empty {
+            i = (i + 1) & mask;
+        }
+        keys[i] = v;
+        if tagged {
+            tags[i] = t;
+        }
+    }
+}
+
+/// The threads a table is built on.
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
+}
+
+/// The `n` entries `f` gives (each its value and hash) placed in an empty table, hashed on threads a million at a
+/// time.
+fn rehash(n: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, f: impl Fn(usize) -> (u32, u64) + Sync) {
+    const PIECE: usize = 1 << 14;
+    for lo in (0..n).step_by(1 << 20) {
+        let hi = (lo + (1 << 20)).min(n);
+        let some: Vec<(u32, u64)> = crate::engine::par::spread(cores(), (hi - lo).div_ceil(PIECE), hi - lo > PIECE, |c| (lo + c * PIECE..(lo + (c + 1) * PIECE).min(hi)).map(&f).collect::<Vec<_>>())
+            .into_iter()
+            .flatten()
+            .collect();
+        place_all(cores(), keys, tags, empty, &some);
+    }
+}
+
+/// Of `n` instances, where `key` gives a hash, each one's first instance of the same key (`same`), the instances cut
+/// by the hash over threads; an instance without a hash is its own.
+fn firsts(threads: usize, n: usize, key: impl Fn(usize) -> Option<u64> + Sync, same: impl Fn(usize, usize) -> bool + Sync) -> Vec<u32> {
+    let cuts = if threads > 1 { 64 } else { 1 };
+    let mut by: Vec<Vec<(u32, u64)>> = vec![Vec::new(); cuts];
+    for k in 0..n {
+        if let Some(h) = key(k) {
+            by[(h >> 32) as usize % cuts].push((k as u32, h));
+        }
+    }
+    let dup: Vec<Vec<(u32, u32)>> = crate::engine::par::spread(threads, cuts, threads > 1, |c| {
+        let mut t: hashbrown::HashTable<(u32, u64)> = hashbrown::HashTable::with_capacity(by[c].len());
+        let mut dup = Vec::new();
+        for &(k, h) in &by[c] {
+            match t.entry(h, |&(j, g)| g == h && same(j as usize, k as usize), |e| e.1) {
+                hashbrown::hash_table::Entry::Occupied(o) => dup.push((k, o.get().0)),
+                hashbrown::hash_table::Entry::Vacant(v) => {
+                    v.insert((k, h));
+                }
+            }
+        }
+        dup
+    });
+    let mut first: Vec<u32> = (0..n as u32).collect();
+    for (k, j) in dup.into_iter().flatten() {
+        first[k as usize] = j;
+    }
+    first
+}
+
 impl TupSeg {
     #[inline(always)]
     fn span(&self, t: TupId) -> (usize, usize) {
@@ -812,18 +923,9 @@ impl TupSeg {
     /// a tuple for nothing this table's probe lengths need.
     fn grow(&mut self) {
         let want = ((self.ends.len() + 1) * 2).next_power_of_two().max(64);
-        let mut cons = vec![TUP_EMPTY; want];
-        let mut tags = vec![0u8; want];
-        let mask = want - 1;
-        for k in 0..self.ends.len() {
-            let h = tup_hash(self.args(k as TupId));
-            let mut i = (h as usize) & mask;
-            while cons[i] != TUP_EMPTY {
-                i = (i + 1) & mask;
-            }
-            cons[i] = k as u32;
-            tags[i] = tag(h);
-        }
+        let (mut cons, mut tags) = (vec![TUP_EMPTY; want], vec![0u8; want]);
+        let read = crate::engine::par::Read(&*self);
+        rehash(self.ends.len(), &mut cons, &mut tags, TUP_EMPTY, |k| (k as u32, tup_hash(read.get().args(k as TupId))));
         self.cons = cons.into();
         self.tags = tags;
     }
@@ -854,18 +956,29 @@ impl TupSeg {
         if self.cons[slot] != TUP_EMPTY {
             return self.cons[slot];
         }
-        let sk = sk();
+        let i = self.push(args, sk());
+        self.cons.to_mut()[slot] = i;
+        if let Some(t) = self.tags.get_mut(slot) {
+            *t = tag(hash);
+        }
+        i
+    }
+    fn push(&mut self, args: &[Term], sk: u64) -> TupId {
         let i = self.ends.len() as TupId;
         crate::arena::appended(|| {
             self.args.to_mut().extend_from_slice(args);
             self.ends.to_mut().push(self.args.len() as u32);
             self.sks.to_mut().push(sk);
         });
-        self.cons.to_mut()[slot] = i;
-        if let Some(t) = self.tags.get_mut(slot) {
-            *t = tag(hash);
-        }
         i
+    }
+    /// The tuples `new` pushed (each its id and hash) placed in the table, or the table grown over them.
+    fn place(&mut self, threads: usize, new: &[(TupId, u64)]) {
+        if self.ends.len() * 4 >= self.cons.len() * 3 {
+            self.grow();
+        } else if !new.is_empty() {
+            place_all(threads, self.cons.to_mut(), &mut self.tags, TUP_EMPTY, new);
+        }
     }
     /// FOUR NUMBERS AND NOT TWO, because the two hid a claim. Rolled up as one
     /// `tups` figure, this table reads as 16 bytes of metadata per tuple and
@@ -916,6 +1029,18 @@ impl Tuples {
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+    fn find(&self, args: &[Term], hash: u64) -> Option<TupId> {
+        if self.t0 > 0 {
+            if let Some(t) = self.base.find(args, hash) {
+                return Some(t);
+            }
+        }
+        self.top.find(args, hash).map(|t| self.t0 + t)
+    }
+    /// A new tuple appended, its place in the table left to `TupSeg::place`.
+    fn push(&mut self, args: &[Term], sk: u64) -> TupId {
+        self.t0 + self.top.push(args, sk)
     }
     /// The tuple's identity, created if this is the first fact to carry it.
     fn intern(&mut self, h: &Heap, args: &[Term]) -> TupId {
@@ -2110,7 +2235,10 @@ impl Store {
     /// it finds — so `(rel, persp, args)` and `FactId` are in bijection, which
     /// is the property the JS kernel's string key has and this port did not.
     fn find_rec(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        let h = hash_key(rel, persp, args);
+        self.find_hashed(hash_key(rel, persp, args), rel, persp, args)
+    }
+
+    fn find_hashed(&self, h: u64, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
         if !self.keys_base.is_empty() {
             if let Some(id) = self.probe(&self.keys_base, &self.tags_base, h, rel, persp, args) {
                 return Some(id);
@@ -2201,33 +2329,18 @@ impl Store {
         }
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     fn key_insert(&mut self, id: FactId) {
+        let r = self.facts.recs[id as usize];
+        self.key_place(id, hash_key(r.rel, r.persp, self.args(id)));
+    }
+
+    /// Record `id`, whose key hashes to `h`, in the key table; a table grown for it is built with it.
+    fn key_place(&mut self, id: FactId, h: u64) {
         if (self.keys_n + 1) * 4 >= self.keys.len() * 3 {
             self.key_grow();
+            return;
         }
         let mask = self.keys.len() - 1;
-        let r = self.facts.recs[id as usize];
-        let h = hash_key(r.rel, r.persp, self.args(id));
         let mut i = (h as usize) & mask;
         while self.keys[i] != EMPTY {
             i = (i + 1) & mask;
@@ -2249,19 +2362,13 @@ impl Store {
 
     fn key_table(&self, from: usize) -> (Vec<u32>, Vec<u8>) {
         let want = ((self.facts.len() - from + 1) * 2).next_power_of_two().max(64);
-        let mut keys = vec![EMPTY; want];
-        let mut tags = vec![0u8; want];
-        let mask = want - 1;
-        for id in from as FactId..self.facts.len() as FactId {
-            let r = self.facts.recs[id as usize];
-            let h = hash_key(r.rel, r.persp, self.args(id));
-            let mut i = (h as usize) & mask;
-            while keys[i] != EMPTY {
-                i = (i + 1) & mask;
-            }
-            keys[i] = id;
-            tags[i] = tag(h);
-        }
+        let (mut keys, mut tags) = (vec![EMPTY; want], vec![0u8; want]);
+        let read = crate::engine::par::Read(self);
+        rehash(self.facts.len() - from, &mut keys, &mut tags, EMPTY, |k| {
+            let (st, id) = (*read.get(), (from + k) as FactId);
+            let r = st.facts.recs[id as usize];
+            (id, hash_key(r.rel, r.persp, st.args(id)))
+        });
         (keys, tags)
     }
 
@@ -2291,7 +2398,8 @@ impl Store {
     /// `add`, and the fact's id whether it was new or not.
     pub fn put(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8) -> (FactId, bool) {
         let mut revived = false;
-        let id = match self.find_rec(rel, persp, args) {
+        let hash = hash_key(rel, persp, args);
+        let id = match self.find_hashed(hash, rel, persp, args) {
             Some(id) if self.alive(id) => {
                 // a base fact put over a derived one is the fact a load would have made, scoped as it is: a
                 // derived fact's tick scope is the derivation's
@@ -2323,10 +2431,17 @@ impl Store {
                 let id = self.facts.len() as FactId;
                 self.facts.push(FactRec::new(rel, persp, tup, flags));
                 self.wit_head.push(EMPTY);
-                self.key_insert(id);
+                self.key_place(id, hash);
                 id
             }
         };
+        self.arrive(h, id, rel, persp, args, flags, revived);
+        (id, true)
+    }
+
+    /// What a fact put alive keeps up: the counts, the arrivals, the version and its run.
+    #[allow(clippy::too_many_arguments)]
+    fn arrive(&mut self, h: &Heap, id: FactId, rel: Sym, persp: Sym, args: &[Term], flags: u8, revived: bool) {
         self.n_live += 1;
         if flags & F_BASE != 0 {
             self.base_moved.insert(rel);
@@ -2358,7 +2473,81 @@ impl Store {
         } else if run.by_pat.is_some() {
             run.staged.push(id);
         }
-        (id, true)
+    }
+
+    /// `put` of many facts of `rel`, each its book and then `arity` arguments in `heads`, in order: the keys and
+    /// tuples looked up and told apart on threads, the new records made in order, their keys and tuples placed on
+    /// threads. A key found dead is put alone, as `put` revives it.
+    pub fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
+        use crate::engine::par;
+        const PIECE: usize = 1 << 12;
+        let n = heads.len() / (arity + 1);
+        let head = |k: usize| (heads[k * (arity + 1)].as_atom().unwrap(), &heads[k * (arity + 1) + 1..(k + 1) * (arity + 1)]);
+        // (each key's hash and the fact it finds; for a key not found, its tuple's hash, sort key and the tuple found)
+        let read = par::Read((&*self, h));
+        let wide = n >= PIECE;
+        let found: Vec<(u64, Option<FactId>, u64, u64, Option<TupId>)> = par::spread(threads, n.div_ceil(PIECE), wide, |c| {
+            let (st, h) = *read.get();
+            (c * PIECE..((c + 1) * PIECE).min(n))
+                .map(|k| {
+                    let (p, a) = head(k);
+                    let hk = hash_key(rel, p, a);
+                    match st.find_hashed(hk, rel, p, a) {
+                        Some(id) => (hk, Some(id), 0, 0, None),
+                        None => {
+                            let th = tup_hash(a);
+                            let t = st.facts.tups.find(a, th);
+                            (hk, None, th, if t.is_none() { args_sortkey(h, a) } else { 0 }, t)
+                        }
+                    }
+                })
+                .collect::<Vec<_>>()
+        })
+        .into_iter()
+        .flatten()
+        .collect();
+        // (the first instance of each new key, and of each new tuple among them)
+        let threads = if wide { threads } else { 1 };
+        let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));
+        let tfirst = firsts(threads, n, |k| (found[k].1.is_none() && first[k] as usize == k && found[k].4.is_none()).then_some(found[k].2), |j, k| head(j).1 == head(k).1);
+        let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
+        let mut tup_of: Vec<TupId> = vec![0; n];
+        let (mut new_keys, mut new_tups) = (Vec::new(), Vec::new());
+        for k in 0..n {
+            let (p, a) = head(k);
+            let (hk, id, th, sk, t) = found[k];
+            out.push(match id {
+                Some(id) if self.alive(id) => (id, false),
+                Some(_) => self.put(h, rel, p, a, flags),
+                None if first[k] as usize != k => (out[first[k] as usize].0, false),
+                None => {
+                    let tup = match t {
+                        Some(t) => t,
+                        None if tfirst[k] as usize != k => tup_of[tfirst[k] as usize],
+                        None => {
+                            let t = self.facts.tups.push(a, sk);
+                            new_tups.push((t - self.facts.tups.t0, th));
+                            t
+                        }
+                    };
+                    tup_of[k] = tup;
+                    let id = self.facts.len() as FactId;
+                    self.facts.push(FactRec::new(rel, p, tup, flags));
+                    self.wit_head.push(EMPTY);
+                    new_keys.push((id, hk));
+                    self.arrive(h, id, rel, p, a, flags, false);
+                    (id, true)
+                }
+            });
+        }
+        self.facts.tups.top.place(threads, &new_tups);
+        self.keys_n += new_keys.len();
+        if self.keys_n * 4 >= self.keys.len() * 3 {
+            self.key_grow();
+        } else {
+            place_all(threads, &mut self.keys, &mut self.tags, EMPTY, &new_keys);
+        }
+        out
     }
 
     // ------------------------------------------------------------- ordering

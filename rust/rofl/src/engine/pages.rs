@@ -20,9 +20,10 @@ struct Pages {
     /// each index's relation and mask, and whether it is open: filled and kept up while a component reads it
     ix_rel: Vec<(Sym, u64)>,
     open: Vec<bool>,
-    many: Vec<Vec<FactId>>,
-    /// the ids in `many`, counted as they come so that the pages' bytes are said without walking them
-    many_ids: usize,
+    /// by index, its keys' lists, and the ids in them, counted as they come so that the pages' bytes are said
+    /// without walking them
+    many: Vec<Vec<Vec<FactId>>>,
+    many_ids: Vec<usize>,
     ix_of: FxMap<(Sym, u64), usize>,
     masks: FxMap<Sym, Vec<(u64, usize)>>,
     /// the round of news each fact came in, by its id (`NO_ROW` for a fact not filed), and the round being met
@@ -118,10 +119,6 @@ impl Paged {
         }
         self.pages = pages;
     }
-    fn drain(&mut self) -> impl Iterator<Item = (FactId, u32)> {
-        self.keys = 0;
-        std::mem::take(&mut self.pages).into_iter().flatten()
-    }
 }
 
 /// An index as the memory wall sealed it: its pages copied once as a column (`arena::appended`), so that they lie on
@@ -189,6 +186,8 @@ impl Pages {
         }
         let x = self.ix.len();
         self.ix.push(Paged::default());
+        self.many.push(Vec::new());
+        self.many_ids.push(0);
         self.sealed.push(Vec::new());
         self.ix_rel.push((rel, mask));
         self.open.push(false);
@@ -205,7 +204,7 @@ impl Pages {
         let (rel, m) = self.ix_rel[x];
         self.masks.entry(rel).or_default().push((m, x));
         let ids = self.all.get(&rel).cloned().unwrap_or_default();
-        let many = &self.many;
+        let many = &self.many[x];
         self.ix[x].reserve(ids.len(), &|e| Self::key_of(store.rec(Self::first(many, e.0)).persp, store.args(Self::first(many, e.0)), m));
         for id in ids {
             self.put(store, x, m, id, store.rec(id).persp, store.args(id));
@@ -222,18 +221,15 @@ impl Pages {
         if let Some(ms) = self.masks.get_mut(&rel) {
             ms.retain(|&(_, y)| y != x);
         }
-        for (v, _) in self.ix[x].drain() {
-            if v & MANY != 0 {
-                let l = std::mem::take(&mut self.many[(v & !MANY) as usize]);
-                self.many_ids -= l.len();
-            }
-        }
+        self.ix[x] = Paged::default();
+        self.many[x] = Vec::new();
+        self.many_ids[x] = 0;
         self.sealed[x].clear();
     }
 
     /// What `seal` would move: the open indexes and their lists.
     fn sealable(&self) -> usize {
-        self.ix.iter().map(|m| m.capacity() * 9).sum::<usize>() + self.many_ids * 4
+        self.ix.iter().map(|m| m.capacity() * 9).sum::<usize>() + self.many_ids.iter().sum::<usize>() * 4
     }
 
     /// Every open index sealed (`Sealed`), each to go on in a layer of its own above: the bytes sealed.
@@ -244,17 +240,17 @@ impl Pages {
                 continue;
             }
             let top = std::mem::take(&mut self.ix[x]);
-            let s = crate::arena::appended(|| Sealed::of(top, &self.many));
+            let s = crate::arena::appended(|| Sealed::of(top, &self.many[x]));
             bytes += s.bytes();
             self.sealed[x].push(s);
+            self.many[x] = Vec::new();
+            self.many_ids[x] = 0;
         }
-        self.many = Vec::new();
-        self.many_ids = 0;
         bytes
     }
 
     fn put(&mut self, store: &Store, x: usize, m: u64, id: FactId, persp: Sym, args: &[Term]) {
-        Self::put_in(&mut self.ix[x], &mut self.many, &mut self.many_ids, store, m, id, persp, args);
+        Self::put_in(&mut self.ix[x], &mut self.many[x], &mut self.many_ids[x], store, m, id, persp, args);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -279,16 +275,50 @@ impl Pages {
         self.news_of.get(id as usize).is_some_and(|&r| r != NO_ROW)
     }
 
-    /// Fact `id` filed under every key its relation is asked by; on several nodes, `mine` where this node meets it
-    /// as news.
-    fn file(&mut self, h: &Heap, store: &Store, rel: Sym, id: FactId, mine: bool) {
+    /// The facts `ids` filed under every key their relation is asked by, each index on a thread of its own; on several
+    /// nodes, `mine` says where this node meets one as news.
+    fn file(&mut self, h: &Heap, store: &Store, threads: usize, ids: &[FactId], mine: &[bool]) {
+        let mut by: FxMap<Sym, Vec<FactId>> = FxMap::default();
+        for (k, &id) in ids.iter().enumerate() {
+            let rel = store.rec(id).rel;
+            if !self.note(h, store, rel, id, mine.get(k).copied().unwrap_or(false)) {
+                continue;
+            }
+            match self.masks.get(&rel) {
+                Some(ms) if threads < 2 => {
+                    for &(m, x) in ms {
+                        Self::put_in(&mut self.ix[x], &mut self.many[x], &mut self.many_ids[x], store, m, id, store.rec(id).persp, store.args(id));
+                    }
+                }
+                Some(_) => by.entry(rel).or_default().push(id),
+                None => {}
+            }
+        }
+        let mut jobs: Vec<_> = self.ix.iter_mut().zip(&mut self.many).zip(&mut self.many_ids).zip(&self.ix_rel).zip(&self.open)
+            .filter(|(_, open)| **open)
+            .filter_map(|((((ix, many), n), &(rel, m)), _)| by.get(&rel).map(|ids| (ids.len(), std::sync::Mutex::new((ix, many, n, m, &ids[..])))))
+            .collect();
+        jobs.sort_by_key(|j| std::cmp::Reverse(j.0));
+        let read = par::Read(store);
+        par::spread(threads, jobs.len(), jobs.iter().map(|j| j.0).sum::<usize>() > 4096, |k| {
+            let mut j = jobs[k].1.lock().unwrap();
+            let (ix, many, n, m, ids) = &mut *j;
+            let store = *read.get();
+            for &id in ids.iter() {
+                Self::put_in(ix, many, n, store, *m, id, store.rec(id).persp, store.args(id));
+            }
+        });
+    }
+
+    /// Fact `id` noted as filed, in its round and among all of its relation: whether it was not filed before.
+    fn note(&mut self, h: &Heap, store: &Store, rel: Sym, id: FactId, mine: bool) -> bool {
         if self.news_of.len() <= id as usize {
             crate::arena::appended(|| self.news_of.resize(id as usize + 1, NO_ROW));
         }
         let filed = self.news_of[id as usize] != NO_ROW;
         self.news_of[id as usize] = self.round;
         if filed {
-            return;
+            return false;
         }
         if mine {
             let w = id as usize / 64;
@@ -303,12 +333,7 @@ impl Pages {
             self.kernel.insert(persp);
         }
         crate::arena::appended(|| self.all.entry(rel).or_default().push(id));
-        if let Some(ms) = self.masks.get(&rel) {
-            let args = store.args(id);
-            for &(m, x) in ms {
-                Self::put_in(&mut self.ix[x], &mut self.many, &mut self.many_ids, store, m, id, persp, args);
-            }
-        }
+        true
     }
 
     /// Whether another node meets fact `id` as news.
@@ -330,8 +355,8 @@ impl Pages {
         let map = |cap: usize, entry: usize| cap * (entry + 1);
         self.all.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
             + self.ix.iter().map(|m| map(m.capacity(), 8)).sum::<usize>()
-            + self.many.len() * 40
-            + self.many_ids * 4
+            + self.many.iter().map(|l| l.len() * 40).sum::<usize>()
+            + self.many_ids.iter().sum::<usize>() * 4
             + self.news_of.capacity() * 4
             + self.news.values().map(|v| v.capacity() * 4 + 24).sum::<usize>()
     }
@@ -383,7 +408,7 @@ impl Pages {
             let top = match self.ix[ix].find(key) {
                 None => &[][..],
                 Some((x, _)) if x & MANY == 0 => std::slice::from_ref(x),
-                Some((x, _)) => &self.many[(x & !MANY) as usize][..],
+                Some((x, _)) => &self.many[ix][(x & !MANY) as usize][..],
             };
             (&self.sealed[ix][..], top)
         }
@@ -1184,23 +1209,28 @@ impl Eval {
         // (filing a world's facts is no step, and a world at the wall takes gigabytes to file: the wall is met as it goes)
         let part = pg.part.clone();
         for rel in read {
-            let ids = self.store.rel_all(&self.h, rel);
-            for (k, id) in ids.into_iter().enumerate() {
-                if k & 0xffff == 0 {
-                    self.memory_met()?;
-                }
-                // (on several nodes, the facts this node holds)
-                let mine = match &part {
-                    Some(p) if !is_kernel_ledger(&self.h, self.store.rec(id).persp) => {
-                        let (m, last) = p.holders(&self.h, rel, self.store.rec(id).persp, self.store.args(id));
-                        if m >> p.node & 1 == 0 {
-                            continue;
-                        }
-                        last == p.node
+            let (mut ids, mut mine) = (self.store.rel_all(&self.h, rel), Vec::new());
+            // (on several nodes, the facts this node holds)
+            if let Some(p) = &part {
+                ids.retain(|&id| {
+                    let persp = self.store.rec(id).persp;
+                    if is_kernel_ledger(&self.h, persp) {
+                        mine.push(true);
+                        return true;
                     }
-                    _ => true,
-                };
-                pg.file(&self.h, &self.store, rel, id, mine);
+                    let (m, last) = p.holders(&self.h, rel, persp, self.store.args(id));
+                    let held = m >> p.node & 1 != 0;
+                    if held {
+                        mine.push(last == p.node);
+                    }
+                    held
+                });
+            } else {
+                mine = vec![true; ids.len()];
+            }
+            for (c, ids) in ids.chunks(1 << 16).enumerate() {
+                self.memory_met()?;
+                pg.file(&self.h, &self.store, self.par.threads, ids, &mine[c << 16..]);
             }
         }
         if let Some(d) = self.dist.as_mut() {
@@ -1248,13 +1278,10 @@ impl Eval {
                 });
                 d.said.held += fresh.len() as u64;
             }
-            for (k, &id) in fresh.iter().enumerate() {
-                if k & 0xffff == 0 {
-                    self.memory_met().map_err(Err)?;
-                    seal_due(pg);
-                }
-                let rel = self.store.rec(id).rel;
-                pg.file(&self.h, &self.store, rel, id, mine.get(k).copied().unwrap_or(false));
+            for (c, ids) in fresh.chunks(1 << 16).enumerate() {
+                self.memory_met().map_err(Err)?;
+                seal_due(pg);
+                pg.file(&self.h, &self.store, self.par.threads, ids, mine.get(c << 16..).unwrap_or(&[]));
             }
             self.pages_bytes = pg.bytes();
             crate::engine::PAGES_SEALABLE.store(pg.sealable(), std::sync::atomic::Ordering::Relaxed);
@@ -1498,10 +1525,21 @@ impl Eval {
                 for (e, (n, w, at)) in self.pages_reads.iter_mut().zip(&fd.reads) {
                     *e = (*n, *w, at.as_ref().map(|b| f.subst(b)));
                 }
-                (0..fd.n).try_for_each(|k| {
-                    let (v, p) = (f.vars.len(), r.plan.len());
-                    self.pages_leaf(pg, f, &fd.slots[k * v..(k + 1) * v], &fd.prems[k * p..(k + 1) * p], news)
-                })
+                let put = self.heads_put(pg, f, &fd);
+                let (v, p) = (f.vars.len(), r.plan.len());
+                let mut done = Ok(());
+                for k in 0..fd.n {
+                    done = self.pages_leaf(pg, f, &fd.slots[k * v..(k + 1) * v], &fd.prems[k * p..(k + 1) * p], news, put.as_ref().map(|x| x[k]));
+                    if done.is_err() {
+                        // (the facts put for the instances after a wall are taken out again: nothing concluded them)
+                        if let Some(put) = &put {
+                            let after: Vec<FactId> = put[k + 1..].iter().filter(|x| x.1).map(|x| x.0).collect();
+                            self.store.remove_many(&after);
+                        }
+                        break;
+                    }
+                }
+                done
             }
         };
         // (what the firing wrote of itself, a sealed cell's reflection, is news too)
@@ -1545,7 +1583,49 @@ impl Eval {
     }
 
     /// An instance found: concluded, or in an edit's withdrawing withdrawn.
-    fn pages_leaf(&mut self, pg: &Pages, f: &Fired, b: &[Option<Term>], prems: &[PremRef], news: &mut Front) -> Result<(), Result<Back, Halt>> {
+    /// The facts of `fd`'s instances put at once (`Store::put_many`), on several threads, where each head is made of
+    /// slots and values and no wall of steps, rows or disk can fall among them; None where each is put as it is
+    /// concluded.
+    fn heads_put(&mut self, pg: &Pages, f: &Fired, fd: &Found) -> Option<Vec<(FactId, bool)>> {
+        let head = &f.r.clause.head;
+        let n = fd.n as i64;
+        if n < 64
+            || self.par.threads < 2
+            || pg.withdraw
+            || head.temporal == Temporal::Next
+            || self.lat.algebra(head.rel).cell.is_some()
+            || !(self.prov.no_provenance || self.defers(head.rel))
+            || self.steps.saturating_add(n) > self.budget
+            || self.rows.saturating_add(n) > self.space
+            || self.disk != i64::MAX && self.budget != i64::MAX && self.disk_bytes().saturating_add(n * (256 + 32 * head.args.len() as i64)) > self.disk
+        {
+            return None;
+        }
+        let at = |t: Term| match t.kind() {
+            TermK::Var(x) => Some(Err(f.vars.iter().position(|y| *y == x)?)),
+            _ if self.h.is_ground(t) => Some(Ok(t)),
+            _ => None,
+        };
+        let terms: Vec<Result<Term, usize>> = std::iter::once(head.persp).chain(head.args.iter().copied()).map(at).collect::<Option<_>>()?;
+        let v = f.vars.len();
+        let made = |k: usize, j: usize| match terms[j] {
+            Ok(t) => Some(t),
+            Err(i) => fd.slots[k * v + i],
+        };
+        if !(0..fd.n).all(|k| (0..terms.len()).all(|j| made(k, j).is_some_and(|t| self.h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(&self.h, p)))))) {
+            return None;
+        }
+        // (a piece at a time, so that what the store holds while it puts them stays small)
+        let mut put = Vec::with_capacity(fd.n);
+        for lo in (0..fd.n).step_by(1 << 16) {
+            let heads: Vec<Term> = (lo..(lo + (1 << 16)).min(fd.n)).flat_map(|k| (0..terms.len()).map(move |j| made(k, j).unwrap())).collect();
+            put.extend(self.store.put_many(&self.h, self.par.threads, head.rel, &heads, head.args.len(), F_TICK));
+        }
+        Some(put)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn pages_leaf(&mut self, pg: &Pages, f: &Fired, b: &[Option<Term>], prems: &[PremRef], news: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Result<Back, Halt>> {
         let r = &f.r;
         let s = f.subst(b);
         let mut ps = Vec::with_capacity(prems.len());
@@ -1566,14 +1646,14 @@ impl Eval {
             }
             return Ok(());
         }
-        self.conclude(r, Sol { s, prems: ps }, news).map_err(Err)
+        self.conclude_put(r, Sol { s, prems: ps }, news, put).map_err(Err)
     }
 
     #[allow(clippy::too_many_arguments)]
     fn pages_solve(&mut self, pg: &Pages, f: &Fired, steps: &[Step], b: &mut Vec<Option<Term>>, trail: &mut Vec<usize>, prems: &mut Vec<PremRef>, news: &mut Front) -> Result<(), Result<Back, Halt>> {
         let r = &f.r;
         let Some((st, rest)) = steps.split_first() else {
-            return self.pages_leaf(pg, f, b, prems, news);
+            return self.pages_leaf(pg, f, b, prems, news, None);
         };
         let i = st.at;
         let mark = trail.len();
@@ -1776,7 +1856,7 @@ impl Eval {
         for &x in removed {
             let rel = self.store.rec(x).rel;
             if pg.masks.contains_key(&rel) || pg.all.contains_key(&rel) {
-                pg.file(&self.h, &self.store, rel, x, false);
+                pg.file(&self.h, &self.store, 1, &[x], &[false]);
             }
         }
         let mut sc = Scratch::default();
@@ -2304,17 +2384,18 @@ mod tests {
     use super::*;
 
     fn put(pg: &mut Pages, x: usize, id: FactId, key: impl Fn(FactId) -> u64) {
-        let ms = &pg.many;
+        let ms = &pg.many[x];
         let (v, new) = pg.ix[x].entry(key(id), |e| key(Pages::first(ms, e.0)));
         if new {
             *v = id;
             return;
         }
+        let many = &mut pg.many[x];
         if *v & MANY == 0 {
-            pg.many.push(vec![*v]);
-            *v = MANY | (pg.many.len() - 1) as FactId;
+            many.push(vec![*v]);
+            *v = MANY | (many.len() - 1) as FactId;
         }
-        pg.many[(*v & !MANY) as usize].push(id);
+        many[(*v & !MANY) as usize].push(id);
     }
 
     #[test]
@@ -2331,7 +2412,7 @@ mod tests {
         }
         assert!(pg.ix[x].pages.len() > 1);
         assert!(pg.seal() > 0);
-        assert!(pg.many.is_empty() && pg.ix[x].keys == 0);
+        assert!(pg.many[x].is_empty() && pg.ix[x].keys == 0);
         for id in 400_000..500_000 {
             put(&mut pg, x, id, key);
         }
