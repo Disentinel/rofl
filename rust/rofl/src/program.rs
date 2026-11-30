@@ -684,7 +684,7 @@ fn check_clause(h: &Heap, v: &Vocab, c0: &Clause, who: Option<&str>, trusted: bo
 fn admit_clause(e: &mut Eval, c: &Clause, who: Option<&str>) {
     if c.body.is_empty() {
         let h = &c.head;
-        add_fact(e, h.rel, h.persp, &h.args, h.temporal, who, &mut Admitted::default());
+        add_facts(e, h.rel, h.persp, h.args.len(), 1, &h.args, h.temporal, who, &mut Admitted::default());
         return;
     }
     if let Some(p) = c.head.persp.as_atom() {
@@ -722,14 +722,21 @@ struct Admitted {
     edb: crate::store::FxSet<Sym>,
 }
 
-fn add_fact(e: &mut Eval, rel: Sym, persp_t: Term, args: &[Term], temporal: Temporal, who: Option<&str>, done: &mut Admitted) -> Option<FactId> {
+/// `n` facts of one relation, book and tense, their arguments one after another in `args`: a run of many put at once
+/// (`Store::put_many`), one at a time where writing one reads what came before it (assertions read as they are made,
+/// a `sealed` declaration).
+#[allow(clippy::too_many_arguments)]
+fn add_facts(e: &mut Eval, rel: Sym, persp_t: Term, arity: usize, n: usize, args: &[Term], temporal: Temporal, who: Option<&str>, done: &mut Admitted) -> Vec<FactId> {
     let persp = persp_t.as_atom().expect("checked");
+    let row = |k: usize| &args[k * arity..(k + 1) * arity];
     // NOT A REFUSAL: an `@init` fact arriving after tick 0 is IGNORED with a
     // diagnostic, which is why it is here and not in `check_clause`.
     if temporal == Temporal::Init && e.store.tick != 0 {
-        let c = Clause { head: crate::reflect::Lit { rel, persp: persp_t, persp_explicit: true, args: args.to_vec(), temporal }, body: Vec::new() };
-        e.diags.push(format!("fact {}: '@init' ignored after tick 0", canon_clause(&e.h, &c)));
-        return None;
+        for k in 0..n {
+            let c = Clause { head: crate::reflect::Lit { rel, persp: persp_t, persp_explicit: true, args: row(k).to_vec(), temporal }, body: Vec::new() };
+            e.diags.push(format!("fact {}: '@init' ignored after tick 0", canon_clause(&e.h, &c)));
+        }
+        return Vec::new();
     }
     if done.persps.insert(persp) {
         register_persp(&mut e.h, &e.v, &mut e.store, persp);
@@ -744,9 +751,46 @@ fn add_fact(e: &mut Eval, rel: Sym, persp_t: Term, args: &[Term], temporal: Temp
     // be droppable, or the world quietly starts keeping again.
     let timeless = e.v.is_reserved(rel) || rel == e.v.semantics || rel == e.v.sealed;
     let flags = if timeless { F_BASE } else { F_BASE | F_TICK };
-    let (id, _) = e.store.put(&e.h, rel, persp, args, flags);
+    if n >= 64 && !e.reads_assertions && rel != e.v.sealed {
+        let mut heads = Vec::with_capacity(n * (arity + 1));
+        for k in 0..n {
+            heads.push(persp_t);
+            heads.extend_from_slice(row(k));
+        }
+        let ids: Vec<FactId> = e.store.put_many(&e.h, e.par.threads, rel, &heads, arity, flags).into_iter().map(|x| x.0).collect();
+        admit_facts(e, rel, &ids, who, done);
+        return ids;
+    }
+    let mut ids = Vec::with_capacity(n);
+    for k in 0..n {
+        let (id, _) = e.store.put(&e.h, rel, persp, row(k), flags);
+        admit_facts(e, rel, &[id], who, done);
+        // THE REFUSAL, WRITTEN DOWN AT THE MOMENT THE DECLARATION ARRIVES. A sealed
+        // body's rows are missing on purpose, and a question about them must REFUSE
+        // rather than answer empty — an empty audit and a clean one are the same
+        // two characters. Frozen, so re-evaluation cannot clear it.
+        if rel == e.v.sealed {
+            done.sealed = None;
+            if let [b] = row(k) {
+                if let Some(b) = b.as_atom().filter(|&b| is_sealed_body(&e.v, b)) {
+                    let marker = e.h.mkf_named("$sealed", &[Term::atom(b)]);
+                    let reason = e.h.atom("reflection_sealed");
+                    let (hole, kp) = (e.v.hole, e.v.kernel_persp);
+                    e.store.add(&e.h, hole, kp, &[marker, reason], F_BASE | F_FROZEN);
+                }
+            }
+        }
+        ids.push(id);
+    }
+    ids
+}
+
+/// What a load writes beside facts it put: who loaded them, their relation as given, the assertions to say.
+fn admit_facts(e: &mut Eval, rel: Sym, ids: &[FactId], who: Option<&str>, done: &mut Admitted) {
     let author = who.map(|w| e.h.intern(w));
-    e.store.journal.loaded(id, author);
+    for &id in ids {
+        e.store.journal.loaded(id, author);
+    }
     if !e.v.is_reserved(rel) && done.edb.insert(rel) {
         let (edb, main) = (e.v.edb, e.v.main);
         e.store.add(&e.h, edb, main, &[Term::atom(rel)], F_BASE);
@@ -765,32 +809,15 @@ fn add_fact(e: &mut Eval, rel: Sym, persp_t: Term, args: &[Term], temporal: Temp
         None => done.sealed.insert(sealed_rels(e)),
     };
     if !sealed_now.contains(&e.v.asserted_by) {
-        let who = e.h.intern(who.unwrap_or("user"));
-        e.pending_assert.push((id, who, e.store.tick));
+        let (who, tick) = (e.h.intern(who.unwrap_or("user")), e.store.tick);
+        for &id in ids {
+            e.pending_assert.push((id, who, tick));
+        }
         if e.reads_assertions {
             e.settle_assertions();
         }
     }
-
-    // THE REFUSAL, WRITTEN DOWN AT THE MOMENT THE DECLARATION ARRIVES. A sealed
-    // body's rows are missing on purpose, and a question about them must REFUSE
-    // rather than answer empty — an empty audit and a clean one are the same
-    // two characters. Frozen, so re-evaluation cannot clear it.
-    if rel == e.v.sealed {
-        done.sealed = None;
-    }
-    if rel == e.v.sealed && args.len() == 1 {
-        if let Some(b) = args[0].as_atom() {
-            if is_sealed_body(&e.v, b) {
-                let marker = e.h.mkf_named("$sealed", &[Term::atom(b)]);
-                let reason = e.h.atom("reflection_sealed");
-                let (hole, kp) = (e.v.hole, e.v.kernel_persp);
-                e.store.add(&e.h, hole, kp, &[marker, reason], F_BASE | F_FROZEN);
-            }
-        }
-    }
     e.store.dirty = true;
-    Some(id)
 }
 
 /// A WANT IS ITS ROWS (docs/intents.md 4.1): `want Cap(A1..An) :- Body.` is the rule
@@ -1081,13 +1108,18 @@ pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     let mut cols = rofl_parse::is_columns(text).then(|| rofl_parse::Columns::new(text));
     let mut pieces = Pieces { all: if cols.is_some() { Vec::new() } else { rofl_parse::pieces(text, 1 << 20) }, at: 0, threads: e.par.threads.max(1), lexed: Default::default() };
     let mut next = |e: &mut Eval| match &mut cols {
-        Some(c) => c.next_block(&mut e.h),
-        None => pieces.next_piece().map(|p| rofl_parse::parse_lexed(&mut e.h, p)),
+        Some(c) => c.next_rows(&mut e.h),
+        None => pieces.next_piece().map(|p| rofl_parse::parse_lexed(&mut e.h, p).map(|cs| (None, cs))),
     };
-    let mut clauses = match next(e).unwrap_or(Ok(Vec::new())) {
+    let (first, mut clauses) = match next(e).unwrap_or(Ok((None, Vec::new()))) {
         Ok(cs) => cs,
         Err(d) => return refused(e, text, d),
     };
+    // (the first block's rows are clauses: the kernel's claim is the first of them)
+    if let Some(r) = first {
+        clauses = (0..r.n).map(|k| r.clause(k)).chain(clauses).collect();
+    }
+    let mut rows: Option<rofl_parse::Rows> = None;
     let trusted = match claim_kernel(e, &mut clauses, who) {
         Ok(trusted) => trusted,
         Err(loaded) => return loaded,
@@ -1102,22 +1134,16 @@ pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     let mut p = Pending::new(e);
     let mut claimed_late = false;
     loop {
+        if let Some(r) = rows.take() {
+            claimed_late |= !trusted && r.rel == claim && r.n > 0;
+            p.rows(e, &r, who_owned.as_deref(), trusted);
+        }
         claimed_late |= !trusted && clauses.iter().any(|c| c.head.rel == claim);
         for pc in std::mem::take(&mut clauses) {
-            let fact = pc.body.is_empty() && pc.lattice.is_none() && pc.head.tense == rofl_parse::Tense::Now && pc.head.args.iter().all(|t| e.h.is_ground(*t));
-            if !fact {
-                p.rules.push_str(&rofl_parse::show(&e.h, &pc));
-                p.rules.push('\n');
-            }
-            let plain = !pc.want && pc.structure.is_none() && pc.ord.is_none() && pc.dom.is_none() && pc.lattice.is_none();
-            if fact && !plain {
-                p.looked.push(pc.head.clone());
-            }
-            p.now = fact;
-            p.classify(e, &pc, who_owned.as_deref(), trusted);
+            p.take(e, &pc, who_owned.as_deref(), trusted);
         }
         let Some(piece) = next(e) else { break };
-        clauses = match piece {
+        (rows, clauses) = match piece {
             Ok(cs) => cs,
             Err(d) => return refused(e, text, d),
         };
@@ -1149,12 +1175,15 @@ pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     };
     let mut facts_to = |e: &mut Eval, end: usize, done: &mut Admitted, gave: &mut Vec<FactId>| {
         while fact < end {
-            let f = &p.facts[fact];
-            let id = add_fact(e, f.rel, f.persp, &p.fact_args[f.at as usize..(f.at + f.len) as usize], f.temporal, who_owned, done);
-            if let Some(id) = id.filter(|_| f.now) {
-                once(id, gave);
+            // (a run of facts of one relation, book and tense, written at once)
+            let f = p.facts[fact];
+            let run = p.facts[fact..end].iter().enumerate().take_while(|(k, g)| g.rel == f.rel && g.persp == f.persp && g.temporal == f.temporal && g.now == f.now && g.len == f.len && g.at == f.at + *k as u32 * f.len).count();
+            let args = &p.fact_args[f.at as usize..(f.at + run as u32 * f.len) as usize];
+            let ids = add_facts(e, f.rel, f.persp, f.len as usize, run, args, f.temporal, who_owned, done);
+            if f.now {
+                ids.into_iter().for_each(|id| once(id, gave));
             }
-            fact += 1;
+            fact += run;
         }
     };
     for (c, &before) in p.ready.iter().zip(&p.rule_at) {
@@ -1288,6 +1317,7 @@ struct Pending {
     batch_facts: std::collections::HashSet<Sym>,
 }
 
+#[derive(Clone, Copy)]
 struct PendingFact {
     rel: Sym,
     persp: Term,
@@ -1316,6 +1346,51 @@ impl Pending {
         } else {
             self.rule_at.push(self.facts.len());
             self.ready.push(c);
+        }
+    }
+
+    /// A clause of the load taken in.
+    fn take(&mut self, e: &mut Eval, pc: &rofl_parse::Clause, who: Option<&str>, trusted: bool) {
+        let fact = pc.body.is_empty() && pc.lattice.is_none() && pc.head.tense == rofl_parse::Tense::Now && pc.head.args.iter().all(|t| e.h.is_ground(*t));
+        if !fact {
+            self.rules.push_str(&rofl_parse::show(&e.h, pc));
+            self.rules.push('\n');
+        }
+        let plain = !pc.want && pc.structure.is_none() && pc.ord.is_none() && pc.dom.is_none() && pc.lattice.is_none();
+        if fact && !plain {
+            self.looked.push(pc.head.clone());
+        }
+        self.now = fact;
+        self.classify(e, pc, who, trusted);
+    }
+
+    /// A block of rows: its first taken as a clause is, and where that made it a fact as written, the others taken as
+    /// facts like it, without a clause each: what a fact is checked for is its relation's and book's, the same for
+    /// every row of a block, but for `authority`, whose check reads its arguments.
+    fn rows(&mut self, e: &mut Eval, r: &rofl_parse::Rows, who: Option<&str>, trusted: bool) {
+        if r.n == 0 {
+            return;
+        }
+        let (facts, diags, unready) = (self.facts.len(), self.diags.len(), self.unready.len());
+        self.take(e, &r.clause(0), who, trusted);
+        let row = |k: usize| &r.args[k * r.arity..(k + 1) * r.arity];
+        let alike = self.facts.len() == facts + 1
+            && self.diags.len() == diags
+            && self.unready.len() == unready
+            && r.rel != e.v.authority
+            && self.fact_args[self.facts[facts].at as usize..] == *row(0);
+        if !alike {
+            for k in 1..r.n {
+                self.take(e, &r.clause(k), who, trusted);
+            }
+            return;
+        }
+        let f = self.facts[facts];
+        self.facts.reserve(r.n - 1);
+        self.fact_args.reserve((r.n - 1) * r.arity);
+        for k in 1..r.n {
+            self.facts.push(PendingFact { at: self.fact_args.len() as u32, ..f });
+            self.fact_args.extend_from_slice(row(k));
         }
     }
 

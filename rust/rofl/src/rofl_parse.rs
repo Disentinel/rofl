@@ -1242,6 +1242,11 @@ impl<'a> Columns<'a> {
 
     /// The clauses up to the end of the next block of rows, or of the text.
     pub fn next_block(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
+        self.next_rows(h).map(|r| r.map(|(rows, cs)| rows.iter().flat_map(|r| (0..r.n).map(|k| r.clause(k))).chain(cs).collect()))
+    }
+
+    /// The next block of rows, and the clauses of text up to its end (or the text's), read after the rows.
+    pub fn next_rows(&mut self, h: &mut Heap) -> Option<Result<(Option<Rows>, Vec<Clause>), String>> {
         let mut out = Vec::new();
         let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
         while let Some((n, l)) = self.lines.next() {
@@ -1269,15 +1274,14 @@ impl<'a> Columns<'a> {
                     let Ok(rows) = rows.parse::<usize>() else { return Some(Err(bad(n, "rows"))) };
                     let rel = h.intern(rel);
                     let book = if book == "-" { Book::Bare } else { Book::Named(h.intern(book)) };
-                    let first = out.len();
-                    out.extend((0..rows).map(|_| Clause { head: Lit { rel, book, args: Vec::with_capacity(arity), tense: Tense::Now }, body: Vec::new(), lattice: None, widen: None, tag: false, dom: None, ord: None, structure: None, want: false }));
-                    for _ in 0..arity {
+                    let mut args = vec![Term::atom(rel); rows * arity];
+                    for j in 0..arity {
                         let Some((n, col)) = self.lines.next() else { return Some(Err(bad(n, "the block ends early"))) };
                         let mut got = 0;
-                        for (c, x) in out[first..].iter_mut().zip(col.split(' ')) {
-                            let Ok(k) = usize::from_str_radix(x, 36) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
-                            let Some(t) = self.table.get(k) else { return Some(Err(bad(n, "a number past the table"))) };
-                            c.head.args.push(*t);
+                        for (k, x) in col.split(' ').enumerate().take(rows) {
+                            let Ok(x) = usize::from_str_radix(x, 36) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
+                            let Some(t) = self.table.get(x) else { return Some(Err(bad(n, "a number past the table"))) };
+                            args[k * arity + j] = *t;
                             got += 1;
                         }
                         if got != rows { return Some(Err(bad(n, "a column of another length than its block"))); }
@@ -1285,7 +1289,7 @@ impl<'a> Columns<'a> {
                     if !self.text.is_empty() {
                         match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
                     }
-                    return Some(Ok(out));
+                    return Some(Ok((Some(Rows { rel, book, arity, n: rows, args }), out)));
                 }
                 _ => {
                     self.text.push_str(l);
@@ -1300,7 +1304,23 @@ impl<'a> Columns<'a> {
         if !self.text.is_empty() {
             match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
         }
-        (!out.is_empty()).then_some(Ok(out))
+        (!out.is_empty()).then_some(Ok((None, out)))
+    }
+}
+
+/// A block of rows of the column form: `n` facts of `rel` in `book`, their arguments one row after another.
+pub struct Rows {
+    pub rel: Sym,
+    pub book: Book,
+    pub arity: usize,
+    pub n: usize,
+    pub args: Vec<Term>,
+}
+
+impl Rows {
+    pub fn clause(&self, k: usize) -> Clause {
+        let args = self.args[k * self.arity..(k + 1) * self.arity].to_vec();
+        Clause { head: Lit { rel: self.rel, book: self.book, args, tense: Tense::Now }, body: Vec::new(), lattice: None, widen: None, tag: false, dom: None, ord: None, structure: None, want: false }
     }
 }
 
