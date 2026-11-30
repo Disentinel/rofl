@@ -1117,10 +1117,10 @@ The member Key of a node O holds a node V if all of:
   - `string` is type_of(Key).
 
 `may_be`(E, `node`, N) if all of:
-  - D [destructures](#destructures_at) Local at Index in File;
   - D [takes its value from](#decl_value) a node Init;
   - [`node_of`](#node_of)(Init, X);
   - [`array_elem`](#array_elem)(X, Index, V);
+  - D [destructures](#destructures_at) Local at Index in File;
   - [`own_node`](#own_node)(V, N);
   - [`binder_read`](#binder_read)(D, Local, File, E).
 
@@ -4913,8 +4913,8 @@ In the flow:
 `wants`(C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-callgraph.rofl.md#may_be)(R, `inst`, via(C, O)).
 
 `wants`(B, O, Key) if all of:
-  - [`wants`](#wants)(C, O, Key);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`wants`](#wants)(C, O, Key);
   - [`ret_via`](#ret_via)(F, B, O).
 
 <a id="asked"></a>`asked`(F, O, Key) if [`wants`](#wants)(C, O, Key) and a call C [resolves to](js-callgraph.rofl.md#resolves) F.

@@ -499,8 +499,8 @@ set_from[flow](X, Arr) :- es_instance[flow](X, "Set", _), arg_at[flow](X, 0, A),
 member_value[flow](O, Key, V) :- obj_prop[code](O, P, V), key_expr[value](P, E), lit_of[flow](E, Key),
                                  string is type_of(Key).
 
-may_be[flow](E, node, N) :- destructures_at[code](D, Local, Index, File),
-                            decl_value[flow](D, Init), node_of[flow](Init, A), array_elem[flow](A, Index, V),
+may_be[flow](E, node, N) :- decl_value[flow](D, Init), node_of[flow](Init, A), array_elem[flow](A, Index, V),
+                            destructures_at[code](D, Local, Index, File),
                             own_node[flow](V, N),
                             binder_read[code](D, Local, File, E).
 
@@ -1948,7 +1948,7 @@ member_any[flow](N, O, Obj, Key)     :- member_via[flow](N, O, _, Obj, Key).
 -- Only what a read asks: `wants(C, O, Key)` is a read of Key through the label of C, and through the labels behind it.
 wants[flow](C, O, Key)               :- member_via[flow](_, _, C, O, Key).
 wants[flow](C, O, Key)               :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
-wants[flow](B, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F), ret_via[flow](F, B, O).
+wants[flow](B, O, Key)               :- resolves[code](C, F), wants[flow](C, O, Key), ret_via[flow](F, B, O).
 asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F).
 -- sx_holds(F, O, Key, VK, X): the O that F hands out holds (VK, X) under Key, in F's terms. Where F returns the
 -- object itself, what its members hold; where F returns what a call handed it, that call's view of it.
