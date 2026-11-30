@@ -3345,20 +3345,60 @@ impl Store {
 
     /// The premise -> citing facts index, built from the firings the store holds.
     pub fn index_citers(&mut self) {
+        use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
         let keys = self.firing_keys();
         crate::engine::meter::walk("citer_index", keys.len());
-        let ix = Citers::column(self.facts.len(), |f| {
-            for &id in &keys {
-                for (_, _, prems) in self.firings(id) {
-                    for p in prems {
+        // (counted, then placed, on threads: each column's citers then sorted, in the order one walk of the ids
+        // ascending places them)
+        const PIECE: usize = 1 << 14;
+        let n = self.facts.len();
+        let (pieces, wide) = (keys.len().div_ceil(PIECE), keys.len() > 2 * PIECE);
+        let read = crate::engine::par::Read(&*self);
+        let each = |c: usize, f: &mut dyn FnMut(FactId, FactId)| {
+            let st = *read.get();
+            for &id in &keys[c * PIECE..((c + 1) * PIECE).min(keys.len())] {
+                for nd in st.chain(id) {
+                    for p in st.prems_of(&nd) {
                         if let Prem::Fact(g) = p.kind() {
                             f(g, id);
                         }
                     }
                 }
             }
+        };
+        let counts: Vec<AtomicU32> = (0..=n).map(|_| AtomicU32::new(0)).collect();
+        crate::engine::par::spread(cores(), pieces, wide, |c| each(c, &mut |g, _| {
+            counts[g as usize + 1].fetch_add(1, Relaxed);
+        }));
+        let mut offs: Vec<u32> = counts.into_iter().map(AtomicU32::into_inner).collect();
+        for i in 0..n {
+            offs[i + 1] += offs[i];
+        }
+        let at: Vec<AtomicU32> = offs[..n].iter().map(|&o| AtomicU32::new(o)).collect();
+        let placed: Vec<AtomicU32> = (0..offs[n]).map(|_| AtomicU32::new(0)).collect();
+        crate::engine::par::spread(cores(), pieces, wide, |c| each(c, &mut |g, id| {
+            placed[at[g as usize].fetch_add(1, Relaxed) as usize].store(id, Relaxed);
+        }));
+        let mut ids: Vec<FactId> = placed.into_iter().map(AtomicU32::into_inner).collect();
+        const CUTS: usize = 64;
+        let mut cuts: Vec<std::sync::Mutex<(usize, &mut [FactId])>> = Vec::with_capacity(CUTS);
+        let mut rest: &mut [FactId] = &mut ids;
+        for k in 0..CUTS {
+            let (g0, g1) = (n * k / CUTS, n * (k + 1) / CUTS);
+            let (cut, more) = rest.split_at_mut((offs[g1] - offs[g0]) as usize);
+            cuts.push(std::sync::Mutex::new((g0, cut)));
+            rest = more;
+        }
+        crate::engine::par::spread(cores(), CUTS, wide, |k| {
+            let mut c = cuts[k].lock().unwrap();
+            let (g0, cut) = &mut *c;
+            let base = offs[*g0];
+            for g in *g0..n * (k + 1) / CUTS {
+                cut[(offs[g] - base) as usize..(offs[g + 1] - base) as usize].sort_unstable();
+            }
         });
-        self.citers = Some(Rc::new(ix));
+        drop(cuts);
+        self.citers = Some(Rc::new(Citers { offs: offs.into(), ids: ids.into(), more: HashMap::new(), more_was: None }));
     }
 
     /// Drop the dead ids `retire` left in the runs. A key is revived only
