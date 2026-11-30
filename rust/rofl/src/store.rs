@@ -2502,6 +2502,42 @@ impl Store {
 
     /// What a fact put alive keeps up: the counts, the arrivals, the version and its run.
     #[allow(clippy::too_many_arguments)]
+    /// `arrive` for the new facts `came` of one relation, each with the instance `head` gives its perspective and
+    /// arguments by, in their order.
+    fn arrive_many<'a>(&mut self, h: &Heap, rel: Sym, flags: u8, came: &[(FactId, usize)], head: impl Fn(usize) -> (Sym, &'a [Term])) {
+        self.n_live += came.len();
+        if flags & F_BASE != 0 {
+            self.base_moved.insert(rel);
+        }
+        if let Some(a) = self.arrivals.as_mut() {
+            a.extend(came.iter().map(|x| x.0));
+        }
+        if self.tap.0.is_some() {
+            for &(id, k) in came {
+                self.tap.touch(id, rel, head(k).0, false);
+            }
+        }
+        if h.name(rel) != "derived_by" || came.iter().any(|&(_, k)| !h.name(head(k).0).starts_with('$')) {
+            self.bump();
+        }
+        let mut at = 0;
+        while at < came.len() {
+            let p = head(came[at].1).0;
+            let end = came[at..].iter().position(|&(_, k)| head(k).0 != p).map_or(came.len(), |e| at + e);
+            let run = self.run_mut(rel, p);
+            let indexed = run.by_pat.is_some();
+            for &(id, k) in &came[at..end] {
+                run.arrived.to_mut().push(id);
+                if !head(k).1.iter().all(|a| h.is_ground(*a)) {
+                    run.loose.push(id);
+                } else if indexed {
+                    run.staged.push(id);
+                }
+            }
+            at = end;
+        }
+    }
+
     fn arrive(&mut self, h: &Heap, id: FactId, rel: Sym, persp: Sym, args: &[Term], flags: u8, revived: bool) {
         self.n_live += 1;
         if flags & F_BASE != 0 {
@@ -2574,6 +2610,9 @@ impl Store {
         let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
         let mut tup_of: Vec<TupId> = vec![0; n];
         let (mut new_keys, mut new_tups) = (Vec::new(), Vec::new());
+        // (where no dead record is put again, what arrives is noted once for the batch, after it)
+        let one = !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id)));
+        let mut came: Vec<(FactId, usize)> = Vec::new();
         for k in 0..n {
             let (p, a) = head(k);
             let (hk, id, th, sk, t) = found[k];
@@ -2596,10 +2635,17 @@ impl Store {
                     self.facts.push(FactRec::new(rel, p, tup, flags));
                     self.wit_head.push(EMPTY);
                     new_keys.push((id, hk));
-                    self.arrive(h, id, rel, p, a, flags, false);
+                    if one {
+                        came.push((id, k));
+                    } else {
+                        self.arrive(h, id, rel, p, a, flags, false);
+                    }
                     (id, true)
                 }
             });
+        }
+        if !came.is_empty() {
+            self.arrive_many(h, rel, flags, &came, head);
         }
         self.facts.tups.top.place(threads, &new_tups);
         self.keys_n += new_keys.len();
