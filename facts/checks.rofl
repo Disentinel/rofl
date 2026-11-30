@@ -3621,6 +3621,13 @@ check_opt("retract_again", together, 1).
 check_opt("retract_again", one_engine, rust).
 check_opt("retract_again", retract, "asks(ra_more)").
 
+check_world("sealed_retract").
+check_file("sealed_retract", "examples/checks/sealed-retract.rofl").
+check_opt("sealed_retract", together, 1).
+check_opt("sealed_retract", one_engine, rust).
+check_opt("sealed_retract", retract, "sr_base(1)").
+check_opt("sealed_retract", retract, "sr_e(1, 2)").
+
 check_world("asks_demand").
 check_file("asks_demand", "examples/checks/asks-demand.rofl").
 check_opt("asks_demand", together, 1).

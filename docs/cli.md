@@ -405,8 +405,13 @@ when the rules changed (a file that changed holds a rule, or a file gone held
 one), the world was not
 read from its files alone (a `.rofl.md`, a world `--below`), a scanner ran in
 another directory, a file changed that is neither named nor read by a scanner,
-or the engine refuses the delta (a fact read on demand, a world kept with no
-witnesses, a well-founded world, an edit that makes a rule fault anew).
+or the engine refuses the delta (a fact read on demand, a well-founded world, an
+edit that makes a rule fault anew; a world kept with no witnesses whose rules the
+pages do not take by delta, an aggregate, a closure or a declared tree, or a base
+fact taken out that a rule concludes too). A world kept with no witnesses
+(`sealed(provenance)`) and plain rules, negations among them, is taken by delta:
+the pages find what rested on a fact taken out by firing the rules again from it,
+and what still stands by finding its firings again (world sealed_retract).
 `rofl load --retract F`, `rofl serve`'s `retract` and an `edit` of one fact take
 it by this same pass, one path, which decides before it takes the fact out whether
 it holds the delta: a refusal touches nothing, and the world is then evaluated

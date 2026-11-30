@@ -1,0 +1,29 @@
+-- examples/checks/sealed-retract.rofl — A WORLD THAT KEEPS NO WITNESS TAKES A FACT OUT BY DELTA. Under
+-- sealed(provenance) no firing is kept to say what rested on a fact taken out; the pages find it by firing the rules
+-- again with the fact as news, and what a candidate still stands on by finding its firings again (rust/rofl/src/engine/
+-- pages.rs, edit_citers). The check retracts sr_base(1), then sr_e(1, 2): the circle 1 -> 2 -> 3 -> 1 loses the base
+-- that held it up and goes whole, the negations over it turn (sr_cut(1) goes with the edge out of 1), and nothing is evaluated again. Rust only: the
+-- TypeScript engine evaluates every change again.
+sealed(provenance).
+sr_e(1, 2).
+sr_e(2, 3).
+sr_e(3, 1).
+sr_e(3, 4).
+sr_e(5, 4).
+sr_base(1).
+sr_base(5).
+sr_reach(X) :- sr_base(X).
+sr_reach(Y) :- sr_e(X, Y), sr_reach(X).
+sr_cut(X) :- sr_e(X, _), not sr_reach(X).
+sr_far(X) :- sr_reach(X), not sr_base(X).
+sr_again(Why) :- evaluated_again(retract(_), Why).
+-- expect-row: sr_reach[main](4)
+-- expect-row: sr_reach[main](5)
+-- expect-no-row: sr_cut[main](1)
+-- expect-row: sr_cut[main](2)
+-- expect-row: sr_cut[main](3)
+-- expect-row: sr_far[main](4)
+-- expect-no-row: sr_reach[main](1)
+-- expect-no-row: sr_reach[main](3)
+-- expect-no-row: sr_far[main](2)
+-- expect-no-row: sr_again[main](_)

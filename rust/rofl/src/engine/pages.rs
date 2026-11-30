@@ -1983,7 +1983,6 @@ impl Eval {
     pub(super) fn pages_edits(&mut self) -> bool {
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe).cloned().collect();
         !(self.pages_unfit(&rules).is_some()
-            || self.prov.no_witness
             || self.vc.any
             || !self.store.virtuals.is_empty()
             || !self.clo.closures.is_empty()
@@ -2002,7 +2001,8 @@ impl Eval {
         let index: FxMap<u32, usize> = by_round.keys().enumerate().map(|(i, k)| (*k, i)).collect();
         let comps: Vec<Vec<Rc<ERule>>> = by_round.into_values().collect();
         let n = comps.len();
-        if !self.store.has_citers() {
+        let blind = self.prov.no_witness && !self.lat.has_cells();
+        if !blind && !self.store.has_citers() {
             self.store.index_citers();
         }
         let round = |e: &Eval, id: FactId| {
@@ -2013,10 +2013,11 @@ impl Eval {
         let xs: Vec<usize> = (0..pg.ix.len()).collect();
         pg.open_all(&self.store, self.par.threads, &xs);
         pg.edit = true;
-        // (what was taken out is met where a negation reads it, so it is filed though dead)
+        // (what was taken out is met where a negation reads it, so it is filed though dead; where no witness is kept,
+        // where any rule reads it, to find by the rules what rested on it)
         for &x in removed {
             let rel = self.store.rec(x).rel;
-            if pg.masks.contains_key(&rel) || pg.all.contains_key(&rel) {
+            if blind || pg.masks.contains_key(&rel) || pg.all.contains_key(&rel) {
                 pg.file(&self.h, &self.store, 1, &[x], &[false]);
             }
         }
@@ -2026,12 +2027,8 @@ impl Eval {
         let mut came: Vec<FactId> = added.to_vec();
         let mut went: Vec<FactId> = removed.to_vec();
         let mut lost: Vec<FxSet<FactId>> = vec![FxSet::default(); n];
-        for &x in removed {
-            for y in self.store.citers_one(x) {
-                if self.store.alive(y) {
-                    lost[round(self, y)].insert(y);
-                }
-            }
+        for y in self.edit_citers(&mut pg, &fired, removed, &mut sc)? {
+            lost[round(self, y)].insert(y);
         }
         let mut gone: FxSet<FactId> = FxSet::default();
         for j in 0..n {
@@ -2045,7 +2042,7 @@ impl Eval {
             // THE FIRINGS THAT NO LONGER HOLD: one citing a fact dead, and one a fact come blocks under a negation
             let mut cand: Vec<FactId> = std::mem::take(&mut lost[j]).into_iter().collect();
             cand.sort_unstable();
-            for &y in &cand {
+            for &y in cand.iter().filter(|_| !blind) {
                 for (rule, _, prems) in self.store.firings(y) {
                     if prems.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if !self.store.alive(g))) {
                         self.store.remove_firing(y, rule, &prems);
@@ -2068,33 +2065,28 @@ impl Eval {
             }
             pg.withdraw = false;
             for (y, rule, prems) in std::mem::take(&mut *pg.withdrawn.borrow_mut()) {
-                if self.store.remove_firing(y, rule, &prems) {
+                if blind || self.store.remove_firing(y, rule, &prems) {
                     cand.push(y);
                 }
             }
             // THE FACTS THAT MAY GO: each that lost a firing and what rests on it, in this round; a fact of a round
             // above is looked at there
-            let mut queue: Vec<FactId> = Vec::new();
+            let mut wave: Vec<FactId> = Vec::new();
             cand.sort_unstable();
             cand.dedup();
             for y in cand {
                 if self.store.alive(y) && !self.store.rec(y).base() && gone.insert(y) {
-                    queue.push(y);
+                    wave.push(y);
                 }
             }
             let mut went_here: Vec<FactId> = Vec::new();
-            while let Some(x) = queue.pop() {
-                went_here.push(x);
-                for y in self.store.citers_one(x) {
-                    if !self.store.alive(y) {
-                        continue;
-                    }
+            while !wave.is_empty() {
+                went_here.extend(&wave);
+                for y in self.edit_citers(&mut pg, &fired, &std::mem::take(&mut wave), &mut sc)? {
                     if round(self, y) != j {
                         lost[round(self, y)].insert(y);
-                        continue;
-                    }
-                    if !self.store.rec(y).base() && gone.insert(y) {
-                        queue.push(y);
+                    } else if !self.store.rec(y).base() && gone.insert(y) {
+                        wave.push(y);
                     }
                 }
             }
@@ -2106,7 +2098,7 @@ impl Eval {
             let mut back: Vec<FactId> = Vec::new();
             for &y in &went_here {
                 let mut free = false;
-                for (_, _, ps) in self.store.firings(y) {
+                for (_, _, ps) in if blind { self.firings_again(y) } else { self.store.firings(y) } {
                     let k = open.len();
                     let mut n = 0;
                     for p in &ps {
@@ -2140,7 +2132,7 @@ impl Eval {
             }
             // the rest is taken out, and the firings that cite it
             let out: Vec<FactId> = went_here.iter().copied().filter(|x| gone.contains(x)).collect();
-            for &x in &out {
+            for &x in out.iter().filter(|_| !blind) {
                 for y in self.store.citers_one(x) {
                     if self.store.alive(y) && !gone.contains(&y) && round(self, y) == j {
                         for (rule, _, prems) in self.store.firings(y) {
@@ -2191,6 +2183,60 @@ impl Eval {
             return Err("an edit met a fault or an unknown".into());
         }
         Ok(d)
+    }
+
+    /// The facts standing that a firing citing one of `xs` concludes: by the witnesses, or where none is kept, by
+    /// firing every rule again from them as news, finding the instances and concluding none.
+    fn edit_citers(&mut self, pg: &mut Pages, fired: &[Vec<Fired>], xs: &[FactId], sc: &mut Scratch) -> Result<Vec<FactId>, String> {
+        let mut ys: Vec<FactId> = if !self.prov.no_witness || self.lat.has_cells() {
+            xs.iter().flat_map(|&x| self.store.citers_one(x)).collect()
+        } else if brk!("sealed_edit_blind" => true; false) {
+            Vec::new()
+        } else {
+            pg.round += 1;
+            pg.file(&self.h, &self.store, 1, xs, &[]);
+            let mut news: FxMap<Sym, Vec<FactId>> = FxMap::default();
+            for &x in xs {
+                news.entry(self.store.rec(x).rel).or_default().push(x);
+            }
+            for v in news.values_mut() {
+                v.sort_unstable();
+                v.dedup();
+            }
+            pg.news = news;
+            pg.news_by.clear();
+            pg.news_keys.clear();
+            for f in fired.iter().flatten() {
+                for st in f.from.iter().chain(&f.ahead).flat_map(|(_, o)| o).filter(|st| st.news && st.mask != 0) {
+                    if let Some(l) = f.r.plan[st.at].lit().filter(|l| pg.news.contains_key(&l.rel)) {
+                        pg.news_by.entry((l.rel, st.mask)).or_default();
+                    }
+                }
+            }
+            // (what rested on them is read as it stood: a fact taken out is read beside them)
+            (pg.withdraw, pg.edit) = (true, false);
+            let mut done = Ok(());
+            'fire: for f in fired.iter().flatten() {
+                for (i, _) in &f.from {
+                    if matches!(&f.r.plan[*i], BodyElem::Pos(l) if pg.news.contains_key(&l.rel)) {
+                        done = self.pages_fire(pg, f, Some(*i), None, sc, &mut Front::default(), None);
+                        if done.is_err() {
+                            break 'fire;
+                        }
+                    }
+                }
+            }
+            (pg.withdraw, pg.edit) = (false, true);
+            pg.news.clear();
+            if let Err(e) = done {
+                return Err(self.pages_delta_failed(e));
+            }
+            std::mem::take(&mut *pg.withdrawn.borrow_mut()).into_iter().map(|w| w.0).collect()
+        };
+        ys.sort_unstable();
+        ys.dedup();
+        ys.retain(|&y| self.store.alive(y));
+        Ok(ys)
     }
 
     fn pages_delta_failed(&mut self, e: Result<Back, Halt>) -> String {

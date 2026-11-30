@@ -2017,6 +2017,8 @@ brk("vclosure_why_absent"). brk_kind("vclosure_why_absent", switch).
 brk_expects("vclosure_why_absent", "ds_tree_explain").
 brk("vclosure_derive_always_step"). brk_kind("vclosure_derive_always_step", switch).
 brk_expects("vclosure_derive_always_step", "ds_tree_explain").
+brk("sealed_edit_blind"). brk_kind("sealed_edit_blind", switch).
+brk_expects("sealed_edit_blind", "sealed_retract").
 brk("vclosure_row_written_twice"). brk_kind("vclosure_row_written_twice", switch).
 brk_expects("vclosure_row_written_twice", "ds_tree_explain").
 brk("vclosure_demand_unread"). brk_kind("vclosure_demand_unread", switch).
@@ -2716,6 +2718,7 @@ switch_site("scc_member_reads_free", "rust/rofl/src/engine.rs").
 switch_site("scc_off", "rust/rofl/src/engine.rs").
 switch_site("scc_unit_gone", "rust/rofl/src/engine.rs").
 switch_site("scc_window_late", "rust/rofl/src/engine.rs").
+switch_site("sealed_edit_blind", "rust/rofl/src/engine/pages.rs").
 switch_site("served_other_session", "rust/rofl/src/adapter.rs").
 switch_site("set_literal_as_written", "rust/rofl/src/cell.rs").
 switch_site("set_pattern_admitted", "rust/rofl/src/engine.rs").
@@ -2864,12 +2867,14 @@ switch_site("wfs_admits_threshold", "rust/rofl/src/engine.rs").
 switch_site("wfs_unknowns_decide", "rust/rofl/src/engine.rs").
 switch_site("why_all_digest", "rust/rofl/src/session.rs").
 switch_site("why_all_one_derivation", "rust/rofl/src/engine.rs").
+switch_site("why_all_one_tree", "rust/rofl/src/engine/vclosure.rs").
 switch_site("why_all_one_tree", "rust/rofl/src/engine.rs").
 switch_site("why_base_circle", "rust/rofl/src/engine.rs").
 switch_site("why_cell_id_off", "rust/rofl/src/engine.rs").
 switch_site("why_dag_cell_off", "rust/rofl/src/engine.rs").
 switch_site("why_dag_off", "rust/rofl/src/engine.rs").
 switch_site("why_depth_cut", "rust/rofl/src/engine.rs").
+switch_site("why_hint_missing", "rust/rofl/src/engine/vclosure.rs").
 switch_site("why_hint_missing", "rust/rofl/src/engine.rs").
 switch_site("why_unasked", "rust/rofl/src/engine.rs").
 switch_site("whynot_dag_off", "rust/rofl/src/engine.rs").

@@ -8101,6 +8101,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "sealed_edit_blind",
+  "what": "a world that keeps no witness finds nothing resting on a fact taken out: it stays derived",
+  "expect": {
+   "sealed_retract": "sr_reach"
+  }
+ },
+ {
   "id": "vclosure_row_written_twice",
   "what": "a row of the closure cited twice is written out in full twice, not referred to",
   "expect": {

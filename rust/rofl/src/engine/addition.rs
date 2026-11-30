@@ -518,7 +518,10 @@ impl Eval {
         if from.iter().any(|r| self.demand.on(*r)) {
             why.push("read on demand");
         }
-        if self.prov.no_witness {
+        // (where no witness is kept, the pages find what loses its support by firing the rules again; a base fact a rule
+        // concludes too would have to be found derived again where it was taken out)
+        let paged = self.prov.no_witness && self.pages_edits();
+        if self.prov.no_witness && (!paged || from.iter().any(|r| self.rules.iter().any(|x| x.clause.head.rel == *r))) {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
         if !why.is_empty() {
@@ -528,7 +531,7 @@ impl Eval {
         let grown = self.grow(&from, &HashSet::new());
         let grown = self.lattices_untouched(facts, &from, grown);
         // A REFUSAL TOUCHES NOTHING: the delta is decided before a fact is taken out
-        if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[])) {
+        if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged)) {
             return Err(why);
         }
         let mut all: Vec<FactId> = facts.to_vec();
@@ -1657,7 +1660,7 @@ impl Eval {
     /// An addition's own work: the lattices and calls it reaches, every rule sorted by how it fires again, what it
     /// refuses, what goes, and the window the fine path runs in.
     fn add_worked_out(&mut self, added: &[FactId], removed: &[FactId], fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<AddDelta, String> {
-        let plan = self.plan_of(fresh, grown, moved, called)?;
+        let plan = self.plan_of(fresh, grown, moved, called, false)?;
         // (what is forced goes is read before the joins and the based facts are retired)
         let forced = self.forced_facts(&plan);
         self.retire_joins(&plan);
@@ -1706,7 +1709,8 @@ impl Eval {
 
     /// THE PLAN OF A DELTA, and every refusal of it the store can tell before anything is taken out: the lattices and
     /// calls it reaches, every rule sorted by how it fires again, what goes. Reads the store; writes nothing to it.
-    fn plan_of(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<Plan, &'static str> {
+    /// `paged`: the pages work it out, finding by the rules what a negation withdraws.
+    fn plan_of(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Result<Plan, &'static str> {
         let call_rels = self.call_relations(called, fresh, grown);
         let (lats, joins) = self.lattices_reached(grown)?;
         let mut plan = Plan { lats, joins, call_rels, ..Plan::default() };
@@ -1717,13 +1721,13 @@ impl Eval {
         self.split_again(&mut plan);
         let changed: HashSet<Sym> = grown.union(&plan.dirty).copied().chain(plan.recompute.iter().map(|r| r.clause.head.rel)).collect();
         self.stage_changed(&mut plan, fresh, &changed);
-        self.refuse_changed(&plan, &changed)?;
+        self.refuse_changed(&plan, &changed, paged)?;
         Ok(plan)
     }
 
     /// Whether the delta `worked_out_beside_holes` would work out is refused, decided before the store is touched: what
     /// a hole, a shrug or a component stratified by its data may move set apart, and the plan of the rest.
-    fn delta_refused(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Option<String> {
+    fn delta_refused(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Option<String> {
         let reached: HashSet<Sym> = grown.iter().copied().chain(self.call_relations(called, fresh, grown)).collect();
         let aside = match self.hole_world(&reached, fresh) {
             Ok(a) => a,
@@ -1734,7 +1738,7 @@ impl Eval {
         let (rules, at) = (std::mem::replace(&mut self.rules, rules), std::mem::replace(&mut self.rule_at, at));
         let fresh: HashSet<Sym> = fresh.iter().copied().filter(|r| self.rule_at.contains_key(r)).collect();
         let grown: HashSet<Sym> = grown.difference(&aside).copied().collect();
-        let r = self.plan_of(&fresh, &grown, moved, called).err().map(str::to_string);
+        let r = self.plan_of(&fresh, &grown, moved, called, paged).err().map(str::to_string);
         (self.rules, self.rule_at) = (rules, at);
         r
     }
@@ -1980,7 +1984,7 @@ impl Eval {
     /// The refusals of what the addition would meet, each before anything is written: a lattice, a tag or a ledger
     /// concluded from what changed, a reader of the shrugs or a late rule reached, a hole, a dominance rule, and a world
     /// that keeps no witness beyond the monotone part.
-    fn refuse_changed(&mut self, plan: &Plan, changed: &HashSet<Sym>) -> Result<(), &'static str> {
+    fn refuse_changed(&mut self, plan: &Plan, changed: &HashSet<Sym>, paged: bool) -> Result<(), &'static str> {
         if !plan.staged.is_empty() && self.lat.has_cells() {
             return Err("a rule staged from what changed in a world with a lattice");
         }
@@ -2002,7 +2006,7 @@ impl Eval {
             return Err("a dominance rule reads what changed");
         }
         // a world that keeps no witness has no firing to name what a fact rests on: only the monotone part is kept
-        if self.prov.no_witness && (!plan.reset.is_empty() || !plan.negs.is_empty() || !plan.call_rels.is_empty()) {
+        if self.prov.no_witness && !paged && (!plan.reset.is_empty() || !plan.negs.is_empty() || !plan.call_rels.is_empty()) {
             return Err("the world keeps no witness, and what a negation or an aggregate withdraws is found through the firings");
         }
         Ok(())
