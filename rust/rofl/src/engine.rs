@@ -1247,7 +1247,7 @@ impl DsState {
     /// THE DECLARED STRUCTURES' PROMISES (docs/data-structures.md), judged over
     /// what the evaluation left: a refusal names the place and leaves the world
     /// dirty, never answered.
-    pub fn check_promises(&mut self, h: &Heap, store: &Store) -> Result<(), Halt> {
+    pub fn check_promises(&mut self, h: &Heap, store: &Store, threads: usize) -> Result<(), Halt> {
         self.promise_broken = None;
         self.unjudged.clear();
         self.unjudged_trees.clear();
@@ -1258,7 +1258,7 @@ impl DsState {
             if brk!("tree_check_off" => true; false) || brk!("tree_tick_unchecked" => store.tick > 0; false) {
                 return Ok(());
             }
-            crate::structure::check_trees(h, store, &self.trees)
+            crate::structure::check_trees(h, store, &self.trees, threads)
         }).map_err(|m| {
             self.promise_broken = Some(m.clone());
             Halt::Strat(m, String::new())
@@ -3684,7 +3684,7 @@ impl Eval {
                 Err(e) => return Err(e),
             };
             self.write_shrugs(partial)?;
-            self.ds.check_promises(&self.h, &self.store)?;
+            self.ds.check_promises(&self.h, &self.store, self.par.threads)?;
             self.store.dirty = false;
             self.store.partial_eval = partial;
             self.store.note_eval(self.budget, self.steps, partial);
@@ -3976,7 +3976,7 @@ impl Eval {
         // a thawed file's fork held its promises before it read the file and took nothing in since but the file
         match self.thawed.map(|from| (from..self.store.len_ids()).collect::<Vec<_>>()) {
             Some(new) if !cfg!(feature = "breaks") && self.promises_hold_at(&new) => self.ds.promise_broken = None,
-            _ => self.ds.check_promises(&self.h, &self.store)?,
+            _ => self.ds.check_promises(&self.h, &self.store, self.par.threads)?,
         }
         self.store.dirty = false;
         self.store.partial_eval = partial;
@@ -4050,7 +4050,7 @@ impl Eval {
     /// broken or it does not know them, which names the break.
     pub fn check_promises_added(&mut self) -> Result<(), Halt> {
         let (new, trees) = (std::mem::take(&mut self.ds.unjudged), std::mem::take(&mut self.ds.unjudged_trees));
-        if let Err(m) = crate::structure::check_functions(&self.h, &self.store, &new).and_then(|_| crate::structure::check_trees(&self.h, &self.store, &trees)) {
+        if let Err(m) = crate::structure::check_functions(&self.h, &self.store, &new).and_then(|_| crate::structure::check_trees(&self.h, &self.store, &trees, self.par.threads)) {
             self.add.fresh = None;
             self.ds.promise_broken = Some(m.clone());
             return Err(Halt::Strat(m, String::new()));
@@ -4060,7 +4060,7 @@ impl Eval {
                 self.ds.promise_broken = None;
                 Ok(())
             }
-            _ => self.ds.check_promises(&self.h, &self.store),
+            _ => self.ds.check_promises(&self.h, &self.store, self.par.threads),
         }
     }
 

@@ -434,74 +434,81 @@ pub fn trees(h: &Heap, v: &Vocab, store: &mut Store) -> Vec<Tree> {
 /// is its own ancestor, in each book. A child with two parents refuses first (the smallest child by its canonical text,
 /// its two smallest parents), then a cycle (the one through the smallest node, each node the parent of the one before
 /// it); both engines name the same ones.
-pub fn check_trees(h: &Heap, store: &Store, ts: &[Tree]) -> Result<(), String> {
+pub fn check_trees(h: &Heap, store: &Store, ts: &[Tree], threads: usize) -> Result<(), String> {
     let mut ts: Vec<&Tree> = ts.iter().collect();
     ts.sort_by(|a, b| cmp_js(h.name(a.rel), h.name(b.rel)));
-    for t in ts {
-        let mut books: FxMap<Sym, Vec<(Term, Term)>> = FxMap::default();
-        store.each_args(h, t.rel, |persp, args| {
-            if let [p, c] = args {
-                books.entry(brk!("tree_book_ignored" => 0; persp)).or_default().push((*p, *c));
-            }
-        });
-        let mut books: Vec<(Sym, Vec<(Term, Term)>)> = books.into_iter().collect();
-        books.sort_by(|a, b| cmp_js(h.name(a.0), h.name(b.0)));
-        for (book, edges) in books {
-            let mut parents: FxMap<u64, (Term, Vec<Term>)> = FxMap::default();
-            for (p, c) in &edges {
-                parents.entry(c.bits()).or_insert_with(|| (*c, Vec::new())).1.push(*p);
-            }
-            let canon = |t: Term| h.canon(t);
-            let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > brk!("tree_parents_unjudged" => 99; 1)).map(|(c, ps)| (canon(*c), ps)).collect();
-            if !two.is_empty() {
-                two.sort_by(|a, b| cmp_js(&a.0, &b.0));
-                let mut ps: Vec<String> = two[0].1.iter().map(|p| canon(*p)).collect();
-                ps.sort_by(|a, b| cmp_js(a, b));
-                ps.dedup();
-                let more = more(two.len(), "child breaks it too", "children break it too");
-                return Err(format!("program rejected: tree {}: node ({}) has two parents in the book {}: ({}) and ({}){more}", h.name(t.rel), two[0].0, h.name(book), ps[0], ps[1]));
-            }
-            let up: FxMap<u64, u64> = parents.iter().map(|(c, (_, ps))| (*c, ps[0].bits())).collect();
-            // (a node has one parent here: the cycles are the same in whatever order the nodes are walked)
-            let nodes: Vec<u64> = up.keys().copied().collect();
-            let mut mark: FxMap<u64, u32> = FxMap::default();
-            let mut cycles: Vec<Vec<u64>> = Vec::new();
-            let mut stamp = 0u32;
-            for n in nodes {
-                if mark.contains_key(&n) {
-                    continue;
-                }
-                stamp += 1;
-                let mut path: Vec<u64> = Vec::new();
-                let mut x = Some(n);
-                while let Some(y) = x {
-                    if mark.contains_key(&y) {
-                        break;
-                    }
-                    mark.insert(y, stamp);
-                    path.push(y);
-                    x = up.get(&y).copied();
-                }
-                if let Some(y) = x {
-                    if mark[&y] == stamp {
-                        let at = path.iter().position(|z| *z == y).unwrap();
-                        cycles.push(path[at..].to_vec());
-                    }
-                }
-            }
-            if cycles.is_empty() || brk!("tree_cycle_unchecked" => true; false) {
+    let read = crate::engine::par::Read((h, store, &ts));
+    let judged = crate::engine::par::spread(threads, ts.len(), ts.len() > 1, |k| {
+        let &(h, store, ts) = read.get();
+        check_tree(h, store, ts[k])
+    });
+    judged.into_iter().collect()
+}
+
+fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
+    let mut books: FxMap<Sym, Vec<(Term, Term)>> = FxMap::default();
+    store.each_args(h, t.rel, |persp, args| {
+        if let [p, c] = args {
+            books.entry(brk!("tree_book_ignored" => 0; persp)).or_default().push((*p, *c));
+        }
+    });
+    let mut books: Vec<(Sym, Vec<(Term, Term)>)> = books.into_iter().collect();
+    books.sort_by(|a, b| cmp_js(h.name(a.0), h.name(b.0)));
+    for (book, edges) in books {
+        let mut parents: FxMap<u64, (Term, Vec<Term>)> = FxMap::default();
+        for (p, c) in &edges {
+            parents.entry(c.bits()).or_insert_with(|| (*c, Vec::new())).1.push(*p);
+        }
+        let canon = |t: Term| h.canon(t);
+        let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > brk!("tree_parents_unjudged" => 99; 1)).map(|(c, ps)| (canon(*c), ps)).collect();
+        if !two.is_empty() {
+            two.sort_by(|a, b| cmp_js(&a.0, &b.0));
+            let mut ps: Vec<String> = two[0].1.iter().map(|p| canon(*p)).collect();
+            ps.sort_by(|a, b| cmp_js(a, b));
+            ps.dedup();
+            let more = more(two.len(), "child breaks it too", "children break it too");
+            return Err(format!("program rejected: tree {}: node ({}) has two parents in the book {}: ({}) and ({}){more}", h.name(t.rel), two[0].0, h.name(book), ps[0], ps[1]));
+        }
+        let up: FxMap<u64, u64> = parents.iter().map(|(c, (_, ps))| (*c, ps[0].bits())).collect();
+        // (a node has one parent here: the cycles are the same in whatever order the nodes are walked)
+        let nodes: Vec<u64> = up.keys().copied().collect();
+        let mut mark: FxMap<u64, u32> = FxMap::default();
+        let mut cycles: Vec<Vec<u64>> = Vec::new();
+        let mut stamp = 0u32;
+        for n in nodes {
+            if mark.contains_key(&n) {
                 continue;
             }
-            let text: FxMap<u64, String> = cycles.iter().flatten().map(|x| (*x, canon(Term::from_bits(*x)))).collect();
-            let least = |cy: &Vec<u64>| cy.iter().map(|x| text[x].clone()).min_by(|a, b| cmp_js(a, b)).unwrap();
-            cycles.sort_by(|a, b| cmp_js(&least(a), &least(b)));
-            let cy = &cycles[0];
-            let l = least(cy);
-            let i = cy.iter().position(|x| text[x] == l).unwrap();
-            let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({})", text[x])).collect();
-            let more = more(cycles.len(), "cycle", "cycles");
-            return Err(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {}: through {}{more}", h.name(t.rel), h.name(book), through.join(", ")));
+            stamp += 1;
+            let mut path: Vec<u64> = Vec::new();
+            let mut x = Some(n);
+            while let Some(y) = x {
+                if mark.contains_key(&y) {
+                    break;
+                }
+                mark.insert(y, stamp);
+                path.push(y);
+                x = up.get(&y).copied();
+            }
+            if let Some(y) = x {
+                if mark[&y] == stamp {
+                    let at = path.iter().position(|z| *z == y).unwrap();
+                    cycles.push(path[at..].to_vec());
+                }
+            }
         }
+        if cycles.is_empty() || brk!("tree_cycle_unchecked" => true; false) {
+            continue;
+        }
+        let text: FxMap<u64, String> = cycles.iter().flatten().map(|x| (*x, canon(Term::from_bits(*x)))).collect();
+        let least = |cy: &Vec<u64>| cy.iter().map(|x| text[x].clone()).min_by(|a, b| cmp_js(a, b)).unwrap();
+        cycles.sort_by(|a, b| cmp_js(&least(a), &least(b)));
+        let cy = &cycles[0];
+        let l = least(cy);
+        let i = cy.iter().position(|x| text[x] == l).unwrap();
+        let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({})", text[x])).collect();
+        let more = more(cycles.len(), "cycle", "cycles");
+        return Err(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {}: through {}{more}", h.name(t.rel), h.name(book), through.join(", ")));
     }
     Ok(())
 }

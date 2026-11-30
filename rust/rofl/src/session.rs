@@ -1125,7 +1125,7 @@ impl Session {
                 self.eval.store.note_eval(self.eval.budget, self.eval.steps, true);
                 // a wall judges the promises like any other exit, and a world
                 // that breaks one stays dirty
-                self.eval.ds.check_promises(&self.eval.h, &self.eval.store)?;
+                self.eval.ds.check_promises(&self.eval.h, &self.eval.store, self.eval.par.threads)?;
                 // as the reference's run does after either wall: the hole is
                 // the answer, and asking again must not pay for the run again
                 self.eval.store.dirty = false;

@@ -268,7 +268,8 @@ impl Pages {
         let read = par::Read(store);
         {
             let cell: Vec<_> = jobs.iter_mut().map(std::sync::Mutex::new).collect();
-            par::spread(threads, cell.len(), wide && room, |j| {
+            // (an index past its room doubles here, each on a thread)
+            par::spread(threads, cell.len(), wide, |j| {
                 let mut g = cell[j].lock().unwrap();
                 let (ix, m, ids) = &mut **g;
                 ix.reserve(if room { ids.len() } else { 0 }, &Self::keyer(read.get(), *m));
