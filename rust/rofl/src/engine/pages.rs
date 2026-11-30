@@ -1308,8 +1308,7 @@ impl Eval {
             // (every fact from `mark` on is this round's news, or made by it)
             self.pages_mark = Some(mark);
             mark = self.store.len_ids();
-            let mut fresh: Vec<FactId> = news.keys.iter().copied().collect();
-            fresh.sort_unstable();
+            let mut fresh: Vec<FactId> = news.keys.iter().collect();
             pg.round += 1;
             // (on several nodes a fact not filed here yet is filed, and goes on to its next holder; the last meets it
             // as news)
@@ -1366,11 +1365,7 @@ impl Eval {
             pg.news = cur
                 .by_rel
                 .iter()
-                .map(|(rel, ids)| {
-                    let mut ids: Vec<FactId> = ids.iter().copied().collect();
-                    ids.sort_unstable();
-                    (*rel, ids)
-                })
+                .map(|(rel, ids)| (*rel, ids.iter().collect()))
                 .collect();
             pg.news_by.clear();
             pg.news_keys.clear();
@@ -2191,7 +2186,7 @@ impl Eval {
                     }
                 }
             }
-            let before: FxSet<FactId> = news.keys.clone();
+            let before: super::IdSet = news.keys.clone();
             pg.made.clear();
             if let Err(e) = self.pages_news(&mut pg, &fired[j..=j], &mut sc, news, 0) {
                 return Err(self.pages_delta_failed(e));

@@ -958,7 +958,7 @@ impl Eval {
                 for e in &r.plan[..i] {
                     let facts: Vec<FactId> = match e {
                         BodyElem::Pos(l) => by.get(&l.rel).cloned().unwrap_or_default(),
-                        BodyElem::Neg(l) => came.get(&l.rel).map(|s| s.iter().copied().collect()).unwrap_or_default(),
+                        BodyElem::Neg(l) => came.get(&l.rel).map(|s| s.iter().collect()).unwrap_or_default(),
                         _ => continue,
                     };
                     let l = e.lit().unwrap();
@@ -1132,7 +1132,7 @@ impl Eval {
                 let starts = match vrows.get(&n.lit.rel) {
                     Some(rows) => self.neg_row_seeds(n, rows),
                     None => {
-                        let mut blockers: Vec<FactId> = st.news.by_rel[&n.lit.rel].iter().copied().collect();
+                        let mut blockers: Vec<FactId> = st.news.by_rel[&n.lit.rel].iter().collect();
                         blockers.sort_unstable();
                         self.neg_seeds(n, blockers)
                     }
@@ -1399,7 +1399,7 @@ impl Eval {
     /// The thresholds left open after the levels close, and the news that closing makes is what the window carries on.
     fn settle_thresholds(&mut self, news: &Front) -> Result<(), Halt> {
         // (a threshold closed after the levels makes facts the news does not hold)
-        self.add.fresh = self.memo.thr_open.is_empty().then(|| news.keys.iter().copied().collect());
+        self.add.fresh = self.memo.thr_open.is_empty().then(|| news.keys.iter().collect());
         while !self.memo.thr_open.is_empty() {
             let open = self.memo.thr_open.len();
             self.close_thresholds_below(i64::MAX, true)?;
@@ -1483,7 +1483,7 @@ impl Eval {
         if lits.iter().any(|l| l.temporal != Temporal::Now || self.lat.is_cell(l.rel)) || key.iter().any(|v| !r.clause.head.args.contains(&Term::var(*v))) || self.vc.vclosures.iter().any(|c| rels.contains(&c.rel)) {
             return None;
         }
-        let mut facts: Vec<FactId> = news.by_rel.iter().filter(|(rel, _)| rels.contains(rel)).flat_map(|(_, ids)| ids.iter().copied()).collect();
+        let mut facts: Vec<FactId> = news.by_rel.iter().filter(|(rel, _)| rels.contains(rel)).flat_map(|(_, ids)| ids.iter()).collect();
         facts.extend(changed.iter().copied().filter(|f| rels.contains(&self.store.rec(*f).rel)));
         if !lower.is_empty() && brk!("add_lower_unfollowed" => false; true) {
             facts.extend(self.resting_on(r, lower).into_iter().filter(|f| rels.contains(&self.store.rec(*f).rel)));

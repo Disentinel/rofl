@@ -22,6 +22,8 @@ use crate::term::*;
 
 mod datastrat;
 mod pages;
+mod idset;
+pub use idset::IdSet;
 pub mod dist;
 mod addition;
 pub mod meter;
@@ -342,8 +344,8 @@ pub struct ScanRec {
 #[derive(Default)]
 #[derive(Clone)]
 pub struct Front {
-    pub keys: FxSet<FactId>,
-    pub by_rel: FxMap<Sym, FxSet<FactId>>,
+    pub keys: IdSet,
+    pub by_rel: FxMap<Sym, IdSet>,
 }
 
 impl Front {
@@ -771,7 +773,7 @@ pub struct Eval {
     /// SEMI-NAIVE EXCLUSION while a rule fires on the news at one plan position: at each earlier plan position whose
     /// relation is news too, the rows that are this round's news there, which that position's own firing reads (a
     /// solution with news at two places is found once, from the first). None at a position: nothing excluded.
-    sn: Option<Rc<Vec<Option<Rc<FxSet<FactId>>>>>>,
+    sn: Option<Rc<Vec<Option<Rc<IdSet>>>>>,
     /// The plan position of each body position of the delta plan solving now (`fire_planned`); None: the body is the plan.
     sn_perm: Option<Rc<Vec<usize>>>,
     pub add: AddState,
@@ -2245,7 +2247,7 @@ struct ReachMemo {
 /// one the positive literals do not bind, and `wild` a correlation they do
 /// not: both are solved in full.
 struct ThrFocus {
-    news: Vec<(usize, FxSet<FactId>)>,
+    news: Vec<(usize, IdSet)>,
     by_corr: HashMap<Vec<Term>, Vec<Option<Vec<Term>>>>,
     wild: bool,
 }
@@ -5580,7 +5582,7 @@ impl Eval {
                         let Some(news) = self.news_since(r, l.rel, keys) else { continue };
                         let keys = &*news;
                         if twice {
-                            let mut excl: Vec<Option<Rc<FxSet<FactId>>>> = vec![None; i];
+                            let mut excl: Vec<Option<Rc<IdSet>>> = vec![None; i];
                             for (j, e) in excl.iter_mut().enumerate() {
                                 let BodyElem::Pos(lj) = &r.plan[j] else { continue };
                                 let Some(kj) = cur.by_rel.get(&lj.rel) else { continue };
@@ -5617,7 +5619,7 @@ impl Eval {
     }
 
     /// The rows excluded at body position `i` of the body solving now (`sn`), by its plan position.
-    pub(super) fn sn_except(&self, i: usize) -> Option<Rc<FxSet<FactId>>> {
+    pub(super) fn sn_except(&self, i: usize) -> Option<Rc<IdSet>> {
         let sn = self.sn.as_ref()?;
         let at = self.sn_perm.as_ref().map_or(i, |p| p[i]);
         sn.get(at)?.clone()
@@ -5628,19 +5630,19 @@ impl Eval {
     /// firings, and a rule activated after its producers joined them already: fired again on them in written order it
     /// read the whole body once more per premise (`ref` at 250 files of vscode: five firings of 372 062 for one). A
     /// relation with a revived fact (an id older than the firing, alive again) keeps every key. None: nothing is news.
-    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a FxSet<FactId>) -> Option<std::borrow::Cow<'a, FxSet<FactId>>> {
+    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a IdSet) -> Option<std::borrow::Cow<'a, IdSet>> {
         let Some(&w) = self.seen_at.get(&r.id) else { return Some(std::borrow::Cow::Borrowed(keys)) };
-        if self.store.revived.contains_key(&rel) || keys.iter().all(|&k| k >= w) {
+        if self.store.revived.contains_key(&rel) || keys.iter().all(|k| k >= w) {
             return Some(std::borrow::Cow::Borrowed(keys));
         }
-        let fresh: FxSet<FactId> = keys.iter().copied().filter(|&k| k >= w).collect();
+        let fresh: IdSet = keys.iter().filter(|&k| k >= w).collect();
         if fresh.is_empty() { None } else { Some(std::borrow::Cow::Owned(fresh)) }
     }
 
     fn fire_rule(
         &mut self,
         r: &Rc<ERule>,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<Front, Halt> {
         // the rules a declared closure lowers to are not fired where the closure is answered from its tree
         if self.vc.any {
@@ -5669,7 +5671,7 @@ impl Eval {
         &mut self,
         r: &Rc<ERule>,
         s0: Subst,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<Front, Halt> {
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
         let outer = self.cur_rule.replace(r.id);
@@ -6172,7 +6174,7 @@ impl Eval {
         body: &[BodyElem],
         s0: Subst,
         depth: usize,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         rule_id: Option<Sym>,
     ) -> Result<Vec<Sol>, Halt> {
         self.solve_body_seeds(body, vec![s0], depth, front_at, rule_id)
@@ -6184,7 +6186,7 @@ impl Eval {
         body: &[BodyElem],
         seeds: Vec<Subst>,
         depth: usize,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         rule_id: Option<Sym>,
     ) -> Result<Vec<Sol>, Halt> {
         let mut acc: Vec<Sol> = seeds.into_iter().map(|s| Sol { s, prems: Vec::new() }).collect();
@@ -7064,7 +7066,7 @@ impl Eval {
         s: &Subst,
         depth: usize,
         keep: bool,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<(Vec<(Vec<Term>, Vec<ThrMember>)>, Option<Sym>), Halt> {
         let (cands, dropped) = self.inner_cands(rid, a, plan, s, depth, keep, front_at, false)?;
         let mut groups: Vec<(Vec<Term>, Vec<ThrMember>)> = Vec::with_capacity(cands.len());
@@ -7113,7 +7115,7 @@ impl Eval {
         s: &Subst,
         depth: usize,
         keep: bool,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         hole: bool,
     ) -> Result<(Vec<(Vec<Term>, Vec<Cand>)>, Option<Sym>), Halt> {
         let inner: Vec<BodyElem> = plan.inner_order.iter().map(|i| a.body[*i].clone()).collect();
@@ -12183,7 +12185,7 @@ impl Eval {
     }
 
     /// The stored facts that match a premise, `only` among them when given.
-    fn store_answers(&mut self, l: &Lit, s: &Subst, only: Option<&FxSet<FactId>>) -> Vec<(Subst, PremRef)> {
+    fn store_answers(&mut self, l: &Lit, s: &Subst, only: Option<&IdSet>) -> Vec<(Subst, PremRef)> {
         let persp_t = walk(&self.h, l.persp, s);
         let persp = persp_t.as_atom();
         let cands: Vec<FactId> = match only {
@@ -12203,9 +12205,9 @@ impl Eval {
                                 r.rel == l.rel && (persp.is_none() || Some(r.persp) == persp)
                             }
                         };
-                        match ix.as_ref().and_then(|ix| ix.rows(store, keys.iter().copied(), l.args.len(), pos, vals)) {
+                        match ix.as_ref().and_then(|ix| ix.rows(store, keys.iter(), l.args.len(), pos, vals)) {
                             Some(rows) => rows.iter().copied().filter(kept).collect(),
-                            None => keys.iter().copied().filter(kept).collect(),
+                            None => keys.iter().filter(kept).collect(),
                         }
                     }
                 }
@@ -12250,7 +12252,7 @@ impl Eval {
         l: &Lit,
         s: &Subst,
         depth: usize,
-        only: Option<&FxSet<FactId>>,
+        only: Option<&IdSet>,
     ) -> Result<Vec<(Subst, PremRef)>, Halt> {
         if l.temporal == Temporal::Init && self.store.tick != 0 {
             return Ok(Vec::new());
@@ -12261,7 +12263,7 @@ impl Eval {
         if let Some(ci) = self.vc.vclosure_for(l.rel) {
             // (news at a closure whose rows are facts too: the rows of those facts, not every row of the tree)
             if let Some(o) = only {
-                let mut news: Vec<FactId> = o.iter().copied().collect();
+                let mut news: Vec<FactId> = o.iter().collect();
                 news.sort_unstable();
                 let mut out = Vec::new();
                 for f in news {
@@ -12382,7 +12384,7 @@ impl Eval {
     /// thread (rvsc ch600).
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
-    fn unfold(&mut self, l: &Lit, s: &Subst, depth: usize, only: Option<&FxSet<FactId>>, drs: Vec<Rc<ERule>>, call: Option<String>, tabled: bool, out: &[(Subst, PremRef)], seen_keys: &mut HashSet<String>, open: &mut Vec<(Subst, PremRef, String)>) -> Result<(), Halt> {
+    fn unfold(&mut self, l: &Lit, s: &Subst, depth: usize, only: Option<&IdSet>, drs: Vec<Rc<ERule>>, call: Option<String>, tabled: bool, out: &[(Subst, PremRef)], seen_keys: &mut HashSet<String>, open: &mut Vec<(Subst, PremRef, String)>) -> Result<(), Halt> {
         let mut u = self.open_unfold(l, s, only, call, out);
         let r = self.unfold_passes(&mut u, l, s, depth, &drs, seen_keys, open);
         self.close_unfold(u, r.is_ok(), tabled, drs, depth);
@@ -12415,7 +12417,7 @@ impl Eval {
     /// matched back to the caller (`lr`): no solution carries the bindings of every
     /// call around it.
     #[inline(never)]
-    fn open_unfold(&mut self, l: &Lit, s: &Subst, only: Option<&FxSet<FactId>>, call: Option<String>, out: &[(Subst, PremRef)]) -> Unfolding {
+    fn open_unfold(&mut self, l: &Lit, s: &Subst, only: Option<&IdSet>, call: Option<String>, out: &[(Subst, PremRef)]) -> Unfolding {
         let p = self.demand.calls.len();
         let scc_from = self.demand.scc.len();
         let mut u = Unfolding { pushed: call.is_some(), p, scc_from, lr: None, pass: 0, scc: false, full: false, old: false, marks: Vec::new() };

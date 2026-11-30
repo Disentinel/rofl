@@ -666,7 +666,7 @@ impl Eval {
     ///
     /// A plan that outgrows the space (the estimate undercounts a skewed key)
     /// is solved again in written order.
-    pub(super) fn fire_planned(&mut self, r: &Rc<ERule>, p: &DeltaPlan, keys: Option<&FxSet<FactId>>) -> Result<Front, Halt> {
+    pub(super) fn fire_planned(&mut self, r: &Rc<ERule>, p: &DeltaPlan, keys: Option<&super::IdSet>) -> Result<Front, Halt> {
         let written = |e: &mut Eval, peak: i64| {
             e.peak_rows = peak;
             e.fire_rule_from(r, Subst::new(), keys.map(|k| (p.perm[0], k)))

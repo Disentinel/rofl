@@ -40,12 +40,12 @@ struct Frozen<'a> {
     l: &'a Lit,
     neg: bool,
     /// the round's news at this premise, and the order the set gives them in
-    news: Option<(&'a FxSet<FactId>, Vec<FactId>)>,
+    news: Option<(&'a super::IdSet, Vec<FactId>)>,
     /// a premise `@init` after the first tick matches nothing, read nowhere
     off: bool,
     nix: NewsIx,
     /// the rows this round's news at an earlier position reads, excluded here (`Eval::sn`)
-    except: Option<Rc<FxSet<FactId>>>,
+    except: Option<Rc<super::IdSet>>,
     /// a closure answered from its trees: the trees as they stand, one for each book
     walked: Option<&'a [(Sym, Rc<crate::forest::Forest>)]>,
 }
@@ -460,9 +460,9 @@ fn first_of_each_fact(next: &mut Vec<Sol>, from: usize) {
     next.extend(mine);
 }
 
-fn front_news(front_at: Option<(usize, &FxSet<FactId>)>, at: usize, neg: bool) -> Option<(&FxSet<FactId>, Vec<FactId>)> {
+fn front_news(front_at: Option<(usize, &super::IdSet)>, at: usize, neg: bool) -> Option<(&super::IdSet, Vec<FactId>)> {
     match front_at {
-        Some((p, keys)) if p == at && !neg => Some((keys, keys.iter().copied().collect())),
+        Some((p, keys)) if p == at && !neg => Some((keys, keys.iter().collect())),
         _ => None,
     }
 }
@@ -567,7 +567,7 @@ impl Eval {
     /// order, or the wall it would have met. None: the premise is not one the threads take, or they found a read
     /// that would write, and the written path matches it.
     #[inline(never)]
-    pub(super) fn par_level(&mut self, b: &BodyElem, i: usize, acc: &[Sol], depth: usize, front_at: Option<(usize, &FxSet<FactId>)>, rule_id: Option<Sym>) -> Option<Result<Vec<Sol>, Halt>> {
+    pub(super) fn par_level(&mut self, b: &BodyElem, i: usize, acc: &[Sol], depth: usize, front_at: Option<(usize, &super::IdSet)>, rule_id: Option<Sym>) -> Option<Result<Vec<Sol>, Halt>> {
         let (l, neg) = self.frozen_lit(b, depth, rule_id).filter(|(l, _)| self.vc.vclosure_for(l.rel).is_none())?;
         let off = l.temporal == Temporal::Init && self.store.tick != 0;
         let news = front_news(front_at, i, neg);
@@ -695,7 +695,7 @@ impl Eval {
     /// read would write, nothing is kept and the written path solves them. Some: the solutions, the premise after
     /// the last one solved, and the rows the premises added to those held.
     #[inline(never)]
-    pub(super) fn par_rest(&mut self, body: &[BodyElem], i: usize, acc: &[Sol], depth: usize, front_at: Option<(usize, &FxSet<FactId>)>, rule_id: Option<Sym>) -> Option<(Vec<Sol>, usize, i64)> {
+    pub(super) fn par_rest(&mut self, body: &[BodyElem], i: usize, acc: &[Sol], depth: usize, front_at: Option<(usize, &super::IdSet)>, rule_id: Option<Sym>) -> Option<(Vec<Sol>, usize, i64)> {
         if acc.len() < self.par.sols.max(2) {
             return None;
         }

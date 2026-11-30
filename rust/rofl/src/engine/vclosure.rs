@@ -666,7 +666,7 @@ impl Eval {
         let src = self.vc.vclosures[ci].src;
         let near = self.store.virtuals[ci].near;
         let mut touched: Vec<Term> = Vec::new();
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().copied().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
+        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
         for id in ids(src) {
             if near.is_none_or(|n| self.store.rec(id).persp == n.ebook) {
                 touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
@@ -712,7 +712,7 @@ impl Eval {
     fn vnear_delta(&mut self, ci: usize, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Option<(FxSet<(u64, u64)>, FxSet<(u64, u64)>)> {
         let s = self.store.virtuals[ci].near?;
         let src = self.vc.vclosures[ci].src;
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().copied().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
+        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
         let mut touched: Vec<Term> = Vec::new();
         for id in ids(src) {
             if self.store.rec(id).persp == s.ebook {
@@ -848,13 +848,13 @@ impl Eval {
         let Some(s) = self.store.virtuals[ci].near else { return Vec::new() };
         let mut touched: Vec<Term> = Vec::new();
         for id in cur.by_rel.get(&self.vc.vclosures[ci].src).into_iter().flatten() {
-            if self.store.rec(*id).persp == s.ebook {
-                touched.extend(self.vc.vedge(&self.store, ci, *id).map(|e| e.1));
+            if self.store.rec(id).persp == s.ebook {
+                touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
             }
         }
         for id in cur.by_rel.get(&s.cond).into_iter().flatten() {
-            if self.store.rec(*id).persp == s.sbook {
-                touched.extend(self.store.args(*id).first().copied());
+            if self.store.rec(id).persp == s.sbook {
+                touched.extend(self.store.args(id).first().copied());
             }
         }
         // what the reader saw: the forest it last fired over, else the one the delta found
@@ -1522,7 +1522,7 @@ impl VClosureState {
     /// read from the tree; the rest each as a row, once.
     fn vnews(&mut self, store: &mut Store, ci: usize, cur: &Front) -> (Vec<(Sym, Term)>, Vec<(Sym, Term, Term)>) {
         let forests = self.vforests(store, ci);
-        let mut edges: Vec<(Sym, Term, Term)> = cur.by_rel.get(&self.vclosures[ci].src).into_iter().flatten().filter_map(|e| self.vedge(store, ci, *e).map(|(p, c)| (store.rec(*e).persp, p, c))).collect();
+        let mut edges: Vec<(Sym, Term, Term)> = cur.by_rel.get(&self.vclosures[ci].src).into_iter().flatten().filter_map(|e| self.vedge(store, ci, e).map(|(p, c)| (store.rec(e).persp, p, c))).collect();
         edges.sort_unstable_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
         edges.dedup_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
         let ends: FxSet<(Sym, u64)> = edges.iter().map(|(b, _, c)| (*b, c.bits())).collect();

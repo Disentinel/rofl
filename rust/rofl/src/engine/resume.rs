@@ -224,10 +224,8 @@ fn read_opt(r: &mut VolR) -> Result<Option<usize>, String> {
     Ok(Some(r.u64()?).filter(|&x| x != u64::MAX).map(|x| x as usize))
 }
 
-fn sorted(ids: &FxSet<FactId>) -> Vec<FactId> {
-    let mut v: Vec<FactId> = ids.iter().copied().collect();
-    v.sort_unstable();
-    v
+fn sorted(ids: &super::IdSet) -> Vec<FactId> {
+    ids.iter().collect()
 }
 
 fn write_front(w: &mut VolW, f: &Front) {
