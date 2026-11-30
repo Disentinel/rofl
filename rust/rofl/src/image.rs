@@ -15,7 +15,10 @@ const MAGIC: &[u8] = b"ROFL-KEPT-5\n";
 #[derive(Default)]
 struct W {
     out: Vec<u8>,
-    names: Vec<Sym>,
+    /// the names, each a symbol or a text no symbol holds (a row of a closure, as a firing's premise spells it)
+    names: Vec<Result<Sym, String>>,
+    /// the text of each row of a closure the store names, by its number less one
+    vrows: Vec<String>,
     name_ix: HashMap<Sym, u32>,
     table: Vec<u8>,
     term_of: HashMap<Term, u32>,
@@ -36,7 +39,7 @@ impl W {
         let n = self.names.len() as u32;
         let i = *self.name_ix.entry(s).or_insert(n);
         if i == n {
-            self.names.push(s);
+            self.names.push(Ok(s));
         }
         i
     }
@@ -137,9 +140,12 @@ impl W {
                     self.out.push(2);
                     self.sym(s)
                 }
-                Prem::VRow(s) => {
+                Prem::VRow(0) => self.out.push(7),
+                Prem::VRow(k) => {
                     self.out.push(3);
-                    self.sym(s)
+                    let t = self.vrows.get(k as usize - 1).cloned().unwrap_or_default();
+                    self.names.push(Err(t));
+                    self.u32(self.names.len() as u32 - 1)
                 }
                 Prem::Cell(c) => {
                     self.out.push(4);
@@ -152,7 +158,7 @@ impl W {
 
 /// The world in `s`, and what its evaluation staged for the next tick, as a kept image.
 pub fn keep(h: &Heap, s: &Store, staged: &[StagedAlts], answer: &RuleAnswer, lattices: &[Tok], unknowns: &[Tok]) -> Vec<u8> {
-    let mut w = W::default();
+    let mut w = W { vrows: (1..=s.vrow_of.len() as Sym).map(|k| s.vrow_of.spelled(h, k)).collect(), ..W::default() };
     write_header(&mut w, s);
     let fact_ix = write_facts(&mut w, h, s);
     let cell_ix = write_cells(&mut w, h, s, &fact_ix);
@@ -329,8 +335,11 @@ fn write_toks(w: &mut W, h: &Heap, toks: &[Tok], fact_ix: &HashMap<u32, u32>, ce
 fn frame(w: W, h: &Heap) -> Vec<u8> {
     let mut file = MAGIC.to_vec();
     file.extend_from_slice(&(w.names.len() as u32).to_le_bytes());
-    for &n in &w.names {
-        let t = h.name(n).as_bytes();
+    for n in &w.names {
+        let t = match n {
+            Ok(s) => h.name(*s).as_bytes(),
+            Err(t) => t.as_bytes(),
+        };
         file.extend_from_slice(&(t.len() as u32).to_le_bytes());
         file.extend_from_slice(t);
     }
@@ -346,6 +355,8 @@ struct R<'a> {
     names: Vec<Sym>,
     terms: Vec<Term>,
     ground: Vec<bool>,
+    /// the rows of closures the premises name, by their text
+    vrows: crate::store::VRows,
 }
 
 impl R<'_> {
@@ -456,7 +467,11 @@ impl R<'_> {
                 }
                 1 => PremRef::Neg(self.sym()?),
                 2 => PremRef::Bi(self.sym()?),
-                3 => PremRef::VRow(self.sym()?),
+                3 => {
+                    let t = self.sym()?;
+                    PremRef::VRow(self.vrows.named_by(t))
+                }
+                7 => PremRef::VRow(0),
                 5 => PremRef::Neg(crate::store::LAZY),
                 6 => PremRef::Bi(crate::store::LAZY),
                 _ => return Err("a kept image holds a premise of no kind".into()),
@@ -484,7 +499,7 @@ pub fn open(h: &mut Heap, bytes: &[u8]) -> Result<Opened, String> {
     if !bytes.starts_with(MAGIC) {
         return Err("not a kept image of this build".into());
     }
-    let mut r = R { b: bytes, i: MAGIC.len(), names: Vec::new(), terms: Vec::new(), ground: Vec::new() };
+    let mut r = R { b: bytes, i: MAGIC.len(), names: Vec::new(), terms: Vec::new(), ground: Vec::new(), vrows: Default::default() };
     read_names(&mut r, h)?;
     r.table(h)?;
     let mut s = Store::new();
@@ -514,6 +529,7 @@ pub fn open(h: &mut Heap, bytes: &[u8]) -> Result<Opened, String> {
     }
     s.sweep();
     s.dirty = !evaluated;
+    s.vrow_of = r.vrows;
     Ok(Opened { store: s, staged, dangling, answer: evaluated.then_some(answer), lattices, unknowns })
 }
 

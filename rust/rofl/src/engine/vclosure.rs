@@ -79,7 +79,6 @@ impl Eval {
         self.vc.base.clear();
         self.vc.vclosure_reason.clear();
         self.vc.vclosure_blocked.clear();
-        self.store.vrow_of.clear();
         self.store.virtuals.clear();
         let mut decl: Vec<(Sym, Sym)> = crate::structure::closures(&self.h, &self.v, &mut self.store).into_iter().collect();
         let nearests = crate::structure::nearests(&self.h, &self.v, &mut self.store);
@@ -167,6 +166,9 @@ impl Eval {
                 self.vc.vclosure_blocked.insert(ci);
             }
         }
+        // (the rows firings cite stand by their number: each goes to its closure as this program numbers them)
+        let of = &self.vc.vclosure_of;
+        self.store.vrow_of.renumber(|rel| of.get(&rel).copied());
     }
 
     /// A nearest's edges and what its ancestor is, read off the base rule it lowers to (`R[b](A, D) :- E[e](A, D), S[s](A).`).
@@ -298,7 +300,7 @@ impl Eval {
                 c.open = true;
             }
             // a volume brings the rows read and the forests built, published once they are read (`read_forests`)
-            if !self.store.vrow_of.is_empty() {
+            if !self.store.vrow_of.only_texts() {
                 return;
             }
             self.vc.vpublish(&mut self.store);
@@ -985,11 +987,11 @@ impl Eval {
         if let Some(e) = self.store.vrow_of.get(&k) {
             return Some(e);
         }
-        let name = self.h.name(k).to_string();
+        let name = self.h.name(self.store.vrow_of.text(k)?).to_string();
         let lit = self.parse_lit(&name).ok()?;
         let (book, ci) = (walk(&self.h, lit.persp, &Subst::default()).as_atom()?, *self.vc.vclosure_of.get(&lit.rel)?);
         let [a, d] = lit.args[..] else { return None };
-        self.store.vrow_of.name(k, (ci, book, a, d));
+        self.store.vrow_of.read(k, lit.rel, (ci, book, a, d));
         Some((ci, book, a, d))
     }
 
@@ -1000,7 +1002,7 @@ impl Eval {
         if self.vc.vrows(&mut self.store, ci, Some(book), Some(*a), Some(*d)).is_empty() {
             return None;
         }
-        Some(self.vc.vrow_key(&mut self.h, &mut self.store, ci, book, *a, *d))
+        Some(self.vc.vrow_key(&mut self.store, ci, book, *a, *d))
     }
 
     /// WHAT THE LOWERED RULES FIRE FOR A ROW, rebuilt from the tree: the edge from the parent of the descendant is the
@@ -1019,7 +1021,7 @@ impl Eval {
                     Some(e) => PremRef::Fact(e),
                     None => PremRef::Fact(self.alias_fact(r, b, &args)?),
                 },
-                crate::store::VPrem::Row(a, p) => PremRef::VRow(self.vc.vrow_key(&mut self.h, &mut self.store, ci, book, a, p)),
+                crate::store::VPrem::Row(a, p) => PremRef::VRow(self.vc.vrow_key(&mut self.store, ci, book, a, p)),
                 crate::store::VPrem::Neg(r, b, x) => {
                     let k = fact_key(&self.h, r, b, &[x]);
                     PremRef::Neg(self.h.key(&k))
@@ -1032,7 +1034,7 @@ impl Eval {
     /// A row answered from the tree, as `why` writes a fact: its firing, and below it the premises, a row written out once
     /// and referred to after.
     pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, next: &mut Vec<WhyTask>) {
-        let (key, pad) = (self.h.name(k).to_string(), "  ".repeat(indent));
+        let (key, pad) = (self.store.vrow_of.spelled(&self.h, k), "  ".repeat(indent));
         if !self.vc.row_done.insert(k) && !brk!("vclosure_row_written_twice" => true; false) {
             return next.line(format!("{pad}{key} [above]"));
         }
@@ -1556,20 +1558,11 @@ impl VClosureState {
     pub(super) fn vrow_ref(&self, h: &mut Heap, store: &mut Store, l: &Lit, s: &Subst) -> PremRef {
         let (Some(book), Some(&ci)) = (walk(&*h, l.persp, s).as_atom(), self.vclosure_of.get(&l.rel)) else { return PremRef::VRow(0) };
         let (a, d) = (resolve(&mut *h, l.args[0], s), resolve(&mut *h, l.args[1], s));
-        PremRef::VRow(self.vrow_key(h, store, ci, book, a, d))
+        PremRef::VRow(self.vrow_key(store, ci, book, a, d))
     }
 
-    fn vrow_key(&self, h: &mut Heap, store: &mut Store, ci: usize, book: Sym, a: Term, d: Term) -> Sym {
-        let rel = self.vclosures[ci].rel;
-        let k = if h.is_ground(a) && h.is_ground(d) {
-            h.key_of(&[1, ci as u64, book as u64, a.bits(), d.bits()], |h| fact_key(h, rel, book, &[a, d]))
-        } else {
-            h.key(&fact_key(&*h, rel, book, &[a, d]))
-        };
-        if store.vrow_of.get(&k).is_none() {
-            store.vrow_of.name(k, (ci, book, a, d));
-        }
-        k
+    fn vrow_key(&self, store: &mut Store, ci: usize, book: Sym, a: Term, d: Term) -> Sym {
+        store.vrow_of.name(self.vclosures[ci].rel, (ci, book, a, d))
     }
 }
 

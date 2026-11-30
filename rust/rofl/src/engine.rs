@@ -16995,7 +16995,7 @@ impl Eval {
                         Prem::Fact(f) => Some(self.store.key(&self.h, f)),
                         Prem::Bi(d) => Some(self.h.name(d).to_string()),
                         Prem::Neg(k) => Some(format!("not {}", self.h.name(k))),
-                        Prem::VRow(k) => Some(self.h.name(k).to_string()),
+                        Prem::VRow(k) => Some(self.store.vrow_of.spelled(&self.h, k)),
                         Prem::Cell(_) => None,
                     })
                     .collect();

@@ -1648,19 +1648,26 @@ impl Eval {
         let r = &f.r;
         // (the substitution is made only where a premise is said by it)
         let mut sb: Option<Subst> = None;
-        let mut ps = Vec::with_capacity(prems.len());
-        for (j, p) in prems.iter().enumerate() {
-            let lazy = matches!(r.plan[j], BodyElem::Neg(_) | BodyElem::Bi { .. }) && self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, prems, j));
-            ps.push(match (lazy, &r.plan[j]) {
-                (true, BodyElem::Neg(_)) => PremRef::Neg(crate::store::LAZY),
-                (true, _) => PremRef::Bi(crate::store::LAZY),
-                (_, BodyElem::Pos(_)) if matches!(p.kind(), Prem::Fact(_)) => *p,
-                (_, BodyElem::Agg(_)) => *p,
-                _ => {
+        // (the positive premises first: a negation or a builtin is said lazily from them, a row of a closure among them)
+        let mut ps = prems.to_vec();
+        for (j, p) in ps.iter_mut().enumerate() {
+            if matches!(r.plan[j], BodyElem::Pos(_)) && !matches!(p.kind(), Prem::Fact(_)) {
+                let s = sb.get_or_insert_with(|| f.subst(b));
+                *p = self.record_prem(&r.plan[j], *p, s);
+            }
+        }
+        for j in 0..ps.len() {
+            if !matches!(r.plan[j], BodyElem::Neg(_) | BodyElem::Bi { .. }) {
+                continue;
+            }
+            ps[j] = match &r.plan[j] {
+                _ if !self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, &ps, j)) => {
                     let s = sb.get_or_insert_with(|| f.subst(b));
-                    self.record_prem(&r.plan[j], *p, s)
+                    self.record_prem(&r.plan[j], ps[j], s)
                 }
-            });
+                BodyElem::Neg(_) => PremRef::Neg(crate::store::LAZY),
+                _ => PremRef::Bi(crate::store::LAZY),
+            };
         }
         if let (Some((id, is_new)), false) = (put, pg.withdraw) {
             let persp = self.store.rec(id).persp;

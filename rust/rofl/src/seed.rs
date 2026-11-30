@@ -56,6 +56,7 @@ impl Prem<'_> {
 /// snapshot does not hold (counted as dangling).
 fn read_prems<'a>(
     h: &mut Heap,
+    rows: &mut crate::store::VRows,
     facts: &HashMap<String, u32>,
     cells: &HashMap<String, u32>,
     ps: impl IntoIterator<Item = Prem<'a>>,
@@ -80,7 +81,7 @@ fn read_prems<'a>(
                 }
             },
             "neg" => prems.push(PremRef::Neg(h.key(&p.key))),
-            "vrow" => prems.push(PremRef::VRow(h.key(&p.key))),
+            "vrow" => prems.push(PremRef::VRow(rows.named_by(h.key(&p.key)))),
             _ => prems.push(PremRef::Bi(h.key(&p.desc))),
         }
     }
@@ -107,7 +108,7 @@ fn fire<'a>(
     };
     for (rule, tick, ps) in sup {
         let rule = h.intern(&rule);
-        if let Some(prems) = read_prems(h, facts, cells, ps, dangling) {
+        if let Some(prems) = read_prems(h, &mut s.vrow_of, facts, cells, ps, dangling) {
             s.support(id, Witness { rule, tick, prems });
         }
     }
@@ -288,7 +289,7 @@ fn restore_cell(h: &mut Heap, s: &mut Store, c: &Value, by_key: &HashMap<String,
     let key: Result<Vec<Term>, String> =
         c["keyTerms"].as_array().ok_or("bad cell key")?.iter().map(|a| term_from_json(h, a)).collect();
     let value = cell_value(h, c)?;
-    let members = restore_members(h, c, by_key, dangling)?;
+    let members = restore_members(h, &mut s.vrow_of, c, by_key, dangling)?;
     let seals = cell_seals(h, c)?;
     let desc = h.intern(c["desc"].as_str().filter(|d| !d.is_empty()).ok_or("bad cell description")?);
     let key: Box<[Term]> = key?.into();
@@ -351,17 +352,17 @@ fn cell_like(c: &Value, cells_by_key: &HashMap<String, u32>) -> Result<Option<u3
     })
 }
 
-fn restore_members(h: &mut Heap, c: &Value, by_key: &HashMap<String, u32>, dangling: &mut usize) -> Result<Vec<NewMember>, Fail> {
+fn restore_members(h: &mut Heap, rows: &mut crate::store::VRows, c: &Value, by_key: &HashMap<String, u32>, dangling: &mut usize) -> Result<Vec<NewMember>, Fail> {
     let mut members = Vec::new();
     for m in c["members"].as_array().ok_or("bad cell members")? {
         let proj: Result<Vec<Term>, String> =
             m["proj"].as_array().ok_or("bad member")?.iter().map(|a| term_from_json(h, a)).collect();
-        let prems = read_prems(h, by_key, &HashMap::new(), m["prems"].as_array().ok_or("bad member premises")?.iter().map(Prem::of), dangling)
+        let prems = read_prems(h, rows, by_key, &HashMap::new(), m["prems"].as_array().ok_or("bad member premises")?.iter().map(Prem::of), dangling)
             .ok_or("a cell member names a fact the snapshot does not hold")?;
         let mut others = Vec::new();
         for o in m["others"].as_array().into_iter().flatten() {
             others.push(
-                read_prems(h, by_key, &HashMap::new(), o.as_array().ok_or("bad member derivation")?.iter().map(Prem::of), dangling)
+                read_prems(h, rows, by_key, &HashMap::new(), o.as_array().ok_or("bad member derivation")?.iter().map(Prem::of), dangling)
                     .ok_or("a cell member names a fact the snapshot does not hold")?,
             );
         }
@@ -856,7 +857,7 @@ fn rule_prems(o: &mut Out, at: &str, h: &Heap, s: &Store, rule: Sym, ps: &[PremR
                 "neg"
             }
             PremK::VRow(k) => {
-                o.s(r#"{"key":"#, h.name(k));
+                o.s(r#"{"key":"#, &s.vrow_of.spelled(h, k));
                 "vrow"
             }
             PremK::Fact(f) => {

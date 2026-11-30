@@ -2006,7 +2006,7 @@ impl Lazy {
     pub fn sayable(&self, rule: Sym, prems: &[PremRef], i: usize) -> bool {
         let Some(r) = self.rules.get(&rule) else { return false };
         let Some(n) = r.said.iter().find(|n| n.0 == i) else { return false };
-        n.2.iter().all(|&k| prems.get(r.pos[k].0).is_some_and(|p| matches!(p.kind(), Prem::Fact(_))))
+        n.2.iter().all(|&k| prems.get(r.pos[k].0).is_some_and(|p| matches!(p.kind(), Prem::Fact(_)) || matches!(p.kind(), Prem::VRow(x) if x != 0)))
     }
 }
 
@@ -2035,51 +2035,112 @@ fn hash_key(rel: Sym, persp: Sym, args: &[Term]) -> u64 {
     h
 }
 
-/// A tree row a `PremRef::VRow` key names: the closure's number, the book and the two ends.
+/// A tree row a `PremRef::VRow` names: the closure's number, the book and the two ends.
 pub type VRow = (usize, Sym, Term, Term);
 
-/// The rows `PremRef::VRow` keys name: those the volume a world was opened from held, five words a row sorted by key
-/// and searched there, and those named since.
+/// A row's place in `VRows`: what a snapshot named only by its text, read from the text when it is asked.
+const TEXT: u64 = u64::MAX;
+/// A row's closure number where the program read again declares its closure no more.
+const NO_CLOSURE: u32 = u32::MAX;
+
+/// The rows `PremRef::VRow` premises name, by number from 1, four words a row (the closure's number and relation,
+/// the book, the ends): those the volume a world was opened from held, then those named since. A firing that
+/// matches a row names it by its number, not by its text.
 #[derive(Clone, Default)]
 pub struct VRows {
     pub(crate) kept: Arena<u64>,
-    own: HashMap<Sym, VRow>,
+    own: Vec<u64>,
+    /// the number of each row, made when a row is named
+    of: FxMap<[u64; 4], u32>,
 }
 
 impl VRows {
+    fn at(&self, k: Sym) -> Option<[u64; 4]> {
+        let i = (k as usize).checked_sub(1)? * 4;
+        let n = self.kept.len();
+        let w = if i < n { self.kept.get(i..i + 4)? } else { self.own.get(i - n..i - n + 4)? };
+        Some([w[0], w[1], w[2], w[3]])
+    }
     pub fn get(&self, k: &Sym) -> Option<VRow> {
-        if let Some(v) = self.own.get(k) {
-            return Some(*v);
-        }
-        let (mut lo, mut hi) = (0, self.kept.len() / 5);
-        while lo < hi {
-            let mid = (lo + hi) / 2;
-            if self.kept[5 * mid] < *k as u64 { lo = mid + 1 } else { hi = mid }
-        }
-        let x = self.kept.get(5 * lo..5 * lo + 5).filter(|x| x[0] == *k as u64)?;
-        Some((x[1] as usize, x[2] as Sym, Term::from_bits(x[3]), Term::from_bits(x[4])))
+        self.at(*k).filter(|w| w[0] != TEXT && w[0] as u32 != NO_CLOSURE).map(|w| (w[0] as u32 as usize, w[1] as Sym, Term::from_bits(w[2]), Term::from_bits(w[3])))
     }
-    /// `k` naming `v`, unless it names a row already.
-    pub fn name(&mut self, k: Sym, v: VRow) {
-        if self.get(&k).is_none() {
-            self.own.insert(k, v);
+    /// Each row to the number its closure has in a program read again (`ci_of` its relation's), or to none.
+    pub fn renumber(&mut self, ci_of: impl Fn(Sym) -> Option<usize>) {
+        let to = |w: u64| (w & !0xffff_ffff) | ci_of((w >> 32) as Sym).map_or(NO_CLOSURE, |c| c as u32) as u64;
+        let moved = |ws: &[u64]| ws.chunks_exact(4).any(|w| w[0] != TEXT && to(w[0]) != w[0]);
+        if !moved(&self.kept) && !moved(&self.own) {
+            return;
+        }
+        let mut all = [&self.kept[..], &self.own[..]].concat();
+        for w in all.chunks_exact_mut(4).filter(|w| w[0] != TEXT) {
+            w[0] = to(w[0]);
+        }
+        self.kept = Arena::default();
+        self.of = all.chunks_exact(4).enumerate().map(|(i, w)| ([w[0], w[1], w[2], w[3]], i as u32 + 1)).collect();
+        self.own = all;
+    }
+    /// The text of row `k`, as a firing's premise spells it.
+    pub fn spelled(&self, h: &Heap, k: Sym) -> String {
+        match self.at(k) {
+            Some([TEXT, t, ..]) => h.name(t as Sym).to_string(),
+            Some([c, b, a, d]) => fact_key(h, (c >> 32) as Sym, b as Sym, &[Term::from_bits(a), Term::from_bits(d)]),
+            None => String::new(),
         }
     }
-    pub fn clear(&mut self) {
-        *self = VRows::default();
+    /// The text a snapshot named row `k` by, where it is not read yet.
+    pub fn text(&self, k: Sym) -> Option<Sym> {
+        self.at(k).filter(|w| w[0] == TEXT).map(|w| w[1] as Sym)
+    }
+    fn push(&mut self, w: [u64; 4]) -> Sym {
+        if self.of.is_empty() && !self.kept.is_empty() {
+            for (i, x) in self.kept.chunks_exact(4).enumerate() {
+                self.of.insert([x[0], x[1], x[2], x[3]], i as u32 + 1);
+            }
+        }
+        let next = ((self.kept.len() + self.own.len()) / 4) as u32 + 1;
+        *self.of.entry(w).or_insert_with(|| {
+            self.own.extend_from_slice(&w);
+            next
+        })
+    }
+    /// The number of row `v` of the closure of `rel`, named now where it was not.
+    pub fn name(&mut self, rel: Sym, (ci, book, a, d): VRow) -> Sym {
+        self.push([ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()])
+    }
+    /// The number of a row a snapshot names by its text `t`.
+    pub fn named_by(&mut self, t: Sym) -> Sym {
+        self.push([TEXT, t as u64, 0, 0])
+    }
+    /// Row `k` of the closure of `rel`, named by its text, read from it.
+    pub fn read(&mut self, k: Sym, rel: Sym, (ci, book, a, d): VRow) {
+        let i = (k as usize - 1) * 4;
+        let w = [ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()];
+        let n = self.kept.len();
+        if i < n {
+            let mut all = self.kept.to_vec();
+            all.extend_from_slice(&self.own);
+            self.kept = Arena::default();
+            self.own = all;
+            self.of.clear();
+            return self.read(k, rel, (ci, book, a, d));
+        }
+        self.own[i - n..i - n + 4].copy_from_slice(&w);
+        self.of.insert(w, k);
+    }
+    /// Whether every row named is one a snapshot named by its text, not read yet: none came from a volume.
+    pub fn only_texts(&self) -> bool {
+        [&self.kept[..], &self.own[..]].iter().all(|ws| ws.chunks_exact(4).all(|w| w[0] == TEXT))
+    }
+    /// How many rows are named.
+    pub fn len(&self) -> usize {
+        (self.kept.len() + self.own.len()) / 4
     }
     pub fn is_empty(&self) -> bool {
-        self.kept.is_empty() && self.own.is_empty()
+        self.len() == 0
     }
-    /// The rows those named since were added to, sorted by key, five words a row; None while there are none.
+    /// The rows named since the volume was opened, after those it held; None while there are none.
     pub(crate) fn grown(&self) -> Option<Vec<u64>> {
-        if self.own.is_empty() {
-            return None;
-        }
-        let mut rows: Vec<[u64; 5]> = self.kept.chunks_exact(5).map(|x| [x[0], x[1], x[2], x[3], x[4]]).collect();
-        rows.extend(self.own.iter().map(|(k, &(ci, book, a, d))| [*k as u64, ci as u64, book as u64, a.bits(), d.bits()]));
-        rows.sort_unstable();
-        Some(rows.concat())
+        (!self.own.is_empty()).then(|| [&self.kept[..], &self.own[..]].concat())
     }
 }
 
@@ -4007,7 +4068,11 @@ impl Store {
             Prem::Neg(k) | Prem::Bi(k) | Prem::VRow(k) => k,
             _ => unreachable!("a premise with a name"),
         };
-        if k != LAZY || matches!(prems[i].kind(), Prem::VRow(_)) {
+        if let Prem::VRow(k) = prems[i].kind() {
+            out.push_str(&self.vrow_of.spelled(h, k));
+            return;
+        }
+        if k != LAZY {
             out.push_str(h.name(k));
             return;
         }
@@ -4017,10 +4082,17 @@ impl Store {
         let mut sb: Subst = Vec::new();
         for &k in n.2.iter() {
             let (at, persp, args) = &r.pos[k];
-            let Prem::Fact(f) = prems[*at].kind() else { unreachable!("a lazy negation over a premise not a fact") };
-            let rec = self.rec(f);
-            let ok = crate::term::unify_into(h, *persp, Term::atom(rec.persp), &mut sb)
-                && args.iter().zip(self.args(f)).all(|(a, b)| crate::term::unify_into(h, *a, *b, &mut sb));
+            // (a premise read from a fact, or from a row of a closure: its book and its two ends)
+            let (book, vals) = match prems[*at].kind() {
+                Prem::Fact(f) => (self.rec(f).persp, self.args(f).to_vec()),
+                Prem::VRow(x) => {
+                    let (_, book, a, d) = self.vrow_of.get(&x).expect("a lazy premise read from a row no table names");
+                    (book, vec![a, d])
+                }
+                _ => unreachable!("a lazy premise read from a premise not a fact"),
+            };
+            let ok = crate::term::unify_into(h, *persp, Term::atom(book), &mut sb)
+                && args.iter().zip(&vals).all(|(a, b)| crate::term::unify_into(h, *a, *b, &mut sb));
             assert!(ok, "a lazy premise's premise does not match its literal");
         }
         match &n.1 {
@@ -4076,7 +4148,7 @@ impl Store {
                 }
                 Prem::VRow(s) => {
                     out.push_str("fact:");
-                    out.push_str(h.name(s));
+                    out.push_str(&self.vrow_of.spelled(h, s));
                 }
             }
         }
@@ -4109,7 +4181,7 @@ impl Store {
             Prem::Fact(f) => format!("fact:{}", self.key(h, f)),
             Prem::Neg(s) => format!("neg:{}", h.name(s)),
             Prem::Bi(s) => format!("bi:{}", h.name(s)),
-            Prem::VRow(s) => format!("fact:{}", h.name(s)),
+            Prem::VRow(s) => format!("fact:{}", self.vrow_of.spelled(h, s)),
             Prem::Cell(c) => {
                 let mut o = String::from("cell:");
                 self.write_cell_key(h, c, &mut o);
