@@ -266,26 +266,46 @@ impl Pages {
     fn fill(store: &Store, threads: usize, mut jobs: Vec<(&mut Paged, u64, &[FactId])>, room: bool) {
         let wide = jobs.iter().map(|j| j.2.len()).sum::<usize>() > 4096;
         let read = par::Read(store);
-        let by: Vec<Vec<Vec<(u64, FactId)>>> = {
+        {
             let cell: Vec<_> = jobs.iter_mut().map(std::sync::Mutex::new).collect();
-            par::spread(threads, cell.len(), wide, |j| {
+            par::spread(threads, cell.len(), wide && room, |j| {
                 let mut g = cell[j].lock().unwrap();
                 let (ix, m, ids) = &mut **g;
-                let key = Self::keyer(read.get(), *m);
-                ix.reserve(if room { ids.len() } else { 0 }, &key);
+                ix.reserve(if room { ids.len() } else { 0 }, &Self::keyer(read.get(), *m));
+            });
+        }
+        // (each index's facts cut in pieces, each piece put by page on a thread: one index is no longer one thread's)
+        const PIECE: usize = 1 << 14;
+        let pieces: Vec<(usize, usize, usize)> = jobs.iter().enumerate().flat_map(|(j, x)| (0..x.2.len().div_ceil(PIECE)).map(move |c| (j, c * PIECE, ((c + 1) * PIECE).min(x.2.len())))).collect();
+        let by: Vec<Vec<Vec<(u64, FactId)>>> = {
+            let shared: Vec<(&Paged, u64, &[FactId])> = jobs.iter().map(|(ix, m, ids)| (&**ix, *m, *ids)).collect();
+            let read = par::Read((store, &shared[..], &pieces[..]));
+            par::spread(threads, pieces.len(), wide, |p| {
+                let &(store, shared, pieces) = read.get();
+                let (j, lo, hi) = pieces[p];
+                let (ix, m, ids) = shared[j];
+                let key = Self::keyer(store, m);
                 let mut by = vec![Vec::new(); ix.pages.len()];
-                for &id in ids.iter() {
+                for &id in &ids[lo..hi] {
                     let k = key(id);
                     by[ix.page(k)].push((k, id));
                 }
                 by
             })
         };
+        // (a page's entries from every piece of its index, in the order of the pieces)
+        let mut of_page: Vec<Vec<Vec<&[(u64, FactId)]>>> = jobs.iter().map(|(ix, _, _)| vec![Vec::new(); ix.pages.len()]).collect();
+        for (&(j, _, _), part) in pieces.iter().zip(&by) {
+            for (q, v) in part.iter().enumerate().filter(|(_, v)| !v.is_empty()) {
+                of_page[j][q].push(&v[..]);
+            }
+        }
         let mut cell = Vec::new();
-        for (j, ((ix, m, _), by)) in jobs.iter_mut().zip(&by).enumerate() {
-            for ((t, ms), b) in ix.pages.iter_mut().zip(ix.many.iter_mut()).zip(by) {
-                if !b.is_empty() {
-                    cell.push((j, b.len(), std::sync::Mutex::new((t, ms, &b[..], *m))));
+        for (j, ((ix, m, _), pages)) in jobs.iter_mut().zip(of_page).enumerate() {
+            for ((t, ms), b) in ix.pages.iter_mut().zip(ix.many.iter_mut()).zip(pages) {
+                let n: usize = b.iter().map(|x| x.len()).sum();
+                if n > 0 {
+                    cell.push((j, n, std::sync::Mutex::new((t, ms, b, *m))));
                 }
             }
         }
@@ -294,7 +314,7 @@ impl Pages {
             let mut g = cell[c].2.lock().unwrap();
             let (t, ms, b, m) = &mut *g;
             let key = Self::keyer(read.get(), *m);
-            b.iter().fold((0, 0), |(n, l), &(k, id)| {
+            b.iter().flat_map(|x| x.iter()).fold((0, 0), |(n, l), &(k, id)| {
                 let (new, listed) = page_put(t, ms, k, id, &key);
                 (n + new as usize, l + listed)
             })

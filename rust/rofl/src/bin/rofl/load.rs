@@ -579,7 +579,6 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         }
     }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
-    let units = units.map(|u| with_lemmas(s, u)).unwrap_or_default();
     keep_loaded(o, world, s, units, &read, slot, disk);
 }
 
@@ -809,13 +808,19 @@ fn with_lemmas(s: &mut Session, mut units: Vec<crate::kept::Unit>) -> Vec<crate:
 }
 
 /// The world kept: at the kept file, else under the question's slot, where a world that cannot be kept is answered all the same.
-fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, mut units: Vec<crate::kept::Unit>, read: &[String], slot: &Option<String>, disk: Option<u64>) {
-    // read before the evaluation: what a retraction took out since is no longer the file's
-    for u in &mut units {
-        u.facts.retain(|&f| s.eval.store.alive(f) && s.eval.store.rec(f).base());
-    }
+fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<crate::kept::Unit>>, read: &[String], slot: &Option<String>, disk: Option<u64>) {
+    // each file's facts and lemmas, made only where the world is kept (behind the answer, where it is kept so)
+    let units = |s: &mut Session| {
+        let mut units = units.map(|u| with_lemmas(s, u)).unwrap_or_default();
+        // read before the evaluation: what a retraction took out since is no longer the file's
+        for u in &mut units {
+            u.facts.retain(|&f| s.eval.store.alive(f) && s.eval.store.rec(f).base());
+        }
+        units
+    };
     let files_now = files_of(o, world);
     if let Some(k) = &o.kept {
+        let units = units(s);
         let note = crate::kept::record(world, files_now, &units, read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         let n = s.keep_volume_noted(k, &note).unwrap_or_else(|e| fail(o.json, USAGE, &format!("{k}: {e}")));
         eprintln!("kept {k}: {n} bytes");
@@ -824,20 +829,26 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, mut units: Vec<crate
     } else if let Some(p) = slot {
         // keeping is a convenience of the question: a world that cannot be kept is answered all the same
         let cut = disk.filter(|_| s.eval.disk_cut());
-        let note = crate::kept::record(world, files_now, &units, read, &scan_units(s), cut);
+        let scans = scan_units(s);
         let keep = |s: &mut Session, note: String| {
             // kept with what a delta reads, so no later run indexes the world again
             s.eval.index_for_retraction();
             crate::kept::keep_capped(s, p, &note)
         };
-        let note = match note {
-            // (a world stopped at the disk cap goes on here when it cannot be kept)
-            Ok(note) if cut.is_none() => {
-                crate::kept::behind(p, crate::kept::tables(s), || if let Err(e) = keep(s, note) { eprintln!("the world is not kept: {e}") });
-                return;
-            }
-            note => note,
-        };
+        // (a world stopped at the disk cap goes on here when it cannot be kept)
+        if let (None, Ok(())) = (cut, crate::kept::scans_known(&scans)) {
+            // (the files stamped as they were read, not as they are once the world is written)
+            let stamps = crate::kept::stamps(read, &scans);
+            crate::kept::behind(p, crate::kept::tables(s), || {
+                let units = units(s);
+                if let Err(e) = keep(s, crate::kept::stamped(world, files_now, &units, stamps, &scans, None)) {
+                    eprintln!("the world is not kept: {e}");
+                }
+            });
+            return;
+        }
+        let units = units(s);
+        let note = crate::kept::record(world, files_now, &units, read, &scans, cut);
         match (note.and_then(|note| keep(s, note)), cut) {
             (Ok(_), Some(m)) => eprintln!("the world reached the disk cap of its cache, {} (ROFL_CACHE_GB), and stopped there: its answers are partial; a larger cap goes on from where it stopped", crate::kept::said_size(m)),
             (Ok(_), None) => {}

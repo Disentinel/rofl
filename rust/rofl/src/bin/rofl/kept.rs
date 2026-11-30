@@ -526,12 +526,12 @@ pub fn shown(p: &str) -> String {
 /// The record of a world evaluated from `args` that read `files` and whose scans are `scans`: refused when a scan
 /// named nothing it read, since whether the world it brought in is stale could not be told.
 pub fn record(args: &[String], world_files: &[String], units: &[Unit], files: &[String], scans: &[ScanUnit], cut: Option<u64>) -> Result<String, String> {
-    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && s.failed) {
-        return Err(format!("the scan `{} {}` failed, so what it would have read is not known", s.cmd.as_deref().unwrap_or(""), s.text));
-    }
-    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && rofl::brk!("kept_blind_scans" => false; s.read.is_empty())) {
-        return Err(format!("the scan `{} {}` named nothing it read (`-- reads: PATH`), so whether a kept world is stale could not be told", s.cmd.as_deref().unwrap_or(""), s.text));
-    }
+    scans_known(scans)?;
+    Ok(stamped(args, world_files, units, stamps(files, scans), scans, cut))
+}
+
+/// The files a world read, `files` and what its scans read, each with its stamp as it stands now.
+pub fn stamps(files: &[String], scans: &[ScanUnit]) -> Vec<Value> {
     let mut paths: Vec<PathBuf> = files.iter().map(|f| PathBuf::from(absolute(f))).collect();
     paths.extend(rofl::md::files_read().into_iter().map(|p| PathBuf::from(absolute(&p.to_string_lossy())))
         .filter(|_| rofl::brk!("kept_md_unread" => false; true)));
@@ -543,11 +543,26 @@ pub fn record(args: &[String], world_files: &[String], units: &[Unit], files: &[
     }
     paths.sort();
     paths.dedup();
-    let read: Vec<Value> = paths.iter().map(|p| json!([p.to_string_lossy(), stamp(p)])).collect();
+    paths.iter().map(|p| json!([p.to_string_lossy(), stamp(p)])).collect()
+}
+
+/// `record`, its files stamped before (`stamps`).
+pub fn stamped(args: &[String], world_files: &[String], units: &[Unit], read: Vec<Value>, scans: &[ScanUnit], cut: Option<u64>) -> String {
     let cwd = (!scans.is_empty()).then(|| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default());
     let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts), u.parts.iter().map(|p| json!([p.file, p.sum.to_string(), runs(&p.lemmas)])).collect::<Vec<_>>()])).collect();
     let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts)])).collect();
-    Ok(json!({ "kept": 3, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string())
+    json!({ "kept": 3, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
+}
+
+/// Why a world whose scans are `scans` cannot be kept: a scan failed, or named nothing it read.
+pub fn scans_known(scans: &[ScanUnit]) -> Result<(), String> {
+    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && s.failed) {
+        return Err(format!("the scan `{} {}` failed, so what it would have read is not known", s.cmd.as_deref().unwrap_or(""), s.text));
+    }
+    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && rofl::brk!("kept_blind_scans" => false; s.read.is_empty())) {
+        return Err(format!("the scan `{} {}` named nothing it read (`-- reads: PATH`), so whether a kept world is stale could not be told", s.cmd.as_deref().unwrap_or(""), s.text));
+    }
+    Ok(())
 }
 
 /// What a kept world records of a scan it loaded: the request, the command, what it read, and the base facts it
