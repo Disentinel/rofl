@@ -1175,6 +1175,8 @@ pub struct VClosureState {
     prov_ids: Vec<FactId>,
     prov_stamp: Option<(u32, u64)>,
     row_done: HashSet<Sym>,
+    /// The row a `why` asked, on the path of every line below it.
+    asked_row: Option<Sym>,
     /// Why a declared closure is not answered from its tree, as the program stands.
     pub vclosure_reason: Vec<String>,
     /// Forests built, and rows read from them, by this engine.
@@ -15634,6 +15636,7 @@ impl Eval {
         self.why.scans = 0;
         self.why.done.clear();
         self.vc.row_done.clear();
+        self.vc.asked_row = None;
         self.why.heights.clear();
         self.why.heads.clear();
         self.why.unk = if self.plain { self.unknown_ctx() } else { None };
@@ -16217,7 +16220,7 @@ impl Eval {
                 }
             }
             Prem::Bi(d) => next.line(format!("{}{} [builtin]", "  ".repeat(indent), self.h.name(d))),
-            Prem::VRow(k) => self.render_vrow(k, indent, next),
+            Prem::VRow(k) => self.render_vrow(k, indent, o, next),
             // AN AGGREGATE PREMISE IS ITS CELL: what it folded, what it
             // sealed, and its members, each explained in turn. A digest of
             // `WHY_MEMBERS` by default; `why all` prints every one.

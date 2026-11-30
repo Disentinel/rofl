@@ -1402,17 +1402,30 @@ impl VirtualRel {
     /// ancestor is, or in a step the row above, the parent's not being it, and the edge.
     pub fn firing_prems(&self, book: Sym, a: Term, d: Term) -> Option<(Sym, Vec<VPrem>)> {
         let (rule, p, step) = self.firing(book, a, d)?;
+        Some((rule, self.prems_of(book, a, p, d, step)))
+    }
+
+    /// Every firing of the row `(a, d)` of `book`, as `firing_prems` writes one.
+    pub fn all_firing_prems(&self, book: Sym, a: Term, d: Term) -> Vec<(Sym, Vec<VPrem>)> {
+        let Some(f) = self.forests.iter().find(|(b, f)| *b == book && f.is_ancestor(a, d)).map(|x| &x.1) else { return Vec::new() };
+        f.firing_parents(a, d)
+            .into_iter()
+            .map(|(p, step)| (if step { self.step_rule } else { self.base_rule }, self.prems_of(book, a, p, d, step)))
+            .collect()
+    }
+
+    fn prems_of(&self, book: Sym, a: Term, p: Term, d: Term, step: bool) -> Vec<VPrem> {
         let (ebook, near) = match self.near {
             Some(n) => (n.ebook, Some(n)),
             None => (book, None),
         };
         let edge = VPrem::Fact(self.edge, ebook, vec![p, d]);
-        Some((rule, match (step, near) {
+        match (step, near) {
             (false, None) => vec![edge],
             (true, None) => vec![VPrem::Row(a, p), edge],
             (false, Some(n)) => vec![edge, VPrem::Fact(n.cond, n.sbook, vec![a])],
             (true, Some(n)) => vec![VPrem::Row(a, p), VPrem::Neg(n.cond, n.sbook, p), edge],
-        }))
+        }
     }
 
     /// The firings down the chain of the row `(a, d)`: `firing_prems` of `(a, d)`, then of the row above, up to the

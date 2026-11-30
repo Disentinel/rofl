@@ -532,6 +532,14 @@ impl Forest {
         self.graph.as_ref().map_or(1, |g| g.firing_count(a, d))
     }
 
+    /// Each firing of the row `(a, d)`: the node its edge into `d` leaves and whether it is the step. One in a tree.
+    pub fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
+        match &self.graph {
+            Some(g) => g.firing_parents(a, d),
+            None => self.parent_of(d).map(|p| (p, p != a)).into_iter().collect(),
+        }
+    }
+
     /// The rules that make the row `(a, d)`: the base, the step. One in a tree; in a graph both where both fire.
     pub fn firings(&self, a: Term, d: Term) -> (bool, bool) {
         match &self.graph {

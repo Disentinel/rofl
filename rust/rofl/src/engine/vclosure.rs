@@ -1000,9 +1000,25 @@ impl Eval {
     fn vderive(&mut self, k: Sym) -> Option<(Sym, Vec<PremRef>)> {
         let (ci, book, a, d) = self.vrow_entry(k)?;
         self.vc.vforests(&mut self.store, ci);
-        let v = &self.store.virtuals[ci];
-        let (rule, ps) = v.firing_prems(book, a, d)?;
-        let rule = brk!("vclosure_derive_always_step" => v.step_rule; rule);
+        let (rule, ps) = self.store.virtuals[ci].firing_prems(book, a, d)?;
+        let rule = brk!("vclosure_derive_always_step" => self.store.virtuals[ci].step_rule; rule);
+        Some((rule, self.vprems(ci, book, ps)?))
+    }
+
+    /// The other firings of a row, where its closure is a graph: each edge into the descendant from a node the
+    /// ancestor reaches, ranked as stored firings are.
+    fn vderive_rest(&mut self, k: Sym, shown: &(Sym, Vec<PremRef>)) -> Vec<(Sym, u32, Vec<PremRef>)> {
+        let Some((ci, book, a, d)) = self.vrow_entry(k) else { return Vec::new() };
+        let mut out = Vec::new();
+        for (rule, ps) in self.store.virtuals[ci].all_firing_prems(book, a, d) {
+            if let Some(ps) = self.vprems(ci, book, ps).filter(|ps| (rule, ps) != (shown.0, &shown.1)) {
+                out.push((rule, self.store.tick, ps));
+            }
+        }
+        self.store.rank_firings(&self.h, out, &mut self.why.heights)
+    }
+
+    fn vprems(&mut self, ci: usize, book: Sym, ps: Vec<crate::store::VPrem>) -> Option<Vec<PremRef>> {
         let mut out = Vec::with_capacity(ps.len());
         for p in ps {
             out.push(match p {
@@ -1017,22 +1033,36 @@ impl Eval {
                 }
             });
         }
-        Some((rule, out))
+        Some(out)
     }
 
     /// A row answered from the tree, as `why` writes a fact: its firing, and below it the premises, a row written out once
-    /// and referred to after.
-    pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, next: &mut Vec<WhyTask>) {
+    /// and referred to after. The asked row says its other firings as a stored fact does.
+    pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
         let (key, pad) = (self.store.vrow_of.spelled(&self.h, k), "  ".repeat(indent));
+        if indent == 0 {
+            self.vc.asked_row = Some(k);
+        } else if self.vc.asked_row == Some(k) {
+            return next.line(format!("{pad}{key} [cycle]"));
+        }
         if !self.vc.row_done.insert(k) && !brk!("vclosure_row_written_twice" => true; false) {
             return next.line(format!("{pad}{key} [above]"));
         }
-        match self.vderive(k) {
-            Some((rule, prems)) => {
-                next.line(format!("{pad}{key}  <= {} @tick {}", self.h.name(rule), self.store.tick));
-                next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
+        let Some((rule, prems)) = self.vderive(k) else { return next.line(format!("{pad}{key} [past tick]")) };
+        let tick = self.store.tick;
+        next.line(format!("{pad}{key}  <= {} @tick {tick}", self.h.name(rule)));
+        let rest = if indent == 0 { self.vderive_rest(k, &(rule, prems.clone())) } else { Vec::new() };
+        next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
+        if o.members == usize::MAX {
+            if !brk!("why_all_one_tree" => true; false) {
+                for (n, (rule, tick, prems)) in rest.into_iter().enumerate() {
+                    next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", n + 2, self.h.name(rule)));
+                    next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 2)));
+                }
             }
-            None => next.line(format!("{pad}{key} [past tick]")),
+        } else if !rest.is_empty() && !brk!("why_hint_missing" => true; false) {
+            let n = rest.len();
+            next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
         }
     }
 

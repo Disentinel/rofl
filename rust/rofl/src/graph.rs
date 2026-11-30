@@ -278,10 +278,17 @@ impl Graph {
     }
 
     pub fn firing_count(&self, a: Term, d: Term) -> u32 {
-        let (Some(av), Some(dv)) = (self.at(a), self.at(d)) else { return 0 };
+        self.firing_parents(a, d).len() as u32
+    }
+
+    /// Each firing of the row `(a, d)` as the node its edge into `d` leaves and whether it is the step: the base first
+    /// where the edge is, then the step from each node `a` reaches.
+    pub fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
+        let (Some(av), Some(dv)) = (self.at(a), self.at(d)) else { return Vec::new() };
         let ins = &self.iadj[self.istart[dv as usize] as usize..self.istart[dv as usize + 1] as usize];
         let r = self.reached(av);
-        ins.contains(&av) as u32 + ins.iter().filter(|&&p| r[p as usize / 64] >> (p % 64) & 1 == 1).count() as u32
+        let base = ins.contains(&av).then_some((a, false));
+        base.into_iter().chain(ins.iter().filter(|&&p| r[p as usize / 64] >> (p % 64) & 1 == 1).map(|&p| (self.nodes[p as usize], true))).collect()
     }
 
     pub fn ancestors(&self, d: Term, out: &mut Vec<Term>) {
