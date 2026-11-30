@@ -74,28 +74,37 @@ impl Eval {
 
 }
 
-/// Rows noted and not written: those a volume held, read where they lie, and those noted since.
+/// Rows noted and not written: those a volume held, read where they lie, and those noted since. A batch notes
+/// facts made one after another by one rule at one tick, so they are kept as runs: the first fact, how many, the
+/// rule and the tick.
 #[derive(Default, Clone)]
 pub(crate) struct Notes {
     kept: crate::arena::Arena<u32>,
-    own: Vec<(FactId, Sym, u32)>,
+    own: Vec<[u32; 4]>,
 }
 
 impl Notes {
-    pub(crate) fn push(&mut self, n: (FactId, Sym, u32)) {
-        self.own.push(n);
+    pub(crate) fn push(&mut self, (f, r, t): (FactId, Sym, u32)) {
+        match self.own.last_mut() {
+            Some(x) if x[0] + x[1] == f && x[2] == r && x[3] == t => x[1] += 1,
+            _ => self.own.push([f, 1, r, t]),
+        }
+    }
+    fn runs(&self) -> impl Iterator<Item = [u32; 4]> + '_ {
+        self.kept.chunks_exact(4).map(|x| [x[0], x[1], x[2], x[3]]).chain(self.own.iter().copied())
     }
     pub(crate) fn last(&self) -> Option<(FactId, Sym, u32)> {
-        self.own.last().copied().or_else(|| self.kept.chunks_exact(3).last().map(|x| (x[0], x[1], x[2])))
+        let x = self.own.last().copied().or_else(|| self.kept.chunks_exact(4).last().map(|x| [x[0], x[1], x[2], x[3]]))?;
+        Some((x[0] + x[1] - 1, x[2], x[3]))
     }
     pub(crate) fn len(&self) -> usize {
-        self.kept.len() / 3 + self.own.len()
+        self.runs().map(|x| x[1] as usize).sum()
     }
     pub(crate) fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.kept.is_empty() && self.own.is_empty()
     }
     pub(crate) fn iter(&self) -> impl Iterator<Item = (FactId, Sym, u32)> + '_ {
-        self.kept.chunks_exact(3).map(|x| (x[0], x[1], x[2])).chain(self.own.iter().copied())
+        self.runs().flat_map(|x| (x[0]..x[0] + x[1]).map(move |f| (f, x[2], x[3])))
     }
     pub(crate) fn take(&mut self) -> Vec<(FactId, Sym, u32)> {
         let all = self.iter().collect();
@@ -103,15 +112,15 @@ impl Notes {
         all
     }
     pub(crate) fn kept_bytes(&self) -> usize {
-        self.len() * 12
+        (self.kept.len() + self.own.len() * 4) * 4
     }
     fn write(&self, w: &mut crate::arena::VolW) {
-        w.arena_parts(&self.kept, &[&self.own.iter().flat_map(|&(f, r, t)| [f, r, t]).collect::<Vec<u32>>()]);
+        w.arena_parts(&self.kept, &[self.own.as_flattened()]);
     }
     fn read(r: &mut crate::arena::VolR) -> Result<Notes, String> {
         let kept = r.arena::<u32>()?;
-        if kept.len() % 3 != 0 {
-            return Err("a volume's notes are not triples".into());
+        if kept.len() % 4 != 0 {
+            return Err("a volume's notes are not runs".into());
         }
         Ok(Notes { kept, own: Vec::new() })
     }
