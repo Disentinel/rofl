@@ -3644,7 +3644,11 @@ impl Eval {
     }
 
     fn run_pass(&mut self) -> Result<Outcome, Halt> {
-        self.clear_derived();
+        // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
+        // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
+        if !(self.thawed && matches!(self.stage_pass, StagePass::Lower(_))) {
+            self.clear_derived();
+        }
         self.store.vlisted = false;
         self.vclosure_engage();
         self.clo.closures_engage(&self.store);
