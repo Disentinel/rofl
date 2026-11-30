@@ -5867,6 +5867,13 @@ impl Eval {
             _ => None,
         };
         let (id, is_new) = put.unwrap_or_else(|| self.store.put(&self.h, head.rel, persp, &args, F_TICK));
+        self.concluded(r, persp, cell, sol.prems, id, is_new, out)
+    }
+
+    /// What follows a conclusion's fact found or put: its firing kept, the walls, the counts and the news.
+    #[allow(clippy::too_many_arguments)]
+    fn concluded(&mut self, r: &ERule, persp: Sym, cell: Option<LatKey>, prems: Vec<PremRef>, id: FactId, is_new: bool, out: &mut Front) -> Result<(), Halt> {
+        let head = &r.clause.head;
         if is_new {
             *self.cost.new_by_rule.entry(r.id).or_insert(0) += 1;
         }
@@ -5892,7 +5899,7 @@ impl Eval {
                 Witness {
                     rule: r.id,
                     tick,
-                    prems: sol.prems,
+                    prems,
                 },
             )
         };
@@ -5908,11 +5915,16 @@ impl Eval {
                 )));
             }
             if let Err(e) = self.bump_steps() {
-                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel: head.rel, persp, args, id, is_new });
+                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel: head.rel, persp, args: self.store.args(id).to_vec(), id, is_new });
                 return Err(e);
             }
             self.charge_row(Some(r.id), true)?;
-            self.write_derived_by(r.id, head.rel, persp, &args, id, out);
+            if !self.defers(head.rel) {
+                let args = self.store.args(id).to_vec();
+                self.write_derived_by(r.id, head.rel, persp, &args, id, out);
+            } else {
+                self.prov.defer_derived_by(&self.store, id, r.id);
+            }
         } else {
             *self.cost.again_by_rule.entry(r.id).or_insert(0) += 1;
             if self.ds.charge {

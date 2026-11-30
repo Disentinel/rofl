@@ -1627,16 +1627,27 @@ impl Eval {
     #[allow(clippy::too_many_arguments)]
     fn pages_leaf(&mut self, pg: &Pages, f: &Fired, b: &[Option<Term>], prems: &[PremRef], news: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Result<Back, Halt>> {
         let r = &f.r;
-        let s = f.subst(b);
+        // (the substitution is made only where a premise is said by it)
+        let mut sb: Option<Subst> = None;
         let mut ps = Vec::with_capacity(prems.len());
         for (j, p) in prems.iter().enumerate() {
             let lazy = matches!(r.plan[j], BodyElem::Neg(_) | BodyElem::Bi { .. }) && self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, prems, j));
             ps.push(match (lazy, &r.plan[j]) {
                 (true, BodyElem::Neg(_)) => PremRef::Neg(crate::store::LAZY),
                 (true, _) => PremRef::Bi(crate::store::LAZY),
-                _ => self.record_prem(&r.plan[j], *p, &s),
+                (_, BodyElem::Pos(_)) if matches!(p.kind(), Prem::Fact(_)) => *p,
+                (_, BodyElem::Agg(_)) => *p,
+                _ => {
+                    let s = sb.get_or_insert_with(|| f.subst(b));
+                    self.record_prem(&r.plan[j], *p, s)
+                }
             });
         }
+        if let (Some((id, is_new)), false) = (put, pg.withdraw) {
+            let persp = self.store.rec(id).persp;
+            return self.concluded(r, persp, None, ps, id, is_new, news).map_err(Err);
+        }
+        let s = sb.unwrap_or_else(|| f.subst(b));
         if pg.withdraw {
             let head = &r.clause.head;
             let persp = walk(&self.h, head.persp, &s).as_atom();

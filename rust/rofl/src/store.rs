@@ -2480,12 +2480,12 @@ impl Store {
     /// threads. A key found dead is put alone, as `put` revives it.
     pub fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
         use crate::engine::par;
-        const PIECE: usize = 1 << 12;
+        const PIECE: usize = 1 << 10;
         let n = heads.len() / (arity + 1);
         let head = |k: usize| (heads[k * (arity + 1)].as_atom().unwrap(), &heads[k * (arity + 1) + 1..(k + 1) * (arity + 1)]);
         // (each key's hash and the fact it finds; for a key not found, its tuple's hash, sort key and the tuple found)
         let read = par::Read((&*self, h));
-        let wide = n >= PIECE;
+        let wide = n >= 2 * PIECE;
         let found: Vec<(u64, Option<FactId>, u64, u64, Option<TupId>)> = par::spread(threads, n.div_ceil(PIECE), wide, |c| {
             let (st, h) = *read.get();
             (c * PIECE..((c + 1) * PIECE).min(n))
