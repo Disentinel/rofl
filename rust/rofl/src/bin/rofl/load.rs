@@ -981,3 +981,23 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
 fn read(json: bool, f: &str) -> String {
     std::fs::read_to_string(f).unwrap_or_else(|e| fail(json, USAGE, &format!("{f}: {e}")))
 }
+
+/// `rofl explain`: the world of the files and walls given, evaluated fresh with its meters, and its files' texts; with
+/// what stopped it, where a wall did.
+pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(String, String)>, Option<String>) {
+    let o = parse(json, args, true);
+    let mut s = Session::fresh(o.budget);
+    set_walls(&o, &mut s);
+    let sources = load_sources(&o);
+    let texts: Vec<(String, String)> = load_files(&o, &mut s, &sources).into_iter().map(|(f, t, _)| (f, t)).collect();
+    if let Some(rels) = question_rels(&o) {
+        if let Err(e) = s.assert(&asks_text(&rels)) { fail(json, USAGE, &e); }
+    }
+    let stopped = match s.evaluate() {
+        Err(e) => Some(rofl::describe(&e)),
+        Ok(_) if s.eval.memory_cut() => Some("the memory wall".to_string()),
+        Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
+        Ok(_) => None,
+    };
+    (s, texts, stopped)
+}

@@ -1355,6 +1355,16 @@ pub fn lex(src: &str) -> Lexed {
 }
 
 pub fn parse_lexed(h: &mut Heap, lexed: Lexed) -> Result<Vec<Clause>, String> {
+    Ok(parse_lines(h, lexed)?.into_iter().map(|(_, c)| c).collect())
+}
+
+/// The clauses of a text of rules, each with the line it begins on; a text in columns holds none.
+pub fn clause_lines(h: &mut Heap, src: &str) -> Result<Vec<(usize, Clause)>, String> {
+    if is_columns(src) { return Ok(Vec::new()); }
+    parse_lines(h, lex(src))
+}
+
+fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, String> {
     let Lexed { ch, toks } = lexed;
     // A STRAY CHARACTER REFUSES THE FILE, before any clause is read, which is
     // where src/tokens.ts refuses it: the lexis fails first.
@@ -1376,10 +1386,13 @@ pub fn parse_lexed(h: &mut Heap, lexed: Lexed) -> Result<Vec<Clause>, String> {
         return Err(format!("line {line}: {why}"));
     }
     let mut p = Parser { src: &ch, h, buf: String::with_capacity(64), toks, at: 0, fresh: 0 };
-    let mut out = Vec::new();
+    let (mut out, mut line, mut seen) = (Vec::new(), 1, 0);
     while p.at < p.toks.len() {
         let before = p.at;
-        out.push(p.clause()?);
+        let at = p.toks[before].start;
+        line += p.src[seen..at].iter().filter(|c| **c == '\n').count();
+        seen = at;
+        out.push((line, p.clause()?));
         if p.at == before { return Err("parse: no progress".into()); }
     }
     Ok(out)

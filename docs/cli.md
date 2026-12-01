@@ -20,6 +20,7 @@ rofl whynot 'reaches(c, a)'      boot.rofl world.rofl    # what stops it: the ne
 rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the walk met
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state
+rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
 rofl render --out DIR            world.rofl.md           # back into rules: DIR/world.rofl, DIR/world.phrases.rofl, the report on stdout
@@ -639,6 +640,31 @@ Before those two, the fast build:
 (S3: a small object server in memory behind toxiproxy; meeting after every round instead, 178 times, cost 2 to 3
 round trips each: 34.9 s at 30 ms.) examples/store/pods.sh runs the same over compose.yml: a alone, then a, b and c
 together, at each latency.
+
+## Why a world is slow: `rofl explain`
+
+`rofl explain FILE...` evaluates the world fresh under the run's walls (`--budget`, `--space`, the memory wall; no new
+ones) and says the five rules it spent the most steps on, a step being a partial row that asks a premise or a row a
+premise reads. Each rule comes with the file and line it is written at, its steps for each new fact it made, and per
+premise how often it was asked, how many rows it read, how many of them matched, and its widest read with what was bound
+there. A rule that spends more steps on a new fact than the world does on its average one, with three premises or more,
+comes with a rewrite: the premise it spent the most on joined first with the premise it shares the most unbound
+variables with, as a relation of its own keeping only the variables the rest of the rule reads, so the rows the join
+threw away at every firing are made once, by a key. `--ask L` evaluates only the cone of the question, as `rofl ask`
+does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `premises` and `hint`.
+
+Over the points-to world of the page toy at 500 files (210 K given facts, 0.96 M in all) its first rule is
+`pts(T, O) :- p_load(T, X, F), pts(X, B), hpts(B, F, O).`: premise 1 asked 257 K times read 24 M rows, premise 2 then
+asked 15.4 M times matched 0.96 M, and the rewrite is `p_load_pts(T, F, B) :- p_load(T, X, F), pts(X, B).` with
+`pts(T, O) :- p_load_pts(T, F, B), hpts(B, F, O).`, the plan Differential Dataflow's points-to takes. Over hono's 189 files without tests and the JS model (`@js`) it
+names `js-dataflow.rofl:2692`, `may_be[flow](C, global, G) :- resolves[code](C, F), call_returns[flow](F, E), may_be[flow](E,
+global, G).`, 0.94 M steps for no new fact, and the rewrite `call_returns_may_be[flow](F, G) :- call_returns[flow](F, E),
+may_be[flow](E, global, G).`. The step budget counts conclusions, so a world whose rules read without concluding runs
+past it: explain such a world on a part of its files, or with `--ask`.
+
+`--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
+into it; until then they stand.
 
 ## Exit codes
 

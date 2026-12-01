@@ -21,6 +21,7 @@
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
 mod delta;
+mod explain;
 mod kept;
 mod load;
 mod memory;
@@ -33,7 +34,7 @@ mod seed;
 mod serve;
 mod wire;
 
-const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
+const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
 /// `@LIST` replaced by the files it names.
 fn listed(args: Vec<String>) -> Vec<String> {
@@ -92,6 +93,7 @@ fn run(args: Vec<String>) {
             args.insert(0, flag);
             load::verb(args)
         }
+        "explain" => explain::main(args),
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),

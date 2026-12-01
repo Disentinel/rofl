@@ -50,7 +50,7 @@ pub mod volumes;
 pub use books::Books;
 pub use algebra::RelAlgebra;
 pub use latkept::Tok;
-pub use cost::{CostState, Hot, PremCost};
+pub use cost::{CostState, Hot, PremCost, PremSaid, RuleCost};
 use resume::{Cut, CutAt, InFlight, Tail};
 pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
@@ -879,8 +879,9 @@ pub struct Eval {
     /// what the pages of the pass being evaluated hold (`mem_parts`)
     pages_bytes: usize,
     /// the widest read of the firing the pages core is in, and the body element that read it
-    /// what a pages firing read at each premise: the rows, the widest read and the binding there
-    pages_reads: Vec<(u64, usize, Option<Subst>)>,
+    /// what a pages firing read at each premise: the rows, the widest read and the binding there, the partial rows
+    /// that asked and those a row met
+    pages_reads: Vec<(u64, usize, Option<Subst>, u64, u64)>,
     /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
     news_tag: dist::Tag,
     /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for

@@ -1,0 +1,24 @@
+-- the points-to model of the page toy (/mnt/project-files/page-toy, flow.rules), over the facts flow.mjs writes of vscode src/vs/base
+pts(V, O)      :- p_alloc(V, O).
+pts(T, O)      :- p_assign(T, S), pts(S, O).
+hpts(B, F, O)  :- p_store(X, F, S), pts(X, B), pts(S, O).
+pts(T, O)      :- p_load(T, X, F), pts(X, B), hpts(B, F, O).
+xp(G, N, V)    :- p_exp(G, N, V).
+xp(G, N, V)    :- p_reexp(G, N, H, M), xp(H, M, V).
+pts(L, O)      :- p_imp(L, G, N), xp(G, N, V), pts(V, O).
+inst(I, C)     :- p_new(I, V), pts(V, C), p_class(C).
+inst(I, P)     :- inst(I, C), p_extends(C, W), pts(W, P), p_class(P).
+hpts(I, F, M)  :- inst(I, C), p_method(C, F, M).
+hpts(C, F, M)  :- p_smember(C, F, M).
+pts(T, I)      :- inst(I, C), p_method(C, F, M), p_thisp(M, T).
+pts(T, I)      :- inst(I, C), p_ctor(C, K), p_thisp(K, T).
+pts(T, I)      :- inst(I, C), p_cthis(C, T).
+calls(S, K)    :- p_callv(S, V), pts(V, K), p_fn(K).
+calls(S, K)    :- p_mcall(S, X, F), pts(X, B), hpts(B, F, K), p_fn(K).
+calls(I, K)    :- inst(I, C), p_ctor(C, K).
+pts(P, O)      :- calls(S, K), p_param(K, N, P), p_arg(S, N, A), pts(A, O).
+pts(R, O)      :- calls(S, K), p_result(S, R), p_ret(K, V), pts(V, O).
+called(K)      :- calls(S, K).
+dead(K)        :- p_fn(K), not called(K).
+resolved(S)    :- calls(S, K).
+unresolved(S)  :- p_site(S), not resolved(S).
