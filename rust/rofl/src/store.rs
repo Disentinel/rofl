@@ -5023,9 +5023,14 @@ impl Store {
     /// of `heights`, but each is one of a firing over premises recorded lower, which is what a retraction reads; a
     /// firing over a cell or a tree's row gives none.
     pub fn heights_by_id(&self, memo: &mut Heights) {
+        self.heights_of_ids(0..self.len_ids(), memo);
+    }
+
+    /// `heights_by_id` over the facts `ids`, in ascending order.
+    pub fn heights_of_ids(&self, ids: impl Iterator<Item = FactId> + Clone, memo: &mut Heights) {
         loop {
             let mut more = false;
-            for id in 0..self.len_ids() {
+            for id in ids.clone() {
                 if memo.contains_key(&id) || !self.alive(id) {
                     continue;
                 }

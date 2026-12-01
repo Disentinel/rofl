@@ -926,17 +926,16 @@ impl Eval {
     }
 
     /// The recorded heights of facts put alive since they were made are forgotten, and found again from their
-    /// firings over live premises, as far as those stand on recorded heights.
+    /// firings (`Store::heights_of_ids`).
     pub fn heights_settle(&mut self) {
         let born = self.store.born.as_mut().map(std::mem::take).unwrap_or_default();
         for f in &born {
             self.heights_rec.remove(f);
         }
-        let live: Vec<FactId> = born.into_iter().filter(|f| self.store.alive(*f)).collect();
-        if !live.is_empty() {
-            let store = &self.store;
-            let _ = store.heights_where(&live, &mut self.heights_rec, &|ps| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if !store.alive(g))));
-        }
+        let mut live: Vec<FactId> = born.into_iter().filter(|f| self.store.alive(*f)).collect();
+        live.sort_unstable();
+        live.dedup();
+        self.store.heights_of_ids(live.iter().copied(), &mut self.heights_rec);
     }
 
     /// Every live fact given its recorded height where it has none (`Store::heights_by_id`); from then on what is
@@ -955,6 +954,9 @@ impl Eval {
     /// touched, where a seed has none: the world was not kept with its heights.
     fn overdelete_by_height(&mut self, seeds: &[FactId], over: &mut HashSet<FactId>, over_base: &mut HashSet<FactId>, d: &mut AddDelta) -> bool {
         use std::cmp::Reverse;
+        if seeds.is_empty() || self.heights_rec.is_empty() {
+            return false;
+        }
         self.heights_settle();
         if self.heights_rec.is_empty() || seeds.iter().any(|&x| self.store.alive(x) && !self.store.rec(x).base() && !self.heights_rec.contains_key(&x)) {
             return false;
@@ -1048,8 +1050,7 @@ impl Eval {
         }
         self.store.sweep();
         // (what stood after all is recorded again from the firings it kept)
-        let store = &self.store;
-        let _ = store.heights_where(&back, &mut self.heights_rec, &|ps| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if !store.alive(g))));
+        self.store.heights_of_ids(back.iter().copied(), &mut self.heights_rec);
         true
     }
 
