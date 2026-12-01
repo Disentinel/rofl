@@ -855,17 +855,22 @@ fn rehash(n: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, f: impl Fn(us
 /// Of `n` instances, where `key` gives a hash, each one's first instance of the same key (`same`), the instances cut
 /// by the hash over threads; an instance without a hash is its own.
 fn firsts(threads: usize, n: usize, key: impl Fn(usize) -> Option<u64> + Sync, same: impl Fn(usize, usize) -> bool + Sync) -> Vec<u32> {
+    const PIECE: usize = 1 << 12;
     let cuts = if threads > 1 { 64 } else { 1 };
-    let mut by: Vec<Vec<(u32, u64)>> = vec![Vec::new(); cuts];
-    for k in 0..n {
-        if let Some(h) = key(k) {
-            by[(h >> 32) as usize % cuts].push((k as u32, h));
+    // (each piece of the keys cut on a thread; a cut then reads its part of every piece, in order)
+    let by: Vec<Vec<Vec<(u32, u64)>>> = crate::engine::par::spread(threads, n.div_ceil(PIECE), threads > 1, |p| {
+        let mut by = vec![Vec::new(); cuts];
+        for k in p * PIECE..((p + 1) * PIECE).min(n) {
+            if let Some(h) = key(k) {
+                by[(h >> 32) as usize % cuts].push((k as u32, h));
+            }
         }
-    }
+        by
+    });
     let dup: Vec<Vec<(u32, u32)>> = crate::engine::par::spread(threads, cuts, threads > 1, |c| {
-        let mut t: hashbrown::HashTable<(u32, u64)> = hashbrown::HashTable::with_capacity(by[c].len());
+        let mut t: hashbrown::HashTable<(u32, u64)> = hashbrown::HashTable::with_capacity(by.iter().map(|b| b[c].len()).sum());
         let mut dup = Vec::new();
-        for &(k, h) in &by[c] {
+        for &(k, h) in by.iter().flat_map(|b| &b[c]) {
             match t.entry(h, |&(j, g)| g == h && same(j as usize, k as usize), |e| e.1) {
                 hashbrown::hash_table::Entry::Occupied(o) => dup.push((k, o.get().0)),
                 hashbrown::hash_table::Entry::Vacant(v) => {
