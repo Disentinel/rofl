@@ -534,7 +534,9 @@ names; the files go to the engines largest first, each to the one with the fewes
 before the pass by the block of numbers it is in, a term by such a name inside it (one of a file first, else the last
 made), else by its content. A fact is held by the engines its values fall to at the arguments the rules ask it by
 (`rofl` reads them off the rules' orders, most asked first), and by every engine where a rule reads it with nothing to
-ask by, and a relation no rule concludes is held whole by every engine as each loaded it, unless a file has facts of
+ask by; an order begun at given facts as they come (what no rule concludes) does not count, and where it reads a
+relation by an argument the relation is not held by, the firing goes to every engine and each reads the part it holds
+(2026-12-01). A relation no rule concludes is held whole by every engine as each loaded it, unless a file has facts of
 it, then by its keys; engine 0 also holds the
 question's relations and those the plan's sites name. **A closure of a tree is held in parts** where every rule asks
 it by an end: an edge by its child, a nearest's condition by its node, and each engine answers from the trees of the

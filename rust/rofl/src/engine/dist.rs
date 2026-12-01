@@ -407,6 +407,11 @@ impl Part {
         (true, matches!(args, [p, c] if self.owner(h, *p) != self.owner(h, *c)))
     }
 
+    /// Whether a fact of `rel` is held by the node its argument at place `j` falls to.
+    pub(super) fn held_by(&self, rel: Sym, j: u8) -> bool {
+        self.routes.get(&rel).filter(|r| !r.pos.is_empty()).map_or(j == 1, |r| r.pos.contains(&j))
+    }
+
     /// Whether every node holds the facts of `rel`.
     pub(super) fn whole(&self, rel: Sym) -> bool {
         self.routes.get(&rel).is_some_and(|r| r.all)

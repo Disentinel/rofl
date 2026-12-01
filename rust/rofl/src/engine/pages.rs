@@ -592,6 +592,10 @@ struct Step {
 const NO_ROUTE: u8 = u8::MAX;
 /// The route of a premise met from news, not first in its order: the node whose news the firing meets.
 const ORIGIN: u8 = u8::MAX - 1;
+/// The route of a premise asked by an argument its relation is not held by: every node reads the part it holds.
+const SPREAD: u8 = u8::MAX - 2;
+/// In a firing sent on (`dist::Carry::pos`): the step it goes on at reads what this node holds, sent to every node.
+const HERE: u16 = 0x8000;
 /// The orders that begin at news, after the others (`Fired::order`).
 const AHEAD: u16 = 0x4000;
 /// The order of a firing sent to another node that says: fire the rule whole there.
@@ -1221,6 +1225,7 @@ impl Eval {
         for name in ["scan_request", "want_of", "permit"] {
             all.extend(self.h.syms.find(name));
         }
+        let heads: FxSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
         for r in &self.rules {
             let mut f = Fired::new(&self.h, r);
             f.closure = r.plan.iter().map(|b| b.lit().and_then(|l| self.vc.vclosure_for(l.rel))).collect();
@@ -1229,7 +1234,14 @@ impl Eval {
                     all.extend(a.body.iter().flat_map(|b| b.lits_deep()).map(|l| l.rel));
                 }
             }
-            for (_, rel, p) in f.routed() {
+            for (code, rel, p) in f.routed() {
+                // (a premise read in an order begun at news of what no rule concludes, as given facts come, is read where
+                // each node holds it: it does not hold the relation by another argument)
+                let (ord, st) = ((code / 1024) as u16, &f.order((code / 1024) as u16)[code % 1024]);
+                let began = if ord > AHEAD { ord - AHEAD - 1 } else { ord.wrapping_sub(1) } as usize;
+                if ord != 0 && matches!(r.plan[st.at], BodyElem::Pos(_)) && f.closure[st.at].is_none() && r.plan[began].lit().is_some_and(|l| !heads.contains(&l.rel)) {
+                    continue;
+                }
                 match p {
                     Some(p) => *by.entry(rel).or_default().entry(p).or_default() += 1,
                     None => {
@@ -1262,7 +1274,6 @@ impl Eval {
         }
         // (a relation no rule concludes is loaded whole by every node: each reads it where it stands; where each node
         // loaded its own files, one a file has facts of is held by its keys)
-        let heads: FxSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
         let files = self.dist.as_ref().and_then(|d| d.files.as_ref());
         all.extend(by.keys().copied().filter(|r| !heads.contains(r) && !files.is_some_and(|f| f.rels.contains(self.h.name(*r)))));
         let mut out: FxMap<Sym, dist::Route> = FxMap::default();
@@ -1489,9 +1500,9 @@ impl Eval {
             let mut carries = carries;
             if let Some(d) = self.dist.as_mut() {
                 let me = d.node;
-                for c in carries.iter().filter(|c| c.tag.node == me && c.ord != WHOLE && c.pos > 0) {
+                for c in carries.iter().filter(|c| c.tag.node == me && c.ord != WHOLE && c.pos & !HERE > 0) {
                     let f = &rules[c.rule.0 as usize][c.rule.1 as usize];
-                    if f.order(c.ord)[c.pos as usize].route == ORIGIN {
+                    if f.order(c.ord)[(c.pos & !HERE) as usize].route == ORIGIN {
                         d.begun.entry((c.rule, c.ord)).or_default().1 += 1;
                     }
                 }
@@ -1585,7 +1596,8 @@ impl Eval {
                         }
                         None => cs,
                     };
-                    let steps = &f.order(cs[0].ord)[cs[0].pos as usize..];
+                    out.here = (cs[0].pos & HERE != 0).then_some(cs[0].pos & !HERE);
+                    let steps = &f.order(cs[0].ord)[(cs[0].pos & !HERE) as usize..];
                     let mut b = Vec::with_capacity(f.vars.len());
                     for c in cs {
                         b.clear();
@@ -1645,7 +1657,7 @@ impl Eval {
         prems.clear();
         prems.resize(r.plan.len(), PremRef::Bi(0));
         let steps = match carry {
-            Some(cs) => &f.order(cs[0].ord)[cs[0].pos as usize..],
+            Some(cs) => &f.order(cs[0].ord)[(cs[0].pos & !HERE) as usize..],
             None => f.steps_in(&self.h, &self.store, pg, at),
         };
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
@@ -1690,6 +1702,7 @@ impl Eval {
             }
         }
         let outer_tag = std::mem::replace(&mut self.news_tag, tag);
+        let outer_here = std::mem::replace(&mut self.news_here, carry.and_then(|cs| (cs[0].pos & HERE != 0).then_some(cs[0].pos & !HERE)));
         let fresh0 = news.keys.len();
         if whole {
             if self.vc.any && found.is_none() {
@@ -1784,6 +1797,7 @@ impl Eval {
         self.firing = was;
         self.cur_rule = outer;
         self.news_tag = outer_tag;
+        self.news_here = outer_here;
         self.news_pending = outer_pending;
         self.news_ship = outer_ship;
         self.news_sieves = outer_sieves;
@@ -1969,6 +1983,13 @@ impl Eval {
                 }
             }
             return Ok(());
+        }
+        if st.route == SPREAD && self.news_here != Some(st.pos) && passes(&self.h, pg, f, st, b, &self.news_sieves, self.news_tag) {
+            let d = self.dist.as_mut().unwrap();
+            let (n, me) = (d.n, d.node);
+            for to in (0..n).filter(|&j| j != me) {
+                d.carry(to, f.id, st.ord, st.pos | HERE, b, self.news_tag, None, None);
+            }
         }
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
             match fetched(pg, f, st, b) {
@@ -2510,6 +2531,8 @@ struct Found {
     sieves: Sieves,
     /// a piece of a wide firing: the places, among what its first step reads, of the facts it begins at
     range: Option<(usize, usize)>,
+    /// a firing sent to every node at a step (`HERE`): that step, read here
+    here: Option<u16>,
 }
 
 impl Found {
@@ -2590,9 +2613,16 @@ fn place(f: &mut Fired, p: &dist::Part) {
     if let Some(st) = f.whole.first_mut().filter(|st| matches!(r.plan[st.at], BodyElem::Pos(_)) && local[st.at]) {
         st.mine = true;
     }
+    let closure = f.closure.clone();
     for (code, rel, by) in f.routed() {
         let st = f.step_mut(code);
-        st.route = if st.news { ORIGIN } else { by.filter(|_| !p.whole(rel)).unwrap_or(NO_ROUTE) };
+        let spread = matches!(r.plan[st.at], BodyElem::Pos(_)) && closure[st.at].is_none() && !p.whole(rel);
+        st.route = match by.filter(|_| !p.whole(rel)) {
+            _ if st.news => ORIGIN,
+            Some(j) if spread && !p.held_by(rel, j) => SPREAD,
+            None if spread => SPREAD,
+            by => by.unwrap_or(NO_ROUTE),
+        };
     }
     for (_, o) in &mut f.from {
         if let Some(st) = o.first_mut().filter(|st| !st.news && matches!(r.plan[st.at], BodyElem::Pos(_)) && local[st.at]) {
@@ -2603,7 +2633,7 @@ fn place(f: &mut Fired, p: &dist::Part) {
 
 /// ON SEVERAL NODES: the node that holds what step `st` reads under `b`, where that is another.
 fn elsewhere(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], tag: dist::Tag) -> Option<u32> {
-    if st.route == NO_ROUTE {
+    if st.route == NO_ROUTE || st.route == SPREAD {
         return None;
     }
     let p = pg.part.as_ref()?;
@@ -2632,7 +2662,7 @@ const PARK: u32 = 1 << 31;
 /// for: its relation, the place of the value that says where it is held, and the value. A closure's rows or an
 /// aggregate's are read where they are held.
 fn fetch_page(f: &Fired, st: &Step, b: &[Option<Term>]) -> Option<(Sym, u8, Term)> {
-    if st.news || st.route == ORIGIN || st.route == NO_ROUTE || f.closure[st.at].is_some() {
+    if st.news || st.route == ORIGIN || st.route == NO_ROUTE || st.route == SPREAD || f.closure[st.at].is_some() {
         return None;
     }
     let l = match &f.r.plan[st.at] {
@@ -2806,6 +2836,13 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
             }
         }
         return;
+    }
+    if st.route == SPREAD && out.here != Some(st.pos) && passes(h, pg, f, st, b, &out.sieves, out.tag) {
+        let p = pg.part.as_ref().unwrap();
+        for to in (0..p.n).filter(|&j| j != p.node) {
+            out.carries.push((to, st.ord, st.pos | HERE, out.tag));
+            out.cslots.extend_from_slice(b);
+        }
     }
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
         match fetched(pg, f, st, b) {
