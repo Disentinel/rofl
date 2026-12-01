@@ -866,6 +866,26 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
+## A world file
+
+A file named `world.rofl` or `NAME.world.rofl` is the entry point of a world, written as facts:
+
+```rofl
+uses(js).                    -- the library js, as @js loads it
+loads("rules/mine.rofl").    -- a file of rules, from the world file's folder
+scan_root(js, "src/").       -- the facts of a folder, by the library's scanner
+```
+
+`rofl ask L world.rofl` loads the libraries, then the files, then the world file itself, and asks the scanner of each
+`scan_root` for its folder as a world asks for its own input (below): `scanner(NAME, Command)` from the library's
+manifest, or the world file's own `scanner(NAME, Command)`, which wins. The scan requests are written beside the kept
+worlds, so the world is kept and asked again like any other: an edit of a rule file goes by delta, and a source file
+edited is scanned again and its facts taken by delta (hono's 189 files without tests: 15.7 s the first question, 0.23 s
+the next, 4.6 s after one file was edited, of which the scan of the whole folder again is about 1 s). A scanner names
+what it read (`-- reads: PATH`), or the world is not kept. `uses(NAME)` is `@NAME`; the libraries' versions
+(`uses(NAME, "^1")`) come with the library resolution of the libraries thread. The folder is one scan request, so an
+edit scans it whole again; a request a file is to come.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind

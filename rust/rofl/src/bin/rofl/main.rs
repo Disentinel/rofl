@@ -46,6 +46,12 @@ fn listed(args: Vec<String>) -> Vec<String> {
             }
             Err(e) => { eprintln!("{e}"); std::process::exit(load::FILE_REFUSED) }
         },
+        // (a world file is named so: reading every file named to see whether it is one would read a corpus twice)
+        None if a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl") => match rofl::md::world_file(std::path::Path::new(&a)) {
+            Ok(Some(files)) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+            Ok(None) => vec![a],
+            Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
+        },
         None => vec![a],
         Some(name) if !name.contains(['/', '.']) => match rofl::md::library(name) {
             Ok(files) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),

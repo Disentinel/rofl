@@ -923,8 +923,9 @@ fn answers(s: &mut Session, o: &Opts, cut: bool) -> (bool, bool) {
     let mut refused = false;
     lower_texts(o, s);
     let mut sources = None;
+    let scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     for q in &o.qs {
-        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| crate::place::Sources::of(&o.files)));
+        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned)));
         refused |= bad;
         partial |= part;
         if o.json { println!("{js}") } else { println!("{text}\n") }
