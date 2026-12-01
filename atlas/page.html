@@ -5,14 +5,12 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); overflow: hidden; }
   #map { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
-  #map polygon { stroke: #0d1016; stroke-width: 1; cursor: pointer; transition: opacity .3s; }
-  #map polygon:hover { stroke: #fff; stroke-width: 1.5; }
-  #map polygon.shelf { opacity: .32; pointer-events: none; stroke-width: .6; }
-  #map.some-lit polygon { opacity: .16; }
-  #map.some-lit polygon.shelf { opacity: .08; }
+  #ground path { stroke: #0d1016; stroke-width: 1; }
   #borders { fill: none; stroke: #0d1016; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
-  #map.some-lit polygon.lit { opacity: 1; stroke: #fff; stroke-width: 1.2; }
-  #map polygon.picked { opacity: 1; stroke: var(--accent); stroke-width: 3; }
+  #map.some-lit #ground { opacity: .16; }
+  #lit path { stroke: #fff; stroke-width: 1.2; pointer-events: none; }
+  #lit path.picked { stroke: var(--accent); stroke-width: 3; }
+  #tip { position: fixed; z-index: 5; pointer-events: none; font: 12px var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
   #routes path { fill: none; stroke-width: 1.6; opacity: .85; pointer-events: none; }
   #labels text { pointer-events: none; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: #0d1016; stroke-width: 4px; }
   #labels .region { font-family: var(--mono); font-weight: 700; letter-spacing: .04em; opacity: .9; }
@@ -45,6 +43,7 @@
   #busy { color: var(--accent); }
   @media (max-width: 900px) { #right { top: auto; bottom: 150px; width: calc(100% - 28px); max-height: 30%; } #left { width: calc(100% - 28px); } #left .panel { display: none; } }
 </style>
+<div id="tip" hidden></div>
 <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="left" class="hud">
   <div class="brand"><h1>ROFL ATLAS</h1><p>This tree as a map, drawn from the facts of a notebook run in this page. Pick a file, or take a tour.</p>
