@@ -6917,7 +6917,7 @@ addressed_by(f_a_settlement_must_cite_something_that_exists, "scripts/render_doc
 -- verifies exactly that, which is why the sha is here rather than in prose.
 -- Twenty-nine of the thirty-three are one commit: the afternoon of deleting.
 edb(removed_in).
-removed_in("domains/cs/software/code/lang/js/babel-roles.rofl", "68e0902").
+removed_in("models/lang/js/babel-roles.rofl", "68e0902").
 removed_in("scanners/js_ast.ts", "16ff27f").
 removed_in("runtime/split.ts", "d7ea3ef").
 removed_in("docs/surface-split.md", "d7ea3ef").
@@ -12338,7 +12338,7 @@ finding_note(f_a_builtin_is_a_wall_of_the_delta_first_plan,
 finding(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write, insight).
 recorded(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write, "2026-10-31").
 demands(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write, decision).
-artifact_removed(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write, "models/lang/js/babel-roles.rofl").
 finding_note(f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write,
   "w_l2_roles STEP ONE, BESIDE THE OLD MODEL (owner, 2026-10-31: build next to the old rules, rules/js-*.rofl untouched). The vocabulary agreed in the doc «Словарь ролей модели JS» (rev 89) is domains/cs/software/code/roles/roles.rofl: 61 roles and 17 marks, each with its sentence; the worlds are books, [value] and [type], with the same roles (a generic applied is call[type], a union binary[type], a conditional type executes_if[type], an interface has[type]); declared and implements are the only bridges, written in [value]; the shared tree (program, at, parent, inside, nth, strict, precedes) is [tree]; nth is a position only and strict(Seq) says a sequence executes in the order of its positions (every value-world sequence the converter writes; one row per sequence, 328 on the 20 files of the check); precedes is declared and no Babel place writes it yet. A PREFIX IS A BOOK (owner, doc rev 91): the raw tree in [ast_babel] is node, child, attr, line, file (the scanner keeps the ast_ names in [code] for the old model only), and the disk is its own ledger, has_file[fs](Dir, Name) and has_dir[fs](Parent, Name), a directory named by its path, in place of six fs_*[code] relations (64 facts on the 12 files of vscode split become 21); the model joins a path with the builtin concat(A, B), which the owner added for it (2026-10-31) and safety.rofl refuses inside a recursion (unbounded_in_recursion). rules/js-modules.rofl reads them; every head of it has the census it had in services, scan_requests, concat_value and both vscode worlds, on both engines. The Babel converter is domains/cs/software/code/lang/js/babel-roles.rofl over the raw tree in [ast_babel] (the scanner unchanged, its persp option): tables where a kind maps one to one (kind_mark, seq_field, step_field, cond_field, ref_field, bind_root, ...), rules for the rest; a negation in it reads only a table or the raw tree, never a role. Audits, loaded by the checks and not by the model: roles-audit.rofl (roled, a relation written into a world the vocabulary does not declare) and babel-audit.rofl (a kind with no role and no reason in no_role, an identifier neither read nor introduced nor a name a role carries). CHECKED (npm run test:roles, scripts/roles_check.ts): over examples/checks/roles-babel and vscode mini + split, 20 files, every file's roles alone equal its roles in the whole world, no role names two files, every audit empty; --break cross (a rule joining two files' programs) is red. MEASURED, Rust release, 4 cores, vscode 250 files (413 096 nodes, 1 560 726 raw facts), sealed: loading the raw facts 5.2 s, the converter 7.6 s more, the audits 2.2 s more. The cost is the rows written, not the lookups: a hundred rules on a kind of a few nodes cost nothing, a hundred on identifier cost 3 s; dropping identity helpers (b_as over every slot, b_param_inner over every identifier, roled for at) took the converter from about 10 s to 7.6. at(N, File, Line) is written for every node (413 k rows), so the raw tree need not stay hot. EDITS (scripts/edit_waves.ts --roles, vscode mini, the largest file): a blank line at the top moves 318 roles, all at; a function added at the top 448 (at 326, the nth of the program body 33, the tree 32, measured while the callee was step 0); a string changed 60; the first function renamed 492, of them inside 248 and parent 48, because a named child's id is its name and the function's subtree takes new ids. SETTLED with the owner 2026-10-31: the callee is no step of its call (callee names it; the arguments are steps 0..n-1, the doc's nth(C, I, A)), nor are a tag and its template; a callee is evaluated before the arguments, and an await in it puts them after it. OPEN, for the owner: (2) a union of three or more is written as binary[type] over each pair of neighbours, beside nth of its parts; (3) the namespace of a module is its program (namespace(P, P)): the doc of 2026-10-31 dissolves Babel's File node, which gets no at and no role; (4) executes_when is written after await only, as yield resumes on next() and no When says that; (5) ids from the role tree cannot be computed by rules (there is no hash); for Babel and oxc to give the same facts the scanner must compute the id over the steps the roles see (no File, the wrappers stepped through), and that is the scanner's work, measured against these numbers.").
 
@@ -12400,7 +12400,7 @@ finding_note(f_a_kept_scan_misses_what_the_scanner_imports,
 
 finding(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names, insight).
 recorded(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names, "2026-11-01").
-artifact_removed(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names, "models/lang/js/babel-roles.rofl").
 artifact_removed(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names, "examples/surface/surface.rofl").
 finding_note(f_a_vocabulary_beside_a_model_shares_its_unbracketed_names,
   "LOADING THE ROLES BESIDE THE OLD JS MODEL (w_js_model_on_roles, step 0) MET TWO COLLISIONS, both by name. FIRST: the Babel converter's tables had no perspective, so they were [main], and three of them carry names the old model's tables carry too, with other rows: fn_kind (the converter's adds object_method, class methods and the tsdeclare kinds), member_kind, literal_kind. In one world they would have been one table and the old model's answers would have moved. The converter's 41 tables now live in [ast_babel], beside the raw tree they describe: Babel's own words stay in Babel's book. SECOND: an `alias` is declared in every book (src/structure.ts lowerAlias), so `alias scope(S) is mark(S, scope).` of roles.rofl claimed `scope` in every model loaded with the roles, and the net model's scope[main] was refused. Nothing reads the scope alias; it is deleted and the mark stays readable as mark[value](S, scope). WHAT IS LEFT: an alias cannot be declared for one book, so a vocabulary's alias is a claim on its name across every model it is ever loaded with; the 16 mark aliases left in roles.rofl collide with nothing in the worlds that load them today. A RELATION WITH A DIGIT OR AN UNDERSCORED BOOK IS COUNTED AS @other by the golden census (scripts/goldens.ts census: a name of letters and _ in a book of letters), so str_char0, comp1 and every relation of [ast_babel] move only the @other row: a red there says less than its name suggests. THIRD, the same day: the surface lint kept a foreign-capable column by name alone, so delegates[value] (the role) took the foreign column of delegates[flow] (the model) and a rule reading the role beside resolves was an alarm; xl_fcb keys the column by its book too, xl_fc is its projection, and no other finding of the model moved.").
@@ -12836,7 +12836,7 @@ finding_note(f_template_text_and_an_interpolated_literal_are_one_constant,
 finding(f_hoisted_is_a_role, insight).
 recorded(f_hoisted_is_a_role, "2026-11-04").
 addressed_by(f_hoisted_is_a_role, "domains/cs/software/code/roles/roles.rofl").
-artifact_removed(f_hoisted_is_a_role, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_hoisted_is_a_role, "models/lang/js/babel-roles.rofl").
 addressed_by(f_hoisted_is_a_role, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 finding_note(f_hoisted_is_a_role,
   "VADIM, 2026-11-04 (w_js_model_on_roles, item 5): a new role, hoisted(X, Scope): X exists from the start of Scope, the nearest scope around it. True of `function f(){}` and `class C {}` (also `export default function(){}`), not of `const f = function(){}` or `const C = class {}`. roles.rofl has its sentence, roles-audit.rofl its roled rows, both converters write it (Babel from function_declaration and class_declaration, oxc from the type attribute FunctionDeclaration and ClassDeclaration, nearest scope over inside and the scope mark; the helper that finds the scope in between is restricted to those nodes, the first draft joined every node and wrote 264 000 rows). all.ts has `function hf() { function hn() {} class HC2 {} } const hg = function () {}; const hd = class {}; { function hb() {} }`; parity 0 and 0, roles green. PORTED, no answer moved on the 64 files or the fixture: whole_decl, mention, the two may_be_node arms for a function declaration, and the class_expression arm of the decorated class (class and not hoisted). LEFT: this_binder (binds(F, this) also holds class_private_method, which this_binds_kind does not name, so it would move), the kind tables whole_kind, node_value_kind, eff_alloc_kind (they hold methods or regexps no role names), keyed_named_fn (needs the export wrapper). One thing for Vadim: a class is hoisted by this role though it is in its temporal dead zone until its line; the model reads the word as `exists from the start`, which is what mention and whole_decl want.").
@@ -12862,7 +12862,7 @@ finding_note(f_a_destructuring_is_value_resolution,
 
 finding(f_an_array_pattern_iterates, insight).
 recorded(f_an_array_pattern_iterates, "2026-11-05").
-artifact_removed(f_an_array_pattern_iterates, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_an_array_pattern_iterates, "models/lang/js/babel-roles.rofl").
 addressed_by(f_an_array_pattern_iterates, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_an_array_pattern_iterates, "domains/cs/software/code/lang/js/rules/js-controlflow.rofl").
 finding_note(f_an_array_pattern_iterates,
@@ -12897,7 +12897,7 @@ finding_note(f_a_default_a_declarator_and_a_field_flag_are_read_from_the_roles,
 
 finding(f_a_conditional_and_a_logical_operator_give_their_operands, insight).
 recorded(f_a_conditional_and_a_logical_operator_give_their_operands, "2026-11-05").
-artifact_removed(f_a_conditional_and_a_logical_operator_give_their_operands, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_conditional_and_a_logical_operator_give_their_operands, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_conditional_and_a_logical_operator_give_their_operands, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_a_conditional_and_a_logical_operator_give_their_operands, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 finding_note(f_a_conditional_and_a_logical_operator_give_their_operands,
@@ -12986,7 +12986,7 @@ finding_note(f_an_optional_member_call_is_a_member_call,
 
 finding(f_the_test_of_a_do_while_guards_its_repetition, insight).
 recorded(f_the_test_of_a_do_while_guards_its_repetition, "2026-11-05").
-artifact_removed(f_the_test_of_a_do_while_guards_its_repetition, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_the_test_of_a_do_while_guards_its_repetition, "models/lang/js/babel-roles.rofl").
 addressed_by(f_the_test_of_a_do_while_guards_its_repetition, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_the_test_of_a_do_while_guards_its_repetition, "domains/cs/software/code/lang/js/rules/js-callgraph.rofl").
 finding_note(f_the_test_of_a_do_while_guards_its_repetition, 
@@ -13018,7 +13018,7 @@ finding_note(f_a_value_expression_is_read_from_the_roles,
 
 finding(f_a_method_signature_is_a_member_with_a_function_type, insight).
 recorded(f_a_method_signature_is_a_member_with_a_function_type, "2026-11-05").
-artifact_removed(f_a_method_signature_is_a_member_with_a_function_type, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_method_signature_is_a_member_with_a_function_type, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_method_signature_is_a_member_with_a_function_type, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_a_method_signature_is_a_member_with_a_function_type, "domains/cs/software/code/lang/js/rules/js-callgraph.rofl").
 finding_note(f_a_method_signature_is_a_member_with_a_function_type,
@@ -13038,7 +13038,7 @@ finding_note(f_a_callee_and_a_receiver_are_classed_by_role,
 
 finding(f_a_member_without_a_body_exists_only_as_a_type, insight).
 recorded(f_a_member_without_a_body_exists_only_as_a_type, "2026-11-05").
-artifact_removed(f_a_member_without_a_body_exists_only_as_a_type, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_member_without_a_body_exists_only_as_a_type, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_member_without_a_body_exists_only_as_a_type, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_a_member_without_a_body_exists_only_as_a_type, "domains/cs/software/code/lang/js/rules/js-callgraph.rofl").
 addressed_by(f_a_member_without_a_body_exists_only_as_a_type, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
@@ -13047,7 +13047,7 @@ finding_note(f_a_member_without_a_body_exists_only_as_a_type,
 
 finding(f_the_body_of_a_do_while_is_a_step_before_its_test, insight).
 recorded(f_the_body_of_a_do_while_is_a_step_before_its_test, "2026-11-05").
-artifact_removed(f_the_body_of_a_do_while_is_a_step_before_its_test, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_the_body_of_a_do_while_is_a_step_before_its_test, "models/lang/js/babel-roles.rofl").
 addressed_by(f_the_body_of_a_do_while_is_a_step_before_its_test, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_the_body_of_a_do_while_is_a_step_before_its_test, "domains/cs/software/code/roles/roles.rofl").
 addressed_by(f_the_body_of_a_do_while_is_a_step_before_its_test, "domains/cs/software/code/lang/js/rules/js-controlflow.rofl").
@@ -13059,7 +13059,7 @@ finding_note(f_the_body_of_a_do_while_is_a_step_before_its_test,
 finding(f_a_regular_expression_literal_is_a_mark, insight).
 recorded(f_a_regular_expression_literal_is_a_mark, "2026-11-05").
 addressed_by(f_a_regular_expression_literal_is_a_mark, "domains/cs/software/code/roles/roles.rofl").
-artifact_removed(f_a_regular_expression_literal_is_a_mark, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_regular_expression_literal_is_a_mark, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_regular_expression_literal_is_a_mark, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_a_regular_expression_literal_is_a_mark, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 finding_note(f_a_regular_expression_literal_is_a_mark,
@@ -13067,7 +13067,7 @@ finding_note(f_a_regular_expression_literal_is_a_mark,
 
 finding(f_a_primitive_literal_is_told_by_its_value, insight).
 recorded(f_a_primitive_literal_is_told_by_its_value, "2026-11-05").
-artifact_removed(f_a_primitive_literal_is_told_by_its_value, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_primitive_literal_is_told_by_its_value, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_primitive_literal_is_told_by_its_value, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 addressed_by(f_a_primitive_literal_is_told_by_its_value, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 addressed_by(f_a_primitive_literal_is_told_by_its_value, "domains/cs/software/code/lang/js/rules/js-ambient.rofl").
@@ -13077,7 +13077,7 @@ finding_note(f_a_primitive_literal_is_told_by_its_value,
 
 finding(f_a_pattern_export_exports_the_names_it_binds, insight).
 recorded(f_a_pattern_export_exports_the_names_it_binds, "2026-11-05").
-artifact_removed(f_a_pattern_export_exports_the_names_it_binds, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_pattern_export_exports_the_names_it_binds, "models/lang/js/babel-roles.rofl").
 addressed_by(f_a_pattern_export_exports_the_names_it_binds, "domains/cs/software/code/lang/js/oxc-roles.rofl").
 finding_note(f_a_pattern_export_exports_the_names_it_binds,
   "Coordinator, 2026-11-05: `export const { a, b: [c], ...r } = o` exports a, c and r as `export const a = 1` exports a. Both converters gave a member (has, key, value) only to a declarator whose id is an identifier; the identifiers a pattern binds were no member of the namespace. Now every binding identifier of the declarator's pattern (through object and array patterns, properties, rest and defaults) is the exported place: Babel b_pat_ident over pattern_down, oxc pat_ident over pat_down, filtered to binding_identifier. Fixture: `export const { epa, epb: [epc], ...epr } = ...; export const [epd, ...epe] = ...`; parity 0 on 3270 facts. MOVED: corpus export_key, key_name, sx_export_key, sx_mod_key +4 each (4 names of pattern exports that no file could import); cf +9 each. A GAP FOUND, NOT FIXED: an array pattern element with a default (`export const [epd = 3] = arr`) has a pattern_elem whose target differs between the converters (@x.1 in Babel, @x.0 in oxc); the existing fixture has no such line, so parity never saw it.").
@@ -13148,7 +13148,7 @@ finding_note(f_the_role_tree_is_the_nearest_role_ancestor,
 
 finding(f_a_key_written_as_a_string_is_not_a_literal, insight).
 recorded(f_a_key_written_as_a_string_is_not_a_literal, "2026-11-05").
-artifact_removed(f_a_key_written_as_a_string_is_not_a_literal, "domains/cs/software/code/lang/js/babel-roles.rofl").
+artifact_removed(f_a_key_written_as_a_string_is_not_a_literal, "models/lang/js/babel-roles.rofl").
 finding_note(f_a_key_written_as_a_string_is_not_a_literal,
   "VADIM, 2026-11-05, the converter gaps: a static key written as a string (`{ \"a\": 1 }`, `enum E { \"C\" = 3 }`) names a member and is no literal value: oxc did not write one, Babel did. Babel no longer does (cf: str_value C and str_piece C, two false rows removed). A directive is no expression statement, so its string is no literal: oxc no longer writes one (40 rows at the corpus). A default on a shorthand pattern target (`{ a = 1 } = o`) targets the name in oxc as in Babel. An enum member written as a string has its key in Babel as in oxc. A shorthand target of an assignment (`({ a } = o)`) is one node in oxc and two in Babel (a key and a value), which no converter can make equal: oxc writes key on the one node; the fixture carries no such line, and the difference is the residue of the oxc comparison.").
 

@@ -149,7 +149,7 @@ corpus_fact("examples/sus", authority, main, 10).
 corpus_fact("examples/sus", collects, main, 1).
 corpus_fact("examples/sus", imports, main, 3).
 corpus_fact("facts/findings.rofl", edb, main, 6).
-corpus_fact("domains/cs/software/code/lang/js/facts/js-kinds.rofl", edb, main, 4).
+corpus_fact("models/lang/js/facts/js-kinds.rofl", edb, main, 4).
 corpus_fact("domains/cs/software/code/lang/js/facts/js-resolve.rofl", authority, main, 4).
 corpus_fact("facts/rule-shape.rofl", edb, main, 15).
 corpus_fact("facts/spec.rofl", authority, main, 10).
