@@ -53,7 +53,7 @@ golden_state("notebook_guard", "57d3360371a4177b", 751).
 golden_state("notebook_handed", "c0214ba4ed454898", 789).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "b7b31ab2f62cde14", 789).
-golden_state("notebook_ledger", "c4d79dca989de3a3", 34566).
+golden_state("notebook_ledger", "107b3fba718029cf", 34568).
 golden_state("notebook_mcp", "cc9fdab011528c58", 1106).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "42ea13f03c8cbb44", 820).
@@ -143,7 +143,7 @@ golden_state("rules_depends", "9c5051edb8564be5", 30742).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "62f347b0ab865b09", 28640).
+golden_state("rules_findings", "ce30a13ce5170aae", 28642).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -389,7 +389,7 @@ golden_state("agg_narrow_why", "38bf85382f1a010f", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "ca8a43251b71d3fe", 319094).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "ab9f0b0e35465ffa", 39571).
+golden_state("agg_proofs", "18aa96887556cddf", 39573).
 golden_state("agg_prose", "fea88aed7dccf84b", 1148).
 golden_state("agg_quorum_demo", "1bbe4c1a2b86f4e0", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -741,7 +741,7 @@ golden_cost("notebook_guard", 155, 155).
 golden_cost("notebook_handed", 165, 165).
 golden_cost("notebook_imports", 177, 177).
 golden_cost("notebook_keyed", 172, 172).
-golden_cost("notebook_ledger", 7495, 7495).
+golden_cost("notebook_ledger", 7505, 7505).
 golden_cost("notebook_mcp", 227, 227).
 golden_cost("notebook_missing", 177, 177).
 golden_cost("notebook_opened", 169, 169).
@@ -831,7 +831,7 @@ golden_cost("rules_depends", 13628, 13628).
 golden_cost("rules_engine-split", 165, 165).
 golden_cost("rules_eval-cost", 1400, 1400).
 golden_cost("rules_features", 212, 212).
-golden_cost("rules_findings", 5450, 5450).
+golden_cost("rules_findings", 5460, 5460).
 golden_cost("rules_floor-census", 336, 336).
 golden_cost("rules_ingest", 204, 204).
 golden_cost("rules_inquiry_epistemic", 226, 226).
@@ -3240,7 +3240,7 @@ golden_rel("notebook_ledger", "@wit", 5147).
 golden_rel("notebook_ledger", "addressed_by[main]", 2696).
 golden_rel("notebook_ledger", "alarm[main]", 2).
 golden_rel("notebook_ledger", "artifact_removed[main]", 349).
-golden_rel("notebook_ledger", "asserted_by[$kernel]", 11593).
+golden_rel("notebook_ledger", "asserted_by[$kernel]", 11594).
 golden_rel("notebook_ledger", "authority[main]", 5).
 golden_rel("notebook_ledger", "blocked_by[main]", 5).
 golden_rel("notebook_ledger", "blocks[main]", 13).
@@ -3261,7 +3261,7 @@ golden_rel("notebook_ledger", "documented_kind[main]", 4).
 golden_rel("notebook_ledger", "edb[main]", 63).
 golden_rel("notebook_ledger", "finding[main]", 1933).
 golden_rel("notebook_ledger", "finding_action[main]", 247).
-golden_rel("notebook_ledger", "finding_note[main]", 2134).
+golden_rel("notebook_ledger", "finding_note[main]", 2135).
 golden_rel("notebook_ledger", "flow[main]", 4).
 golden_rel("notebook_ledger", "flows_to[main]", 4).
 golden_rel("notebook_ledger", "guardrail[main]", 16).
@@ -7326,7 +7326,7 @@ golden_rel("rules_findings", "@wit", 3115).
 golden_rel("rules_findings", "addressed_by[main]", 2696).
 golden_rel("rules_findings", "alarm[main]", 2).
 golden_rel("rules_findings", "artifact_removed[main]", 349).
-golden_rel("rules_findings", "asserted_by[$kernel]", 10734).
+golden_rel("rules_findings", "asserted_by[$kernel]", 10735).
 golden_rel("rules_findings", "authority[main]", 5).
 golden_rel("rules_findings", "blocked_by[main]", 3).
 golden_rel("rules_findings", "blocks[main]", 11).
@@ -7343,7 +7343,7 @@ golden_rel("rules_findings", "dismissed[main]", 63).
 golden_rel("rules_findings", "edb[main]", 58).
 golden_rel("rules_findings", "finding[main]", 1933).
 golden_rel("rules_findings", "finding_action[main]", 247).
-golden_rel("rules_findings", "finding_note[main]", 2134).
+golden_rel("rules_findings", "finding_note[main]", 2135).
 golden_rel("rules_findings", "flow[main]", 4).
 golden_rel("rules_findings", "flows_to[main]", 4).
 golden_rel("rules_findings", "guardrail[main]", 16).
@@ -19526,7 +19526,7 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 349).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 15115).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 15116).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
@@ -19550,7 +19550,7 @@ golden_rel("agg_proofs", "derived_by[$kernel]", 3717).
 golden_rel("agg_proofs", "dismissed[main]", 63).
 golden_rel("agg_proofs", "edb[main]", 107).
 golden_rel("agg_proofs", "finding[main]", 1933).
-golden_rel("agg_proofs", "finding_note[main]", 2134).
+golden_rel("agg_proofs", "finding_note[main]", 2135).
 golden_rel("agg_proofs", "flow[main]", 6).
 golden_rel("agg_proofs", "flows_to[main]", 6).
 golden_rel("agg_proofs", "guardrail[main]", 16).
