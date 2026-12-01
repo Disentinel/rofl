@@ -5017,6 +5017,48 @@ impl Store {
         self.heights_where(roots, memo, &|_| false)
     }
 
+    /// RECORDED HEIGHTS IN PASSES BY FACT ID, for a live fact `memo` does not answer: a base fact 0, else one more than
+    /// the highest premise of its lowest firing whose fact premises `memo` answers (a fact is made after what made it,
+    /// so one pass in the order of the ids answers nearly all); passes until one answers none. Not the least heights
+    /// of `heights`, but each is one of a firing over premises recorded lower, which is what a retraction reads; a
+    /// firing over a cell or a tree's row gives none.
+    pub fn heights_by_id(&self, memo: &mut Heights) {
+        loop {
+            let mut more = false;
+            for id in 0..self.len_ids() {
+                if memo.contains_key(&id) || !self.alive(id) {
+                    continue;
+                }
+                if self.facts.rec(id).base() {
+                    memo.insert(id, 0);
+                    more = true;
+                    continue;
+                }
+                let mut best = u32::MAX;
+                for n in self.chain(id) {
+                    let mut h = Some(0u32);
+                    for p in self.prems_of(&n) {
+                        h = match (h, p.kind()) {
+                            (Some(h), Prem::Fact(g)) => memo.get(&g).map(|hg| h.max(*hg)),
+                            (h, Prem::Neg(_) | Prem::Bi(_)) => h,
+                            _ => None,
+                        };
+                    }
+                    if let Some(h) = h {
+                        best = best.min(h + 1);
+                    }
+                }
+                if best != u32::MAX {
+                    memo.insert(id, best);
+                    more = true;
+                }
+            }
+            if !more {
+                return;
+            }
+        }
+    }
+
     /// `heights` over the firings `skip` does not name.
     pub fn heights_where(&self, roots: &[FactId], memo: &mut Heights, skip: &dyn Fn(&[PremRef]) -> bool) -> Result<(), FactId> {
         self.heights_where_head(roots, memo, &|_, _, ps| skip(ps))

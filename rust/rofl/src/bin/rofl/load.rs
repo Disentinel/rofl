@@ -404,9 +404,14 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     let mut s = opened.unwrap_or_else(|| Session::fresh(o.budget));
     set_walls(&o, &mut s);
     if let (Some(cut), Some(p)) = (found.cut, &slot) { resume_disk_wall(&o, &world, &mut s, p, cut); }
-    if let (Some(d), Some(p)) = (&by_delta, &slot) { keep_taken(&o, &world, &mut s, p, d); }
     s.eval.dist = node.map(|mut d| { d.answer = question_rels(&o); d });
-    if !from_disk { build_world(&o, &world, &mut s, &slot); } else { grow_cone(&o, &mut s); }
+    let grew = from_disk && grow_cone(&o, &mut s);
+    match (&by_delta, &slot) {
+        (Some(d), Some(p)) => keep_taken(&o, &world, &mut s, p, d),
+        (None, Some(p)) if grew && o.kept.is_none() => keep_grown(&mut s, p),
+        _ => {}
+    }
+    if !from_disk { build_world(&o, &world, &mut s, &slot); }
     // (the answer, and what it thaws to say where, is node 0's alone)
     if let Some(d) = s.eval.dist.take() {
         let x = d.said;
@@ -659,11 +664,12 @@ fn asked(s: &mut Session) -> Vec<String> {
 /// A kept world asked for less than the question needs grows its cone over what it holds, by delta; one that asks
 /// nothing holds every rule already. Where the world dropped what is below the plan's cut, the lemmas the new cone
 /// needs are proved again from its files, by their lower stage alone, and come in with the asks.
-fn grow_cone(o: &Opts, s: &mut Session) {
-    let Some(rels) = question_rels(o) else { return };
+/// The cone of a kept world grown to the question's relations by delta; whether it grew.
+fn grow_cone(o: &Opts, s: &mut Session) -> bool {
+    let Some(rels) = question_rels(o) else { return false };
     let had = asked(s);
     let more: Vec<String> = rels.into_iter().filter(|r| !had.contains(r)).collect();
-    if had.is_empty() || more.is_empty() { return; }
+    if had.is_empty() || more.is_empty() { return false; }
     let asks = asks_text(&more);
     let sources = load_sources(o);
     let texts: Vec<String> = sources.iter().map(|(f, t)| t.clone().unwrap_or_else(|| read(o.json, f))).collect();
@@ -673,6 +679,17 @@ fn grow_cone(o: &Opts, s: &mut Session) {
     if s.eval.store.dirty {
         if let Err(e) = s.evaluate() { refuse(s, o.json, rofl::describe(&e)); }
     }
+    true
+}
+
+/// A kept world whose cone grew is kept again over itself, behind the answer: the next question asks the cone grown.
+fn keep_grown(s: &mut Session, p: &str) {
+    let Ok(note) = rofl::volume::note(p) else { return };
+    crate::kept::behind(p, crate::kept::tables(s), || {
+        if let Err(e) = crate::kept::keep_capped_over(s, p, &note, true) {
+            eprintln!("the world whose cone grew is not kept: {e}");
+        }
+    });
 }
 
 /// The sources of the files named: a `.rofl.md` world is read into its rules, after the worlds it reads.

@@ -586,7 +586,7 @@ impl Eval {
         if self.prov.no_witness {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
-        if rules.len() != gone.len() {
+        if rules.len() != gone.len() && !self.never_ran(gone, &rules) {
             why.push("a rule taken out is not run as written (lowered by a declaration, or outside the cone of asks)");
         }
         for r in &rules {
@@ -679,6 +679,19 @@ impl Eval {
         }
         self.vsettle_forests();
         Ok(d)
+    }
+
+    /// Whether each of `gone` not among the rules run (`rules`) is outside the cone of asks and made nothing: taking it
+    /// out is taking its rows out.
+    fn never_ran(&mut self, gone: &[Sym], rules: &[Rc<ERule>]) -> bool {
+        let unrun: Vec<Sym> = gone.iter().copied().filter(|id| !rules.iter().any(|r| r.id == *id)).collect();
+        let (stored, _) = crate::reflect::decode_rules(&mut self.h, &self.v, &mut self.store);
+        unrun.iter().all(|id| {
+            stored.iter().find(|d| d.id == *id).is_some_and(|d| {
+                let head = d.clause.head.rel;
+                self.pruned.contains(&head) && self.store.rel_all(&self.h, head).into_iter().all(|f| !self.store.alive(f) || !self.store.fired_by(f, *id))
+            })
+        })
     }
 
     /// The addition worked out over the program without the rules of what a hole or a shrug may move that it reaches
@@ -926,14 +939,11 @@ impl Eval {
         }
     }
 
-    /// Every live fact given its recorded height where it has none: the lowest of its firings, each one more than
-    /// its highest premise (`Store::heights`); from then on what is put alive is noted, to forget its height.
+    /// Every live fact given its recorded height where it has none (`Store::heights_by_id`); from then on what is
+    /// put alive is noted, to forget its height.
     pub fn record_heights(&mut self) {
         self.heights_settle();
-        let rec = &self.heights_rec;
-        let roots: Vec<FactId> = self.store.all_facts().into_iter().filter(|f| self.store.alive(*f) && !rec.contains_key(f)).collect();
-        // (a root that never became final has none, and goes whole when a retraction reaches it)
-        let _ = self.store.heights(&roots, &mut self.heights_rec);
+        self.store.heights_by_id(&mut self.heights_rec);
         self.store.born.get_or_insert_with(Vec::new);
     }
 

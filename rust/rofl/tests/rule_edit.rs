@@ -154,15 +154,25 @@ fn a_rule_named_with_other_variables_and_spacing_is_the_same_rule() {
     assert_eq!(read(&mut s, two, &rels), read(&mut s, whole, &rels), "both rules out: {v}");
 }
 
-/// WHERE THE ENGINE WORKS NO DELTA OUT FOR A RULE, IT SAYS WHY AND EVALUATES THE WORLD WHOLE: a rule outside the cone
-/// of `asks`, one staged `@next`, any rule of a world that keeps no witness, an aggregate, a rule of a closure. Each
+/// A RULE OUTSIDE THE CONE OF `asks` made nothing, and goes out with its rows, by delta.
+#[test]
+fn a_rule_outside_the_cone_goes_by_delta() {
+    let mut s = Serve::new();
+    let prog = "asks(t).\ne(a, b). e(b, c).\ns(X) :- e(X, _).\nt(X) :- s(X).\nu(Y) :- e(_, Y).\n";
+    let id = s.world(prog);
+    let v = s.ask(json!({ "op": "edit", "session": id, "out": ["u(Y) :- e(_, Y)."] }));
+    assert!(v["full"].is_null(), "a rule outside the cone out: {v}");
+    let whole = s.world(&prog.replace("u(Y) :- e(_, Y).\n", ""));
+    assert_eq!(read(&mut s, id, &["e", "s", "t", "u"]), read(&mut s, whole, &["e", "s", "t", "u"]));
+}
+
+/// WHERE THE ENGINE WORKS NO DELTA OUT FOR A RULE, IT SAYS WHY AND EVALUATES THE WORLD WHOLE: one staged `@next`, any rule of a world that keeps no witness, an aggregate, a rule of a closure. Each
 /// answers `full` with its reason, and the world is then the world evaluated whole without the rule.
 #[test]
 fn a_rule_out_the_delta_refuses_says_why_and_is_the_world_without_it() {
     let mut s = Serve::new();
     // (name, program, the rule out, the reason, the relations compared, whether `why` is asked)
-    let cases: [(&str, &str, &str, &str, &[&str], bool); 5] = [
-        ("cone", "asks(t).\ne(a, b). e(b, c).\ns(X) :- e(X, _).\nt(X) :- s(X).\nu(Y) :- e(_, Y).\n", "u(Y) :- e(_, Y).", "outside the cone of asks", &["e", "s", "t", "u"], true),
+    let cases: [(&str, &str, &str, &str, &[&str], bool); 4] = [
         ("next", "e(a). e(b).\ng(X) :- e(X).\nf(X) @next :- e(X).\n", "f(X) @next :- e(X).", "stages @next", &["e", "f", "g"], true),
         ("sealed", "sealed(provenance).\ne(a, b). e(b, c).\ns(X) :- e(X, _).\nt(X) :- s(X), not e(_, X).\n", "s(X) :- e(X, _).", "keeps no witness", &["e", "s", "t"], false),
         ("aggregate", "g(a). g(b).\nsale(k1, a, 2). sale(k2, a, 5). sale(k3, b, 1).\ntotal(G, S) :- g(G), S is sum(V ; K : sale(K, G, V)).\nbig(G) :- total(G, S), S > 3.\n", "total(G, S) :- g(G), S is sum(V ; K : sale(K, G, V)).", "aggregates", &["sale", "total", "big"], true),

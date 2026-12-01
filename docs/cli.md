@@ -1009,8 +1009,9 @@ holds anything but rules or names a rule the world does not hold; a row of a rul
 rest) is refused by `retract` and `edit` alike, since one row out would leave the rule running. Where the engine does
 not work the delta out, `full` says why and the world is evaluated whole: a rule that aggregates, stages `@next`, or
 concludes a lattice, a relation answered on demand or a closure; a world that keeps no witness
-(`sealed(provenance)`) or is refused an addition for any reason a load is; a rule outside the cone of `asks`, or
-lowered by a declaration. Rust only (rust/rofl/tests/rule_edit.rs, run by CI on every pull request, holds each rule out, and back, and
+(`sealed(provenance)`) or is refused an addition for any reason a load is; a rule lowered by a declaration. A rule
+outside the cone of `asks` made nothing and goes with its rows; one the cone no longer reaches once a rule is out
+goes with it. Rust only (rust/rofl/tests/rule_edit.rs, run by CI on every pull request, holds each rule out, and back, and
 each refusal, to the world evaluated whole from the program without it, rows and `why`, and the watch to the diff of
 `rows`).
 
