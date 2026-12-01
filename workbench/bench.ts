@@ -139,6 +139,9 @@ export class Bench {
   /** The proof of one answer of the last run, as a person reads it. */
   why(literal: string): string { return this.kernel.why(literal); }
 
+  /** The rows of a literal over the last run, null where nothing can put a row there. */
+  query(literal: string): Record<string, string>[] | null { return this.kernel.query(literal); }
+
   /** The natural cell `id` translated: its rofl cell, tried against the kernel and asked again once, or what the model said instead. `ask` is the page's model. */
   async translate(cells: Cell[], id: string, ask: Ask, step: (s: string) => void = () => {}): Promise<{ code: number; said: string[]; cell?: string; reply?: string; added?: string }> {
     const { text, starts } = join(cells), k = cells.findIndex((c) => c.id === id);

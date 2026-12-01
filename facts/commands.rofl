@@ -75,6 +75,9 @@ command_note("view", "-- <dir | file.rofl.md ...>   one HTML page over the files
 command_shown("playground", 17).
 command_note("playground", "the JS playground as static files in playground/dist: code on one side, a ROFL notebook of invariants over it on the other; `-- --standalone` for any web server").
 
+command_shown("atlas", 33).
+command_note("atlas", "`[-- --standalone] [--out DIR]`   this tree as an atlas page in atlas/dist: scanners/repo_map.ts scans every tracked file (`file`, `uses`, `mentions`), atlas/atlas.rofl.md says in the words of visual/atlas.rofl.md what a pick lights, what the panels count, the narratives and the tours, and atlas/page.ts runs it in the browser, a pick or a tour step a fact, and draws it; serve the directory with any web server. A notebook in any other page is workbench/embed.ts, `mount(el, text)`, built into workbench/dist/lib/embed.js").
+
 command_shown("conform", 18).
 command_note("conform", "`-- [--break sign|escape|rank|book|refusal] [files]`   the host of ring 1 checked against examples/ring1/host.rofl, clause by clause; `--break` spoils one duty so the check is seen to fail").
 

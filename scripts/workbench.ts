@@ -14,7 +14,7 @@ mkdirSync(`${OUT}/lib`, { recursive: true });
 
 // a notebook opened from a link or a folder reads its code with the JS scanner, which is oxc in wasm
 copyFileSync(wasmScanner(ROOT), `${OUT}/oxc_scan.wasm`);
-emitAll(ROOT, `${OUT}/lib`, ['workbench/page.ts']);
+emitAll(ROOT, `${OUT}/lib`, ['workbench/page.ts', 'workbench/embed.ts']);
 const copy = (from: string, to: string) => { mkdirSync(path.dirname(`${OUT}/${to}`), { recursive: true }); copyFileSync(`${ROOT}${from}`, `${OUT}/${to}`); };
 for (const f of FILES) copy(f, f);
 const read = (f: string) => readFileSync(`${ROOT}${f}`, 'utf8');

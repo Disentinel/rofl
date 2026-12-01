@@ -1,0 +1,181 @@
+// The atlas page: a notebook's map drawn as hexagons, its panels, its narrative and its tours, in the words of visual/atlas.rofl.md. The page keeps
+// two facts of its own, what is picked and which step of which tour is shown; it gives them to the notebook, runs it in the page and draws
+// whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
+import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
+
+type Row = Record<string, string>;
+type Place = { m: string; r: string; d: string; x: number; y: number };
+
+const S = 9, W = Math.sqrt(3) * S;   // a hexagon's radius and width, pointy top
+const PALETTE = ['#3E7BFA', '#E8743B', '#19A979', '#ED4A7B', '#945ECF', '#13A4B4', '#D6BB2E', '#6C8893', '#EE6868', '#2F6497', '#B3A06B', '#5FB55F', '#C0619D', '#8D6E4D'];
+const ROUTE: Record<string, string> = { uses: '#7FA6D9', impact: '#FF5A6E', tour: '#FFD166' };
+
+const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
+const unq = (v: string) => /^"(?:[^"\\]|\\.)*"$/.test(v) ? JSON.parse(v) as string : v;
+const num = (v: string) => Number.isFinite(Number(v)) ? Number(v) : NaN;
+
+const bench = new Bench((p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
+const [model, facts] = await Promise.all(['atlas.rofl.md', 'repo.rofl'].map((p) => fetch(p).then((r) => r.text())));
+const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts }];
+let picked: string | undefined, step: [string, number] | undefined;
+let places = new Map<string, Place>(), view = [0, 0, 1, 1], tours: { t: string; title: string; steps: { n: number; title: string }[] }[] = [];
+
+const q = (lit: string): Row[] => bench.query(lit) ?? [];
+
+async function run() {
+  $('busy').hidden = false;
+  const state = [picked && `picked(${picked}).`, step && `at_step(${step[0]}, ${step[1]}).`].filter(Boolean).join('\n');
+  const t = performance.now();
+  const r = await bench.run(state ? [...cells, { id: 'state', kind: 'datalog', text: state }] : cells);
+  $('busy').hidden = true;
+  $('ms').textContent = `ran in ${Math.round(performance.now() - t)} ms, in this page`;
+  $('errors').innerHTML = [...r.head.errors, ...[...r.byCell.values()].flatMap((c) => c.errors)].map((e) => `<div>${esc(e)}</div>`).join('');
+  const fails = [...r.byCell.values()].flatMap((c) => c.lines).filter((l) => l.verdict === 'fails');
+  $('checks').innerHTML = fails.map((l) => `<div class="fail">✗ ${esc(l.text)}: ${l.answers.slice(0, 3).map((a) => esc(a.sentence)).join('; ')}</div>`).join('');
+  if (!places.size) layout();
+  paint();
+}
+
+// ------------------------------------------------------------ the map's geometry: each region a block of hexagons, the blocks in shelves
+function layout() {
+  const by = new Map<string, Place[]>();
+  const district = new Map(q('district(M, D)').map((r) => [r.M, unq(r.D)]));
+  for (const r of q('place(M, R)')) { const p = { m: r.M, r: unq(r.R), d: district.get(r.M) ?? '', x: 0, y: 0 }; (by.get(p.r) ?? by.set(p.r, []).get(p.r)!).push(p); }
+  const blocks = [...by.entries()].map(([r, ps]) => {
+    ps.sort((a, b) => a.d.localeCompare(b.d) || unq(a.m).localeCompare(unq(b.m)));
+    const cols = Math.max(4, Math.ceil(Math.sqrt(ps.length * 1.3)));
+    ps.forEach((p, i) => { const row = Math.floor(i / cols), col = i % cols; p.x = col * W + (row % 2) * W / 2; p.y = row * S * 1.5; });
+    return { r, ps, w: cols * W + W / 2, h: Math.ceil(ps.length / cols) * S * 1.5 + S };
+  }).sort((a, b) => b.ps.length - a.ps.length);
+  const area = blocks.reduce((a, b) => a + (b.w + 60) * (b.h + 60), 0), width = Math.sqrt(area) * 1.5;
+  let x = 0, y = 0, shelf = 0;
+  for (const b of blocks) {
+    if (x > 0 && x + b.w > width) { x = 0; y += shelf + 70; shelf = 0; }
+    for (const p of b.ps) { p.x += x; p.y += y + 30; places.set(p.m, p); }
+    x += b.w + 60; shelf = Math.max(shelf, b.h + 30);
+  }
+  const colour = new Map(blocks.map((b, i) => [b.r, PALETTE[i % PALETTE.length]]));
+  const svg = $<SVGSVGElement>('map'), hex = (cx: number, cy: number) => [0, 1, 2, 3, 4, 5].map((k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + S * 0.92 * Math.cos(a)).toFixed(1)},${(cy + S * 0.92 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+  const labels = blocks.map((b) => { const xs = b.ps.map((p) => p.x), ys = b.ps.map((p) => p.y); const name = `${b.r === '.' ? 'the root' : b.r} · ${b.ps.length}`, size = Math.min(22, b.w / (name.length * 0.62)); return `<text class="region" data-s="${size.toFixed(1)}" x="${(Math.min(...xs) + Math.max(...xs)) / 2}" y="${Math.min(...ys) - S - 6}">${esc(name)}</text>`; });
+  const districts = blocks.flatMap((b) => [...new Set(b.ps.map((p) => p.d))].filter(Boolean).map((d) => { const ps = b.ps.filter((p) => p.d === d); if (ps.length < 12) return ''; const p = ps[Math.floor(ps.length / 2)]; return `<text class="district" data-s="9" x="${p.x}" y="${p.y + 3}">${esc(d)}</text>`; }));
+  svg.innerHTML = `<g id="hexes">${[...places.values()].map((p) => `<polygon data-m="${esc(p.m)}" points="${hex(p.x, p.y)}" fill="${colour.get(p.r)}"><title>${esc(unq(p.m))}</title></polygon>`).join('')}</g><g id="routes"></g><g id="labels">${labels.join('')}${districts.join('')}<g id="names"></g></g>`;
+  const xs = [...places.values()].map((p) => p.x), ys = [...places.values()].map((p) => p.y);
+  home = [Math.min(...xs) - 40, Math.min(...ys) - 60, Math.max(...xs) - Math.min(...xs) + 80, Math.max(...ys) - Math.min(...ys) + 100];
+  view = home; show();
+}
+/** The view set, its labels kept one size on the screen however far it zooms. */
+function show() {
+  const svg = $<SVGSVGElement>('map'), k = Math.min(1, view[2] / home[2]);
+  svg.setAttribute('viewBox', view.join(' '));
+  for (const t of svg.querySelectorAll<SVGTextElement>('#labels text')) t.style.fontSize = `${Number(t.dataset.s) * Math.max(k, 0.12)}px`;
+}
+let home = [0, 0, 1, 1];
+
+// ------------------------------------------------------------ what the run concluded, drawn
+function paint() {
+  const lit = new Set(q('lit(M)').map((r) => r.M)), focus = q('focus(M)').map((r) => r.M).filter((m) => places.has(m));
+  const svg = $<SVGSVGElement>('map');
+  svg.classList.toggle('some-lit', lit.size > 0);
+  for (const el of svg.querySelectorAll<SVGPolygonElement>('#hexes polygon')) { const m = el.dataset.m!; el.classList.toggle('lit', lit.has(m)); el.classList.toggle('picked', m === picked); }
+  $('routes').innerHTML = q('route(A, B, K)').flatMap((r) => {
+    const a = places.get(r.A), b = places.get(r.B); if (!a || !b) return [];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
+    return [`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" stroke="${ROUTE[unq(r.K)] ?? '#ccc'}" />`];
+  }).join('');
+  // a few lit places say their names
+  $('names').innerHTML = lit.size > 0 && lit.size <= 40 ? [...lit].flatMap((m) => { const p = places.get(m); return p ? [`<text data-s="11" x="${p.x}" y="${p.y - S - 3}">${esc(unq(m).split('/').pop()!)}</text>`] : []; }).join('') : '';
+  fly(focus.length ? bounds(focus.map((m) => places.get(m)!)) : home);
+  // the panels, by zone
+  const panels = q('panel(P, Z, S)'), rows = q('panel_row(P, I, S, V)'), items = q('panel_item(P, I, M, S)');
+  for (const zone of ['left', 'right']) {
+    $(`${zone}-panels`).innerHTML = panels.filter((p) => unq(p.Z) === zone).map((p) => {
+      const rs = rows.filter((r) => r.P === p.P).sort((a, b) => num(a.I) - num(b.I) || a.I.localeCompare(b.I));
+      const is = items.filter((r) => r.P === p.P).sort((a, b) => num(a.I) - num(b.I) || a.I.localeCompare(b.I));
+      return `<section class="panel"><h3>${esc(unq(p.S))}</h3>`
+        + (rs.length ? `<dl>${rs.map((r) => `<div class="row" data-why="${esc(`panel_row(${r.P}, ${r.I}, ${r.S}, ${r.V})`)}" title="why this number"><dt>${esc(unq(r.S))}</dt><dd>${esc(unq(r.V))}</dd></div>`).join('')}</dl>` : '')
+        + (is.length ? `<ul>${is.slice(0, 40).map((r) => `<li data-pick="${esc(r.M)}">${esc(unq(r.S))}</li>`).join('')}${is.length > 40 ? `<li class="more">and ${is.length - 40} more</li>` : ''}</ul>` : '')
+        + '</section>';
+    }).join('');
+  }
+  const n = q('narrative(T, S)')[0];
+  $('narrative').innerHTML = n ? `<b>${esc(unq(n.T))}</b> ${esc(unq(n.S))}` : '';
+  paintTours();
+}
+
+function paintTours() {
+  if (!tours.length) tours = q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: num(s.N), title: unq(s.S) })).sort((a, b) => a.n - b.n) }));
+  $('tours').innerHTML = tours.map((t) => `<li class="${step?.[0] === t.t ? 'on' : ''}" data-tour="${esc(t.t)}">${esc(t.title)} <span class="mute">${t.steps.length} steps</span></li>`).join('');
+  const t = tours.find((x) => x.t === step?.[0]), k = t ? t.steps.findIndex((s) => s.n === step![1]) : -1;
+  $('tourbar').hidden = !t;
+  if (t) $('tourpos').innerHTML = `${esc(t.title)} · step ${k + 1} of ${t.steps.length}: <b>${esc(t.steps[k]?.title ?? '')}</b>`;
+  ($('prev') as HTMLButtonElement).disabled = k <= 0;
+  ($('next') as HTMLButtonElement).disabled = !t || k >= t.steps.length - 1;
+}
+
+// ------------------------------------------------------------ the camera
+const bounds = (ps: Place[]) => {
+  const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const pad = Math.max(150, Math.max(w, h) * 0.08);
+  return [Math.min(...xs) - pad, Math.min(...ys) - pad, w + 2 * pad, h + 2 * pad];
+};
+let anim = 0;
+function fly(to: number[]) {
+  const svg = $<SVGSVGElement>('map'), r = svg.getBoundingClientRect(), wide = r.width > 900;
+  // the target fitted into the part of the screen the panels leave free, so nothing lands under them
+  const [l, rt, t, b] = wide ? [320, 350, 20, 150] : [10, 10, 60, 160], fw = Math.max(100, r.width - l - rt), fh = Math.max(100, r.height - t - b);
+  const [x, y, w, h] = to, k = Math.max(w / fw, h / fh);
+  const target = [x - l * k - (fw * k - w) / 2, y - t * k - (fh * k - h) / 2, r.width * k, r.height * k];
+  const from = [...view], t0 = performance.now(), id = ++anim;
+  const frame = (now: number) => {
+    if (id !== anim) return;
+    const k = Math.min(1, (now - t0) / 700), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    view = from.map((v, i) => v + (target[i] - v) * e); show();
+    if (k < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// ------------------------------------------------------------ what a person does
+const pick = (m: string | undefined) => { picked = m === picked ? undefined : m; void run(); };
+const go = (t: string, n: number) => { step = [t, n]; picked = undefined; void run(); };
+
+$('map').addEventListener('click', (e) => { if (moved > 3) return; const m = (e.target as Element).closest<SVGElement>('[data-m]')?.dataset.m; pick(m); });
+document.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  const p = t.closest<HTMLElement>('[data-pick]'); if (p) { pick(p.dataset.pick); return; }
+  const tour = t.closest<HTMLElement>('[data-tour]'); if (tour) { const x = tours.find((y) => y.t === tour.dataset.tour)!; go(x.t, x.steps[0].n); return; }
+  const w = t.closest<HTMLElement>('[data-why]'); if (w) { const open = w.nextElementSibling?.classList.contains('why'); w.parentElement!.querySelectorAll('.why').forEach((x) => x.remove()); if (!open) w.insertAdjacentHTML('afterend', `<pre class="why">${esc(bench.why(w.dataset.why!))}</pre>`); }
+});
+$('prev').addEventListener('click', () => move(-1));
+$('next').addEventListener('click', () => move(1));
+$('leave').addEventListener('click', () => { step = undefined; void run(); });
+function move(d: number) { const t = tours.find((x) => x.t === step?.[0]); if (!t) return; const k = t.steps.findIndex((s) => s.n === step![1]) + d; if (t.steps[k]) go(t.t, t.steps[k].n); }
+document.addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement).tagName === 'INPUT') return;
+  if (e.key === 'Escape') { picked = undefined; step = undefined; void run(); }
+  if (e.key === 'ArrowRight' && step) move(1);
+  if (e.key === 'ArrowLeft' && step) move(-1);
+});
+$<HTMLInputElement>('find').addEventListener('change', (e) => {
+  const v = (e.target as HTMLInputElement).value.trim().toLowerCase(); if (!v) return;
+  const hit = [...places.keys()].find((m) => unq(m).toLowerCase() === v) ?? [...places.keys()].find((m) => unq(m).toLowerCase().includes(v));
+  if (hit) { picked = undefined; pick(hit); }
+});
+
+// pan and zoom: a wheel zooms round the pointer, a drag pans
+let drag = false, moved = 0;
+const map = $<SVGSVGElement>('map');
+map.addEventListener('wheel', (e) => {
+  e.preventDefault(); anim++;
+  const r = map.getBoundingClientRect(), k = Math.exp(e.deltaY * 0.0015), px = view[0] + (e.clientX - r.left) / r.width * view[2], py = view[1] + (e.clientY - r.top) / r.height * view[3];
+  view = [px - (px - view[0]) * k, py - (py - view[1]) * k, view[2] * k, view[3] * k]; show();
+}, { passive: false });
+map.addEventListener('pointerdown', () => { drag = true; moved = 0; });
+addEventListener('pointerup', () => { drag = false; });
+addEventListener('pointermove', (e) => {
+  if (!drag) return; anim++; moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+  const r = map.getBoundingClientRect(); view = [view[0] - e.movementX / r.width * view[2], view[1] - e.movementY / r.height * view[3], view[2], view[3]]; show();
+});
+
+await run();
+(window as unknown as { atlas: unknown }).atlas = { pick, go, ready: true };

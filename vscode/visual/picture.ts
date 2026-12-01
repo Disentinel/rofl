@@ -8,6 +8,8 @@ export type Report = { frames: string[]; labels: string[]; laid: string[]; featu
 export type Hooks = {
   /** `why` of a view fact, written into `into` */
   why?(literal: string, into: HTMLElement): void;
+  /** a mark picked by a click, for a host that brings it back to the notebook as `picked(M)` */
+  pick?(mark: string): void;
   /** the picture's layout as placed(M, X, Y) facts, to keep beside the notebook */
   pin?(facts: string): void;
   /** where a graph's marks were laid, as placed(M, X, Y) facts, each time it is drawn: what a test reads back */

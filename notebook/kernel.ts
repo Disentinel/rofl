@@ -56,6 +56,9 @@ export class Kernel {
   /** The screen the last run wants drawn (notebook/screen.ts). */
   screen(): Part[] { return screenOf((lit) => this.host.query(lit)); }
 
+  /** The rows of a literal over the last run, null where nothing can put a row there: what a page drawn from facts reads. */
+  query(literal: string): Record<string, string>[] | null { return this.host.query(literal); }
+
   run(path: string, text: string, input: Inputs): NbResult {
     const front = parseFront(text);
     const world = assemble(path, text, input), { model, phrases, errors } = world;

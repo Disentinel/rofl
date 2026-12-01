@@ -34,6 +34,7 @@ Declared as facts:
 - <a id="sits"></a>A mark M sits at V on K
 - <a id="subtitled"></a>A mark M is subtitled S
 - <a id="heat"></a>A mark M is hot at H
+- <a id="picked"></a>A mark M is picked
 
 > A note is a yellow box with a title and a text, and a thick bright arrow
 > to each mark it points at, the arrow saying S: a risk, a decision, "we
@@ -62,6 +63,11 @@ Declared as facts:
 > colour name or a #hex (`` `unpainted` is coloured `grey`. ``), and
 > paints the marks and links tagged with it, an icon's `currentColor`
 > parts too; the renderer's own tags keep their look.
+
+> `picked` is not drawn: the page brings it. A mark a person picks in a
+> picture comes back to the notebook as `picked(M)`, one at a time, and the
+> notebook runs again (`workbench/embed.ts`), so a rule can draw what
+> the pick reaches.
 
 > `labelled` overrides the label, which is otherwise the mark as a sentence
 > says it. `level` is a rank: equal levels are drawn in one row. `placed` is
