@@ -1511,6 +1511,30 @@ impl Eval {
         pg.part.as_ref().is_none_or(|p| at.is_some() || f.whole.first().is_some_and(|s| s.mine) || p.fires(&self.h, f.r.id))
     }
 
+    /// The pure firings of a round cut for the threads: a firing whose first step reads more than its share of the
+    /// round's work is solved in pieces, each beginning at a stretch of what that step reads (one node only); each piece
+    /// with the width of its firing.
+    fn pieces(&self, pg: &Pages, tasks: &[Task], ro: &[usize]) -> Vec<(usize, Option<(usize, usize)>, usize)> {
+        let first = |k: usize| -> usize {
+            let Task::Fire(f, at) = tasks[ro[k]] else { return 0 };
+            let Some(st) = f.steps_in(&self.h, &self.store, pg, at).first() else { return 0 };
+            match &f.r.plan[st.at] {
+                BodyElem::Pos(l) if pg.part.is_none() && f.closure[st.at].is_none() => {
+                    pg.under_news(&self.store, l.rel, st, key(&self.h, f, st.at, st.mask, &vec![None; f.vars.len()]), true).1
+                }
+                _ => 0,
+            }
+        };
+        let n: Vec<usize> = (0..ro.len()).map(first).collect();
+        let size = (n.iter().sum::<usize>() / (self.par.threads * 32)).max(1 << 8);
+        let mut out = Vec::with_capacity(ro.len());
+        for (k, &n) in n.iter().enumerate() {
+            let m = n.div_ceil(size).max(1);
+            out.extend((0..m).map(|j| (k, (m > 1).then_some((j * n / m, (j + 1) * n / m)), n)));
+        }
+        out
+    }
+
     /// A round's firings, the pure ones solved first on the threads, then concluded in their order with the rest.
     fn pages_round(&mut self, pg: &Pages, tasks: &[Task], sc: &mut Scratch, news: &mut Front) -> Result<(), Result<Back, Halt>> {
         let ro: Vec<usize> = (0..tasks.len())
@@ -1536,11 +1560,16 @@ impl Eval {
             }
         }
         let v = Ro { v: &self.v, trees: trees.iter().map(|t| &t[..]).collect() };
-        let read = par::Read((&self.h, &v, &self.store, pg, tasks, &ro, &self.carry_slots[..]));
-        let mut found: Vec<Option<Found>> = par::spread(self.par.threads, if wide { ro.len() } else { 0 }, wide, |k| {
-            let &(h, v, store, pg, tasks, ro, cslots) = read.get();
+        let pieces = if wide { self.pieces(pg, tasks, &ro) } else { Vec::new() };
+        // (the widest firings begun first, so that no thread is left with one when the others are done)
+        let mut by_width: Vec<usize> = (0..pieces.len()).collect();
+        by_width.sort_by_key(|&q| std::cmp::Reverse(pieces[q].2));
+        let read = par::Read((&self.h, &v, &self.store, pg, tasks, &ro, &self.carry_slots[..], &pieces[..], &by_width[..]));
+        let solved: Vec<Found> = par::spread(self.par.threads, pieces.len(), wide, |q| {
+            let &(h, v, store, pg, tasks, ro, cslots, pieces, by_width) = read.get();
+            let (k, range, _) = pieces[by_width[q]];
             let me = pg.part.as_ref().map_or(0, |p| p.node);
-            let mut out = Found { tag: dist::Tag { node: me, round: pg.round }, ..Found::default() };
+            let mut out = Found { tag: dist::Tag { node: me, round: pg.round }, range, ..Found::default() };
             let (mut trail, mut prems) = (Vec::new(), vec![PremRef::Bi(0); tasks_rule(&tasks[ro[k]]).r.plan.len()]);
             match tasks[ro[k]] {
                 Task::Fire(f, at) => solve_ro(h, v, store, pg, f, f.steps_in(h, store, pg, at), &mut vec![None; f.vars.len()], &mut trail, &mut prems, &mut out),
@@ -1565,8 +1594,18 @@ impl Eval {
                     }
                 }
             }
-            Some(out)
+            out
         });
+        // (back in the firings' order, a firing's pieces joined)
+        let mut solved: Vec<(usize, Found)> = by_width.into_iter().zip(solved).collect();
+        solved.sort_unstable_by_key(|x| x.0);
+        let mut found: Vec<Option<Found>> = Vec::with_capacity(ro.len());
+        for (q, x) in solved {
+            match found.last_mut() {
+                Some(last) if pieces[q - 1].0 == pieces[q].0 => *last = last.take().map(|a| a.join(x)),
+                _ => found.push(Some(x)),
+            }
+        }
         found.reverse();
         for (k, t) in tasks.iter().enumerate() {
             match *t {
@@ -2469,6 +2508,30 @@ struct Found {
     ship: Option<Ship>,
     /// the keys of the news of the node and round of each tag, sent with it (`dist::Carry::sieve`)
     sieves: Sieves,
+    /// a piece of a wide firing: the places, among what its first step reads, of the facts it begins at
+    range: Option<(usize, usize)>,
+}
+
+impl Found {
+    /// The pieces of one firing, solved apart, joined in their order: what the firing solved whole finds.
+    fn join(mut self, o: Found) -> Found {
+        self.n += o.n;
+        self.slots.extend(o.slots);
+        self.prems.extend(o.prems);
+        self.read += o.read;
+        self.vread += o.vread;
+        self.full |= o.full;
+        if self.reads.len() < o.reads.len() {
+            self.reads.resize(o.reads.len(), (0, 0, None));
+        }
+        for (e, x) in self.reads.iter_mut().zip(o.reads) {
+            e.0 += x.0;
+            if x.1 > e.1 {
+                (e.1, e.2) = (x.1, x.2);
+            }
+        }
+        self
+    }
 }
 
 /// Whether `f` is solved without writing: no aggregate, a builtin `=` or `!=` over variables and values or an integer
@@ -2804,7 +2867,19 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
             if n > e.1 {
                 (e.1, e.2) = (n, Some(b.to_vec()));
             }
+            let (lo, hi) = out.range.take().unwrap_or((0, usize::MAX));
+            let mut at = 0usize;
             'parts: for part in under {
+                if at + part.len() <= lo {
+                    at += part.len();
+                    continue;
+                }
+                if at >= hi {
+                    break;
+                }
+                let skip = lo.saturating_sub(at);
+                let part = &part[skip..part.len().min(hi - at)];
+                at += skip + part.len();
                 for &id in part {
                     if (st.old && here && !pg.theirs(id) || st.news) && (pg.news_of[id as usize] == out.tag.round) != st.news {
                         continue;
