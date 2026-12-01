@@ -7,13 +7,17 @@
   #map { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
   #map polygon { stroke: #0d1016; stroke-width: 1; cursor: pointer; transition: opacity .3s; }
   #map polygon:hover { stroke: #fff; stroke-width: 1.5; }
+  #map polygon.shelf { opacity: .32; pointer-events: none; stroke-width: .6; }
   #map.some-lit polygon { opacity: .16; }
+  #map.some-lit polygon.shelf { opacity: .08; }
+  #borders { fill: none; stroke: #0d1016; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
   #map.some-lit polygon.lit { opacity: 1; stroke: #fff; stroke-width: 1.2; }
   #map polygon.picked { opacity: 1; stroke: var(--accent); stroke-width: 3; }
   #routes path { fill: none; stroke-width: 1.6; opacity: .85; pointer-events: none; }
   #labels text { pointer-events: none; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: #0d1016; stroke-width: 4px; }
   #labels .region { font-family: var(--mono); font-weight: 700; letter-spacing: .04em; opacity: .9; }
   #names text { font-family: var(--mono); font-weight: 600; fill: #ffd166; }
+  #labels .axis { font-family: var(--mono); font-weight: 700; fill: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
   #labels .district { font-family: var(--mono); font-weight: 600; opacity: .75; }
   .hud { position: fixed; display: grid; gap: 10px; align-content: start; max-height: calc(100% - 140px); overflow: auto; z-index: 2; }
   #left { top: 14px; left: 14px; width: 290px; }

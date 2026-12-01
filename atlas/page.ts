@@ -2,6 +2,7 @@
 // two facts of its own, what is picked and which step of which tour is shown; it gives them to the notebook, runs it in the page and draws
 // whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
+import type { Ground } from './layout.ts';
 
 type Row = Record<string, string>;
 type Place = { m: string; r: string; d: string; x: number; y: number };
@@ -15,7 +16,8 @@ const unq = (v: string) => /^"(?:[^"\\]|\\.)*"$/.test(v) ? JSON.parse(v) as stri
 const num = (v: string) => Number.isFinite(Number(v)) ? Number(v) : NaN;
 
 const bench = new Bench((p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
-const [model, facts] = await Promise.all(['atlas.rofl.md', 'repo.rofl'].map((p) => fetch(p).then((r) => r.text())));
+const [model, facts, plates] = await Promise.all(['atlas.rofl.md', 'repo.rofl', 'ground.json'].map((p) => fetch(p).then((r) => r.text())));
+const ground = JSON.parse(plates) as Ground;
 const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts }];
 let picked: string | undefined, step: [string, number] | undefined;
 let places = new Map<string, Place>(), view = [0, 0, 1, 1], tours: { t: string; title: string; steps: { n: number; title: string }[] }[] = [];
@@ -36,31 +38,42 @@ async function run() {
   paint();
 }
 
-// ------------------------------------------------------------ the map's geometry: each region a block of hexagons, the blocks in shelves
+// ------------------------------------------------------------ the map's ground, computed when the page was built (atlas/layout.rofl, atlas/layout.ts)
 function layout() {
-  const by = new Map<string, Place[]>();
-  const district = new Map(q('district(M, D)').map((r) => [r.M, unq(r.D)]));
-  for (const r of q('place(M, R)')) { const p = { m: r.M, r: unq(r.R), d: district.get(r.M) ?? '', x: 0, y: 0 }; (by.get(p.r) ?? by.set(p.r, []).get(p.r)!).push(p); }
-  const blocks = [...by.entries()].map(([r, ps]) => {
-    ps.sort((a, b) => a.d.localeCompare(b.d) || unq(a.m).localeCompare(unq(b.m)));
-    const cols = Math.max(4, Math.ceil(Math.sqrt(ps.length * 1.3)));
-    ps.forEach((p, i) => { const row = Math.floor(i / cols), col = i % cols; p.x = col * W + (row % 2) * W / 2; p.y = row * S * 1.5; });
-    return { r, ps, w: cols * W + W / 2, h: Math.ceil(ps.length / cols) * S * 1.5 + S };
-  }).sort((a, b) => b.ps.length - a.ps.length);
-  const area = blocks.reduce((a, b) => a + (b.w + 60) * (b.h + 60), 0), width = Math.sqrt(area) * 1.5;
-  let x = 0, y = 0, shelf = 0;
-  for (const b of blocks) {
-    if (x > 0 && x + b.w > width) { x = 0; y += shelf + 70; shelf = 0; }
-    for (const p of b.ps) { p.x += x; p.y += y + 30; places.set(p.m, p); }
-    x += b.w + 60; shelf = Math.max(shelf, b.h + 30);
+  const district = new Map(q('district(M, D)').map((r) => [r.M, unq(r.D)])), filled = new Set<string>();
+  const xy = (x: number, y: number) => [(x + (y % 2) * 0.5) * W, y * S * 1.5];
+  for (const [p, [x, y]] of Object.entries(ground.at)) {
+    const m = JSON.stringify(p), [px, py] = xy(x, y); filled.add(`${x},${y}`);
+    places.set(m, { m, r: p.includes('/') ? p.slice(0, p.indexOf('/')) : '.', d: district.get(m) ?? '', x: px, y: py });
   }
-  const colour = new Map(blocks.map((b, i) => [b.r, PALETTE[i % PALETTE.length]]));
+  const colour = (i: number) => PALETTE[i % PALETTE.length], owner = new Map(ground.land.map(([x, y, i]) => [`${x},${y}`, i]));
   const svg = $<SVGSVGElement>('map'), hex = (cx: number, cy: number) => [0, 1, 2, 3, 4, 5].map((k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + S * 0.92 * Math.cos(a)).toFixed(1)},${(cy + S * 0.92 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-  const labels = blocks.map((b) => { const xs = b.ps.map((p) => p.x), ys = b.ps.map((p) => p.y); const name = `${b.r === '.' ? 'the root' : b.r} · ${b.ps.length}`, size = Math.min(22, b.w / (name.length * 0.62)); return `<text class="region" data-s="${size.toFixed(1)}" x="${(Math.min(...xs) + Math.max(...xs)) / 2}" y="${Math.min(...ys) - S - 6}">${esc(name)}</text>`; });
-  const districts = blocks.flatMap((b) => [...new Set(b.ps.map((p) => p.d))].filter(Boolean).map((d) => { const ps = b.ps.filter((p) => p.d === d); if (ps.length < 12) return ''; const p = ps[Math.floor(ps.length / 2)]; return `<text class="district" data-s="9" x="${p.x}" y="${p.y + 3}">${esc(d)}</text>`; }));
-  svg.innerHTML = `<g id="hexes">${[...places.values()].map((p) => `<polygon data-m="${esc(p.m)}" points="${hex(p.x, p.y)}" fill="${colour.get(p.r)}"><title>${esc(unq(p.m))}</title></polygon>`).join('')}</g><g id="routes"></g><g id="labels">${labels.join('')}${districts.join('')}<g id="names"></g></g>`;
-  const xs = [...places.values()].map((p) => p.x), ys = [...places.values()].map((p) => p.y);
-  home = [Math.min(...xs) - 40, Math.min(...ys) - 60, Math.max(...xs) - Math.min(...xs) + 80, Math.max(...ys) - Math.min(...ys) + 100];
+  const shelf = ground.land.filter(([x, y]) => !filled.has(`${x},${y}`)).map(([x, y, i]) => { const [px, py] = xy(x, y); return `<polygon class="shelf" points="${hex(px, py)}" fill="${colour(i)}"/>`; });
+  // a border wherever two plates meet: the side of a cell toward a neighbour of another region
+  const border: string[] = [];
+  for (const [x, y, i] of ground.land) {
+    const [cx, cy] = xy(x, y);
+    for (const [dx, dy] of [[1, 0], ...(y % 2 ? [[1, 1], [0, 1]] : [[0, 1], [-1, 1]])]) {
+      const o = owner.get(`${x + dx},${y + dy}`);
+      if (o === undefined || o === i) continue;
+      const [ox, oy] = xy(x + dx, y + dy), mx = (cx + ox) / 2, my = (cy + oy) / 2, n = Math.hypot(ox - cx, oy - cy), vx = (oy - cy) / n * S * 0.55, vy = -(ox - cx) / n * S * 0.55;
+      border.push(`M${(mx - vx).toFixed(1)} ${(my - vy).toFixed(1)}L${(mx + vx).toFixed(1)} ${(my + vy).toFixed(1)}`);
+    }
+  }
+  const mid = (ps: { x: number; y: number }[]) => [ps.reduce((s, p) => s + p.x, 0) / ps.length, ps.reduce((s, p) => s + p.y, 0) / ps.length];
+  const labels = ground.regions.map((r, i) => {
+    const ps = ground.land.filter((c) => c[2] === i).map(([x, y]) => { const [px, py] = xy(x, y); return { x: px, y: py }; });
+    if (!ps.length) return '';
+    const [mx, my] = mid(ps), name = `${r === '.' ? 'the root' : r} · ${[...places.values()].filter((p) => p.r === r).length}`;
+    return `<text class="region" data-s="${Math.min(22, Math.max(9, Math.sqrt(ps.length) * 2.2)).toFixed(1)}" x="${mx.toFixed(1)}" y="${my.toFixed(1)}">${esc(name)}</text>`;
+  });
+  const byD = new Map<string, Place[]>();
+  for (const p of places.values()) if (p.d !== '.') (byD.get(`${p.r}/${p.d}`) ?? byD.set(`${p.r}/${p.d}`, []).get(`${p.r}/${p.d}`)!).push(p);
+  const districts = [...byD.entries()].filter(([, ps]) => ps.length >= 12).map(([k, ps]) => { const [mx, my] = mid(ps); return `<text class="district" data-s="9" x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}">${esc(k.slice(k.indexOf('/') + 1))}</text>`; });
+  const axes = ground.axes.map((a) => `<text class="axis" data-s="16" x="${(a.x * W).toFixed(1)}" y="${(a.y / 0.866 * S * 1.5).toFixed(1)}">${esc(a.a)}</text>`);
+  svg.innerHTML = `<g id="hexes">${shelf.join('')}${[...places.values()].map((p) => `<polygon data-m="${esc(p.m)}" points="${hex(p.x, p.y)}" fill="${colour(ground.regions.indexOf(p.r))}"><title>${esc(unq(p.m))}</title></polygon>`).join('')}</g><path id="borders" d="${border.join('')}"/><g id="routes"></g><g id="labels">${axes.join('')}${labels.join('')}${districts.join('')}<g id="names"></g></g>`;
+  const w = (ground.cols + 0.5) * W, h = ground.rows * S * 1.5;
+  home = [-2 * S, -2 * S, w + 4 * S, h + 4 * S];
   view = home; show();
 }
 /** The view set, its labels kept one size on the screen however far it zooms. */
@@ -76,14 +89,14 @@ function paint() {
   const lit = new Set(q('lit(M)').map((r) => r.M)), focus = q('focus(M)').map((r) => r.M).filter((m) => places.has(m));
   const svg = $<SVGSVGElement>('map');
   svg.classList.toggle('some-lit', lit.size > 0);
-  for (const el of svg.querySelectorAll<SVGPolygonElement>('#hexes polygon')) { const m = el.dataset.m!; el.classList.toggle('lit', lit.has(m)); el.classList.toggle('picked', m === picked); }
+  for (const el of svg.querySelectorAll<SVGPolygonElement>('#hexes polygon[data-m]')) { const m = el.dataset.m!; el.classList.toggle('lit', lit.has(m)); el.classList.toggle('picked', m === picked); }
   $('routes').innerHTML = q('route(A, B, K)').flatMap((r) => {
     const a = places.get(r.A), b = places.get(r.B); if (!a || !b) return [];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
     return [`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" stroke="${ROUTE[unq(r.K)] ?? '#ccc'}" />`];
   }).join('');
   // a few lit places say their names
-  $('names').innerHTML = lit.size > 0 && lit.size <= 40 ? [...lit].flatMap((m) => { const p = places.get(m); return p ? [`<text data-s="11" x="${p.x}" y="${p.y - S - 3}">${esc(unq(m).split('/').pop()!)}</text>`] : []; }).join('') : '';
+  $('names').innerHTML = lit.size > 0 && lit.size <= 12 ? [...lit].flatMap((m) => { const p = places.get(m); return p ? [`<text data-s="11" x="${p.x}" y="${p.y - S - 3}">${esc(unq(m).split('/').pop()!)}</text>`] : []; }).join('') : '';
   fly(focus.length ? bounds(focus.map((m) => places.get(m)!)) : home);
   // the panels, by zone
   const panels = q('panel(P, Z, S)'), rows = q('panel_row(P, I, S, V)'), items = q('panel_item(P, I, M, S)');

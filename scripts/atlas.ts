@@ -1,10 +1,12 @@
-// The atlas as static files: the tree scanned into facts (scanners/repo_map.ts), atlas/atlas.rofl.md over them, and the page that runs it
+// The atlas as static files: the tree scanned into facts (scanners/repo_map.ts), its plates laid out once by atlas/layout.rofl (ground.json),
+// atlas/atlas.rofl.md over them, and the page that runs it
 // in the browser and draws it (atlas/page.ts). `--out DIR` (by default atlas/dist); `--standalone` adds the head a web server needs.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { emitAll } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
 import { scan } from '../scanners/repo_map.ts';
+import { ground } from '../atlas/layout.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
@@ -16,6 +18,8 @@ for (const f of FILES) { mkdirSync(path.dirname(`${OUT}/${f}`), { recursive: tru
 copyFileSync(`${ROOT}atlas/atlas.rofl.md`, `${OUT}/atlas.rofl.md`);
 const facts = scan();
 writeFileSync(`${OUT}/repo.rofl`, facts.join('\n') + '\n');
+const t = Date.now(), plates = ground(facts);
+writeFileSync(`${OUT}/ground.json`, JSON.stringify(plates));
 const page = readFileSync(`${ROOT}atlas/page.html`, 'utf8');
 writeFileSync(`${OUT}/index.html`, argv.includes('--standalone') ? `<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n${page}` : page);
-console.log(`${OUT}: ${facts.length} facts of the tree`);
+console.log(`${OUT}: ${facts.length} facts of the tree, ${plates.regions.length} plates laid out by atlas/layout.rofl in ${Date.now() - t} ms`);
