@@ -538,9 +538,13 @@ it by an end: an edge by its child, a nearest's condition by its node, and each 
 edges it holds; a reader goes where its key is held. Where an edge joins nodes of two engines, the next meeting says
 so, every engine gives the others the edges it holds, the trees are held whole from then on and their readers fire
 again over them (examples/store/trees.sh checks both against one engine). A graph's closure, an aliased edge, a
-closure whose witnesses are read or which the question reads is held whole. A firing goes on where
-what its next step reads is held: the slots bound so far go to that engine, which goes on from that step (and so an
-aggregate over one premise asked by a bound variable). A rule fired from news begins where it would alone, at its
+closure whose witnesses are read or which the question reads is held whole. A firing whose next
+step reads a page held elsewhere, by a value bound so far, **asks that engine for the page and waits for it**
+(2026-12-01): the engine answers with every fact under it that it holds, and from then on the asker holds that page
+too, so the firing and every later one that reads it go on where they began. A fact of a page asked for goes, before
+its last holder meets it as news, through every engine that asked for that page, each once. Where nothing bound says
+which page, at a closure and at an aggregate the firing goes on where what it reads is held: the slots bound so far
+go to that engine, which goes on from that step. A rule fired from news begins where it would alone, at its
 narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
 them; where the firings that came back for an engine's news outnumbered them, counted over the rounds before, news
 for news, the news go with the request and each engine reads them where it is, by the key it asks them by; where they do not,
@@ -549,15 +553,23 @@ and a firing whose key no news has ends where it is instead of coming back. A fi
 that begins at the news reads them first. An engine does not wait for the others between rounds:
 what a round concluded goes out as a page to each engine that holds it (`run/<run>/<from>/<to>/<seq>`, the facts
 and the firings sent on, its terms born during the pass by their content), and the facts reach their last holder
-only after every other holder filed them. Before a component with a rule that asks that what it reads be whole (a
+only after every other holder, and every engine that asked for a page of them, filed them. Before a component with a rule that asks that what it reads be whole (a
 negation, an aggregate, a closure answered from its tree), where a closure opens, and at the end of the pass, the
 engines meet: each, with nothing left, writes how many pages it gave to and took from each other
 (`run/<run>/m/<phase>/<engine>`), and the phase is over when every page given was taken and two readings agree.
 Engine 0 answers the question, the same answer as one engine alone; the others print nothing; each says on stderr
-`node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept and the firings it
-sent on and took. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
+`node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept, the firings it
+sent on and took, and the firings that waited for pages, the pages it asked for and answered and the facts that came
+with the answers. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
 do. Nothing is kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine
 still reads every file's text to cut it.
+
+Measured, the fast build, 2026-12-01, a firing asking for the page against going on where it is held (e991dd2), one
+core to each engine, answers equal (axios on 2, 3 and 4 engines, eslint/lib, hono/src): hono three engines 40.0 s
+against 37.7 s, an engine sending on 0.23-0.28 M firings against 6.1-13.0 M and 0.41-0.48 GB of pages against
+1.5-2.0 GB; eslint three engines 10.6-11.3 s against 14.3 s alone. Fewer firings and bytes, not less time: the
+engines together read 1.5 times the rows one engine alone does, and the busiest reads 63% of them
+(f_a_firing_asks_for_the_page).
 
 Measured, the release build, 2026-11-30, each engine loading its own files against each loading every file (4c417e3),
 run alternately, answers equal, one core to each engine: eslint/lib three engines 11.3-12.2 s and 562-625 MB against

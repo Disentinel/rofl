@@ -55,8 +55,9 @@ pub struct Dist {
     pub(super) began: Option<std::time::Instant>,
     /// The relations the question reads, which node 0 holds whole to answer it; none, every relation
     pub answer: Option<Vec<String>>,
-    /// what the next page to each node takes: facts, and firings to go on there
-    out: Vec<Vec<FactId>>,
+    /// what the next page to each node takes: facts, each with the holders it still goes to (`FILL`: a fact of a page
+    /// that node asked for), and firings to go on there
+    out: Vec<Vec<(FactId, u64)>>,
     out_c: Vec<(Vec<Carry>, Vec<Option<Term>>)>,
     /// the firings the others sent here, to go on, their slots one after the other
     pub(super) came: (Vec<Carry>, Vec<Option<Term>>),
@@ -64,6 +65,33 @@ pub struct Dist {
     pub files: Option<Files>,
     /// the facts taken are given ones, of files another node loaded
     pub(super) take_given: bool,
+    /// PAGES FETCHED: a firing that reads a page another node holds asks that node for the page and waits here
+    /// (`park`); the page comes with every fact under it, and from then on every fact that comes to it, as the node
+    /// that holds it sends each new one on to the nodes that asked (`subs`). The pages this node was answered, as
+    /// `page_key`s; the firings waiting, by the page, their slots one after the other
+    pub(super) cached: FxSet<u64>,
+    parked: FxMap<(Sym, u8, Term), Vec<Carry>>,
+    parked_slots: Vec<Option<Term>>,
+    /// the pages to ask of each node, and the answers to give each
+    asks: Vec<Vec<(Sym, u8, Term)>>,
+    answers: Vec<Vec<(Sym, u8, Term)>>,
+    /// taken: the pages the others asked of this node, and the answers to what this node asked
+    pub(super) asked_in: Vec<(u32, Sym, u8, Term)>,
+    pub(super) answered_in: Vec<(Sym, u8, Term)>,
+    /// of the pages this node holds, the nodes that asked for them, by the page; and the relations of those
+    pub(super) subs: FxMap<(Sym, u8, Term), u64>,
+    pub(super) subs_rel: FxSet<Sym>,
+    /// the facts taken that go on, each with the holders it still goes to; and those that came of a page asked
+    pub(super) todo_in: FxMap<FactId, u64>,
+    pub(super) fill_in: FxSet<FactId>,
+}
+
+/// A fact sent as part of a page asked for: it goes no further.
+pub(super) const FILL: u64 = u64::MAX;
+
+/// A page by its relation, the place its value is at, and the value: what `Dist::cached` holds.
+pub(super) fn page_key(rel: Sym, at: u8, v: Term) -> u64 {
+    mix(mix(rel as u64, at as u64), v.bits())
 }
 
 /// THE FILES SPLIT: every node loads the core (the model, the facts that name no one file) alike, then only the files
@@ -172,6 +200,11 @@ pub struct Said {
     /// the firings sent to go on elsewhere, and taken to go on here
     pub carried: u64,
     pub carried_in: u64,
+    /// the pages asked of the others and answered here, the facts that came with them, and the firings that waited
+    pub asked: u64,
+    pub answered: u64,
+    pub filled: u64,
+    pub parked: u64,
     pub bytes: u64,
     pub talk_ms: u64,
     pub take_ms: u64,
@@ -344,12 +377,22 @@ impl Part {
         (m, last)
     }
 
-    /// The node a fact held by `m` goes to after `from` (none: the first): its holders by number, the one that meets
-    /// it last.
-    pub(super) fn next(m: u64, last: u32, from: Option<u32>) -> u32 {
-        let after = from.map_or(!0, |f| !0u64 << (f + 1));
-        let rest = m & !(1 << last) & after;
-        if rest == 0 { last } else { rest.trailing_zeros() }
+    /// The node a fact goes to next of the holders `todo` it has still to go to: by number, `last` the last; none
+    /// where it has been to every one.
+    pub(super) fn hop(todo: u64, last: u32) -> Option<u32> {
+        let rest = todo & !(1 << last);
+        if rest != 0 {
+            Some(rest.trailing_zeros())
+        } else {
+            (todo >> last & 1 != 0).then_some(last)
+        }
+    }
+
+    /// The pages of fact (`rel`, `persp`, `args`) that this node holds and others asked for: the nodes that asked.
+    pub(super) fn asked_of(&self, h: &Heap, subs: &FxMap<(Sym, u8, Term), u64>, rel: Sym, persp: Sym, args: &[Term]) -> u64 {
+        let Some(r) = self.routes.get(&rel) else { return 0 };
+        let at = |p: u8| if p == 0 { Some(Term::atom(persp)) } else { args.get(p as usize - 1).copied() };
+        r.pos.iter().filter_map(|&p| Some((p, at(p)?))).filter(|&(_, v)| self.owner(h, v) == self.node).filter_map(|(p, v)| subs.get(&(rel, p, v))).fold(0, |m, s| m | s)
     }
 
     /// Whether a fact of `rel` is of a closure held in parts; and an edge whose ends fall to two nodes.
@@ -401,6 +444,17 @@ impl Dist {
             begun: FxMap::default(),
             files: None,
             take_given: false,
+            cached: FxSet::default(),
+            parked: FxMap::default(),
+            parked_slots: Vec::new(),
+            asks: vec![Vec::new(); n as usize],
+            answers: vec![Vec::new(); n as usize],
+            asked_in: Vec::new(),
+            answered_in: Vec::new(),
+            subs: FxMap::default(),
+            subs_rel: FxSet::default(),
+            todo_in: FxMap::default(),
+            fill_in: FxSet::default(),
         }
     }
 
@@ -497,7 +551,8 @@ impl Dist {
     }
 
     /// A page to one node: the facts `ids` and the firings `carries`, a term born in the pass by its content.
-    fn encode(&self, h: &Heap, store: &Store, ids: &[FactId], (carries, slots): &(Vec<Carry>, Vec<Option<Term>>)) -> Vec<u8> {
+    #[allow(clippy::type_complexity)]
+    fn encode(&self, h: &Heap, store: &Store, ids: &[(FactId, u64)], (carries, slots): &(Vec<Carry>, Vec<Option<Term>>), asks: &[(Sym, u8, Term)], answers: &[(Sym, u8, Term)]) -> Vec<u8> {
         let mut table: Vec<u8> = Vec::new();
         let mut n_table = 0u32;
         let mut seen: FxMap<u64, u64> = FxMap::default();
@@ -534,12 +589,13 @@ impl Dist {
             r
         }
         // (the news a firing begun elsewhere reads go as facts of the page, the firing naming them by place)
-        let mut facts: Vec<FactId> = ids.to_vec();
-        let mut at: FxMap<FactId, u32> = ids.iter().enumerate().map(|(k, &id)| (id, k as u32)).collect();
-        let places: Vec<Option<Vec<u32>>> = carries.iter().map(|c| c.news.as_ref().map(|ns| ns.iter().map(|&id| *at.entry(id).or_insert_with(|| { facts.push(id); facts.len() as u32 - 1 })).collect())).collect();
-        for &id in &facts {
+        let mut facts: Vec<(FactId, u64)> = ids.to_vec();
+        let mut at: FxMap<FactId, u32> = ids.iter().enumerate().map(|(k, &(id, _))| (id, k as u32)).collect();
+        let places: Vec<Option<Vec<u32>>> = carries.iter().map(|c| c.news.as_ref().map(|ns| ns.iter().map(|&id| *at.entry(id).or_insert_with(|| { facts.push((id, FILL)); facts.len() as u32 - 1 })).collect())).collect();
+        for &(id, todo) in &facts {
             let r = store.rec(id);
             let args = store.args(id);
+            body.extend_from_slice(&todo.to_le_bytes());
             body.extend_from_slice(&(args.len() as u32).to_le_bytes());
             for t in [Term::atom(r.rel), Term::atom(r.persp)].into_iter().chain(args.iter().copied()) {
                 let x = put(&self.part, h, t, &mut table, &mut n_table, &mut seen);
@@ -584,8 +640,18 @@ impl Dist {
                 body.extend_from_slice(&x.to_le_bytes());
             }
         }
+        for ps in [asks, answers] {
+            body.extend_from_slice(&(ps.len() as u32).to_le_bytes());
+            for &(rel, at, v) in ps {
+                for t in [Term::atom(rel), v] {
+                    let x = put(&self.part, h, t, &mut table, &mut n_table, &mut seen);
+                    body.extend_from_slice(&x.to_le_bytes());
+                }
+                body.push(at);
+            }
+        }
         let mut out = Vec::with_capacity(40 + table.len() + body.len());
-        out.extend_from_slice(b"RX6\0");
+        out.extend_from_slice(b"RX7\0");
         out.extend_from_slice(&self.digest.to_le_bytes());
         out.extend_from_slice(&self.phase.to_le_bytes());
         out.extend_from_slice(&n_table.to_le_bytes());
@@ -600,7 +666,7 @@ impl Dist {
     /// Another node's page as facts of this heap (relation, book, and how many arguments of `args` are theirs, one
     /// after the other) and firings to go on, their slots put in `slots`.
     #[allow(clippy::type_complexity)]
-    fn decode(&self, h: &mut Heap, b: &[u8], from: u32, args: &mut Vec<Term>, slots: &mut Vec<Option<Term>>) -> Result<(Vec<(Sym, Sym, usize)>, Vec<Carry>), String> {
+    fn decode(&self, h: &mut Heap, b: &[u8], from: u32, args: &mut Vec<Term>, slots: &mut Vec<Option<Term>>) -> Result<(Vec<(Sym, Sym, usize, u64)>, Vec<Carry>, Vec<(Sym, u8, Term)>, Vec<(Sym, u8, Term)>), String> {
         let bad = || format!("the page of node {from} is damaged");
         let mut at = 0usize;
         let mut take = |n: usize| -> Result<&[u8], String> {
@@ -608,7 +674,7 @@ impl Dist {
             at += n;
             Ok(s)
         };
-        if take(4)? != b"RX6\0" {
+        if take(4)? != b"RX7\0" {
             return Err(bad());
         }
         let u64_of = |s: &[u8]| u64::from_le_bytes(s.try_into().unwrap());
@@ -648,13 +714,14 @@ impl Dist {
         }
         let mut facts = Vec::with_capacity(n_facts as usize);
         for _ in 0..n_facts {
+            let todo = u64_of(take(8)?);
             let n = u32_of(take(4)?) as usize;
             let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
             let persp = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
             for _ in 0..n {
                 args.push(term(u64_of(take(8)?), &table)?);
             }
-            facts.push((rel, persp, n));
+            facts.push((rel, persp, n, todo));
         }
         let n_sv = u32_of(take(4)?);
         let mut sv: Vec<Sieve> = Vec::with_capacity(n_sv as usize);
@@ -684,7 +751,16 @@ impl Dist {
             }
             carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news, sieve });
         }
-        Ok((facts, carries))
+        let mut pages = [Vec::new(), Vec::new()];
+        for ps in &mut pages {
+            for _ in 0..u32_of(take(4)?) {
+                let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
+                let v = term(u64_of(take(8)?), &table)?;
+                ps.push((rel, take(1)?[0], v));
+            }
+        }
+        let [asks, answers] = pages;
+        Ok((facts, carries, asks, answers))
     }
 
     /// A firing to go on at node `to`.
@@ -696,10 +772,50 @@ impl Dist {
         sl.extend_from_slice(slots);
     }
 
-    /// A fact to go to node `to`.
-    pub(super) fn send(&mut self, to: u32, id: FactId) {
+    /// A fact to go to node `to`, and from there to the holders `todo` (`FILL`: nowhere).
+    pub(super) fn send(&mut self, to: u32, id: FactId, todo: u64) {
         self.said.sent += 1;
-        self.out[to as usize].push(id);
+        self.out[to as usize].push((id, todo));
+    }
+
+    /// A firing that reads `page`, which node `to` holds, waits here for it: asked for, where it was not yet.
+    pub(super) fn park(&mut self, to: u32, page: (Sym, u8, Term), rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag) {
+        self.said.parked += 1;
+        let e = self.parked.entry(page).or_insert_with(|| {
+            self.said.asked += 1;
+            self.asks[to as usize].push(page);
+            Vec::new()
+        });
+        e.push(Carry { rule, ord, pos, slots: (self.parked_slots.len() as u32, slots.len() as u32), tag, news: None, sieve: None });
+        self.parked_slots.extend_from_slice(slots);
+    }
+
+    /// Page `page` answered: from here on it is held here, and the firings that waited for it go on here.
+    pub(super) fn answered(&mut self, page: (Sym, u8, Term)) {
+        self.cached.insert(page_key(page.0, page.1, page.2));
+        for mut c in self.parked.remove(&page).unwrap_or_default() {
+            let at = self.came.1.len() as u32;
+            self.came.1.extend_from_slice(c.slots(&self.parked_slots));
+            c.slots.0 = at;
+            self.came.0.push(c);
+        }
+        if self.parked.is_empty() {
+            self.parked_slots.clear();
+        }
+    }
+
+    /// Whether something taken waits to be met: firings, pages asked of this node, answers to its asks.
+    pub(super) fn waiting(&self) -> bool {
+        !self.came.0.is_empty() || !self.asked_in.is_empty() || !self.answered_in.is_empty()
+    }
+
+    /// A page this node holds asked for by node `from`: what comes to it from here on goes to `from` too, and the
+    /// page is answered.
+    pub(super) fn answer(&mut self, from: u32, page: (Sym, u8, Term)) {
+        self.said.answered += 1;
+        *self.subs.entry(page).or_default() |= 1 << from;
+        self.subs_rel.insert(page.0);
+        self.answers[from as usize].push(page);
     }
 }
 
@@ -735,9 +851,10 @@ impl Eval {
                 if tree && m >> d.node & 1 == 0 {
                     self.vc.foreign.insert(id);
                 }
-                match Part::next(m, last, None) {
-                    to if to == d.node => keep.note(rel, id),
-                    to => d.send(to, id),
+                if m >> d.node & 1 != 0 {
+                    keep.note(rel, id);
+                } else {
+                    d.send(Part::hop(m, last).unwrap(), id, m);
                 }
             }
         }
@@ -767,14 +884,22 @@ impl Eval {
     fn dist_give(&mut self, d: &mut Dist) -> Result<(), String> {
         d.said.pass_ms = d.began.map_or(0, |t| t.elapsed().as_millis() as u64);
         for to in 0..d.n as usize {
-            if d.out[to].is_empty() && d.out_c[to].0.is_empty() {
+            if d.out[to].is_empty() && d.out_c[to].0.is_empty() && d.asks[to].is_empty() && d.answers[to].is_empty() {
                 continue;
             }
             let mut ids = std::mem::take(&mut d.out[to]);
             ids.sort_unstable();
-            ids.dedup();
+            // (one fact twice: the holders it goes to are both's; a fact of a page asked for and that goes on, goes on)
+            ids.dedup_by(|a, b| {
+                if a.0 != b.0 {
+                    return false;
+                }
+                b.1 = if b.1 == FILL { a.1 } else if a.1 == FILL { b.1 } else { a.1 | b.1 };
+                true
+            });
             let carries = std::mem::take(&mut d.out_c[to]);
-            let page = d.encode(&self.h, &self.store, &ids, &carries);
+            let (asks, answers) = (std::mem::take(&mut d.asks[to]), std::mem::take(&mut d.answers[to]));
+            let page = d.encode(&self.h, &self.store, &ids, &carries, &asks, &answers);
             d.seq[to] += 1;
             d.given[to] += 1;
             d.said.bytes += page.len() as u64;
@@ -827,17 +952,25 @@ impl Eval {
             args.clear();
             let got = d.decode(&mut self.h, &page, j, &mut args, &mut sl);
             d.came.1 = sl;
-            let (facts, mut carries) = got?;
+            let (facts, mut carries, asks, answers) = got?;
             let mut ids = Vec::with_capacity(facts.len());
             let mut at = 0;
-            for (rel, persp, n) in facts {
+            for (rel, persp, n, todo) in facts {
                 // (a fact had here already may still be one to hold and pass on: the pages say)
                 let (id, is_new) = self.store.put(&self.h, rel, persp, &args[at..at + n], if d.take_given { F_BASE } else { F_TICK });
                 at += n;
                 news.note(rel, id);
                 ids.push(id);
                 d.said.taken += is_new as u64;
+                if todo == FILL {
+                    d.said.filled += 1;
+                    d.fill_in.insert(id);
+                } else {
+                    *d.todo_in.entry(id).or_default() |= todo;
+                }
             }
+            d.asked_in.extend(asks.into_iter().map(|(r, p, v)| (j, r, p, v)));
+            d.answered_in.extend(answers);
             for ns in carries.iter_mut().filter_map(|c| c.news.as_mut()) {
                 ns.iter_mut().for_each(|p| *p = ids[*p as usize]);
             }

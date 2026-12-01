@@ -32,6 +32,8 @@ struct Pages {
     news_keys: FxMap<(Sym, u64), std::sync::OnceLock<dist::Sieve>>,
     /// ON SEVERAL NODES: which node holds and meets what, and the facts this one meets as news, by id and of `all`
     part: Option<dist::Part>,
+    /// ON SEVERAL NODES: the pages held elsewhere that this node asked for and holds since (`dist::page_key`)
+    cached: FxSet<u64>,
     mine: Vec<u64>,
     all_mine: FxMap<Sym, Vec<FactId>>,
     /// AN EDIT: facts filed that died are skipped; the facts a negation meets as news, by relation; whether a firing
@@ -417,6 +419,21 @@ impl Pages {
         }
         crate::arena::appended(|| self.all.entry(rel).or_default().push(id));
         true
+    }
+
+    /// Whether this node met fact `id` as news.
+    fn met(&self, id: FactId) -> bool {
+        self.mine.get(id as usize / 64).is_some_and(|w| w & (1 << (id % 64)) != 0)
+    }
+
+    /// Fact `id` met as news here.
+    fn meet(&mut self, rel: Sym, id: FactId) {
+        let w = id as usize / 64;
+        if self.mine.len() <= w {
+            self.mine.resize(w + 1, 0);
+        }
+        self.mine[w] |= 1 << (id % 64);
+        self.all_mine.entry(rel).or_default().push(id);
     }
 
     /// Whether another node meets fact `id` as news.
@@ -1085,7 +1102,7 @@ impl Eval {
             }
             let (m, _) = d.part.holders(&self.h, r.rel, r.persp, self.store.args(id));
             for to in (0..d.n).filter(|&to| to != me && m >> to & 1 != 0) {
-                d.send(to, id);
+                d.send(to, id, dist::FILL);
             }
         }
         d.take_given = true;
@@ -1106,7 +1123,10 @@ impl Eval {
                 Err(e) => break Err(e),
             }
         };
-        self.dist.as_mut().unwrap().take_given = false;
+        let d = self.dist.as_mut().unwrap();
+        d.take_given = false;
+        d.fill_in.clear();
+        d.todo_in.clear();
         out
     }
 
@@ -1117,7 +1137,7 @@ impl Eval {
             let mark = self.store.len_ids();
             let mut news = Front::default();
             let came = self.dist_news(&mut news, wait).map_err(Err)?;
-            if !news.keys.is_empty() || self.dist.as_ref().is_some_and(|d| !d.came.0.is_empty()) {
+            if !news.keys.is_empty() || self.dist.as_ref().is_some_and(|d| d.waiting()) {
                 self.pages_news(pg, rules, sc, news, mark)?;
             }
             if came {
@@ -1149,7 +1169,7 @@ impl Eval {
                     if self.store.alive(id) && pg.filed(id) && went.contains(&r.rel) && d.part.holders(&self.h, r.rel, r.persp, self.store.args(id)).1 == d.node {
                         let me = d.node;
                         for to in (0..d.n).filter(|&to| to != me) {
-                            d.send(to, id);
+                            d.send(to, id, dist::FILL);
                         }
                     }
                 }
@@ -1157,6 +1177,38 @@ impl Eval {
                 continue;
             }
             wait = true;
+        }
+    }
+
+    /// ON SEVERAL NODES: the answers to this node's asks taken, the firings that waited for them let go on; and the
+    /// pages the others asked of this node answered, with every fact under them that it holds.
+    fn dist_serve(&mut self, pg: &mut Pages) {
+        let Some(d) = self.dist.as_mut() else { return };
+        for page in std::mem::take(&mut d.answered_in) {
+            pg.cached.insert(dist::page_key(page.0, page.1, page.2));
+            d.answered(page);
+        }
+        let asked = std::mem::take(&mut d.asked_in);
+        if asked.is_empty() {
+            return;
+        }
+        let mut xs: Vec<usize> = asked.iter().map(|&(_, rel, at, _)| pg.want(rel, 1 << at)).collect();
+        xs.sort_unstable();
+        xs.dedup();
+        pg.open_all(&self.store, self.par.threads, &xs);
+        for (from, rel, at, v) in asked {
+            let x = pg.ix_of[&(rel, 1u64 << at)];
+            let mut k = KeyHash::default();
+            k.add(v);
+            for part in pg.under(rel, x, k.0, false) {
+                for &id in part {
+                    let here = if at == 0 { Term::atom(self.store.rec(id).persp) == v } else { self.store.args(id).get(at as usize - 1) == Some(&v) };
+                    if here && self.store.alive(id) {
+                        d.send(from, id, dist::FILL);
+                    }
+                }
+            }
+            d.answer(from, (rel, at, v));
         }
     }
 
@@ -1233,7 +1285,7 @@ impl Eval {
 
     /// The pages of the facts `comps` read, and each rule as it fires.
     fn pages_build(&mut self, comps: &[Vec<Rc<ERule>>]) -> Result<(Pages, Vec<Vec<Fired>>), Halt> {
-        let mut pg = Pages { part: self.dist.as_ref().map(|d| d.part.clone()), ..Default::default() };
+        let mut pg = Pages { part: self.dist.as_ref().map(|d| d.part.clone()), cached: self.dist.as_ref().map(|d| d.cached.clone()).unwrap_or_default(), ..Default::default() };
         let mut read: FxSet<Sym> = FxSet::default();
         let mut fired: Vec<Vec<Fired>> = Vec::with_capacity(comps.len());
         for comp in comps {
@@ -1317,27 +1369,59 @@ impl Eval {
             if let Some(d) = self.dist.as_mut() {
                 let me = d.part.node;
                 cur = Front::default();
+                self.dist_serve(pg);
+                let d = self.dist.as_mut().unwrap();
+                // (a fact goes from holder to holder, each that holds a page of it others asked for adding them, and the
+                // last it comes to meets it as news; one of a page asked for is held, and goes no further)
+                let (fill, mut todo_in) = (std::mem::take(&mut d.fill_in), std::mem::take(&mut d.todo_in));
+                let mut met = Vec::new();
                 fresh.retain(|&id| {
-                    if pg.filed(id) {
-                        return false;
-                    }
+                    let filed = pg.filed(id);
                     let r = self.store.rec(id);
+                    let came = todo_in.remove(&id);
+                    if came.is_none() && fill.contains(&id) {
+                        mine.push(false);
+                        return !filed;
+                    }
                     let (m, last) = if is_kernel_ledger(&self.h, r.persp) { (1 << me, me) } else { d.part.holders(&self.h, r.rel, r.persp, self.store.args(id)) };
-                    if m >> me & 1 == 0 {
-                        if d.part.tree(&self.h, r.rel, self.store.args(id)).0 {
+                    if came.is_none() && (filed || m >> me & 1 == 0) {
+                        if !filed && d.part.tree(&self.h, r.rel, self.store.args(id)).0 {
                             self.vc.foreign.insert(id);
                         }
                         return false;
                     }
-                    if last == me {
-                        cur.note(r.rel, id);
-                    } else {
-                        d.send(dist::Part::next(m, last, Some(me)), id);
+                    // (the low half the nodes still to go to, the high half those it went through; the last holder
+                    // meets it, after every other, so it goes through each other node once)
+                    let c = came.unwrap_or(m);
+                    let seen = (c >> 32) | if me == last { 0 } else { 1 << me };
+                    let mut todo = c & 0xffff_ffff & !(1 << me);
+                    if d.subs_rel.contains(&r.rel) {
+                        todo |= d.part.asked_of(&self.h, &d.subs, r.rel, r.persp, self.store.args(id)) & !(1 << me);
                     }
-                    mine.push(last == me);
+                    todo &= !seen;
+                    if me == last && todo != 0 {
+                        todo |= 1 << me;
+                    }
+                    match dist::Part::hop(todo, last) {
+                        Some(to) => d.send(to, id, todo | seen << 32),
+                        None if !pg.met(id) => met.push((r.rel, id)),
+                        None => {}
+                    }
+                    if filed {
+                        return false;
+                    }
+                    mine.push(false);
                     true
                 });
                 d.said.held += fresh.len() as u64;
+                // (one filed here before, as it went on to the others, is this round's news now)
+                for (rel, id) in met {
+                    cur.note(rel, id);
+                    pg.meet(rel, id);
+                    if let Some(r) = pg.news_of.get_mut(id as usize).filter(|r| **r != NO_ROW) {
+                        *r = pg.round;
+                    }
+                }
             }
             for (c, ids) in fresh.chunks(1 << 16).enumerate() {
                 self.memory_met().map_err(Err)?;
@@ -1357,7 +1441,7 @@ impl Eval {
                     return Ok(());
                 }
                 self.dist_news(&mut news, false).map_err(Err)?;
-                if news.keys.is_empty() && self.dist.as_ref().is_some_and(|d| d.came.0.is_empty()) {
+                if news.keys.is_empty() && self.dist.as_ref().is_some_and(|d| !d.waiting()) {
                     return Ok(());
                 }
                 continue;
@@ -1592,7 +1676,11 @@ impl Eval {
             Some(fd) => {
                 if let Some(d) = self.dist.as_mut() {
                     for (k, &(to, ord, pos, tag)) in fd.carries.iter().enumerate() {
-                        d.carry(to, f.id, ord, pos, &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()], tag, None, None);
+                        let sl = &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()];
+                        match to & PARK {
+                            0 => d.carry(to, f.id, ord, pos, sl, tag, None, None),
+                            _ => d.park(to & !PARK, fetch_page(f, &f.order(ord)[pos as usize], sl).unwrap(), f.id, ord, pos, sl, tag),
+                        }
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1844,10 +1932,20 @@ impl Eval {
             return Ok(());
         }
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
-            if passes(&self.h, pg, f, st, b, &self.news_sieves, self.news_tag) {
-                self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None, None);
+            match fetched(pg, f, st, b) {
+                Some(true) => {}
+                Some(false) => {
+                    let page = fetch_page(f, st, b).unwrap();
+                    self.dist.as_mut().unwrap().park(to, page, f.id, st.ord, st.pos, b, self.news_tag);
+                    return Ok(());
+                }
+                None => {
+                    if passes(&self.h, pg, f, st, b, &self.news_sieves, self.news_tag) {
+                        self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None, None);
+                    }
+                    return Ok(());
+                }
             }
-            return Ok(());
         }
         if st.route == ORIGIN && self.news_tag.node == dist::MULTI {
             for t in news_dests(&self.h, pg, f, st, b, &self.news_pending) {
@@ -1882,8 +1980,8 @@ impl Eval {
                 let key = key(&self.h, f, i, st.mask, b);
                 let (under, n) = pg.under_news(&self.store, l.rel, st, key, self.news_tag.round == pg.round);
                 // (on several nodes a premise before the news reads only what is older than them where it is read on the
-                // node that met them: a fact filed there in their round meets the news itself, then or later; elsewhere
-                // it reads all that stands)
+                // node that met them: a fact met there in their round meets the news itself; one only held there, and
+                // every fact elsewhere, is read whole)
                 let here = pg.part.as_ref().is_none_or(|p| p.node == self.news_tag.node);
                 self.cost.read_rows += n as u64;
                 let e = &mut self.pages_reads[i];
@@ -1894,7 +1992,7 @@ impl Eval {
                 }
                 for part in under {
                     for &id in part {
-                        if (st.old && here || st.news) && (pg.news_of[id as usize] == self.news_tag.round) != st.news || pg.edit && !self.store.alive(id) || st.mine && pg.theirs(id) {
+                        if (st.old && here && !pg.theirs(id) || st.news) && (pg.news_of[id as usize] == self.news_tag.round) != st.news || pg.edit && !self.store.alive(id) || st.mine && pg.theirs(id) {
                             continue;
                         }
                         if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
@@ -2427,6 +2525,35 @@ fn elsewhere(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], tag
     (o != p.node).then_some(o)
 }
 
+
+/// A firing sent to wait here for a page (`Dist::park`), not to go on at another node.
+const PARK: u32 = 1 << 31;
+
+/// ON SEVERAL NODES: the page step `st` reads under `b` where another node holds it and a page of it can be asked
+/// for: its relation, the place of the value that says where it is held, and the value. A closure's rows or an
+/// aggregate's are read where they are held.
+fn fetch_page(f: &Fired, st: &Step, b: &[Option<Term>]) -> Option<(Sym, u8, Term)> {
+    if st.news || st.route == ORIGIN || st.route == NO_ROUTE || f.closure[st.at].is_some() {
+        return None;
+    }
+    let l = match &f.r.plan[st.at] {
+        BodyElem::Pos(l) | BodyElem::Neg(l) => l,
+        _ => return None,
+    };
+    let v = match f.pats[st.at][st.route as usize] {
+        Pat::Slot(k) => b[k]?,
+        Pat::Val(c) => c,
+        Pat::Open(_) => return None,
+    };
+    Some((l.rel, st.route, v))
+}
+
+/// Whether the page step `st` reads under `b`, held elsewhere, is held here too; none where it is not to be asked for.
+fn fetched(pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>]) -> Option<bool> {
+    let (rel, at, v) = fetch_page(f, st, b)?;
+    Some(pg.cached.contains(&dist::page_key(rel, at, v)))
+}
+
 /// ON SEVERAL NODES: for a firing begun once for several nodes that met news, those of them whose news the news step
 /// `st` may read under `b`: the node its key falls to, where the key is bound, else all.
 fn news_dests(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], pending: &[dist::Tag]) -> Vec<dist::Tag> {
@@ -2582,11 +2709,21 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
         return;
     }
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
-        if passes(h, pg, f, st, b, &out.sieves, out.tag) {
-            out.carries.push((to, st.ord, st.pos, out.tag));
-            out.cslots.extend_from_slice(b);
+        match fetched(pg, f, st, b) {
+            Some(true) => {}
+            Some(false) => {
+                out.carries.push((to | PARK, st.ord, st.pos, out.tag));
+                out.cslots.extend_from_slice(b);
+                return;
+            }
+            None => {
+                if passes(h, pg, f, st, b, &out.sieves, out.tag) {
+                    out.carries.push((to, st.ord, st.pos, out.tag));
+                    out.cslots.extend_from_slice(b);
+                }
+                return;
+            }
         }
-        return;
     }
     if st.route == ORIGIN && out.tag.node == dist::MULTI {
         for t in news_dests(h, pg, f, st, b, &out.pending) {
@@ -2633,7 +2770,7 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
             }
             'parts: for part in under {
                 for &id in part {
-                    if (st.old && here || st.news) && (pg.news_of[id as usize] == out.tag.round) != st.news {
+                    if (st.old && here && !pg.theirs(id) || st.news) && (pg.news_of[id as usize] == out.tag.round) != st.news {
                         continue;
                     }
                     if pg.edit && !store.alive(id) || st.mine && pg.theirs(id) {

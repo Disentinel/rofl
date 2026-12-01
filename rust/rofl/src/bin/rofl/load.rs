@@ -411,8 +411,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if let Some(d) = s.eval.dist.take() {
         let x = d.said;
         eprintln!(
-            "node {} of {}: {} rounds, met the others {} times; {} facts held here, {} given, {} taken, {} kept here; {} firings sent on, {} taken; {:.1} MB; {} ms waiting for pages and moving them, {} ms putting the others' facts, of a pass of {} ms",
-            d.node, d.n, x.rounds, x.phases, x.held, x.sent, x.taken, x.kept, x.carried, x.carried_in, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
+            "node {} of {}: {} rounds, met the others {} times; {} facts held here, {} given, {} taken, {} kept here; {} firings sent on, {} taken; {} firings waited for {} pages asked, {} answered, {} facts with them; {:.1} MB; {} ms waiting for pages and moving them, {} ms putting the others' facts, of a pass of {} ms",
+            d.node, d.n, x.rounds, x.phases, x.held, x.sent, x.taken, x.kept, x.carried, x.carried_in, x.parked, x.asked, x.answered, x.filled, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
         );
         // (node 0 holds what the question reads, and answers it)
         if d.node != 0 { return; }

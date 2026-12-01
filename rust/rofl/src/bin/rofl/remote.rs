@@ -34,7 +34,7 @@ pub fn node() -> Option<Result<rofl::engine::dist::Dist, String>> {
         let i: u32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(bad)?;
         let n: u32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(bad)?;
         let run = p.next().filter(|r| !r.is_empty() && !r.contains('/')).ok_or_else(bad)?;
-        if i >= n || n > 63 {
+        if i >= n || n > 31 {
             return Err(bad());
         }
         let st = store().ok_or("ROFL_NODE needs ROFL_STORE: the nodes meet through it")??;
