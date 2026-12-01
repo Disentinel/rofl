@@ -20,6 +20,8 @@ use super::*;
 pub trait Exchange: Send + Sync {
     fn put(&self, key: &str, bytes: &[u8]) -> Result<(), String>;
     fn get(&self, key: &str) -> Result<Option<Vec<u8>>, String>;
+    /// This node is done: a channel to the others closes once every node said so.
+    fn close(&self) {}
 }
 
 #[derive(Clone)]
@@ -175,6 +177,7 @@ pub(super) const MULTI: u32 = u32::MAX;
 /// The threads that give this node's pages and take the others': one gives in order, one per node takes its pages in
 /// order as they appear.
 struct Link {
+    ex: std::sync::Arc<dyn Exchange>,
     out: std::sync::Mutex<std::sync::mpsc::Sender<(String, Vec<u8>)>>,
     inbox: std::sync::Mutex<std::sync::mpsc::Receiver<(u32, Vec<u8>)>>,
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -184,6 +187,7 @@ struct Link {
 impl Drop for Link {
     fn drop(&mut self) {
         self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        self.ex.close();
     }
 }
 
@@ -535,7 +539,7 @@ impl Dist {
                 }
             });
         }
-        Link { out: Mutex::new(out), inbox: Mutex::new(inbox), stop, fault }
+        Link { ex: self.ex.clone(), out: Mutex::new(out), inbox: Mutex::new(inbox), stop, fault }
     }
 
     fn link(&self) -> Result<&Link, String> {

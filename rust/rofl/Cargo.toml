@@ -17,6 +17,8 @@ mimalloc = { version = "0.1.43", default-features = false }
 libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended"] }
 # the pages' indexes (src/engine/pages.rs): a table of fact ids alone, its key computed from the fact
 hashbrown = { version = "0.17", default-features = false }
+# the nodes of one world meeting over tcp, or as threads of one process (src/bin/rofl/wire.rs)
+timely = { version = "0.32", default-features = false }
 # an OpenAPI document written in YAML (src/openapi.rs)
 serde_yaml = "0.9"
 # the sql adapter (src/adapter.rs `run_sql`); `cargo build --no-default-features` builds the engine without it

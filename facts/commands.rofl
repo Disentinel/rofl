@@ -135,7 +135,7 @@ knob_shown("ROFL_CACHE_GB", 12).
 knob_note("ROFL_CACHE_GB", "env", "the hard cap in GB (default 50) on the worlds `rofl ask|why|whynot|excise` keep by themselves under ~/.cache/rofl/worlds; a world over it is answered and not kept, said on stderr").
 
 knob_shown("ROFL_STORE", 13).
-knob_note("ROFL_STORE", "env", "a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`").
+knob_note("ROFL_STORE", "env", "a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`; `tcp://HOST:PORT,...` only for the engines of `ROFL_NODE`, which then meet over Timely's channels").
 knob_shown("ROFL_NODE", 14).
 knob_note("ROFL_NODE", "env", "`i/n/run`: this run is engine `i` of `n` evaluating one world together, meeting through `ROFL_STORE` (docs/cli.md, *One world on several engines*)").
 

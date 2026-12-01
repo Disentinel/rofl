@@ -517,7 +517,10 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 ## One world on several engines
 
 **`ROFL_NODE=i/n/run` makes the run engine `i` of `n` that evaluate one world together** (2026-11-29), meeting
-through the store `ROFL_STORE` names (a directory or an S3 bucket, as above). Every engine is given the same files
+through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or over Timely's channels with
+`ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
+their pages and words to one another instead of polling a store, and a run waits until every engine has connected
+(src/bin/rofl/wire.rs). Every engine is given the same files
 and the same question. **Each loads the core alike and only its own files** (2026-11-30): the files' texts are cut
 as a volume's are (a fact of one file's nodes is that file's, the rest is the core), the files go to the engines
 largest first by bytes, each to the one with the fewest so far, and an engine loads the core, then its files; it

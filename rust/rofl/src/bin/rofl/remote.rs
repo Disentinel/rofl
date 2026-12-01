@@ -37,6 +37,14 @@ pub fn node() -> Option<Result<rofl::engine::dist::Dist, String>> {
         if i >= n || n > 31 {
             return Err(bad());
         }
+        let at = std::env::var("ROFL_STORE").unwrap_or_default();
+        if let Some(addresses) = at.strip_prefix("tcp://") {
+            let addresses: Vec<String> = addresses.split(',').map(str::to_string).collect();
+            if addresses.len() != n as usize {
+                return Err(format!("ROFL_STORE={at}: {} addresses for {n} nodes; give each node's, node 0's first", addresses.len()));
+            }
+            return Ok(rofl::engine::dist::Dist::new(i, n, run.to_string(), std::sync::Arc::new(crate::wire::Wire::connect(i, addresses)?)));
+        }
         let st = store().ok_or("ROFL_NODE needs ROFL_STORE: the nodes meet through it")??;
         Ok(rofl::engine::dist::Dist::new(i, n, run.to_string(), std::sync::Arc::new(Swap(st))))
     };
@@ -57,6 +65,9 @@ impl rofl::engine::dist::Exchange for Swap {
 /// The store `ROFL_STORE` names, if any.
 pub fn store() -> Option<Result<Box<dyn Store>, String>> {
     let at = std::env::var("ROFL_STORE").ok().filter(|v| !v.is_empty())?;
+    if at.starts_with("tcp://") {
+        return Some(Err(format!("ROFL_STORE={at}: tcp:// is where the nodes of one world meet (ROFL_NODE), not a store of worlds")));
+    }
     Some(match at.strip_prefix("s3://") {
         Some(rest) => s3(rest),
         None => Ok(Box::new(Dir(PathBuf::from(at)))),
