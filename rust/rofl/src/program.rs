@@ -1357,7 +1357,7 @@ impl Pending {
     fn take(&mut self, e: &mut Eval, pc: &rofl_parse::Clause, who: Option<&str>, trusted: bool) {
         let fact = pc.body.is_empty() && pc.lattice.is_none() && pc.head.tense == rofl_parse::Tense::Now && pc.head.args.iter().all(|t| e.h.is_ground(*t));
         if !fact {
-            self.rules.push_str(&rofl_parse::show(&e.h, pc));
+            self.rules.push_str(&rofl_parse::rule_line(&e.h, pc));
             self.rules.push('\n');
         }
         let plain = !pc.want && pc.structure.is_none() && pc.ord.is_none() && pc.dom.is_none() && pc.lattice.is_none();

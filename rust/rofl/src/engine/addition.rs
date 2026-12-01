@@ -624,10 +624,28 @@ impl Eval {
         } else {
             lost.clear();
         }
+        let before = self.rules.clone();
         self.store.remove_many(rows);
         if brk!("rule_out_unprepared" => false; true) && !self.reprepare_keeping_trees() {
             self.store.dirty = true;
             return Err("a closure answered from its tree is declared, dropped or answered another way".into());
+        }
+        // a rule the cone of asks no longer reaches goes as a rule taken out goes: a fresh evaluation runs it not
+        let left: Vec<Rc<ERule>> = before.into_iter().filter(|r| mark.rules.contains_key(&r.id) && !self.rule_at.contains_key(&r.id) && self.pruned.contains(&r.clause.head.rel)).collect();
+        if !left.is_empty() {
+            let ids: HashSet<Sym> = left.iter().map(|r| r.id).collect();
+            let mut more: Vec<FactId> = Vec::new();
+            for r in &left {
+                let fired = self.store.rel_all(&self.h, r.clause.head.rel).into_iter().filter(|f| self.store.alive(*f) && self.store.fired_by(*f, r.id));
+                more.extend(fired);
+            }
+            more.sort_unstable();
+            more.dedup();
+            self.withdraw_unswept(&more, |r, _| ids.contains(&r));
+            lost.extend(more);
+            lost.sort_unstable();
+            lost.dedup();
+            mark.rules.retain(|id, _| !ids.contains(id));
         }
         let (added, called, moves) = self.prep_moves(&mark);
         let mut why: Vec<String> = moves.into_iter().map(String::from).collect();
@@ -644,7 +662,7 @@ impl Eval {
             return Err(why.join("; "));
         }
         let mut from: HashSet<Sym> = rows.iter().map(|f| self.store.rec(*f).rel).collect();
-        from.extend(rules.iter().map(|r| r.clause.head.rel));
+        from.extend(rules.iter().chain(&left).map(|r| r.clause.head.rel));
         let grown = self.grow(&from, &HashSet::new());
         self.add.lost = lost;
         self.vc.near_moved = false;

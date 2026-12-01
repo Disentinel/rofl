@@ -694,7 +694,7 @@ impl Session {
             for c in &cs? {
                 let fact = c.body.is_empty() && c.lattice.is_none() && c.head.tense == Tense::Now && c.head.args.iter().all(|t| self.eval.h.is_ground(*t));
                 if !fact {
-                    rules.push_str(&rofl_parse::show(&self.eval.h, c));
+                    rules.push_str(&rofl_parse::rule_line(&self.eval.h, c));
                     rules.push('\n');
                     continue;
                 }

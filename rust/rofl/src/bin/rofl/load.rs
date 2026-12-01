@@ -487,7 +487,7 @@ fn take_by_delta(o: &Opts, world: &[String], stale: (String, crate::kept::Record
     });
     match done {
         Ok((t, d)) => {
-            let said = format!("the kept world took {} by delta: {} ({} facts out, {} overdeleted or derived again; opened and taken in {} ms", if d.took.len() == 1 { "1 file".to_string() } else { format!("{} files", d.took.len()) }, d.took.join(", "), d.out, d.touched, t0.elapsed().as_millis());
+            let said = format!("the kept world took {} by delta: {}{} ({} facts out, {} overdeleted or derived again; opened and taken in {} ms", if d.took.len() == 1 { "1 file".to_string() } else { format!("{} files", d.took.len()) }, d.took.join(", "), if d.rules_out == 0 { String::new() } else { format!(", {} rule{} out", d.rules_out, if d.rules_out == 1 { "" } else { "s" }) }, d.out, d.touched, t0.elapsed().as_millis());
             Some((t, Taken { said, units: d.units, scans: d.scans, from: q }))
         }
         Err(why) => {
@@ -515,7 +515,7 @@ fn keep_taken(o: &Opts, world: &[String], s: &mut Session, p: &str, t: &Taken) {
             }
             Err(e) => eprintln!("{}); the world is not kept: {e}", t.said),
         }
-        if gone { let _ = std::fs::remove_file(&t.from); }
+        if gone { crate::kept::remove_unless_under(&t.from); }
     });
     if behind { eprintln!("{}; kept again behind the answer)", t.said); }
 }
@@ -791,7 +791,7 @@ fn evaluate_world(o: &Opts, s: &mut Session) {
 fn units_of(loaded: Vec<(String, String, rofl::program::Loaded)>) -> Vec<crate::kept::Unit> {
     loaded
         .into_iter()
-        .map(|(f, t, r)| crate::kept::Unit { path: crate::kept::absolute(&f), rules: crate::kept::rules_sum(&r.rules), facts: r.facts, parts: rofl::session::Part::of_text(&t) })
+        .map(|(f, t, r)| crate::kept::Unit { path: crate::kept::absolute(&f), rules: r.rules, facts: r.facts, parts: rofl::session::Part::of_text(&t) })
         .collect()
 }
 

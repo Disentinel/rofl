@@ -382,10 +382,19 @@ the new texts are added, and the world is kept again. A file the world was kept
 from with other files beside it (one added or removed) is found by the same
 rules and walls. A scanned source changed is scanned again alone; a scan the
 rules newly ask for is run; one no longer asked for has its facts taken out.
+**A rule edited goes by delta too** (the loop of a model's author: change a
+rule, ask again). The world records each file's rules, and the rules no file
+holds any more are taken out as `rofl serve`'s `edit` takes one (below, *A rule
+out, as a fact goes*) after the new texts are in, so a rule edited is the new
+one beside the old for a moment and the cone of `asks` never shrinks under it; a
+rule the cone of `asks` no longer reaches once one is out goes with it. A
+declaration changed or gone, or a rule the engine takes out only whole (it
+aggregates, stages `@next`, concludes a lattice or a closure), evaluates whole.
 The run says so in one line on stderr:
 
 ```
 the kept world took 1 file by delta: db.rofl (35 facts out, 409 overdeleted or derived again; opened and taken in 201 ms, kept again in 12 ms, 9367080 bytes written)
+the kept world took 1 file by delta: flow.rofl, 1 rule out (0 facts out, 71972 overdeleted or derived again; opened and taken in 651 ms; kept again behind the answer)
 ```
 
 **The world kept again is an overlay over the one before it**
@@ -414,8 +423,7 @@ the overlays kept over it; an overlay one of whose volumes is gone or changed
 is refused and computed anew.
 
 It evaluates whole instead, the reason after `not by delta:` in the stale line,
-when the rules changed (a file that changed holds a rule, or a file gone held
-one), the world was not
+when a declaration changed, the world was not
 read from its files alone (a `.rofl.md`, a world `--below`), a scanner ran in
 another directory, a file changed that is neither named nor read by a scanner,
 or the engine refuses the delta (a fact read on demand, a well-founded world, an
