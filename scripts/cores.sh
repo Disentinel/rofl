@@ -27,7 +27,9 @@ TREE=$(cd "$(dirname "$0")/.." && pwd)
 ln -sfn "$TREE" rofl
 [ -d rofl-old ] || git -C "$TREE" worktree add -q "$W/rofl-old" "$OLD"
 for t in rofl rofl-old; do (cd $t/rust && cargo build --release -q -p rofl); done
-(cd rofl && npm ci -s >/dev/null && cargo build --release -q --manifest-path models/lang/js/scanner/oxc_scan/Cargo.toml)
+# (the scanner's oxc crates ask a newer rustc than the engine's pinned one)
+rustup toolchain install -q --profile minimal stable >/dev/null
+(cd rofl && npm ci -s >/dev/null && cargo +stable build --release -q --manifest-path models/lang/js/scanner/oxc_scan/Cargo.toml)
 
 # --- vscode at a pinned commit, scanned once
 if [ ! -d vscode ]; then
