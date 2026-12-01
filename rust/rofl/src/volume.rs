@@ -112,6 +112,8 @@ fn write_world(mut w: VolW, e: &mut Eval) -> std::io::Result<usize> {
     e.write_cut(&mut w);
     e.add.write_stats(&mut w);
     e.vc.write_forests(&e.store, &mut w);
+    e.record_heights();
+    w.arena(e.heights_rec.raw());
     w.finish()
 }
 

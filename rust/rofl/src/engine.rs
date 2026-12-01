@@ -930,6 +930,10 @@ pub struct Eval {
     shrug: ShrugRun,
     /// Heights an addition found of facts below the level it had reached, which nothing later in it moves.
     heights_kept: Heights,
+    /// THE HEIGHT OF EACH FACT AS RECORDED (the page toy's): a fact holds a firing whose fact premises are all recorded
+    /// lower, so a fact that keeps one stands when a retraction reaches it and sends nothing on (`overdelete`). Made
+    /// when a world is kept and read with it; a fact put alive since has none (`Store::born`).
+    pub heights_rec: Heights,
     /// The news of the premise the written path is matching, by the set they are and the relation (`par::NewsIx`).
     news_ix: Option<(usize, Sym, Rc<par::NewsIx>)>,
     /// The round each relation closes in, for a cell's seals; 0 for input.
@@ -2440,6 +2444,7 @@ impl Eval {
             memo: DerivedMemo::default(),
             shrug: ShrugRun::default(),
             heights_kept: Heights::default(),
+            heights_rec: Heights::default(),
             news_ix: None,
             round_of: HashMap::new(),
             books: Books::default(),

@@ -390,6 +390,12 @@ one beside the old for a moment and the cone of `asks` never shrinks under it; a
 rule the cone of `asks` no longer reaches once one is out goes with it. A
 declaration changed or gone, or a rule the engine takes out only whole (it
 aggregates, stages `@next`, concludes a lattice or a closure), evaluates whole.
+A kept world holds the height of each fact (the lowest of its firings, one more
+than its highest premise), so what a fact taken out reaches is judged lowest
+first: a fact that keeps a firing whose premises stand and are lower than it
+stands and sends nothing on, and only what goes is derived again where a firing
+still proves it. A rule of the pts/calls cycle of flow.rules replaced at 500
+files: 12 s, the cycle flooded, before; 0.08 s with the heights.
 The run says so in one line on stderr:
 
 ```

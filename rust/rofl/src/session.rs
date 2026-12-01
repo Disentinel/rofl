@@ -384,6 +384,8 @@ impl Session {
         eval.read_cut(&mut o.cut)?;
         eval.add.read_stats(&mut o.cut)?;
         eval.vc.read_forests(&mut eval.store, &mut o.cut)?;
+        eval.heights_rec = crate::store::Heights::from_raw(o.cut.arena::<u32>()?.to_vec());
+        eval.store.born = Some(Vec::new());
         eval.vc.vpublish(&mut eval.store);
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));

@@ -430,6 +430,14 @@ impl Heights {
     pub fn bytes(&self) -> usize {
         self.v.capacity() * 4
     }
+    /// By fact id, `u32::MAX` where none is known: as a volume writes them.
+    pub fn raw(&self) -> &[u32] {
+        &self.v
+    }
+    pub fn from_raw(v: Vec<u32>) -> Heights {
+        let n = v.iter().filter(|h| **h != Self::NONE).count();
+        Heights { v, n }
+    }
     pub fn retain(&mut self, mut keep: impl FnMut(&FactId, &mut u32) -> bool) {
         for (i, h) in self.v.iter_mut().enumerate() {
             if *h != Self::NONE && !keep(&(i as FactId), h) {
@@ -1563,6 +1571,8 @@ pub struct Store {
     pub dirty: bool,
     /// Where set, every fact `put` makes new (or brings back) is noted (`Session::load_delta`).
     pub arrivals: Option<Vec<FactId>>,
+    /// every fact put alive since, new or revived, while a world keeps the heights of its facts (`Eval::heights_rec`)
+    pub born: Option<Vec<FactId>>,
     /// What a watcher of `rofl serve` is told (`Tap`); never carried into a fork.
     pub tap: TapSlot,
     pub partial_eval: bool,
@@ -2325,6 +2335,9 @@ impl Store {
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
         }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
+        }
         self.tap.touch(id, rel, persp, false);
         let run = self.run_mut(rel, persp);
         run.arrived.to_mut().push(id);
@@ -2472,6 +2485,9 @@ impl Store {
         if let Some(a) = self.arrivals.as_mut() {
             a.extend(came.iter().map(|x| x.0));
         }
+        if let Some(b) = self.born.as_mut() {
+            b.extend(came.iter().map(|x| x.0));
+        }
         if self.tap.0.is_some() {
             for &(id, k) in came {
                 self.tap.touch(id, rel, head(k).0, false);
@@ -2505,6 +2521,9 @@ impl Store {
         }
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
+        }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
         }
         self.tap.touch(id, rel, persp, false);
         // a provenance row is written when a world settles it, sooner or later; no answer reads it
