@@ -36,7 +36,8 @@ if [ ! -d vscode ]; then
   git clone -q --filter=blob:none --no-checkout https://github.com/microsoft/vscode.git vscode
   git -C vscode checkout -q $VSCODE
 fi
-scan() { [ -s "$2" ] || (cd rofl && npm run -s scan -- "$W/vscode/$1" --out "$2" 2>"$W/logs/scan-$(basename $2).err"); }
+# (exit 2 where oxc refuses a file, a few fixtures in vscode: the rest is scanned)
+scan() { [ -s "$2" ] || (cd rofl && npm run -s scan -- "$W/vscode/$1" --out "$2" 2>"$W/logs/scan-$(basename $2).err") || [ $? = 2 ]; }
 scan src/vs/platform "$W/vs_platform.rofl"
 scan src "$W/vs_all.rofl"
 echo "scanned: platform $(find vscode/src/vs/platform -name '*.ts' | wc -l) files, all $(find vscode/src -name '*.ts' | wc -l) files"
