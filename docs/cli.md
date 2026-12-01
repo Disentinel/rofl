@@ -544,12 +544,12 @@ edges it holds; a reader goes where its key is held. Where an edge joins nodes o
 so, every engine gives the others the edges it holds, the trees are held whole from then on and their readers fire
 again over them (examples/store/trees.sh checks both against one engine). A graph's closure, an aliased edge, a
 closure whose witnesses are read or which the question reads is held whole. A firing whose next
-step reads a page held elsewhere, by a value bound so far, **asks that engine for the page and waits for it**
-(2026-12-01): the engine answers with every fact under it that it holds, and from then on the asker holds that page
-too, so the firing and every later one that reads it go on where they began. A fact of a page asked for goes, before
-its last holder meets it as news, through every engine that asked for that page, each once. Where nothing bound says
-which page, at a closure and at an aggregate the firing goes on where what it reads is held: the slots bound so far
-go to that engine, which goes on from that step. A rule fired from news begins where it would alone, at its
+step reads a page held elsewhere, by a value bound so far, **goes on at the engine that holds it**: the slots bound
+so far go to that engine, which goes on from that step. Once an engine has sent on as many firings to read one page
+as the page has facts, the engine that holds it **gives it the page** (2026-12-01): every fact under it, and from then
+on the giver sends it each new one, so the firings that read that page go on where they began. A fact of a page given
+goes, before its last holder meets it as news, through every engine given that page, each once. At a closure and at
+an aggregate the firing goes on where what it reads is held. A rule fired from news begins where it would alone, at its
 narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
 them; where the firings that came back for an engine's news outnumbered them, counted over the rounds before, news
 for news, the news go with the request and each engine reads them where it is, by the key it asks them by; where they do not,

@@ -67,21 +67,20 @@ pub struct Dist {
     pub files: Option<Files>,
     /// the facts taken are given ones, of files another node loaded
     pub(super) take_given: bool,
-    /// PAGES FETCHED: a firing that reads a page another node holds asks that node for the page and waits here
-    /// (`park`); the page comes with every fact under it, and from then on every fact that comes to it, as the node
-    /// that holds it sends each new one on to the nodes that asked (`subs`). The pages this node was answered, as
-    /// `page_key`s; the firings waiting, by the page, their slots one after the other
+    /// PAGES GIVEN: a firing that reads a page another node holds is sent on to it; once a node has sent on as many
+    /// firings to read a page as it has facts (`hot`), the page is given to it with every fact under it, and from then
+    /// on every fact that comes to it, as the node that holds it sends each new one on to the nodes it gave it
+    /// (`subs`). The pages this node was given, as `page_key`s
     pub(super) cached: FxSet<u64>,
-    parked: FxMap<(Sym, u8, Term), Vec<Carry>>,
-    parked_slots: Vec<Option<Term>>,
-    /// the pages to ask of each node, and the answers to give each
-    asks: Vec<Vec<(Sym, u8, Term)>>,
+    /// the pages given each node
     answers: Vec<Vec<(Sym, u8, Term)>>,
-    /// taken: the pages the others asked of this node, and the answers to what this node asked
+    /// the pages due to the others (`hot`), and the pages given this node, taken
     pub(super) asked_in: Vec<(u32, Sym, u8, Term)>,
     pub(super) answered_in: Vec<(Sym, u8, Term)>,
     /// of the pages this node holds, the nodes that asked for them, by the page; and the relations of those
     pub(super) subs: FxMap<(Sym, u8, Term), u64>,
+    /// the firings each node sent on to read a page held here: once they are as many as its facts, the page is given
+    pub(super) hot: FxMap<((Sym, u8, Term), u32), u32>,
     pub(super) subs_rel: FxSet<Sym>,
     /// the facts taken that go on, each with the holders it still goes to; and those that came of a page asked
     pub(super) todo_in: FxMap<FactId, u64>,
@@ -151,6 +150,8 @@ pub(super) struct Carry {
     pub(super) news: Option<Vec<FactId>>,
     /// or the keys of those news, by the mask its news step asks them by: a firing whose key is none of them ends here
     pub(super) sieve: Option<Sieve>,
+    /// the node that sent it on
+    pub(super) from: u32,
 }
 
 /// The keys of a round's news, in order.
@@ -204,11 +205,9 @@ pub struct Said {
     /// the firings sent to go on elsewhere, and taken to go on here
     pub carried: u64,
     pub carried_in: u64,
-    /// the pages asked of the others and answered here, the facts that came with them, and the firings that waited
-    pub asked: u64,
+    /// the pages given this node, and the facts that came with them
     pub answered: u64,
     pub filled: u64,
-    pub parked: u64,
     pub bytes: u64,
     pub talk_ms: u64,
     pub take_ms: u64,
@@ -454,13 +453,11 @@ impl Dist {
             files: None,
             take_given: false,
             cached: FxSet::default(),
-            parked: FxMap::default(),
-            parked_slots: Vec::new(),
-            asks: vec![Vec::new(); n as usize],
             answers: vec![Vec::new(); n as usize],
             asked_in: Vec::new(),
             answered_in: Vec::new(),
             subs: FxMap::default(),
+            hot: FxMap::default(),
             subs_rel: FxSet::default(),
             todo_in: FxMap::default(),
             fill_in: FxSet::default(),
@@ -561,7 +558,7 @@ impl Dist {
 
     /// A page to one node: the facts `ids` and the firings `carries`, a term born in the pass by its content.
     #[allow(clippy::type_complexity)]
-    fn encode(&self, h: &Heap, store: &Store, ids: &[(FactId, u64)], (carries, slots): &(Vec<Carry>, Vec<Option<Term>>), asks: &[(Sym, u8, Term)], answers: &[(Sym, u8, Term)]) -> Vec<u8> {
+    fn encode(&self, h: &Heap, store: &Store, ids: &[(FactId, u64)], (carries, slots): &(Vec<Carry>, Vec<Option<Term>>), answers: &[(Sym, u8, Term)]) -> Vec<u8> {
         let mut table: Vec<u8> = Vec::new();
         let mut n_table = 0u32;
         let mut seen: FxMap<u64, u64> = FxMap::default();
@@ -649,15 +646,13 @@ impl Dist {
                 body.extend_from_slice(&x.to_le_bytes());
             }
         }
-        for ps in [asks, answers] {
-            body.extend_from_slice(&(ps.len() as u32).to_le_bytes());
-            for &(rel, at, v) in ps {
-                for t in [Term::atom(rel), v] {
-                    let x = put(&self.part, h, t, &mut table, &mut n_table, &mut seen);
-                    body.extend_from_slice(&x.to_le_bytes());
-                }
-                body.push(at);
+        body.extend_from_slice(&(answers.len() as u32).to_le_bytes());
+        for &(rel, at, v) in answers {
+            for t in [Term::atom(rel), v] {
+                let x = put(&self.part, h, t, &mut table, &mut n_table, &mut seen);
+                body.extend_from_slice(&x.to_le_bytes());
             }
+            body.push(at);
         }
         let mut out = Vec::with_capacity(40 + table.len() + body.len());
         out.extend_from_slice(b"RX7\0");
@@ -675,7 +670,7 @@ impl Dist {
     /// Another node's page as facts of this heap (relation, book, and how many arguments of `args` are theirs, one
     /// after the other) and firings to go on, their slots put in `slots`.
     #[allow(clippy::type_complexity)]
-    fn decode(&self, h: &mut Heap, b: &[u8], from: u32, args: &mut Vec<Term>, slots: &mut Vec<Option<Term>>) -> Result<(Vec<(Sym, Sym, usize, u64)>, Vec<Carry>, Vec<(Sym, u8, Term)>, Vec<(Sym, u8, Term)>), String> {
+    fn decode(&self, h: &mut Heap, b: &[u8], from: u32, args: &mut Vec<Term>, slots: &mut Vec<Option<Term>>) -> Result<(Vec<(Sym, Sym, usize, u64)>, Vec<Carry>, Vec<(Sym, u8, Term)>), String> {
         let bad = || format!("the page of node {from} is damaged");
         let mut at = 0usize;
         let mut take = |n: usize| -> Result<&[u8], String> {
@@ -758,18 +753,15 @@ impl Dist {
                 let x = u64_of(take(8)?);
                 slots.push(if x == NONE { None } else { Some(term(x, &table)?) });
             }
-            carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news, sieve });
+            carries.push(Carry { rule, ord, pos, slots: (at, n), tag, news, sieve, from });
         }
-        let mut pages = [Vec::new(), Vec::new()];
-        for ps in &mut pages {
-            for _ in 0..u32_of(take(4)?) {
-                let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
-                let v = term(u64_of(take(8)?), &table)?;
-                ps.push((rel, take(1)?[0], v));
-            }
+        let mut answers = Vec::new();
+        for _ in 0..u32_of(take(4)?) {
+            let rel = term(u64_of(take(8)?), &table)?.as_atom().ok_or_else(bad)?;
+            let v = term(u64_of(take(8)?), &table)?;
+            answers.push((rel, take(1)?[0], v));
         }
-        let [asks, answers] = pages;
-        Ok((facts, carries, asks, answers))
+        Ok((facts, carries, answers))
     }
 
     /// A firing to go on at node `to`.
@@ -777,7 +769,7 @@ impl Dist {
     pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag, news: Option<Vec<FactId>>, sieve: Option<Sieve>) {
         self.said.carried += 1;
         let (cs, sl) = &mut self.out_c[to as usize];
-        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news, sieve });
+        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news, sieve, from: self.node });
         sl.extend_from_slice(slots);
     }
 
@@ -787,39 +779,13 @@ impl Dist {
         self.out[to as usize].push((id, todo));
     }
 
-    /// A firing that reads `page`, which node `to` holds, waits here for it: asked for, where it was not yet.
-    pub(super) fn park(&mut self, to: u32, page: (Sym, u8, Term), rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag) {
-        self.said.parked += 1;
-        let e = self.parked.entry(page).or_insert_with(|| {
-            self.said.asked += 1;
-            self.asks[to as usize].push(page);
-            Vec::new()
-        });
-        e.push(Carry { rule, ord, pos, slots: (self.parked_slots.len() as u32, slots.len() as u32), tag, news: None, sieve: None });
-        self.parked_slots.extend_from_slice(slots);
-    }
 
-    /// Page `page` answered: from here on it is held here, and the firings that waited for it go on here.
-    pub(super) fn answered(&mut self, page: (Sym, u8, Term)) {
-        self.cached.insert(page_key(page.0, page.1, page.2));
-        for mut c in self.parked.remove(&page).unwrap_or_default() {
-            let at = self.came.1.len() as u32;
-            self.came.1.extend_from_slice(c.slots(&self.parked_slots));
-            c.slots.0 = at;
-            self.came.0.push(c);
-        }
-        if self.parked.is_empty() {
-            self.parked_slots.clear();
-        }
-    }
-
-    /// Whether something taken waits to be met: firings, pages asked of this node, answers to its asks.
+    /// Whether something taken waits to be met: firings, pages due to the others, pages given this node.
     pub(super) fn waiting(&self) -> bool {
         !self.came.0.is_empty() || !self.asked_in.is_empty() || !self.answered_in.is_empty()
     }
 
-    /// A page this node holds asked for by node `from`: what comes to it from here on goes to `from` too, and the
-    /// page is answered.
+    /// A page this node holds given to node `from`: what comes to it from here on goes to `from` too.
     pub(super) fn answer(&mut self, from: u32, page: (Sym, u8, Term)) {
         self.said.answered += 1;
         *self.subs.entry(page).or_default() |= 1 << from;
@@ -893,7 +859,7 @@ impl Eval {
     fn dist_give(&mut self, d: &mut Dist) -> Result<(), String> {
         d.said.pass_ms = d.began.map_or(0, |t| t.elapsed().as_millis() as u64);
         for to in 0..d.n as usize {
-            if d.out[to].is_empty() && d.out_c[to].0.is_empty() && d.asks[to].is_empty() && d.answers[to].is_empty() {
+            if d.out[to].is_empty() && d.out_c[to].0.is_empty() && d.answers[to].is_empty() {
                 continue;
             }
             let mut ids = std::mem::take(&mut d.out[to]);
@@ -907,8 +873,8 @@ impl Eval {
                 true
             });
             let carries = std::mem::take(&mut d.out_c[to]);
-            let (asks, answers) = (std::mem::take(&mut d.asks[to]), std::mem::take(&mut d.answers[to]));
-            let page = d.encode(&self.h, &self.store, &ids, &carries, &asks, &answers);
+            let answers = std::mem::take(&mut d.answers[to]);
+            let page = d.encode(&self.h, &self.store, &ids, &carries, &answers);
             d.seq[to] += 1;
             d.given[to] += 1;
             d.said.bytes += page.len() as u64;
@@ -961,7 +927,7 @@ impl Eval {
             args.clear();
             let got = d.decode(&mut self.h, &page, j, &mut args, &mut sl);
             d.came.1 = sl;
-            let (facts, mut carries, asks, answers) = got?;
+            let (facts, mut carries, answers) = got?;
             let mut ids = Vec::with_capacity(facts.len());
             let mut at = 0;
             for (rel, persp, n, todo) in facts {
@@ -978,7 +944,6 @@ impl Eval {
                     *d.todo_in.entry(id).or_default() |= todo;
                 }
             }
-            d.asked_in.extend(asks.into_iter().map(|(r, p, v)| (j, r, p, v)));
             d.answered_in.extend(answers);
             for ns in carries.iter_mut().filter_map(|c| c.news.as_mut()) {
                 ns.iter_mut().for_each(|p| *p = ids[*p as usize]);

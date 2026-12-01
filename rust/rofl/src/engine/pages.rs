@@ -1184,13 +1184,47 @@ impl Eval {
         }
     }
 
-    /// ON SEVERAL NODES: the answers to this node's asks taken, the firings that waited for them let go on; and the
-    /// pages the others asked of this node answered, with every fact under them that it holds.
+    /// ON SEVERAL NODES: of the firings the others sent on to read here, those that read a page as many times as it
+    /// has facts: the page is given to the node that sent them, which from then on holds it and reads it itself.
+    fn dist_hot(&mut self, pg: &mut Pages, rules: &[Vec<Fired>]) {
+        let Some(d) = self.dist.as_mut() else { return };
+        let mut due = Vec::new();
+        for c in d.came.0.iter().filter(|c| c.ord != WHOLE && c.pos & HERE == 0 && c.from != d.node && c.news.is_none()) {
+            let f = &rules[c.rule.0 as usize][c.rule.1 as usize];
+            let Some(page) = f.order(c.ord).get(c.pos as usize).and_then(|st| fetch_page(f, st, c.slots(&d.came.1))) else { continue };
+            if d.subs.get(&page).is_some_and(|m| m >> c.from & 1 != 0) {
+                continue;
+            }
+            let n = d.hot.entry((page, c.from)).or_default();
+            *n += 1;
+            if n.is_power_of_two() {
+                due.push((page, c.from, *n));
+            }
+        }
+        if due.is_empty() {
+            return;
+        }
+        let mut xs: Vec<usize> = due.iter().map(|&((rel, at, _), _, _)| pg.want(rel, 1 << at)).collect();
+        xs.sort_unstable();
+        xs.dedup();
+        pg.open_all(&self.store, self.par.threads, &xs);
+        for ((rel, at, v), from, n) in due {
+            let mut k = KeyHash::default();
+            k.add(v);
+            let size: usize = pg.under(rel, pg.ix_of[&(rel, 1u64 << at)], k.0, false).map(|p| p.len()).sum();
+            if size <= n as usize && !d.asked_in.contains(&(from, rel, at, v)) {
+                d.asked_in.push((from, rel, at, v));
+            }
+        }
+    }
+
+    /// ON SEVERAL NODES: the pages given this node held from then on; and the pages due to the others given, with every
+    /// fact under them that it holds.
     fn dist_serve(&mut self, pg: &mut Pages) {
         let Some(d) = self.dist.as_mut() else { return };
         for page in std::mem::take(&mut d.answered_in) {
             pg.cached.insert(dist::page_key(page.0, page.1, page.2));
-            d.answered(page);
+            d.cached.insert(dist::page_key(page.0, page.1, page.2));
         }
         let asked = std::mem::take(&mut d.asked_in);
         if asked.is_empty() {
@@ -1380,6 +1414,7 @@ impl Eval {
             if let Some(d) = self.dist.as_mut() {
                 let me = d.part.node;
                 cur = Front::default();
+                self.dist_hot(pg, rules);
                 self.dist_serve(pg);
                 let d = self.dist.as_mut().unwrap();
                 // (a fact goes from holder to holder, each that holds a page of it others asked for adding them, and the
@@ -1729,10 +1764,7 @@ impl Eval {
                 if let Some(d) = self.dist.as_mut() {
                     for (k, &(to, ord, pos, tag)) in fd.carries.iter().enumerate() {
                         let sl = &fd.cslots[k * f.vars.len()..(k + 1) * f.vars.len()];
-                        match to & PARK {
-                            0 => d.carry(to, f.id, ord, pos, sl, tag, None, None),
-                            _ => d.park(to & !PARK, fetch_page(f, &f.order(ord)[pos as usize], sl).unwrap(), f.id, ord, pos, sl, tag),
-                        }
+                        d.carry(to, f.id, ord, pos, sl, tag, None, None);
                     }
                 }
                 self.cost.read_rows += fd.read;
@@ -1994,12 +2026,7 @@ impl Eval {
         if let Some(to) = elsewhere(&self.h, pg, f, st, b, self.news_tag) {
             match fetched(pg, f, st, b) {
                 Some(true) => {}
-                Some(false) => {
-                    let page = fetch_page(f, st, b).unwrap();
-                    self.dist.as_mut().unwrap().park(to, page, f.id, st.ord, st.pos, b, self.news_tag);
-                    return Ok(());
-                }
-                None => {
+                _ => {
                     if passes(&self.h, pg, f, st, b, &self.news_sieves, self.news_tag) {
                         self.dist.as_mut().unwrap().carry(to, f.id, st.ord, st.pos, b, self.news_tag, None, None);
                     }
@@ -2655,9 +2682,6 @@ fn elsewhere(h: &Heap, pg: &Pages, f: &Fired, st: &Step, b: &[Option<Term>], tag
 }
 
 
-/// A firing sent to wait here for a page (`Dist::park`), not to go on at another node.
-const PARK: u32 = 1 << 31;
-
 /// ON SEVERAL NODES: the page step `st` reads under `b` where another node holds it and a page of it can be asked
 /// for: its relation, the place of the value that says where it is held, and the value. A closure's rows or an
 /// aggregate's are read where they are held.
@@ -2847,12 +2871,7 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
     if let Some(to) = elsewhere(h, pg, f, st, b, out.tag) {
         match fetched(pg, f, st, b) {
             Some(true) => {}
-            Some(false) => {
-                out.carries.push((to | PARK, st.ord, st.pos, out.tag));
-                out.cslots.extend_from_slice(b);
-                return;
-            }
-            None => {
+            _ => {
                 if passes(h, pg, f, st, b, &out.sieves, out.tag) {
                     out.carries.push((to, st.ord, st.pos, out.tag));
                     out.cslots.extend_from_slice(b);
