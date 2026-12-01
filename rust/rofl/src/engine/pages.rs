@@ -1845,7 +1845,6 @@ impl Eval {
         let head = &f.r.clause.head;
         let n = fd.n as i64;
         if n < 64
-            || self.par.threads < 2
             || pg.withdraw
             || head.temporal == Temporal::Next
             || self.lat.algebra(head.rel).cell.is_some()
@@ -1873,20 +1872,22 @@ impl Eval {
         // (the heads checked and made on the threads, each its chunk of one list)
         const CH: usize = 1 << 12;
         let w = terms.len();
-        let mut heads = vec![Term::from_bits(0); fd.n * w];
-        let jobs: Vec<_> = heads.chunks_mut(CH * w).map(std::sync::Mutex::new).collect();
+        let mut heads: Vec<Term> = Vec::with_capacity(fd.n * w);
+        let jobs: Vec<_> = heads.spare_capacity_mut()[..fd.n * w].chunks_mut(CH * w).map(std::sync::Mutex::new).collect();
         let read = par::Read(&self.h);
         let made = par::spread(self.par.threads, jobs.len(), fd.n >= 2 * CH, |c| {
             let (h, mut out) = (*read.get(), jobs[c].lock().unwrap());
             for (i, k) in (c * CH..((c + 1) * CH).min(fd.n)).enumerate() {
                 for j in 0..w {
-                    out[i * w + j] = made(h, k, j)?;
+                    out[i * w + j].write(made(h, k, j)?);
                 }
             }
             Some(())
         });
         drop(jobs);
         made.into_iter().collect::<Option<()>>()?;
+        // SAFETY: every slot of every instance was written above.
+        unsafe { heads.set_len(fd.n * w) };
         // (a piece at a time, so that what the store holds while it puts them stays small)
         let mut put = Vec::with_capacity(fd.n);
         for piece in heads.chunks(terms.len() << 16) {
@@ -1955,7 +1956,7 @@ impl Eval {
                 if done.is_ok() {
                     if defers {
                         self.prov.defer_derived_by(&self.store, id, r.id);
-                    } else {
+                    } else if !self.prov.no_provenance {
                         let (persp, args) = (self.store.rec(id).persp, self.store.args(id).to_vec());
                         self.write_derived_by(r.id, rel, persp, &args, id, news);
                     }
