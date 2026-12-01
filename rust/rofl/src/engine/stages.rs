@@ -6,7 +6,6 @@
 
 use super::*;
 
-
 /// The stage of one evaluation: the rules of the lower stage, the books it cuts.
 pub struct Stage {
     pub rules: Rc<FxSet<Sym>>,
@@ -23,32 +22,6 @@ impl Eval {
     /// Whether the plan cuts a book (`cut[fixpointplan](B)`): the world is evaluated in two stages.
     pub fn staged(&mut self) -> bool {
         !self.cut_books().is_empty()
-    }
-
-    /// A source as this world loads it where the plan cuts a book: its facts of the books cut are set apart as a
-    /// volume of the lower stage, which `run_staged` evaluates in a world of its own, and the rest is returned; none
-    /// where it states no fact of one. (A world on several engines loads them, each its own files.)
-    pub fn set_apart(&mut self, src: &str) -> Option<String> {
-        if self.dist.is_some() || self.well_founded {
-            return None;
-        }
-        let books: Vec<String> = self.cut_books().iter().map(|b| self.h.name(*b).to_string()).collect();
-        if books.is_empty() {
-            return None;
-        }
-        let (rest, away, held) = crate::rofl_parse::split_books(src, &books.iter().map(String::as_str).collect::<Vec<_>>());
-        if away.is_empty() {
-            return None;
-        }
-        for (rel, book) in held {
-            let k = (self.h.intern(rel), self.h.intern(book));
-            // (as a load says of the relations it gives facts of)
-            if !self.v.is_reserved(k.0) && self.lower_held.insert(k) {
-                self.store.add(&self.h, self.v.edb, self.v.main, &[Term::atom(k.0)], F_BASE);
-            }
-        }
-        self.lower_volumes.push(away);
-        Some(rest)
     }
 
     /// The books the plan cuts: `cut[fixpointplan](B)`.
@@ -104,7 +77,7 @@ impl Eval {
             let head = r.clause.head.persp.as_atom().is_some_and(|b| cut.contains(&b));
             let reads = r.clause.body.iter().flat_map(BodyElem::lits_deep).any(|l| match l.persp.as_atom() {
                 Some(b) => cut.contains(&b),
-                None => cut_rels.contains(&l.rel) || cut.iter().any(|b| self.store.any_in(&self.h, l.rel, *b) || self.lower_held.contains(&(l.rel, *b))),
+                None => cut_rels.contains(&l.rel) || cut.iter().any(|b| self.store.any_in(&self.h, l.rel, *b)),
             });
             if head || reads {
                 taken[i] = true;
@@ -186,87 +159,12 @@ impl Eval {
             return Ok(Outcome { partial: true, staged: 0 });
         }
         low?;
-        let (mut lemmas, mut cut, mut unread) = self.cut_away(&st);
-        let mut apart = String::new();
-        match self.volumes_lowered(&st) {
-            Ok((0, 0, 0, _)) => {}
-            Ok((l, c, u, n)) => {
-                (lemmas, cut, unread) = (lemmas + l, cut + c, unread + u);
-                apart = format!(" (in {n} batch{} of volumes apart)", if n == 1 { "" } else { "es" });
-            }
-            Err(Halt::Budget(..)) => return Ok(Outcome { partial: true, staged: 0 }),
-            Err(e) => return Err(e),
-        }
+        let (lemmas, cut, unread) = self.cut_away(&st);
         self.note_staged_away(&st);
         let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
-        self.diags.push(format!("stage: {} rules below, {lemmas} lemmas, {cut} facts of {} cut, {unread} nothing above reads{apart}; widest below: {}", st.rules.len(), books.join(" "), st.wide.join(", ")));
+        self.diags.push(format!("stage: {} rules below, {lemmas} lemmas, {cut} facts of {} cut, {unread} nothing above reads; widest below: {}", st.rules.len(), books.join(" "), st.wide.join(", ")));
         self.stage_pass = StagePass::Upper(st.rules);
         self.run_whole()
-    }
-
-    /// THE LOWER STAGE BY VOLUMES. The facts set apart as they were loaded (`set_apart`) are evaluated in a fork of
-    /// this world over its core (`thawed`), all at once where they fit the memory, else cut by the file each names
-    /// (`volumes::cut`) and taken a batch of files at a time: the lower stage reads no other file. The fork's names
-    /// are this world's and more, so they become this world's, and only the lemmas come in, as given facts; the raw
-    /// facts and what nothing above reads go with the fork. How many lemmas, facts cut and unread.
-    fn volumes_lowered(&mut self, st: &Stage) -> Result<(usize, usize, usize, usize), Halt> {
-        let vols = std::mem::take(&mut self.lower_volumes);
-        if vols.is_empty() {
-            return Ok((0, 0, 0, 0));
-        }
-        // (a lower stage holds about twenty times the bytes of its text: a batch takes at most some four fifths of
-        // the memory the process may use, f_a_corpus_lower_stage_by_volumes)
-        let room = match MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed) {
-            m if m > 0 => (m as usize / 24).max(1),
-            _ => usize::MAX,
-        };
-        let pieces: Vec<String> = if vols.iter().map(String::len).sum::<usize>() <= room {
-            vols
-        } else {
-            let cut = super::volumes::cut(&vols.iter().map(String::as_str).collect::<Vec<_>>());
-            drop(vols);
-            cut.files.into_iter().map(|(_, t)| t.into_text()).chain([cut.core]).collect()
-        };
-        let (mut lemmas, mut facts, mut unread, mut batches) = (0, 0, 0, 0);
-        let mut at = 0;
-        while at < pieces.len() {
-            let (mut end, mut bytes) = (at + 1, pieces[at].len());
-            while end < pieces.len() && bytes + pieces[end].len() <= room {
-                bytes += pieces[end].len();
-                end += 1;
-            }
-            let texts: Vec<&str> = pieces[at..end].iter().map(String::as_str).collect();
-            let (mut low, stood) = match self.thawed(&texts, st, Some(&[])) {
-                Ok(l) => l,
-                Err(e) => {
-                    // (what is not yet proved is set apart again, for the evaluation that goes on)
-                    self.lower_volumes = pieces[at..].to_vec();
-                    return Err(e);
-                }
-            };
-            let mut by_rel: FxMap<(Sym, usize, u8), Vec<Term>> = FxMap::default();
-            for id in (0..low.store.len_ids()).filter(|&id| !stood.get(id as usize).copied().unwrap_or(false) && low.store.alive(id)) {
-                let r = low.store.rec(id);
-                if st.cut.contains(&r.persp) {
-                    facts += 1;
-                } else if st.heads.contains(&r.rel) && !st.given.contains(&r.rel) {
-                    unread += 1;
-                } else if st.given.contains(&r.rel) {
-                    let args = low.store.args(id);
-                    let heads = by_rel.entry((r.rel, args.len(), r.flags() | F_BASE)).or_default();
-                    heads.push(Term::atom(r.persp));
-                    heads.extend_from_slice(args);
-                }
-            }
-            self.h = std::mem::take(&mut low.h);
-            drop(low);
-            for ((rel, arity, flags), heads) in by_rel {
-                lemmas += self.store.put_many(&self.h, self.par.threads, rel, &heads, arity, flags).iter().filter(|(_, new)| *new).count();
-            }
-            at = end;
-            batches += 1;
-        }
-        Ok((lemmas, facts, unread, batches))
     }
 
     /// Once the lower stage `st` is evaluated, of this store's own facts: its conclusions outside the cut books are
@@ -477,33 +375,4 @@ impl Eval {
 /// The relations the rules `taken` of `rules` conclude.
 fn taken_heads(rules: &[Rc<ERule>], taken: &FxSet<Sym>) -> FxSet<Sym> {
     rules.iter().filter(|r| taken.contains(&r.id)).map(|r| r.clause.head.rel).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::session::Session;
-    use std::sync::atomic::Ordering::Relaxed;
-
-    const MODEL: &str = "cut[fixpointplan](raw).\nkind(N, K) :- node[raw](N, K).\nkind(N, K) :- node[raw](M, K), under[raw](N, M).\npair(A, B) :- kind(A, K), kind(B, K), A != B.\n";
-    const FILES: &str = "node[raw](n0000000000000001_a, call).\nunder[raw](n0000000000000001_b, n0000000000000001_a).\nnode[raw](n0000000000000002_c, call).\nnode[raw](n0000000000000002_d, name).\n";
-
-    fn state(srcs: &[&str]) -> String {
-        let mut s = Session::fresh(1_000_000);
-        s.load_each(srcs, None).unwrap();
-        s.evaluate().unwrap();
-        s.eval.canonical_state()
-    }
-
-    /// The facts of a cut book loaded after the plan that cuts it are evaluated apart, all at once or a file a batch
-    /// where the memory is short, and the world is the one that read them in its own store.
-    #[test]
-    fn volumes_apart_answer_as_the_world_whole() {
-        let whole = state(&[&format!("{MODEL}{FILES}")]);
-        assert!(whole.contains("pair[main](n0000000000000001_b,n0000000000000002_c)"), "{whole}");
-        assert_eq!(state(&[MODEL, FILES]), whole);
-        let was = crate::engine::MEMORY_LIMIT.swap(24, Relaxed);
-        let batched = state(&[MODEL, FILES]);
-        crate::engine::MEMORY_LIMIT.store(was, Relaxed);
-        assert_eq!(batched, whole);
-    }
 }

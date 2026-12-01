@@ -877,15 +877,7 @@ stderr says it: `diag: stage: N rules below, L lemmas, D facts of [B] cut, U not
 rules whose own cone pulls most into the lower stage (a rule of the upper model that reads `[B]` drags its whole
 cone down with it, and the cut comes late: read the raw tree through a lemma instead, as `in_place[flow]` does).
 
-**The facts of `[B]` never enter the world** (2026-12-01, `Eval::set_apart`, `volumes_lowered`): a source loaded
-after the plan that cuts `[B]` has its facts of `[B]` set apart as a volume. The lower stage is evaluated in a fork
-of the world over its core and the volumes; the fork's names become the world's and only the lemmas come in, as given
-facts; the raw tree and what nothing above reads go with the fork. Where the volumes' text is more than a 24th of the
-memory the process may use (about 20 bytes held a byte of text), they are cut by the file each node names and taken
-a batch of files at a time; stderr ends the stage line with `(in N batches of volumes apart)`. Facts of `[B]` loaded
-before the plan, or with it in one source, are staged in place as before. vscode platform (3085 files, the JS
-model, `fast` build, 2026-12-01): the same answer, heap at its peak 16.1 GB against 20.2, resident 10.8 against
-13.0, 311 s against 325.
+Every verb stages the world in place: the lower stage over every file, then `[B]` dropped.
 `own[fixpointplan](Rel, I)`, which widened the per-file worlds of the levels path, is no longer read (2026-11-27).
 
 `why` stops at a lemma: `mark[value](n…,class) [lemma roles/types.ts:6]`, the site read off the plan's

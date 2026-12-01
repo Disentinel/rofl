@@ -897,11 +897,6 @@ pub struct Eval {
     pub lower_texts: Option<Rc<HashMap<String, String>>>,
     /// The files those texts are cut from when one is first needed: each a path, or the text it was read into.
     pub lower_sources: Option<Rc<Vec<(String, Option<String>)>>>,
-    /// THE LOWER STAGE'S VOLUMES: the facts of the books the plan cuts, set apart as they were loaded
-    /// (`Eval::set_apart`), and the relations and books they hold; `run_staged` proves their lemmas in worlds of their
-    /// own, a batch of files each, and only the lemmas come into this one.
-    lower_volumes: Vec<String>,
-    lower_held: FxSet<(Sym, Sym)>,
     /// a delta takes out lemmas of files whose lower stage it proved again (`Session::as_staged`)
     pub retaking: bool,
     /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut; the
@@ -2426,8 +2421,6 @@ impl Eval {
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,
-            lower_volumes: Vec::new(),
-            lower_held: FxSet::default(),
             retaking: false,
             thawed: None,
             lower_full: None,
@@ -17210,13 +17203,13 @@ impl Eval {
     /// lower stage whole, keeping the books the world cut. What `why --all` unfolds a lemma in and a `whynot` walks
     /// below the cut in.
     pub fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
-        Ok(self.thawed(&[text], st, None)?.0)
+        Ok(self.thawed(text, st, None)?.0)
     }
 
     /// The lemmas the lower stage of a file's `text` proves (`thaw`), named in this world; `held`, the lemmas it gave
     /// before, are taken out of the fork first.
     pub fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
-        let (low, stood) = self.thawed(&[text], st, Some(held))?;
+        let (low, stood) = self.thawed(text, st, Some(held))?;
         Ok(self.lemmas_in(&low, &stood, st))
     }
 
@@ -17236,11 +17229,10 @@ impl Eval {
 
     /// `thaw`, with the lemmas the world held (or of them, `held`) taken out of the fork before it reads the file,
     /// and which records stood then: what else the fork holds it proved anew.
-    fn thawed(&self, texts: &[&str], st: &stages::Stage, held: Option<&[FactId]>) -> Result<(Eval, Vec<bool>), Halt> {
+    fn thawed(&self, text: &str, st: &stages::Stage, held: Option<&[FactId]>) -> Result<(Eval, Vec<bool>), Halt> {
         let mut low = self.fork();
         low.lower_texts = None;
         low.lower_sources = None;
-        low.lower_volumes = Vec::new();
         low.thawed = Some(low.store.len_ids());
         let held: Vec<FactId> = match held {
             Some(h) => h.to_vec(),
@@ -17248,9 +17240,7 @@ impl Eval {
         };
         low.store.remove_many(&held);
         let stood: Vec<bool> = (0..low.store.len_ids()).map(|id| low.store.alive(id)).collect();
-        for text in texts {
-            volumes::load_text(&mut low, text)?;
-        }
+        volumes::load_text(&mut low, text)?;
         low.lower_stage(st)?;
         low.demand.asking = true;
         Ok((low, stood))

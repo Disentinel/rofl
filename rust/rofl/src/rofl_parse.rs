@@ -1182,16 +1182,9 @@ pub fn scanned_facts(src: &str) -> usize {
 /// A text without its facts of `books`, in either form: the column form's blocks of them (and a table no block left
 /// reads), or the lines of text that state one `rel[book](...)` fact; and whether it held one.
 pub fn without_books(src: &str, books: &[&str]) -> (String, bool) {
-    let (rest, cut, _) = split_books(src, books);
-    (rest, !cut.is_empty())
-}
-
-/// A text cut in two by `books`: what `without_books` leaves, and the facts of the books, each part in the text's own
-/// form (a column block goes with the table it reads); and the relations and books of those facts.
-pub fn split_books<'a>(src: &'a str, books: &[&str]) -> (String, String, std::collections::BTreeSet<(&'a str, &'a str)>) {
-    let (mut out, mut away, mut held) = (String::new(), String::new(), std::collections::BTreeSet::new());
+    let mut out = String::new();
     let columns = is_columns(src);
-    let (mut lines, mut table, mut table_away, mut open) = (src.lines(), None::<String>, None::<String>, false);
+    let (mut lines, mut table, mut any) = (src.lines(), None::<String>, false);
     while let Some(l) = lines.next() {
         let w: Vec<&str> = l.splitn(5, ' ').collect();
         let n: usize = w.get(if w.first() == Some(&"T") { 1 } else { 3 }).and_then(|x| x.parse().ok()).unwrap_or(0);
@@ -1201,38 +1194,29 @@ pub fn split_books<'a>(src: &'a str, books: &[&str]) -> (String, String, std::co
                 t.push_str(l);
                 t.push('\n');
             }
-            table_away = Some(t.clone());
             table = Some(t);
             continue;
         }
         let block = columns && w.len() == 5 && w[0] == "R";
         let t = l.trim();
         let book = t.split_once('[').filter(|(rel, _)| !rel.is_empty() && rel.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')).and_then(|(_, rest)| rest.split_once("](")).map(|(b, _)| b);
-        // (a line of text is a fact of its own only where no clause is open above it: a rule's last premise ends so too)
-        let fact = !open && l.starts_with(|c: char| c.is_ascii_alphabetic()) && t.ends_with(").") && !t.contains(":-");
-        let cut = if block { books.contains(&w[2]) } else { fact && book.is_some_and(|b| books.contains(&b)) };
-        if !block && !t.is_empty() && !t.starts_with("--") {
-            open = !t.ends_with('.');
+        let cut = if block { books.contains(&w[2]) } else { t.ends_with(").") && book.is_some_and(|b| books.contains(&b)) };
+        any |= cut;
+        if block && !cut {
+            out.push_str(&table.take().unwrap_or_default());
         }
-        if cut {
-            held.insert(if block { (w[1], w[2]) } else { (t.split_once('[').map_or(t, |(r, _)| r), book.unwrap_or_default()) });
+        if !cut {
+            out.push_str(l);
+            out.push('\n');
         }
-        let to = if cut { &mut away } else { &mut out };
-        if block {
-            to.push_str(&if cut { table_away.take() } else { table.take() }.unwrap_or_default());
-        }
-        to.push_str(l);
-        to.push('\n');
         for l in lines.by_ref().take(if block { n } else { 0 }) {
-            to.push_str(l);
-            to.push('\n');
+            if !cut {
+                out.push_str(l);
+                out.push('\n');
+            }
         }
     }
-    if columns && !away.is_empty() {
-        let head: usize = src.lines().take_while(|l| l.starts_with("--")).map(|l| l.len() + 1).sum();
-        away.insert_str(0, &src[..head.min(src.len())]);
-    }
-    (out, away, held)
+    (out, any)
 }
 
 pub fn columns(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
