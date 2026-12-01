@@ -35,7 +35,8 @@ const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl s
 
 /// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
 fn listed(args: Vec<String>) -> Vec<String> {
-    let is_lib = |a: &str| a.strip_prefix('@').is_some_and(|n| !n.split('@').next().unwrap_or("").contains('.'));
+    // `@js`, `@cs/net`, `@js@^1.0` ask for a library; a path (absolute, relative from `.`, or a file name with a dot) is a list
+    let is_lib = |a: &str| a.strip_prefix('@').is_some_and(|n| !n.starts_with(['/', '.', '~']) && !n.split('@').next().unwrap_or("").contains('.'));
     let asks: Vec<String> = args.iter().filter(|a| is_lib(a)).map(|a| a[1..].to_string()).collect();
     let mut libs = if asks.is_empty() { Vec::new() } else {
         match rofl::md::libraries(&asks) {
