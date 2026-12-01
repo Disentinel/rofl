@@ -3,14 +3,15 @@
 // whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
 import type { Ground } from './layout.ts';
-import { find, grammarOf, window as codeWindow, type Grammar } from '../workbench/code.ts';
+import type { Grammar } from '../workbench/code.ts';
+import { codePane, notePane, Panes, stepOf } from '../workbench/kit.ts';
 
 type Row = Record<string, string>;
 type Place = { m: string; r: string; d: string; x: number; y: number };
 
 const S = 9, W = Math.sqrt(3) * S;   // a hexagon's radius and width, pointy top
 const PALETTE = ['#3E7BFA', '#E8743B', '#19A979', '#ED4A7B', '#945ECF', '#13A4B4', '#D6BB2E', '#6C8893', '#EE6868', '#2F6497', '#B3A06B', '#5FB55F', '#C0619D', '#8D6E4D'];
-const ROUTE: Record<string, string> = { uses: '#7FA6D9', impact: '#FF5A6E', tour: '#FFD166' };
+const ROUTE: Record<string, string> = { uses: '#7FA6D9', impact: '#FF5A6E', mentions: '#9CC9C0', tour: '#FFD166' };
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 const unq = (v: string) => /^"(?:[^"\\]|\\.)*"$/.test(v) ? JSON.parse(v) as string : v;
@@ -96,9 +97,9 @@ function show() {
   const svg = $<SVGSVGElement>('map'), k = Math.min(1, view[2] / home[2]);
   svg.setAttribute('viewBox', view.join(' '));
   for (const t of svg.querySelectorAll<SVGTextElement>('#labels text')) t.style.fontSize = `${Number(t.dataset.s) * Math.max(k, 0.12)}px`;
-  if (typeof panes !== 'undefined' && panes.length) links();
+  if (typeof panes !== 'undefined' && panes.count) panes.links();
 }
-let home = [0, 0, 1, 1];
+let home = [0, 0, 1, 1], verbs: Row[] = [];
 
 // ------------------------------------------------------------ what the run concluded, drawn
 function paint() {
@@ -106,11 +107,20 @@ function paint() {
   const svg = $<SVGSVGElement>('map');
   svg.classList.toggle('some-lit', lit.size > 0);
   $('lit').innerHTML = [...lit].flatMap((m) => { const p = places.get(m); return p ? [`<path class="${m === picked ? 'picked' : ''}" d="${hexPath(p.x, p.y)}" fill="${PALETTE[ground.regions.indexOf(p.r) % PALETTE.length]}"/>`] : []; }).join('');
-  $('routes').innerHTML = q('route(A, B, K)').flatMap((r) => {
-    const a = places.get(r.A), b = places.get(r.B); if (!a || !b) return [];
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
-    return [`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" stroke="${ROUTE[unq(r.K)] ?? '#ccc'}" />`];
-  }).join('');
+  // routes as arrows, one marker per kind; what each says is read on hover and in the legend
+  const routes = q('route(A, B, K)'), kinds = [...new Set(routes.map((r) => unq(r.K)))];
+  verbs = q('route_verb(A, B, S)');
+  $('routes').innerHTML = `<defs>${kinds.map((k) => `<marker id="arrow-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${ROUTE[k] ?? '#ccc'}"/></marker>`).join('')}</defs>`
+    + routes.flatMap((r) => {
+      const a = places.get(r.A), b = places.get(r.B); if (!a || !b) return [];
+      const k = unq(r.K), d = Math.hypot(b.x - a.x, b.y - a.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - d * 0.18;
+      // the arrow stops at the rim of the hexagon it points at
+      const ex = b.x - (b.x - mx) / Math.hypot(b.x - mx, b.y - my) * S * 0.8, ey = b.y - (b.y - my) / Math.hypot(b.x - mx, b.y - my) * S * 0.8;
+      return [`<path d="M${a.x},${a.y} Q${mx},${my} ${ex},${ey}" stroke="${ROUTE[k] ?? '#ccc'}" marker-end="url(#arrow-${k})"/>`];
+    }).join('');
+  const legend = q('route_kind(K, S)').filter((r) => kinds.includes(unq(r.K)));
+  $('legend').hidden = !legend.length;
+  $('legend').innerHTML = legend.map((r) => `<span><i style="background:${ROUTE[unq(r.K)] ?? '#ccc'}"></i>${esc(unq(r.S))}</span>`).join('');
   // a few lit places say their names
   $('names').innerHTML = lit.size > 0 && lit.size <= 12 ? [...lit].flatMap((m) => { const p = places.get(m); return p ? [`<text data-s="11" x="${p.x}" y="${p.y - S - 3}">${esc(unq(m).split('/').pop()!)}</text>`] : []; }).join('') : '';
   fly(focus.length ? bounds(focus.map((m) => places.get(m)!)) : home);
@@ -132,50 +142,6 @@ function paint() {
   void paintPanes();
 }
 
-// ------------------------------------------------------------ panes: the code a step shows, each in a window of its own over the map
-let panes: { f: string; el: HTMLElement }[] = [], paneRun = 0;
-async function paintPanes() {
-  const id = ++paneRun, shows = step ? q(`step_code(${step[0]}, ${step[1]}, F, A, L)`) : [];
-  const built = await Promise.all(shows.map(async (r, i) => {
-    const f = unq(r.F), text = await source(f), from = find(text, unq(r.A)), to = from + num(r.L) - 1;
-    const el = document.createElement('section');
-    el.className = 'pane';
-    el.style.top = `calc(14px + ${i} * (30vh + 48px))`; el.style.right = '14px';
-    el.innerHTML = `<header><span>${esc(f)} <b>${from}–${to}</b></span><button title="close">✕</button></header>${codeWindow(text, grammarOf(f, roflGrammar), from, to)}`;
-    return { f: JSON.stringify(f), el };
-  }));
-  if (id !== paneRun) return;
-  for (const p of panes) p.el.remove();
-  panes = built;
-  for (const p of panes) {
-    document.body.append(p.el);
-    p.el.querySelector('.on')?.scrollIntoView({ block: 'center' });
-    p.el.querySelector('button')!.addEventListener('click', () => { p.el.remove(); panes = panes.filter((x) => x !== p); links(); });
-    drags(p.el);
-  }
-  links();
-}
-/** a pane is moved by its header */
-function drags(el: HTMLElement) {
-  const h = el.querySelector('header')!;
-  h.addEventListener('pointerdown', (e) => {
-    if ((e.target as HTMLElement).tagName === 'BUTTON') return;
-    const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    const mv = (m: PointerEvent) => { el.style.left = `${m.clientX - dx}px`; el.style.top = `${m.clientY - dy}px`; el.style.right = 'auto'; links(); };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
-  });
-}
-/** a line from each pane to its file on the map, kept as the map moves */
-function links() {
-  const svg = $<SVGSVGElement>('map'), m = svg.getScreenCTM();
-  $('links').innerHTML = m ? panes.flatMap((p) => {
-    const at = places.get(p.f); if (!at) return [];
-    const pt = new DOMPoint(at.x, at.y).matrixTransform(m), r = p.el.getBoundingClientRect(), hx = r.left, hy = r.top + 16;
-    return [`<path d="M${hx},${hy} C${hx - 80},${hy} ${pt.x + 60},${pt.y} ${pt.x},${pt.y}"/><circle cx="${pt.x}" cy="${pt.y}" r="7"/>`];
-  }).join('') : '';
-}
-
 function paintTours() {
   if (!tours.length) tours = q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: num(s.N), title: unq(s.S) })).sort((a, b) => a.n - b.n) }));
   $('tours').innerHTML = tours.map((t) => `<li class="${step?.[0] === t.t ? 'on' : ''}" data-tour="${esc(t.t)}">${esc(t.title)} <span class="mute">${t.steps.length} steps</span></li>`).join('');
@@ -184,6 +150,20 @@ function paintTours() {
   if (t) $('tourpos').innerHTML = `${esc(t.title)} · step ${k + 1} of ${t.steps.length}: <b>${esc(t.steps[k]?.title ?? '')}</b>`;
   ($('prev') as HTMLButtonElement).disabled = k <= 0;
   ($('next') as HTMLButtonElement).disabled = !t || k >= t.steps.length - 1;
+}
+
+// ------------------------------------------------------------ panes: what a step shows beside the map, each pointing at its file or mark
+const panes = new Panes(document);
+let paneRun = 0;
+async function paintPanes() {
+  const id = ++paneRun;
+  if (!step) { panes.show([]); return; }
+  const s = stepOf(q, step), svg = $<SVGSVGElement>('map');
+  const toward = (m: string | undefined) => () => { const p = m && places.get(m), k = svg.getScreenCTM(); return p && k ? new DOMPoint(p.x, p.y).matrixTransform(k) : undefined; };
+  const point = (title: string) => s.points.find((x) => x.title === title)?.mark;
+  const specs = [...await Promise.all(s.code.map((c) => codePane(c.f, c.anchor, c.lines, source, roflGrammar, c.corner, toward(point(c.f) ?? JSON.stringify(c.f))))),
+    ...s.notes.map((n) => notePane(n.title, n.text, n.corner, toward(point(n.title))))];
+  if (id === paneRun) panes.show(specs);
 }
 
 // ------------------------------------------------------------ the camera
@@ -196,7 +176,7 @@ let anim = 0;
 function fly(to: number[]) {
   const svg = $<SVGSVGElement>('map'), r = svg.getBoundingClientRect(), wide = r.width > 900;
   // the target fitted into the part of the screen the panels leave free, so nothing lands under them
-  const [l, rt, t, b] = wide ? [320, step && q(`step_code(${step[0]}, ${step[1]}, F, A, L)`).length ? 560 : 350, 20, 150] : [10, 10, 60, 160], fw = Math.max(100, r.width - l - rt), fh = Math.max(100, r.height - t - b);
+  const [l, rt, t, b] = wide ? [320, step && (q(`step_code(${step[0]}, ${step[1]}, F, A, L)`).length || q(`step_note(${step[0]}, ${step[1]}, S, X)`).length) ? 560 : 350, 20, 150] : [10, 10, 60, 160], fw = Math.max(100, r.width - l - rt), fh = Math.max(100, r.height - t - b);
   const [x, y, w, h] = to, k = Math.max(w / fw, h / fh);
   const target = [x - l * k - (fw * k - w) / 2, y - t * k - (fh * k - h) / 2, r.width * k, r.height * k];
   const from = [...view], t0 = performance.now(), id = ++anim;
@@ -218,7 +198,10 @@ $('map').addEventListener('click', (e) => { if (moved > 3) return; pick(at(e)); 
 $('map').addEventListener('mousemove', (e) => {
   const m = at(e), tip = $('tip');
   tip.hidden = !m; $('map').style.cursor = m ? 'pointer' : '';
-  if (m) { tip.textContent = unq(m); tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; }
+  if (!m) return;
+  // a place on a route says what the route means, in the notebook's verbs
+  const name = unq, says = verbs.filter((r) => r.A === m || r.B === m).slice(0, 8).map((r) => `${name(r.A)} ${unq(r.S)} ${name(r.B)}`);
+  tip.innerHTML = [`<b>${esc(unq(m))}</b>`, ...says.map(esc)].join('<br>'); tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`;
 });
 document.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;

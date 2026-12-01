@@ -39,6 +39,15 @@ lit(G) :- picked(F), mentions(G, F).
 focus(F) :- lit(F).
 route(F, G, uses) :- picked(F), uses(F, G, _).
 route(G, F, impact) :- picked(F), uses(G, F, _).
+route(G, F, mentions) :- picked(F), mentions(G, F).
+how_verb(value, "imports"). how_verb(type, "imports types from"). how_verb(reads, "reads"). how_verb(rust, "declares or calls into").
+how_verb(thread, "starts a worker of"). how_verb(child, "spawns").
+route_verb(A, B, V) :- route(A, B, _), uses(A, B, H), how_verb(H, V).
+route_verb(A, B, "links to") :- route(A, B, mentions).
+route_kind(uses, "what the picked file uses").
+route_kind(impact, "what uses it: a change of it reaches them").
+route_kind(mentions, "documents that link to it").
+route_kind(tour, "the step before leads here").
 
 uses_n(F, N) :- picked(F), N is count(G : uses(F, G, _)).
 used_n(F, N) :- picked(F), N is count(G : uses(G, F, _)).
@@ -60,7 +69,7 @@ panel_item(needs, G, G, G) :- picked(P), uses(P, G, _).
 panel(docs, right, "documents naming it") :- picked(P), mentions(_, P).
 panel_item(docs, G, G, G) :- picked(P), mentions(G, P).
 
-narrative(P, "Lit: the file, what it uses and what uses it. Blue lines go to what it uses, red ones come from what a change of it would touch. Each number on the panel has its proof: click it.") :- picked(P), not at_step(_, _).
+narrative(P, "Lit: the file, what it uses and what uses it. Arrows point from a file to what it uses: blue from it, red into it from what a change of it would touch; a pointer over one says how. Each number on the panel has its proof: click it.") :- picked(P), not at_step(_, _).
 ```
 
 ## The whole

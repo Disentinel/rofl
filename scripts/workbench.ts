@@ -17,6 +17,12 @@ copyFileSync(wasmScanner(ROOT), `${OUT}/oxc_scan.wasm`);
 emitAll(ROOT, `${OUT}/lib`, ['workbench/page.ts', 'workbench/embed.ts']);
 const copy = (from: string, to: string) => { mkdirSync(path.dirname(`${OUT}/${to}`), { recursive: true }); copyFileSync(`${ROOT}${from}`, `${OUT}/${to}`); };
 for (const f of FILES) copy(f, f);
+// tour.html: a notebook's tour over a flowchart, the code each step shows and ROFL's grammar to colour it
+copy('vscode/rofl.tmLanguage.json', 'vscode/rofl.tmLanguage.json');
+const TOUR = 'examples/visual/tour-flowchart.rofl.md';
+copy(TOUR, TOUR);
+for (const [, f] of readFileSync(`${ROOT}${TOUR}`, 'utf8').matchAll(/^step_code\([^,]+, \d+, "([^"]+)"/gm)) copy(f, f);
+writeFileSync(`${OUT}/tour.html`, readFileSync(`${ROOT}workbench/tour.html`, 'utf8'));
 const read = (f: string) => readFileSync(`${ROOT}${f}`, 'utf8');
 // the page talks to its sign-in worker alone: once EXCHANGE is set, its origin stands in the policy for any workers.dev
 const page = read('workbench/page.html').replace('  /* tokens */\n', () => read('playground/tokens.css')).replace('https://*.workers.dev', () => EXCHANGE ? new URL(EXCHANGE).origin : 'https://*.workers.dev');

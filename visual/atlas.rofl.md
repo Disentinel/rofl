@@ -28,6 +28,8 @@ Declared as facts:
 - <a id="lit"></a>A mark M is lit
 - <a id="focus"></a>A mark M is in focus
 - <a id="route"></a>A mark A is routed to a mark B as K
+- <a id="route_verb"></a>A mark A is routed to a mark B with the verb S
+- <a id="route_kind"></a>A route of the kind K stands for S
 - <a id="panel"></a>A panel P stands in the zone Z titled S
 - <a id="panel_row"></a>The panel P shows at I the row S as V
 - <a id="panel_item"></a>The panel P lists at I the mark M as S
@@ -38,8 +40,10 @@ Declared as facts:
 > its region; a district groups a region's places further, and a region or
 > a district is labelled on the map at its middle. When anything is lit,
 > what is not lit is dimmed. The places in focus are what the map flies to;
-> with none in focus it shows them all. A route is a line from A to B, its
-> kind K a colour: `uses` grey-blue, `impact` red, `tour` the accent.
+> with none in focus it shows them all. A route is an arrow from A to B, its
+> kind K a colour: `uses` grey-blue, `impact` red, `mentions` sea-green,
+> `tour` the accent; its verb is what a pointer over it reads, "A imports
+> B", and each kind that stands for something is a line of the legend.
 >
 > A panel stands in the zone `left`, `right` or `bottom`; its rows are
 > label and value, in the order of I, and its list is marks, each picked
