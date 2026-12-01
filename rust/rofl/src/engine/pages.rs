@@ -1870,21 +1870,23 @@ impl Eval {
             Ok(t) => Some(t),
             Err(i) => fd.at(k, v, f.r.plan.len()).0[i].filter(|&t| h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(h, p)))),
         };
-        // (the heads checked and made on the threads, a chunk each)
+        // (the heads checked and made on the threads, each its chunk of one list)
         const CH: usize = 1 << 12;
+        let w = terms.len();
+        let mut heads = vec![Term::from_bits(0); fd.n * w];
+        let jobs: Vec<_> = heads.chunks_mut(CH * w).map(std::sync::Mutex::new).collect();
         let read = par::Read(&self.h);
-        let chunk = |lo: usize, hi: usize| {
-            let h = *read.get();
-            let mut out = Vec::with_capacity((hi - lo) * terms.len());
-            for k in lo..hi {
-                for j in 0..terms.len() {
-                    out.push(made(h, k, j)?);
+        let made = par::spread(self.par.threads, jobs.len(), fd.n >= 2 * CH, |c| {
+            let (h, mut out) = (*read.get(), jobs[c].lock().unwrap());
+            for (i, k) in (c * CH..((c + 1) * CH).min(fd.n)).enumerate() {
+                for j in 0..w {
+                    out[i * w + j] = made(h, k, j)?;
                 }
             }
-            Some(out)
-        };
-        let parts = par::spread(self.par.threads, fd.n.div_ceil(CH), fd.n >= 2 * CH, |c| chunk(c * CH, ((c + 1) * CH).min(fd.n)));
-        let heads: Vec<Term> = parts.into_iter().collect::<Option<Vec<Vec<Term>>>>()?.concat();
+            Some(())
+        });
+        drop(jobs);
+        made.into_iter().collect::<Option<()>>()?;
         // (a piece at a time, so that what the store holds while it puts them stays small)
         let mut put = Vec::with_capacity(fd.n);
         for piece in heads.chunks(terms.len() << 16) {
