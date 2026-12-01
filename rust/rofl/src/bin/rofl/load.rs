@@ -436,7 +436,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if !from_disk && said_state { eprintln!("cost: {} steps, {} rows at peak", rofl::session::STEPS.load(std::sync::atomic::Ordering::Relaxed), s.eval.peak_rows); }
     let cut = s.eval.store.partial_eval;
     if said_state { print_state(&o, &mut s, cut); }
-    let (refused, partial) = answers(&mut s, &o, cut);
+    let (refused, partial) = answers(&mut s, &o, cut, o.kept.clone().or(slot).filter(|_| from_disk));
     if refused { std::process::exit(QUESTION_REFUSED); }
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
 }
@@ -913,7 +913,7 @@ fn lower_texts(o: &Opts, s: &mut Session) {
 }
 
 /// Every question answered in order. Returns whether one was refused and whether the answers are partial.
-fn answers(s: &mut Session, o: &Opts, cut: bool) -> (bool, bool) {
+fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool, bool) {
     let bounds = WhynotBounds::clamped(o.depth, o.nodes);
     let mut partial = cut;
     // a scan that failed left out the facts it would have brought: every answer may be short of them (docs/cli.md)
@@ -923,9 +923,14 @@ fn answers(s: &mut Session, o: &Opts, cut: bool) -> (bool, bool) {
     let mut refused = false;
     lower_texts(o, s);
     let mut sources = None;
-    let scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
+    // (the files the world's scans read: this run's, and a kept world's as its record says)
+    let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
+    let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     for q in &o.qs {
-        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned)));
+        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
+            scanned.extend(read_kept());
+            crate::place::Sources::of(&o.files, &scanned)
+        }));
         refused |= bad;
         partial |= part;
         if o.json { println!("{js}") } else { println!("{text}\n") }
