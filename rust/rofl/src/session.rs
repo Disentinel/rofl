@@ -956,6 +956,8 @@ impl Session {
     pub fn load_each(&mut self, srcs: &[&str], who: Option<&str>) -> Result<Vec<crate::program::Loaded>, (usize, Vec<String>)> {
         let mut out = Vec::new();
         for (i, src) in srcs.iter().enumerate() {
+            let rest = self.eval.set_apart(src);
+            let src = rest.as_deref().unwrap_or(src);
             let r = self.told(crate::journal::Verb::Load, |s| crate::program::load_program(&mut s.eval, src, who));
             if !r.ok {
                 self.eval.reprepare();
