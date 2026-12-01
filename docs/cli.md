@@ -154,7 +154,8 @@ answered and not kept, said on stderr.
 
 **`@NAME`** is the model library NAME (*Model libraries*, below): `@js` is
 the JS model, `@js@^1.0` a version of it, `@cs/net` the library of a domain. **`@LIST`**, a path, stands for the files LIST names, one a
-line, each read from LIST's directory. A library or a LIST that is not found
+line, each read from LIST's directory; a file two lists or libraries name is
+read once, where it first stood. A library or a LIST that is not found
 from the current directory is read from the tree the command came with: the
 tree above the path the binary was called by (the npm package calls it by a
 path inside itself), else the one above the binary. So `@js` works from any

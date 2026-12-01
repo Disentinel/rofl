@@ -43,6 +43,8 @@ fn listed(args: Vec<String>) -> Vec<String> {
             Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
         }
     };
+    // a file two lists or libraries name is read once, where it first stood
+    let mut seen = std::collections::HashSet::<std::path::PathBuf>::new();
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
         None if a.starts_with("roflenox://") => match rofl::roflenox::fetch(&a) {
             Ok((file, note)) => {
@@ -52,7 +54,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
             Err(e) => { eprintln!("{e}"); std::process::exit(load::FILE_REFUSED) }
         },
         None => vec![a],
-        Some(_) if is_lib(&a) => std::mem::take(&mut libs),
+        Some(_) if is_lib(&a) => std::mem::take(&mut libs).into_iter().filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect(),
         Some(list) => {
             // a list that is no file from here is the installed tree's: `@domains/cs/software/code/lang/js/js.files` from any directory
             let here = std::path::PathBuf::from(list);
@@ -62,7 +64,8 @@ fn listed(args: Vec<String>) -> Vec<String> {
             };
             let text = std::fs::read_to_string(&list).unwrap_or_else(|e| { eprintln!("{}: {e}", list.display()); std::process::exit(load::USAGE) });
             let dir = list.parent().unwrap_or(std::path::Path::new("")).to_path_buf();
-            text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned()).collect()
+            text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned())
+                .filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
         }
     }).collect()
 }
