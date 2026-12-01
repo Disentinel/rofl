@@ -9,6 +9,7 @@
 # first N cores (taskset), a fresh cache each run. Prints a table at the end; everything stays under $W
 # (results.tsv, logs/*.err with each run's stderr).
 set -euo pipefail
+TREE=$(cd "$(dirname "$0")/.." && pwd)
 W=${W:-$HOME/cores}
 OLD=${OLD:-317e5a8}                        # the engine before writing on cores
 VSCODE=eef761e9628e777317a554114f0202a070e98f0b
@@ -23,7 +24,6 @@ command -v cargo >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --de
 command -v node >/dev/null || { curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO bash - >/dev/null; $SUDO apt-get install -y -qq nodejs >/dev/null; }
 
 # --- the engine, two versions, each in its own tree (the binary finds the JS model beside it)
-TREE=$(cd "$(dirname "$0")/.." && pwd)
 ln -sfn "$TREE" rofl
 [ -d rofl-old ] || git -C "$TREE" worktree add -q "$W/rofl-old" "$OLD"
 for t in rofl rofl-old; do (cd $t/rust && cargo build --release -q -p rofl); done
