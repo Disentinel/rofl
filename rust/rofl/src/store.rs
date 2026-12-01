@@ -839,6 +839,16 @@ fn rehash(n: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, f: impl Fn(us
     }
 }
 
+/// `s` cut in consecutive parts of the given lengths.
+fn cut<X>(mut s: &mut [X], lens: impl Iterator<Item = usize>) -> Vec<&mut [X]> {
+    lens.map(|n| {
+        let (l, r) = std::mem::take(&mut s).split_at_mut(n);
+        s = r;
+        l
+    })
+    .collect()
+}
+
 /// Of `n` instances, where `key` gives a hash, each one's first instance of the same key (`same`), the instances cut
 /// by the hash over threads; an instance without a hash is its own.
 fn firsts(threads: usize, n: usize, key: impl Fn(usize) -> Option<u64> + Sync, same: impl Fn(usize, usize) -> bool + Sync) -> Vec<u32> {
@@ -1972,7 +1982,7 @@ impl HashSlots {
     }
 }
 
-const EMPTY: u32 = u32::MAX;
+pub(crate) const EMPTY: u32 = u32::MAX;
 
 unsafe impl Pod for FactRec {}
 unsafe impl Pod for WitNode {}
@@ -2563,12 +2573,13 @@ impl Store {
         let threads = if wide { threads } else { 1 };
         let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));
         let tfirst = firsts(threads, n, |k| (found[k].1.is_none() && first[k] as usize == k && found[k].4.is_none()).then_some(found[k].2), |j, k| head(j).1 == head(k).1);
+        // (where no dead record is put again, the new facts and tuples are numbered in order and written on threads)
+        if !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id))) {
+            return self.put_new(h, threads, rel, flags, arity, &found, &first, &tfirst, head);
+        }
         let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
         let mut tup_of: Vec<TupId> = vec![0; n];
         let mut new_tups = Vec::new();
-        // (where no dead record is put again, what arrives is noted once for the batch, after it)
-        let one = !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id)));
-        let mut came: Vec<(FactId, usize)> = Vec::new();
         for k in 0..n {
             let (p, a) = head(k);
             let (_, id, th, sk, t) = found[k];
@@ -2590,20 +2601,119 @@ impl Store {
                     let id = self.facts.len() as FactId;
                     self.facts.push(FactRec::new(rel, p, tup, flags));
                     self.wit_head.push(EMPTY);
-                    if one {
-                        came.push((id, k));
-                    } else {
-                        self.arrive(h, id, rel, p, a, flags, false);
-                    }
+                    self.arrive(h, id, rel, p, a, flags, false);
                     (id, true)
                 }
             });
         }
-        if !came.is_empty() {
-            self.arrive_many(h, rel, flags, &came, head);
-        }
         self.facts.tups.top.place(threads, &new_tups);
         out
+    }
+
+    /// The instances `put_many` found no live fact for, put: each new fact numbered after the last, and each new
+    /// tuple, by how many come before it, so they are numbered as one thread numbers them; their records and
+    /// arguments then written on threads, each piece of instances to its own stretch of the columns.
+    #[allow(clippy::too_many_arguments)]
+    fn put_new<'a>(&mut self, h: &Heap, threads: usize, rel: Sym, flags: u8, arity: usize, found: &[(u64, Option<FactId>, u64, u64, Option<TupId>)], first: &[u32], tfirst: &[u32], head: impl Fn(usize) -> (Sym, &'a [Term]) + Sync) -> Vec<(FactId, bool)> {
+        use crate::engine::par;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 12;
+        let n = found.len();
+        let pieces = n.div_ceil(PIECE);
+        let span = |c: usize| c * PIECE..((c + 1) * PIECE).min(n);
+        let is_f = |k: usize| found[k].1.is_none() && first[k] as usize == k;
+        let is_t = |k: usize| is_f(k) && found[k].4.is_none() && tfirst[k] as usize == k;
+        let wide = threads > 1 && n >= 2 * PIECE;
+        let counts = par::spread(threads, pieces, wide, |c| span(c).fold((0, 0), |(f, t), k| (f + is_f(k) as usize, t + is_t(k) as usize)));
+        let (mut fat, mut tat) = (vec![0usize; pieces + 1], vec![0usize; pieces + 1]);
+        for c in 0..pieces {
+            fat[c + 1] = fat[c] + counts[c].0;
+            tat[c + 1] = tat[c] + counts[c].1;
+        }
+        let (nf, nt) = (fat[pieces], tat[pieces]);
+        let (f0, tg0) = (self.facts.len(), self.facts.tups.len());
+        // (each instance's new fact and new tuple by its place in the order)
+        let rank: Vec<(FactId, TupId)> = par::spread(threads, pieces, wide, |c| {
+            let (mut f, mut t) = (fat[c], tat[c]);
+            span(c)
+                .map(|k| {
+                    let r = ((f0 + f) as FactId, (tg0 + t) as TupId);
+                    f += is_f(k) as usize;
+                    t += is_t(k) as usize;
+                    r
+                })
+                .collect::<Vec<_>>()
+        })
+        .concat();
+        let tup = |k: usize| found[k].4.unwrap_or(rank[tfirst[k] as usize].1);
+        let sorted = !self.unordered;
+        let (mark, nmark) = (self.facts.recs.mark, self.facts.next.mark);
+        let top = &mut self.facts.tups.top;
+        let (a0, e0) = (top.args.len(), top.ends.len());
+        crate::arena::appended(|| {
+            top.args.to_mut().resize(a0 + nt * arity, Term::atom(0));
+            top.ends.to_mut().extend((1..=nt).map(|j| (a0 + j * arity) as u32));
+            if sorted {
+                top.sks.to_mut().resize(e0 + nt, 0);
+            }
+            self.facts.recs.own.resize(f0 + nf - mark, FactRec::new(rel, 0, 0, flags));
+            self.facts.next.own.resize(f0 + nf - nmark, EMPTY);
+            self.wit_head.own.resize(f0 + nf - self.wit_head.mark, EMPTY);
+        });
+        let recs = &mut self.facts.recs.own[f0 - mark..];
+        let args = &mut top.args.to_mut()[a0..];
+        let sks: &mut [u64] = if sorted { &mut top.sks.to_mut()[e0..] } else { &mut [] };
+        let jobs: Vec<Mutex<_>> = cut(recs, (0..pieces).map(|c| counts[c].0))
+            .into_iter()
+            .zip(cut(args, (0..pieces).map(|c| counts[c].1 * arity)))
+            .zip(cut(sks, (0..pieces).map(|c| if sorted { counts[c].1 } else { 0 })))
+            .map(Mutex::new)
+            .collect();
+        let (out, came): (Vec<Vec<(FactId, bool)>>, Vec<Vec<(FactId, usize)>>) = par::spread(threads, pieces, wide, |c| {
+            let mut j = jobs[c].lock().unwrap();
+            let ((recs, args), sks) = &mut *j;
+            let (mut f, mut t) = (0, 0);
+            let mut came = Vec::with_capacity(counts[c].0);
+            let out = span(c)
+                .map(|k| match found[k].1 {
+                    Some(id) => (id, false),
+                    None if first[k] as usize != k => (rank[first[k] as usize].0, false),
+                    None => {
+                        let (p, a) = head(k);
+                        if is_t(k) {
+                            args[t * arity..(t + 1) * arity].copy_from_slice(a);
+                            if let Some(s) = sks.get_mut(t) {
+                                *s = found[k].3;
+                            }
+                            t += 1;
+                        }
+                        recs[f] = FactRec::new(rel, p, tup(k), flags);
+                        f += 1;
+                        came.push((rank[k].0, k));
+                        (rank[k].0, true)
+                    }
+                })
+                .collect();
+            (out, came)
+        })
+        .into_iter()
+        .unzip();
+        drop(jobs);
+        let came = came.concat();
+        for &(id, k) in &came {
+            let t = tup(k) as usize;
+            if self.facts.by_tup.len() <= t {
+                let m = self.facts.by_tup.mark;
+                self.facts.by_tup.own.resize(t + 1 - m, EMPTY);
+            }
+            self.facts.next[id as usize] = std::mem::replace(&mut self.facts.by_tup[t], id);
+        }
+        if !came.is_empty() {
+            self.arrive_many(h, rel, flags, &came, &head);
+        }
+        let new_tups: Vec<(TupId, u64)> = (0..n).filter(|&k| is_t(k)).map(|k| (rank[k].1 - self.facts.tups.t0, found[k].2)).collect();
+        self.facts.tups.top.place(threads, &new_tups);
+        out.concat()
     }
 
     // ------------------------------------------------------------- ordering
@@ -3654,6 +3764,125 @@ impl Store {
     }
 
     /// `support` of a firing whose premises are a slice.
+    /// The firings of a batch, instance `k` of fact `ids[k]` by `rule` with the premises `prems[k * p..]`, recorded as
+    /// `support_of` records them one by one, the facts in parts on the threads: whether each was new, and the node it
+    /// made (`EMPTY`: none), for `unsupport` where a wall stops the batch. None where the batch is to go one by one.
+    pub fn support_many(&mut self, threads: usize, ids: &[FactId], rule: Sym, tick: u32, prems: &[PremRef], p: usize) -> Option<(Vec<bool>, Vec<u32>)> {
+        const PARTS: usize = 64;
+        const LOCAL: u32 = 1 << 31;
+        let n = ids.len();
+        if threads < 2 || n < 2048 || self.dup_window.is_some() || self.citers.is_some() || self.vciters.is_some() || self.wits.len() + n >= LOCAL as usize {
+            return None;
+        }
+        let part = |id: FactId| ((id as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 58) as usize;
+        let mut ks: Vec<Vec<u32>> = vec![Vec::new(); PARTS];
+        for (k, &id) in ids.iter().enumerate() {
+            ks[part(id)].push(k as u32);
+        }
+        // (each part: its instances in order, the nodes they make, each linked to the fact's node before it, made in
+        // this batch where LOCAL, and the firings' hashes for `fired`)
+        type Part = (Vec<(u32, bool)>, Vec<(u32, u32)>, Vec<u64>);
+        let read = crate::engine::par::Read(&*self);
+        let parts: Vec<Part> = crate::engine::par::spread(threads, PARTS, true, |j| {
+            let st = *read.get();
+            let mut said = Vec::with_capacity(ks[j].len());
+            let mut nodes: Vec<(u32, u32)> = Vec::new();
+            let mut hashes = Vec::new();
+            let mut seen: FxSet<u64> = FxSet::default();
+            let mut heads: FxMap<FactId, u32> = FxMap::default();
+            let prems_k = |k: u32| &prems[k as usize * p..(k as usize + 1) * p];
+            for &k in &ks[j] {
+                let id = ids[k as usize];
+                let pk = prems_k(k);
+                let head = heads.get(&id).map_or_else(|| st.head(id), |&l| l | LOCAL);
+                // (a node made in this batch is LOCAL: its instance's firing; else the store's)
+                let at = |c: u32| -> (Sym, &[PremRef], u32) {
+                    if c & LOCAL != 0 {
+                        let (k, next) = nodes[(c & !LOCAL) as usize];
+                        (rule, prems_k(k), next)
+                    } else {
+                        let w = st.wits[c as usize];
+                        (w.rule, st.prems_of(&w), w.next)
+                    }
+                };
+                let walk = |c: u32| {
+                    let mut c = c;
+                    std::iter::from_fn(move || {
+                        (c != EMPTY).then(|| {
+                            let (r, ps, next) = at(c);
+                            c = next;
+                            (r, ps)
+                        })
+                    })
+                };
+                let same = |x: &(Sym, &[PremRef])| x.0 == rule && x.1 == pk;
+                let short = walk(head).take(SHORT_CHAIN + 1).count();
+                let fresh = if short <= SHORT_CHAIN {
+                    let dup = walk(head).any(|x| same(&x));
+                    if !dup && short == SHORT_CHAIN {
+                        for (r, ps) in walk(head) {
+                            let y = firing_hash(id, r, ps);
+                            seen.insert(y);
+                            hashes.push(y);
+                        }
+                        let y = firing_hash(id, rule, pk);
+                        seen.insert(y);
+                        hashes.push(y);
+                    }
+                    !dup
+                } else {
+                    let y = firing_hash(id, rule, pk);
+                    if st.fired.base.contains(y) || st.fired.own.contains(&y) || !seen.insert(y) {
+                        !walk(head).any(|x| same(&x))
+                    } else {
+                        hashes.push(y);
+                        true
+                    }
+                };
+                said.push((k, fresh));
+                if fresh {
+                    heads.insert(id, nodes.len() as u32);
+                    nodes.push((k, head));
+                }
+            }
+            (said, nodes, hashes)
+        });
+        let mut fresh = vec![false; n];
+        let mut made = vec![EMPTY; n];
+        for (said, nodes, hashes) in parts {
+            let base = self.wits.len() as u32;
+            for &(k, next) in &nodes {
+                let next = if next != EMPTY && next & LOCAL != 0 { base + (next & !LOCAL) } else { next };
+                let at = self.prem_arena.len() as u32;
+                let pk = &prems[k as usize * p..(k as usize + 1) * p];
+                crate::arena::appended(|| {
+                    self.prem_arena.extend_from_slice(pk);
+                    self.wits.push(WitNode { rule, tick, prems_at: at, prems_len: p as u32, next });
+                });
+            }
+            for (j, &(k, _)) in nodes.iter().enumerate() {
+                made[k as usize] = base + j as u32;
+                self.set_head(ids[k as usize], base + j as u32);
+            }
+            self.wits_live += nodes.len();
+            for (k, f) in said {
+                fresh[k as usize] = f;
+            }
+            for y in hashes {
+                self.fired.insert(y);
+            }
+        }
+        Some((fresh, made))
+    }
+
+    /// The node `support_many` made for fact `id` taken back, the batch stopped before its instance was concluded:
+    /// the last made for the fact first.
+    pub fn unsupport(&mut self, id: FactId, node: u32) {
+        let next = self.wits[node as usize].next;
+        self.set_head(id, next);
+        self.wits_live -= 1;
+    }
+
     pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
         let h = || firing_hash(id, rule, prems);

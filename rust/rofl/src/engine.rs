@@ -737,6 +737,8 @@ pub struct Eval {
     /// The disk wall: the bytes a volume of the world may take (`disk_bytes`), checked with the steps, so it falls
     /// where a step wall falls and is gone on from as one is (`resume.rs`); `disk_hit` says the last wall was it.
     pub disk: i64,
+    /// steps the disk wall cannot be met in: a batch's room over what its instances can add at most
+    disk_free: u64,
     disk_hit: bool,
     /// the last wall was the memory wall (`MEMORY_FULL`)
     memory_hit: bool,
@@ -2340,6 +2342,7 @@ impl Eval {
             dist: None,
             space: BREAK_ROWS,
             disk: i64::MAX,
+            disk_free: 0,
             disk_hit: false,
             memory_hit: false,
             disk_held: 0,
@@ -6049,6 +6052,13 @@ impl Eval {
         self.halt.as_ref().is_some_and(|h| h.load(std::sync::atomic::Ordering::Relaxed))
     }
 
+    /// The next `n` steps, each adding at most `most` bytes, checked against the disk wall at once.
+    pub(crate) fn disk_room(&mut self, n: usize, most: i64) {
+        if self.disk != i64::MAX && self.budget != i64::MAX {
+            self.disk_free = ((self.disk - self.disk_bytes()) / most).clamp(0, n as i64) as u64;
+        }
+    }
+
     fn bump_steps(&mut self) -> Result<(), Halt> {
         self.steps += 1;
         if self.steps > self.budget || self.steps & 0x3ff == 0 && self.budget != i64::MAX && self.halted() {
@@ -6060,7 +6070,9 @@ impl Eval {
             STEPS_DONE.fetch_add(0x400, std::sync::atomic::Ordering::Relaxed);
         }
         self.memory_met()?;
-        if self.disk != i64::MAX && self.budget != i64::MAX && brk!("disk_wall_ignored" => false; true) {
+        if self.disk_free > 0 {
+            self.disk_free -= 1;
+        } else if self.disk != i64::MAX && self.budget != i64::MAX && brk!("disk_wall_ignored" => false; true) {
             let b = self.disk_bytes();
             if b > self.disk {
                 self.disk_hit = true;
