@@ -1844,23 +1844,12 @@ impl Eval {
             self.name_prems(f, &fd.slots[k * v..(k + 1) * v], &mut ps[k * p..(k + 1) * p]);
         }
         let (tick, keep, defers) = (self.store.tick, !self.prov.no_witness || self.lat.has_cells(), self.defers(rel));
-        // (the firings recorded at once, the facts in parts on the threads, where the batch is wide)
-        let ids: Vec<FactId> = put.iter().map(|x| x.0).collect();
-        let many = if keep { self.store.support_many(self.par.threads, &ids, r.id, tick, &ps, p) } else { None };
         let (mut fresh, mut again) = (0, 0);
         let mut noted = Vec::with_capacity(fd.n);
         let mut done = Ok(());
-        // (what an instance adds at most: its fact's record, tuple and index rows, its witness and premises, the
-        // derived_by beside it)
-        self.disk_room(put.len(), 512 + 64 * (r.clause.head.args.len() + p) as i64);
         for (k, &(id, is_new)) in put.iter().enumerate() {
             fresh += is_new as u64;
-            let fired = match &many {
-                Some((f, _)) => f[k],
-                None if keep => self.store.support_of(id, r.id, tick, &ps[k * p..(k + 1) * p]),
-                None => is_new,
-            };
-            if !fired {
+            if !(if keep { self.store.support_of(id, r.id, tick, &ps[k * p..(k + 1) * p]) } else { is_new }) {
                 again += 1;
                 if self.ds.charge {
                     done = self.bump_steps();
@@ -1881,11 +1870,6 @@ impl Eval {
             }
             if done.is_err() {
                 // (the facts put for the instances after a wall are taken out again: nothing concluded them)
-                if let Some((_, made)) = &many {
-                    for j in (k + 1..put.len()).rev().filter(|&j| made[j] != crate::store::EMPTY) {
-                        self.store.unsupport(put[j].0, made[j]);
-                    }
-                }
                 let after: Vec<FactId> = put[k + 1..].iter().filter(|x| x.1).map(|x| x.0).collect();
                 self.store.remove_many(&after);
                 break;
@@ -1894,7 +1878,6 @@ impl Eval {
                 noted.push(id);
             }
         }
-        self.disk_room(0, 1);
         news.keys.extend(&noted);
         news.by_rel.entry(rel).or_default().extend(noted);
         if fresh > 0 {

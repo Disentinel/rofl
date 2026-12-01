@@ -837,6 +837,12 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
         };
         // (a world stopped at the disk cap goes on here when it cannot be kept)
         if let (None, Ok(())) = (cut, crate::kept::scans_known(&scans)) {
+            // (a world its cache cannot hold is not indexed for a keeping that would refuse it)
+            if std::env::var_os("ROFL_STORE").is_none() {
+                if let Err(e) = crate::kept::fits(p, crate::kept::tables(s)) {
+                    return eprintln!("the world is not kept: {e}");
+                }
+            }
             // (the files stamped as they were read, not as they are once the world is written)
             let stamps = crate::kept::stamps(read, &scans);
             crate::kept::behind(p, crate::kept::tables(s), || {
