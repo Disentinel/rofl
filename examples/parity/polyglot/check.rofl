@@ -1,6 +1,6 @@
 -- examples/parity/polyglot/check.rofl — A JS CLIENT OF A RUST SERVER, in one world (w_polyglot_service_graph): the
--- client's requests (js-fetch) meet the server's routes (models/lang/rust/web.rofl) through the network
--- (rules/net, net.rofl) and js-service.rofl puts the edge in `calls`, from a JS function to a Rust one.
+-- client's requests (js-fetch) meet the server's routes (domains/cs/software/web/rust/rules/axum-reqwest.rofl) through the network
+-- (@net, net.rofl) and @web puts the edge in `calls`, from a JS function to a Rust one.
 -- Truth: `cargo run` in rs/ and `node js/client.mjs` beside it, 2026-12-01: every function of the client got 200
 -- from the handler named, but removeUser (405: no DELETE on /api/users/:id) and lost (404).
 pg_edge(A, B) :- http_reach(C, H, _), nearest_fn[code](F, C), fn_name[code](F, A), fn_name[code](H, B).

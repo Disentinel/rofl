@@ -1,6 +1,6 @@
 -- models/engine/gates.rofl — NO GATE ON A HARDCODED NUMBER (owner, 2026-11-15). A gate is an ordering (< > <= >=)
 -- in the engine's code whose operand, through arithmetic, is a number: a named constant, directly or carried by the
--- value flow of models/lang/rust/flow.rofl (into a field, a local, an argument, and in and out of the containers of
+-- value flow of domains/cs/software/code/lang/rust/flow.rofl (into a field, a local, an argument, and in and out of the containers of
 -- the standard library: a tuple, `Some`, a map's entry), or a bare number other than 0 and 1.
 -- Every named gate says the task it decides and where its number comes from; a gate that says no source is a hole.
 --
@@ -10,7 +10,7 @@
 --                         forecast (a price the engine computes of both ways), machine (what the host has), run (a
 --                         measure of the run itself)
 --
--- The engine's own book of them is facts/gates.rofl. It reads the Rust model over the roles (models/lang/rust) and the facts of rust/tools/rs_tree; npm run product loads it
+-- The engine's own book of them is facts/gates.rofl. It reads the Rust model over the roles (domains/cs/software/code/lang/rust) and the facts of domains/cs/software/code/lang/rust/scanner/rs_tree; npm run product loads it
 -- beside models/engine/features.rofl.
 
 edb(decides).

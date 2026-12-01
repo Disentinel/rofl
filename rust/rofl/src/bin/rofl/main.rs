@@ -16,8 +16,8 @@
 //!
 //! A question verb is `rofl load` with that one question; `--json` prints each answer as `rofl serve` does.
 //! `--kept F [--anew]` keeps the world evaluated at F, and later runs answer from F until it is stale (kept.rs).
-//! `@NAME` is the model library NAME (`@js`, models/lang/js/library.rofl: its files, refused by an engine older than it needs);
-//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@models/lang/js/js.files`);
+//! `@NAME` is the model library NAME (`@js`, domains/cs/software/code/lang/js/library.rofl: its files, refused by an engine older than it needs);
+//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/lang/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
 mod delta;
@@ -33,8 +33,16 @@ mod serve;
 
 const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
-/// `@LIST` replaced by the files it names.
+/// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
 fn listed(args: Vec<String>) -> Vec<String> {
+    let is_lib = |a: &str| a.strip_prefix('@').is_some_and(|n| !n.split('@').next().unwrap_or("").contains('.'));
+    let asks: Vec<String> = args.iter().filter(|a| is_lib(a)).map(|a| a[1..].to_string()).collect();
+    let mut libs = if asks.is_empty() { Vec::new() } else {
+        match rofl::md::libraries(&asks) {
+            Ok(files) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+            Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
+        }
+    };
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
         None if a.starts_with("roflenox://") => match rofl::roflenox::fetch(&a) {
             Ok((file, note)) => {
@@ -44,12 +52,9 @@ fn listed(args: Vec<String>) -> Vec<String> {
             Err(e) => { eprintln!("{e}"); std::process::exit(load::FILE_REFUSED) }
         },
         None => vec![a],
-        Some(name) if !name.contains(['/', '.']) => match rofl::md::library(name) {
-            Ok(files) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
-            Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
-        },
+        Some(_) if is_lib(&a) => std::mem::take(&mut libs),
         Some(list) => {
-            // a list that is no file from here is the installed tree's: `@models/lang/js/js.files` from any directory
+            // a list that is no file from here is the installed tree's: `@domains/cs/software/code/lang/js/js.files` from any directory
             let here = std::path::PathBuf::from(list);
             let list = match rofl::md::installed_tree().map(|t| t.join(list)) {
                 Some(t) if !here.is_file() && t.is_file() => t,

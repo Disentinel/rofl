@@ -10,7 +10,7 @@
 --   CONTRACT     the names said inside the behaviour of another.
 -- And a WORD: a name the engine interns from a literal, which a world says by writing a relation or a book so named.
 --
--- It reads the Rust model over the roles (models/lang/rust: names, calls, flow) and nothing of the parser.
+-- It reads the Rust model over the roles (domains/cs/software/code/lang/rust: names, calls, flow) and nothing of the parser.
 -- A dispatcher is tied to its modality by hand, as a part is tied to its modules; one the table does not hold is
 -- unplaced_dispatch[audit], so a new way in turns up instead of going unseen.
 

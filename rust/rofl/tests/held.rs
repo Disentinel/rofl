@@ -14,9 +14,7 @@ fn root() -> PathBuf {
 }
 
 fn texts() -> Vec<String> {
-    let rules = root().join("models/lang/js");
-    let list = std::fs::read_to_string(rules.join("js.files")).unwrap();
-    let mut files: Vec<PathBuf> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| rules.join(l)).collect();
+    let mut files: Vec<PathBuf> = rofl::md::libs::files_of(&rofl::md::libs::resolve(&[rofl::md::libs::parse_ask("js").unwrap()], &[root()], rofl::md::engine_version()).unwrap()).unwrap();
     files.push(root().join("examples/checks/vscode-split-facts.rofl"));
     files.push(root().join("examples/vscode/side-effects.rofl"));
     files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()))).collect()

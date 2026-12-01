@@ -4,7 +4,7 @@
 //!
 //! The vocabulary and the model files are the tree's: the nearest directory above the `.rofl.md` that holds
 //! `boot.rofl` and `facts/phrases.rofl`, else the one above the binary (`rust/target/<profile>/rofl`). The JS model
-//! (`model: js`) is the list `models/lang/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
+//! (`model: js`) is the list `domains/cs/software/code/lang/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
 mod blocks;
 mod omap;
 #[macro_use]
@@ -13,12 +13,12 @@ mod rx;
 mod say;
 pub mod vocab;
 pub mod nb;
+pub mod libs;
 
 use reader::{read_md, R};
 use rx::g;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
-use crate::term::{Heap, TermK};
 
 const VISUAL: [&str; 6] = ["graph", "notation", "space", "table", "time", "viewpoints"];
 const INQUIRY: [&str; 6] = ["epistemic", "intents", "obligations", "ontology", "perspectives", "terminology"];
@@ -72,10 +72,10 @@ pub fn parse_front(text: &str) -> Front {
 /// The files, from the root of the tree, the reading needs: the model and the vocabulary it is read in.
 fn lib_files(root: &Path, path: &str, front: &Front) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     let mut phrases = vec!["facts/phrases.rofl"];
-    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("models/lang/js/facts/js-phrases.rofl"); }
+    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/lang/js/facts/js-phrases.rofl"); }
     if rx::test(r"(^|\/)docs\/rings\/", path) { phrases.push("facts/kernel-phrases.rofl"); phrases.push("facts/ring1-phrases.rofl"); }
     let model = if front.js {
-        read_file(&root.join("models/lang/js/js.files"))?.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| normal(&root.join("models/lang/js").join(l))).collect()
+        libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?
     } else { vec![root.join("boot.rofl")] };
     Ok((model, phrases.iter().map(|f| root.join(f)).collect()))
 }
@@ -562,32 +562,22 @@ fn version_key(v: &str) -> Vec<u64> {
     v.split(['.', '-']).map(|p| p.parse().unwrap_or(0)).collect()
 }
 
-/// A MODEL LIBRARY (docs/cli.md, *Model libraries*): `models/lang/NAME/library.rofl` of the tree above the current
-/// directory, else of the tree this command came with, names its version, the engine it needs, the list of its files and
-/// its scanner. `@NAME` is that list; an engine older than the one it needs is refused, saying both.
-pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
-    let rel = format!("models/lang/{name}/library.rofl");
+/// MODEL LIBRARIES (docs/cli.md, *Model libraries*; md/libs.rs): each ask `NAME`, `DOMAIN`, `NAME@REQ`, resolved together
+/// over the tree above the current directory and the tree this command came with, to the files of one version of each
+/// library and of what it needs, each file once, dependencies first.
+pub fn libraries(asks: &[String]) -> Result<Vec<PathBuf>, String> {
+    let asks: Vec<(String, libs::Req)> = asks.iter().map(|a| libs::parse_ask(a)).collect::<Result<_, _>>()?;
     let here = std::env::current_dir().ok().and_then(|d| tree_above(&d));
-    let manifest = here.into_iter().chain(installed_tree()).map(|t| t.join(&rel)).find(|p| p.is_file())
-        .ok_or_else(|| format!("@{name}: no model library {rel} in this tree or the one rofl came with"))?;
-    let text = read_file(&manifest)?;
-    let mut h = Heap::default();
-    let clauses = crate::rofl_parse::parse(&mut h, &text).map_err(|e| format!("{}: {e}", manifest.display()))?;
-    let fact = |rel: &str| -> Option<Vec<String>> {
-        clauses.iter().find(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() {
-                TermK::Atom(s) | TermK::Str(s) => h.name(s).to_string(),
-                TermK::Int(i) => i.to_string(),
-                _ => String::new(),
-            }).collect()
-        })
-    };
-    let needs = fact("needs_engine").and_then(|a| a.get(1).cloned()).ok_or_else(|| format!("{}: no needs_engine({name}, Version)", manifest.display()))?;
-    if version_key(engine_version()) < version_key(&needs) {
-        return Err(format!("@{name}: the library {} needs the engine {needs} or later, and this is {}", manifest.display(), engine_version()));
+    let mut roots: Vec<PathBuf> = Vec::new();
+    for t in here.into_iter().chain(installed_tree()) {
+        let c = t.canonicalize().unwrap_or(t);
+        if !roots.contains(&c) { roots.push(c); }
     }
-    let list = fact("files").and_then(|a| a.get(1).cloned()).ok_or_else(|| format!("{}: no files({name}, List)", manifest.display()))?;
-    let dir = manifest.parent().unwrap_or(Path::new(""));
-    let listed = read_file(&dir.join(&list))?;
-    Ok(listed.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| normal(&dir.join(l))).collect())
+    let chosen = libs::resolve(&asks, &roots, engine_version())?;
+    libs::files_of(&chosen)
+}
+
+/// One library alone: `libraries(&[name])`.
+pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
+    libraries(&[name.to_string()])
 }

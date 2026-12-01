@@ -1,4 +1,4 @@
--- examples/parity/polyglot/rs-facts.rofl: rs/src scanned by rust/tools/rs_tree, for the world parity_polyglot.
+-- examples/parity/polyglot/rs-facts.rofl: rs/src scanned by domains/cs/software/code/lang/rust/scanner/rs_tree, for the world parity_polyglot.
 crate_name("examples/parity/polyglot/rs/src/main.rs", "polyglot").
 file[ast_rs]("n4f400ad9ff2cc172_root", "examples/parity/polyglot/rs/src/main.rs").
 node[ast_rs]("n4f400ad9ff2cc172_root", source_file, "examples/parity/polyglot/rs/src/main.rs").

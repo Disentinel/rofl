@@ -54,13 +54,13 @@ jobs:
           key: train
           workspaces: |
             rust
-            models/lang/js/scanner/oxc_scan
-            rust/tools/rs_tree
+            domains/cs/software/code/lang/js/scanner/oxc_scan
+            domains/cs/software/code/lang/rust/scanner/rs_tree
       - if: steps.pick.outputs.count != '0'
         id: stack
         run: node --experimental-strip-types scripts/merge_train.ts stack
       - if: steps.stack.outputs.stacked != '0'
-        run: (cd rust && cargo build --release) && (cd models/lang/js/scanner/oxc_scan && cargo build --release)
+        run: (cd rust && cargo build --release) && (cd domains/cs/software/code/lang/js/scanner/oxc_scan && cargo build --release)
       # the generated files made again over the stack, the goldens last, and train.rofl over the goldens of every side
       - if: steps.stack.outputs.stacked != '0'
         run: node --experimental-strip-types scripts/merge_train.ts regenerate

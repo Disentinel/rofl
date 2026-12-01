@@ -1,4 +1,4 @@
--- examples/checks/net-check.rofl — the net library (rules/net/) alone, with no language: requests and routes written
+-- examples/checks/net-check.rofl — the net library (domains/cs/net/) alone, with no language: requests and routes written
 -- as facts, over a network that exercises what the services world does not. Every request's end is named, a handler
 -- or the reason it stops. Red if one is missing or one more appears.
 --

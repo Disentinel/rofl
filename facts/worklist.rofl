@@ -3315,7 +3315,7 @@ work_spawned(w_service_graph, f_a_request_reaches_its_handler_by_segments_of_tex
 -- PROGRESS 2026-10-16: the join, the frontier both ways and the two-service corpus are in (rules/js-service.rofl,
 -- examples/services, world services). LEFT, and why the item stays open: the oracle (run the two services, compare
 -- their access log with the edges), and `layer(service)` with its cells, which is the owner's declaration to make.
--- 2026-10-16, later: the edge goes through the network now (rules/net/, f_a_request_walks_the_network_before_it_reaches_a_route);
+-- 2026-10-16, later: the edge goes through the network now (domains/cs/net/, f_a_request_walks_the_network_before_it_reaches_a_route);
 -- the path-only match and its suffix decision are gone.
 work_spawned(w_service_graph, f_a_request_walks_the_network_before_it_reaches_a_route).
 
@@ -3325,7 +3325,7 @@ work(w_service_graph_oracle,
 work_state(w_service_graph_oracle, open).
 work_needs(w_service_graph_oracle, w_service_graph).
 
--- The translators of configs into the vocabulary of rules/net/ (zone files, nginx, haproxy, cluster templates, cloud
+-- The translators of configs into the vocabulary of domains/cs/net/ (zone files, nginx, haproxy, cluster templates, cloud
 -- groups) are written on site as scanners, not here (owner, 2026-10-16): the tree owes them the vocabulary only.
 
 -- ===========================================================================
@@ -3393,10 +3393,10 @@ work(w_l2_roles,
   "A LANGUAGE-NEUTRAL ROLE LAYER UNDER THE JS MODEL (f_two_parsers_are_the_occasion_for_a_language_neutral_model). The JS model reads roles, not AST kinds; a rule that genuinely needs AST detail is named and becomes a JS-only role or the normalizer's duty. One normalizer per parser, written as rules: Babel facts to roles first. Vocabulary governance from day one: every role relation declared, an unclaimed one an alarm. Reflective sites (Proxy, eval, computed access the model cannot follow) are shrugs with reason opaque_boundary, never guessed edges. Polyglot survey before the shared roles are frozen. ACCEPTANCE LADDER: (1) the JS model over roles through the Babel normalizer gives today's answers -- goldens and the V8 oracle; (2) see w_rust_scanner_oxc; (3) a second language.").
 work_state(w_l2_roles, done).
 -- DONE 2026-11-15 (f_the_roles_ladder_is_closed): rung 1 and 2 by #220 (the JS model over the roles, oxc the only scanner,
--- Babel removed), rung 3 by models/lang/rust (rust/tools/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
--- models/lang/js/roles.rofl, two words beyond them; the engine's own code is asked through it, npm run engine:features).
+-- Babel removed), rung 3 by domains/cs/software/code/lang/rust (domains/cs/software/code/lang/rust/scanner/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
+-- domains/cs/software/code/roles/roles.rofl, two words beyond them; the engine's own code is asked through it, npm run engine:features).
 -- PROGRESS 2026-10-31 (f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write): step one built BESIDE the
--- model, which does not read it yet: models/lang/js/roles.rofl (the vocabulary of the doc «Словарь ролей модели JS»,
+-- model, which does not read it yet: domains/cs/software/code/roles/roles.rofl (the vocabulary of the doc «Словарь ролей модели JS»,
 -- worlds as books [value] / [type] / [tree]) and babel-roles.rofl over the raw tree in [ast_babel]; npm run test:roles
 -- holds each file's roles alone equal to the whole world's and the audits empty. LEFT: the model's rules moved onto the
 -- roles (rung 1 of the ladder), the scanner writing [ast_babel] by default, ids from the role tree.
@@ -3415,7 +3415,7 @@ work(w_lifecycle_world,
 work_state(w_lifecycle_world, done).
 work_needs(w_lifecycle_world, w_l2_roles).
 work_needs(w_lifecycle_world, w_js_model_on_roles).
--- 2026-11-05: the first half is in: use after death and leaks over the host's resources, models/lang/js/lifecycle.rofl,
+-- 2026-11-05: the first half is in: use after death and leaks over the host's resources, domains/cs/software/code/lang/js/lifecycle.rofl,
 -- worlds lifecycle_leaky / lifecycle_clean / lifecycle_forgetful (f_the_lifecycle_world_answers_use_after_death_and_leaks).
 -- 2026-11-05: the derived words are the old relations renamed into their worlds, fact for fact
 -- (f_the_words_of_behaviour_live_in_their_worlds); overwrites is new.
@@ -3424,7 +3424,7 @@ work(w_rust_scanner_oxc,
   "THE JS SCANNER IN RUST on oxc, with its own normalizer into the L2 roles -- not a mapping onto Babel's AST. It also emits the host facts (fs_*, str_*) hostFacts writes today. ACCEPTANCE: over a real corpus the JS model gives identical answers and why text on the oxc facts and on the Babel facts; this is the first falsification of the role layer on two genuinely different fact shapes.").
 work_state(w_rust_scanner_oxc, done).
 -- DONE 2026-11-05, closed 2026-11-15 (f_the_roles_ladder_is_closed): rust/tools/oxc_scan, `rofl scan` / `npm run scan`, writes
--- oxc's tree and the host facts; models/lang/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
+-- oxc's tree and the host facts; domains/cs/software/code/lang/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
 work_needs(w_rust_scanner_oxc, w_l2_roles).
 work_needs(w_rust_scanner_oxc, w_rust_cli).
 
@@ -4311,7 +4311,7 @@ work_state(w_size_biased_fanout, done).
 work_spawned(w_size_biased_fanout, f_a_tree_held_from_the_units_was_sized_zero_to_the_planner).
 
 work(w_one_text_kernel,
-  "From f_the_rust_model_reaches_parity_with_the_js_model: models/lang/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
+  "From f_the_rust_model_reaches_parity_with_the_js_model: domains/cs/software/code/lang/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
 work_state(w_one_text_kernel, open).
 work_spawned(w_one_text_kernel, f_the_rust_model_reaches_parity_with_the_js_model).
 
@@ -4347,3 +4347,9 @@ work(w_kept_cut_world_edit_beside_rule_file,
   "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
 work_state(w_kept_cut_world_edit_beside_rule_file, open).
 work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
+
+work(w_libraries_by_domain_with_versions,
+  "The owner, 2026-12-01: models laid out by domain as Enox lays out knowledge, and a library resolved as Cargo, npm, pip and Go resolve a package, refusing every ambiguity: a name two domains answer, several versions, a pin no version meets, a cycle, an engine too old.").
+work_state(w_libraries_by_domain_with_versions, done).
+-- DONE 2026-12-01 (f_models_are_libraries_by_domain_with_versions): rust/rofl/src/md/libs.rs, seven libraries under
+-- domains/ (roles, js, rust, net, web, web_js, web_rust), @NAME, @DOMAIN, @NAME@REQ, rust/rofl/tests/libraries.rs.
