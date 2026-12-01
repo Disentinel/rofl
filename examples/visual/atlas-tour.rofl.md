@@ -1,6 +1,7 @@
 ---
 reads:
   - rofl:visual/atlas.rofl.md
+  - rofl:visual/tour.rofl.md
 ---
 
 # An atlas of a small tree, a tour and a pick

@@ -1,0 +1,32 @@
+---
+world: view-tour
+---
+
+# The tour view
+
+> The words a tour is said with, over any picture: a map of the atlas
+> (visual/atlas.rofl.md), a graph or a flowchart (visual/graph.rofl.md),
+> or code. A tour is steps a page walks with Previous and Next, in the
+> order of N; while a step is shown its title and text are the narrative,
+> the marks it lights are lit and in focus, and each piece of code it
+> shows opens in a pane of its own, the lines it names marked.
+>
+> A mark is anything a picture draws and names: a place of the atlas, a
+> node or an edge of a graph, a row of a panel. Whatever has a mark can be
+> lit, picked and shown by a tour; the page decides only how a lit mark
+> looks in its picture.
+>
+> The page brings one fact back: `at_step(T, N)`, the step N of the tour T
+> being shown (one at a time). The code a step shows starts at the first
+> line that begins with the text A, spaces before it aside, and runs L
+> lines: named by its text, not by a number, so that the step follows the
+> code when lines move; the page that builds the tour refuses a text it
+> cannot find.
+
+Declared as facts:
+
+- <a id="tour"></a>A tour T is titled S
+- <a id="tour_step"></a>The tour T at its step N is titled S and says X
+- <a id="step_lights"></a>The tour T at its step N lights a mark M
+- <a id="step_code"></a>The tour T at its step N shows the file F at the text A for L lines
+- <a id="at_step"></a>The tour T is shown at its step N

@@ -1,6 +1,7 @@
 ---
 reads:
   - rofl:visual/atlas.rofl.md
+  - rofl:visual/tour.rofl.md
 ---
 
 # The atlas of this tree
@@ -134,7 +135,17 @@ step_lights(jsmodel, 2, "models/lang/js/roles.rofl").
 tour_step(jsmodel, 3, "The model", "the rules under models/lang/js/rules/ say what the code does: calls, values, effects.").
 step_lights(jsmodel, 3, "models/lang/js/rules/js-modules.rofl").
 
+step_code(engine, 1, "rust/rofl/src/rofl_parse.rs", "pub fn parse(h: &mut Heap", 12).
+step_code(engine, 2, "rust/rofl/src/engine.rs", "pub fn run(&mut self) -> Result<Outcome, Halt>", 28).
+step_code(engine, 3, "rust/rofl/src/bin/rofl/main.rs", "\"ask\" | \"why\" | \"whynot\" | \"excise\" =>", 10).
+step_code(engine, 4, "src/api.ts", "  why(text: Ask", 12).
+step_code(pictures, 2, "notebook/draw.ts", "export function collect(", 14).
+step_code(pictures, 4, "atlas/atlas.rofl.md", "lit(M) :- at_step(T, N), step_lights(T, N, M).", 5).
+step_code(pictures, 4, "workbench/embed.ts", "export async function mount(", 10).
+step_code(jsmodel, 2, "models/lang/js/oxc-roles.rofl", "at[tree](N, File, Line)", 6).
+
 lit(M) :- at_step(T, N), step_lights(T, N, M).
+lit(F) :- at_step(T, N), step_code(T, N, F, _, _).
 narrative(S, X) :- at_step(T, N), tour_step(T, N, S, X).
 route(A, B, tour) :- at_step(T, N), M is N - 1, step_lights(T, M, A), step_lights(T, N, B), uses(B, A, _).
 route(A, B, uses) :- at_step(T, N), step_lights(T, N, A), step_lights(T, N, B), uses(A, B, _).

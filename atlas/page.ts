@@ -3,6 +3,7 @@
 // whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
 import type { Ground } from './layout.ts';
+import { find, grammarOf, window as codeWindow, type Grammar } from '../workbench/code.ts';
 
 type Row = Record<string, string>;
 type Place = { m: string; r: string; d: string; x: number; y: number };
@@ -18,6 +19,9 @@ const num = (v: string) => Number.isFinite(Number(v)) ? Number(v) : NaN;
 const bench = new Bench((p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
 const [model, facts, plates] = await Promise.all(['atlas.rofl.md', 'repo.rofl', 'ground.json'].map((p) => fetch(p).then((r) => r.text())));
 const ground = JSON.parse(plates) as Ground;
+const roflGrammar = await fetch('code/rofl.tmLanguage.json').then((r) => r.json()) as Grammar;
+const code = new Map<string, Promise<string>>();
+const source = (f: string) => code.get(f) ?? code.set(f, fetch(`code/${f}`).then((r) => r.ok ? r.text() : '')).get(f)!;
 const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts }];
 let picked: string | undefined, step: [string, number] | undefined;
 let places = new Map<string, Place>(), view = [0, 0, 1, 1], tours: { t: string; title: string; steps: { n: number; title: string }[] }[] = [];
@@ -92,6 +96,7 @@ function show() {
   const svg = $<SVGSVGElement>('map'), k = Math.min(1, view[2] / home[2]);
   svg.setAttribute('viewBox', view.join(' '));
   for (const t of svg.querySelectorAll<SVGTextElement>('#labels text')) t.style.fontSize = `${Number(t.dataset.s) * Math.max(k, 0.12)}px`;
+  if (typeof panes !== 'undefined' && panes.length) links();
 }
 let home = [0, 0, 1, 1];
 
@@ -124,6 +129,51 @@ function paint() {
   const n = q('narrative(T, S)')[0];
   $('narrative').innerHTML = n ? `<b>${esc(unq(n.T))}</b> ${esc(unq(n.S))}` : '';
   paintTours();
+  void paintPanes();
+}
+
+// ------------------------------------------------------------ panes: the code a step shows, each in a window of its own over the map
+let panes: { f: string; el: HTMLElement }[] = [], paneRun = 0;
+async function paintPanes() {
+  const id = ++paneRun, shows = step ? q(`step_code(${step[0]}, ${step[1]}, F, A, L)`) : [];
+  const built = await Promise.all(shows.map(async (r, i) => {
+    const f = unq(r.F), text = await source(f), from = find(text, unq(r.A)), to = from + num(r.L) - 1;
+    const el = document.createElement('section');
+    el.className = 'pane';
+    el.style.top = `calc(14px + ${i} * (30vh + 48px))`; el.style.right = '14px';
+    el.innerHTML = `<header><span>${esc(f)} <b>${from}–${to}</b></span><button title="close">✕</button></header>${codeWindow(text, grammarOf(f, roflGrammar), from, to)}`;
+    return { f: JSON.stringify(f), el };
+  }));
+  if (id !== paneRun) return;
+  for (const p of panes) p.el.remove();
+  panes = built;
+  for (const p of panes) {
+    document.body.append(p.el);
+    p.el.querySelector('.on')?.scrollIntoView({ block: 'center' });
+    p.el.querySelector('button')!.addEventListener('click', () => { p.el.remove(); panes = panes.filter((x) => x !== p); links(); });
+    drags(p.el);
+  }
+  links();
+}
+/** a pane is moved by its header */
+function drags(el: HTMLElement) {
+  const h = el.querySelector('header')!;
+  h.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).tagName === 'BUTTON') return;
+    const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const mv = (m: PointerEvent) => { el.style.left = `${m.clientX - dx}px`; el.style.top = `${m.clientY - dy}px`; el.style.right = 'auto'; links(); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
+}
+/** a line from each pane to its file on the map, kept as the map moves */
+function links() {
+  const svg = $<SVGSVGElement>('map'), m = svg.getScreenCTM();
+  $('links').innerHTML = m ? panes.flatMap((p) => {
+    const at = places.get(p.f); if (!at) return [];
+    const pt = new DOMPoint(at.x, at.y).matrixTransform(m), r = p.el.getBoundingClientRect(), hx = r.left, hy = r.top + 16;
+    return [`<path d="M${hx},${hy} C${hx - 80},${hy} ${pt.x + 60},${pt.y} ${pt.x},${pt.y}"/><circle cx="${pt.x}" cy="${pt.y}" r="7"/>`];
+  }).join('') : '';
 }
 
 function paintTours() {
@@ -146,7 +196,7 @@ let anim = 0;
 function fly(to: number[]) {
   const svg = $<SVGSVGElement>('map'), r = svg.getBoundingClientRect(), wide = r.width > 900;
   // the target fitted into the part of the screen the panels leave free, so nothing lands under them
-  const [l, rt, t, b] = wide ? [320, 350, 20, 150] : [10, 10, 60, 160], fw = Math.max(100, r.width - l - rt), fh = Math.max(100, r.height - t - b);
+  const [l, rt, t, b] = wide ? [320, step && q(`step_code(${step[0]}, ${step[1]}, F, A, L)`).length ? 560 : 350, 20, 150] : [10, 10, 60, 160], fw = Math.max(100, r.width - l - rt), fh = Math.max(100, r.height - t - b);
   const [x, y, w, h] = to, k = Math.max(w / fw, h / fh);
   const target = [x - l * k - (fw * k - w) / 2, y - t * k - (fh * k - h) / 2, r.width * k, r.height * k];
   const from = [...view], t0 = performance.now(), id = ++anim;

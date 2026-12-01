@@ -1,5 +1,7 @@
 ---
 world: view-atlas
+reads:
+  - rofl:visual/tour.rofl.md
 ---
 
 # The atlas view
@@ -14,8 +16,9 @@ world: view-atlas
 > The page brings two facts back each time a person acts, and the notebook
 > runs again: `picked(M)` for a place picked on the map or in a panel's
 > list (one at a time, visual/graph.rofl.md), and `at_step(T, N)` for the
-> step N of the tour T being shown (one at a time). Nothing else is state:
-> what is lit, focused, said and listed follows from those two by rules.
+> step N of the tour T being shown (one at a time; the words of tours are
+> visual/tour.rofl.md). Nothing else is state: what is lit, focused, said
+> and listed follows from those two by rules.
 
 Declared as facts:
 
@@ -29,10 +32,6 @@ Declared as facts:
 - <a id="panel_row"></a>The panel P shows at I the row S as V
 - <a id="panel_item"></a>The panel P lists at I the mark M as S
 - <a id="narrative"></a>The narrative is titled T and says S
-- <a id="tour"></a>A tour T is titled S
-- <a id="tour_step"></a>The tour T at its step N is titled S and says X
-- <a id="step_lights"></a>The tour T at its step N lights a mark M
-- <a id="at_step"></a>The tour T is shown at its step N
 - <a id="picked"></a>A mark M is picked
 
 > A place is a hexagon, drawn in its region's colour beside the others of
@@ -44,10 +43,7 @@ Declared as facts:
 >
 > A panel stands in the zone `left`, `right` or `bottom`; its rows are
 > label and value, in the order of I, and its list is marks, each picked
-> by a click. The narrative is the line under the map. A tour is a list of
-> steps the page walks with Previous and Next, in the order of N; a step's
-> text is the narrative while it is shown, and the marks it lights are lit
-> and in focus.
+> by a click. The narrative is the line under the map.
 
 ## The checks any atlas can use
 

@@ -104,7 +104,7 @@ golden_state("tutorial_5-quality-gate", "555ab427f3f84da4", 1042).
 golden_state("tutorial_6-in-your-words", "3d6ec273b2a0fd59", 736).
 golden_state("visual", "03b71512afba7db7", 691).
 golden_state("visual_access-upset", "152d279a595c5081", 816).
-golden_state("visual_atlas-tour", "491e49cdc886a766", 929).
+golden_state("visual_atlas-tour", "2425559819638172", 931).
 golden_state("visual_blast-pick", "586938a7cece853b", 1391).
 golden_state("visual_breaker-timing", "9ea08d4d40a0b5b3", 970).
 golden_state("visual_burnout-loop", "1f5225fe4a2d2ae2", 1007).
@@ -5475,7 +5475,7 @@ golden_rel("visual_atlas-tour", "@wit", 95).
 golden_rel("visual_atlas-tour", "agg_cell[$kernel]", 1).
 golden_rel("visual_atlas-tour", "agg_sealed[$kernel]", 1).
 golden_rel("visual_atlas-tour", "agg_tail[main]", 2).
-golden_rel("visual_atlas-tour", "asserted_by[$kernel]", 47).
+golden_rel("visual_atlas-tour", "asserted_by[$kernel]", 48).
 golden_rel("visual_atlas-tour", "at_step[main]", 1).
 golden_rel("visual_atlas-tour", "authority[main]", 5).
 golden_rel("visual_atlas-tour", "boot_rank[main]", 10).
@@ -5483,7 +5483,7 @@ golden_rel("visual_atlas-tour", "concludes[$kernel]", 44).
 golden_rel("visual_atlas-tour", "conclusion_lit[$kernel]", 44).
 golden_rel("visual_atlas-tour", "conclusion_tense[$kernel]", 44).
 golden_rel("visual_atlas-tour", "derived_by[$kernel]", 103).
-golden_rel("visual_atlas-tour", "edb[main]", 58).
+golden_rel("visual_atlas-tour", "edb[main]", 59).
 golden_rel("visual_atlas-tour", "file[main]", 5).
 golden_rel("visual_atlas-tour", "flow[main]", 4).
 golden_rel("visual_atlas-tour", "flows_to[main]", 4).

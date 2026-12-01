@@ -7,6 +7,7 @@ import { emitAll } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
 import { scan } from '../scanners/repo_map.ts';
 import { ground } from '../atlas/layout.ts';
+import { find } from '../workbench/code.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
@@ -16,6 +17,14 @@ mkdirSync(`${OUT}/lib`, { recursive: true });
 emitAll(ROOT, `${OUT}/lib`, ['atlas/page.ts']);
 for (const f of FILES) { mkdirSync(path.dirname(`${OUT}/${f}`), { recursive: true }); copyFileSync(`${ROOT}${f}`, `${OUT}/${f}`); }
 copyFileSync(`${ROOT}atlas/atlas.rofl.md`, `${OUT}/atlas.rofl.md`);
+// the code the tours show, under code/, each text a step starts at found, or the build refused
+mkdirSync(`${OUT}/code`, { recursive: true });
+copyFileSync(`${ROOT}vscode/rofl.tmLanguage.json`, `${OUT}/code/rofl.tmLanguage.json`);
+for (const m of readFileSync(`${ROOT}atlas/atlas.rofl.md`, 'utf8').matchAll(/^step_code\((\w+), (\d+), ("[^"]*"), ("(?:[^"\\]|\\.)*"), \d+\)\./gm)) {
+  const f = JSON.parse(m[3]) as string, text = readFileSync(`${ROOT}${f}`, 'utf8');
+  if (!find(text, JSON.parse(m[4]))) throw new Error(`atlas/atlas.rofl.md: the tour ${m[1]} at its step ${m[2]} shows ${f} at ${m[4]}, and no line of it begins so`);
+  mkdirSync(path.dirname(`${OUT}/code/${f}`), { recursive: true }); copyFileSync(`${ROOT}${f}`, `${OUT}/code/${f}`);
+}
 const facts = scan();
 writeFileSync(`${OUT}/repo.rofl`, facts.join('\n') + '\n');
 const t = Date.now(), plates = ground(facts);
