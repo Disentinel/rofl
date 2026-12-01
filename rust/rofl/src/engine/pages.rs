@@ -2454,7 +2454,8 @@ struct Found {
     read: u64,
     /// the rows of closures read
     vread: u64,
-    /// the memory wall was met while solving: the instances are dropped and the firing made where the wall is met
+    /// the memory wall was met while solving, or a builtin met what only the main thread says (a value no integer):
+    /// the instances are dropped and the firing made on the main thread
     full: bool,
     /// by premise: the rows read, the widest read and the slots bound there
     reads: Vec<(u64, usize, Option<Vec<Option<Term>>>)>,
@@ -2470,15 +2471,50 @@ struct Found {
     sieves: Sieves,
 }
 
-/// Whether `f` is solved without writing: no aggregate, a builtin only `=` or `!=` over variables and values, and a
-/// closure read by variables and values.
+/// Whether `f` is solved without writing: no aggregate, a builtin `=` or `!=` over variables and values or an integer
+/// compared or summed, and a closure read by variables and values.
 fn pure(h: &Heap, v: &Vocab, f: &Fired) -> bool {
     let plain = |t: &Term| matches!(t.kind(), TermK::Var(_)) || h.is_ground(*t);
     f.r.plan.iter().enumerate().all(|(i, b)| match b {
             BodyElem::Pos(l) | BodyElem::Neg(l) => f.closure[i].is_none() || std::iter::once(&l.persp).chain(&l.args).all(plain),
-            BodyElem::Bi { op, l, r } => (*op == v.op_eq || *op == v.op_ne) && [*l, *r].iter().all(|t| matches!(t.kind(), TermK::Var(_)) || h.is_ground(*t)),
-            BodyElem::Agg(_) => false,
+            BodyElem::Bi { op, l, r } if *op == v.op_eq || *op == v.op_ne => [*l, *r].iter().all(|t| matches!(t.kind(), TermK::Var(_)) || h.is_ground(*t)),
+            // (an integer compared, or made by + - * min max: solved on the threads; where a value is no integer or a sum
+            // leaves the range, the firing is made on the main thread, which says the fault)
+            BodyElem::Bi { op, l, r } if !cfg!(feature = "breaks") && compares(v, *op) => [*l, *r].iter().all(|t| matches!(t.kind(), TermK::Var(_) | TermK::Int(_))),
+            BodyElem::Bi { op, l, r } if !cfg!(feature = "breaks") && *op == v.op_is => matches!(l.kind(), TermK::Var(_) | TermK::Int(_)) && sum(h, *r),
+            BodyElem::Bi { .. } | BodyElem::Agg(_) => false,
         })
+}
+
+fn compares(v: &Vocab, op: Sym) -> bool {
+    op == v.op_lt || op == v.op_le || op == v.op_gt || op == v.op_ge
+}
+
+/// Whether `t` is an integer sum of variables and integers (`+ - * min max`).
+fn sum(h: &Heap, t: Term) -> bool {
+    match t.kind() {
+        TermK::Var(_) | TermK::Int(_) => true,
+        TermK::Func(i) => h.fargs(i).len() == 2 && matches!(h.name(h.fname(i)), "+" | "-" | "*" | "min" | "max") && h.fargs(i).iter().all(|a| sum(h, *a)),
+        _ => false,
+    }
+}
+
+/// The value of the sum `t` (`sum`) under `b`; None where a value is no integer or one leaves the term range.
+fn sum_of(h: &Heap, f: &Fired, t: Term, b: &[Option<Term>]) -> Option<i64> {
+    match t.kind() {
+        TermK::Func(i) => {
+            let (x, y) = (sum_of(h, f, h.fargs(i)[0], b)?, sum_of(h, f, h.fargs(i)[1], b)?);
+            let v = match h.name(h.fname(i)) {
+                "+" => x.checked_add(y),
+                "-" => x.checked_sub(y),
+                "*" => x.checked_mul(y),
+                "min" => Some(x.min(y)),
+                _ => Some(x.max(y)),
+            };
+            Term::try_int(v?)?.as_int()
+        }
+        _ => side(f, t, b)?.as_int(),
+    }
 }
 
 /// ON SEVERAL NODES: where each step of `f` reads, by where its relation is held (`Pages::part`); the whole order,
@@ -2803,6 +2839,38 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
                 prems[i] = PremRef::Neg(0);
                 solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
             }
+        }
+        BodyElem::Bi { op, l, r } if compares(v.v, *op) => {
+            let (Some(x), Some(y)) = (side(f, *l, b).and_then(|t| t.as_int()), side(f, *r, b).and_then(|t| t.as_int())) else {
+                out.full = true;
+                return;
+            };
+            let vo = v.v;
+            if *op == vo.op_lt && x < y || *op == vo.op_le && x <= y || *op == vo.op_gt && x > y || *op == vo.op_ge && x >= y {
+                prems[i] = PremRef::Bi(0);
+                solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+            }
+        }
+        BodyElem::Bi { op, l, r } if *op == v.v.op_is => {
+            let Some(t) = sum_of(h, f, *r, b).and_then(Term::try_int) else {
+                out.full = true;
+                return;
+            };
+            let go = match (side(f, *l, b), l.kind()) {
+                (Some(x), _) => x == t,
+                (None, TermK::Var(a)) => {
+                    let k = f.vars.iter().position(|z| *z == a).unwrap();
+                    b[k] = Some(t);
+                    trail.push(k);
+                    true
+                }
+                _ => false,
+            };
+            if go {
+                prems[i] = PremRef::Bi(0);
+                solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
+            }
+            undo(b, trail, mark);
         }
         BodyElem::Bi { op, l, r } => {
             let (x, y) = (side(f, *l, b), side(f, *r, b));
