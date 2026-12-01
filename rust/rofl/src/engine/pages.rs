@@ -1646,14 +1646,14 @@ impl Eval {
         // (back in the firings' order, a firing's pieces joined)
         let mut solved: Vec<(usize, Found)> = by_width.into_iter().zip(solved).collect();
         solved.sort_unstable_by_key(|x| x.0);
-        let mut found: Vec<Option<Found>> = Vec::with_capacity(ro.len());
+        let mut by_task: Vec<Vec<Found>> = Vec::with_capacity(ro.len());
         for (q, x) in solved {
-            match found.last_mut() {
-                Some(last) if pieces[q - 1].0 == pieces[q].0 => *last = last.take().map(|a| a.join(x)),
-                _ => found.push(Some(x)),
+            match by_task.last_mut() {
+                Some(last) if pieces[q - 1].0 == pieces[q].0 => last.push(x),
+                _ => by_task.push(vec![x]),
             }
         }
-        found.reverse();
+        let mut found: Vec<Option<Found>> = by_task.into_iter().rev().map(|xs| Some(Found::join(xs))).collect();
         for (k, t) in tasks.iter().enumerate() {
             match *t {
                 Task::Fire(f, at) => {
@@ -1779,7 +1779,8 @@ impl Eval {
                     Some(put) if !pg.withdraw && !self.add.adding && !self.ds.check => done = self.pages_conclude_many(f, &fd, put, news),
                     _ => {
                         for k in 0..fd.n {
-                            done = self.pages_leaf(pg, f, &fd.slots[k * v..(k + 1) * v], &fd.prems[k * p..(k + 1) * p], news, put.as_ref().map(|x| x[k]));
+                            let (sl, ps) = fd.at(k, v, p);
+                            done = self.pages_leaf(pg, f, sl, ps, news, put.as_ref().map(|x| x[k]));
                             if done.is_err() {
                                 // (the facts put for the instances after a wall are taken out again: nothing concluded them)
                                 if let Some(put) = &put {
@@ -1846,7 +1847,6 @@ impl Eval {
         let head = &f.r.clause.head;
         let n = fd.n as i64;
         if n < 64
-            || self.par.threads < 2
             || pg.withdraw
             || head.temporal == Temporal::Next
             || self.lat.algebra(head.rel).cell.is_some()
@@ -1869,23 +1869,27 @@ impl Eval {
         let v = f.vars.len();
         let made = |h: &Heap, k: usize, j: usize| match terms[j] {
             Ok(t) => Some(t),
-            Err(i) => fd.slots[k * v + i].filter(|&t| h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(h, p)))),
+            Err(i) => fd.at(k, v, f.r.plan.len()).0[i].filter(|&t| h.is_ground(t) && (j > 0 || t.as_atom().is_some_and(|p| !is_kernel_ledger(h, p)))),
         };
-        // (the heads checked and made on the threads, a chunk each)
+        // (the heads checked and made on the threads, each its chunk of one list)
         const CH: usize = 1 << 12;
+        let w = terms.len();
+        let mut heads: Vec<Term> = Vec::with_capacity(fd.n * w);
+        let jobs: Vec<_> = heads.spare_capacity_mut()[..fd.n * w].chunks_mut(CH * w).map(std::sync::Mutex::new).collect();
         let read = par::Read(&self.h);
-        let chunk = |lo: usize, hi: usize| {
-            let h = *read.get();
-            let mut out = Vec::with_capacity((hi - lo) * terms.len());
-            for k in lo..hi {
-                for j in 0..terms.len() {
-                    out.push(made(h, k, j)?);
+        let made = par::spread(self.par.threads, jobs.len(), fd.n >= 2 * CH, |c| {
+            let (h, mut out) = (*read.get(), jobs[c].lock().unwrap());
+            for (i, k) in (c * CH..((c + 1) * CH).min(fd.n)).enumerate() {
+                for j in 0..w {
+                    out[i * w + j].write(made(h, k, j)?);
                 }
             }
-            Some(out)
-        };
-        let parts = par::spread(self.par.threads, fd.n.div_ceil(CH), fd.n >= 2 * CH, |c| chunk(c * CH, ((c + 1) * CH).min(fd.n)));
-        let heads: Vec<Term> = parts.into_iter().collect::<Option<Vec<Vec<Term>>>>()?.concat();
+            Some(())
+        });
+        drop(jobs);
+        made.into_iter().collect::<Option<()>>()?;
+        // SAFETY: every slot of every instance was written above.
+        unsafe { heads.set_len(fd.n * w) };
         // (a piece at a time, so that what the store holds while it puts them stays small)
         let mut put = Vec::with_capacity(fd.n);
         for piece in heads.chunks(terms.len() << 16) {
@@ -1926,17 +1930,22 @@ impl Eval {
     fn pages_conclude_many(&mut self, f: &Fired, fd: &Found, put: &[(FactId, bool)], news: &mut Front) -> Result<(), Result<Back, Halt>> {
         let r = &f.r;
         let (v, p, rel) = (f.vars.len(), r.plan.len(), r.clause.head.rel);
-        let mut ps = fd.prems[..fd.n * p].to_vec();
-        for k in 0..fd.n {
-            self.name_prems(f, &fd.slots[k * v..(k + 1) * v], &mut ps[k * p..(k + 1) * p]);
-        }
+        let mut ps = vec![PremRef::Bi(0); p];
         let (tick, keep, defers) = (self.store.tick, !self.prov.no_witness || self.lat.has_cells(), self.defers(rel));
         let (mut fresh, mut again) = (0, 0);
         let mut noted = Vec::with_capacity(fd.n);
         let mut done = Ok(());
         for (k, &(id, is_new)) in put.iter().enumerate() {
             fresh += is_new as u64;
-            if !(if keep { self.store.support_of(id, r.id, tick, &ps[k * p..(k + 1) * p]) } else { is_new }) {
+            let held = if keep {
+                let (sl, pr) = fd.at(k, v, p);
+                ps.copy_from_slice(pr);
+                self.name_prems(f, sl, &mut ps);
+                self.store.support_of(id, r.id, tick, &ps)
+            } else {
+                is_new
+            };
+            if !held {
                 again += 1;
                 if self.ds.charge {
                     done = self.bump_steps();
@@ -1949,7 +1958,7 @@ impl Eval {
                 if done.is_ok() {
                     if defers {
                         self.prov.defer_derived_by(&self.store, id, r.id);
-                    } else {
+                    } else if !self.prov.no_provenance {
                         let (persp, args) = (self.store.rec(id).persp, self.store.args(id).to_vec());
                         self.write_derived_by(r.id, rel, persp, &args, id, news);
                     }
@@ -2564,14 +2573,32 @@ struct Found {
     range: Option<(usize, usize)>,
     /// a firing sent to every node at a step (`HERE`): that step, read here
     here: Option<u16>,
+    /// joined, the pieces' instances: the first instance of each, its slots and its premises
+    parts: Vec<(usize, Vec<Option<Term>>, Vec<PremRef>)>,
 }
 
 impl Found {
-    /// The pieces of one firing, solved apart, joined in their order: what the firing solved whole finds.
-    fn join(mut self, o: Found) -> Found {
+    /// Instance `k`'s slots (`v` an instance) and premises (`p`).
+    fn at(&self, k: usize, v: usize, p: usize) -> (&[Option<Term>], &[PremRef]) {
+        let (k0, s, ps) = &self.parts[self.parts.partition_point(|x| x.0 <= k) - 1];
+        let i = k - k0;
+        (&s[i * v..(i + 1) * v], &ps[i * p..(i + 1) * p])
+    }
+
+    /// The pieces of one firing, solved apart, joined in their order: what the firing solved whole finds, its
+    /// instances left where each piece put them (`at`).
+    fn join(xs: Vec<Found>) -> Found {
+        let mut xs = xs.into_iter();
+        let mut a = xs.next().unwrap();
+        let first = Found { n: std::mem::take(&mut a.n), slots: std::mem::take(&mut a.slots), prems: std::mem::take(&mut a.prems), ..Found::default() };
+        xs.fold(a.and(first), Found::and)
+    }
+
+    fn and(mut self, mut o: Found) -> Found {
+        if o.n > 0 {
+            self.parts.push((self.n, std::mem::take(&mut o.slots), std::mem::take(&mut o.prems)));
+        }
         self.n += o.n;
-        self.slots.extend(o.slots);
-        self.prems.extend(o.prems);
         self.read += o.read;
         self.vread += o.vread;
         self.full |= o.full;

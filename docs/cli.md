@@ -247,6 +247,13 @@ model over 493 vscode files in a cgroup of 6 GB (2026-11-18): before, killed by
 the kernel at 6.1 GB with no line; now stopped at 5.2 to 5.4 GB with the line,
 whole. Nothing to turn on or off.
 
+**Memory freed is held for the next round.** Under seven eighths of the memory it may use, a process keeps what it
+frees and uses it again, instead of giving it back to the system and faulting it in anew a round later (a page fault
+cost about 9 us on a cloud VM); past that line it gives it back at once (src/bin/rofl/main.rs, `hold_freed`). Resident
+memory is then the most the world held at once, not less: on 4 cores flow.rules over 500 files 6.5 -> 6.0 s and
+1115 -> 1200 MB, eslint 6.75 -> 6.05 s and 787 -> 876 MB, hono 15.6 -> 15.2 s and 1770 -> 1864 MB, axios the same
+time and 249 -> 303 MB (2026-12-01).
+
 **A question verb's world at the memory wall is cooled to disk and goes on** (`Session::cool_and_go_on`). Where an
 evaluation of `rofl ask`, `why`, `whynot`, `excise` or `rofl load` stops at the memory wall, the world is written as a
 volume under the system's temporary directory (`rofl-cool-<pid>-<n>.vol`, each later one an overlay over the one

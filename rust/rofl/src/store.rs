@@ -724,6 +724,19 @@ pub type TupId = u32;
 
 const TUP_EMPTY: u32 = u32::MAX;
 
+/// Asks the cache for the line at `p` ahead of a read of it.
+#[inline(always)]
+fn prefetch<T>(p: *const T) {
+    #[cfg(target_arch = "x86_64")]
+    unsafe {
+        core::arch::x86_64::_mm_prefetch(p as *const i8, core::arch::x86_64::_MM_HINT_T0)
+    };
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        core::arch::asm!("prfm pldl1keep, [{0}]", in(reg) p, options(nostack, readonly, preserves_flags))
+    };
+}
+
 fn tup_hash(args: &[Term]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for a in args {
@@ -897,6 +910,16 @@ impl TupSeg {
     fn len(&self) -> usize {
         self.ends.len()
     }
+    #[inline]
+    fn ahead(&self, hash: u64) {
+        if !self.cons.is_empty() {
+            let i = (hash as usize) & (self.cons.len() - 1);
+            prefetch(&self.cons[i]);
+            if let Some(g) = self.tags.get(i) {
+                prefetch(g);
+            }
+        }
+    }
     fn find(&self, args: &[Term], hash: u64) -> Option<TupId> {
         if self.cons.is_empty() {
             return None;
@@ -1047,6 +1070,13 @@ impl Tuples {
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+    #[inline]
+    fn ahead(&self, hash: u64) {
+        if self.t0 > 0 {
+            self.base.ahead(hash);
+        }
+        self.top.ahead(hash);
     }
     fn find(&self, args: &[Term], hash: u64) -> Option<TupId> {
         if self.t0 > 0 {
@@ -1322,6 +1352,12 @@ impl Facts {
             self.recs.push(r);
             self.next.push(prev);
         });
+    }
+    #[inline]
+    fn ahead_tup(&self, t: TupId) {
+        if let Some(x) = self.by_tup.get(t as usize) {
+            prefetch(x);
+        }
     }
     /// The fact of tuple `t` in `rel` and `persp`, alive or dead.
     #[inline]
@@ -2562,22 +2598,42 @@ impl Store {
         // (each key's hash and the fact it finds; for a key not found, its tuple's hash, sort key and the tuple found)
         let read = par::Read((&*self, h));
         let wide = n >= 2 * PIECE;
-        let found: Vec<(u64, Option<FactId>, u64, u64, Option<TupId>)> = par::spread(threads, n.div_ceil(PIECE), wide, |c| {
+        let mut found: Vec<(u64, Option<FactId>, u64, u64, Option<TupId>)> = Vec::with_capacity(n);
+        let jobs: Vec<_> = found.spare_capacity_mut()[..n].chunks_mut(PIECE).map(std::sync::Mutex::new).collect();
+        par::spread(threads, jobs.len(), wide, |c| {
+            // (in groups, each step's lines asked for before the group reads them)
+            const G: usize = 16;
             let (st, h) = *read.get();
-            (c * PIECE..((c + 1) * PIECE).min(n))
-                .map(|k| {
+            let tups = &st.facts.tups;
+            let (lo, hi) = (c * PIECE, ((c + 1) * PIECE).min(n));
+            let mut v = jobs[c].lock().unwrap();
+            let (mut ths, mut ts) = ([0u64; G], [None; G]);
+            for g in (lo..hi).step_by(G) {
+                let e = (g + G).min(hi);
+                for k in g..e {
+                    ths[k - g] = tup_hash(head(k).1);
+                    tups.ahead(ths[k - g]);
+                }
+                for k in g..e {
+                    ts[k - g] = tups.find(head(k).1, ths[k - g]);
+                    if let Some(t) = ts[k - g] {
+                        st.facts.ahead_tup(t);
+                    }
+                }
+                for k in g..e {
                     let (p, a) = head(k);
-                    let th = tup_hash(a);
+                    let (th, t) = (ths[k - g], ts[k - g]);
                     let hk = (th ^ p as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-                    let t = st.facts.tups.find(a, th);
-                    match t.and_then(|t| st.facts.of_tup(t, rel, p)) {
+                    v[k - lo].write(match t.and_then(|t| st.facts.of_tup(t, rel, p)) {
                         Some(id) => (hk, Some(id), 0, 0, None),
                         None => (hk, None, th, if t.is_none() && !st.unordered { args_sortkey(h, a) } else { 0 }, t),
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .concat();
+                    });
+                }
+            }
+        });
+        drop(jobs);
+        // SAFETY: every one of the n was written above.
+        unsafe { found.set_len(n) };
         // (the first instance of each new key, and of each new tuple among them)
         let threads = if wide { threads } else { 1 };
         let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));

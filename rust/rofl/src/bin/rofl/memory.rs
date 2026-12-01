@@ -110,9 +110,14 @@ fn measure() -> Option<Measure> {
 pub fn watch(answers: Option<bool>) {
     let Some(m) = measure() else { return };
     std::thread::spawn(move || {
-        let (mut last, mut leap) = (i64::MAX, 0i64);
+        let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
             if let Some((used, may, edge)) = m() {
+                // (what is freed is held while the process is well under what it may use, and given back near it)
+                if held != (used < may / 8 * 7) {
+                    held = !held;
+                    crate::hold_freed(held);
+                }
                 leap = leap.max(used - last);
                 last = used;
                 MEMORY_USED.store(used, Relaxed);
