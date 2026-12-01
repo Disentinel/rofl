@@ -85,7 +85,7 @@ rv[rust](G, V) :- copy[rust](E, res(G)), is_node[rust](E), val[rust](E, V).
 -- sub(C, W, V): the value W, said in the terms of the function C runs, as the call C has it
 sub[rust](C, lit(L), lit(L)) :- ran[rust](C, G), rv[rust](G, lit(L)).
 sub[rust](C, obj(O), obj(O)) :- ran[rust](C, G), rv[rust](G, obj(O)), not born_in[rust](G, O).
-sub[rust](C, inst(C2, O), inst(C2, O)) :- ran[rust](C, G), rv[rust](G, inst(C2, O)), not in_fn[rust](G, C2).
+sub[rust](C, inst(C2, O), inst(C2, O)) :- ran[rust](C, G), rv[rust](G, inst(C2, O)), not fn_around[rust](G, C2).
 sub[rust](C, in(G, I), V) :- ran[rust](C, G), rv[rust](G, in(G, I)), argval[rust](C, I, V).
 sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), rv[rust](G, inf(G, I, K)), argval[rust](C, I, Ob), is_obj[rust](Ob),
                                  fv[rust](Ob, K, V).
@@ -96,11 +96,11 @@ sub[rust](C, inf(G, I, K), oncall(C)) :- ran[rust](C, G), rv[rust](G, inf(G, I, 
 deferred[rust](oncall(C2)) :- rv[rust](_, oncall(C2)).
 
 -- the objects a function hands out are its call's own: inst(C, O), with the fields the function's summary says
-born_in[rust](G, O) :- obj_of[rust](O, _), in_fn[rust](G, O).
+born_in[rust](G, O) :- obj_of[rust](O, _), fn_around[rust](G, O).
 hands[rust](G, O, K, W) :- rv[rust](G, obj(O)), born_in[rust](G, O), fv[rust](obj(O), K, W).
-hands[rust](G, O, K, W) :- rv[rust](G, inst(C2, O)), in_fn[rust](G, C2), fv[rust](inst(C2, O), K, W).
+hands[rust](G, O, K, W) :- rv[rust](G, inst(C2, O)), fn_around[rust](G, C2), fv[rust](inst(C2, O), K, W).
 handed[rust](G, O) :- rv[rust](G, obj(O)), born_in[rust](G, O).
-handed[rust](G, O) :- rv[rust](G, inst(C2, O)), in_fn[rust](G, C2).
+handed[rust](G, O) :- rv[rust](G, inst(C2, O)), fn_around[rust](G, C2).
 val[rust](C, inst(C, O)) :- ran[rust](C, G), handed[rust](G, O).
 fv[rust](inst(C, O), K, V) :- ran[rust](C, G), hands[rust](G, O, K, W), field_sub[rust](C, W, V).
 field_sub[rust](C, W, W) :- ran[rust](C, G), hands[rust](G, _, _, W), concrete[rust](W).

@@ -7,7 +7,7 @@
 --   calls[rust](C, G, How) the call C runs the function G: `path` (the callee names it), `typed` (a method of a type
 --                         its receiver holds), `local` (a closure kept in a local); `by_name`, weaker, where the
 --                         receiver holds nothing known and one method of the crate has the name
---   in_fn[rust](F, N)     F is the function item N is written in (a closure belongs to the function around it)
+--   fn_around[rust](F, N)     F is the function item N is written in (a closure belongs to the function around it)
 --
 -- THE ABSTRACTION: a type of the standard library is a container without a face. What is inside `Option`, `Vec`,
 -- `Rc<RefCell<..>>`, a tuple or a reference is held by the whole, and a method the held type does not have
@@ -17,7 +17,7 @@
 -- it returns, and its parameters what the receiver of the method it is passed to holds.
 
 fn_item[rust](F) :- decl[value](F, function).
-nearest in_fn[rust](F, N) of parent[tree](F, N) where fn_item[rust](F).
+nearest fn_around[rust](F, N) of parent[tree](F, N) where fn_item[rust](F).
 
 -- ===================================================================== TYPES WRITTEN
 ty_named[rust](T) :- ref[type](T, _).
@@ -107,7 +107,7 @@ by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_na
 
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
 runs[rust](C, G)   :- by_name[rust](C, G).
-fn_calls[rust](F, G) :- runs[rust](C, G), in_fn[rust](F, C).
+fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 
 -- ===================================================================== WHERE THE CALLS ARE DARK
 -- a method call some type of the crate could answer, on a receiver that holds nothing known

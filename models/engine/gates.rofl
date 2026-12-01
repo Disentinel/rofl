@@ -23,7 +23,7 @@ arith("*"). arith("+"). arith("-"). arith("/"). arith("<<"). arith(">>").
 -- ===================================================================== WHAT A GATE IS
 ordered(E, X) :- binary[value](E, Op, X, _), orders(Op).
 ordered(E, X) :- binary[value](E, Op, _, X), orders(Op).
-gate_at(E, F) :- ordered(E, _), in_fn[rust](F, E), not test_fn[rust](F).
+gate_at(E, F) :- ordered(E, _), fn_around[rust](F, E), not test_fn[rust](F).
 -- the operands of an ordering, through arithmetic: `read * SHARE >= total`
 operand(E, X) :- gate_at(E, _), ordered(E, X).
 operand(E, X) :- operand(E, Y), binary[value](Y, Op, X, _), arith(Op).

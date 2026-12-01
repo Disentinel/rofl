@@ -980,6 +980,7 @@ check[checks]("facts/goldens.rofl", "not_as_a_name", world).
 check[checks]("facts/goldens.rofl", "operators", world).
 check[checks]("facts/goldens.rofl", "oxc_roles", world).
 check[checks]("facts/goldens.rofl", "parity_matrix", world).
+check[checks]("facts/goldens.rofl", "parity_polyglot", world).
 check[checks]("facts/goldens.rofl", "parity_rs_calls", world).
 check[checks]("facts/goldens.rofl", "parity_rs_guards", world).
 check[checks]("facts/goldens.rofl", "parity_rs_instances", world).

@@ -10,7 +10,7 @@ answer(Name, T) :- assign[value](_, P, _), binds[value](P, Name), named(Name), m
 -- a probe `probe("name")` of a scene that may be skipped (models/lang/rust/guards.rofl); one that runs has no answer
 probe_at(S, Name) :- callee[value](S, N), ref[value](N, "probe"), nth[tree](S, 0, A), literal[value](A, Name), named(Name).
 skips(S) :- probe_at(S, _), guarded[code](S).
-skips(S) :- probe_at(S, _), in_fn[rust](F, S), may_not_be_reached[code](F).
+skips(S) :- probe_at(S, _), fn_around[rust](F, S), may_not_be_reached[code](F).
 answer(Name, may_skip) :- probe_at(S, Name), skips(S).
 -- a service scene: the routes served, the port, the requests sent (models/lang/rust/web.rofl)
 answer("serves", route(M, P, Name)) :- named("serves"), serves[flow](_, M, P, H, route), target[value](H, N), binds[value](N, Name).

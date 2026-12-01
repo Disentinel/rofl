@@ -19,7 +19,7 @@ owner_word[rust](I, Name) :- impl[rust](I), declared[value](I, T), type_word[rus
 owner_word[rust](T, Name) :- decl[type](T, trait), target[type](T, N), binds[type](N, Name).
 -- a function written inside a function is named under it
 tree fn_under(P, F).
-fn_under[rust](P, F) :- in_fn[rust](P, F), fn_item[rust](F).
+fn_under[rust](P, F) :- fn_around[rust](P, F), fn_item[rust](F).
 nested_fn[rust](F)   :- fn_under[rust](_, F).
 fn_q[rust](F, Q) :- fn_item[rust](F), target[value](F, N), binds[value](N, Name), not nested_fn[rust](F), in_module[rust](M, F),
                     mod_q[rust](M, MQ), Q is concat(MQ, concat("::", Name)).

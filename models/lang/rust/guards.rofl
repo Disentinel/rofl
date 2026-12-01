@@ -66,5 +66,5 @@ guarded[code](N) :- guard_root[code](A), inside[tree](A, N).
 -- ===================================================================== REACHED FROM MAIN
 main_fn[code](F) :- fn_item[rust](F), target[value](F, N), binds[value](N, "main"), in_module[rust](M, F), crate_root[rust](M, M).
 reached[code](F) :- main_fn[code](F).
-reached[code](F) :- ran[rust](W, F), not guarded[code](W), in_fn[rust](G, W), reached[code](G).
+reached[code](F) :- ran[rust](W, F), not guarded[code](W), fn_around[rust](G, W), reached[code](G).
 may_not_be_reached[code](F) :- fn_item[rust](F), not reached[code](F).

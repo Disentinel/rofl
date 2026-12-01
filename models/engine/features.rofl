@@ -68,11 +68,11 @@ str_test(N, S) :- pat_test(N, P, _), deep_part(P, X), literal[value](X, S), stri
 str_test(N, S) :- executes_if[value](N, G, truthy), cond_part(G, T), binary[value](T, "==", _, R), literal[value](R, S), string is type_of(S).
 str_test(N, S) :- executes_if[value](N, G, truthy), cond_part(G, T), binary[value](T, "==", L, _), literal[value](L, S), string is type_of(S).
 dispatcher(F, D) :- fn_q[rust](F, D), modality(D, _).
-arm(D, Name, N)  :- str_test(N, Name), in_fn[rust](F, N), dispatcher(F, D).
+arm(D, Name, N)  :- str_test(N, Name), fn_around[rust](F, N), dispatcher(F, D).
 entry(D, Name)   :- arm(D, Name, _).
 entry_kind(D, Name, K) :- entry(D, Name), modality(D, K).
 
-tests_n(F, N) :- fn_item[rust](F), not test_fn[rust](F), N is count(X, S : str_test(X, S), in_fn[rust](F, X)), N >= 5.
+tests_n(F, N) :- fn_item[rust](F), not test_fn[rust](F), N is count(X, S : str_test(X, S), fn_around[rust](F, X)), N >= 5.
 unplaced_dispatch[audit](D, N) :- tests_n(F, N), fn_q[rust](F, D), not modality(D, _).
 dangling_modality[audit](D)    :- modality(D, _), not entry(D, _).
 
@@ -155,9 +155,9 @@ barred(D, Name, C)   :- excluded(D, Name, N), within(C, N), mark[value](C, call)
 -- of a function it does.
 regional(C) :- sel(_, _, N), within(C, N), mark[value](C, call).
 graph plain_call(F, G) closure plain_reach.
-plain_call(F, G) :- in_fn[rust](F, C), mark[value](C, call), not regional(C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
+plain_call(F, G) :- fn_around[rust](F, C), mark[value](C, call), not regional(C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
 enters(D, Name, G) :- sel(D, Name, N), within(C, N), mark[value](C, call), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
-enters(D, Name, G) :- does_fn(D, Name, H), in_fn[rust](H, C), regional(C), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
+enters(D, Name, G) :- does_fn(D, Name, H), fn_around[rust](H, C), regional(C), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
 does_fn(D, Name, G) :- enters(D, Name, G).
 does_fn(D, Name, H) :- enters(D, Name, G), plain_reach(G, H).
 does(D, Name, HQ)   :- does_fn(D, Name, H), fn_q[rust](H, HQ).
@@ -169,10 +169,10 @@ span(N, File, A, A) :- region(N), at[tree](N, File, A), not ends[tree](N, _).
 site(D, Name, File, A, B) :- sel(D, Name, N), span(N, File, A, B).
 sites_n(D, Name, N) :- entry(D, Name), N is count(File, A : site(D, Name, File, A, _)).
 -- and the functions a region is written in, beyond the dispatcher: where the choice is read again
-far_site(D, Name, FQ) :- sel(D, Name, N), in_fn[rust](F, N), fn_q[rust](F, FQ), FQ != D.
+far_site(D, Name, FQ) :- sel(D, Name, N), fn_around[rust](F, N), fn_q[rust](F, FQ), FQ != D.
 
 -- where a value the entry gave is read
-reads(D, Name, FQ) :- tag(X, val, D, Name), in_fn[rust](F, X), fn_q[rust](F, FQ), FQ != D.
+reads(D, Name, FQ) :- tag(X, val, D, Name), fn_around[rust](F, X), fn_q[rust](F, FQ), FQ != D.
 
 -- AN ENTRY NOTHING HERE EXPLAINS: its arm calls nothing, writes no constant another place tests, gives no value read elsewhere
 explained(D, Name) :- does(D, Name, _).
@@ -185,7 +185,7 @@ by_value[audit](D, Name) :- entry(D, Name), not explained(D, Name).
 -- that function. Its behaviour here is that function alone: where the facts found under the name are read from
 -- there on is carried by a symbol, which the model does not follow yet.
 word_at(F, Name) :- callee[value](C, M), member[value](M, _, "intern"), nth[tree](C, 0, L), literal[value](L, Name),
-                    string is type_of(Name), in_fn[rust](F, C), not test_fn[rust](F).
+                    string is type_of(Name), fn_around[rust](F, C), not test_fn[rust](F).
 entry_kind(D, Name, word) :- word_at(F, Name), fn_q[rust](F, D).
 does_fn(D, Name, F) :- word_at(F, Name), fn_q[rust](F, D).
 
@@ -227,7 +227,7 @@ effect_call("std::time::Instant", "now", clock).
 effect_call("std::time::SystemTime", "now", clock).
 
 effect_at(C, K) :- callee[value](C, Fn), member[value](Fn, P, N), effect_call(Q, N, K), path_text[rust](P, Q).
-effect(F, K)    :- effect_at(C, K), in_fn[rust](F, C).
+effect(F, K)    :- effect_at(C, K), fn_around[rust](F, C).
 effect_by(D, Name, K, H) :- does_fn(D, Name, H), effect(H, K).
 effect_of(D, Name, K)    :- effect_by(D, Name, K, _).
 entry_effect(D, Name, K, N) :- effect_of(D, Name, K), N is count(H : effect_by(D, Name, K, H)).
@@ -261,7 +261,7 @@ edb(said_by).
 said_by(hot, "rofl::engine::cost::Eval::say_hot").
 said_by(profile, "rofl::engine::cost::Eval::profile_text").
 graph any_call(F, G) closure any_reach.
-any_call(F, G) :- in_fn[rust](F, C), mark[value](C, call), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
+any_call(F, G) :- fn_around[rust](F, C), mark[value](C, call), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
 cp_root(P, G) :- codepath(Q, P), fn_q[rust](G, Q).
 on_codepath(P, H) :- cp_root(P, H).
 on_codepath(P, H) :- cp_root(P, G), any_reach(G, H).

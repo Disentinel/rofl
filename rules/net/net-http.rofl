@@ -20,8 +20,9 @@
 --   http_unserved(F, X)          F reaches X and no route of X answers it
 --
 -- U and P are TEXTS (models/lang/js/rules/js-concat.rofl's terms): a string, or cat(A, B),
--- join(A, B), url(Base, Rel), url(A), join(A) over texts; any other leaf is a
--- value nothing knows, one DYNAMIC piece. The kernel builds no strings, so a
+-- join(A, B), url(Base, Rel), url(A), join(A) over texts; a whole number is a
+-- NUMBER piece (a port or an id the program writes into the text, in JS or in
+-- Rust alike); any other leaf is a value nothing knows, one DYNAMIC piece. The kernel builds no strings, so a
 -- text is cut into segments piece by piece, and the segments are compared.
 -- A pattern segment `:name` matches one segment, `*` any number. Empty
 -- segments do not count: a doubled or trailing slash and a prefix glued to a
@@ -48,12 +49,13 @@ url_term(A) :- url_one(_, A).
 url_compound(T) :- url_part(T, _, _, _).
 url_compound(T) :- url_one(T, _).
 url_leaf_str(V) :- url_term(V), url_str(V).
-url_dyn(T) :- url_term(T), not url_compound(T), not url_str(T).
+url_num(T) :- url_term(T), int is type_of(T).
+url_dyn(T) :- url_term(T), not url_compound(T), not url_str(T), not url_num(T).
 
 -- =========================================================================
 -- 2. THE PIECES, bottom up. `url_span(T, N, E)`: T holds N slashes before its
 -- end; E is `yes` when a `?` or `#` ended it, and then nothing after it counts.
--- `url_atom(T, K, X)`: segment K of T holds the piece X, lit(V) or dyn.
+-- `url_atom(T, K, X)`: segment K of T holds the piece X, lit(V), num(N) or dyn.
 url_q(V, V, no)  :- url_leaf_str(V), N is str_segs(V, "?"), N = 1.
 url_q(V, Q, yes) :- url_leaf_str(V), N is str_segs(V, "?"), N > 1, Q is str_pre(V, "?").
 url_path(V, Q, E)   :- url_q(V, Q, E), N is str_segs(Q, "#"), N = 1.
@@ -65,6 +67,8 @@ url_cut(V, P, K) :- url_cut(V, P, J), url_span(V, M, _), J < M, K is J + 1.
 url_atom(V, K, lit(S)) :- url_cut(V, P, K), S is str_seg(P, "/", K).
 
 url_span(T, 0, no) :- url_dyn(T).
+url_span(T, 0, no) :- url_num(T).
+url_atom(T, 0, num(T)) :- url_num(T).
 url_atom(T, 0, dyn) :- url_dyn(T).
 
 -- A sequence: B goes on where A stops, unless A ended. `join` puts a slash
@@ -97,17 +101,29 @@ url_text_at(U, K, V) :- url_top(U), url_atom(U, K, lit(V)), V != "".
 url_dyn_at(U, K)     :- url_top(U), url_atom(U, K, dyn).
 url_two_at(U, K)     :- url_text_at(U, K, V), url_text_at(U, K, W), V != W.
 url_has_text(U, K)   :- url_text_at(U, K, _).
+url_num_at(U, K, N)  :- url_top(U), url_atom(U, K, num(N)).
+url_has_num(U, K)    :- url_num_at(U, K, _).
+url_two_num(U, K)    :- url_num_at(U, K, N), url_num_at(U, K, M), N != M.
+-- a text that ends at a colon and a number glued after it: a host and its port (`"http://h:" + port`)
+url_colon(U, K, H)   :- url_text_at(U, K, V), L is str_len(V), I is L - 1, C is str_char(V, I), C = ":", H is str_sub(V, 0, I).
+url_mixed(U, K)      :- url_has_text(U, K), url_has_num(U, K).
+url_fixed(U, K)      :- url_top(U), url_atom(U, K, _), not url_dyn_at(U, K), not url_two_at(U, K), not url_two_num(U, K).
 
-url_seg(U, K, lit(V)) :- url_text_at(U, K, V), not url_dyn_at(U, K), not url_two_at(U, K).
+url_seg(U, K, lit(V)) :- url_text_at(U, K, V), url_fixed(U, K), not url_has_num(U, K).
+url_seg(U, K, num(N)) :- url_num_at(U, K, N), url_fixed(U, K), not url_has_text(U, K).
+url_seg(U, K, hostport(H, P)) :- url_colon(U, K, H), url_num_at(U, K, P), url_fixed(U, K).
 url_seg(U, K, open)   :- url_dyn_at(U, K).
 url_seg(U, K, open)   :- url_two_at(U, K).
-url_seg(U, K, empty)  :- url_top(U), url_atom(U, K, _), not url_dyn_at(U, K), not url_has_text(U, K).
+url_seg(U, K, open)   :- url_two_num(U, K).
+url_seg(U, K, open)   :- url_mixed(U, K), url_fixed(U, K), not url_colon(U, K, _).
+url_seg(U, K, empty)  :- url_fixed(U, K), not url_has_text(U, K), not url_has_num(U, K).
 url_segs(U, N) :- url_top(U), url_span(U, M, _), N is M + 1.
 
 -- `scheme:` `` `net_host` and then the path.
 url_scheme(U) :- url_atom(U, 0, lit(V)), url_atom(U, 1, lit("")), url_span(U, N, _), N >= 2,
                  L is str_len(V), L > 1, I is L - 1, C is str_char(V, I), C = ":".
 url_host(U, H) :- url_top(U), url_scheme(U), url_seg(U, 2, lit(H)).
+url_host(U, H) :- url_top(U), url_scheme(U), url_seg(U, 2, hostport(H, _)).
 url_from(U, 3) :- url_top(U), url_scheme(U).
 url_from(U, 0) :- url_top(U), not url_scheme(U), not url_open(U).
 url_open(U)    :- url_top(U), url_seg(U, 0, open).
@@ -122,6 +138,7 @@ http_port_text(U, T) :- http_hostport(U, HP), N is str_segs(HP, ":"), N = 2, T i
 num_text(T) :- http_port_text(_, T).
 http_origin(U, S, H, P) :- http_hostport(U, HP), http_scheme(U, S), http_port_text(U, T), net_num(T, 10, P),
                            H is str_seg(HP, ":", 0).
+http_origin(U, S, H, P) :- http_scheme(U, S), url_seg(U, 2, hostport(H, P)), H != "".
 
 http_leg(F, X, N, P, T, v(e, U, 0)) :- http_send(F, X, _, U), http_origin(U, S, N, P), scheme(S, _, T, _).
 http_sent(F) :- http_leg(F, _, _, _, _, _).
@@ -174,6 +191,8 @@ http_strip_at(V, L, L, V) :- http_view(V, _), http_prefix(L).
 http_strip_at(V, L, R, C2) :- http_strip_at(V, L, s(X, R), C), http_head(C, S, C2), http_lit_fits(S, X).
 http_lit_fits(lit(X), X) :- http_prefix_seg(X).
 http_lit_fits(open, X) :- http_prefix_seg(X).
+http_lit_fits(num(N), X) :- http_prefix_seg(X), net_num(X, 10, N).
+num_text(X) :- http_prefix_seg(X).
 http_prefix_seg(X) :- http_cut(_, _, s(X, _), _).
 http_strip(V, L, C) :- http_strip_at(V, L, e, C).
 
@@ -206,6 +225,9 @@ http_fits(head, get).
 http_sfits(lit(V), lit(V)) :- http_pseg(_, _, lit(V)).
 http_sfits(S, param) :- http_cur(C), http_head(C, S, _).
 http_sfits(open, lit(V)) :- http_pseg(_, _, lit(V)).
+http_plit(V) :- http_pseg(_, _, lit(V)).
+http_sfits(num(N), lit(V)) :- http_plit(V), net_num(V, 10, N).
+num_text(V) :- http_plit(V).
 http_sfits(S, open) :- http_cur(C), http_head(C, S, _).
 
 http_try(V, P) :- net_arrives(F, X, Port, _, V), http_send(F, _, M, _), http_serves(X, Port, N, P, _, _), http_fits(M, N).

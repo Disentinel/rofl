@@ -111,8 +111,8 @@ spec_open[rust](M, I, Spec) :- fhole[rust](M, K, Spec), N is str_segs(Spec, ":")
 -- model). Whether C reads an input is said by the names alone: a part that is a parameter, or a hole that captures one.
 val[rust](C, str(C)) :- composed[flow](C).
 may_be_node[flow](E, S) :- val[rust](E, str(S)).
-reads_in[rust](C, G) :- in_fn[rust](G, C), inside[tree](C, X), denotes[rust](X, P), param[value](G, _, P).
-reads_in[rust](C, G) :- hole_arg[rust](C, _, P), param[value](G, _, P), in_fn[rust](G, C).
+reads_in[rust](C, G) :- fn_around[rust](G, C), inside[tree](C, X), denotes[rust](X, P), param[value](G, _, P).
+reads_in[rust](C, G) :- hole_arg[rust](C, _, P), param[value](G, _, P), fn_around[rust](G, C).
 sub[rust](W, str(C), str(C)) :- ran[rust](W, G), rv[rust](G, str(C)), not reads_in[rust](C, G).
 sub[rust](W, str(C), str(W)) :- ran[rust](W, G), rv[rust](G, str(C)), reads_in[rust](C, G).
 inst_of[rust](C, C, top) :- composed[flow](C).

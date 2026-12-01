@@ -4317,12 +4317,21 @@ work_spawned(w_one_text_kernel, f_the_rust_model_reaches_parity_with_the_js_mode
 
 work(w_polyglot_service_graph,
   "From f_the_rust_model_reaches_parity_with_the_js_model: web.rofl writes serves, app_listens and requests as js-express and js-fetch do, so a JS client of a Rust server should meet in js-service.rofl and rules/net. Not yet tried: js-service reads corpus_file[code], str_value[flow], nearest_fn[code] and top_call[code] of the JS model, which the Rust model does not write, and a port inside a text is an int piece where the net rules expect a string. A scene: examples/parity/service with a JS client beside the Rust server, its edges the requests the program answers.").
-work_state(w_polyglot_service_graph, open).
+work_state(w_polyglot_service_graph, done).
+-- DONE 2026-12-01 (f_a_js_client_meets_a_rust_server_in_one_world): world parity_polyglot, examples/parity/polyglot, a JS
+-- client of an axum server; the five edges, two unserved and one unreached are the program's (cargo run, node). None of
+-- the four JS relations had to be written by the Rust model: the JS model reads the roles the Rust converter writes.
 work_spawned(w_polyglot_service_graph, f_the_rust_model_reaches_parity_with_the_js_model).
 
 work(w_engine_safety_names_meet_a_models,
   "From f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule: a relation `slot[rust]` of a model made safety.rofl refuse an unrelated rule. Find where the reflected program meets safety's own `slot`, keep the two apart, and add the case to the engine's tests.").
 work_state(w_engine_safety_names_meet_a_models, open).
+-- 2026-12-01, the cause (f_a_js_client_meets_a_rust_server_in_one_world): reflection writes a premise and a conclusion
+-- by the relation's bare name (rust/rofl/src/reflect.rs, premise_pos and concludes take l.rel, the book dropped), so
+-- safety.rofl follows `holds[rust]` into net's `holds` and `bound[type]` into net's `bound`: a recursion no evaluation
+-- has. The rule refused both times, r8aedec7f, is names.rofl's mod_file, whose path it built with concat; it now cuts
+-- the path from the file instead, which is why `slot` no longer mattered. LEFT: whether reflection keeps the book
+-- (a variable book reads every book of the name), both engines and every reader of premise_pos.
 work_spawned(w_engine_safety_names_meet_a_models, f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule).
 
 work(w_js_assignment_patterns,

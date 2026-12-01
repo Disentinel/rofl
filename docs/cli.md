@@ -639,6 +639,14 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
+**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `rust/tools/rs_tree DIR
+PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and models/lang/rust/*.rofl read it into
+the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
+one world may hold both: a JS client's `fetch` meets an axum route through rules/net and js-service.rofl, and the edge
+is in `calls[code]` from the JS function to the Rust handler. The files and the network of such a world are those of
+`parity_polyglot` in facts/checks.rofl (examples/parity/polyglot: the scans, `net.rofl` saying which process runs
+which directory, the check against what the programs answered).
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind

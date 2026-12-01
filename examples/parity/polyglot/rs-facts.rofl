@@ -1,0 +1,805 @@
+-- examples/parity/polyglot/rs-facts.rofl: rs/src scanned by rust/tools/rs_tree, for the world parity_polyglot.
+crate_name("examples/parity/polyglot/rs/src/main.rs", "polyglot").
+file[ast_rs]("n4f400ad9ff2cc172_root", "examples/parity/polyglot/rs/src/main.rs").
+node[ast_rs]("n4f400ad9ff2cc172_root", source_file, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_root", 1).
+last[ast_rs]("n4f400ad9ff2cc172_root", 47).
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 0, "n4f400ad9ff2cc172_19519f2a2801").
+node[ast_rs]("n4f400ad9ff2cc172_19519f2a2801", use_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_19519f2a2801", 1).
+child[ast_rs]("n4f400ad9ff2cc172_19519f2a2801", argument, 0, "n4f400ad9ff2cc172_be82c11e3864").
+node[ast_rs]("n4f400ad9ff2cc172_be82c11e3864", scoped_use_list, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_be82c11e3864", 1).
+child[ast_rs]("n4f400ad9ff2cc172_be82c11e3864", path, 0, "n4f400ad9ff2cc172_903fae46148d").
+node[ast_rs]("n4f400ad9ff2cc172_903fae46148d", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_903fae46148d", 1).
+child[ast_rs]("n4f400ad9ff2cc172_903fae46148d", path, 0, "n4f400ad9ff2cc172_875abb11d245").
+node[ast_rs]("n4f400ad9ff2cc172_875abb11d245", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_875abb11d245", 1).
+attr[ast_rs]("n4f400ad9ff2cc172_875abb11d245", text, "axum").
+child[ast_rs]("n4f400ad9ff2cc172_903fae46148d", name, 0, "n4f400ad9ff2cc172_2f2b6ccba809").
+node[ast_rs]("n4f400ad9ff2cc172_2f2b6ccba809", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2f2b6ccba809", 1).
+attr[ast_rs]("n4f400ad9ff2cc172_2f2b6ccba809", text, "routing").
+child[ast_rs]("n4f400ad9ff2cc172_be82c11e3864", list, 0, "n4f400ad9ff2cc172_3e7d16501be5").
+node[ast_rs]("n4f400ad9ff2cc172_3e7d16501be5", use_list, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_3e7d16501be5", 1).
+child[ast_rs]("n4f400ad9ff2cc172_3e7d16501be5", c, 0, "n4f400ad9ff2cc172_7fb8eece1001").
+node[ast_rs]("n4f400ad9ff2cc172_7fb8eece1001", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7fb8eece1001", 1).
+attr[ast_rs]("n4f400ad9ff2cc172_7fb8eece1001", text, "get").
+child[ast_rs]("n4f400ad9ff2cc172_3e7d16501be5", c, 1, "n4f400ad9ff2cc172_b17b373808f8").
+node[ast_rs]("n4f400ad9ff2cc172_b17b373808f8", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b17b373808f8", 1).
+attr[ast_rs]("n4f400ad9ff2cc172_b17b373808f8", text, "post").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 1, "n4f400ad9ff2cc172_2db715aa32ab").
+node[ast_rs]("n4f400ad9ff2cc172_2db715aa32ab", use_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2db715aa32ab", 2).
+child[ast_rs]("n4f400ad9ff2cc172_2db715aa32ab", argument, 0, "n4f400ad9ff2cc172_33bbf69c7871").
+node[ast_rs]("n4f400ad9ff2cc172_33bbf69c7871", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_33bbf69c7871", 2).
+child[ast_rs]("n4f400ad9ff2cc172_33bbf69c7871", path, 0, "n4f400ad9ff2cc172_1e1942f739ad").
+node[ast_rs]("n4f400ad9ff2cc172_1e1942f739ad", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1e1942f739ad", 2).
+attr[ast_rs]("n4f400ad9ff2cc172_1e1942f739ad", text, "axum").
+child[ast_rs]("n4f400ad9ff2cc172_33bbf69c7871", name, 0, "n4f400ad9ff2cc172_c0ddd682c89e").
+node[ast_rs]("n4f400ad9ff2cc172_c0ddd682c89e", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_c0ddd682c89e", 2).
+attr[ast_rs]("n4f400ad9ff2cc172_c0ddd682c89e", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_c0ddd682c89e", text, "Router").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 2, "n4f400ad9ff2cc172_0ea20340b179").
+node[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", const_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", 4).
+attr[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", token, "const").
+child[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", name, 0, "n4f400ad9ff2cc172_37c47c0a0911").
+node[ast_rs]("n4f400ad9ff2cc172_37c47c0a0911", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_37c47c0a0911", 4).
+attr[ast_rs]("n4f400ad9ff2cc172_37c47c0a0911", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_37c47c0a0911", text, "PORT").
+child[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", type, 0, "n4f400ad9ff2cc172_91aa8f279842").
+node[ast_rs]("n4f400ad9ff2cc172_91aa8f279842", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_91aa8f279842", 4).
+attr[ast_rs]("n4f400ad9ff2cc172_91aa8f279842", text, "u16").
+child[ast_rs]("n4f400ad9ff2cc172_0ea20340b179", value, 0, "n4f400ad9ff2cc172_51812bc2c6a2").
+node[ast_rs]("n4f400ad9ff2cc172_51812bc2c6a2", integer_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_51812bc2c6a2", 4).
+attr[ast_rs]("n4f400ad9ff2cc172_51812bc2c6a2", value, 3918).
+attr[ast_rs]("n4f400ad9ff2cc172_51812bc2c6a2", text, "3918").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 3, "n4f400ad9ff2cc172_dd9473754c31").
+node[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", 6).
+last[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", 8).
+child[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", c, 0, "n4f400ad9ff2cc172_909778bda140").
+node[ast_rs]("n4f400ad9ff2cc172_909778bda140", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_909778bda140", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_909778bda140", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_909778bda140", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", name, 0, "n4f400ad9ff2cc172_67cd445cee53").
+node[ast_rs]("n4f400ad9ff2cc172_67cd445cee53", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_67cd445cee53", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_67cd445cee53", text, "health").
+child[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", parameters, 0, "n4f400ad9ff2cc172_90097de6d9cc").
+node[ast_rs]("n4f400ad9ff2cc172_90097de6d9cc", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_90097de6d9cc", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_90097de6d9cc", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", return_type, 0, "n4f400ad9ff2cc172_624486a01c3b").
+node[ast_rs]("n4f400ad9ff2cc172_624486a01c3b", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_624486a01c3b", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_624486a01c3b", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_624486a01c3b", c, 0, "n4f400ad9ff2cc172_24400035bd08").
+node[ast_rs]("n4f400ad9ff2cc172_24400035bd08", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_24400035bd08", 6).
+child[ast_rs]("n4f400ad9ff2cc172_24400035bd08", c, 0, "n4f400ad9ff2cc172_2228b8dd957c").
+node[ast_rs]("n4f400ad9ff2cc172_2228b8dd957c", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2228b8dd957c", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_2228b8dd957c", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_624486a01c3b", type, 0, "n4f400ad9ff2cc172_286ed523b060").
+node[ast_rs]("n4f400ad9ff2cc172_286ed523b060", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_286ed523b060", 6).
+attr[ast_rs]("n4f400ad9ff2cc172_286ed523b060", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_dd9473754c31", body, 0, "n4f400ad9ff2cc172_910eb5920c2a").
+node[ast_rs]("n4f400ad9ff2cc172_910eb5920c2a", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_910eb5920c2a", 6).
+last[ast_rs]("n4f400ad9ff2cc172_910eb5920c2a", 8).
+child[ast_rs]("n4f400ad9ff2cc172_910eb5920c2a", c, 0, "n4f400ad9ff2cc172_32c19725cfa3").
+node[ast_rs]("n4f400ad9ff2cc172_32c19725cfa3", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_32c19725cfa3", 7).
+attr[ast_rs]("n4f400ad9ff2cc172_32c19725cfa3", value, "ok").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 4, "n4f400ad9ff2cc172_36e43ab5605e").
+node[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", 10).
+last[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", 12).
+child[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", c, 0, "n4f400ad9ff2cc172_f7591281be61").
+node[ast_rs]("n4f400ad9ff2cc172_f7591281be61", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_f7591281be61", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_f7591281be61", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_f7591281be61", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", name, 0, "n4f400ad9ff2cc172_8e3a9a0af89a").
+node[ast_rs]("n4f400ad9ff2cc172_8e3a9a0af89a", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8e3a9a0af89a", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_8e3a9a0af89a", text, "list_users").
+child[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", parameters, 0, "n4f400ad9ff2cc172_46e7bf775ead").
+node[ast_rs]("n4f400ad9ff2cc172_46e7bf775ead", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_46e7bf775ead", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_46e7bf775ead", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", return_type, 0, "n4f400ad9ff2cc172_25a07edebb8a").
+node[ast_rs]("n4f400ad9ff2cc172_25a07edebb8a", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_25a07edebb8a", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_25a07edebb8a", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_25a07edebb8a", c, 0, "n4f400ad9ff2cc172_1f92a75739d2").
+node[ast_rs]("n4f400ad9ff2cc172_1f92a75739d2", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1f92a75739d2", 10).
+child[ast_rs]("n4f400ad9ff2cc172_1f92a75739d2", c, 0, "n4f400ad9ff2cc172_4280e13d12c2").
+node[ast_rs]("n4f400ad9ff2cc172_4280e13d12c2", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_4280e13d12c2", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_4280e13d12c2", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_25a07edebb8a", type, 0, "n4f400ad9ff2cc172_5ec641be9d0a").
+node[ast_rs]("n4f400ad9ff2cc172_5ec641be9d0a", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5ec641be9d0a", 10).
+attr[ast_rs]("n4f400ad9ff2cc172_5ec641be9d0a", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_36e43ab5605e", body, 0, "n4f400ad9ff2cc172_2842a98e224d").
+node[ast_rs]("n4f400ad9ff2cc172_2842a98e224d", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2842a98e224d", 10).
+last[ast_rs]("n4f400ad9ff2cc172_2842a98e224d", 12).
+child[ast_rs]("n4f400ad9ff2cc172_2842a98e224d", c, 0, "n4f400ad9ff2cc172_96484c7ff41e").
+node[ast_rs]("n4f400ad9ff2cc172_96484c7ff41e", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_96484c7ff41e", 11).
+attr[ast_rs]("n4f400ad9ff2cc172_96484c7ff41e", value, "users").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 5, "n4f400ad9ff2cc172_1ab9a1fa850a").
+node[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", 14).
+last[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", 16).
+child[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", c, 0, "n4f400ad9ff2cc172_ab62d3678996").
+node[ast_rs]("n4f400ad9ff2cc172_ab62d3678996", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ab62d3678996", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_ab62d3678996", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_ab62d3678996", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", name, 0, "n4f400ad9ff2cc172_d98b4288b59b").
+node[ast_rs]("n4f400ad9ff2cc172_d98b4288b59b", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d98b4288b59b", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_d98b4288b59b", text, "add_user").
+child[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", parameters, 0, "n4f400ad9ff2cc172_44fb585ed586").
+node[ast_rs]("n4f400ad9ff2cc172_44fb585ed586", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_44fb585ed586", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_44fb585ed586", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", return_type, 0, "n4f400ad9ff2cc172_30b5e0f727e5").
+node[ast_rs]("n4f400ad9ff2cc172_30b5e0f727e5", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_30b5e0f727e5", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_30b5e0f727e5", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_30b5e0f727e5", c, 0, "n4f400ad9ff2cc172_bfc1f5089689").
+node[ast_rs]("n4f400ad9ff2cc172_bfc1f5089689", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_bfc1f5089689", 14).
+child[ast_rs]("n4f400ad9ff2cc172_bfc1f5089689", c, 0, "n4f400ad9ff2cc172_412a32bea683").
+node[ast_rs]("n4f400ad9ff2cc172_412a32bea683", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_412a32bea683", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_412a32bea683", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_30b5e0f727e5", type, 0, "n4f400ad9ff2cc172_32bd3e16d43b").
+node[ast_rs]("n4f400ad9ff2cc172_32bd3e16d43b", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_32bd3e16d43b", 14).
+attr[ast_rs]("n4f400ad9ff2cc172_32bd3e16d43b", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_1ab9a1fa850a", body, 0, "n4f400ad9ff2cc172_5c25dfc19384").
+node[ast_rs]("n4f400ad9ff2cc172_5c25dfc19384", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5c25dfc19384", 14).
+last[ast_rs]("n4f400ad9ff2cc172_5c25dfc19384", 16).
+child[ast_rs]("n4f400ad9ff2cc172_5c25dfc19384", c, 0, "n4f400ad9ff2cc172_2091cf9bb1bd").
+node[ast_rs]("n4f400ad9ff2cc172_2091cf9bb1bd", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2091cf9bb1bd", 15).
+attr[ast_rs]("n4f400ad9ff2cc172_2091cf9bb1bd", value, "added").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 6, "n4f400ad9ff2cc172_1d821a7c7d51").
+node[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", 18).
+last[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", 20).
+child[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", c, 0, "n4f400ad9ff2cc172_d1d0170d3184").
+node[ast_rs]("n4f400ad9ff2cc172_d1d0170d3184", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d1d0170d3184", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_d1d0170d3184", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_d1d0170d3184", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", name, 0, "n4f400ad9ff2cc172_2915efa2cd4a").
+node[ast_rs]("n4f400ad9ff2cc172_2915efa2cd4a", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2915efa2cd4a", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_2915efa2cd4a", text, "get_user").
+child[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", parameters, 0, "n4f400ad9ff2cc172_7c49d2f12878").
+node[ast_rs]("n4f400ad9ff2cc172_7c49d2f12878", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7c49d2f12878", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_7c49d2f12878", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", return_type, 0, "n4f400ad9ff2cc172_7f935b969a77").
+node[ast_rs]("n4f400ad9ff2cc172_7f935b969a77", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7f935b969a77", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_7f935b969a77", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_7f935b969a77", c, 0, "n4f400ad9ff2cc172_819d05b0bb11").
+node[ast_rs]("n4f400ad9ff2cc172_819d05b0bb11", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_819d05b0bb11", 18).
+child[ast_rs]("n4f400ad9ff2cc172_819d05b0bb11", c, 0, "n4f400ad9ff2cc172_7ec8664b97a3").
+node[ast_rs]("n4f400ad9ff2cc172_7ec8664b97a3", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7ec8664b97a3", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_7ec8664b97a3", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_7f935b969a77", type, 0, "n4f400ad9ff2cc172_2c8c70bc2313").
+node[ast_rs]("n4f400ad9ff2cc172_2c8c70bc2313", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2c8c70bc2313", 18).
+attr[ast_rs]("n4f400ad9ff2cc172_2c8c70bc2313", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_1d821a7c7d51", body, 0, "n4f400ad9ff2cc172_bc2b49215bae").
+node[ast_rs]("n4f400ad9ff2cc172_bc2b49215bae", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_bc2b49215bae", 18).
+last[ast_rs]("n4f400ad9ff2cc172_bc2b49215bae", 20).
+child[ast_rs]("n4f400ad9ff2cc172_bc2b49215bae", c, 0, "n4f400ad9ff2cc172_ac4adac90839").
+node[ast_rs]("n4f400ad9ff2cc172_ac4adac90839", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ac4adac90839", 19).
+attr[ast_rs]("n4f400ad9ff2cc172_ac4adac90839", value, "user").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 7, "n4f400ad9ff2cc172_2102025b4d6c").
+node[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", 22).
+last[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", 24).
+child[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", c, 0, "n4f400ad9ff2cc172_78e4be4072d9").
+node[ast_rs]("n4f400ad9ff2cc172_78e4be4072d9", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_78e4be4072d9", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_78e4be4072d9", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_78e4be4072d9", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", name, 0, "n4f400ad9ff2cc172_d68365fbaa0a").
+node[ast_rs]("n4f400ad9ff2cc172_d68365fbaa0a", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d68365fbaa0a", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_d68365fbaa0a", text, "upload").
+child[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", parameters, 0, "n4f400ad9ff2cc172_d27bf4b58225").
+node[ast_rs]("n4f400ad9ff2cc172_d27bf4b58225", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d27bf4b58225", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_d27bf4b58225", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", return_type, 0, "n4f400ad9ff2cc172_ab63ff198742").
+node[ast_rs]("n4f400ad9ff2cc172_ab63ff198742", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ab63ff198742", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_ab63ff198742", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_ab63ff198742", c, 0, "n4f400ad9ff2cc172_a05f30be5ead").
+node[ast_rs]("n4f400ad9ff2cc172_a05f30be5ead", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a05f30be5ead", 22).
+child[ast_rs]("n4f400ad9ff2cc172_a05f30be5ead", c, 0, "n4f400ad9ff2cc172_d2f3360445ed").
+node[ast_rs]("n4f400ad9ff2cc172_d2f3360445ed", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d2f3360445ed", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_d2f3360445ed", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_ab63ff198742", type, 0, "n4f400ad9ff2cc172_ce59eceac107").
+node[ast_rs]("n4f400ad9ff2cc172_ce59eceac107", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ce59eceac107", 22).
+attr[ast_rs]("n4f400ad9ff2cc172_ce59eceac107", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_2102025b4d6c", body, 0, "n4f400ad9ff2cc172_fac96236b655").
+node[ast_rs]("n4f400ad9ff2cc172_fac96236b655", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_fac96236b655", 22).
+last[ast_rs]("n4f400ad9ff2cc172_fac96236b655", 24).
+child[ast_rs]("n4f400ad9ff2cc172_fac96236b655", c, 0, "n4f400ad9ff2cc172_2596b3271ed6").
+node[ast_rs]("n4f400ad9ff2cc172_2596b3271ed6", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2596b3271ed6", 23).
+attr[ast_rs]("n4f400ad9ff2cc172_2596b3271ed6", value, "stored").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 8, "n4f400ad9ff2cc172_81f40bd326ae").
+node[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", 26).
+last[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", 28).
+child[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", c, 0, "n4f400ad9ff2cc172_71830bca57d6").
+node[ast_rs]("n4f400ad9ff2cc172_71830bca57d6", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_71830bca57d6", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_71830bca57d6", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_71830bca57d6", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", name, 0, "n4f400ad9ff2cc172_639ac706aebf").
+node[ast_rs]("n4f400ad9ff2cc172_639ac706aebf", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_639ac706aebf", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_639ac706aebf", text, "admin").
+child[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", parameters, 0, "n4f400ad9ff2cc172_62662bbf45c6").
+node[ast_rs]("n4f400ad9ff2cc172_62662bbf45c6", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_62662bbf45c6", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_62662bbf45c6", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", return_type, 0, "n4f400ad9ff2cc172_bfd324f86aa5").
+node[ast_rs]("n4f400ad9ff2cc172_bfd324f86aa5", reference_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_bfd324f86aa5", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_bfd324f86aa5", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_bfd324f86aa5", c, 0, "n4f400ad9ff2cc172_280207bbfa58").
+node[ast_rs]("n4f400ad9ff2cc172_280207bbfa58", lifetime, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_280207bbfa58", 26).
+child[ast_rs]("n4f400ad9ff2cc172_280207bbfa58", c, 0, "n4f400ad9ff2cc172_664ead87594f").
+node[ast_rs]("n4f400ad9ff2cc172_664ead87594f", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_664ead87594f", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_664ead87594f", text, "static").
+child[ast_rs]("n4f400ad9ff2cc172_bfd324f86aa5", type, 0, "n4f400ad9ff2cc172_74d516ec2ab0").
+node[ast_rs]("n4f400ad9ff2cc172_74d516ec2ab0", primitive_type, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_74d516ec2ab0", 26).
+attr[ast_rs]("n4f400ad9ff2cc172_74d516ec2ab0", text, "str").
+child[ast_rs]("n4f400ad9ff2cc172_81f40bd326ae", body, 0, "n4f400ad9ff2cc172_b38b1006e744").
+node[ast_rs]("n4f400ad9ff2cc172_b38b1006e744", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b38b1006e744", 26).
+last[ast_rs]("n4f400ad9ff2cc172_b38b1006e744", 28).
+child[ast_rs]("n4f400ad9ff2cc172_b38b1006e744", c, 0, "n4f400ad9ff2cc172_215e54f221f2").
+node[ast_rs]("n4f400ad9ff2cc172_215e54f221f2", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_215e54f221f2", 27).
+attr[ast_rs]("n4f400ad9ff2cc172_215e54f221f2", value, "admin").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 9, "n4f400ad9ff2cc172_e05e513ba977").
+node[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", 30).
+last[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", 34).
+child[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", name, 0, "n4f400ad9ff2cc172_2fcf432855da").
+node[ast_rs]("n4f400ad9ff2cc172_2fcf432855da", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2fcf432855da", 30).
+attr[ast_rs]("n4f400ad9ff2cc172_2fcf432855da", text, "api").
+child[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", parameters, 0, "n4f400ad9ff2cc172_2502a433e9ba").
+node[ast_rs]("n4f400ad9ff2cc172_2502a433e9ba", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2502a433e9ba", 30).
+attr[ast_rs]("n4f400ad9ff2cc172_2502a433e9ba", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", return_type, 0, "n4f400ad9ff2cc172_9b6663892a8e").
+node[ast_rs]("n4f400ad9ff2cc172_9b6663892a8e", type_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_9b6663892a8e", 30).
+attr[ast_rs]("n4f400ad9ff2cc172_9b6663892a8e", text, "Router").
+child[ast_rs]("n4f400ad9ff2cc172_e05e513ba977", body, 0, "n4f400ad9ff2cc172_0eaa2572f610").
+node[ast_rs]("n4f400ad9ff2cc172_0eaa2572f610", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0eaa2572f610", 30).
+last[ast_rs]("n4f400ad9ff2cc172_0eaa2572f610", 34).
+child[ast_rs]("n4f400ad9ff2cc172_0eaa2572f610", c, 0, "n4f400ad9ff2cc172_885ca2f0b647").
+node[ast_rs]("n4f400ad9ff2cc172_885ca2f0b647", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_885ca2f0b647", 31).
+last[ast_rs]("n4f400ad9ff2cc172_885ca2f0b647", 33).
+child[ast_rs]("n4f400ad9ff2cc172_885ca2f0b647", function, 0, "n4f400ad9ff2cc172_a85e67d5c2bf").
+node[ast_rs]("n4f400ad9ff2cc172_a85e67d5c2bf", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a85e67d5c2bf", 31).
+last[ast_rs]("n4f400ad9ff2cc172_a85e67d5c2bf", 33).
+child[ast_rs]("n4f400ad9ff2cc172_a85e67d5c2bf", value, 0, "n4f400ad9ff2cc172_7db8190466ea").
+node[ast_rs]("n4f400ad9ff2cc172_7db8190466ea", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7db8190466ea", 31).
+last[ast_rs]("n4f400ad9ff2cc172_7db8190466ea", 32).
+child[ast_rs]("n4f400ad9ff2cc172_7db8190466ea", function, 0, "n4f400ad9ff2cc172_0bb0e33cecce").
+node[ast_rs]("n4f400ad9ff2cc172_0bb0e33cecce", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0bb0e33cecce", 31).
+last[ast_rs]("n4f400ad9ff2cc172_0bb0e33cecce", 32).
+child[ast_rs]("n4f400ad9ff2cc172_0bb0e33cecce", value, 0, "n4f400ad9ff2cc172_0aeb6cf4e3c7").
+node[ast_rs]("n4f400ad9ff2cc172_0aeb6cf4e3c7", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0aeb6cf4e3c7", 31).
+child[ast_rs]("n4f400ad9ff2cc172_0aeb6cf4e3c7", function, 0, "n4f400ad9ff2cc172_a5a86c16b167").
+node[ast_rs]("n4f400ad9ff2cc172_a5a86c16b167", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a5a86c16b167", 31).
+child[ast_rs]("n4f400ad9ff2cc172_a5a86c16b167", path, 0, "n4f400ad9ff2cc172_044fb0bd6f86").
+node[ast_rs]("n4f400ad9ff2cc172_044fb0bd6f86", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_044fb0bd6f86", 31).
+attr[ast_rs]("n4f400ad9ff2cc172_044fb0bd6f86", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_044fb0bd6f86", text, "Router").
+child[ast_rs]("n4f400ad9ff2cc172_a5a86c16b167", name, 0, "n4f400ad9ff2cc172_8f0f4827e1a1").
+node[ast_rs]("n4f400ad9ff2cc172_8f0f4827e1a1", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8f0f4827e1a1", 31).
+attr[ast_rs]("n4f400ad9ff2cc172_8f0f4827e1a1", text, "new").
+child[ast_rs]("n4f400ad9ff2cc172_0aeb6cf4e3c7", arguments, 0, "n4f400ad9ff2cc172_da61009b8695").
+node[ast_rs]("n4f400ad9ff2cc172_da61009b8695", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_da61009b8695", 31).
+attr[ast_rs]("n4f400ad9ff2cc172_da61009b8695", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_0bb0e33cecce", field, 0, "n4f400ad9ff2cc172_7b11f16fb048").
+node[ast_rs]("n4f400ad9ff2cc172_7b11f16fb048", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7b11f16fb048", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_7b11f16fb048", text, "route").
+child[ast_rs]("n4f400ad9ff2cc172_7db8190466ea", arguments, 0, "n4f400ad9ff2cc172_18420ca8b38e").
+node[ast_rs]("n4f400ad9ff2cc172_18420ca8b38e", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_18420ca8b38e", 32).
+child[ast_rs]("n4f400ad9ff2cc172_18420ca8b38e", c, 0, "n4f400ad9ff2cc172_fc4c21d13de4").
+node[ast_rs]("n4f400ad9ff2cc172_fc4c21d13de4", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_fc4c21d13de4", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_fc4c21d13de4", value, "/users").
+child[ast_rs]("n4f400ad9ff2cc172_18420ca8b38e", c, 1, "n4f400ad9ff2cc172_353ce5f8c2ae").
+node[ast_rs]("n4f400ad9ff2cc172_353ce5f8c2ae", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_353ce5f8c2ae", 32).
+child[ast_rs]("n4f400ad9ff2cc172_353ce5f8c2ae", function, 0, "n4f400ad9ff2cc172_3cbce1a9a19c").
+node[ast_rs]("n4f400ad9ff2cc172_3cbce1a9a19c", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_3cbce1a9a19c", 32).
+child[ast_rs]("n4f400ad9ff2cc172_3cbce1a9a19c", value, 0, "n4f400ad9ff2cc172_9fc2a038198c").
+node[ast_rs]("n4f400ad9ff2cc172_9fc2a038198c", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_9fc2a038198c", 32).
+child[ast_rs]("n4f400ad9ff2cc172_9fc2a038198c", function, 0, "n4f400ad9ff2cc172_d467a849f887").
+node[ast_rs]("n4f400ad9ff2cc172_d467a849f887", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d467a849f887", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_d467a849f887", text, "get").
+child[ast_rs]("n4f400ad9ff2cc172_9fc2a038198c", arguments, 0, "n4f400ad9ff2cc172_0f215751c6b0").
+node[ast_rs]("n4f400ad9ff2cc172_0f215751c6b0", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0f215751c6b0", 32).
+child[ast_rs]("n4f400ad9ff2cc172_0f215751c6b0", c, 0, "n4f400ad9ff2cc172_d419aecf5a49").
+node[ast_rs]("n4f400ad9ff2cc172_d419aecf5a49", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d419aecf5a49", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_d419aecf5a49", text, "list_users").
+child[ast_rs]("n4f400ad9ff2cc172_3cbce1a9a19c", field, 0, "n4f400ad9ff2cc172_1afaa3136597").
+node[ast_rs]("n4f400ad9ff2cc172_1afaa3136597", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1afaa3136597", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_1afaa3136597", text, "post").
+child[ast_rs]("n4f400ad9ff2cc172_353ce5f8c2ae", arguments, 0, "n4f400ad9ff2cc172_3754c3880138").
+node[ast_rs]("n4f400ad9ff2cc172_3754c3880138", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_3754c3880138", 32).
+child[ast_rs]("n4f400ad9ff2cc172_3754c3880138", c, 0, "n4f400ad9ff2cc172_91ba857fae50").
+node[ast_rs]("n4f400ad9ff2cc172_91ba857fae50", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_91ba857fae50", 32).
+attr[ast_rs]("n4f400ad9ff2cc172_91ba857fae50", text, "add_user").
+child[ast_rs]("n4f400ad9ff2cc172_a85e67d5c2bf", field, 0, "n4f400ad9ff2cc172_59c8efb9580c").
+node[ast_rs]("n4f400ad9ff2cc172_59c8efb9580c", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_59c8efb9580c", 33).
+attr[ast_rs]("n4f400ad9ff2cc172_59c8efb9580c", text, "route").
+child[ast_rs]("n4f400ad9ff2cc172_885ca2f0b647", arguments, 0, "n4f400ad9ff2cc172_222150871668").
+node[ast_rs]("n4f400ad9ff2cc172_222150871668", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_222150871668", 33).
+child[ast_rs]("n4f400ad9ff2cc172_222150871668", c, 0, "n4f400ad9ff2cc172_063d87b61a81").
+node[ast_rs]("n4f400ad9ff2cc172_063d87b61a81", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_063d87b61a81", 33).
+attr[ast_rs]("n4f400ad9ff2cc172_063d87b61a81", value, "/users/:id").
+child[ast_rs]("n4f400ad9ff2cc172_222150871668", c, 1, "n4f400ad9ff2cc172_a37642afd29a").
+node[ast_rs]("n4f400ad9ff2cc172_a37642afd29a", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a37642afd29a", 33).
+child[ast_rs]("n4f400ad9ff2cc172_a37642afd29a", function, 0, "n4f400ad9ff2cc172_e6daed7f329c").
+node[ast_rs]("n4f400ad9ff2cc172_e6daed7f329c", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_e6daed7f329c", 33).
+attr[ast_rs]("n4f400ad9ff2cc172_e6daed7f329c", text, "get").
+child[ast_rs]("n4f400ad9ff2cc172_a37642afd29a", arguments, 0, "n4f400ad9ff2cc172_84df971e6c04").
+node[ast_rs]("n4f400ad9ff2cc172_84df971e6c04", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_84df971e6c04", 33).
+child[ast_rs]("n4f400ad9ff2cc172_84df971e6c04", c, 0, "n4f400ad9ff2cc172_c0b0a68ee601").
+node[ast_rs]("n4f400ad9ff2cc172_c0b0a68ee601", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_c0b0a68ee601", 33).
+attr[ast_rs]("n4f400ad9ff2cc172_c0b0a68ee601", text, "get_user").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 10, "n4f400ad9ff2cc172_8b10cd3cd395").
+node[ast_rs]("n4f400ad9ff2cc172_8b10cd3cd395", attribute_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8b10cd3cd395", 36).
+child[ast_rs]("n4f400ad9ff2cc172_8b10cd3cd395", c, 0, "n4f400ad9ff2cc172_c1a785d571ec").
+node[ast_rs]("n4f400ad9ff2cc172_c1a785d571ec", attribute, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_c1a785d571ec", 36).
+child[ast_rs]("n4f400ad9ff2cc172_c1a785d571ec", c, 0, "n4f400ad9ff2cc172_b59392d30a50").
+node[ast_rs]("n4f400ad9ff2cc172_b59392d30a50", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b59392d30a50", 36).
+child[ast_rs]("n4f400ad9ff2cc172_b59392d30a50", path, 0, "n4f400ad9ff2cc172_b5be273105df").
+node[ast_rs]("n4f400ad9ff2cc172_b5be273105df", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b5be273105df", 36).
+attr[ast_rs]("n4f400ad9ff2cc172_b5be273105df", text, "tokio").
+child[ast_rs]("n4f400ad9ff2cc172_b59392d30a50", name, 0, "n4f400ad9ff2cc172_8ccf93e37462").
+node[ast_rs]("n4f400ad9ff2cc172_8ccf93e37462", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8ccf93e37462", 36).
+attr[ast_rs]("n4f400ad9ff2cc172_8ccf93e37462", text, "main").
+child[ast_rs]("n4f400ad9ff2cc172_root", c, 11, "n4f400ad9ff2cc172_7c8944ac23d0").
+node[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", function_item, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", 37).
+last[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", 47).
+child[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", c, 0, "n4f400ad9ff2cc172_d6043eb69714").
+node[ast_rs]("n4f400ad9ff2cc172_d6043eb69714", function_modifiers, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d6043eb69714", 37).
+attr[ast_rs]("n4f400ad9ff2cc172_d6043eb69714", text, "async").
+attr[ast_rs]("n4f400ad9ff2cc172_d6043eb69714", token, "async").
+child[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", name, 0, "n4f400ad9ff2cc172_3637d0537da1").
+node[ast_rs]("n4f400ad9ff2cc172_3637d0537da1", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_3637d0537da1", 37).
+attr[ast_rs]("n4f400ad9ff2cc172_3637d0537da1", text, "main").
+child[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", parameters, 0, "n4f400ad9ff2cc172_6755f19aaa28").
+node[ast_rs]("n4f400ad9ff2cc172_6755f19aaa28", parameters, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6755f19aaa28", 37).
+attr[ast_rs]("n4f400ad9ff2cc172_6755f19aaa28", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_7c8944ac23d0", body, 0, "n4f400ad9ff2cc172_2ecbcd44a9fe").
+node[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", block, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", 37).
+last[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", 47).
+child[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", c, 0, "n4f400ad9ff2cc172_ae1f9cbea135").
+node[ast_rs]("n4f400ad9ff2cc172_ae1f9cbea135", let_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ae1f9cbea135", 38).
+child[ast_rs]("n4f400ad9ff2cc172_ae1f9cbea135", pattern, 0, "n4f400ad9ff2cc172_ce7e7bd58e3d").
+node[ast_rs]("n4f400ad9ff2cc172_ce7e7bd58e3d", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ce7e7bd58e3d", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_ce7e7bd58e3d", text, "files").
+child[ast_rs]("n4f400ad9ff2cc172_ae1f9cbea135", value, 0, "n4f400ad9ff2cc172_2540a60f941a").
+node[ast_rs]("n4f400ad9ff2cc172_2540a60f941a", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2540a60f941a", 38).
+child[ast_rs]("n4f400ad9ff2cc172_2540a60f941a", function, 0, "n4f400ad9ff2cc172_5dc7c8356210").
+node[ast_rs]("n4f400ad9ff2cc172_5dc7c8356210", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5dc7c8356210", 38).
+child[ast_rs]("n4f400ad9ff2cc172_5dc7c8356210", value, 0, "n4f400ad9ff2cc172_8ce6a7b9a0a8").
+node[ast_rs]("n4f400ad9ff2cc172_8ce6a7b9a0a8", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8ce6a7b9a0a8", 38).
+child[ast_rs]("n4f400ad9ff2cc172_8ce6a7b9a0a8", function, 0, "n4f400ad9ff2cc172_6c6114d94bf3").
+node[ast_rs]("n4f400ad9ff2cc172_6c6114d94bf3", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6c6114d94bf3", 38).
+child[ast_rs]("n4f400ad9ff2cc172_6c6114d94bf3", path, 0, "n4f400ad9ff2cc172_8e27caddcf46").
+node[ast_rs]("n4f400ad9ff2cc172_8e27caddcf46", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8e27caddcf46", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_8e27caddcf46", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_8e27caddcf46", text, "Router").
+child[ast_rs]("n4f400ad9ff2cc172_6c6114d94bf3", name, 0, "n4f400ad9ff2cc172_58b81ebf6061").
+node[ast_rs]("n4f400ad9ff2cc172_58b81ebf6061", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_58b81ebf6061", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_58b81ebf6061", text, "new").
+child[ast_rs]("n4f400ad9ff2cc172_8ce6a7b9a0a8", arguments, 0, "n4f400ad9ff2cc172_da7c9565cc91").
+node[ast_rs]("n4f400ad9ff2cc172_da7c9565cc91", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_da7c9565cc91", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_da7c9565cc91", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_5dc7c8356210", field, 0, "n4f400ad9ff2cc172_b99726f6f231").
+node[ast_rs]("n4f400ad9ff2cc172_b99726f6f231", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b99726f6f231", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_b99726f6f231", text, "route").
+child[ast_rs]("n4f400ad9ff2cc172_2540a60f941a", arguments, 0, "n4f400ad9ff2cc172_858159452271").
+node[ast_rs]("n4f400ad9ff2cc172_858159452271", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_858159452271", 38).
+child[ast_rs]("n4f400ad9ff2cc172_858159452271", c, 0, "n4f400ad9ff2cc172_693f06c553aa").
+node[ast_rs]("n4f400ad9ff2cc172_693f06c553aa", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_693f06c553aa", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_693f06c553aa", value, "/upload").
+child[ast_rs]("n4f400ad9ff2cc172_858159452271", c, 1, "n4f400ad9ff2cc172_619ed5181e93").
+node[ast_rs]("n4f400ad9ff2cc172_619ed5181e93", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_619ed5181e93", 38).
+child[ast_rs]("n4f400ad9ff2cc172_619ed5181e93", function, 0, "n4f400ad9ff2cc172_9c9385567752").
+node[ast_rs]("n4f400ad9ff2cc172_9c9385567752", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_9c9385567752", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_9c9385567752", text, "post").
+child[ast_rs]("n4f400ad9ff2cc172_619ed5181e93", arguments, 0, "n4f400ad9ff2cc172_b33b98e21ab0").
+node[ast_rs]("n4f400ad9ff2cc172_b33b98e21ab0", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b33b98e21ab0", 38).
+child[ast_rs]("n4f400ad9ff2cc172_b33b98e21ab0", c, 0, "n4f400ad9ff2cc172_4aa558f4de13").
+node[ast_rs]("n4f400ad9ff2cc172_4aa558f4de13", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_4aa558f4de13", 38).
+attr[ast_rs]("n4f400ad9ff2cc172_4aa558f4de13", text, "upload").
+child[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", c, 1, "n4f400ad9ff2cc172_7239da8f0450").
+node[ast_rs]("n4f400ad9ff2cc172_7239da8f0450", let_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7239da8f0450", 39).
+last[ast_rs]("n4f400ad9ff2cc172_7239da8f0450", 43).
+child[ast_rs]("n4f400ad9ff2cc172_7239da8f0450", pattern, 0, "n4f400ad9ff2cc172_a4fa09c30ff8").
+node[ast_rs]("n4f400ad9ff2cc172_a4fa09c30ff8", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a4fa09c30ff8", 39).
+attr[ast_rs]("n4f400ad9ff2cc172_a4fa09c30ff8", text, "app").
+child[ast_rs]("n4f400ad9ff2cc172_7239da8f0450", value, 0, "n4f400ad9ff2cc172_4cbabfe1382a").
+node[ast_rs]("n4f400ad9ff2cc172_4cbabfe1382a", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_4cbabfe1382a", 39).
+last[ast_rs]("n4f400ad9ff2cc172_4cbabfe1382a", 43).
+child[ast_rs]("n4f400ad9ff2cc172_4cbabfe1382a", function, 0, "n4f400ad9ff2cc172_d80d00bb5183").
+node[ast_rs]("n4f400ad9ff2cc172_d80d00bb5183", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d80d00bb5183", 39).
+last[ast_rs]("n4f400ad9ff2cc172_d80d00bb5183", 43).
+child[ast_rs]("n4f400ad9ff2cc172_d80d00bb5183", value, 0, "n4f400ad9ff2cc172_67bd1e83aefc").
+node[ast_rs]("n4f400ad9ff2cc172_67bd1e83aefc", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_67bd1e83aefc", 39).
+last[ast_rs]("n4f400ad9ff2cc172_67bd1e83aefc", 42).
+child[ast_rs]("n4f400ad9ff2cc172_67bd1e83aefc", function, 0, "n4f400ad9ff2cc172_5ef4f50cb077").
+node[ast_rs]("n4f400ad9ff2cc172_5ef4f50cb077", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5ef4f50cb077", 39).
+last[ast_rs]("n4f400ad9ff2cc172_5ef4f50cb077", 42).
+child[ast_rs]("n4f400ad9ff2cc172_5ef4f50cb077", value, 0, "n4f400ad9ff2cc172_9d486345ad47").
+node[ast_rs]("n4f400ad9ff2cc172_9d486345ad47", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_9d486345ad47", 39).
+last[ast_rs]("n4f400ad9ff2cc172_9d486345ad47", 41).
+child[ast_rs]("n4f400ad9ff2cc172_9d486345ad47", function, 0, "n4f400ad9ff2cc172_5cd1cdc79c15").
+node[ast_rs]("n4f400ad9ff2cc172_5cd1cdc79c15", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5cd1cdc79c15", 39).
+last[ast_rs]("n4f400ad9ff2cc172_5cd1cdc79c15", 41).
+child[ast_rs]("n4f400ad9ff2cc172_5cd1cdc79c15", value, 0, "n4f400ad9ff2cc172_a77499056952").
+node[ast_rs]("n4f400ad9ff2cc172_a77499056952", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_a77499056952", 39).
+last[ast_rs]("n4f400ad9ff2cc172_a77499056952", 40).
+child[ast_rs]("n4f400ad9ff2cc172_a77499056952", function, 0, "n4f400ad9ff2cc172_6d17238ca44f").
+node[ast_rs]("n4f400ad9ff2cc172_6d17238ca44f", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6d17238ca44f", 39).
+last[ast_rs]("n4f400ad9ff2cc172_6d17238ca44f", 40).
+child[ast_rs]("n4f400ad9ff2cc172_6d17238ca44f", value, 0, "n4f400ad9ff2cc172_47d3585c0b1e").
+node[ast_rs]("n4f400ad9ff2cc172_47d3585c0b1e", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_47d3585c0b1e", 39).
+child[ast_rs]("n4f400ad9ff2cc172_47d3585c0b1e", function, 0, "n4f400ad9ff2cc172_1df30c58f669").
+node[ast_rs]("n4f400ad9ff2cc172_1df30c58f669", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1df30c58f669", 39).
+child[ast_rs]("n4f400ad9ff2cc172_1df30c58f669", path, 0, "n4f400ad9ff2cc172_099305e1db28").
+node[ast_rs]("n4f400ad9ff2cc172_099305e1db28", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_099305e1db28", 39).
+attr[ast_rs]("n4f400ad9ff2cc172_099305e1db28", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_099305e1db28", text, "Router").
+child[ast_rs]("n4f400ad9ff2cc172_1df30c58f669", name, 0, "n4f400ad9ff2cc172_96bab26cace7").
+node[ast_rs]("n4f400ad9ff2cc172_96bab26cace7", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_96bab26cace7", 39).
+attr[ast_rs]("n4f400ad9ff2cc172_96bab26cace7", text, "new").
+child[ast_rs]("n4f400ad9ff2cc172_47d3585c0b1e", arguments, 0, "n4f400ad9ff2cc172_6db05b4571b7").
+node[ast_rs]("n4f400ad9ff2cc172_6db05b4571b7", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6db05b4571b7", 39).
+attr[ast_rs]("n4f400ad9ff2cc172_6db05b4571b7", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_6d17238ca44f", field, 0, "n4f400ad9ff2cc172_8d43198f4daf").
+node[ast_rs]("n4f400ad9ff2cc172_8d43198f4daf", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8d43198f4daf", 40).
+attr[ast_rs]("n4f400ad9ff2cc172_8d43198f4daf", text, "route").
+child[ast_rs]("n4f400ad9ff2cc172_a77499056952", arguments, 0, "n4f400ad9ff2cc172_df5685c4d4cb").
+node[ast_rs]("n4f400ad9ff2cc172_df5685c4d4cb", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_df5685c4d4cb", 40).
+child[ast_rs]("n4f400ad9ff2cc172_df5685c4d4cb", c, 0, "n4f400ad9ff2cc172_31f1e77c7e92").
+node[ast_rs]("n4f400ad9ff2cc172_31f1e77c7e92", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_31f1e77c7e92", 40).
+attr[ast_rs]("n4f400ad9ff2cc172_31f1e77c7e92", value, "/health").
+child[ast_rs]("n4f400ad9ff2cc172_df5685c4d4cb", c, 1, "n4f400ad9ff2cc172_4fae4097569c").
+node[ast_rs]("n4f400ad9ff2cc172_4fae4097569c", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_4fae4097569c", 40).
+child[ast_rs]("n4f400ad9ff2cc172_4fae4097569c", function, 0, "n4f400ad9ff2cc172_5387730dbfdf").
+node[ast_rs]("n4f400ad9ff2cc172_5387730dbfdf", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5387730dbfdf", 40).
+attr[ast_rs]("n4f400ad9ff2cc172_5387730dbfdf", text, "get").
+child[ast_rs]("n4f400ad9ff2cc172_4fae4097569c", arguments, 0, "n4f400ad9ff2cc172_4e34d262a39c").
+node[ast_rs]("n4f400ad9ff2cc172_4e34d262a39c", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_4e34d262a39c", 40).
+child[ast_rs]("n4f400ad9ff2cc172_4e34d262a39c", c, 0, "n4f400ad9ff2cc172_2ccdfa64ee47").
+node[ast_rs]("n4f400ad9ff2cc172_2ccdfa64ee47", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2ccdfa64ee47", 40).
+attr[ast_rs]("n4f400ad9ff2cc172_2ccdfa64ee47", text, "health").
+child[ast_rs]("n4f400ad9ff2cc172_5cd1cdc79c15", field, 0, "n4f400ad9ff2cc172_c92dff76557a").
+node[ast_rs]("n4f400ad9ff2cc172_c92dff76557a", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_c92dff76557a", 41).
+attr[ast_rs]("n4f400ad9ff2cc172_c92dff76557a", text, "route").
+child[ast_rs]("n4f400ad9ff2cc172_9d486345ad47", arguments, 0, "n4f400ad9ff2cc172_022dde0ec595").
+node[ast_rs]("n4f400ad9ff2cc172_022dde0ec595", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_022dde0ec595", 41).
+child[ast_rs]("n4f400ad9ff2cc172_022dde0ec595", c, 0, "n4f400ad9ff2cc172_96d02e033061").
+node[ast_rs]("n4f400ad9ff2cc172_96d02e033061", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_96d02e033061", 41).
+attr[ast_rs]("n4f400ad9ff2cc172_96d02e033061", value, "/admin").
+child[ast_rs]("n4f400ad9ff2cc172_022dde0ec595", c, 1, "n4f400ad9ff2cc172_10b49009e651").
+node[ast_rs]("n4f400ad9ff2cc172_10b49009e651", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_10b49009e651", 41).
+child[ast_rs]("n4f400ad9ff2cc172_10b49009e651", function, 0, "n4f400ad9ff2cc172_b82766fbd9d0").
+node[ast_rs]("n4f400ad9ff2cc172_b82766fbd9d0", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b82766fbd9d0", 41).
+attr[ast_rs]("n4f400ad9ff2cc172_b82766fbd9d0", text, "get").
+child[ast_rs]("n4f400ad9ff2cc172_10b49009e651", arguments, 0, "n4f400ad9ff2cc172_70e89479518d").
+node[ast_rs]("n4f400ad9ff2cc172_70e89479518d", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_70e89479518d", 41).
+child[ast_rs]("n4f400ad9ff2cc172_70e89479518d", c, 0, "n4f400ad9ff2cc172_e0f08e241fcc").
+node[ast_rs]("n4f400ad9ff2cc172_e0f08e241fcc", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_e0f08e241fcc", 41).
+attr[ast_rs]("n4f400ad9ff2cc172_e0f08e241fcc", text, "admin").
+child[ast_rs]("n4f400ad9ff2cc172_5ef4f50cb077", field, 0, "n4f400ad9ff2cc172_1bf74b2481df").
+node[ast_rs]("n4f400ad9ff2cc172_1bf74b2481df", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1bf74b2481df", 42).
+attr[ast_rs]("n4f400ad9ff2cc172_1bf74b2481df", text, "nest").
+child[ast_rs]("n4f400ad9ff2cc172_67bd1e83aefc", arguments, 0, "n4f400ad9ff2cc172_35d1af176e2f").
+node[ast_rs]("n4f400ad9ff2cc172_35d1af176e2f", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_35d1af176e2f", 42).
+child[ast_rs]("n4f400ad9ff2cc172_35d1af176e2f", c, 0, "n4f400ad9ff2cc172_e7afde07d5c3").
+node[ast_rs]("n4f400ad9ff2cc172_e7afde07d5c3", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_e7afde07d5c3", 42).
+attr[ast_rs]("n4f400ad9ff2cc172_e7afde07d5c3", value, "/api").
+child[ast_rs]("n4f400ad9ff2cc172_35d1af176e2f", c, 1, "n4f400ad9ff2cc172_44f180c1a726").
+node[ast_rs]("n4f400ad9ff2cc172_44f180c1a726", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_44f180c1a726", 42).
+child[ast_rs]("n4f400ad9ff2cc172_44f180c1a726", function, 0, "n4f400ad9ff2cc172_316d6b04d14e").
+node[ast_rs]("n4f400ad9ff2cc172_316d6b04d14e", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_316d6b04d14e", 42).
+attr[ast_rs]("n4f400ad9ff2cc172_316d6b04d14e", text, "api").
+child[ast_rs]("n4f400ad9ff2cc172_44f180c1a726", arguments, 0, "n4f400ad9ff2cc172_765a2adbc67b").
+node[ast_rs]("n4f400ad9ff2cc172_765a2adbc67b", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_765a2adbc67b", 42).
+attr[ast_rs]("n4f400ad9ff2cc172_765a2adbc67b", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_d80d00bb5183", field, 0, "n4f400ad9ff2cc172_816c67ada276").
+node[ast_rs]("n4f400ad9ff2cc172_816c67ada276", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_816c67ada276", 43).
+attr[ast_rs]("n4f400ad9ff2cc172_816c67ada276", text, "nest").
+child[ast_rs]("n4f400ad9ff2cc172_4cbabfe1382a", arguments, 0, "n4f400ad9ff2cc172_eeeb3d7c1f8c").
+node[ast_rs]("n4f400ad9ff2cc172_eeeb3d7c1f8c", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_eeeb3d7c1f8c", 43).
+child[ast_rs]("n4f400ad9ff2cc172_eeeb3d7c1f8c", c, 0, "n4f400ad9ff2cc172_ef62c40cf863").
+node[ast_rs]("n4f400ad9ff2cc172_ef62c40cf863", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ef62c40cf863", 43).
+attr[ast_rs]("n4f400ad9ff2cc172_ef62c40cf863", value, "/files").
+child[ast_rs]("n4f400ad9ff2cc172_eeeb3d7c1f8c", c, 1, "n4f400ad9ff2cc172_1b35f761ee88").
+node[ast_rs]("n4f400ad9ff2cc172_1b35f761ee88", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1b35f761ee88", 43).
+attr[ast_rs]("n4f400ad9ff2cc172_1b35f761ee88", text, "files").
+child[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", c, 2, "n4f400ad9ff2cc172_56c35937fcdc").
+node[ast_rs]("n4f400ad9ff2cc172_56c35937fcdc", let_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_56c35937fcdc", 44).
+child[ast_rs]("n4f400ad9ff2cc172_56c35937fcdc", pattern, 0, "n4f400ad9ff2cc172_7a5322292442").
+node[ast_rs]("n4f400ad9ff2cc172_7a5322292442", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7a5322292442", 44).
+attr[ast_rs]("n4f400ad9ff2cc172_7a5322292442", text, "addr").
+child[ast_rs]("n4f400ad9ff2cc172_56c35937fcdc", value, 0, "n4f400ad9ff2cc172_ba7f33b49225").
+node[ast_rs]("n4f400ad9ff2cc172_ba7f33b49225", macro_invocation, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ba7f33b49225", 44).
+child[ast_rs]("n4f400ad9ff2cc172_ba7f33b49225", arg, 0, "n4f400ad9ff2cc172_86fb56ee01f9").
+node[ast_rs]("n4f400ad9ff2cc172_86fb56ee01f9", string_literal, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_86fb56ee01f9", 44).
+attr[ast_rs]("n4f400ad9ff2cc172_86fb56ee01f9", value, "127.0.0.1:{}").
+child[ast_rs]("n4f400ad9ff2cc172_ba7f33b49225", arg, 1, "n4f400ad9ff2cc172_86fb56f1ead0").
+node[ast_rs]("n4f400ad9ff2cc172_86fb56f1ead0", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_86fb56f1ead0", 44).
+attr[ast_rs]("n4f400ad9ff2cc172_86fb56f1ead0", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_86fb56f1ead0", text, "PORT").
+child[ast_rs]("n4f400ad9ff2cc172_ba7f33b49225", macro, 0, "n4f400ad9ff2cc172_81ca2d0e62db").
+node[ast_rs]("n4f400ad9ff2cc172_81ca2d0e62db", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_81ca2d0e62db", 44).
+attr[ast_rs]("n4f400ad9ff2cc172_81ca2d0e62db", text, "format").
+child[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", c, 3, "n4f400ad9ff2cc172_084f6e8c5a3b").
+node[ast_rs]("n4f400ad9ff2cc172_084f6e8c5a3b", let_declaration, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_084f6e8c5a3b", 45).
+child[ast_rs]("n4f400ad9ff2cc172_084f6e8c5a3b", pattern, 0, "n4f400ad9ff2cc172_933006c266f4").
+node[ast_rs]("n4f400ad9ff2cc172_933006c266f4", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_933006c266f4", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_933006c266f4", text, "listener").
+child[ast_rs]("n4f400ad9ff2cc172_084f6e8c5a3b", value, 0, "n4f400ad9ff2cc172_0d0833ff47dc").
+node[ast_rs]("n4f400ad9ff2cc172_0d0833ff47dc", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0d0833ff47dc", 45).
+child[ast_rs]("n4f400ad9ff2cc172_0d0833ff47dc", function, 0, "n4f400ad9ff2cc172_7f05932fc38e").
+node[ast_rs]("n4f400ad9ff2cc172_7f05932fc38e", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7f05932fc38e", 45).
+child[ast_rs]("n4f400ad9ff2cc172_7f05932fc38e", value, 0, "n4f400ad9ff2cc172_bc4e8b7a03b0").
+node[ast_rs]("n4f400ad9ff2cc172_bc4e8b7a03b0", await_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_bc4e8b7a03b0", 45).
+child[ast_rs]("n4f400ad9ff2cc172_bc4e8b7a03b0", c, 0, "n4f400ad9ff2cc172_8865560a2c17").
+node[ast_rs]("n4f400ad9ff2cc172_8865560a2c17", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_8865560a2c17", 45).
+child[ast_rs]("n4f400ad9ff2cc172_8865560a2c17", function, 0, "n4f400ad9ff2cc172_ec906884e0f7").
+node[ast_rs]("n4f400ad9ff2cc172_ec906884e0f7", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_ec906884e0f7", 45).
+child[ast_rs]("n4f400ad9ff2cc172_ec906884e0f7", path, 0, "n4f400ad9ff2cc172_aaa3deb6fb17").
+node[ast_rs]("n4f400ad9ff2cc172_aaa3deb6fb17", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_aaa3deb6fb17", 45).
+child[ast_rs]("n4f400ad9ff2cc172_aaa3deb6fb17", path, 0, "n4f400ad9ff2cc172_1d7b7a58200b").
+node[ast_rs]("n4f400ad9ff2cc172_1d7b7a58200b", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_1d7b7a58200b", 45).
+child[ast_rs]("n4f400ad9ff2cc172_1d7b7a58200b", path, 0, "n4f400ad9ff2cc172_d62e0c3f333f").
+node[ast_rs]("n4f400ad9ff2cc172_d62e0c3f333f", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d62e0c3f333f", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_d62e0c3f333f", text, "tokio").
+child[ast_rs]("n4f400ad9ff2cc172_1d7b7a58200b", name, 0, "n4f400ad9ff2cc172_5d3c05398170").
+node[ast_rs]("n4f400ad9ff2cc172_5d3c05398170", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5d3c05398170", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_5d3c05398170", text, "net").
+child[ast_rs]("n4f400ad9ff2cc172_aaa3deb6fb17", name, 0, "n4f400ad9ff2cc172_08fbc6dba625").
+node[ast_rs]("n4f400ad9ff2cc172_08fbc6dba625", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_08fbc6dba625", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_08fbc6dba625", upper, true).
+attr[ast_rs]("n4f400ad9ff2cc172_08fbc6dba625", text, "TcpListener").
+child[ast_rs]("n4f400ad9ff2cc172_ec906884e0f7", name, 0, "n4f400ad9ff2cc172_988f3a99cf36").
+node[ast_rs]("n4f400ad9ff2cc172_988f3a99cf36", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_988f3a99cf36", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_988f3a99cf36", text, "bind").
+child[ast_rs]("n4f400ad9ff2cc172_8865560a2c17", arguments, 0, "n4f400ad9ff2cc172_6011e3e0e665").
+node[ast_rs]("n4f400ad9ff2cc172_6011e3e0e665", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6011e3e0e665", 45).
+child[ast_rs]("n4f400ad9ff2cc172_6011e3e0e665", c, 0, "n4f400ad9ff2cc172_74f11b97d88b").
+node[ast_rs]("n4f400ad9ff2cc172_74f11b97d88b", reference_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_74f11b97d88b", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_74f11b97d88b", token, "&").
+child[ast_rs]("n4f400ad9ff2cc172_74f11b97d88b", value, 0, "n4f400ad9ff2cc172_0d69c686f833").
+node[ast_rs]("n4f400ad9ff2cc172_0d69c686f833", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_0d69c686f833", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_0d69c686f833", text, "addr").
+attr[ast_rs]("n4f400ad9ff2cc172_bc4e8b7a03b0", token, "await").
+child[ast_rs]("n4f400ad9ff2cc172_7f05932fc38e", field, 0, "n4f400ad9ff2cc172_7b4ac84ed2d7").
+node[ast_rs]("n4f400ad9ff2cc172_7b4ac84ed2d7", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7b4ac84ed2d7", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_7b4ac84ed2d7", text, "unwrap").
+child[ast_rs]("n4f400ad9ff2cc172_0d0833ff47dc", arguments, 0, "n4f400ad9ff2cc172_d832014eea82").
+node[ast_rs]("n4f400ad9ff2cc172_d832014eea82", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_d832014eea82", 45).
+attr[ast_rs]("n4f400ad9ff2cc172_d832014eea82", text, "()").
+child[ast_rs]("n4f400ad9ff2cc172_2ecbcd44a9fe", c, 4, "n4f400ad9ff2cc172_b9e276a5ff87").
+node[ast_rs]("n4f400ad9ff2cc172_b9e276a5ff87", expression_statement, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b9e276a5ff87", 46).
+child[ast_rs]("n4f400ad9ff2cc172_b9e276a5ff87", c, 0, "n4f400ad9ff2cc172_6811c54bd1fd").
+node[ast_rs]("n4f400ad9ff2cc172_6811c54bd1fd", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_6811c54bd1fd", 46).
+child[ast_rs]("n4f400ad9ff2cc172_6811c54bd1fd", function, 0, "n4f400ad9ff2cc172_2cdf98bf5186").
+node[ast_rs]("n4f400ad9ff2cc172_2cdf98bf5186", field_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_2cdf98bf5186", 46).
+child[ast_rs]("n4f400ad9ff2cc172_2cdf98bf5186", value, 0, "n4f400ad9ff2cc172_12db1d4d5ed6").
+node[ast_rs]("n4f400ad9ff2cc172_12db1d4d5ed6", await_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_12db1d4d5ed6", 46).
+child[ast_rs]("n4f400ad9ff2cc172_12db1d4d5ed6", c, 0, "n4f400ad9ff2cc172_58f2dd7300fd").
+node[ast_rs]("n4f400ad9ff2cc172_58f2dd7300fd", call_expression, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_58f2dd7300fd", 46).
+child[ast_rs]("n4f400ad9ff2cc172_58f2dd7300fd", function, 0, "n4f400ad9ff2cc172_85330cf8bf1e").
+node[ast_rs]("n4f400ad9ff2cc172_85330cf8bf1e", scoped_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_85330cf8bf1e", 46).
+child[ast_rs]("n4f400ad9ff2cc172_85330cf8bf1e", path, 0, "n4f400ad9ff2cc172_86100b1bccfa").
+node[ast_rs]("n4f400ad9ff2cc172_86100b1bccfa", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_86100b1bccfa", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_86100b1bccfa", text, "axum").
+child[ast_rs]("n4f400ad9ff2cc172_85330cf8bf1e", name, 0, "n4f400ad9ff2cc172_33fbcc4e7cd3").
+node[ast_rs]("n4f400ad9ff2cc172_33fbcc4e7cd3", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_33fbcc4e7cd3", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_33fbcc4e7cd3", text, "serve").
+child[ast_rs]("n4f400ad9ff2cc172_58f2dd7300fd", arguments, 0, "n4f400ad9ff2cc172_c2b01db095ab").
+node[ast_rs]("n4f400ad9ff2cc172_c2b01db095ab", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_c2b01db095ab", 46).
+child[ast_rs]("n4f400ad9ff2cc172_c2b01db095ab", c, 0, "n4f400ad9ff2cc172_5bc285b29eb1").
+node[ast_rs]("n4f400ad9ff2cc172_5bc285b29eb1", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_5bc285b29eb1", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_5bc285b29eb1", text, "listener").
+child[ast_rs]("n4f400ad9ff2cc172_c2b01db095ab", c, 1, "n4f400ad9ff2cc172_70679accad55").
+node[ast_rs]("n4f400ad9ff2cc172_70679accad55", identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_70679accad55", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_70679accad55", text, "app").
+attr[ast_rs]("n4f400ad9ff2cc172_12db1d4d5ed6", token, "await").
+child[ast_rs]("n4f400ad9ff2cc172_2cdf98bf5186", field, 0, "n4f400ad9ff2cc172_b2391e32fc0e").
+node[ast_rs]("n4f400ad9ff2cc172_b2391e32fc0e", field_identifier, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_b2391e32fc0e", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_b2391e32fc0e", text, "unwrap").
+child[ast_rs]("n4f400ad9ff2cc172_6811c54bd1fd", arguments, 0, "n4f400ad9ff2cc172_7080d770ce1d").
+node[ast_rs]("n4f400ad9ff2cc172_7080d770ce1d", arguments, "examples/parity/polyglot/rs/src/main.rs").
+line[ast_rs]("n4f400ad9ff2cc172_7080d770ce1d", 46).
+attr[ast_rs]("n4f400ad9ff2cc172_7080d770ce1d", text, "()").
+attr[ast_rs]("n4f400ad9ff2cc172_b9e276a5ff87", token, ";").

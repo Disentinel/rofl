@@ -75,8 +75,8 @@ effect_family(env_write, env).
 -- ===================================================================== DIRECT SITES
 std_site[rust](C, K) :- callee[value](C, Fn), member[value](Fn, P, N), effect_call(Q, N, K), path_text[rust](P, Q).
 effect_site[rust](C, K) :- std_site[rust](C, K).
-effect_in[rust](F, K) :- effect_site[rust](C, K), in_fn[rust](F, C).
-effect_in[rust](F, K) :- ran[rust](C, G), effect_in[rust](G, K), in_fn[rust](F, C).
+effect_in[rust](F, K) :- effect_site[rust](C, K), fn_around[rust](F, C).
+effect_in[rust](F, K) :- ran[rust](C, G), effect_in[rust](G, K), fn_around[rust](F, C).
 
 -- ===================================================================== SINKS
 -- a direct site's first argument, said in the terms of the function it is in
