@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 2274 artifacts, 6112 edges, 284 unreadable path expressions.
+-- 2289 artifacts, 6116 edges, 284 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -80,6 +80,8 @@ artifact[dep]("docs/time-and-continuity.md", md).
 artifact[dep]("docs/volumes-and-residency.md", md).
 artifact[dep]("docs/workbench.md", md).
 artifact[dep]("docs/working-with-ledgers.md", md).
+artifact[dep]("domains/cs/net/library.rofl", rofl).
+artifact[dep]("domains/cs/net/net.files", other).
 artifact[dep]("domains/cs/net/rules/net-access.rofl", rofl).
 artifact[dep]("domains/cs/net/rules/net-addr.rofl", rofl).
 artifact[dep]("domains/cs/net/rules/net-dns.rofl", rofl).
@@ -172,21 +174,31 @@ artifact[dep]("domains/cs/software/code/lang/rust/calls.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/effects.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/flow.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/guards.rofl", rofl).
+artifact[dep]("domains/cs/software/code/lang/rust/library.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/names.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/qname.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/rs-audit.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/rs-roles.rofl", rofl).
+artifact[dep]("domains/cs/software/code/lang/rust/rust.files", other).
 artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/Cargo.lock", other).
 artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/Cargo.toml", toml).
 artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/src/main.rs", rs).
 artifact[dep]("domains/cs/software/code/lang/rust/strings.rofl", rofl).
 artifact[dep]("domains/cs/software/code/lang/rust/values.rofl", rofl).
+artifact[dep]("domains/cs/software/code/roles/library.rofl", rofl).
 artifact[dep]("domains/cs/software/code/roles/roles-audit.rofl", rofl).
+artifact[dep]("domains/cs/software/code/roles/roles.files", other).
 artifact[dep]("domains/cs/software/code/roles/roles.rofl", rofl).
+artifact[dep]("domains/cs/software/web/js/library.rofl", rofl).
 artifact[dep]("domains/cs/software/web/js/rules/express.rofl", rofl).
 artifact[dep]("domains/cs/software/web/js/rules/fetch.rofl", rofl).
+artifact[dep]("domains/cs/software/web/js/web_js.files", other).
+artifact[dep]("domains/cs/software/web/library.rofl", rofl).
 artifact[dep]("domains/cs/software/web/rules/service.rofl", rofl).
+artifact[dep]("domains/cs/software/web/rust/library.rofl", rofl).
 artifact[dep]("domains/cs/software/web/rust/rules/axum-reqwest.rofl", rofl).
+artifact[dep]("domains/cs/software/web/rust/web_rust.files", other).
+artifact[dep]("domains/cs/software/web/web.files", other).
 artifact[dep]("examples/aka/README.md", md).
 artifact[dep]("examples/aka/aka.rofl", rofl).
 artifact[dep]("examples/aka/demo.ts", ts).
@@ -1681,6 +1693,7 @@ artifact[dep]("models/engine/parts.rofl.md", md).
 artifact[dep]("models/engine/plan.rofl", rofl).
 artifact[dep]("models/engine/profile.rofl", rofl).
 artifact[dep]("models/engine/sols.rofl", rofl).
+artifact[dep]("models/lang/js/scanner/oxc_scan", other).
 artifact[dep]("models/process/ci/accepted.rofl", rofl).
 artifact[dep]("models/process/ci/cost.rofl", rofl).
 artifact[dep]("models/process/ci/found-2026-11-07/cost.rofl", rofl).
@@ -1933,6 +1946,7 @@ artifact[dep]("rust/rofl/src/lib.rs", rs).
 artifact[dep]("rust/rofl/src/login.rs", rs).
 artifact[dep]("rust/rofl/src/mcp.rs", rs).
 artifact[dep]("rust/rofl/src/md/blocks.rs", rs).
+artifact[dep]("rust/rofl/src/md/libs.rs", rs).
 artifact[dep]("rust/rofl/src/md/mod.rs", rs).
 artifact[dep]("rust/rofl/src/md/nb.rs", rs).
 artifact[dep]("rust/rofl/src/md/omap.rs", rs).
@@ -2006,6 +2020,7 @@ artifact[dep]("rust/rofl/tests/journal.rs", rs).
 artifact[dep]("rust/rofl/tests/kept.rs", rs).
 artifact[dep]("rust/rofl/tests/lattice_scale.rs", rs).
 artifact[dep]("rust/rofl/tests/level_wall.rs", rs).
+artifact[dep]("rust/rofl/tests/libraries.rs", rs).
 artifact[dep]("rust/rofl/tests/login.rs", rs).
 artifact[dep]("rust/rofl/tests/mcp.rs", rs).
 artifact[dep]("rust/rofl/tests/memory_wall.rs", rs).
@@ -2442,7 +2457,6 @@ edge[dep]("docs/claims-outside-the-store.md", "scripts/witness_check.ts", doc_re
 edge[dep]("docs/cli.md", "boot.rofl", doc_ref).
 edge[dep]("docs/cli.md", "docs/npm.md", doc_ref).
 edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/fixtures/all.ts", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/library.rofl", doc_ref).
 edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
 edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
 edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
@@ -2465,6 +2479,7 @@ edge[dep]("docs/cli.md", "rules/ingest.rofl", doc_ref).
 edge[dep]("docs/cli.md", "runtime/port.ts", doc_ref).
 edge[dep]("docs/cli.md", "rust/rofl/src/bin/rofl/serve.rs", doc_ref).
 edge[dep]("docs/cli.md", "rust/rofl/src/dict.rs", doc_ref).
+edge[dep]("docs/cli.md", "rust/rofl/tests/libraries.rs", doc_ref).
 edge[dep]("docs/cli.md", "scripts/read.ts", doc_ref).
 edge[dep]("docs/cli.md", "src/api.ts", doc_ref).
 edge[dep]("docs/cli.md", "src/repl.ts", doc_ref).
@@ -6043,6 +6058,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/forest.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/graph.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/image.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/kernel.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/md/libs.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/md/mod.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/md/nb.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/md/reader.rs", ledger_ref).
@@ -6082,6 +6098,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/tests/join_scale.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/kept.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/lattice_scale.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/level_wall.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/tests/libraries.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/memory_wall.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/par.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/profile_model.rs", ledger_ref).
@@ -6359,6 +6376,7 @@ edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/journal.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/kept.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/lattice_scale.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/level_wall.rs", doc_ref).
+edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/libraries.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/login.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/mcp.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/memory_wall.rs", doc_ref).
@@ -6413,6 +6431,7 @@ edge[dep]("facts/spec.rofl", "README.md", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/agg_worlds.rs", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/edit.rs", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/explain.rs", ledger_ref).
+edge[dep]("facts/spec.rofl", "rust/rofl/tests/libraries.rs", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/retract_refuse.rs", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/rule_edit.rs", ledger_ref).
 edge[dep]("facts/spec.rofl", "rust/rofl/tests/watch.rs", ledger_ref).
@@ -6985,7 +7004,6 @@ edge[dep]("README.md", "docs/time-and-continuity.md", doc_ref).
 edge[dep]("README.md", "docs/volumes-and-residency.md", doc_ref).
 edge[dep]("README.md", "docs/working-with-ledgers.md", doc_ref).
 edge[dep]("README.md", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", doc_ref).
-edge[dep]("README.md", "domains/cs/software/code/lang/js/library.rofl", doc_ref).
 edge[dep]("README.md", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
 edge[dep]("README.md", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
 edge[dep]("README.md", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
@@ -7454,6 +7472,7 @@ edge[dep]("scripts/derivations.ts", "src/store.ts", reads_path).
 edge[dep]("scripts/derivations.ts", "src/store.ts", ts_import).
 edge[dep]("scripts/dist.ts", "domains/cs/software/code/lang/js/library.rofl", reads_path).
 edge[dep]("scripts/dist.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/dist.ts", "domains/cs/software/code/roles/library.rofl", reads_path).
 edge[dep]("scripts/dist.ts", "examples/notebook/review.rofl.md", reads_path).
 edge[dep]("scripts/dist.ts", "examples/notebook/small.js", reads_path).
 edge[dep]("scripts/dist.ts", "examples/notebook/small.rofl.md", reads_path).
