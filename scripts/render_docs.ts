@@ -149,11 +149,40 @@ function modelUnits(): string {
   return [...out].join('\n');
 }
 
+/** THE VISUAL LIBRARY'S REFERENCE, for the skill that ships beside it: each library of domains/visual, the sentences it
+ *  declares, the `draw` kinds that read it (notebook/draw.ts) and the notebooks of examples/ that use each kind, so that
+ *  a kind with no example is seen here and a sentence is never documented apart from the file that declares it. */
+function visualReference(): string {
+  const draw = read('notebook/draw.ts');
+  const family = Object.fromEntries([...draw.match(/export const FAMILY[^{]*\{([^}]*)\}/)![1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+  const libs = fs.readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'viewpoints').map((e) => e.name).sort();
+  const notebooks = (fs.readdirSync(path.join(ROOT, 'examples'), { recursive: true }) as string[]).filter((f) => f.endsWith('.rofl.md')).sort().map((f) => [`examples/${f}`, read(`examples/${f}`)] as const);
+  const drawing = read('guide/DRAWING.md');
+  const libOf = (k: string): string => libs.includes(family[k]) ? family[k] : 'graph';
+  const out: string[] = ['| `draw` kind | reads | drawn in | guide |', '|---|---|---|---|'];
+  for (const k of Object.keys(family)) {
+    const uses = notebooks.filter(([, t]) => new RegExp(`^draw ${k}\\b`, 'm').test(t)).map(([f]) => f);
+    const guide = new RegExp(`^### ${k}\\b`, 'm').test(drawing) ? `[DRAWING.md](../../guide/DRAWING.md#${k})` : '';
+    out.push(`| \`${k}\` | \`"@${libOf(k)}"\` | ${uses.length ? uses.slice(0, 3).map((f) => `[${path.basename(f, '.rofl.md')}](../../${f})`).join(', ') + (uses.length > 3 ? ` and ${uses.length - 3} more` : '') : '**none**'} | ${guide} |`);
+  }
+  for (const l of libs) {
+    const f = `domains/visual/${l}/${l}.rofl.md`, t = read(f);
+    const title = t.match(/^# (.*)$/m)?.[1] ?? l;
+    const said = [...t.matchAll(/^- <a id="([^"]+)"><\/a>(.*)$/gm)].map((m) => `\`${m[1]}\`: ${m[2]}`);
+    const kinds = Object.keys(family).filter((k) => libOf(k) === l);
+    const readers = notebooks.filter(([, x]) => x.includes(`"@${l}"`)).length;
+    out.push('', `### \`"@${l}"\`: ${title}`, '', `[${f}](../../${f})${kinds.length ? `, drawn by ${kinds.map((k) => `\`draw ${k}\``).join(', ')}` : ''}; read by ${readers} notebook${readers === 1 ? '' : 's'} of examples/.`, '');
+    out.push(...(said.length ? said.map((x) => `- ${x}`) : ['- (no sentences of its own: its words are rules over the others)']));
+  }
+  return out.join('\n');
+}
+
 const BLOCKS: Block[] = [
   { file: 'README.md', name: 'deviations', source: 'facts/deviations.rofl', render: deviations },
   { file: 'CLAUDE.md', name: 'commands', source: 'package.json + facts/commands.rofl', render: commands },
   { file: 'CLAUDE.md', name: 'knobs', source: 'facts/commands.rofl, inventory in docs/knobs.md', render: knobs },
   { file: 'domains/cs/software/code/lang/js/facts/model-units.rofl', name: 'units', source: 'MODEL_FILES of notebook/front.ts', render: modelUnits, comment: '-- ' },
+  { file: 'domains/visual/SKILL.md', name: 'visual', source: 'domains/visual/*, notebook/draw.ts and examples/', render: visualReference },
   { file: 'examples/checks/agg-tag-demo-host.rofl', name: 'host_fold', source: 'agg-tag-demo-plain.rofl folded by src/semiring.ts', render: tagHostFold, comment: '-- ' },
 ];
 

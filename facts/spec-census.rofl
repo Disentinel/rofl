@@ -383,6 +383,10 @@ check[checks]("facts/goldens.rofl", "bleep", world).
 check[checks]("facts/goldens.rofl", "ci", world).
 check[checks]("facts/goldens.rofl", "cognitive-tours", world).
 check[checks]("facts/goldens.rofl", "counter", world).
+check[checks]("facts/goldens.rofl", "course_0-01-why", world).
+check[checks]("facts/goldens.rofl", "course_1-01-facts", world).
+check[checks]("facts/goldens.rofl", "course_1-02-rules", world).
+check[checks]("facts/goldens.rofl", "course_1-03-proof", world).
 check[checks]("facts/goldens.rofl", "cram", world).
 check[checks]("facts/goldens.rofl", "critpath", world).
 check[checks]("facts/goldens.rofl", "ditto", world).

@@ -85,7 +85,7 @@ const tutorial = (readdirSync(path.join(ROOT, 'examples/tutorial'), { recursive:
 const start = readdirSync(path.join(ROOT, 'examples/start')).map((f) => `examples/start/${f}`);
 // the pictures a notebook draws: what `reads: ['"@graph"']` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
 const visual = [...readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`),
-  ...readdirSync(path.join(ROOT, 'domains/visual')).flatMap((l) => readdirSync(path.join(ROOT, 'domains/visual', l)).map((f) => `domains/visual/${l}/${f}`))];
+  ...readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? readdirSync(path.join(ROOT, 'domains/visual', e.name)).map((f) => `domains/visual/${e.name}/${f}`) : [`domains/visual/${e.name}`])];
 const drawn = readdirSync(path.join(ROOT, 'examples/visual')).map((f) => `examples/visual/${f}`);
 const spat = ['examples/spat/spat.rofl', 'examples/spat/week.example.rofl'];
 for (const f of BREAK === 'vocab' ? [] : new Set([...SHIPPED, ...visual])) cpSync(path.join(ROOT, f), path.join(PKG, f));

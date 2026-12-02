@@ -1198,7 +1198,7 @@ if (isMain) {
   const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/lang/js', 'js.files')])];
   if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
   // the picture libraries a notebook reads as '@NAME' are notebook/front.ts VIEW_LIBRARIES: each folder's manifest at that version, and its one file
-  const views = fs.readdirSync(path.join(ROOT, 'domains/visual')).sort().map((l) => {
+  const views = fs.readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort().map((l) => {
     const m = fs.readFileSync(path.join(ROOT, 'domains/visual', l, 'library.rofl'), 'utf8'), v = new RegExp(`^library\\(${l}, "([^"]+)"\\)`, 'm').exec(m)?.[1];
     return `${l} ${v} ${list(`domains/visual/${l}`, `${l}.files`).join(' ')}`;
   });
