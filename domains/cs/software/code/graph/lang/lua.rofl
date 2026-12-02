@@ -1,0 +1,28 @@
+-- lua.rofl — LUA, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-lua's grammar do what.
+-- A file is a module; `local m = require("a.b")` binds m to the module the spec's last segment names, and a function
+-- declared as a field of a table, `function M.f()`, is a member f of its module (a module returns its table).
+
+ts_root(lua, chunk).
+ts_ident(lua, identifier).
+ts_unit(lua, file).
+ts_def(lua, function_declaration, function, name).
+ts_name_via(lua, dot_index_expression, field).  ts_name_via(lua, method_index_expression, method).
+ts_body(lua, function_declaration, body).
+ts_lambda(lua, function_definition, body).
+ts_scope(lua, block).
+ts_call(lua, function_call, name).
+ts_member(lua, dot_index_expression, table, field).  ts_member(lua, method_index_expression, table, method).
+ts_binder(lua, parameters, name).  ts_binder(lua, variable_list, name).  ts_binder(lua, for_generic_clause, c).
+ts_label(lua, field, name).
+ts_return(lua, return_statement).
+ts_wrapper(lua, parenthesized_expression).  ts_wrapper(lua, expression_list).
+ts_string(lua, string).
+
+-- `a, b = x, y`: each name takes the value at its place
+assign[value](A, N, V) :- ts_k[ast_ts](A, lua, assignment_statement), child[ast_ts](A, c, _, VL), ts_k[ast_ts](VL, lua, variable_list),
+                          child[ast_ts](VL, name, I, X), ts_leaf[ast_ts](X, N), child[ast_ts](A, c, _, EL),
+                          ts_k[ast_ts](EL, lua, expression_list), child[ast_ts](EL, value, I, V).
+-- `require("a.b")` is the module b
+lua_req[ast_ts](C, T) :- ts_k[ast_ts](C, lua, function_call), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "require"),
+                         child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, S), child[ast_ts](S, content, 0, X), ts_text[ast_ts](X, T).
+module_ref[value](C, L) :- lua_req[ast_ts](C, T), N is str_segs(T, "."), K is N - 1, L is str_seg(T, ".", K).

@@ -158,6 +158,7 @@ how[graph](C, construct) :- mark[value](C, construct).
 how[graph](C, member)    :- mark[value](C, call), callee[value](C, F), member[value](F, _, _).
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, F), found[graph](F, _, H).
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, E), passes[value](E, F), found[graph](F, _, H).
+how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
 how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), assign[value](I, I, _), pattern_prop[value](I, _, B).
 placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
                                not weaker[graph](C, How).
@@ -168,6 +169,7 @@ call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
 -- where nothing above places the call: the one symbol of the corpus of that name, or an honest unknown
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, F), reads[graph](F, Name).
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, E), passes[value](E, F), reads[graph](F, Name).
+callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, Key).
 callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, F), member[value](F, _, Key).
 named[graph](Name, N) :- symbol[graph](_, K, Name), K != var, N is count(D : symbol[graph](D, K2, Name), K2 != var).
 call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), named[graph](Name, 1),

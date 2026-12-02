@@ -6,4 +6,11 @@ lang/java.rofl
 lang/csharp.rofl
 lang/ruby.rofl
 lang/php.rofl
+lang/typescript.rofl
+lang/c.rofl
+lang/cpp.rofl
+lang/kotlin.rofl
+lang/scala.rofl
+lang/lua.rofl
+lang/bash.rofl
 graph.rofl

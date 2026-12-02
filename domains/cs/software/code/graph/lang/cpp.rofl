@@ -1,0 +1,65 @@
+-- cpp.rofl — C++, DESCRIBED FOR ts-roles.rofl: what c.rofl says of C, and classes, namespaces and methods.
+-- All the C++ files of a corpus are one unit, as C's: a namespace qualifies a name and does not hide it, so `a::b::C` is
+-- the member C of what a::b names where that is a class, else the C the corpus declares; a namespace declares nothing. A method reads its class's
+-- members bare; `void T::m() {...}` outside the class is the member m of T.
+
+ts_root(cpp, translation_unit).
+ts_ident(cpp, identifier). ts_ident(cpp, type_identifier). ts_ident(cpp, field_identifier).
+ts_type_ident(cpp, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, cpp).
+
+ts_def(cpp, function_definition, function, declarator).
+ts_def(cpp, type_definition, type, declarator).
+ts_def(cpp, enumerator, const, name).
+ts_name_via(cpp, function_declarator, declarator).  ts_name_via(cpp, pointer_declarator, declarator).
+ts_name_via(cpp, array_declarator, declarator).     ts_name_via(cpp, init_declarator, declarator).
+ts_name_via(cpp, parenthesized_declarator, c).
+ts_body(cpp, function_definition, body).
+ts_scope(cpp, compound_statement).
+
+ts_call(cpp, call_expression, function).
+ts_member(cpp, field_expression, argument, field).
+
+ts_binder(cpp, parameter_declaration, declarator).  ts_binder(cpp, init_declarator, declarator).
+ts_label(cpp, initializer_pair, designator).
+ts_typed(cpp, parameter_declaration, declarator, type).  ts_typed(cpp, declaration, declarator, type).
+ts_typed(cpp, field_declaration, declarator, type).
+ts_assign(cpp, init_declarator, declarator, value).  ts_assign(cpp, assignment_expression, left, right).
+ts_return(cpp, return_statement).
+ts_wrapper(cpp, parenthesized_expression).
+ts_string(cpp, string_literal).
+
+-- `int x;` binds x; a declaration of a function is a prototype and binds nothing
+ts_bound[ast_ts](N) :- ts_k[ast_ts](D, cpp, declaration), child[ast_ts](D, declarator, _, N), ts_k[ast_ts](N, cpp, identifier).
+-- a struct, union or enum with a body declares its tag; one without names it
+ts_named[ast_ts](D, W, N, Name) :- ts_k[ast_ts](D, cpp, K), cpp_tagged(K, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
+                                   ts_text[ast_ts](N, Name).
+ts_ident(cpp, namespace_identifier).
+cpp_tagged(class_specifier, class). cpp_tagged(struct_specifier, class). cpp_tagged(union_specifier, class).
+cpp_tagged(enum_specifier, enum).
+edb(cpp_tagged).
+ts_lambda(cpp, lambda_expression, body).
+ts_new(cpp, new_expression, type).
+ts_self(cpp, this, "").
+ts_extends(cpp, class_specifier, c, extends).  ts_extends(cpp, struct_specifier, c, extends).
+ts_list(cpp, base_class_clause).
+ts_name_via(cpp, qualified_identifier, name).  ts_name_via(cpp, template_type, name).  ts_name_via(cpp, reference_declarator, c).
+ts_binder(cpp, for_range_loop, declarator).
+ts_typed(cpp, for_range_loop, declarator, type).
+ts_implicit_this(cpp).
+
+-- a field of a class; a declaration of a method in its class is a prototype, the definition is the member
+ts_named[ast_ts](D, var, N, Name) :- ts_k[ast_ts](D, cpp, field_declaration), child[ast_ts](D, declarator, _, X),
+                                     not ts_k[ast_ts](X, cpp, function_declarator), ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+-- `a::b`: the member b of a, and where a is a namespace, b itself
+ts_member(cpp, qualified_identifier, scope, name).
+cpp_q[ast_ts](Q, N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), ts_leaf[ast_ts](N, N).
+ref[value](N, Name) :- cpp_q[ast_ts](_, N), ts_text[ast_ts](N, Name), not cpp_defined[ast_ts](N).
+passes[value](Q, N) :- cpp_q[ast_ts](Q, N), not cpp_defined[ast_ts](N).
+passes[value](Q, Q2) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, Q2), ts_k[ast_ts](Q2, cpp, qualified_identifier).
+-- `void T::m() {...}`: a member of T, declared outside it
+cpp_qdef[ast_ts](M, S, N) :- ts_k[ast_ts](M, cpp, function_definition), child[ast_ts](M, declarator, 0, FD), child[ast_ts](FD, declarator, 0, Q),
+                             ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, scope, 0, S), child[ast_ts](Q, name, 0, N).
+cpp_defined[ast_ts](N) :- cpp_qdef[ast_ts](_, _, N).
+receiver[code](M, Name) :- cpp_qdef[ast_ts](M, S, _), ts_leaf[ast_ts](S, T), ts_text[ast_ts](T, Name).
+ts_owned[ast_ts](M) :- cpp_qdef[ast_ts](M, _, _).
