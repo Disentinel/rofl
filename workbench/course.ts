@@ -37,7 +37,7 @@ async function open(file: string) {
   for (const c of parts) {
     if (c.kind === 'prose') { html += md(c.text); continue; }
     const f = fences[fence++];
-    html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div></div>`
+    html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="said"></div></div>`
       : `<details class="code"><summary>${c.kind === 'rofl' ? 'вопросы и картинки' : 'факты и правила'} · ${c.text.split('\n').length} строк</summary><pre>${esc(c.text)}</pre></details>`;
   }
   const k = lessons.indexOf(l), next = lessons[k + 1];
@@ -51,6 +51,7 @@ async function open(file: string) {
   const verdict = async () => {
     const ran = embed!.ran!, fails = [...ran.byCell.values()].flatMap((c) => c.lines.filter((x) => x.verdict === 'fails'));
     const errors = [...ran.byCell.values()].flatMap((c) => c.errors);
+    said(ran);
     const v = document.getElementById('verdict'); if (!v) return;
     if (errors.length) { v.className = 'no'; v.textContent = errors[0]; return; }
     if (fails.length) { v.className = 'no'; v.textContent = `Ещё не всё: ${fails.flatMap((x) => x.answers.map((a) => a.sentence)).slice(0, 3).join('; ')}`; return; }
@@ -68,3 +69,16 @@ async function open(file: string) {
 addEventListener('hashchange', () => void open(decodeURIComponent(location.hash.slice(1))));
 await open(decodeURIComponent(location.hash.slice(1)) || lessons[0].file);
 (window as unknown as { course: unknown }).course = { ready: true, open, get embed() { return embed; } };
+
+/** What the lesson's questions answered, under the exercise: the reader sees a `why` or a `whynot` without opening a cell. */
+function said(ran: NonNullable<Embed['ran']>): void {
+  const host = document.getElementById('said'); if (!host) return;
+  const lines = [...ran.byCell.values()].flatMap((c) => c.lines).filter((x) => x.kind !== 'draw' && x.kind !== 'never');
+  host.replaceChildren(...lines.map((x) => {
+    const d = document.createElement('details'); d.open = true;
+    const h = document.createElement('summary'); h.textContent = x.text;
+    const b = document.createElement('pre');
+    b.textContent = x.why ?? (x.answers.length ? x.answers.map((a) => a.sentence).join('\n') : 'нет ответов');
+    d.append(h, b); return d;
+  }));
+}
