@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { emitAll } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
 import { scan } from '../scanners/repo_map.ts';
-import { ground } from '../atlas/layout.ts';
+import { ground, pins } from '../atlas/layout.ts';
 import { find } from '../workbench/code.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -27,7 +27,9 @@ for (const m of readFileSync(`${ROOT}atlas/atlas.rofl.md`, 'utf8').matchAll(/^st
 }
 const facts = scan();
 writeFileSync(`${OUT}/repo.rofl`, facts.join('\n') + '\n');
-const t = Date.now(), plates = ground(facts);
+// `--pin`: the map laid out anew, ignoring the old pins, and its seeds written to atlas/pinned.rofl so that the next build keeps them
+const t = Date.now(), plates = ground(facts, !argv.includes('--pin'));
+if (argv.includes('--pin')) writeFileSync(`${ROOT}atlas/pinned.rofl`, pins(plates));
 writeFileSync(`${OUT}/ground.json`, JSON.stringify(plates));
 const page = readFileSync(`${ROOT}atlas/page.html`, 'utf8');
 writeFileSync(`${OUT}/index.html`, argv.includes('--standalone') ? `<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n${page}` : page);

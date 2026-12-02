@@ -49,6 +49,26 @@ Declared as facts:
 > label and value, in the order of I, and its list is marks, each picked
 > by a click. The narrative is the line under the map.
 
+## The layout
+
+> Where the regions lie is said in words too, and laid out once when the
+> page is built (atlas/layout.rofl reads exactly these relations): a
+> region leans toward the axes its places pull it to, each place by its
+> language; the axes stand around the map in the order of their numbers,
+> two said opposite across from each other. `above` and `left of` are
+> hard: the builder refuses a layout where one does not hold. A pinned
+> region keeps its place, in thousandths of the map's width and height, so
+> the next build is this map with what is new added around it.
+
+Declared as facts:
+
+- <a id="axis"></a>An axis A is numbered I
+- <a id="lang_axis"></a>A language L leans to the axis A
+- <a id="axis_opposite"></a>An axis A is opposite an axis B
+- <a id="above"></a>A region R stands above a region S
+- <a id="left_of"></a>A region R stands left of a region S
+- <a id="pinned_at"></a>A region R is pinned at X Y
+
 ## The checks any atlas can use
 
 > Each is a sentence a notebook puts under `never`.

@@ -8,6 +8,20 @@ axis(model, 0). axis(engine, 1). axis(prose, 2). axis(tooling, 3). axis(infra, 4
 lang_axis(rofl, model). lang_axis(rust, engine). lang_axis(md, prose). lang_axis(ts, tooling).
 lang_axis(data, infra). lang_axis(web, infra). lang_axis(shell, infra). lang_axis(python, infra). lang_axis(other, infra).
 
+-- Two axes said opposite stand across the map from each other.
+axis_opposite(prose, engine).
+
+-- Hard words between regions: a region stands above, or left of, another, its seed by at least a cell. The builder moves the seeds until
+-- they hold, and refuses the layout while `misplaced` has a row: that check is these rules, over where the seeds landed (`seed_at`).
+above("docs", "guide").
+left_of("src", "rust").
+misplaced(R, S, above) :- above(R, S), seed_at(R, _, YR), seed_at(S, _, YS), YR >= YS.
+misplaced(R, S, left_of) :- left_of(R, S), seed_at(R, XR, _), seed_at(S, XS, _), XR >= XS.
+
+-- A region pinned (atlas/pinned.rofl, written by `npm run atlas -- --pin`) keeps its seed where the pin says, in thousandths of the map's
+-- width and height, so that the map of the next commit is the map of this one with its new regions added; an unpinned region is placed by
+-- its pulls around the pinned ones.
+
 region(R) :- file(_, R, _, _, _).
 pull(R, A, N) :- region(R), axis(A, _), N is count(P : file(P, R, _, L, _), lang_axis(L, A)), N > 0.
 
