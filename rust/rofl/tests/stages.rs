@@ -1,5 +1,5 @@
 //! LEMMA STAGES, held to the whole world (`engine/stages.rs`): the JS model over the 19 files of examples/vscode/mini
-//! and split, its raw tree cut (`cut[fixpointplan](ast_oxc)`, models/lang/js/oxc-roles.rofl) and not. Every fact
+//! and split, its raw tree cut (`cut[fixpointplan](ast_oxc)`, domains/cs/software/code/lang/js/oxc-roles.rofl) and not. Every fact
 //! outside the cut book is the uncut world's, `why` stops at a lemma and `why --all` unfolds it, and a retraction is
 //! refused.
 use rofl::session::Session;
@@ -14,7 +14,7 @@ fn root() -> PathBuf {
 }
 
 fn texts(cut: bool) -> Vec<String> {
-    let rules = root().join("models/lang/js");
+    let rules = root().join("domains/cs/software/code/lang/js");
     let list = std::fs::read_to_string(rules.join("js.files")).unwrap();
     let mut files: Vec<PathBuf> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| rules.join(l)).collect();
     files.push(root().join("examples/checks/vscode-split-facts.rofl"));

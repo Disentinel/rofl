@@ -1,4 +1,4 @@
--- the scan of models/lang/js/fixtures/lifecycle/overwrites/ (npm run scan -- models/lang/js/fixtures/lifecycle/overwrites --out examples/checks/lifecycle-overwrites-facts.rofl), for the world lifecycle_overwrites
+-- the scan of domains/cs/software/code/lang/js/fixtures/lifecycle/overwrites/ (npm run scan -- domains/cs/software/code/lang/js/fixtures/lifecycle/overwrites --out examples/checks/lifecycle-overwrites-facts.rofl), for the world lifecycle_overwrites
 node[ast_oxc](ndc5985b2a377c4ea_root, program, "a.js").
 line[ast_oxc](ndc5985b2a377c4ea_root, 1).
 node[ast_oxc](ndc5985b2a377c4ea_vr8pnrife4qo5, function, "a.js").

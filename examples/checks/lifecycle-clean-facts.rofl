@@ -1,4 +1,4 @@
--- the scan of models/lang/js/fixtures/lifecycle/clean/ (npm run scan -- models/lang/js/fixtures/lifecycle/clean --out examples/checks/lifecycle-clean-facts.rofl), for the world lifecycle_clean
+-- the scan of domains/cs/software/code/lang/js/fixtures/lifecycle/clean/ (npm run scan -- domains/cs/software/code/lang/js/fixtures/lifecycle/clean --out examples/checks/lifecycle-clean-facts.rofl), for the world lifecycle_clean
 node[ast_oxc](na4c65ede64197e1a_root, program, "server.js").
 line[ast_oxc](na4c65ede64197e1a_root, 1).
 node[ast_oxc](na4c65ede64197e1a_64p6llru6pts7, variable_declaration, "server.js").

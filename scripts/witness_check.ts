@@ -66,7 +66,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Rofl } from '../src/api.ts';
-import { scan } from '../models/lang/js/scanner/oxc_code.ts';
+import { scan } from '../domains/cs/software/code/lang/js/scanner/oxc_code.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');

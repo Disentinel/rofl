@@ -1,4 +1,4 @@
--- examples/parity/service/rs-facts.rofl: examples/parity/service/rs/src scanned by rust/tools/rs_tree, for the world parity_rs_service.
+-- examples/parity/service/rs-facts.rofl: examples/parity/service/rs/src scanned by domains/cs/software/code/lang/rust/scanner/rs_tree, for the world parity_rs_service.
 crate_name("examples/parity/service/rs/src/main.rs", "scene").
 file[ast_rs]("n702db2a0a93da101_root", "examples/parity/service/rs/src/main.rs").
 node[ast_rs]("n702db2a0a93da101_root", source_file, "examples/parity/service/rs/src/main.rs").

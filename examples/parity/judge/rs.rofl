@@ -7,12 +7,12 @@ answer(Name, V) :- assign[value](_, P, _), pattern_elem[value](P, _, X), binds[v
                    may_be_lit[flow](X, V).
 answer(Name, T) :- assign[value](_, P, _), binds[value](P, Name), named(Name), may_be_node[flow](P, C),
                    may_be_text[flow](C, T).
--- a probe `probe("name")` of a scene that may be skipped (models/lang/rust/guards.rofl); one that runs has no answer
+-- a probe `probe("name")` of a scene that may be skipped (domains/cs/software/code/lang/rust/guards.rofl); one that runs has no answer
 probe_at(S, Name) :- callee[value](S, N), ref[value](N, "probe"), nth[tree](S, 0, A), literal[value](A, Name), named(Name).
 skips(S) :- probe_at(S, _), guarded[code](S).
-skips(S) :- probe_at(S, _), in_fn[rust](F, S), may_not_be_reached[code](F).
+skips(S) :- probe_at(S, _), fn_around[rust](F, S), may_not_be_reached[code](F).
 answer(Name, may_skip) :- probe_at(S, Name), skips(S).
--- a service scene: the routes served, the port, the requests sent (models/lang/rust/web.rofl)
+-- a service scene: the routes served, the port, the requests sent (domains/cs/software/web/rust/rules/axum-reqwest.rofl)
 answer("serves", route(M, P, Name)) :- named("serves"), serves[flow](_, M, P, H, route), target[value](H, N), binds[value](N, Name).
 answer("listens", Port) :- named("listens"), app_listens[flow](_, Port).
 answer("requests", req(M, U)) :- named("requests"), requests[flow](_, M, U).
