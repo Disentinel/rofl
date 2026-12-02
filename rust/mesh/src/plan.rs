@@ -388,7 +388,7 @@ fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
     Ok(())
 }
 
-fn rb_vars(b: &RB, out: &mut Vec<u16>) {
+pub(crate) fn rb_vars(b: &RB, out: &mut Vec<u16>) {
     match b {
         RB::Pos(l) | RB::Neg(l) => l.args.iter().for_each(|t| t.vars(out)),
         RB::Op(_, l, r) => {

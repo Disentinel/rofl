@@ -212,7 +212,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     if wfs {
         const COMPOSE: &str = "evaluate the well-founded world below and feed its true and unknown rows to a stratified world that aggregates them (rofl load --below)";
         let not_wf = |what: String, reason: &str| Err(format!("program rejected: {what} is not evaluated under well_founded semantics: {reason}; {COMPOSE}"));
-        if let Some(t) = kernel("tag_decl[").map(|r| text(&r[0])).min() {
+        if let Some(t) = kernel("tag_decl[").map(|r| format!("{} ({})", text(&r[0]), text(&r[2]))).min() {
             return not_wf(format!("tag {t}"), "a tag is a cell, and a cell merged under an assumption holds a value no model may have");
         }
         if let Some(t) = kernel("dominance[").map(|r| text(&r[0])).min() {
@@ -243,9 +243,6 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     }
     for r in kernel("lattice_widen[") {
         refused.push(format!("not built yet, the widening of {}", text(&r[0])));
-    }
-    for r in kernel("tag_decl[") {
-        refused.push(format!("not built yet, the tag of {}", text(&r[0])));
     }
     for r in kernel("lattice_decl[") {
         let (n, a, op) = (text(&r[0]), val::as_int(r[1]).unwrap_or(0) as usize, text(&r[2]));
@@ -308,6 +305,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     skipped += demand(&mut rules, unsafe_rules);
+    let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
+    if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
+        refused.push(e);
+    }
     if !refused.is_empty() {
         return Err(refused.join("\n"));
     }
@@ -434,4 +435,50 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
     }
     rules.extend(made);
     unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
+}
+
+/// THE TAGS, as the current engine has lowered them (`tag::lower`, before its rules reach here): each rule into a tag
+/// multiplies its tags by its semiring's function of `is`, a counting tag sums the derivations of `p@count`. An
+/// idempotent tag is then the order lattice of its sum; counting is refused inside its own recursion.
+fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String, BTreeSet<String>>, lattices: &mut Vec<(String, usize, String)>) -> Result<(), String> {
+    // an idempotent tag is the order lattice of its sum; counting is refused inside its own recursion
+    for (name, a) in decls {
+        for b in books.get(name).into_iter().flatten() {
+            let rel = rel_name(name, b);
+            let Some(ar) = rules.iter().find(|r| r.head.rel == rel).map(|r| r.head.args.len()) else { continue };
+            if ar == 0 {
+                return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
+            }
+            match a.as_str() {
+                "tropical" => lattices.push((rel, ar, "min".into())),
+                "viterbi" | "trust" => lattices.push((rel, ar, "max".into())),
+                _ => {
+                    let c = rel.replacen('[', "@count[", 1);
+                    let mut reach: BTreeSet<String> = BTreeSet::new();
+                    let mut todo = vec![c.clone()];
+                    while let Some(x) = todo.pop() {
+                        for r in rules.iter().filter(|r| r.head.rel == x) {
+                            let mut ls = Vec::new();
+                            for b in &r.body {
+                                match b {
+                                    RB::Pos(l) | RB::Neg(l) => ls.push(l.rel.clone()),
+                                    RB::Agg(g) => g.body.iter().for_each(|b| if let RB::Pos(l) | RB::Neg(l) = b { ls.push(l.rel.clone()) }),
+                                    _ => {}
+                                }
+                            }
+                            for l in ls {
+                                if l == rel || l == c {
+                                    return Err(format!("program rejected: tag {name} ({a}) is inside its own recursion: the counting semiring is not p-stable, so a derivation count through a recursion need not settle"));
+                                }
+                                if reach.insert(l.clone()) {
+                                    todo.push(l);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }

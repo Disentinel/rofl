@@ -376,12 +376,45 @@ fn strop(t: &T, slots: &[Val]) -> Str {
 /// The value `is` gives its right side: a string function, else arithmetic.
 /// An interval function on the right of `is`, if it is one: its value, none for an empty meet, or its fault.
 fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
-    let T::Func(name, args) = t else { return None };
-    let n = val::dict().text(*name)?;
+    // written with constants, the call is a constant term
+    let (name, args): (Val, Vec<Val>) = match t {
+        T::Func(name, args) => (*name, args.iter().map(|a| build(a, slots)).collect()),
+        T::Const(v) => match val::dict().get(*v) {
+            Some(val::Entry::Func(n, args)) => (n, args),
+            _ => return None,
+        },
+        T::Var(_) => return None,
+    };
+    let n = val::dict().text(name)?;
     if args.len() != 2 {
         return None;
     }
-    crate::join::iv_fn(&n, build(&args[0], slots), build(&args[1], slots))
+    let (a, b) = (args[0], args[1]);
+    if let Some(alg) = n.strip_prefix('$').filter(|a| matches!(*a, "tropical" | "viterbi" | "trust" | "counting")) {
+        return Some(tag_times(alg, a, b).map(Some));
+    }
+    crate::join::iv_fn(&n, a, b)
+}
+
+/// A tag's ⊗, checking both operands are of its carrier.
+fn tag_times(alg: &str, a: Val, b: Val) -> Result<Val, &'static str> {
+    let on = |v: Val| -> Result<i128, &'static str> {
+        let x = val::as_int(v).ok_or("tag_off_carrier")? as i128;
+        let ok = match alg {
+            "tropical" => true,
+            "counting" => x >= 1,
+            _ => (0..=1_000_000).contains(&x),
+        };
+        if ok { Ok(x) } else { Err("tag_off_carrier") }
+    };
+    let (x, y) = (on(a)?, on(b)?);
+    let r = match alg {
+        "tropical" => x + y,
+        "viterbi" => x * y / 1_000_000,
+        "trust" => x.min(y),
+        _ => x * y,
+    };
+    if (-(1i128 << 60)..(1i128 << 60)).contains(&r) { Ok(val::int(r as i64)) } else { Err("arith_overflow") }
 }
 
 pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
