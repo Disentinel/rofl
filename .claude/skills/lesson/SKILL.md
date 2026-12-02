@@ -40,7 +40,7 @@ The example uses `part`, `call` and `cost`.
 
 | lesson word | what it says | how to choose it |
 |---|---|---|
-| `thing(M, B)` | M is drawn as body B | B is one of `laptop`, `phone`, `server`, `dns`, `balancer`, `database`, `cache`, `queue`, `crowd`. Anything else is a plain box |
+| `thing(M, B)` | M is drawn as body B | B is one of `laptop`, `phone`, `server`, `dns`, `balancer`, `database`, `cache`, `queue`, `crowd`, `file`, `rules`, `fact`, `derived`. Anything else is a plain box |
 | `placed(M, X, Y)` | where M stands on the floor | Put the flow left to right, 4 or 5 cells apart, sideways helpers (DNS, cache) 5 or 6 cells off the main line. Bodies are about 2 by 2 cells |
 | `appears_at(M, S)` | M is drawn from step S | Leave it out for a part that is there from the start |
 | `link(M, N)`, `link_appears_at(M, N, S)` | a line with an arrow | |

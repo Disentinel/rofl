@@ -42,7 +42,8 @@ Declared as facts:
 - <a id="unplaced"></a>A mark M is not placed
 
 > Bodies the renderer draws: `laptop`, `phone`, `server`, `dns`,
-> `balancer`, `database`, `cache`, `queue`, `crowd`; any other is a plain
+> `balancer`, `database`, `cache`, `queue`, `crowd`, `file`, `rules`,
+> `fact`, `derived`; any other is a plain
 > box. A kind of flow is `request`, `response`, `handshake` or any word
 > (a dot of the default colour). `never M is not placed` names a part the
 > picture could not put down.

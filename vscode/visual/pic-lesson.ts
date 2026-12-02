@@ -6,7 +6,7 @@ import { lesson, type Part, type Wire } from '../../notebook/draw-lesson.ts';
 import { esc, tagsOf, type Picture } from './picture.ts';
 
 const U = 30, C = Math.cos(Math.PI / 6), INK = '#2b2b2b';
-const FILL: Record<string, string> = { server: '#b9cff5', dns: '#f6d48c', balancer: '#f4b27e', database: '#d8cdf6', cache: '#f5b8b8', queue: '#c9e6c4', laptop: '#efe8dc', phone: '#efe8dc', crowd: '#efe8dc' };
+const FILL: Record<string, string> = { server: '#b9cff5', dns: '#f6d48c', balancer: '#f4b27e', database: '#d8cdf6', cache: '#f5b8b8', queue: '#c9e6c4', laptop: '#efe8dc', phone: '#efe8dc', crowd: '#efe8dc', file: '#fffdf8', rules: '#b9cff5', fact: '#f6d48c', derived: '#a9dcb8' };
 const DOT: Record<string, [string, string]> = { request: ['#e9a25f', INK], response: ['#79b86f', INK], handshake: ['#fff', '#4f9a55'] };
 const iso = (x: number, y: number, z = 0): [number, number] => [(x - y) * C * U, (x + y) * 0.5 * U - z * U];
 const pts = (ps: [number, number][]) => ps.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -27,7 +27,7 @@ function cylinder(x: number, y: number, r: number, h: number, fill: string): str
     + `<path d="M${cx - rx},${top + h * U * 0.45} A${rx},${ry} 0 0 0 ${cx + rx},${top + h * U * 0.45}" fill="none" stroke-opacity=".35"/>`;
 }
 /** How tall a body stands, in grid units: where its label and badge go and where its links leave. */
-const HEIGHT: Record<string, number> = { laptop: 1.6, phone: 1.2, crowd: 1.4, database: 1.9, cache: 1.1, queue: 0.9 };
+const HEIGHT: Record<string, number> = { laptop: 1.6, phone: 1.2, crowd: 1.4, database: 1.9, cache: 1.1, queue: 0.9, file: 0.3, rules: 1.0, fact: 0.4, derived: 0.4 };
 const tall = (b: string) => HEIGHT[b] ?? 1.5;
 function body(p: Part): string {
   const f = FILL[p.body] ?? '#e4dccd', { x, y } = p;
@@ -52,6 +52,13 @@ function body(p: Part): string {
     }
     case 'queue': return prism(x, y, 3, 1.2, 0.9, f);
     case 'cache': return prism(x, y, 1.6, 1.6, 1.1, f);
+    case 'file': {
+      let out = prism(x, y, 2.2, 2.8, 0.3, f);
+      for (let i = 0; i < 5; i++) { const [p, q] = [iso(x - 0.7, y - 1.0 + i * 0.5, 0.3), iso(x + 0.1 + (i % 3) * 0.25, y - 1.0 + i * 0.5, 0.3)]; out += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#8a8070" stroke-width="2"/>`; }
+      return out;
+    }
+    case 'rules': return prism(x, y, 2.4, 1.8, 1.0, f);
+    case 'fact': case 'derived': return prism(x, y, 1.8, 1.2, 0.4, f);
     default: return prism(x, y, 2.2, 2.2, 1.5, f);
   }
 }
@@ -60,7 +67,7 @@ const pill = (cx: number, cy: number, text: string, cls = '') => {
   return `<g class="pill ${cls}"><rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="11"/><text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle">${esc(text)}</text></g>`;
 };
 /** On the top face for a box, under the body otherwise. */
-const ON_TOP = new Set(['server', 'dns', 'balancer', 'cache', 'queue']);
+const ON_TOP = new Set(['server', 'dns', 'balancer', 'cache', 'queue', 'rules']);
 
 export function lessonSvg(v: View): { svg: string; legend: string[] } {
   const l = lesson(v), name = (m: string) => v.marks[m]?.label ?? unquote(m), at = new Map(l.parts.map((p) => [p.m, p]));
