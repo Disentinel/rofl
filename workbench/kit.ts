@@ -187,15 +187,23 @@ export type Diagram = { title?: string; nodes: { id: string; label?: string; gro
 /** What an agent answers: `say`, the answer in words, first; a diagram beside it if a picture helps; facts the host's notebook reads if it
  *  is about the host's own marks (a tour named Q over the map). */
 export type Reply = { say: string; diagram?: Diagram; facts?: string };
-/** Who answers a question the notebook does not: given the question, its intents, what the page is and the facts around its mark, and the
- *  talk so far; `failed` is what the notebook's checks said of its last answer. */
-export type AskHook = (a: { q: string; question: string; intents: string[]; about: string; context: string; history: { q: string; a: string }[]; failed?: string }) => Promise<Reply>;
+/** A function of the page an agent may call while it answers: what it does and returns, its one argument's JSON Schema, and the call. */
+export type Tool = { name: string; description: string; inputSchema?: { type: 'object'; properties?: Record<string, unknown>; required?: string[] }; execute(input: Record<string, unknown>): unknown };
+/** Who answers a question the notebook does not: given the question, what the page is and the facts around its mark, the talk so far and
+ *  the page's tools to read more; `failed` is what the notebook's checks said of its last answer. */
+export type AskHook = (a: { q: string; question: string; about: string; context: string; history: { q: string; a: string }[]; tools: Tool[]; failed?: string }) => Promise<Reply>;
 const quoted = (s: string) => JSON.stringify(s.replace(/\s+/g, ' '));
-/** The facts a question is: what it is about, its text and its words in lower case. */
-export const askFacts = (a: Asked) => [`asked(${a.q}, ${a.about}).`, `asked_text(${a.q}, ${quoted(a.text)}).`,
-  ...[...new Set(a.text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [])].map((w) => `asked_word(${a.q}, ${quoted(w)}).`)];
+/** The facts a question is: what it is about and its text. */
+export const askFacts = (a: Asked) => [`asked(${a.q}, ${a.about}).`, `asked_text(${a.q}, ${quoted(a.text)}).`];
+/** The tools every notebook gives its agent: its facts asked as a literal, and the proof of one. */
+export const notebookTools = (q: Q, why: (literal: string) => string): Tool[] => [
+  { name: 'query', description: 'Ask the notebook which rows hold for a literal with variables, e.g. uses(F, "src/api.ts", H) or reaches(G, "notebook/front.ts"); returns at most 200 rows of bindings. Use it for what uses what and how far a change reaches.',
+    inputSchema: { type: 'object', properties: { literal: { type: 'string' } }, required: ['literal'] }, execute: (i) => q(String(i.literal)).slice(0, 200) },
+  { name: 'why', description: 'The proof of one ground fact of the notebook, as a tree of the facts and rules it stands on.',
+    inputSchema: { type: 'object', properties: { literal: { type: 'string' } }, required: ['literal'] }, execute: (i) => why(String(i.literal)).slice(0, 12000) },
+];
 /** What a page that takes questions asks of the run besides its cells: a notebook asks none of these itself, so the run would not conclude them. */
-export const ASK_CELL = '? needs_agent(Q)\n? ask_intent(Q, K)\n? intent_named(K, S)';
+export const ASK_CELL = '? needs_agent(Q)';
 /** The failing never lines of a run, each said by its answers. */
 export type Failing = { answers: { sentence: string; literal: string }[] }[];
 
@@ -223,7 +231,7 @@ export type Answered = { say: string; picture?: string; first?: number };
  *  notebook's checks and the diagram by its own (`checkPicture`, the failing sentences of its notebook), sent back once with what failed; what
  *  still fails then is left out, not the answer. `answers` keeps each agent's facts by question for the page's runs. */
 export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agent?: AskHook; context(about: string): string; say(s: string): void;
-  answers: Map<string, string>; history: { q: string; a: string }[]; checkPicture?(text: string): Promise<string[]> }): Promise<Answered> {
+  answers: Map<string, string>; history: { q: string; a: string }[]; tools: Tool[]; checkPicture?(text: string): Promise<string[]> }): Promise<Answered> {
   await io.run();
   const firstStep = () => io.q(`tour_step(${a.q}, N, S, X)`).map((r) => Number(r.N)).sort((x, y) => x - y)[0];
   if (!io.q(`needs_agent(${a.q})`).length) {
@@ -231,12 +239,11 @@ export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agen
     return { say: title ? `The notebook answers this itself, as a tour on the map: ${title}.` : 'The notebook answers this itself.', first: firstStep() };
   }
   if (!io.agent) return { say: 'The notebook does not answer this from its facts, and there is no agent to ask.' };
-  const intents = io.q(`ask_intent(${a.q}, K)`).map((r) => unq(io.q(`intent_named(${r.K}, S)`)[0]?.S ?? r.K));
   const own = (fs: Failing) => fs.filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
   let failed: string | undefined, fails: Failing = [], reply: Reply | undefined, picture: string | undefined, pictureFails: string[] = [];
   for (const attempt of [1, 2]) {
-    io.say(attempt === 1 ? `Asking the agent: ${intents.join(', ')}…` : 'The answer failed the checks; asking again with what failed…');
-    try { reply = await io.agent({ q: a.q, question: a.text, intents, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), history: io.history, failed }); }
+    io.say(attempt === 1 ? 'Reading and thinking…' : 'The answer failed the checks; asking again with what failed…');
+    try { reply = await io.agent({ q: a.q, question: a.text, tools: io.tools, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), history: io.history, failed }); }
     catch (e) { io.answers.delete(a.q); await io.run(); return { say: `The agent did not answer: ${(e as { message?: string }).message ?? String(e)}` }; }
     if (reply.facts) io.answers.set(a.q, reply.facts); else io.answers.delete(a.q);
     fails = own(await io.run());
@@ -275,7 +282,9 @@ ${a.context}
 The talk so far:
 ${a.history.map((h) => `Q: ${h.q}\nA: ${h.a}`).join('\n') || '(none)'}
 
-The question now: "${a.question}", asked about ${a.about}; its words read as asking ${a.intents.join(' and ')}.
+The question now: "${a.question}", asked about ${a.about}.
+You have tools to read the project itself and to ask its model: read what you need before you answer, and say what the model's facts
+say rather than guess.
 Answer as a good colleague would to someone who may not yet know what they are looking at: first what it is and why it matters to them, in
 plain words and in the language of the question, then the detail asked for. Do not just list files. Add a diagram when a picture of the idea
 helps (a flow, the parts and how they connect, a before and after), with steps that walk through it like slides. Add a tour of the map only
@@ -286,7 +295,7 @@ ${a.failed ? `Your last answer failed these checks; fix what they name:\n${a.fai
    "steps": [{"title": string, "text": string, "lights": [id, ...]}]},
  "map": optional {"title": string, "steps": [{"title": string, "text": string, "lights": [mark, ...]}]}}`;
     type Steps = { title?: unknown; text?: unknown; lights?: unknown }[];
-    const r = await sample.json(prompt, { cache: false }) as { answer?: unknown; diagram?: Diagram; map?: { title?: unknown; steps?: Steps } };
+    const r = await sample.json(prompt, { cache: false, ...(a.tools.length && { tools: a.tools }) }) as { answer?: unknown; diagram?: Diagram; map?: { title?: unknown; steps?: Steps } };
     if (typeof r?.answer !== 'string' || !r.answer.trim()) throw new Error('no answer in the reply');
     const m = Array.isArray(r.map?.steps) && r.map!.steps!.length ? r.map! : undefined;
     const facts = m && [`tour(${a.q}, ${quoted(String(m.title ?? a.question))}).`, `tour_captions(${a.q}).`, ...m.steps!.flatMap((s, i) => [`tour_step(${a.q}, ${i + 1}, ${quoted(String(s.title ?? ''))}, ${quoted(String(s.text ?? ''))}).`,

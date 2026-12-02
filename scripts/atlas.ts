@@ -32,6 +32,22 @@ const readme = doc('README.md');
 writeFileSync(`${OUT}/about.md`, ['# This page', 'An atlas of the repository of ROFL: every tracked file a hexagon, a region a top directory, what a pick lights and the tours said in a notebook run in this page (atlas/atlas.rofl.md).',
   between(readme, '# ROFL v1', '## Using it'), between(doc('CLAUDE.md'), '## The goal', '## Briefs'), doc('guide/WHAT.md'),
   between(readme, '## What is in the tree', '### Documents')].join('\n\n'));
+// the whole tree for an agent to read: every tracked text file, packed into a few bundles of a top directory or more each, under 12 MB,
+// and an index of which bundle holds which file
+{
+  const { execSync } = await import('node:child_process');
+  const files = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const bundles: Record<string, string>[] = [{}], index: Record<string, [number, number]> = {}; let size = 0;
+  for (const f of files.sort()) {
+    let text: string; try { text = readFileSync(`${ROOT}${f}`, 'utf8'); } catch { continue; }
+    if (text.includes('\u0000') || text.includes('\ufffd')) continue;
+    if (size + text.length > 12e6 && Object.keys(bundles.at(-1)!).length) { bundles.push({}); size = 0; }
+    bundles.at(-1)![f] = text; size += text.length; index[f] = [bundles.length - 1, text.split('\n').length];
+  }
+  mkdirSync(`${OUT}/tree`, { recursive: true });
+  bundles.forEach((b, i) => writeFileSync(`${OUT}/tree/${i}.json`, JSON.stringify(b)));
+  writeFileSync(`${OUT}/tree/index.json`, JSON.stringify(index));
+}
 const facts = scan();
 writeFileSync(`${OUT}/repo.rofl`, facts.join('\n') + '\n');
 // `--pin`: the map laid out anew, ignoring the old pins, and its seeds written to atlas/pinned.rofl so that the next build keeps them

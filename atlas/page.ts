@@ -4,7 +4,7 @@
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
 import type { Ground } from './layout.ts';
 import type { Grammar } from '../workbench/code.ts';
-import { answer, ASK_CELL, askFacts, claudeAgent, codePane, notePane, Panes, stepOf, type AskHook, type Asked } from '../workbench/kit.ts';
+import { answer, ASK_CELL, askFacts, claudeAgent, codePane, notebookTools, notePane, Panes, stepOf, type AskHook, type Asked, type Tool } from '../workbench/kit.ts';
 import { mount } from '../workbench/embed.ts';
 
 type Row = Record<string, string>;
@@ -24,9 +24,9 @@ const ground = JSON.parse(plates) as Ground;
 const roflGrammar = await fetch('code/rofl.tmLanguage.json').then((r) => r.json()) as Grammar;
 const code = new Map<string, Promise<string>>();
 const source = (f: string) => code.get(f) ?? code.set(f, fetch(`code/${f}`).then((r) => r.ok ? r.text() : '')).get(f)!;
-// what the page reads that no cell of the notebook asks for: the questions' intents and who answers them
+// what the page reads that no cell of the notebook asks for: who answers the questions, and what the agent may ask of the model
 const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts },
-  { id: 'page asks', kind: 'rofl', text: ASK_CELL }];
+  { id: 'page asks', kind: 'rofl', text: `${ASK_CELL}\n? uses(F, G, H)\n? reaches(F, G)` }];
 let picked: string | undefined, step: [string, number] | undefined;
 /** The questions asked so far, each a fact the notebook reads (domains/visual/ask), the facts an agent answered with, and the agent. */
 const asks: Asked[] = [], answers = new Map<string, string>();
@@ -289,7 +289,7 @@ async function checkPicture(text: string): Promise<string[]> {
 async function ask(about: string, text: string): Promise<boolean> {
   const a: Asked = { q: `q${asks.length + 1}`, about, text }; asks.push(a);
   say('me', text, about); const wait = say('wait', '…');
-  const r = await answer(a, { run, q, agent, context, say: (x) => { wait.textContent = x; }, answers, history, checkPicture });
+  const r = await answer(a, { run, q, agent, context, say: (x) => { wait.textContent = x; }, answers, history, checkPicture, tools: [...notebookTools(q, (l) => bench.why(l)), ...treeTools((x) => { wait.textContent = x; })] });
   wait.remove(); history.push({ q: text, a: r.say });
   const el = say('it', r.say), acts = document.createElement('div'); acts.className = 'acts';
   if (r.picture) {
@@ -300,11 +300,38 @@ async function ask(about: string, text: string): Promise<boolean> {
   if (acts.childElementCount) el.append(acts);
   return true;
 }
+/** The whole tree for the agent to read (tree/, packed at the build): list a directory, read a file by lines, search every file. */
+let index: Promise<Record<string, [number, number]>> | undefined;
+const bundles = new Map<number, Promise<Record<string, string>>>();
+const tree = () => index ??= fetch('tree/index.json').then((r) => r.json() as Promise<Record<string, [number, number]>>);
+const bundle = (i: number) => bundles.get(i) ?? bundles.set(i, fetch(`tree/${i}.json`).then((r) => r.json() as Promise<Record<string, string>>)).get(i)!;
+async function fileText(f: string) { const at = (await tree())[f]; if (!at) throw new Error(`no file ${f} in the tree`); return (await bundle(at[0]))[f]; }
+function treeTools(show: (s: string) => void): Tool[] {
+  return [
+    { name: 'list_files', description: 'The tracked files under a directory of the repository ("" for the root), each with its number of lines; at most 400. Directories deeper than one level are summarised as the directory and its count.',
+      inputSchema: { type: 'object', properties: { dir: { type: 'string' } } },
+      execute: async (i) => { const d = String(i.dir ?? '').replace(/^\/|\/$/g, ''), pre = d ? `${d}/` : ''; show(`listing ${d || 'the root'}…`);
+        const out = new Map<string, number>(); for (const [f, [, n]] of Object.entries(await tree())) if (f.startsWith(pre)) { const rest = f.slice(pre.length), k = rest.includes('/') ? `${rest.split('/')[0]}/` : rest; out.set(k, (out.get(k) ?? 0) + (rest.includes('/') ? 1 : n)); }
+        return [...out].slice(0, 400).map(([k, n]) => k.endsWith('/') ? `${k} (${n} files)` : `${k} (${n} lines)`).join('\n'); } },
+    { name: 'read_file', description: 'The text of a file of the repository, by its path, from a line (1 by default), at most 400 lines, each numbered.',
+      inputSchema: { type: 'object', properties: { path: { type: 'string' }, from: { type: 'number' } }, required: ['path'] },
+      execute: async (i) => { const f = String(i.path).replace(/^\//, ''), from = Math.max(1, Number(i.from) || 1); show(`reading ${f}…`);
+        const lines = (await fileText(f)).split('\n'); return `${f}, lines ${from}-${Math.min(lines.length, from + 399)} of ${lines.length}\n` + lines.slice(from - 1, from + 399).map((l, k) => `${from + k}: ${l}`).join('\n'); } },
+    { name: 'search', description: 'Search every tracked file (or those under a directory) for a regular expression, case-insensitive; returns at most 60 matching lines as path:line: text.',
+      inputSchema: { type: 'object', properties: { pattern: { type: 'string' }, dir: { type: 'string' } }, required: ['pattern'] },
+      execute: async (i) => { const re = new RegExp(String(i.pattern), 'i'), pre = String(i.dir ?? '').replace(/^\//, ''); show(`searching ${String(i.pattern)}…`);
+        const idx = await tree(), hits: string[] = [];
+        for (const k of new Set(Object.values(idx).map(([b]) => b))) { const b = await bundle(k);
+          for (const [f, text] of Object.entries(b)) { if (!f.startsWith(pre)) continue; const ls = text.split('\n'); for (let n = 0; n < ls.length && hits.length < 60; n++) if (re.test(ls[n])) hits.push(`${f}:${n + 1}: ${ls[n].slice(0, 200)}`); }
+          if (hits.length >= 60) break; }
+        return hits.join('\n') || 'no match'; } },
+  ];
+}
 /** What the agent is told: what this page is and the project it maps (about.md, made at the build from the tree's own documents), then the
  *  facts around the mark: a file's uses, a region's files, or the regions of the tree with their most used files. */
 function context(m: string): string {
   const lines = (rs: Row[], f: (r: Row) => string, n: number) => rs.slice(0, n).map(f).join('\n');
-  const head = `${about}\n\n# What the map shows now\n\nEach hexagon is a tracked file of this repository, grouped into regions by its top directory; ${places.size} files. A mark the map can light is a region's name (all its files) or a file's path.`;
+  const head = `${about}\n\n# What the map shows now\n\nEach hexagon is a tracked file of this repository, grouped into regions by its top directory; ${places.size} files. A mark the map can light is a region's name (all its files) or a file's path. Read any file with your tools; the model's facts (uses, reaches) answer through query and why.`;
   if (places.has(m)) return [head, `The question is about the file ${unq(m)}.`, 'It uses:', lines(q(`uses(${m}, G, H)`), (r) => unq(r.G), 60), 'It is used by:', lines(q(`uses(F, ${m}, H)`), (r) => unq(r.F), 60)].join('\n');
   if (m !== 'all') { const pre = unq(m), files = [...places.keys()].filter((x) => unq(x).startsWith(pre)); return [head, `The question is about the region ${pre.replace(/\/$/, '')}; its ${files.length} files:`, lines(files.map((x) => ({ x })), (r) => unq(r.x), 250)].join('\n'); }
   const used = new Map<string, number>(); for (const r of q('uses(F, G, H)')) used.set(r.G, (used.get(r.G) ?? 0) + 1);

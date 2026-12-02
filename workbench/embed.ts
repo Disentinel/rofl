@@ -8,12 +8,12 @@ import { Bench, esc, said, split, type Cell, type Ran } from './bench.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
-import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type Answered, type AskHook, type Asked, type PaneSpec, type Tour } from './kit.ts';
+import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, notebookTools, type Answered, type AskHook, type Tool, type Asked, type PaneSpec, type Tour } from './kit.ts';
 import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
 /** `ask`: who answers a question the notebook's rules do not (domains/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
-export type Options = { base?: string; answers?: boolean; ask?: AskHook };
+export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[] };
 export type Embed = {
   /** the notebook replaced, what was done on it kept */
   update(text: string): Promise<Ran>;
@@ -155,7 +155,7 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
     const fails = async () => [...(await run()).byCell.values()].flatMap((c) => c.lines).filter((l) => l.verdict === 'fails');
     const checkPicture = async (t: string) => { const m = await mount(doc.createElement('div'), t, opts.ask ? { base, ask: opts.ask } : { base });
       return [...m.ran!.byCell.values()].flatMap((c) => c.lines.filter((l) => l.verdict === 'fails').flatMap((l) => l.answers.map((x) => x.sentence))); };
-    const r = await answer(a, { run: fails, q: (l) => bench.query(l) ?? [], agent, context, say, answers, history, checkPicture });
+    const r = await answer(a, { run: fails, q: (l) => bench.query(l) ?? [], agent, context, say, answers, history, checkPicture, tools: [...notebookTools((l) => bench.query(l) ?? [], (l) => bench.why(l)), ...opts.tools ?? []] });
     history.push({ q: text, a: r.say });
     if (r.first !== undefined) await go([a.q, r.first]);
     return r;

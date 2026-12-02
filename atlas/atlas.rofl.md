@@ -164,29 +164,11 @@ route(A, B, uses) :- at_step(T, N), step_lights(T, N, A), step_lights(T, N, B), 
 
 ## Questions
 
-> A question asked about a file is answered here when its facts answer it:
-> what a change of it touches, what uses it, what it uses. Each answer is a
-> tour named after the question, made of the facts, so every step has its
-> proof. Any other question, or one asked about a region or the whole tree,
-> goes to the agent, whose tour these same checks hold.
-
-```datalog
-answered_here(Q) :- asked(Q, M), place(M, _), ask_intent(Q, breaks).
-answered_here(Q) :- asked(Q, M), place(M, _), ask_intent(Q, users).
-answered_here(Q) :- asked(Q, M), place(M, _), ask_intent(Q, needs).
-tour(Q, S) :- answered_here(Q), asked_text(Q, S).
-tour_captions(Q) :- asked(Q, _).
-tour_step(Q, 1, M, "The file the question is about.") :- answered_here(Q), asked(Q, M).
-step_lights(Q, 1, M) :- answered_here(Q), asked(Q, M).
-tour_step(Q, 2, "What uses it", X) :- answered_here(Q), asked(Q, M), ask_intent(Q, breaks), X = "The files that use it directly: a change of its exports reaches them first.".
-step_lights(Q, 2, G) :- answered_here(Q), asked(Q, M), ask_intent(Q, breaks), uses(G, M, _).
-tour_step(Q, 3, "How far a change goes", X) :- answered_here(Q), asked(Q, M), ask_intent(Q, breaks), X = "Every file that reaches it through uses: a change of it can touch each of them.".
-step_lights(Q, 3, G) :- answered_here(Q), asked(Q, M), ask_intent(Q, breaks), reaches(G, M).
-tour_step(Q, 2, "What uses it", X) :- answered_here(Q), asked(Q, M), ask_intent(Q, users), not ask_intent(Q, breaks), X = "The files that use it.".
-step_lights(Q, 2, G) :- answered_here(Q), asked(Q, M), ask_intent(Q, users), not ask_intent(Q, breaks), uses(G, M, _).
-tour_step(Q, 2, "What it uses", X) :- answered_here(Q), asked(Q, M), ask_intent(Q, needs), not ask_intent(Q, breaks), not ask_intent(Q, users), X = "The files it uses.".
-step_lights(Q, 2, G) :- answered_here(Q), asked(Q, M), ask_intent(Q, needs), not ask_intent(Q, breaks), not ask_intent(Q, users), uses(M, G, _).
-```
+> Every question goes to the agent. It reads the whole tree, file by file,
+> and asks this notebook what its facts say (`query`, and `why` for the
+> proof), so what it says of uses and of the reach of a change is the
+> notebook's answer, not a guess. A tour it draws over the map is held by
+> these checks, as a tour written here is.
 
 ```rofl
 never the tour T at its step N lights M off the map

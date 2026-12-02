@@ -124,13 +124,12 @@ mark; themes `paper`, `night`, `blueprint`, `print` as classes; a mark wins over
 `@motion` (duration, delay, easing, stagger of what moves between tour steps, the same cascade, presets).
 
 **A question is a fact.** A notebook that reads `"@ask"` (domains/visual/ask) takes a click on the ground of a picture, or
-of a region of the atlas, as "What is your question?": the text becomes `asked(Q, M)`, `asked_text(Q, S)` and one
-`asked_word(Q, W)` per word, and the library's rules derive `ask_intent(Q, K)` (how, breaks, users, needs, why, start, from
-English and Russian cues) and `needs_agent(Q)` where the notebook does not say `answered_here(Q)`. What the notebook
-answers itself it answers as a tour of its own rules
-(atlas/atlas.rofl.md, *Questions*); the rest goes to an agent, the `ask` option of `mount(el, text, { ask })` or
-`atlas.agent` (workbench/kit.ts `AskHook`, given the question, its intents, what the page is, the facts around its mark and
-the talk so far). It answers in words first (`say`), then, where a picture helps, a diagram (boxes, arrows, groups and steps
+of a region of the atlas, as a question: the text becomes `asked(Q, M)` and `asked_text(Q, S)`, and `needs_agent(Q)` holds
+where the notebook does not say `answered_here(Q)`. Nothing guesses the meaning from the words. The agent, the `ask` option
+of `mount(el, text, { ask })` or `atlas.agent` (workbench/kit.ts `AskHook`), is given the question, what the page is, the facts
+around its mark, the talk so far and tools: the notebook's `query` and `why` (kit `notebookTools`), any the host adds
+(`mount`'s `tools`), and in the atlas every tracked file of the tree (`list_files`, `read_file`, `search` over tree/, packed
+at the build). It answers in words first (`say`), then, where a picture helps, a diagram (boxes, arrows, groups and steps
 walked like slides, drawn as a notebook of its own in the words of `@graph` and `@tour`, kit `diagramNotebook`), and, only
 where the answer is about the notebook's own marks, facts in the words of `@tour`. The notebook's `never` checks hold those
 facts and the diagram's own checks hold the diagram: what fails is sent back once with what failed, and what still fails is
