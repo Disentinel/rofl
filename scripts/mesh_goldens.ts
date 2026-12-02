@@ -16,7 +16,8 @@ const seen = new Set<string>();
 const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name) && seen.add(w.name) && golden.has(w.name) && (!only || only.has(w.name)));
 
 // the engine's own books ($kernel, $explain) and the raw trees of the scanners, which its lower stage cuts, are not compared
-const ours = (rel: string): boolean => !rel.startsWith('@') && !/\[(\$|ast_)/.test(rel);
+// and a name the golden census cannot spell (a digit in the name or book) is counted there under @other, not compared
+const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(\$|ast_)/.test(rel);
 
 function run(w: World): Promise<string> {
   return new Promise((done) => {

@@ -68,6 +68,15 @@ fn main() {
     } else {
         read_texts(&files, workers)
     };
+    // a world that asks (`asks(R).`) runs only the rules its asked relations need, as the current engine does
+    if ask.is_empty() {
+        let d = val::dict();
+        for (n, a, rows) in &facts {
+            if n == "asks[main]" && *a == 1 {
+                ask.extend(rows.iter().filter_map(|v| d.text(*v)));
+            }
+        }
+    }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &ask) {
         Ok(p) => Arc::new(p),
         Err(e) => {

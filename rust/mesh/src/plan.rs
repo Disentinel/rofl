@@ -531,7 +531,7 @@ impl Program {
             return Err(refused.join("\n"));
         }
         if !ask.is_empty() {
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.contains(&p.rels[i].name)).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
             if ask.is_empty() {
                 return Err("no relation asked".into());
             }
