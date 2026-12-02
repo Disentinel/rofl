@@ -46,7 +46,7 @@ async function open(file: string) {
       continue;
     }
     const f = fences[fence++];
-    html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="said"></div></div>`
+    html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="cost"></div><div id="said"></div></div>`
       : `<details class="code"><summary>${c.kind === 'rofl' ? 'вопросы и картинки' : 'факты и правила'} · ${c.text.split('\n').length} строк</summary><pre>${esc(c.text)}</pre></details>`;
   }
   if (!shown) html += asCode;
@@ -62,6 +62,8 @@ async function open(file: string) {
     const ran = embed!.ran!, fails = [...ran.byCell.values()].flatMap((c) => c.lines.filter((x) => x.verdict === 'fails'));
     const errors = [...ran.byCell.values()].flatMap((c) => c.errors);
     said(ran);
+    const c = ran.result.cost, m = document.getElementById('cost');
+    if (m) m.textContent = c ? `Работа движка: ${c.steps.toLocaleString('ru')} шагов, в пике ${c.peakRows.toLocaleString('ru')} строк` : '';
     const v = document.getElementById('verdict'); if (!v) return;
     if (errors.length) { v.className = 'no'; v.textContent = errors[0]; return; }
     if (fails.length) { v.className = 'no'; v.textContent = `Ещё не всё: ${fails.flatMap((x) => x.answers.map((a) => a.sentence)).slice(0, 3).join('; ')}`; return; }
