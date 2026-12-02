@@ -26,6 +26,8 @@ Declared as facts:
 - <a id="tag_colour"></a>A tag K is coloured C
 - <a id="level"></a>A mark M is at the level I
 - <a id="placed"></a>A mark M is placed at X Y
+- <a id="above"></a>A mark M stands above a mark N
+- <a id="left_of"></a>A mark M stands left of a mark N
 - <a id="reserved_tag"></a>A tag K is reserved
 - <a id="note"></a>A note N is titled T and says S
 - <a id="points_at"></a>The note N points at a mark M saying S
@@ -70,7 +72,13 @@ Declared as facts:
 > the pick reaches.
 
 > `labelled` overrides the label, which is otherwise the mark as a sentence
-> says it. `level` is a rank: equal levels are drawn in one row. `placed` is
+> says it. `level` is a rank: equal levels are drawn in one row. `stands
+> above` and `stands left of` are hard: along the flow of a layered layout
+> (`left of` in `layered-right`, `above` in `layered-down` and
+> `layered-up`) they make the levels, each mark one past the longest chain
+> before it, and across the flow they order the marks of one level; a
+> chain that comes back to its start is a contradiction, and `never M is
+> above itself` (or `left of itself`) says where. `placed` is
 > the layout: the playground's *pin layout* writes it into a facts file
 > beside the notebook, and a placed mark stays where it was put.
 >
@@ -102,3 +110,17 @@ The renderer's tags:
 <a id="wears_reserved"></a>A mark M wears a reserved tag if M is tagged K and K is reserved.
 
 <a id="placed_undrawn"></a>A mark M is placed but not drawn if M is placed at X Y, unless M is a node.
+
+<a id="drawn_above"></a>A mark M is drawn above a mark N either:
+
+1. if M stands above N;
+2. if M stands above K and K is drawn above N.
+
+<a id="drawn_left"></a>A mark M is drawn left of a mark N either:
+
+1. if M stands left of N;
+2. if M stands left of K and K is drawn left of N.
+
+<a id="above_itself"></a>A mark M is above itself if M is drawn above M.
+
+<a id="left_of_itself"></a>A mark M is left of itself if M is drawn left of M.

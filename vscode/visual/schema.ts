@@ -35,9 +35,25 @@ const elkOpts = (dir: string) => ({ 'elk.algorithm': 'layered', 'elk.direction':
 /** ELK's layered layout of `ids` in direction `dir`; a box with a numeric `level` is in that rank, equal levels in one. */
 export async function elkPlace({ ids, pairs, size, node }: Pick<Ctx, 'ids' | 'pairs' | 'size'> & { node?: Ctx['node'] }, dir: string): Promise<Placed> {
   const level = (id: string) => node?.(id).level, ranked = ids.some((id) => typeof level(id) === 'number');
-  const r = await (elk ??= new ELK()).layout({ id: 'r', layoutOptions: { ...elkOpts(dir), ...(ranked && { 'elk.partitioning.activate': 'true' }) },
-    children: ids.map((id) => ({ id, width: size(id).w, height: size(id).h, ...(typeof level(id) === 'number' && { layoutOptions: { 'elk.partitioning.partition': String(level(id)) } }) })), edges: pairs.map(([s, t], i) => ({ id: 'e' + i, sources: [s], targets: [t] })) });
-  return { pos: Object.fromEntries(r.children.map((c) => [c.id, { x: c.x, y: c.y }])) };
+  // a box with a numeric `cross` is ordered by it within its level: the order of the children, kept by ELK
+  const cross = (id: string) => node?.(id).cross as number | undefined, crossed = ids.some((id) => typeof cross(id) === 'number');
+  const order = crossed ? [...ids].sort((a, b) => (cross(a) ?? 0) - (cross(b) ?? 0)) : ids;
+  const r = await (elk ??= new ELK()).layout({ id: 'r', layoutOptions: { ...elkOpts(dir), ...(ranked && { 'elk.partitioning.activate': 'true' }),
+      ...(crossed && { 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES', 'elk.layered.crossingMinimization.forceNodeModelOrder': 'true' }) },
+    children: order.map((id) => ({ id, width: size(id).w, height: size(id).h, ...(typeof level(id) === 'number' && { layoutOptions: { 'elk.partitioning.partition': String(level(id)) } }) })), edges: pairs.map(([s, t], i) => ({ id: 'e' + i, sources: [s], targets: [t] })) });
+  const pos = Object.fromEntries(r.children.map((c) => [c.id, { x: c.x, y: c.y }]));
+  // within each level the boxes with a `cross` rank take their level's places in its order, the others keep theirs
+  if (crossed) {
+    const along = dir === 'RIGHT' ? 'x' : 'y', across = along === 'x' ? 'y' : 'x', half = (id: string) => (across === 'x' ? size(id).w : size(id).h) / 2;
+    const levels = new Map<number, string[]>();
+    for (const id of ids) { const k = Math.round(pos[id][along] + (along === 'x' ? size(id).w : size(id).h) / 2); levels.set(k, [...levels.get(k) ?? [], id]); }
+    for (const row of levels.values()) {
+      const ranked = row.filter((id) => typeof cross(id) === 'number'), mid = (id: string) => pos[id][across] + half(id);
+      const slots = ranked.map(mid).sort((a, b) => a - b), want = [...ranked].sort((a, b) => cross(a)! - cross(b)! || mid(a) - mid(b));
+      want.forEach((id, i) => { pos[id][across] = slots[i] - half(id); });
+    }
+  }
+  return { pos };
 }
 layout('layered-down', { place: (c) => elkPlace(c, 'DOWN') });
 layout('layered-right', { place: (c) => elkPlace(c, 'RIGHT') });

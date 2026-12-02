@@ -29,6 +29,12 @@ export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   });
   const box = new Map(nodes.map((n) => [n.id, n]));
   for (const f of is('level')) if (box.has(f.args[0])) box.get(f.args[0])!.level = Number(f.args[1]);
+  // `above` and `left of` are ranks: along the flow of a layered layout they are its levels, across it the order of a level's boxes
+  const top0 = laidAs.get('picture') ?? (placed.size ? 'placed' : look.layout ?? 'layered-right');
+  const [flow, cross, sign] = top0 === 'layered-right' ? ['left_of', 'above', 1] : top0 === 'layered-down' ? ['above', 'left_of', 1] : top0 === 'layered-up' ? ['above', 'left_of', -1] : ['', '', 1];
+  for (const [rel, key, k] of [[flow, 'level', sign], [cross, 'cross', 1]] as const) if (rel) for (const [id, r] of ranks(is(rel).map((f) => [f.args[0], f.args[1]]))) {
+    const n = box.get(id); if (n && n[key] === undefined) n[key] = k * r;
+  }
   for (const f of is('sits')) if (box.has(f.args[0])) { const val = unquote(f.args[1]); box.get(f.args[0])![unquote(f.args[2])] = val !== '' && !isNaN(Number(val)) ? Number(val) : val; }
   // a placed mark keeps its place, its centre where it was; then the picture's own boxes are laid out beside it
   for (const [id, p] of placed) { const n = box.get(id); if (n && !n.parent) { n.x = p.x - (n.size?.w ?? 190) / 2; n.y = p.y - (n.size?.h ?? 46) / 2; } }
@@ -62,3 +68,17 @@ export async function mount(el: HTMLElement, v: View, h: Hooks, detail: (id: str
 }
 
 export const pictures: Picture[] = [{ kind: 'graph', mount }, { kind: 'argument', mount }];
+
+/** The rank of each mark in a relation of "stands before": the longest chain of marks before it. A cycle stops where it closes (the notebook's
+ *  `never M is above itself` says so). */
+function ranks(pairs: [string, string][]): Map<string, number> {
+  const before = new Map<string, string[]>(), rank = new Map<string, number>(), on = new Set<string>();
+  for (const [a, b] of pairs) { before.set(b, [...before.get(b) ?? [], a]); if (!before.has(a)) before.set(a, []); }
+  const of = (m: string): number => {
+    if (rank.has(m)) return rank.get(m)!;
+    if (on.has(m)) return 0;
+    on.add(m); const r = Math.max(-1, ...before.get(m)!.map(of)) + 1; on.delete(m); rank.set(m, r); return r;
+  };
+  for (const m of before.keys()) of(m);
+  return rank;
+}
