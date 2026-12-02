@@ -444,7 +444,8 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
         return 0;
     }
     let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
-    let call_name = |rel: &str, mask: u64| format!("$call{mask:x}|{rel}");
+    // a call names the positions it binds and those it asks equal (`p(X, X)`): `$call<mask>[=i.j]*|<rel>`
+    let call_name = |rel: &str, mask: u64, eqs: &[(usize, usize)]| format!("$call{mask:x}{}|{rel}", eqs.iter().map(|(i, j)| format!("={i}.{j}")).collect::<String>());
     // the calls each rule makes, given what is bound as it starts
     let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
         let mut out = Vec::new();
@@ -455,15 +456,21 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
                 if on_demand.contains(&l.rel) {
                     let mut mask = 0u64;
                     let mut args = Vec::new();
+                    let mut eqs = Vec::new();
                     for (i, t) in l.args.iter().enumerate() {
                         let mut vs = Vec::new();
                         t.vars(&mut vs);
                         if vs.iter().all(|v| bound.contains(v)) {
                             mask |= 1 << i;
                             args.push(t.clone());
+                        } else if let T::Var(v) = t {
+                            if let Some(j) = l.args[..i].iter().position(|u| matches!(u, T::Var(w) if w == v)) {
+                                eqs.push((i, j));
+                            }
                         }
                     }
-                    out.push(RRule { text: format!("{} of {}", call_name(&l.rel, mask), r.text), head: RawLit { rel: call_name(&l.rel, mask), args }, body: before.clone(), nvars: r.nvars, names: r.names.clone() });
+                    let name = call_name(&l.rel, mask, &eqs);
+                    out.push(RRule { text: format!("{} of {}", name, r.text), head: RawLit { rel: name, args }, body: before.clone(), nvars: r.nvars, names: r.names.clone() });
                 }
             }
             if matches!(b, RB::Pos(_) | RB::Op(..)) {
@@ -484,7 +491,9 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
         let (name, mask) = (c.head.rel.clone(), c.head.args.len());
         let _ = mask;
         let (m, rel) = name.trim_start_matches("$call").split_once('|').unwrap();
-        let mask = u64::from_str_radix(m, 16).unwrap();
+        let mut parts = m.split('=');
+        let mask = u64::from_str_radix(parts.next().unwrap(), 16).unwrap();
+        let eqs: Vec<(usize, usize)> = parts.map(|e| e.split_once('.').map(|(i, j)| (i.parse().unwrap(), j.parse().unwrap())).unwrap()).collect();
         made.push(c);
         // each rule of the relation, asked with those positions bound
         for u in unsafe_rules.iter().filter(|u| u.head.rel == rel) {
@@ -498,25 +507,74 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
             let mut body = vec![call.clone()];
             body.extend(u.body.iter().cloned());
             let answered_rule = RRule { text: u.text.clone(), head: u.head.clone(), body, nvars: u.nvars, names: u.names.clone() };
-            // still unsafe under this call: left out for it
-            let mut all = bound.clone();
-            answered_rule.body.iter().for_each(|b| pos_binds(b, &mut all));
+            // a negation still unsafe under this call: left out for it
+            let mut all = bound_by(&answered_rule.body, bound.clone());
             let mut need = Vec::new();
-            u.head.args.iter().for_each(|t| t.vars(&mut need));
             for b in &u.body {
                 if let RB::Neg(l) = b {
                     l.args.iter().for_each(|t| t.vars(&mut need));
                 }
             }
-            if !need.iter().all(|v| all.contains(v) || u.names.get(*v as usize).is_some_and(|n| n.starts_with('_'))) {
+            let free = |v: &u16| all.contains(v) || u.names.get(*v as usize).is_some_and(|n| n.starts_with('_'));
+            if !need.iter().all(free) {
                 continue;
             }
+            // the positions the call asks equal are equal in the answer: bound by one another where one is
+            let mut answered_rule = answered_rule;
+            let mut eqs: Vec<(T, T)> = eqs.iter().map(|&(i, j)| (u.head.args[i].clone(), u.head.args[j].clone())).filter(|(a, b)| a != b).collect();
+            let known = |t: &T, all: &[u16]| {
+                let mut vs = Vec::new();
+                t.vars(&mut vs);
+                vs.iter().all(|v| all.contains(v))
+            };
+            while let Some(k) = eqs.iter().position(|(a, b)| known(a, &all) || known(b, &all)) {
+                let (a, b) = eqs.remove(k);
+                a.vars(&mut all);
+                b.vars(&mut all);
+                answered_rule.body.push(RB::Op("=".into(), a, b));
+            }
+            // a head variable the call and the body leave unbound is open: the answer holds for any value there
+            let mut open: Vec<u16> = Vec::new();
+            u.head.args.iter().for_each(|t| t.vars(&mut open));
+            open.retain(|v| !all.contains(v));
+            open.sort();
+            open.dedup();
+            for v in open {
+                answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::eval::any())));
+            }
+            answered_rule.body.extend(eqs.into_iter().map(|(a, b)| RB::Op("=".into(), a, b)));
             todo.extend(calls_of(u, &bound, Some(call)));
             rules.push(answered_rule);
         }
     }
     rules.extend(made);
     unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
+}
+
+/// The variables a body binds, given those bound as it starts: a test binds a side only once the other is known.
+fn bound_by(body: &[RB], mut all: Vec<u16>) -> Vec<u16> {
+    let known = |t: &T, all: &[u16]| {
+        let mut vs = Vec::new();
+        t.vars(&mut vs);
+        vs.iter().all(|v| all.contains(v))
+    };
+    loop {
+        let n = all.len();
+        for b in body {
+            match b {
+                RB::Pos(_) | RB::Agg(_) => crate::plan::pos_binds(b, &mut all),
+                RB::Op(op, l, r) if (op == "is" || op == "in") && known(r, &all) => l.vars(&mut all),
+                RB::Op(op, l, r) if op == "=" && known(r, &all) => l.vars(&mut all),
+                RB::Op(op, l, r) if op == "=" && known(l, &all) => r.vars(&mut all),
+                _ => {}
+            }
+        }
+        all.sort();
+        all.dedup();
+        if all.len() == n {
+            return all;
+        }
+    }
 }
 
 /// THE TAGS, as the current engine has lowered them (`tag::lower`, before its rules reach here): each rule into a tag

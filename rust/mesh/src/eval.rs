@@ -31,6 +31,12 @@ pub fn unk() -> Val {
     *U.get_or_init(|| val::dict().atom("$unknown_value"))
 }
 
+/// An open argument: what an answer on demand leaves unbound holds for any value. A row of it matches every value there.
+pub fn any() -> Val {
+    static A: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
+    *A.get_or_init(|| val::dict().atom("$any_value"))
+}
+
 fn has_unk(t: &T, slots: &[Val]) -> bool {
     match t {
         T::Var(v) => slots[*v as usize] == unk(),
@@ -107,6 +113,9 @@ pub struct Stats {
 }
 
 pub struct Cx {
+    /// The open answer a plan started from, and the variable each of its open places bound: a key it meets one at
+    /// asks the instances its rows name.
+    open_src: Option<(usize, Vec<Val>, Vec<(u16, usize)>)>,
     pub me: usize,
     pub peers: usize,
     pub sets: Vec<Set>,
@@ -706,9 +715,16 @@ fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
             slots[*s as usize] = v;
             true
         }
-        M::Eq(s) => slots[*s as usize] == v,
-        M::Is(c) => *c == v,
-        M::Pat(t, fresh) => pattern(t, v, fresh, &mut 0, slots),
+        M::Eq(s) => slots[*s as usize] == v || v == any(),
+        M::Is(c) => *c == v || v == any(),
+        M::Pat(t, fresh) => {
+            if v == any() {
+                fresh.iter().for_each(|f| slots[*f as usize] = v);
+                true
+            } else {
+                pattern(t, v, fresh, &mut 0, slots)
+            }
+        }
     }
 }
 
@@ -741,6 +757,7 @@ impl Cx {
             fronts: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
+            open_src: None,
         }
     }
 
@@ -894,6 +911,28 @@ fn bind(src: &[M], row: &[Val], slots: &mut [Val]) -> bool {
     src.iter().zip(row).all(|(m, v)| matches(m, *v, slots))
 }
 
+/// The open places of a row a plan starts from, by the variable that binds each.
+fn open_places(src: &[M], row: &[Val]) -> Vec<(u16, usize)> {
+    src.iter().zip(row).enumerate().filter_map(|(j, (m, v))| match m {
+        M::Bind(s) if *v == any() => Some((*s, j)),
+        _ => None,
+    }).collect()
+}
+
+/// The instance a premise takes of an open answer, where it asks a value at an open place: a fact of its own.
+fn instance(src: &[M], row: &[Val], slots: &[Val]) -> Option<Vec<Val>> {
+    let mut it: Option<Vec<Val>> = None;
+    for (j, (m, v)) in src.iter().zip(row).enumerate() {
+        let c = match m {
+            M::Eq(s) if *v == any() && slots[*s as usize] != any() => slots[*s as usize],
+            M::Is(c) if *v == any() => *c,
+            _ => continue,
+        };
+        it.get_or_insert_with(|| row.to_vec())[j] = c;
+    }
+    it
+}
+
 pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64) {
     let plan = &prog.plans[p];
     if k == plan.steps.len() {
@@ -955,8 +994,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let rel = prog.arrs[*arr].rel as u32;
             let us = &arrs[owner_key(prog, ustore(prog, rel as usize), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel as usize)];
             let perm = &prog.stores[st].perm;
+            // an open relation's row with an open key column is where any key may be: read by every key it could be
+            let open = prog.rels[rel as usize].open;
+            let open_key = |row: &[Val]| row.contains(&any()) && (0..n).all(|i| row[i] == any() || row[i] == kb[i]);
             if *neg {
-                if !a.any(ki, &kb[..n]) {
+                let mut held = false;
+                if open {
+                    for shard in arrs.iter() {
+                        shard[st].look(0, &[], Ver::All, 0, |row| held |= open_key(row));
+                    }
+                }
+                if !held && !a.any(ki, &kb[..n]) {
                     // a negation that an unknown could match is undecided: what it gives is unknown
                     let mut maybe = false;
                     us.look(0, &[], Ver::All, 0, |row| maybe |= (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()));
@@ -985,6 +1033,49 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.unk -= 1;
                 });
             }
+            // a key an open place of the answer the plan started from binds: the instances the rows there name
+            if kb[..n].contains(&any()) && !*neg {
+                if let Some((orel, orow, places)) = cx.open_src.clone() {
+                    let at: Vec<(usize, usize)> = key.iter().enumerate().filter_map(|(i, t)| match t {
+                        T::Var(v) if kb[i] == any() => places.iter().find(|(w, _)| w == v).map(|&(_, j)| (i, j)),
+                        _ => None,
+                    }).collect();
+                    let mut inst: std::collections::BTreeSet<Vec<Val>> = Default::default();
+                    for shard in arrs.iter() {
+                        shard[st].look(0, &[], Ver::All, 0, |row| {
+                            if !(0..n).all(|i| kb[i] == any() || row[i] == kb[i]) {
+                                return;
+                            }
+                            inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
+                        });
+                    }
+                    // a call that binds the open place asks that instance of the answer; any other premise reads
+                    // the answer at each value it has there
+                    let call = prog.rels[rel as usize].name.starts_with("$call");
+                    for vs in inst {
+                        if call {
+                            let mut it = orow.clone();
+                            for (&(_, j), v) in at.iter().zip(&vs) {
+                                it[j] = *v;
+                            }
+                            cx.emit(prog, orel, &it, cur, &[AXIOM]);
+                        } else {
+                            for (&(i, _), v) in at.iter().zip(&vs) {
+                                if let T::Var(w) = &key[i] {
+                                    slots[*w as usize] = *v;
+                                }
+                            }
+                            exec(prog, arrs, cx, p, k, slots, cur);
+                            for &(i, _) in &at {
+                                if let T::Var(w) = &key[i] {
+                                    slots[*w as usize] = any();
+                                }
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
             // a key an unknown binds reads every row it could be: each what it gives, unknown
             if kb[..n].contains(&unk()) {
                 for shard in arrs.iter() {
@@ -1005,8 +1096,50 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 return;
             }
+            if open {
+                for shard in arrs.iter() {
+                    let mut inst: Vec<Vec<Val>> = Vec::new();
+                    shard[st].look(0, &[], ver, cur, |row| {
+                        if !open_key(row) {
+                            return;
+                        }
+                        for (i, m) in acts.iter().enumerate() {
+                            if !matches(m, row[n + i], slots) {
+                                return;
+                            }
+                        }
+                        // the instance this read takes of the open answer is a fact of its own
+                        let mut it = vec![0; row.len()];
+                        for (j, &c) in perm.iter().enumerate() {
+                            it[c] = if row[j] != any() {
+                                row[j]
+                            } else if j < n {
+                                kb[j]
+                            } else {
+                                match &acts[j - n] {
+                                    M::Eq(s) => slots[*s as usize],
+                                    M::Is(c) => *c,
+                                    _ => any(),
+                                }
+                            };
+                        }
+                        if it.contains(&any()) {
+                            cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
+                            exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        } else {
+                            inst.push(it);
+                        }
+                    });
+                    for it in inst {
+                        cx.emit(prog, rel as usize, &it, cur, &[AXIOM]);
+                    }
+                }
+            }
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
+                if open && row.contains(&any()) {
+                    return;
+                }
                 for (i, m) in acts.iter().enumerate() {
                     if !matches(m, row[n + i], slots) {
                         return;
@@ -1308,9 +1441,19 @@ impl Worker {
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
                 let ok = if unknown { src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) } else { bind(src, &row, &mut slots) };
+                if ok && prog.rels[rel].open && !unknown {
+                    if let Some(it) = instance(src, &row, &slots) {
+                        self.cx.emit(&prog, rel, &it, r, &[AXIOM]);
+                        continue;
+                    }
+                }
                 if ok {
                     self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
+                    if prog.rels[rel].open && !unknown && row.contains(&any()) {
+                        self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
+                    }
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    self.cx.open_src = None;
                 }
             }
         }
@@ -1354,8 +1497,18 @@ impl Worker {
                         row.clear();
                         row.extend_from_slice(self.cx.sets[*rel].row(i));
                         if bind(src, &row, &mut slots) {
+                            if prog.rels[*rel].open {
+                                if let Some(it) = instance(src, &row, &slots) {
+                                    self.cx.emit(&prog, *rel, &it, t, &[AXIOM]);
+                                    continue;
+                                }
+                            }
                             self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
+                            if prog.rels[*rel].open && row.contains(&any()) {
+                                self.cx.open_src = Some((*rel, row.clone(), open_places(src, &row)));
+                            }
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                            self.cx.open_src = None;
                         }
                     }
                     self.cx.unk = 1;
@@ -1378,7 +1531,7 @@ impl Worker {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
         for (r, rel) in prog.rels.iter().enumerate() {
-            if (rel.last_read as u64) >= s || keep[r] || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+            if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
             let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());

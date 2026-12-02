@@ -128,6 +128,8 @@ pub struct Rel {
     pub own: Option<usize>,
     /// A threshold's members: the relation of each group's count, which each new member raises.
     pub thr: Option<usize>,
+    /// Its rows may hold an open argument (`eval::any`), which a call left unbound: read by every row it could be.
+    pub open: bool,
 }
 
 /// The closure `rel` of the tree `of`, walked over the arrangement of its edges by child, built once all of `of` is in.
@@ -462,7 +464,7 @@ impl Program {
         if let Some(&i) = self.rel_ix.get(&k) {
             return i;
         }
-        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None });
+        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None, open: false });
         self.rel_ix.insert(k, self.rels.len() - 1);
         self.rels.len() - 1
     }
@@ -743,6 +745,12 @@ impl Program {
         }
         if !refused.is_empty() {
             return Err(refused.join("\n"));
+        }
+        for r in rules {
+            if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::eval::any())) {
+                let i = p.rel(&r.head.rel, r.head.args.len());
+                p.rels[i].open = true;
+            }
         }
         // a subsumptive relation is a lattice whose cell is the front of its key: what no value given dominates
         let mut lattices = lattices.to_vec();

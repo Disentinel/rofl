@@ -442,7 +442,7 @@ fn main() {
                                             }
                                             e.0 += set.n;
                                             e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
-                                            if shown[r] {
+                                            if shown[r] || wk.prog.rels[r].open {
                                                 e.2.extend_from_slice(&set.rows);
                                             }
                                         }
@@ -557,6 +557,24 @@ fn main() {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    // an open answer holds for every value at its open places: it is no fact, the instances its readers took are
+    for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.open && r.arity > 0) {
+        let e = &mut results[i];
+        let rows: Vec<&[u64]> = e.2.chunks(r.arity).collect();
+        let mut kept = Vec::new();
+        let (mut n, mut h) = (0usize, 0u64);
+        for row in &rows {
+            let covered = row.contains(&eval::any());
+            if !covered {
+                n += 1;
+                h = h.wrapping_add(val::hash_row(7, row));
+                if shown[i] {
+                    kept.extend_from_slice(row);
+                }
+            }
+        }
+        *e = (n, h, kept);
+    }
     // a closure walked holds no rows: its census is read off its tree
     {
         let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
