@@ -60,6 +60,12 @@ impl Set {
         Set { w, lat: Some(order), ..Default::default() }
     }
 
+    pub fn contains(&self, row: &[Val]) -> bool {
+        let w = self.w;
+        let rows = &self.rows;
+        self.table.find(crate::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some()
+    }
+
     /// Whether row `i` is a lattice value since improved on.
     pub fn superseded(&self, i: usize) -> bool {
         let Some(_) = self.lat else { return false };

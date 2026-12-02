@@ -94,6 +94,8 @@ pub struct Rule {
     pub names: Vec<String>,
     pub stratum: u32,
     pub text: String,
+    /// The rule's id as an atom, which a hole names: `$rule(Id)`.
+    pub rid: Val,
 }
 
 #[derive(Clone, Debug)]
@@ -168,6 +170,9 @@ pub struct AggDef {
     pub empty: Option<Val>,
     /// `count(...)` as the rule writes it, for a why.
     pub text: String,
+    /// A rule's aggregate: its id, its place in the body (from 1) and where each of the cell's key is in the group,
+    /// which a hole names: `$cell(Id, At, 0, Key)`.
+    pub cell: Option<(Val, i64, Vec<usize>)>,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -199,6 +204,14 @@ pub struct Program {
     pub spent: std::sync::atomic::AtomicU64,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
+    /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
+    pub hole: Option<usize>,
+}
+
+/// The id a rule's text begins with; an aggregate's members are their rule's.
+pub fn rule_id(text: &str) -> Val {
+    let t = text.split_once(" of ").filter(|_| text.starts_with('$')).map_or(text, |x| x.1);
+    crate::val::dict().atom(t.split(' ').next().unwrap_or(""))
 }
 
 /// A rule as a front end gives it: relations by name.
@@ -570,14 +583,26 @@ impl Program {
                     let arr = self.arr(of, (0..by.len()).collect());
                     let empty = (group.is_empty() && (a.op == "count" || a.op == "sum")).then_some(val::int(0));
                     let text = agg_text(&r.text, &a.op);
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text });
+                    let mut shared = Vec::new();
+                    a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut shared));
+                    a.body.iter().for_each(|x| rb_vars(x, &mut shared));
+                    let mut key: Vec<usize> = Vec::new();
+                    for v in shared {
+                        if let Some(i) = corr.iter().chain(group.iter()).position(|x| *x == v) {
+                            if !key.contains(&i) {
+                                key.push(i);
+                            }
+                        }
+                    }
+                    let cell = Some((rule_id(&r.text), k as i64 + 1, key));
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
                 }
             }
         }
-        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), stratum: 0, text: r.text.clone() });
+        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), stratum: 0, text: r.text.clone(), rid: rule_id(&r.text) });
         Ok(())
     }
 
@@ -705,7 +730,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(ar - 1);
             let arr = self.arr(l, (0..ar - 1).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new() });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new(), cell: None });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;
@@ -743,6 +768,35 @@ impl Program {
         }
         for t in &self.thrs {
             edges.push((t.cnt, t.of, 0));
+        }
+        // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
+        // reads holes itself
+        self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
+        if let Some(hr) = self.hole {
+            let mut reads = vec![false; n];
+            reads[hr] = true;
+            loop {
+                let mut grew = false;
+                for &(h, b, _) in &edges {
+                    if reads[b] && !reads[h] {
+                        reads[h] = true;
+                        grew = true;
+                    }
+                }
+                if !grew {
+                    break;
+                }
+            }
+            for r in &self.rules {
+                if !reads[r.head.rel] && r.body.iter().any(|b| !matches!(b, B::Pos(_))) {
+                    edges.push((hr, r.head.rel, 1));
+                }
+            }
+            for a in &self.aggs {
+                if !reads[a.into] {
+                    edges.push((hr, a.into, 1));
+                }
+            }
         }
         for round in 0..=n {
             let mut moved = false;

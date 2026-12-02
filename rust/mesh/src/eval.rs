@@ -20,6 +20,52 @@ const DER: u64 = 1 << 60;
 const INS: u64 = 2 << 60;
 const PRB: u64 = 3 << 60;
 const KIND: u64 = 15 << 60;
+/// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
+const UNKBIT: u64 = 1 << 59;
+/// In a news entry: the row is of the relation's unknowns.
+const UNEWS: u32 = 1 << 31;
+
+/// The value a hole left unknown: where a tuple's argument was not bound, or a group's value could not be had.
+pub fn unk() -> Val {
+    static U: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
+    *U.get_or_init(|| val::dict().atom("$unknown_value"))
+}
+
+fn has_unk(t: &T, slots: &[Val]) -> bool {
+    match t {
+        T::Var(v) => slots[*v as usize] == unk(),
+        T::Const(c) => *c == unk(),
+        T::Func(_, a) => a.iter().any(|x| has_unk(x, slots)),
+    }
+}
+
+/// A row of unknowns against what a premise asks: its unknown value matches anything, and binds unknown.
+fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    let u = unk();
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => v == u || slots[*s as usize] == v || slots[*s as usize] == u,
+        M::Is(c) => v == u || *c == v,
+        M::Pat(t, fresh) => {
+            if v == u {
+                for f in fresh {
+                    slots[*f as usize] = u;
+                }
+                true
+            } else {
+                pattern(t, v, fresh, &mut 0, slots)
+            }
+        }
+    }
+}
+
+/// The store of a relation's unknowns: after every arrangement, one per relation, all of it with one worker.
+pub fn ustore(prog: &Program, rel: usize) -> usize {
+    prog.stores.len() + rel
+}
 
 pub fn trace() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -74,6 +120,11 @@ pub struct Cx {
     /// The premises of the solution at hand, by their place in the rule's body.
     prem: Vec<Prem>,
     wbuf: Vec<u64>,
+    /// Per relation the tuples a hole left unknown, each once; how deep the solution at hand reads one.
+    pub usets: Vec<Set>,
+    unk: u32,
+    /// How many undecided negations the solution at hand passed: its conclusion's support is withdrawn.
+    wd: u32,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
 }
@@ -112,7 +163,7 @@ pub struct Worker {
 }
 
 pub fn shards(prog: &Program, peers: usize) -> Shards {
-    Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).collect())).collect())
+    Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).chain(prog.rels.iter().map(|r| Arrangement::new(r.arity, vec![0]))).collect())).collect())
 }
 
 macro_rules! read_all {
@@ -125,7 +176,8 @@ macro_rules! read_all {
 #[inline]
 /// The worker a store's rows of `key` are kept by: cut by its shortest key.
 fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
-    (val::hash_row(store as u64 + 1, &key[..prog.stores[store].ks[0]]) % peers as u64) as usize
+    let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
+    (val::hash_row(store as u64 + 1, &key[..k]) % peers as u64) as usize
 }
 #[inline]
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
@@ -196,6 +248,38 @@ fn arith(t: &T, slots: &[Val]) -> Option<i64> {
             v.filter(|x| (-(1i64 << 60)..(1i64 << 60)).contains(x))
         }
         _ => None,
+    }
+}
+
+/// Why a builtin could not compute `t`: the cause a hole names, as the current engine names it.
+fn fault(t: &T, slots: &[Val]) -> &'static str {
+    let d = val::dict();
+    match t {
+        T::Func(name, args) => {
+            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of"].contains(&n.as_str())) {
+                if str_text(&args[0], slots).is_none() || (["concat", "str_pre", "str_segs", "str_seg"].contains(&n.as_str()) && args.len() > 1 && str_text(&args[1], slots).is_none()) {
+                    return "str_type_error";
+                }
+                if ["str_pre", "str_segs", "str_seg"].contains(&n.as_str()) && args.len() > 1 && str_text(&args[1], slots).is_some_and(|x| x.is_empty()) {
+                    return "str_empty_separator";
+                }
+                return "str_index_error";
+            }
+            if args.len() != 2 {
+                return "arith_type_error";
+            }
+            for a in args {
+                if int_of(a, slots).is_none() {
+                    return fault(a, slots);
+                }
+            }
+            let o = ops();
+            if (*name == o.div || *name == o.modulo) && int_of(&args[1], slots) == Some(0) {
+                return "arith_zero_divisor";
+            }
+            "arith_overflow"
+        }
+        _ => "arith_type_error",
     }
 }
 
@@ -368,6 +452,9 @@ impl Cx {
             stats: Stats { by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() }, ..Stats::default() },
             row: Vec::new(),
             wbuf: Vec::new(),
+            usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            unk: 0,
+            wd: 0,
             counts: std::collections::HashMap::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
         }
@@ -404,7 +491,10 @@ impl Cx {
     }
 
     /// A fact this worker owns: held already, or new for the next round.
-    pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+    pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
+        if unknown {
+            return self.derive_unknown(prog, rel, row, cur);
+        }
         let i = match self.sets[rel].insert(row) {
             Ins::New(i) => i,
             Ins::Held(i) => {
@@ -444,11 +534,44 @@ impl Cx {
         }
     }
 
+    /// A tuple a hole left unknown: kept apart, unless it holds; new ones start the plans as facts do.
+    fn derive_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        if self.sets[rel].contains(row) {
+            return;
+        }
+        let Ins::New(i) = self.usets[rel].insert(row) else { return };
+        let r = next_round(cur);
+        self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
+        let st = ustore(prog, rel);
+        let o = owner_key(prog, st, &[], self.peers);
+        let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+        buf.push(INS | st as u64);
+        buf.extend_from_slice(row);
+    }
+
+    fn emit_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
+        if o == self.me {
+            self.derive_unknown(prog, rel, row, cur);
+        } else {
+            self.stats.sent += 1;
+            self.out_hop[o].push(DER | UNKBIT | rel as u64);
+            self.out_hop[o].extend_from_slice(row);
+        }
+    }
+
+    /// `hole[$kernel](At, Why)`: what could not be computed, and why.
+    fn hole_fact(&mut self, prog: &Program, at: Val, why: &str, cur: u64) {
+        if let Some(h) = prog.hole {
+            self.emit(prog, h, &[at, val::dict().atom(why)], cur, &[AXIOM]);
+        }
+    }
+
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
         // a lattice's cell is owned by its key, so one worker holds its value; a threshold's members by their group
         let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
         if o == self.me {
-            self.derive(prog, rel, row, cur, wit);
+            self.derive(prog, rel, row, cur, wit, false);
         } else {
             self.stats.sent += 1;
             self.out_hop[o].push(DER | rel as u64);
@@ -476,6 +599,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             row[i] = build(a, slots);
         }
         cx.stats.firings += 1;
+        if cx.unk > 0 {
+            cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
+            if cx.wd > 0 && prog.hole.is_some() {
+                let d = val::dict();
+                cx.hole_fact(prog, d.func(d.atom("$rule"), &[rule.rid]), "support_withdrawn", cur);
+            }
+            return;
+        }
         let mut wit = std::mem::take(&mut cx.wbuf);
         if prog.wit {
             cx.witness(prog, plan.rule, &mut wit);
@@ -504,14 +635,39 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 *c += 1;
             }
             let a = &arrs[o][st];
+            let rel = prog.arrs[*arr].rel as u32;
+            let us = &arrs[owner_key(prog, ustore(prog, rel as usize), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel as usize)];
+            let perm = &prog.stores[st].perm;
             if *neg {
                 if !a.any(ki, &kb[..n]) {
+                    // a negation that an unknown could match is undecided: what it gives is unknown
+                    let mut maybe = false;
+                    us.look(0, &[], Ver::All, 0, |row| maybe |= (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()));
+                    cx.unk += maybe as u32;
+                    cx.wd += maybe as u32;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= maybe as u32;
+                    cx.wd -= maybe as u32;
                 }
                 return;
             }
             let ver = *ver;
-            let rel = prog.arrs[*arr].rel as u32;
+            if !us.batches.is_empty() {
+                us.look(0, &[], ver, cur, |row| {
+                    if !(0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()) {
+                        return;
+                    }
+                    for (i, m) in acts.iter().enumerate() {
+                        if !matches_unk(m, row[perm[n + i]], slots) {
+                            return;
+                        }
+                    }
+                    cx.prem[*at] = Prem::None;
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= 1;
+                });
+            }
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
                 for (i, m) in acts.iter().enumerate() {
@@ -544,16 +700,38 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             });
         }
         Step::Test { op, l, r } => {
-            if test(op, l, r, slots) {
+            // a builtin reading an unknown passes, unknown
+            if has_unk(l, slots) || has_unk(r, slots) {
+                cx.unk += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.unk -= 1;
+            } else if test(op, l, r, slots) {
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+            } else if !matches!(op.as_str(), "=" | "!=") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
+                let why = fault(if int_of(l, slots).is_none() { l } else { r }, slots);
+                hole(prog, cx, p, k, slots, cur, why);
             }
         }
         Step::Let { op, l, e } => {
-            let v = if op == "is" { is_value(e, slots) } else { Some(build(e, slots)) };
-            if let Some(v) = v {
-                if matches(l, v, slots) {
+            if has_unk(e, slots) {
+                let mut s2 = slots.to_vec();
+                if matches_unk(l, unk(), &mut s2) {
+                    slots.copy_from_slice(&s2);
+                    cx.unk += 1;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= 1;
                 }
+                return;
+            }
+            let v = if op == "is" { is_value(e, slots) } else { Some(build(e, slots)) };
+            match v {
+                Some(v) => {
+                    if matches(l, v, slots) {
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    }
+                }
+                // a builtin's error holes the rule: its conclusion under this solution is unknown
+                None => hole(prog, cx, p, k, slots, cur, fault(e, slots)),
             }
         }
         Step::Agg { arr, key, result, empty, at } => {
@@ -577,13 +755,62 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
                 None => Prem::None,
             };
-            if let Some(v) = found.map(|f| f.0).or(*empty) {
+            // a group a hole left without a value: what reads it is unknown
+            let rel = prog.arrs[*arr].rel;
+            let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
+            let perm = &prog.stores[st].perm;
+            let mut holed = false;
+            us.look(0, &[], Ver::All, 0, |row| holed |= (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk()));
+            if let Some(v) = found.map(|f| f.0).or(if holed { None } else { *empty }) {
                 if matches(result, v, slots) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             }
+            if holed && matches_unk(result, unk(), slots) {
+                cx.unk += 1;
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.unk -= 1;
+            }
         }
     }
+}
+
+/// A builtin of step `k` could not compute: the head under the solution so far is unknown, what is not bound yet
+/// the unknown value.
+fn hole(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], cur: u64, why: &str) {
+    let plan = &prog.plans[p];
+    let rule = &prog.rules[plan.rule];
+    if prog.hole.is_some() {
+        let d = val::dict();
+        let at = d.func(d.atom("$rule"), &[rule.rid]);
+        cx.hole_fact(prog, at, why, cur);
+    }
+    let mut bound = vec![false; rule.nvars.max(1)];
+    let mut mark = |m: &M| match m {
+        M::Bind(s) => bound[*s as usize] = true,
+        M::Pat(_, fresh) => fresh.iter().for_each(|f| bound[*f as usize] = true),
+        _ => {}
+    };
+    if let Some((_, src)) = &plan.src {
+        src.iter().for_each(&mut mark);
+    }
+    for st in &plan.steps[..k] {
+        match st {
+            Step::Look { acts, neg: false, .. } | Step::Tree { acts, neg: false, .. } => acts.iter().for_each(&mut mark),
+            Step::Let { l, .. } => mark(l),
+            Step::Agg { result, .. } => mark(result),
+            _ => {}
+        }
+    }
+    let mut s2 = slots.to_vec();
+    for (i, b) in bound.iter().enumerate() {
+        if !b {
+            s2[i] = unk();
+        }
+    }
+    let row: Vec<Val> = rule.head.args.iter().map(|a| if has_unk(a, &s2) { unk() } else { build(a, &s2) }).collect();
+    cx.stats.firings += 1;
+    cx.emit_unknown(prog, rule.head.rel, &row, cur);
 }
 
 impl Worker {
@@ -655,24 +882,28 @@ impl Worker {
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
         for (rel, i) in news {
-            let rel = rel as usize;
+            let unknown = rel & UNEWS != 0;
+            let rel = (rel & !UNEWS) as usize;
             if prog.rels[rel].deltas.is_empty() {
                 continue;
             }
             row.clear();
-            row.extend_from_slice(self.cx.sets[rel].row(i as usize));
+            row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
+            self.cx.unk = unknown as u32;
             for &p in &prog.rels[rel].deltas {
                 let plan = &prog.plans[p];
                 if prog.rules[plan.rule].stratum != s {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
-                if bind(src, &row, &mut slots) {
+                let ok = if unknown { src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) } else { bind(src, &row, &mut slots) };
+                if ok {
                     self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
                 }
             }
         }
+        self.cx.unk = 0;
     }
 
     /// Layer `s` starts: its rules run over every fact there is.
@@ -716,6 +947,16 @@ impl Worker {
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
                         }
                     }
+                    self.cx.unk = 1;
+                    for i in 0..self.cx.usets[*rel].n {
+                        row.clear();
+                        row.extend_from_slice(self.cx.usets[*rel].row(i));
+                        if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
+                            self.cx.prem[plan.src_at] = Prem::None;
+                            exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                        }
+                    }
+                    self.cx.unk = 0;
                 }
             }
         }
@@ -747,9 +988,11 @@ impl Worker {
     fn fold(&mut self, s: u64, t: u64) {
         let prog = Arc::clone(&self.prog);
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
+        let mut holes: Vec<(usize, Vec<Val>, &str)> = Vec::new();
         {
+            read_all!(self.shards, g_all, sh_all);
             let mine = self.shards[self.cx.me].read().unwrap();
-            for ag in &prog.aggs {
+            for (ai, ag) in prog.aggs.iter().enumerate() {
                 if prog.rels[ag.into].stratum as u64 != s {
                     continue;
                 }
@@ -766,7 +1009,7 @@ impl Worker {
                 let d = val::dict();
                 let tru = d.atom("true");
                 let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
-                let mut bad: std::collections::HashSet<Vec<Val>> = std::collections::HashSet::new();
+                let mut bad: std::collections::HashMap<Vec<Val>, &str> = std::collections::HashMap::new();
                 for b in &a.batches {
                     for row in b.rows.chunks_exact(w.max(1)) {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
@@ -777,7 +1020,7 @@ impl Worker {
                             "sum" => match val::as_int(row[g]) {
                                 Some(x) => e.0 += x as i128,
                                 None => {
-                                    bad.insert(key);
+                                    bad.insert(key, "agg_type_error");
                                 }
                             },
                             _ => match if boolean { Some((row[g] == tru) as i64) } else { val::as_int(row[g]) } {
@@ -789,19 +1032,38 @@ impl Worker {
                                     })
                                 }
                                 None => {
-                                    bad.insert(key);
+                                    bad.insert(key, "agg_type_error");
                                 }
                             },
                         }
                     }
                 }
+                // a member a hole left unknown holes the groups it could be in; a group of none but such members is
+                // holed by the first worker
+                let uo = owner_key(&prog, ustore(&prog, ag.of), &[], self.cx.peers);
+                sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
+                    let uk = &row[..g];
+                    let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
+                    let mut any = false;
+                    for k in acc.keys().filter(|k| fits(k)) {
+                        bad.entry(k.clone()).or_insert("support_withdrawn");
+                        any = true;
+                    }
+                    if !any && self.cx.me == 0 {
+                        holes.push((ai, uk.to_vec(), "support_withdrawn"));
+                    }
+                });
+                for (k, why) in &bad {
+                    holes.push((ai, k.clone(), why));
+                }
                 for (key, (n, m)) in acc {
-                    if bad.contains(&key) {
+                    if bad.contains_key(&key) {
                         continue;
                     }
                     let v = match ag.op.as_str() {
                         "count" | "sum" => {
                             if n < -(1i128 << 60) || n >= (1i128 << 60) {
+                                holes.push((ai, key, "agg_overflow"));
                                 continue;
                             }
                             val::int(n as i64)
@@ -821,6 +1083,17 @@ impl Worker {
         for (rel, row) in out {
             self.cx.emit(&prog, rel, &row, t, &[FOLDED]);
         }
+        let d = val::dict();
+        for (ai, mut row, why) in holes {
+            let ag = &prog.aggs[ai];
+            if let Some((rid, at, key)) = &ag.cell {
+                let list = key.iter().rev().fold(d.atom("$nil"), |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
+                let cell = d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(0), list]);
+                self.cx.hole_fact(&prog, cell, why, t);
+            }
+            row.push(unk());
+            self.cx.emit_unknown(&prog, ag.into, &row, t);
+        }
     }
 
     /// Messages that arrived for time `t`, whose round has started here.
@@ -833,11 +1106,17 @@ impl Worker {
         while i < data.len() {
             let h = data[i];
             match h & KIND {
+                DER if h & UNKBIT != 0 => {
+                    let rel = (h & !KIND & !UNKBIT) as usize;
+                    let w = prog.rels[rel].arity;
+                    self.cx.derive_unknown(&prog, rel, &data[i + 1..i + 1 + w], cur);
+                    i += 1 + w;
+                }
                 DER => {
                     let rel = (h & !KIND) as usize;
                     let w = prog.rels[rel].arity;
                     let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
-                    self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw]);
+                    self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw], false);
                     i += 1 + w + nw;
                 }
                 PRB => {
