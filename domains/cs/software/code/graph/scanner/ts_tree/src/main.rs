@@ -45,6 +45,13 @@ fn language(name: &str) -> Option<Language> {
         "scala" => tree_sitter_scala::LANGUAGE.into(),
         "bash" => tree_sitter_bash::LANGUAGE.into(),
         "lua" => tree_sitter_lua::LANGUAGE.into(),
+        "swift" => tree_sitter_swift::LANGUAGE.into(),
+        "dart" => tree_sitter_dart::LANGUAGE.into(),
+        "elixir" => tree_sitter_elixir::LANGUAGE.into(),
+        "haskell" => tree_sitter_haskell::LANGUAGE.into(),
+        "ocaml" => tree_sitter_ocaml::LANGUAGE_OCAML.into(),
+        "zig" => tree_sitter_zig::LANGUAGE.into(),
+        "objc" => tree_sitter_objc::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -66,6 +73,13 @@ const EXTS: &[(&str, &[&str])] = &[
     ("scala", &["scala", "sc"]),
     ("bash", &["sh", "bash"]),
     ("lua", &["lua"]),
+    ("swift", &["swift"]),
+    ("dart", &["dart"]),
+    ("elixir", &["ex", "exs"]),
+    ("haskell", &["hs"]),
+    ("ocaml", &["ml"]),
+    ("zig", &["zig"]),
+    ("objc", &["m", "mm"]),
 ];
 
 fn lang_of(path: &str) -> Option<&'static str> {

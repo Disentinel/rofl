@@ -4358,6 +4358,13 @@ check_file("graph_py", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_py", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_py", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_py", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_py", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_py", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_py", "examples/graph/py/facts.rofl").
 check_opt("graph_py", one_engine, rust).
@@ -4377,6 +4384,13 @@ check_file("graph_go", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_go", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_go", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_go", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_go", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_go", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_go", "examples/graph/go/facts.rofl").
 check_opt("graph_go", one_engine, rust).
@@ -4396,6 +4410,13 @@ check_file("graph_java", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_java", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_java", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_java", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_java", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_java", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_java", "examples/graph/java/facts.rofl").
 check_opt("graph_java", one_engine, rust).
@@ -4415,6 +4436,13 @@ check_file("graph_cs", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_cs", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_cs", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_cs", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_cs", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_cs", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_cs", "examples/graph/cs/facts.rofl").
 check_opt("graph_cs", one_engine, rust).
@@ -4434,6 +4462,13 @@ check_file("graph_rb", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_rb", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_rb", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_rb", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_rb", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_rb", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_rb", "examples/graph/rb/facts.rofl").
 check_opt("graph_rb", one_engine, rust).
@@ -4453,6 +4488,13 @@ check_file("graph_php", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_php", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_php", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_php", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_php", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_php", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_php", "examples/graph/php/facts.rofl").
 check_opt("graph_php", one_engine, rust).
@@ -4472,6 +4514,13 @@ check_file("graph_ts", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_ts", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_ts", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_ts", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_ts", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_ts", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_ts", "examples/graph/ts/facts.rofl").
 check_opt("graph_ts", one_engine, rust).
@@ -4491,6 +4540,13 @@ check_file("graph_c", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_c", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_c", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_c", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_c", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_c", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_c", "examples/graph/c/facts.rofl").
 check_opt("graph_c", one_engine, rust).
@@ -4510,6 +4566,13 @@ check_file("graph_cpp", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_cpp", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_cpp", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_cpp", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_cpp", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_cpp", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_cpp", "examples/graph/cpp/facts.rofl").
 check_opt("graph_cpp", one_engine, rust).
@@ -4529,6 +4592,13 @@ check_file("graph_kt", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_kt", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_kt", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_kt", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_kt", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_kt", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_kt", "examples/graph/kt/facts.rofl").
 check_opt("graph_kt", one_engine, rust).
@@ -4548,6 +4618,13 @@ check_file("graph_scala", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_scala", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_scala", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_scala", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_scala", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_scala", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_scala", "examples/graph/scala/facts.rofl").
 check_opt("graph_scala", one_engine, rust).
@@ -4567,6 +4644,13 @@ check_file("graph_sh", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_sh", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_sh", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_sh", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_sh", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_sh", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_sh", "examples/graph/sh/facts.rofl").
 check_opt("graph_sh", one_engine, rust).
@@ -4586,6 +4670,195 @@ check_file("graph_lua", "domains/cs/software/code/graph/lang/kotlin.rofl").
 check_file("graph_lua", "domains/cs/software/code/graph/lang/scala.rofl").
 check_file("graph_lua", "domains/cs/software/code/graph/lang/lua.rofl").
 check_file("graph_lua", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_lua", "domains/cs/software/code/graph/lang/objc.rofl").
 check_file("graph_lua", "domains/cs/software/code/graph/graph.rofl").
 check_file("graph_lua", "examples/graph/lua/facts.rofl").
 check_opt("graph_lua", one_engine, rust).
+check_world("graph_swift").
+check_file("graph_swift", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_swift", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_swift", "examples/graph/swift/facts.rofl").
+check_opt("graph_swift", one_engine, rust).
+check_world("graph_dart").
+check_file("graph_dart", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_dart", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_dart", "examples/graph/dart/facts.rofl").
+check_opt("graph_dart", one_engine, rust).
+check_world("graph_ex").
+check_file("graph_ex", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_ex", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_ex", "examples/graph/ex/facts.rofl").
+check_opt("graph_ex", one_engine, rust).
+check_world("graph_hs").
+check_file("graph_hs", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_hs", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_hs", "examples/graph/hs/facts.rofl").
+check_opt("graph_hs", one_engine, rust).
+check_world("graph_ml").
+check_file("graph_ml", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_ml", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_ml", "examples/graph/ml/facts.rofl").
+check_opt("graph_ml", one_engine, rust).
+check_world("graph_zig").
+check_file("graph_zig", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_zig", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_zig", "examples/graph/zig/facts.rofl").
+check_opt("graph_zig", one_engine, rust).
+check_world("graph_objc").
+check_file("graph_objc", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_objc", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_objc", "examples/graph/objc/facts.rofl").
+check_opt("graph_objc", one_engine, rust).

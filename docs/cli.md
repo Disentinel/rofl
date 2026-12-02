@@ -705,7 +705,7 @@ of its own and a manifest, `library.rofl`:
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `js` | `domains/cs/software/code/lang/js/` | `roles` |
 | `rust` | `domains/cs/software/code/lang/rust/` | `roles` |
-| `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua and Bash (*A code graph of any language*, below) |
+| `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -791,7 +791,8 @@ ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
 What code-graph tools build from tree-sitter (symbols, what holds them, calls,
 imports, inheritance, the files one file uses), each edge with its proof. The
 scanner reads a directory of Python, Go, Java, C#, Ruby, PHP, TypeScript, TSX,
-JavaScript, C, C++, Kotlin, Scala, Lua and Bash (`ts_tree --langs`) into tree-sitter's tree, book
+JavaScript, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml,
+Zig and Objective-C (`ts_tree --langs`) into tree-sitter's tree, book
 `[ast_ts]`; `ts-roles.rofl` turns it into the roles as each language's
 description in `lang/` says (a table of which kinds of its grammar declare,
 call, read a member, inherit, import, and a rule or two where a language does

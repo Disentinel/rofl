@@ -13,4 +13,11 @@ lang/kotlin.rofl
 lang/scala.rofl
 lang/lua.rofl
 lang/bash.rofl
+lang/swift.rofl
+lang/dart.rofl
+lang/elixir.rofl
+lang/haskell.rofl
+lang/ocaml.rofl
+lang/zig.rofl
+lang/objc.rofl
 graph.rofl
