@@ -1,1 +1,0 @@
-{"rustc":18169182855791486453,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[7764745262899183004,"build_script_build",false,16085714609739905868]],"local":[{"RerunIfChanged":{"output":"release/build/dragonbox_ecma-c43f5cdbea02955e/output","paths":["build.rs"]}}],"rustflags":[],"config":0,"compile_kind":0}
