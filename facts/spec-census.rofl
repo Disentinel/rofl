@@ -385,6 +385,7 @@ check[checks]("facts/goldens.rofl", "cognitive-tours", world).
 check[checks]("facts/goldens.rofl", "counter", world).
 check[checks]("facts/goldens.rofl", "course_0-00-inert", world).
 check[checks]("facts/goldens.rofl", "course_0-01-why", world).
+check[checks]("facts/goldens.rofl", "course_0-02-what-ships", world).
 check[checks]("facts/goldens.rofl", "course_0-03-remove", world).
 check[checks]("facts/goldens.rofl", "course_1-00-perspectives", world).
 check[checks]("facts/goldens.rofl", "course_1-01-facts", world).
@@ -424,6 +425,9 @@ check[checks]("facts/goldens.rofl", "course_5-04-ci-gate", world).
 check[checks]("facts/goldens.rofl", "course_5-05-atlas", world).
 check[checks]("facts/goldens.rofl", "course_5-06-generative-ui", world).
 check[checks]("facts/goldens.rofl", "course_5-07-agent-view", world).
+check[checks]("facts/goldens.rofl", "course_6-00-decisions", world).
+check[checks]("facts/goldens.rofl", "course_6-01-work-gone", world).
+check[checks]("facts/goldens.rofl", "course_6-02-spirit", world).
 check[checks]("facts/goldens.rofl", "cram", world).
 check[checks]("facts/goldens.rofl", "critpath", world).
 check[checks]("facts/goldens.rofl", "ditto", world).
