@@ -382,11 +382,34 @@ pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     }
 }
 
+/// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
+fn member(e: Val, s: Val) -> bool {
+    elements(s).is_some_and(|xs| xs.contains(&e))
+}
+
+/// What `E in S` enumerates: a set's elements in their order, an interval's integers from its low end (none for an
+/// infinite end), a bitset's bits from 0.
+fn elements(s: Val) -> Option<Vec<Val>> {
+    if let Some(xs) = crate::join::members(s) {
+        return Some(xs);
+    }
+    if let Some((lo, hi)) = crate::join::interval(s) {
+        if lo == i128::MIN || hi == i128::MAX {
+            return Some(Vec::new());
+        }
+        return Some((lo..=hi).map(|n| val::int(n as i64)).collect());
+    }
+    let n = val::as_int(s)?;
+    Some((0..60).filter(|b| n >> b & 1 == 1).map(val::int).collect())
+}
+
 pub fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
     match op {
         "=" => build(l, slots) == build(r, slots),
         "!=" => build(l, slots) != build(r, slots),
         "is" => is_value(r, slots) == Some(build(l, slots)),
+        "in" => member(build(l, slots), build(r, slots)),
+        "subset" => crate::join::below(build(l, slots), build(r, slots)),
         _ => match (int_of(l, slots), int_of(r, slots)) {
             (Some(x), Some(y)) => match op {
                 "<" => x < y,
@@ -446,6 +469,7 @@ impl Cx {
                 None => Set::new(r.arity),
                 Some("min") => Set::lattice(r.arity, Order::Min),
                 Some("max") => Set::lattice(r.arity, Order::Max),
+                Some(op) if crate::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::join::Join::of(op).unwrap())),
                 Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
             }).collect(),
             gone: vec![None; prog.rels.len()],
@@ -515,6 +539,14 @@ impl Cx {
             self.sets[rel].witness(i, wit);
         }
         self.stats.derived += 1;
+        // a join's contribution makes the cell's new value, which is the fact
+        let joined;
+        let row = if matches!(prog.rels[rel].lat.as_deref(), Some("union" | "hull" | "bitor")) {
+            joined = self.sets[rel].row(i).to_vec();
+            &joined[..]
+        } else {
+            row
+        };
         // past the wall a fact is held but starts nothing
         if prog.budget > 0 && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
             return;
@@ -746,7 +778,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if is_value(r, slots).is_none() {
                     hole(prog, arrs, cx, p, k, slots, cur, fault(r, slots));
                 }
-            } else if !matches!(op.as_str(), "=" | "!=") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
+            } else if !matches!(op.as_str(), "=" | "!=" | "in" | "subset") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
                 let why = fault(if int_of(l, slots).is_none() { l } else { r }, slots);
                 hole(prog, arrs, cx, p, k, slots, cur, why);
             }
@@ -759,6 +791,15 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.unk += 1;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                     cx.unk -= 1;
+                }
+                return;
+            }
+            if op == "in" {
+                // each element of the set, bound in turn
+                for x in elements(build(e, slots)).unwrap_or_default() {
+                    if matches(l, x, slots) {
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    }
                 }
                 return;
             }
@@ -1097,6 +1138,8 @@ impl Worker {
                     at[c] = i;
                 }
                 let boolean = ag.op == "or" || ag.op == "and";
+                let join = crate::join::Join::of(&ag.op);
+                let mut joins: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
                 let d = val::dict();
                 let tru = d.atom("true");
                 let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
@@ -1108,6 +1151,21 @@ impl Worker {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
                         let key = row[..g].to_vec();
                         let e = acc.entry(key.clone()).or_insert((0, None));
+                        if let Some(j) = join {
+                            let v = match joins.get(&key) {
+                                None => crate::join::value(j, row[g]),
+                                Some(o) => crate::join::join(j, *o, row[g]),
+                            };
+                            match v {
+                                Some(v) => {
+                                    joins.insert(key, v);
+                                }
+                                None => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            }
+                            continue;
+                        }
                         match ag.op.as_str() {
                             "count" => e.0 += 1,
                             "median" | "quantile" | "rank" => {
@@ -1166,6 +1224,10 @@ impl Worker {
                         continue;
                     }
                     let v = match ag.op.as_str() {
+                        _ if join.is_some() => match joins.get(&key) {
+                            Some(v) => *v,
+                            None => continue,
+                        },
                         "median" | "quantile" | "rank" => {
                             let Some((p, mut ns)) = xs.remove(&key) else { continue };
                             ns.sort_unstable();

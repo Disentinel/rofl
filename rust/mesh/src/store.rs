@@ -26,12 +26,15 @@ pub enum Order {
     Max,
     /// A boolean whose better value is this one: `true` for or, `false` for and.
     Bool(Val),
+    /// A join: a contribution makes the cell the least value above both.
+    Join(crate::join::Join),
 }
 
 impl Order {
     fn better(self, a: Val, b: Val) -> bool {
         match self {
             Order::Bool(top) => a == top && b != top,
+            Order::Join(_) => false,
             Order::Min | Order::Max => {
                 let (x, y) = match (crate::val::as_int(a), crate::val::as_int(b)) {
                     (Some(x), Some(y)) => (x as i128, y as i128),
@@ -114,6 +117,9 @@ impl Set {
     }
 
     pub fn insert(&mut self, row: &[Val]) -> Ins {
+        if let Some(Order::Join(j)) = self.lat {
+            return self.contribute(j, row);
+        }
         let w = self.w;
         let h = crate::val::hash_row(0, row);
         let rows = &self.rows;
@@ -143,6 +149,51 @@ impl Set {
                 None => {
                     self.cells.insert_unique(hk, i as u32, |&j| crate::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
                 }
+            }
+        }
+        Ins::New(i)
+    }
+}
+
+impl Set {
+    /// A join's contribution: the cell's value joined with it, a new row when that is above the value held. A
+    /// contribution off the carrier is held as it is, for the close to hole its cell.
+    fn contribute(&mut self, j: crate::join::Join, row: &[Val]) -> Ins {
+        let w = self.w;
+        let key = &row[..w - 1];
+        let hk = crate::val::hash_row(2, key);
+        let rows = &self.rows;
+        let old = self.cells.find(hk, |&i| &rows[i as usize * w..i as usize * w + w - 1] == key).map(|&i| rows[i as usize * w + w - 1]);
+        let v = match old {
+            None => crate::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
+            Some(o) => match crate::join::join(j, o, row[w - 1]) {
+                Some(v) if v == o => return Ins::Worse,
+                Some(v) => v,
+                None => return Ins::Worse,
+            },
+        };
+        let mut r = key.to_vec();
+        r.push(v);
+        self.insert_cell(&r, hk)
+    }
+
+    fn insert_cell(&mut self, row: &[Val], hk: u64) -> Ins {
+        let w = self.w;
+        let h = crate::val::hash_row(0, row);
+        let rows = &self.rows;
+        if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
+            return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
+        }
+        let i = self.n;
+        self.rows.extend_from_slice(row);
+        self.n += 1;
+        let rows = &self.rows;
+        self.table.insert_unique(h, i as u32, |&j| crate::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        let key = &rows[i * w..i * w + w - 1];
+        match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+            Some(j) => *j = i as u32,
+            None => {
+                self.cells.insert_unique(hk, i as u32, |&j| crate::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
             }
         }
         Ins::New(i)

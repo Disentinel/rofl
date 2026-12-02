@@ -1,6 +1,7 @@
 //! `rofl-mesh [-w N] [--print REL]... FILE...`: the world of the files, evaluated by N workers.
 
 mod eval;
+mod join;
 mod plan;
 mod store;
 mod survey;

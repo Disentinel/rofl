@@ -21,16 +21,18 @@ const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(\$|ast_)/.test(rel);
 
 // a fixture written to be refused is offered alone, as the golden harness offers it, and left out of the world when refused
-function alone(f: string): Promise<string> {
+function alone(f: string, retract: string[]): Promise<string> {
   return new Promise((done) => {
-    const p = spawn(BIN, ['-w', '1', '--world', ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
+    const p = spawn(BIN, ['-w', '1', '--world', ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
     let err = '';
     p.stdout.on('data', () => {});
     p.stderr.on('data', (d) => (err += d));
     const timer = setTimeout(() => p.kill('SIGKILL'), 60_000);
     p.on('close', (code) => {
       clearTimeout(timer);
-      done(code === 2 ? err.split('\n').filter((l) => /refused/.test(l)).join(' ') || 'refused' : '');
+      // refused whole, or the file refused at the door and the world left without it
+      const said = err.split('\n').filter((l) => /refused|broken/.test(l)).join(' ');
+      done(code === 2 || code === 3 || / refused: /.test(err) ? said || 'refused' : '');
     });
   });
 }
@@ -41,7 +43,7 @@ async function run(w: World): Promise<string> {
   for (const f of placed(w).files) {
     const want = expectedRefusal(f);
     if (!want) { kept.push(f); continue; }
-    const said = await alone(f);
+    const said = await alone(f, w.retract ?? []);
     if (!said) { kept.push(f); notes.push(`${path.basename(f)} was to be refused and loaded`); }
     else if (!said.includes(want)) notes.push(`${path.basename(f)} refused, not for '${want}': ${said}`);
   }

@@ -8,7 +8,7 @@
 use crate::val::{self, Val};
 use rofl::rofl_parse::{Book, Clause, Elem, Tense};
 use rofl::term::{Heap, TermK};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum T {
@@ -336,7 +336,8 @@ pub fn term(h: &Heap, t: rofl::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, V
             let args: Vec<T> = h.fargs(f).iter().map(|a| term(h, *a, vars, fixed)).collect();
             if args.iter().all(|a| matches!(a, T::Const(_))) {
                 let vs: Vec<Val> = args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }).collect();
-                T::Const(d.func(name, &vs))
+                // a ground set has one spelling wherever it is written
+                T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::join::set(vs) } else { d.func(name, &vs) })
             } else {
                 T::Func(name, args)
             }
@@ -405,6 +406,7 @@ fn rb_vars(b: &RB, out: &mut Vec<u16>) {
 pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
     match b {
         RB::Pos(l) => l.args.iter().for_each(|t| t.vars(out)),
+        RB::Op(op, l, _) if op == "in" => l.vars(out),
         RB::Op(op, l, r) if op == "=" || op == "is" => {
             l.vars(out);
             if op == "=" {
@@ -701,6 +703,8 @@ impl Program {
             if ask.is_empty() {
                 return Err("no relation asked".into());
             }
+            // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
+            p.stratify()?;
             p.cone(&ask);
         }
         p.stratify()?;
@@ -846,7 +850,7 @@ impl Program {
                 break;
             }
             if round == n {
-                return Err("a relation depends on its own negation or aggregate: the rules have no layers".into());
+                return Err(self.stall());
             }
         }
         for (i, r) in self.rels.iter_mut().enumerate() {
@@ -865,6 +869,145 @@ impl Program {
         self.strata = s.iter().copied().max().unwrap_or(0) + 1;
         self.naive = vec![Vec::new(); self.strata as usize];
         Ok(())
+    }
+
+    /// Why the rules have no layers, as the current engine says it: an aggregate through its own conclusion, else the
+    /// shortest cycle through a negation from the least relation on one. Relations by name, a book's and the
+    /// engine's own relations seen through.
+    fn stall(&self) -> String {
+        let base = |r: usize| self.rels[r].name.split('[').next().unwrap_or("").to_string();
+        let own = |r: usize| self.rels[r].name.starts_with('$');
+        // the edges by rule: a reader, what it reads and how (0 plain, 1 under a negation, 2 under an aggregate)
+        let mut edges: Vec<(usize, usize, u8)> = Vec::new();
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
+                    B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].into, 2)),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            edges.push((a.into, a.of, 2));
+        }
+        for t in &self.thrs {
+            edges.push((t.cnt, t.of, 0));
+        }
+        // what a relation reads, the engine's own relations passed through: the strongest way it reads each
+        let reads_of = |x: usize| -> BTreeMap<usize, u8> {
+            let mut out: BTreeMap<usize, u8> = BTreeMap::new();
+            let mut stack = vec![(x, 0u8)];
+            let mut seen = std::collections::HashSet::new();
+            while let Some((y, k)) = stack.pop() {
+                for &(h, b, d) in edges.iter().filter(|e| e.0 == y) {
+                    let k2 = k.max(d);
+                    let _ = h;
+                    if own(b) {
+                        if seen.insert((b, k2)) {
+                            stack.push((b, k2));
+                        }
+                    } else {
+                        let e = out.entry(b).or_insert(k2);
+                        *e = (*e).max(k2);
+                    }
+                }
+            }
+            out
+        };
+        let mut g: BTreeMap<String, BTreeMap<String, u8>> = BTreeMap::new();
+        for x in (0..self.rels.len()).filter(|x| !own(*x)) {
+            for (y, k) in reads_of(x) {
+                let e = g.entry(base(x)).or_default().entry(base(y)).or_insert(k);
+                *e = (*e).max(k);
+            }
+        }
+        let reach = |from: &str| -> std::collections::BTreeSet<String> {
+            let mut seen = std::collections::BTreeSet::new();
+            let mut stack = vec![from.to_string()];
+            while let Some(x) = stack.pop() {
+                for y in g.get(&x).into_iter().flat_map(|m| m.keys()) {
+                    if seen.insert(y.clone()) {
+                        stack.push(y.clone());
+                    }
+                }
+            }
+            seen
+        };
+        let reached: BTreeMap<String, std::collections::BTreeSet<String>> = g.keys().map(|x| (x.clone(), reach(x))).collect();
+        let cyc = |a: &str, b: &str| reached.get(a).is_some_and(|s| s.contains(b)) && reached.get(b).is_some_and(|s| s.contains(a));
+        // an aggregate through its own conclusion
+        for r in &self.rules {
+            for b in &r.body {
+                let B::Agg(i, _) = b else { continue };
+                let a = &self.aggs[*i];
+                let head = base(r.head.rel);
+                for inner in reads_of(a.into).keys().map(|y| base(*y)) {
+                    if cyc(&head, &inner) {
+                        let rid = crate::val::dict().text(r.rid).unwrap_or_default();
+                        return format!(
+                            "program rejected: {} in rule {rid} reads {inner}, which depends on the rule's own conclusion {head}: an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",
+                            a.op
+                        );
+                    }
+                }
+            }
+        }
+        // a lattice negated inside its own recursion
+        for r in &self.rules {
+            for b in &r.body {
+                let B::Neg(a) = b else { continue };
+                let lat = if self.rels[a.rel].lat.is_some() { Some(a.rel) } else { self.rels.iter().position(|x| x.fin == Some(a.rel)) };
+                if lat.is_some_and(|l| cyc(&base(r.head.rel), &base(l))) {
+                    let rid = crate::val::dict().text(r.rid).unwrap_or_default();
+                    return format!("program rejected: rule {rid}: it negates a lattice relation inside that relation's recursion: a non-monotone read comes only from a higher stratum");
+                }
+            }
+        }
+        // the shortest cycle back to a relation through what it negates
+        let mut best: Option<Vec<String>> = None;
+        for (hd, m) in &g {
+            for (b, _) in m.iter().filter(|(b, k)| **k > 0 && cyc(hd, b)) {
+                let (mut prev, mut seen, mut queue) = (BTreeMap::new(), std::collections::BTreeSet::from([b.clone()]), std::collections::VecDeque::from([b.clone()]));
+                while let Some(x) = queue.pop_front() {
+                    if &x == hd {
+                        break;
+                    }
+                    // what x reads
+                    for y in g.get(&x).into_iter().flat_map(|m| m.keys()) {
+                        if cyc(hd, y) && seen.insert(y.clone()) {
+                            prev.insert(y.clone(), x.clone());
+                            queue.push_back(y.clone());
+                        }
+                    }
+                }
+                if !seen.contains(hd) {
+                    continue;
+                }
+                let mut path = vec![hd.clone()];
+                while path.last() != Some(b) {
+                    let p = prev[path.last().unwrap()].clone();
+                    path.push(p);
+                }
+                if best.as_ref().is_none_or(|p| path.len() < p.len()) {
+                    best = Some(path);
+                }
+            }
+        }
+        let Some(path) = best else { return "program rejected: a relation depends on its own negation or aggregate: the rules have no layers".into() };
+        let mut out = String::new();
+        for (i, x) in path.iter().enumerate() {
+            let reader = &path[(i + 1) % path.len()];
+            out += x;
+            out += match g.get(reader).and_then(|m| m.get(x)) {
+                Some(2) => " -agg-> ",
+                Some(1) => " -/-> ",
+                _ => " -> ",
+            };
+        }
+        out += &path[0];
+        format!("program rejected: nothing on the cycle {out} can be settled first: it reads its own conclusion under a negation (-/->) or an aggregate (-agg->)")
     }
 
     fn plan_rule(&mut self, r: usize) -> Result<(), String> {
@@ -979,7 +1122,7 @@ impl Program {
                     B::Op(op, l, rr) if l.bound(&bound) && rr.bound(&bound) => {
                         steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone() });
                     }
-                    B::Op(op, l, e) if (op == "=" || op == "is") && e.bound(&bound) => {
+                    B::Op(op, l, e) if (op == "=" || op == "is" || op == "in") && e.bound(&bound) => {
                         let m = Self::matches(std::slice::from_ref(l), &[0], &mut bound).pop().unwrap();
                         steps.push(Step::Let { op: op.clone(), l: m, e: e.clone() });
                     }

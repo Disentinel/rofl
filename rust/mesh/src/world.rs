@@ -249,7 +249,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         if a == 0 {
             continue;
         }
-        if !["min", "max", "or", "and"].contains(&op.as_str()) {
+        if !["min", "max", "or", "and", "union", "hull", "bitor"].contains(&op.as_str()) {
             refused.push(format!("not built yet, the join lattice {op}: {n}"));
             continue;
         }
