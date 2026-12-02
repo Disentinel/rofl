@@ -923,12 +923,12 @@ impl Program {
         p.lattices(&lattices);
         if !ask.is_empty() {
             let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
-            if ask.is_empty() {
-                return Err("no relation asked".into());
+            // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
+            if !ask.is_empty() {
+                // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
+                p.stratify_cut()?;
+                p.cone(&ask);
             }
-            // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
-            p.stratify_cut()?;
-            p.cone(&ask);
         }
         p.stratify_cut()?;
         // once to learn the keys every rule reads by, then again over the stores made for them
