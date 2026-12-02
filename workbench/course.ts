@@ -64,7 +64,7 @@ async function open(file: string) {
   const k = lessons.indexOf(l), next = lessons[k + 1];
   $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : '');
   $('lesson').scrollTop = 0;
-  const host = document.createElement('div'); $('stage').replaceChildren(host);
+  const host = document.createElement('div'); host.dataset.grow = ''; $('stage').replaceChildren(host);
   const tryCell = fences.find((x) => x[1] && !x[2]), agentCell = fences.find((x) => x[2]);
   let tried = tryCell?.[4] ?? '', answer = agentCell?.[4] ?? '';
   const cell = (f: RegExpMatchArray | undefined, t: string, s: string) => f ? s.replace(f[0], `${f[1]}\`\`\`${f[3]}\n${t}\n\`\`\``) : s;
