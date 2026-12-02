@@ -29,16 +29,17 @@ Declared as facts:
 > Цепочка из 100 файлов, каждый подключает следующий, сгенерирована кодом:
 
 ```datalog
-imports(0, 1).
-imports(M, N) :- imports(_, M), M < 99, N is M + 1.
+chain(0, 1).
+chain(M, N) :- chain(_, M), M < 99, N is M + 1.
+imports(F, G) :- chain(F, G).
 ```
 
 
 
 ```datalog
-node(N) :- imports(_, N), N < 17.
-node(0) :- imports(0, _).
-link(F, G) :- imports(F, G), G < 17.
+node(N) :- chain(_, N), N < 17.
+node(0) :- chain(0, _).
+link(F, G) :- chain(F, G), G < 17.
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
 step_lights(linear, K, N) :- tour_step(linear, K, _, _), node(N), K >= N.
 step_lights(doubling, K, N) :- tour_step(doubling, K, _, _), reach_at(K, R), node(N), R >= N.
