@@ -7,6 +7,7 @@ mod survey;
 mod tree;
 mod val;
 mod why;
+mod whynot;
 mod world;
 
 use eval::{round_of, stratum_of, time, Msg, Worker};
@@ -29,6 +30,8 @@ fn main() {
     let mut ask: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
+    let mut whynots: Vec<(String, bool)> = Vec::new();
+    let mut session: Option<rofl::session::Session> = None;
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -40,6 +43,8 @@ fn main() {
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
+            "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
+            "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
             "--survey" => {
                 let rest: Vec<String> = args.collect();
                 survey::survey(&rest);
@@ -66,6 +71,10 @@ fn main() {
                 }
                 trees = w.trees;
                 lattices = w.lattices;
+                // the current engine's world is kept only for a question that walks it
+                if !whys.is_empty() || !whynots.is_empty() {
+                    session = Some(w.session);
+                }
                 (w.facts, w.rules)
             }
             Err(e) => {
@@ -161,7 +170,7 @@ fn main() {
     let sets_bytes2 = Arc::clone(&sets_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
-    let keep_sets = !whys.is_empty();
+    let keep_sets = !whys.is_empty() || !whynots.is_empty();
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -445,6 +454,11 @@ fn main() {
         }
     }
     let mut code = 0;
+    if !whys.is_empty() || !whynots.is_empty() {
+        if let Some(s) = session.as_mut() {
+            whynot::fill(s, &prog, &kept_sets.lock().unwrap());
+        }
+    }
     if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
         eprintln!("wall: budget_exhausted ({} facts)", prog.budget);
         code = 3;
@@ -456,9 +470,22 @@ fn main() {
             std::process::exit(4);
         }
         for (f, all) in &whys {
-            let (text, holds) = why::Why::new(&prog, &sets).ask(f, *all);
+            let (text, holds) = why::Why::new(&prog, &sets, session.as_mut()).ask(f, *all);
             print!("{text}");
             if !holds {
+                code = 4;
+            }
+        }
+    }
+    if !whynots.is_empty() {
+        let Some(s) = session.as_mut() else {
+            eprintln!("refused: a whynot needs --world");
+            std::process::exit(4);
+        };
+        for (f, all) in &whynots {
+            let (text, holds) = whynot::ask(s, f, *all, rofl::engine::WhynotBounds::default().max_depth);
+            print!("{text}");
+            if holds {
                 code = 4;
             }
         }

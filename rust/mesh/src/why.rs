@@ -15,6 +15,8 @@ pub struct Why<'a> {
     seen: HashSet<u64>,
     out: String,
     heights: HashMap<u64, u32>,
+    /// The current engine's world with what was derived, which says why a negated fact does not hold.
+    session: Option<&'a mut rofl::session::Session>,
 }
 
 /// The fact's text as the current engine writes it: `name[book](a,b)`.
@@ -47,7 +49,7 @@ fn normal(ask: &str) -> String {
 }
 
 impl<'a> Why<'a> {
-    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>]) -> Why<'a> {
+    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
         let mut at = HashMap::new();
         for (w, sh) in sets.iter().enumerate() {
             for (rel, set) in sh.iter().enumerate() {
@@ -57,7 +59,7 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new() }
+        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new(), session }
     }
 
     /// The answer, and whether the fact holds.
@@ -182,8 +184,14 @@ impl<'a> Why<'a> {
                 }
                 B::Neg(a) => {
                     let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
-                    let s = format!("not {} [finite failure]", text(prog, a.rel, &row));
-                    self.line(depth, &s);
+                    let fact = text(prog, a.rel, &row);
+                    self.line(depth, &format!("not {fact} [finite failure]"));
+                    if let Some(s) = self.session.as_deref_mut() {
+                        let (t, _) = crate::whynot::ask(s, &fact, false, 1);
+                        for l in t.lines().filter(|l| !l.is_empty()) {
+                            self.line(depth + 1, l);
+                        }
+                    }
                 }
                 B::Op(op, l, r) => {
                     if op == "is" || op == "=" {

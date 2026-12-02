@@ -16,6 +16,8 @@ pub struct World {
     pub trees: Vec<(String, String, String, String)>,
     /// The order lattices: relation, arity, operation.
     pub lattices: Vec<(String, usize, String)>,
+    /// The current engine's world, loaded and not evaluated: a whynot walks its rules over what was derived.
+    pub session: rofl::session::Session,
 }
 
 fn book_var(l: &Lit) -> Option<u32> {
@@ -242,5 +244,5 @@ pub fn load(files: &[String]) -> Result<World, String> {
     if !refused.is_empty() {
         return Err(refused.join("\n"));
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s })
 }
