@@ -1,0 +1,5 @@
+-- THE NETWORK: addresses, names, protocols, TLS, who may reach whom, HTTP and the hops between (rules/), what `@net`
+-- names. It knows no language and no server; @web puts code on it.
+library(net, "1.0.0").
+needs_engine(net, "1.8.1").
+files(net, "net.files").

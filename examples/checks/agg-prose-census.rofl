@@ -17,6 +17,7 @@ prose_site("START.md").
 prose_claim("START.md", "Incremental maintenance (DRed/counting beyond support counte").
 prose_pointer("START.md", "Incremental maintenance (DRed/counting beyond support counte").
 prose_site("docs/roadmap.md").
+prose_site("domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 prose_site("examples/aka/README.md").
 prose_site("examples/aka/aka.rofl").
 prose_site("examples/blam/README.md").
@@ -46,7 +47,6 @@ prose_claim("facts/spec.rofl", "---- START.md section 8 WAS REPLACED, ITEM BY IT
 prose_pointer("facts/spec.rofl", "---- START.md section 8 WAS REPLACED, ITEM BY ITEM, BY LIMIT").
 prose_claim("facts/spec.rofl", "...AND THE LINE THAT INHERITED THE COMPOUND NEVER CAUGHT UP.").
 prose_pointer("facts/spec.rofl", "...AND THE LINE THAT INHERITED THE COMPOUND NEVER CAUGHT UP.").
-prose_site("models/lang/js/rules/js-dataflow.rofl").
 prose_site("rules/worklist.rofl").
 retire_site(count, "scripts/lint.ts").
 retire_pattern("scripts/lint.ts").

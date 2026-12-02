@@ -1,0 +1,6 @@
+-- THE WEB FRAMEWORKS OF RUST: axum serves, reqwest asks (rules/axum-reqwest.rofl). What `@web_rust` names.
+library(web_rust, "1.0.0").
+needs_engine(web_rust, "1.8.1").
+needs(web_rust, rust, "^1.0").
+needs(web_rust, web, "^1.0").
+files(web_rust, "web_rust.files").

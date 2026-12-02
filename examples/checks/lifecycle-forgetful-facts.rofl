@@ -1,4 +1,4 @@
--- the scan of models/lang/js/fixtures/lifecycle/forgetful/ (npm run scan -- models/lang/js/fixtures/lifecycle/forgetful --out examples/checks/lifecycle-forgetful-facts.rofl), for the world lifecycle_forgetful
+-- the scan of domains/cs/software/code/lang/js/fixtures/lifecycle/forgetful/ (npm run scan -- domains/cs/software/code/lang/js/fixtures/lifecycle/forgetful --out examples/checks/lifecycle-forgetful-facts.rofl), for the world lifecycle_forgetful
 node[ast_oxc](n58417e0f781b6656_root, program, "main.js").
 line[ast_oxc](n58417e0f781b6656_root, 1).
 node[ast_oxc](n58417e0f781b6656_oegv4kq3vu7oe, variable_declaration, "main.js").

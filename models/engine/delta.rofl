@@ -1,6 +1,6 @@
 -- models/engine/delta.rofl — WHAT A DELTA OF A CORPUS BY VOLUMES RUNS, asked of the engine's own code: which of the
 -- functions it reaches read a relation whole (the cost that grows with the world, not with the change), and which
--- give the delta up for an evaluation anew. Over models/lang/rust and qname.rofl.
+-- give the delta up for an evaluation anew. Over domains/cs/software/code/lang/rust and qname.rofl.
 
 edb(root).    -- (name, function): where a question starts
 edb(whole).   -- (function): it reads a relation or the store whole
@@ -37,7 +37,7 @@ own_sweeper(Q, W) :- sweeper(volume_delta, Q, W), not sweeper(first_pass, Q, W).
 under_count(R, N) :- root(R, _), N is count(F : under(R, F)).
 
 -- a function that marks the world dirty: the delta is given up and the world evaluated again
-dirties(F) :- assign[value](A, T, _), member[value](T, _, "dirty"), in_fn[rust](F, A).
+dirties(F) :- assign[value](A, T, _), member[value](T, _, "dirty"), fn_around[rust](F, A).
 gives_up(R, Q) :- under(R, F), dirties(F), fn_q[rust](F, Q).
 -- the functions the delta runs that the first pass does not
 own(Q) :- under(volume_delta, F), not under(first_pass, F), fn_q[rust](F, Q).
@@ -45,7 +45,7 @@ own(Q) :- under(volume_delta, F), not under(first_pass, F), fn_q[rust](F, Q).
 -- who touches a field by its name, among what a root runs
 edb(state).  -- (field): a field of the exchange between volumes
 state("ids"). state("rules"). state("laid").
-touches(R, Q, Key) :- under(R, F), member[value](N, _, Key), state(Key), in_fn[rust](F, N), fn_q[rust](F, Q).
+touches(R, Q, Key) :- under(R, F), member[value](N, _, Key), state(Key), fn_around[rust](F, N), fn_q[rust](F, Q).
 -- the first step from a root toward a sweeper: which of the root's own calls leads there
 first_step(R, GQ, Q, W) :- root(R, RQ), fn_q[rust](F, RQ), fn_calls[rust](F, G), runs_under(G, H), sweeps(H, W), fn_q[rust](G, GQ), fn_q[rust](H, Q).
 first_step(R, GQ, GQ, W) :- root(R, RQ), fn_q[rust](F, RQ), fn_calls[rust](F, G), sweeps(G, W), fn_q[rust](G, GQ).

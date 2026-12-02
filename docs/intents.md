@@ -48,7 +48,7 @@ external call"). They are four, and three of them get names:
 
 - **Effect** is not a name: it is the *class* of a capability, one of
   `reads`, `shows`, `does`.
-- **Library** stays the word for rules (`rules/net/`, ...). A library may
+- **Library** stays the word for rules (`domains/cs/net/`, ...). A library may
   require capabilities; it never executes anything.
 - **A scanner is an adapter** whose capabilities all read. Nothing new is
   added beside `scanner`/`scan_request`; they become the first case of the

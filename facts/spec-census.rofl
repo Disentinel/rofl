@@ -219,6 +219,15 @@ check[checks]("rust/rofl/tests/lattice_scale.rs", "a_wall_names_no_cell_that_imp
 check[checks]("rust/rofl/tests/lattice_scale.rs", "a_wall_before_a_cycle_came_round_names_none_of_it", test).
 check[checks]("rust/rofl/tests/level_wall.rs", "a_world_stopped_at_every_level_ends_as_the_whole_evaluation", test).
 check[checks]("rust/rofl/tests/level_wall.rs", "facts_admitted_after_their_level_end_the_world_as_if_loaded_before", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_requirement_reads_as_cargo_reads_it", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_dependency_comes_first_and_once", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_name_two_domains_answer_is_refused_and_a_domain_is_not", test).
+check[checks]("rust/rofl/tests/libraries.rs", "the_highest_version_that_meets_every_requirement_is_taken", test).
+check[checks]("rust/rofl/tests/libraries.rs", "the_same_version_is_the_trees_own", test).
+check[checks]("rust/rofl/tests/libraries.rs", "requirements_no_version_meets_are_refused_naming_who_made_them", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_refused_saying_both", test).
+check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is_said", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
@@ -517,14 +526,6 @@ check[checks]("facts/goldens.rofl", "rules_inquiry_perspectives", world).
 check[checks]("facts/goldens.rofl", "rules_inquiry_terminology", world).
 check[checks]("facts/goldens.rofl", "rules_kernel-policy", world).
 check[checks]("facts/goldens.rofl", "rules_layering", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-access", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-addr", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-dns", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-hops", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-host", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-http", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-proto", world).
-check[checks]("facts/goldens.rofl", "rules_net_net-tls", world).
 check[checks]("facts/goldens.rofl", "rules_nullary", world).
 check[checks]("facts/goldens.rofl", "rules_parse-cost", world).
 check[checks]("facts/goldens.rofl", "rules_permission-model", world).
@@ -543,6 +544,14 @@ check[checks]("facts/goldens.rofl", "rules_swarm", world).
 check[checks]("facts/goldens.rofl", "rules_untyped", world).
 check[checks]("facts/goldens.rofl", "rules_worklist", world).
 check[checks]("facts/goldens.rofl", "rules_worlds", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-access", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-addr", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-dns", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-hops", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-host", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-http", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-proto", world).
+check[checks]("facts/goldens.rofl", "rules_net_net-tls", world).
 check[checks]("facts/goldens.rofl", "rules_js-ambient", world).
 check[checks]("facts/goldens.rofl", "rules_js-attrs", world).
 check[checks]("facts/goldens.rofl", "rules_js-callgraph", world).
@@ -552,17 +561,18 @@ check[checks]("facts/goldens.rofl", "rules_js-dataflow", world).
 check[checks]("facts/goldens.rofl", "rules_js-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-env-api", world).
 check[checks]("facts/goldens.rofl", "rules_js-env", world).
-check[checks]("facts/goldens.rofl", "rules_js-express", world).
-check[checks]("facts/goldens.rofl", "rules_js-fetch", world).
 check[checks]("facts/goldens.rofl", "rules_js-globals", world).
 check[checks]("facts/goldens.rofl", "rules_js-host", world).
 check[checks]("facts/goldens.rofl", "rules_js-model", world).
 check[checks]("facts/goldens.rofl", "rules_js-modules", world).
 check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
-check[checks]("facts/goldens.rofl", "rules_js-service", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
+check[checks]("facts/goldens.rofl", "rules_web_service", world).
+check[checks]("facts/goldens.rofl", "rules_js_express", world).
+check[checks]("facts/goldens.rofl", "rules_js_fetch", world).
+check[checks]("facts/goldens.rofl", "rules_rust_axum-reqwest", world).
 check[checks]("facts/goldens.rofl", "boot_only", world).
 check[checks]("facts/goldens.rofl", "agg_breaks_census", world).
 check[checks]("facts/goldens.rofl", "agg_carry_budget", world).
@@ -989,6 +999,7 @@ check[checks]("facts/goldens.rofl", "not_as_a_name", world).
 check[checks]("facts/goldens.rofl", "operators", world).
 check[checks]("facts/goldens.rofl", "oxc_roles", world).
 check[checks]("facts/goldens.rofl", "parity_matrix", world).
+check[checks]("facts/goldens.rofl", "parity_polyglot", world).
 check[checks]("facts/goldens.rofl", "parity_rs_calls", world).
 check[checks]("facts/goldens.rofl", "parity_rs_guards", world).
 check[checks]("facts/goldens.rofl", "parity_rs_instances", world).
@@ -1074,6 +1085,7 @@ test_file[checks]("rust/rofl/tests/journal.rs").
 test_file[checks]("rust/rofl/tests/kept.rs").
 test_file[checks]("rust/rofl/tests/lattice_scale.rs").
 test_file[checks]("rust/rofl/tests/level_wall.rs").
+test_file[checks]("rust/rofl/tests/libraries.rs").
 test_file[checks]("rust/rofl/tests/login.rs").
 test_file[checks]("rust/rofl/tests/mcp.rs").
 test_file[checks]("rust/rofl/tests/memory_wall.rs").
@@ -1149,6 +1161,7 @@ citation_ok[checks](l_partial_strata).
 citation_ok[checks](l_reuse_fingerprint).
 citation_ok[checks](s_no_stratification_checker).
 citation_ok[checks](s_vocabulary_closed).
+citation_ok[checks](d_libraries_refuse_ambiguity).
 citation_ok[checks](d_port_owes_why).
 citation_ok[checks](l_undefined_is_a_dictionary).
 citation_ok[checks](s_a_diverging_hole).
@@ -1157,6 +1170,7 @@ citation_ok[checks](s_done_readme).
 citation_ok[checks](l_retraction_leaves_no_trail).
 citation_ok[checks](s_a_perspective_isolation).
 citation_ok[checks](d_tick_records_budget).
+citation_ok[checks](d_libraries_one_version).
 citation_ok[checks](l_init_after_zero_inert).
 citation_ok[checks](s8_out_of_scope).
 citation_ok[checks](s_a_boot_audits_empty).
