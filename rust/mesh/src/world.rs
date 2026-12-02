@@ -127,7 +127,30 @@ impl Conv<'_> {
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
     let mut s;
-    let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))).collect::<Result<_, _>>()?;
+    // a world written as Markdown is read into its rules, after the worlds it reads, as `rofl load` reads it
+    let mut names: Vec<String> = Vec::new();
+    let mut texts: Vec<String> = Vec::new();
+    for f in files {
+        if !f.ends_with(".rofl.md") {
+            texts.push(std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?);
+            names.push(f.clone());
+            continue;
+        }
+        for w in rofl::md::world_files(std::path::Path::new(f))? {
+            match w {
+                rofl::md::Source::File(p) => texts.push(std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?),
+                rofl::md::Source::Md(p) => {
+                    let r = rofl::md::read_world(&p)?;
+                    if let Some(u) = rofl::md::unread(&r.report) {
+                        eprintln!("{}: {u}", p.display());
+                    }
+                    texts.push(r.rofl);
+                }
+            }
+            names.push(f.clone());
+        }
+    }
+    let files = &names;
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     // a file refused is left out and said, the rest is the world, as `rofl load` does
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
@@ -147,6 +170,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     for q in retract {
         s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+    }
+    if let Some(m) = s.eval.judged_refusal() {
+        return Err(m);
     }
     let mut dom_refused = Vec::new();
     let dom_rules = {

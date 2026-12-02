@@ -21,7 +21,7 @@ const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(\$|ast_)/.test(rel);
 
 // a fixture written to be refused is offered alone, as the golden harness offers it, and left out of the world when refused
-function alone(f: string, retract: string[]): Promise<string> {
+function alone(f: string, retract: string[], want: string): Promise<string> {
   return new Promise((done) => {
     const p = spawn(BIN, ['-w', '1', '--world', ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
     let err = '';
@@ -32,7 +32,9 @@ function alone(f: string, retract: string[]): Promise<string> {
       clearTimeout(timer);
       // refused whole, or the file refused at the door and the world left without it
       const said = err.split('\n').filter((l) => /refused|broken/.test(l)).join(' ');
-      done(code === 2 || code === 3 || / refused: /.test(err) ? said || 'refused' : '');
+      // a world in sentences is refused by a sentence the reader could not read, as the golden harness refuses it
+      const unread = /not everything was read/.test(err) && err.includes(want);
+      done(code === 2 || code === 3 || / refused: /.test(err) ? said || 'refused' : unread ? want : '');
     });
   });
 }
@@ -40,10 +42,13 @@ function alone(f: string, retract: string[]): Promise<string> {
 async function run(w: World): Promise<string> {
   const notes: string[] = [];
   const kept: string[] = [];
-  for (const f of placed(w).files) {
+  const files = placed(w).files;
+  for (const [i, f] of files.entries()) {
     const want = expectedRefusal(f);
     if (!want) { kept.push(f); continue; }
-    const said = await alone(f, w.retract ?? []);
+    // a world in sentences is offered as written: the reader's report says what it could not read
+    let said = await alone(f, w.retract ?? [], want);
+    if (!said && w.files[i].endsWith('.rofl.md')) said = await alone(path.resolve(ROOT, w.files[i]), w.retract ?? [], want);
     if (!said) { kept.push(f); notes.push(`${path.basename(f)} was to be refused and loaded`); }
     else if (!said.includes(want)) notes.push(`${path.basename(f)} refused, not for '${want}': ${said}`);
   }

@@ -2505,6 +2505,16 @@ impl Eval {
         Term::var(self.h.intern(&name))
     }
 
+    /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
+    /// judged), for an engine that evaluates the prepared rules elsewhere.
+    pub fn judged_refusal(&mut self) -> Option<String> {
+        match self.refuse_tags().and_then(|_| self.refuse_lattices()).and_then(|_| self.refuse_aggregates()) {
+            Ok(()) => None,
+            Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
+            Err(_) => Some("program rejected".into()),
+        }
+    }
+
     pub fn reprepare(&mut self) {
         let keep = std::mem::take(&mut self.diags);
         self.prepare();

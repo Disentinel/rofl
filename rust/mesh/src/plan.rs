@@ -901,6 +901,10 @@ impl Program {
                 if comp.iter().any(|&x| self.rels[x].lat.is_some() || self.rels[x].fin.is_some() || self.rels[x].thr.is_some() || self.doms.contains_key(&x)) {
                     return Err(e);
                 }
+                // one cell over every group reads what it concludes itself: a cycle in any data
+                if args.len() - 1 <= self.aggs[*i].params {
+                    return Err(e);
+                }
                 // a cell keyed by a value of the component cannot be named before the data is known
                 let mut keyed = Vec::new();
                 args[..args.len() - 1].iter().for_each(|t| t.vars(&mut keyed));

@@ -44,6 +44,7 @@ fn unhex(t: &str) -> String {
 }
 
 const MAX_ALTERNATIONS: usize = 10_000;
+const MAX_DS_ROUNDS: usize = 1_000;
 
 /// What a round concluded, every relation `rels` names, for the driver to read.
 pub fn write<'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &'a Vec<Val>)>) {
@@ -313,7 +314,7 @@ pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<
     // cells the data layers settle within one round more than there are cells; past that one reads itself
     let mut most = 0;
     for k in 1..=MAX_ALTERNATIONS {
-        if k > most + 2 {
+        if k > most + 2 || k > MAX_DS_ROUNDS {
             break;
         }
         let out = round_by("--ds-round", false, &fed, k)?;
