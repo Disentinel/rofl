@@ -37,7 +37,7 @@ const CSS = `.rofl-embed { display: grid; gap: 10px; font: 14px/1.45 system-ui, 
 .rofl-embed .verdict { font: 600 12px ui-monospace, monospace; margin-left: 8px; } .rofl-embed .verdict.pass { color: #1f8a5a; } .rofl-embed .verdict.fail { color: #b3261e; }
 .rofl-embed .picked { outline: 2px solid #2b5fd9; outline-offset: 2px; }
 .rofl-embed .tour { display: grid; gap: 8px; } .rofl-embed .tour button { font: 12.5px ui-monospace, monospace; padding: 3px 9px; }
-.rofl-embed .kit-narrative { border-left: 3px solid #d9a400; padding: 4px 10px; } .rofl-embed .kit-tours button.on { border-color: #b07d00; color: #8a6200; }`;
+.rofl-embed .kit-narrative { border-left: 3px solid #d9a400; padding: 4px 10px; } .rofl-embed .kit-tours button.on { border-color: #c08a00; color: #c08a00; }`;
 
 const PICKED = /^picked\(/;
 

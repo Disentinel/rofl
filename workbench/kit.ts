@@ -79,15 +79,17 @@ export class Panes {
       el.className = 'kit-pane';
       el.innerHTML = `<header><span>${spec.title}</span><button title="close">✕</button></header>${spec.html}`;
       if (!was) {
-        const c = spec.corner ?? 'top-right', i = count[c] = (count[c] ?? -1) + 1, [v, h] = c.split('-');
-        el.style[v as 'top' | 'bottom'] = `calc(14px + ${i} * (30vh + 48px))`; el.style[h as 'left' | 'right'] = '14px';
-        this.doc.body.append(el); this.drags(el);
+        // stacked in its corner below (or above) the panes already there, by their measured height
+        const c = spec.corner ?? 'top-right', [v, h] = c.split('-'), at = count[c] ?? 14;
+        el.style[v as 'top' | 'bottom'] = `${at}px`; el.style[h as 'left' | 'right'] = '14px';
+        this.doc.body.append(el); this.wire(el);
+        count[c] = at + el.getBoundingClientRect().height + 12;
       }
-      el.querySelector('header button')!.addEventListener('click', () => { el.remove(); this.open = this.open.filter((p) => p.el !== el); this.links(); });
-      el.querySelector('.ln.on')?.scrollIntoView({ block: 'center' });
+      const code = el.querySelector<HTMLElement>('.code'), on = code?.querySelector<HTMLElement>('.ln.on');
+      if (code && on) code.scrollTop = on.offsetTop - code.clientHeight / 2 + on.offsetHeight * 2;
       return { spec, el };
     });
-    this.links();
+    this.follow();
   }
   /** the dashed lines from each pane to what it is about, drawn again as the page moves */
   links() {
@@ -97,14 +99,29 @@ export class Panes {
       return [`<path d="M${hx},${hy} C${hx + k},${hy} ${pt.x - k * 0.7},${pt.y} ${pt.x},${pt.y}"/><circle cx="${pt.x}" cy="${pt.y}" r="7"/>`];
     }).join('');
   }
+  // a picture under the panes pans, zooms and lays itself out with no event the page hears, so the lines follow it frame by frame while a pane is open
+  private frame = 0;
+  private follow() {
+    this.links();
+    if (this.frame || !this.open.length) return;
+    const tick = () => { this.links(); this.frame = this.open.length ? requestAnimationFrame(tick) : 0; };
+    this.frame = requestAnimationFrame(tick);
+  }
   get count() { return this.open.length; }
-  private drags(el: HTMLElement) {
-    el.querySelector('header')!.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).tagName === 'BUTTON') return;
+  // a pane's header is drawn again on every show, so what it does is listened for on the pane itself, once
+  private wire(el: HTMLElement) {
+    el.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('header button')) return;
+      el.remove(); this.open = this.open.filter((p) => p.el !== el); this.links();
+    });
+    el.addEventListener('pointerdown', (e) => {
+      const t = e.target as HTMLElement, head = t.closest('header');
+      if (!head || t.closest('button')) return;
+      e.preventDefault(); head.setPointerCapture(e.pointerId);
       const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      const mv = (m: PointerEvent) => { Object.assign(el.style, { left: `${m.clientX - dx}px`, top: `${m.clientY - dy}px`, right: 'auto', bottom: 'auto' }); this.links(); };
-      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
-      addEventListener('pointermove', mv); addEventListener('pointerup', up);
+      const mv = (m: PointerEvent) => Object.assign(el.style, { left: `${m.clientX - dx}px`, top: `${m.clientY - dy}px`, right: 'auto', bottom: 'auto' });
+      const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); };
+      head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
   }
 }
