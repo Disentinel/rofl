@@ -205,7 +205,7 @@ fn main() {
     }
     // the shrug rows the rules that read them read: written from an evaluation of the world before them
     // and for a why, which says a shrug's
-    let asks_why = !whys.is_empty() || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+    let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
     let reads_shrug = asks_why || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
@@ -281,7 +281,12 @@ fn main() {
                 prog.narrowing = narrowing;
             }
             None => match wfs::widen_drive(&fed_below) {
-                Ok((cells, faults)) => {
+                Ok((cells, faults, marks)) => {
+                    for (r, k, m) in marks {
+                        if let Some(&i) = prog.rel_ix.iter().find(|x| x.0 .0 == r).map(|x| x.1) {
+                            prog.wmarks.insert((i, k), m);
+                        }
+                    }
                     if let (Some(h), false) = (prog.hole, faults.is_empty()) {
                         facts.push((prog.rels[h].name.clone(), 2, faults));
                     }
@@ -416,7 +421,8 @@ fn main() {
     let kept_sets2 = Arc::clone(&kept_sets);
     // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
     type Cells = Vec<(usize, Vec<u64>, u64, u64)>;
-    let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>)>> = Arc::new(Mutex::new(Default::default()));
+    type Steps = Vec<(usize, Vec<u64>, Vec<[u64; 4]>)>;
+    let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
@@ -580,6 +586,9 @@ fn main() {
                                             for ((r, k), f) in &wk.cx.widened {
                                                 let v = wk.cx.sets[*r].cell(k).unwrap_or(0);
                                                 w.0.push((*r, k.clone(), v, f.0 as u64 | (f.1 as u64) << 1));
+                                            }
+                                            for ((r, k), s) in &wk.cx.wlog {
+                                                w.3.push((*r, k.clone(), s.clone()));
                                             }
                                             // a cell whose recursion faulted in a descent is left as it was
                                             let held: std::collections::HashSet<usize> = wk.prog.frozen.keys().map(|x| x.0).collect();
@@ -757,7 +766,7 @@ fn main() {
             .map(|r| d.func(d.atom("$rule"), &[r.rid]))
             .collect();
         let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
-        wfs::widen_write(out, &prog, &w.0, &fresh, &faults);
+        wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);
         std::process::exit(0);
     }
     if let Some((_, out)) = &shrug_child {
@@ -817,6 +826,7 @@ fn main() {
     if !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap());
+            whynot::marks(s, &prog);
         }
     }
     if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
@@ -903,7 +913,8 @@ fn main() {
                 let (kind, mut q) = (d.text(r[0]).unwrap_or_default(), String::new());
                 d.show(r[1], &mut q);
                 let (text, ok) = match kind.as_str() {
-                    "why" | "why_all" => why::Why::new(&prog, &sets, session.as_mut()).ask(&q, kind == "why_all"),
+                    // a fact that does not hold, or is a shrug, is answered all the same
+                    "why" | "why_all" => (why::Why::new(&prog, &sets, session.as_mut()).ask(&q, kind == "why_all").0, true),
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = rofl::engine::EXPLAIN_WHYNOT_BOUNDS;

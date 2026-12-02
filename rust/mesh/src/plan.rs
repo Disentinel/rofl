@@ -252,6 +252,8 @@ pub struct Program {
     /// contribute from it (`narrowing`), or withdrawn, unknown, once it closed.
     pub frozen: HashMap<(usize, Vec<Val>), Val>,
     pub narrowing: bool,
+    /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
+    pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.
     pub wdeps: Vec<Vec<usize>>,
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,

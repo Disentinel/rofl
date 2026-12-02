@@ -47,6 +47,18 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
     }
 }
 
+/// The widened cells' holes, so that a whynot says how each was widened.
+pub fn marks(s: &mut Session, prog: &Program) {
+    for ((r, k), (steps, narrowed)) in &prog.wmarks {
+        let Some(v) = prog.frozen.get(&(*r, k.clone())) else { continue };
+        let m = term(s, crate::eval::lattice_term(&prog.rels[*r].name, k));
+        let v = term(s, *v);
+        let steps = steps.iter().map(|x| x.map(|y| term(s, y))).collect();
+        let narrowed = narrowed.iter().map(|x| x.map(|y| term(s, y))).collect();
+        s.eval.widened_mark(m, v, steps, narrowed);
+    }
+}
+
 /// The answer, and whether the fact holds.
 /// `depth`: how far below the failed premises the walk goes (the current engine's 6; 1 inside a why).
 pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) {

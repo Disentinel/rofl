@@ -2505,6 +2505,12 @@ impl Eval {
         Term::var(self.h.intern(&name))
     }
 
+    /// A widened cell's hole as an engine that evaluated elsewhere found it: the value it closed on, its widenings
+    /// and its narrowings, for a whynot to say.
+    pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
+        self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
+    }
+
     /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
     /// judged), for an engine that evaluates the prepared rules elsewhere.
     pub fn judged_refusal(&mut self) -> Option<String> {

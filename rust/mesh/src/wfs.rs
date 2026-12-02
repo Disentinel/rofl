@@ -355,12 +355,13 @@ fn key_of(v: Val) -> Vec<Val> {
 
 /// What a widening round writes: the cells it widened, with their values and the ends raised, and in a descent the
 /// join of what the rules gave each held cell.
-pub fn widen_write(out: &str, prog: &crate::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val]) {
+pub fn widen_write(out: &str, prog: &crate::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val], steps: &[(usize, Vec<Val>, Vec<[Val; 4]>)]) {
     let d = val::dict();
     let w: Vec<Val> = widened.iter().flat_map(|(r, k, v, f)| [d.atom(&prog.rels[*r].name), key_val(k), *v, val::int(*f as i64)]).collect();
     let f: Vec<Val> = fresh.iter().flat_map(|(r, k, v, _)| [d.atom(&prog.rels[*r].name), key_val(k), *v]).collect();
     let faults = faults.to_vec();
-    write(out, [("$widened", 4, w.len() / 4, &w), ("$fresh", 3, f.len() / 3, &f), ("$faults", 2, faults.len() / 2, &faults)].into_iter());
+    let s: Vec<Val> = steps.iter().flat_map(|(r, k, ss)| ss.iter().enumerate().flat_map(move |(i, x)| [d.atom(&prog.rels[*r].name), key_val(k), val::int(i as i64), x[0], x[1], x[2], x[3]])).collect();
+    write(out, [("$widened", 4, w.len() / 4, &w), ("$fresh", 3, f.len() / 3, &f), ("$faults", 2, faults.len() / 2, &faults), ("$wsteps", 7, s.len() / 7, &s)].into_iter());
 }
 
 /// The cells a widening round is given to hold, and whether it is a descent.
@@ -375,7 +376,8 @@ pub fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
 /// improvements along its recursion; then descents, each a round holding the widened cells at their values, bring
 /// an end the widening raised down to what the rules give from them, until nothing moves. The cells and the
 /// values they closed on, which the world then holds unknown.
-pub type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>);
+pub type Marks = Vec<(String, Vec<Val>, (Vec<[Val; 4]>, Vec<[Val; 3]>))>;
+pub type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>, Marks);
 
 pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String> {
     use crate::join::{interval, iv, narrow_iv};
@@ -383,6 +385,13 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
     let below = rows_from(fed);
     let out = round_by("--widen-round", false, &below, 0)?;
     let faults: Vec<Val> = out.get("$faults").into_iter().flat_map(|x| x.1.iter().flatten().copied()).collect();
+    let mut steps: BTreeMap<(String, Vec<Val>), BTreeMap<i64, [Val; 4]>> = BTreeMap::new();
+    for r in out.get("$wsteps").into_iter().flat_map(|x| x.1.iter()) {
+        if let (Some(n), Some(i)) = (d.text(r[0]), val::as_int(r[2])) {
+            steps.entry((n, key_of(r[1]))).or_default().insert(i, [r[3], r[4], r[5], r[6]]);
+        }
+    }
+    let mut narrowed: BTreeMap<(String, Vec<Val>), Vec<[Val; 3]>> = BTreeMap::new();
     let mut cells: Vec<(String, Vec<Val>, (i128, i128), (bool, bool))> = Vec::new();
     for r in out.get("$widened").into_iter().flat_map(|x| x.1.iter()) {
         let (Some(n), Some(x), Some(f)) = (d.text(r[0]), interval(r[2]), val::as_int(r[3])) else { continue };
@@ -402,6 +411,9 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
         for (n, k, x, raised) in cells.iter_mut() {
             let Some(f) = fresh.get(&(n.clone(), k.clone())) else { continue };
             let next = narrow_iv(*x, *f, *raised);
+            if next != *x {
+                narrowed.entry((n.clone(), k.clone())).or_default().push([iv(x.0, x.1), iv(f.0, f.1), iv(next.0, next.1)]);
+            }
             moved |= next != *x;
             *x = next;
         }
@@ -409,7 +421,11 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
             break;
         }
     }
-    Ok((cells.into_iter().map(|(n, k, x, _)| (n, k, iv(x.0, x.1))).collect(), faults))
+    let marks = cells.iter().map(|(n, k, _, _)| {
+        let c = (n.clone(), k.clone());
+        (n.clone(), k.clone(), (steps.get(&c).map(|m| m.values().copied().collect()).unwrap_or_default(), narrowed.get(&c).cloned().unwrap_or_default()))
+    }).collect();
+    Ok((cells.into_iter().map(|(n, k, x, _)| (n, k, iv(x.0, x.1))).collect(), faults, marks))
 }
 
 fn rows_from(facts: &[(String, usize, Vec<Val>)]) -> Rows {

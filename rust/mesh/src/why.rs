@@ -111,7 +111,8 @@ impl<'a> Why<'a> {
             let end = s.find('(').unwrap_or(s.len());
             format!("{}[{book}]{}", &s[..end], &s[end..])
         };
-        let row = rows.iter().find(|r| key(r[0]) == want)?;
+        // an unknown value in a target stands for any value asked there
+        let row = rows.iter().find(|r| key(r[0]) == want).or_else(|| rows.iter().find(|r| fits(&key(r[0]), want)))?;
         let say = |r: &[val::Val; 3]| -> String {
             let reason = d.text(r[1]).unwrap_or_default();
             let mut meta = pretty(r[2]);
@@ -121,11 +122,13 @@ impl<'a> Why<'a> {
             format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), rofl::shrug::reason_text(&reason).unwrap_or(""))
         };
         let mut out = say(row) + "\n";
+        out.push_str(&self.widened_lines(row[0], "  "));
         if let Some(val::Entry::Func(n, a)) = d.get(row[2]) {
             if d.text(n).as_deref() == Some("from") && a.len() == 1 {
                 for root in list_of(a[0]) {
                     if let Some(r) = rows.iter().find(|r| r[0] == root) {
                         out.push_str(&format!("  root {}\n", say(r)));
+                        out.push_str(&self.widened_lines(root, "    "));
                         // a rule's own fault: the rule
                         if let Some(val::Entry::Func(n, a)) = d.get(root) {
                             if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
@@ -141,6 +144,25 @@ impl<'a> Why<'a> {
         }
         out.push('\n');
         Some(out)
+    }
+
+    /// The widened witness of a cell's hole: the declared N, each widening it took and each narrowing.
+    fn widened_lines(&self, target: val::Val, pad: &str) -> String {
+        let Some(((r, k), (steps, narrowed))) = self.prog.wmarks.iter().find(|((r, k), _)| crate::eval::lattice_term(&self.prog.rels[*r].name, k) == target) else { return String::new() };
+        let Some(v) = self.prog.frozen.get(&(*r, k.clone())) else { return String::new() };
+        let n = self.prog.widen.get(r).map_or(0, |w| w.0);
+        let mut out = format!(
+            "{pad}[widened: after {n} improvement{} each end the join moved went to the next bound its rules write, or to its infinity; the least value lies within {}, which is an over-approximation of it]\n",
+            if n == 1 { "" } else { "s" },
+            pretty(*v)
+        );
+        for [o, c, j, w] in steps {
+            out.push_str(&format!("{pad}  {} joined with {} is {}, widened to {}\n", pretty(*o), pretty(*c), pretty(*j), pretty(*w)));
+        }
+        for [b, f, a] in narrowed {
+            out.push_str(&format!("{pad}  narrowed {} to {} by {}, the join of what its rules contribute from it\n", pretty(*b), pretty(*a), pretty(*f)));
+        }
+        out
     }
 
     fn show(&self, f: u64) -> String {
@@ -677,10 +699,41 @@ pub fn pretty(v: val::Val) -> String {
             format!("{s}({})", a.iter().map(|x| pretty(*x)).collect::<Vec<_>>().join(", "))
         }
         Some(val::Entry::Atom(s)) if s == "$nil" => "[]".to_string(),
+        Some(val::Entry::Atom(s)) if s == "$unknown_value" => "_".to_string(),
         _ => {
             let mut s = String::new();
             d.show(v, &mut s);
             s
         }
     }
+}
+
+/// Whether `s` is `pat` with each `_` argument some term.
+fn fits(pat: &str, s: &str) -> bool {
+    let p: Vec<char> = pat.chars().collect();
+    let t: Vec<char> = s.chars().collect();
+    fn go(p: &[char], t: &[char]) -> bool {
+        match p.first() {
+            None => t.is_empty(),
+            Some('_') if p.get(1).is_none_or(|c| *c == ',' || *c == ')') => {
+                // one term: up to a comma or close at depth 0
+                let mut depth = 0i32;
+                for i in 0..=t.len() {
+                    if i > 0 && depth == 0 && go(&p[1..], &t[i..]) {
+                        return true;
+                    }
+                    match t.get(i) {
+                        Some('(') | Some('[') => depth += 1,
+                        Some(')') | Some(']') if depth > 0 => depth -= 1,
+                        Some(',') | Some(')') if depth == 0 => return false,
+                        None => return false,
+                        _ => {}
+                    }
+                }
+                false
+            }
+            Some(c) => t.first() == Some(c) && go(&p[1..], &t[1..]),
+        }
+    }
+    pat.contains('_') && go(&p, &t)
 }

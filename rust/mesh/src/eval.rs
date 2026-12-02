@@ -120,6 +120,8 @@ pub struct Cx {
     /// descent the join of what the rules contribute to it from its held value.
     pub wsteps: std::collections::HashMap<(usize, Vec<Val>), u64>,
     pub widened: std::collections::HashMap<(usize, Vec<Val>), (bool, bool)>,
+    /// Each widening a cell took: the value before, the contribution, their join and what it was widened to.
+    pub wlog: std::collections::HashMap<(usize, Vec<Val>), Vec<[Val; 4]>>,
     pub fresh: std::collections::HashMap<(usize, Vec<Val>), Val>,
     /// In a descent, the relations whose rules faulted: what they would have given is unknown.
     pub faulted: std::collections::HashSet<usize>,
@@ -770,6 +772,7 @@ impl Cx {
             open_src: None,
             wsteps: Default::default(),
             widened: Default::default(),
+            wlog: Default::default(),
             fresh: Default::default(),
             faulted: Default::default(),
         }
@@ -920,6 +923,7 @@ impl Cx {
         }
         let r = self.widened.entry(ck.clone()).or_default();
         *r = (r.0 || wi.0 != ji.0, r.1 || wi.1 != ji.1);
+        self.wlog.entry(ck.clone()).or_default().push([o, row[w - 1], j, iv(wi.0, wi.1)]);
         let mut out = ck.1;
         out.push(iv(wi.0, wi.1));
         Some(Some(out))
@@ -1074,6 +1078,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 cx.hole_fact(prog, at, "support_withdrawn", cur);
                 if prog.edges_on {
                     edges.extend(cx.usrc.iter().map(|s| (at, *s)));
+                }
+            }
+            // an unknown contribution to a lattice withdraws its cell's value: the cell is a hole
+            let r = &prog.rels[rule.head.rel];
+            if let (None, Some(_), Some(_), Some(k)) = (cx.fault, prog.hole, &r.lat, r.own) {
+                if k < n && !row[..k].contains(&unk()) && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
+                    let cell = lattice_term(&r.name, &row[..k]);
+                    cx.hole_fact(prog, cell, "support_withdrawn", cur);
+                    if prog.edges_on {
+                        edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+                    }
                 }
             }
             if !edges.is_empty() {
