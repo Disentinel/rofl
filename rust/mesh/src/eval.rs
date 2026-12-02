@@ -131,7 +131,13 @@ pub struct Cx {
     frozen: Option<Vec<bool>>,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
+    /// Per key of a subsumptive relation, the values no other value given here dominates.
+    fronts: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    /// The rows a dominance body reads, by relation name, taken whole once the layers below are done.
+    dom_rows: DomRows,
 }
+
+pub type DomRows = std::collections::HashMap<String, std::collections::HashSet<Vec<Val>>>;
 
 /// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
 /// of tree `t`'s closure.
@@ -428,6 +434,102 @@ pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     }
 }
 
+/// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
+pub fn dominated(doms: &[crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
+    'rule: for d in doms {
+        let mut slots = vec![0u64; d.nvars.max(1)];
+        let mut bound = vec![false; d.nvars.max(1)];
+        for (ts, row) in [(&d.lo, x), (&d.hi, y)] {
+            for (t, v) in ts.iter().zip(row) {
+                match t {
+                    T::Var(i) if !bound[*i as usize] => {
+                        slots[*i as usize] = *v;
+                        bound[*i as usize] = true;
+                    }
+                    t => {
+                        if build(t, &slots) != *v {
+                            continue 'rule;
+                        }
+                    }
+                }
+            }
+        }
+        if dom_body(&d.body, rows, &mut slots, &mut bound) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether a dominance body holds under the slots bound: left to right, a premise read binding what it may.
+fn dom_body(body: &[crate::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, bound: &mut Vec<bool>) -> bool {
+    use crate::plan::RB;
+    let Some((b, rest)) = body.split_first() else { return true };
+    let free = |t: &T, bound: &[bool]| matches!(t, T::Var(i) if !bound[*i as usize]);
+    match b {
+        RB::Op(op, l, r) => {
+            let (sv, bv) = (slots.clone(), bound.clone());
+            if (op == "=" || op == "is") && free(l, bound) {
+                let T::Var(i) = l else { unreachable!() };
+                let Some(v) = (if op == "is" { is_value(r, slots) } else { Some(build(r, slots)) }) else { return false };
+                slots[*i as usize] = v;
+                bound[*i as usize] = true;
+            } else if op == "=" && free(r, bound) {
+                let T::Var(i) = r else { unreachable!() };
+                slots[*i as usize] = build(l, slots);
+                bound[*i as usize] = true;
+            } else if !test(op, l, r, slots) {
+                return false;
+            }
+            let ok = dom_body(rest, rows, slots, bound);
+            *slots = sv;
+            *bound = bv;
+            ok
+        }
+        RB::Neg(a) => {
+            let Some(set) = rows.get(&a.rel) else { return dom_body(rest, rows, slots, bound) };
+            let hit = set.iter().any(|row| {
+                let (mut s2, mut b2) = (slots.clone(), bound.clone());
+                unify(&a.args, row, &mut s2, &mut b2)
+            });
+            !hit && dom_body(rest, rows, slots, bound)
+        }
+        RB::Pos(a) => {
+            let Some(set) = rows.get(&a.rel) else { return false };
+            if a.args.iter().all(|t| !has_free(t, bound)) {
+                let row: Vec<Val> = a.args.iter().map(|t| build(t, slots)).collect();
+                return set.contains(&row) && dom_body(rest, rows, slots, bound);
+            }
+            set.iter().any(|row| {
+                let (mut s2, mut b2) = (slots.clone(), bound.clone());
+                unify(&a.args, row, &mut s2, &mut b2) && dom_body(rest, rows, &mut s2, &mut b2)
+            })
+        }
+        RB::Agg(_) => false,
+    }
+}
+
+fn has_free(t: &T, bound: &[bool]) -> bool {
+    match t {
+        T::Var(i) => !bound[*i as usize],
+        T::Func(_, xs) => xs.iter().any(|x| has_free(x, bound)),
+        _ => false,
+    }
+}
+
+/// A premise's terms against a row: each free variable bound, each other term built and compared.
+fn unify(args: &[T], row: &[Val], slots: &mut [u64], bound: &mut [bool]) -> bool {
+    args.iter().zip(row).all(|(t, v)| match t {
+        T::Var(i) if !bound[*i as usize] => {
+            slots[*i as usize] = *v;
+            bound[*i as usize] = true;
+            true
+        }
+        t if !has_free(t, bound) => build(t, slots) == *v,
+        _ => false,
+    })
+}
+
 /// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
 fn member(e: Val, s: Val) -> bool {
     elements(s).is_some_and(|xs| xs.contains(&e))
@@ -515,6 +617,7 @@ impl Cx {
                 None => Set::new(r.arity),
                 Some("min") => Set::lattice(r.arity, Order::Min),
                 Some("max") => Set::lattice(r.arity, Order::Max),
+                Some("dom") => Set::new(r.arity),
                 Some(op) if crate::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::join::Join::of(op).unwrap())),
                 Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
             }).collect(),
@@ -532,6 +635,8 @@ impl Cx {
             fault: None,
             frozen: None,
             counts: std::collections::HashMap::new(),
+            fronts: std::collections::HashMap::new(),
+            dom_rows: DomRows::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
         }
     }
@@ -570,6 +675,19 @@ impl Cx {
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
         if unknown {
             return self.derive_unknown(prog, rel, row, cur);
+        }
+        // a subsumptive relation: a value its key's front dominates starts nothing; one that dominates a member of
+        // the front takes its place there
+        if let Some(doms) = prog.doms.get(&rel) {
+            let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
+            let front = self.fronts.entry((rel, key)).or_default();
+            if front.iter().any(|y| y.as_slice() != row && dominated(doms, &self.dom_rows, row, y)) {
+                return;
+            }
+            front.retain(|y| !dominated(doms, &self.dom_rows, y, row));
+            if !front.iter().any(|y| y.as_slice() == row) {
+                front.push(row.to_vec());
+            }
         }
         let i = match self.sets[rel].insert(row) {
             Ins::New(i) => i,
@@ -1170,6 +1288,26 @@ impl Worker {
     /// The aggregates whose value is of layer `s`: each worker folds the groups its share of the members holds.
     fn fold(&mut self, s: u64, t: u64) {
         let prog = Arc::clone(&self.prog);
+        // a dominance body's premises are done below the relation it compares: read whole as its layer starts
+        for &(l, b) in &prog.dom_reads {
+            if prog.rels[l].stratum as u64 != s {
+                continue;
+            }
+            read_all!(self.shards, g_d, sh_d);
+            let set = self.cx.dom_rows.entry(prog.rels[b].name.clone()).or_default();
+            if let Some(&st) = prog.rels[b].stores.first() {
+                let perm = &prog.stores[st].perm;
+                for sh in &sh_d {
+                    sh[st].look(0, &[], Ver::All, 0, |row| {
+                        let mut r = vec![0; row.len()];
+                        for (j, &c) in perm.iter().enumerate() {
+                            r[c] = row[j];
+                        }
+                        set.insert(r);
+                    });
+                }
+            }
+        }
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
         let mut holes: Vec<(usize, Vec<Val>, &str)> = Vec::new();
         let mut named: std::collections::HashSet<Val> = std::collections::HashSet::new();
@@ -1203,6 +1341,7 @@ impl Worker {
                 let boolean = ag.op == "or" || ag.op == "and";
                 let join = crate::join::Join::of(&ag.op);
                 let mut joins: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
+                let mut fronts: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
                 let d = val::dict();
                 let tru = d.atom("true");
                 let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
@@ -1214,6 +1353,10 @@ impl Worker {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
                         let key = row[..g].to_vec();
                         let e = acc.entry(key.clone()).or_insert((0, None));
+                        if ag.op == "dom" {
+                            fronts.entry(key).or_default().push(row);
+                            continue;
+                        }
                         if let Some(j) = join {
                             let v = match joins.get(&key) {
                                 None => crate::join::value(j, row[g]),
@@ -1281,6 +1424,17 @@ impl Worker {
                 });
                 for (k, why) in &bad {
                     holes.push((ai, k.clone(), why));
+                }
+                // the front: every value given that no value given dominates
+                if let Some(doms) = prog.doms.get(&ag.of) {
+                    for (_, rows) in fronts.drain() {
+                        for x in &rows {
+                            if !rows.iter().any(|y| y != x && dominated(doms, &self.cx.dom_rows, x, y)) {
+                                out.push((ag.into, x.clone()));
+                            }
+                        }
+                    }
+                    continue;
                 }
                 for (key, (n, m)) in acc {
                     if bad.contains_key(&key) {

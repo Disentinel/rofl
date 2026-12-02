@@ -23,6 +23,8 @@ pub struct World {
     pub let_go: BTreeSet<String>,
     /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
     pub wfs: Option<Wfs>,
+    /// The dominance rules of the subsumptive relations.
+    pub doms: Vec<crate::plan::Dom>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -56,6 +58,26 @@ fn lits<'a>(b: &'a [BodyElem], out: &mut Vec<&'a Lit>) {
             BodyElem::Bi { .. } => {}
         }
     }
+}
+
+/// A head whose book is a variable no premise's book binds, but a premise's argument of the base facts does: the
+/// variable, and the atoms that argument holds.
+fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>) -> Option<(u32, BTreeSet<String>)> {
+    let hv = book_var(&c.head)?;
+    let mut ls = Vec::new();
+    lits(&c.body, &mut ls);
+    if ls.iter().any(|l| book_var(l) == Some(hv)) {
+        return None;
+    }
+    let d = val::dict();
+    for b in &c.body {
+        let BodyElem::Pos(l) = b else { continue };
+        let TermK::Atom(bk) = l.persp.kind() else { continue };
+        let Some(i) = l.args.iter().position(|a| matches!(a.kind(), TermK::Var(v) if v == hv)) else { continue };
+        let Some(rows) = by.get(&(rel_name(h.name(l.rel), h.name(bk)), l.args.len())) else { continue };
+        return Some((hv, rows.chunks(l.args.len()).filter_map(|r| d.text(r[i]).filter(|_| val::as_int(r[i]).is_none())).collect()));
+    }
+    None
 }
 
 struct Conv<'a> {
@@ -126,6 +148,11 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     for q in retract {
         s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
     }
+    let mut dom_refused = Vec::new();
+    let dom_rules = {
+        let ev = &mut s.eval;
+        rofl::reflect::decode_dominances(&mut ev.h, &ev.v, &mut ev.store, &mut dom_refused)
+    };
     let e = &s.eval;
     let h = &e.h;
     // the base facts, by relation
@@ -156,6 +183,11 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     for r in &e.rules {
         if let TermK::Atom(b) = r.clause.head.persp.kind() {
             books.entry(h.name(r.clause.head.rel).to_string()).or_default().insert(h.name(b).to_string());
+        }
+    }
+    for r in &e.rules {
+        if let Some((_, bs)) = data_books(h, &r.clause, &by) {
+            books.entry(h.name(r.clause.head.rel).to_string()).or_default().extend(bs);
         }
     }
     // a head whose book is a variable is in every book its premises with that variable are in
@@ -215,7 +247,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         if let Some(t) = kernel("tag_decl[").map(|r| format!("{} ({})", text(&r[0]), text(&r[2]))).min() {
             return not_wf(format!("tag {t}"), "a tag is a cell, and a cell merged under an assumption holds a value no model may have");
         }
-        if let Some(t) = kernel("dominance[").map(|r| text(&r[0])).min() {
+        if let Some(t) = kernel("dominance[").map(|r| text(&r[1])).min() {
             return not_wf(format!("subsumption {t}"), "a value dominated under an assumption is dropped for a fact no model may have");
         }
         if let Some(t) = kernel("lattice_decl[").filter(|r| val::as_int(r[1]).unwrap_or(0) > 0).map(|r| text(&r[0])).min() {
@@ -238,8 +270,20 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             return Err(format!("program rejected: the alternating fixpoint cannot assume a demand-backed relation ({})", demanded.into_iter().collect::<Vec<_>>().join(", ")));
         }
     }
-    if kernel("dominance[").next().is_some() {
-        refused.push("not built yet, subsumption (`<=` rules)".to_string());
+    refused.extend(dom_refused);
+    let mut doms = Vec::new();
+    for dr in &dom_rules {
+        for b in books.get(h.name(dr.rel)).into_iter().flatten() {
+            let mut cv = Conv { h, vars: Vec::new(), fixed: Vec::new(), books: Vec::new() };
+            let (lo, hi) = (cv.lit(&dr.lo), cv.lit(&dr.hi));
+            let body = cv.body(&dr.body);
+            match (lo, hi, body) {
+                (Ok(lo), Ok(hi), Ok(body)) if body.iter().all(|x| !matches!(x, RB::Agg(..))) => {
+                    doms.push(crate::plan::Dom { rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
+                }
+                _ => refused.push(format!("not built yet, a dominance whose body aggregates: {}", dr.canon)),
+            }
+        }
     }
     for r in kernel("lattice_widen[") {
         refused.push(format!("not built yet, the widening of {}", text(&r[0])));
@@ -266,7 +310,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         // a book named by a variable: one copy of the rule for each book of the literal's name
         let mut ls = Vec::new();
         lits(&c.body, &mut ls);
-        let mut choices: Vec<Vec<(u32, String)>> = vec![Vec::new()];
+        let mut choices: Vec<Vec<(u32, String)>> = match data_books(h, c, &by) {
+            Some((v, bs)) => bs.into_iter().map(|b| vec![(v, b)]).collect(),
+            None => vec![Vec::new()],
+        };
         for l in ls.iter().copied() {
             let Some(v) = book_var(l) else { continue };
             if choices.is_empty() {
@@ -349,7 +396,16 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
         None => BTreeSet::new(),
     };
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs })
+    // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
+    let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
+    if reads_shrug {
+        let row = vec![val::dict().atom("shrug")];
+        let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
+        if !ent.chunks(1).any(|r| r == row.as_slice()) {
+            ent.extend(row);
+        }
+    }
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

@@ -95,6 +95,7 @@ fn main() {
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
+    let mut doms: Vec<plan::Dom> = Vec::new();
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
@@ -115,6 +116,7 @@ fn main() {
                 }
                 trees = w.trees;
                 lattices = w.lattices;
+                doms = w.doms;
                 let_go = w.let_go;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
@@ -193,7 +195,7 @@ fn main() {
             }
         }
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &lattices, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
             p.budget = budget;
             // provenance is kept unless the world seals it away

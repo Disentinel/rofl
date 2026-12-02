@@ -191,8 +191,23 @@ pub struct ThrDef {
     pub text: String,
 }
 
+/// A dominance rule (`lo <= hi :- body`): its two facts' terms over one numbering of variables, and its body.
+#[derive(Clone, Debug)]
+pub struct Dom {
+    pub rel: String,
+    pub key: usize,
+    pub lo: Vec<T>,
+    pub hi: Vec<T>,
+    pub body: Vec<RB>,
+    pub nvars: usize,
+}
+
 #[derive(Default)]
 pub struct Program {
+    /// A subsumptive relation's dominance rules, by the relation.
+    pub doms: HashMap<usize, Vec<Dom>>,
+    /// What a dominance body reads, by the subsumptive relation: done before it, read whole where it compares.
+    pub dom_reads: Vec<(usize, usize)>,
     pub rels: Vec<Rel>,
     /// Relations by name and arity: one name may stand for several.
     pub rel_ix: HashMap<(String, usize), usize>,
@@ -665,6 +680,7 @@ impl Program {
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
             }
+            todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
             for t in &self.thrs {
                 if t.cnt == r {
                     todo.push(t.of);
@@ -675,7 +691,7 @@ impl Program {
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], ask: &[String]) -> Result<Program, String> {
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String]) -> Result<Program, String> {
         let mut p = Program::default();
         for (name, ar) in facts {
             p.rel(name, *ar);
@@ -697,7 +713,24 @@ impl Program {
         if !refused.is_empty() {
             return Err(refused.join("\n"));
         }
-        p.lattices(lattices);
+        // a subsumptive relation is a lattice whose cell is the front of its key: what no value given dominates
+        let mut lattices = lattices.to_vec();
+        for d in doms {
+            let ar = d.lo.len();
+            let l = p.rel(&d.rel, ar);
+            if !p.doms.contains_key(&l) {
+                lattices.push((d.rel.clone(), ar, format!("dom:{}", d.key)));
+            }
+            for b in &d.body {
+                if let RB::Pos(a) | RB::Neg(a) = b {
+                    let r = p.rel(&a.rel, a.args.len());
+                    p.arr(r, Vec::new());
+                    p.dom_reads.push((l, r));
+                }
+            }
+            p.doms.entry(l).or_default().push(d.clone());
+        }
+        p.lattices(&lattices);
         if !ask.is_empty() {
             let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
             if ask.is_empty() {
@@ -766,11 +799,13 @@ impl Program {
                 }
             }
             let fin = self.rel(&format!("$lat{}", self.aggs.len()), *ar);
+            let key = op.strip_prefix("dom:").and_then(|k| k.parse().ok()).unwrap_or(ar - 1);
+            let op = if op.starts_with("dom:") { "dom".to_string() } else { op.clone() };
             self.rels[l].lat = Some(op.clone());
             self.rels[l].fin = Some(fin);
-            self.rels[l].own = Some(ar - 1);
-            let arr = self.arr(l, (0..ar - 1).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0 });
+            self.rels[l].own = Some(key);
+            let arr = self.arr(l, (0..key).collect());
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0 });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;
@@ -808,6 +843,9 @@ impl Program {
         }
         for t in &self.thrs {
             edges.push((t.cnt, t.of, 0));
+        }
+        for &(l, b) in &self.dom_reads {
+            edges.push((l, b, 1));
         }
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
         // reads holes itself
