@@ -705,6 +705,7 @@ of its own and a manifest, `library.rofl`:
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `js` | `domains/cs/software/code/lang/js/` | `roles` |
 | `rust` | `domains/cs/software/code/lang/rust/` | `roles` |
+| `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby and PHP (*A code graph of any language*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -784,6 +785,36 @@ they are in text. Any other line is text, read as text is (a `-- ` line a
 comment). `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
 16.7 MB against 65.9 MB of text, the same facts) unless it is asked to keep the
 ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
+
+## A code graph of any language
+
+What code-graph tools build from tree-sitter (symbols, what holds them, calls,
+imports, inheritance, the files one file uses), each edge with its proof. The
+scanner reads a directory of Python, Go, Java, C#, Ruby, PHP (and the other
+grammars it was built with, `ts_tree --langs`) into tree-sitter's tree, book
+`[ast_ts]`; `ts-roles.rofl` turns it into the roles as each language's
+description in `lang/` says (a table of which kinds of its grammar declare,
+call, read a member, inherit, import, and a rule or two where a language does
+more), and `graph.rofl` reads the roles:
+
+```sh
+cargo build --release --manifest-path domains/cs/software/code/graph/scanner/ts_tree/Cargo.toml
+domains/cs/software/code/graph/scanner/ts_tree/target/release/ts_tree path/to/src --out code.rofl   # --lang python,go
+rofl ask 'call_named[graph](From, To, How, Line)' @graph code.rofl
+rofl why 'calls[code](F, G)' @graph code.rofl
+```
+
+`call_named[graph](From, To, How, Line)` is each call by the qualified names
+of caller and callee (`pkg/models.py:Response.ok`) and how it was placed:
+`scope`, `import`, `member` (of a typed value, a module, a class, through
+inheritance), `this` (a method's bare name for a member of its type),
+`construct`, or `by_name` (the one symbol of that name in the corpus);
+`unresolved[graph](C, outside|ambiguous)` is a call it cannot place, and why;
+`contains[graph]`, `depends[graph]` (file to file), `qname[graph]` and
+`coverage[graph](Used, All)`, of the files that declare a symbol how many
+another file uses. A new language is a file in `lang/` and a line in
+`graph.files`. Checked by `npm test` as `graph_<lang>` over
+`examples/graph/<lang>/`.
 
 ## JS code, through the Rust engine
 
