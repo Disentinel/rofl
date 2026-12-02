@@ -8381,7 +8381,7 @@ export const BREAKS: Break[] = [
   "id": "add_negation_reset",
   "what": "a rule that reads what grew under a negation is reset whole, not kept with the firings a new fact blocks withdrawn",
   "expect": {
-   "addition_negation": "the fine path is exercised"
+   "addition_negation": "no rule of joins, recursion and negation is reset"
   }
  },
  {
