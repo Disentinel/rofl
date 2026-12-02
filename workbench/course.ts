@@ -9,12 +9,14 @@ type Lesson = { file: string; title: string; part: string };
 const $ = (id: string) => document.getElementById(id)!;
 const lessons = await fetch('lessons/index.json').then((r) => r.json()) as Lesson[];
 const done = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('rofl-course-done') ?? '[]') as string[]; } catch { return []; } })());
+const number = new Map<string, string>();
+lessons.reduce((n, l, i) => { n = i && lessons[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
 const save = () => { try { localStorage.setItem('rofl-course-done', JSON.stringify([...done])); } catch { /* a private window keeps nothing */ } };
 
 function navigation(at: string) {
   let part = '';
   $('nav').innerHTML = '<h1>ROFL · курс</h1>' + lessons.map((l) => (l.part !== part ? `<h2>${esc(part = l.part)}</h2>` : '')
-    + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''}">${esc(l.title)}</a>`).join('');
+    + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''}"><b>${number.get(l.file)}</b> ${esc(l.title)}</a>`).join('');
 }
 
 /** A small Markdown: headings, quotes and paragraphs, lists, inline code, bold, italics and links. A quote is the lesson talking; a paragraph
@@ -50,7 +52,7 @@ async function open(file: string) {
   }
   html += `<details class="whole"><summary>Модель урока целиком: ${model.length} блоков, предложениями и кодом</summary>${model.join('')}${code.trim() ? asCode : ''}</details>`;
   const k = lessons.indexOf(l), next = lessons[k + 1];
-  $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${esc(next.title)} →</a></p>` : '');
+  $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : '');
   $('lesson').scrollTop = 0;
   const host = document.createElement('div'); $('stage').replaceChildren(host);
   const tryCell = fences.find((x) => x[1] && !x[2]), agentCell = fences.find((x) => x[2]);

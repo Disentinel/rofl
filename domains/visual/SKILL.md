@@ -62,7 +62,7 @@ no example shows **none**.
 
 | `draw` kind | reads | drawn in | guide |
 |---|---|---|---|
-| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-02-what-ships](../../examples/course/0-02-what-ships.rofl.md) and 47 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
+| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-02-what-ships](../../examples/course/0-02-what-ships.rofl.md) and 48 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
 | `time` | `"@time"` | [checkout-sequence](../../examples/visual/checkout-sequence.rofl.md), [spat-thursday](../../examples/visual/spat-thursday.rofl.md), [spat-week](../../examples/visual/spat-week.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#time) |
 | `table` | `"@table"` | [5-02-js-model](../../examples/course/5-02-js-model.rofl.md), [5-03-blast-radius](../../examples/course/5-03-blast-radius.rofl.md), [5-04-ci-gate](../../examples/course/5-04-ci-gate.rofl.md) and 1 more | [DRAWING.md](../../guide/DRAWING.md#table) |
 | `argument` | `"@graph"` | [deploy-argument](../../examples/visual/deploy-argument.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#argument) |
@@ -87,7 +87,7 @@ no example shows **none**.
 
 ### `"@ask"`: Ask
 
-[domains/visual/ask/ask.rofl.md](../../domains/visual/ask/ask.rofl.md); read by 1 notebook of examples/.
+[domains/visual/ask/ask.rofl.md](../../domains/visual/ask/ask.rofl.md); read by 0 notebooks of examples/.
 
 - `asked`: A question Q is asked about M
 - `asked_text`: The question Q reads S
@@ -136,7 +136,7 @@ no example shows **none**.
 
 ### `"@graph"`: The graph view
 
-[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 60 notebooks of examples/.
+[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 61 notebooks of examples/.
 
 - `node`: A mark M is a node
 - `link`: A mark M links to a mark N
@@ -276,7 +276,7 @@ no example shows **none**.
 
 ### `"@style"`: Style
 
-[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 41 notebooks of examples/.
+[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 43 notebooks of examples/.
 
 - `style`: A target T is styled with P set to V
 - `theme`: The theme N sets P to V
@@ -312,7 +312,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 28 notebooks of examples/.
+[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 31 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X

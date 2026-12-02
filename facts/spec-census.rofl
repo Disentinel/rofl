@@ -409,6 +409,7 @@ check[checks]("facts/goldens.rofl", "course_3-00-compress", world).
 check[checks]("facts/goldens.rofl", "course_3-01-width", world).
 check[checks]("facts/goldens.rofl", "course_3-02-recursion", world).
 check[checks]("facts/goldens.rofl", "course_3-03-cone", world).
+check[checks]("facts/goldens.rofl", "course_3-04-route-without", world).
 check[checks]("facts/goldens.rofl", "course_3-05-lattice-paths", world).
 check[checks]("facts/goldens.rofl", "course_3-06-bad-rule", world).
 check[checks]("facts/goldens.rofl", "course_4-00-four-events", world).
@@ -422,11 +423,11 @@ check[checks]("facts/goldens.rofl", "course_5-01-institution", world).
 check[checks]("facts/goldens.rofl", "course_5-02-js-model", world).
 check[checks]("facts/goldens.rofl", "course_5-03-blast-radius", world).
 check[checks]("facts/goldens.rofl", "course_5-04-ci-gate", world).
-check[checks]("facts/goldens.rofl", "course_5-05-atlas", world).
+check[checks]("facts/goldens.rofl", "course_5-05-network-effects", world).
 check[checks]("facts/goldens.rofl", "course_5-06-generative-ui", world).
-check[checks]("facts/goldens.rofl", "course_5-07-agent-view", world).
+check[checks]("facts/goldens.rofl", "course_5-07-what-holds", world).
+check[checks]("facts/goldens.rofl", "course_5-08-push-cost", world).
 check[checks]("facts/goldens.rofl", "course_6-00-decisions", world).
-check[checks]("facts/goldens.rofl", "course_6-01-work-gone", world).
 check[checks]("facts/goldens.rofl", "course_6-02-spirit", world).
 check[checks]("facts/goldens.rofl", "cram", world).
 check[checks]("facts/goldens.rofl", "critpath", world).
