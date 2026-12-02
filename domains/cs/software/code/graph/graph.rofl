@@ -175,11 +175,46 @@ callee_name[graph](C, Name) :- site[graph](C), callee[value](C, E), passes[value
 callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, Key).
 callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, F), member[value](F, _, Key).
 named[graph](Name, N) :- symbol[graph](_, K, Name), K != var, N is count(D : symbol[graph](D, K2, Name), K2 != var).
-call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), named[graph](Name, 1),
-                                 symbol[graph](G, K, Name), K != var.
+-- a receiver bound by an import of a module outside the corpus, and what is read of it (a member, a wrapper): a call on
+-- it is that library's. A spec is outside where it is no relative path, no unit matches it, and no unit ends with its
+-- tail after the first segment (a path alias, `@app/lib/util`, `#lib/util`, is the corpus's `src/lib/util`); a name the
+-- corpus itself declares is no library's; a member some extension of the corpus adds is read as before
+ext_spec[graph](Spec) :- spec[graph](Spec), not mod_hit[graph](Spec, _), not rel_spec[graph](Spec), not alias_hit[graph](Spec),
+                         not in_unit[graph](Spec), not pkg_hit[graph](Spec).
+rel_spec[graph](Spec) :- spec[graph](Spec), P is str_sub(Spec, 0, 1), P = ".".
+-- a spec under a unit (Kotlin's `p/Color` of the package `p`), or a workspace package by its name (`@me/util`, `util`
+-- of packages/util/src/index)
+spec_up[graph](S, H) :- spec[graph](S), N is str_segs(S, "/"), N > 1, M is N - 1, L is str_seg(S, "/", M), LL is str_len(L),
+                        LS is str_len(S), B is LS - LL - 1, H is str_sub(S, 0, B).
+spec_up[graph](S, H2) :- spec_up[graph](S, H), N is str_segs(H, "/"), N > 1, M is N - 1, L is str_seg(H, "/", M),
+                         LL is str_len(L), LH is str_len(H), B is LH - LL - 1, H2 is str_sub(H, 0, B).
+in_unit[graph](Spec) :- spec_up[graph](Spec, H), unit_name[graph](H).
+pkg_name[graph](Spec, P) :- spec[graph](Spec), F is str_sub(Spec, 0, 1), F = "@", N is str_segs(Spec, "/"), N > 1, P is str_seg(Spec, "/", 1).
+pkg_name[graph](Spec, Spec) :- spec[graph](Spec), N is str_segs(Spec, "/"), N = 1.
+unit_dir[graph](D) :- tail[graph](U, T), unit_name[graph](U), N is str_segs(T, "/"), N > 1, D is str_seg(T, "/", 0).
+pkg_hit[graph](Spec) :- pkg_name[graph](Spec, P), unit_dir[graph](P).
+alias_hit[graph](Spec) :- alias_rest[graph](Spec, R), tail[graph](U, R), unit_name[graph](U).
+alias_rest[graph](Spec, R) :- spec[graph](Spec), N is str_segs(Spec, "/"), N > 1, H is str_seg(Spec, "/", 0), LH is str_len(H),
+                              A is LH + 1, LS is str_len(Spec), B is LS - A, R is str_sub(Spec, A, B).
+ext_place[graph](B) :- assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec),
+                       binds[value](B, Name), not symbol[graph](_, _, Name).
+ext_place[graph](B) :- pattern_prop[value](I, _, B), assign[value](I, I, M), module_ref[value](M, Spec), ext_spec[graph](Spec),
+                       binds[value](B, Name), not symbol[graph](_, _, Name).
+ext_adds[graph](Key) :- receiver[code](G, _), key[value](G, Key).
+ext_val[graph](O) :- found[graph](O, B, _), ext_place[graph](B).
+ext_val[graph](O) :- member[value](O, P, Key), ext_val[graph](P), not ext_adds[graph](Key).
+ext_val[graph](O) :- passes[value](O, Y), ext_val[graph](Y).
+ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), callee[value](C, F), member[value](F, O, _), ext_val[graph](O).
+ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), callee[value](C, E), passes[value](E, F),
+                      member[value](F, O, _), ext_val[graph](O).
+
+call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+                                 named[graph](Name, 1), symbol[graph](G, K, Name), K != var.
 local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
 unresolved[graph](C, outside)   :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not named[graph](Name, _).
-unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), named[graph](Name, N), N > 1.
+unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not local_callee[graph](C).
+unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+                                   named[graph](Name, N), N > 1.
 
 caller[graph](F, C) :- site[graph](C), fn_of[code](C, F).
 caller[graph](P, C) :- site[graph](C), not fn_of[code](C, _), file_of[code](C, P).

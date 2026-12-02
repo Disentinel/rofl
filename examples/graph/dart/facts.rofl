@@ -58,6 +58,176 @@ child[ast_ts]("nbce09cb75fd9babc_f0777b1d9c19", c, 0, "nbce09cb75fd9babc_d0cf875
 node[ast_ts]("nbce09cb75fd9babc_d0cf875e3c88", dart, block, "lib/base.dart").
 line[ast_ts]("nbce09cb75fd9babc_d0cf875e3c88", 1).
 attr[ast_ts]("nbce09cb75fd9babc_d0cf875e3c88", text, "{}").
+file[ast_ts]("neadd1440c3017708_root", "lib/ext.dart", dart).
+node[ast_ts]("neadd1440c3017708_root", dart, source_file, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_root", 1).
+last[ast_ts]("neadd1440c3017708_root", 8).
+child[ast_ts]("neadd1440c3017708_root", c, 0, "neadd1440c3017708_3cd29969aeda").
+node[ast_ts]("neadd1440c3017708_3cd29969aeda", dart, import_or_export, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_3cd29969aeda", 1).
+child[ast_ts]("neadd1440c3017708_3cd29969aeda", c, 0, "neadd1440c3017708_dec80263cbd7").
+node[ast_ts]("neadd1440c3017708_dec80263cbd7", dart, library_import, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_dec80263cbd7", 1).
+child[ast_ts]("neadd1440c3017708_dec80263cbd7", c, 0, "neadd1440c3017708_b903a4b75db4").
+node[ast_ts]("neadd1440c3017708_b903a4b75db4", dart, import_specification, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_b903a4b75db4", 1).
+attr[ast_ts]("neadd1440c3017708_b903a4b75db4", token, "import").
+child[ast_ts]("neadd1440c3017708_b903a4b75db4", uri, 0, "neadd1440c3017708_886bdbcbfd4c").
+node[ast_ts]("neadd1440c3017708_886bdbcbfd4c", dart, configurable_uri, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_886bdbcbfd4c", 1).
+child[ast_ts]("neadd1440c3017708_886bdbcbfd4c", c, 0, "neadd1440c3017708_f4882b019e42").
+node[ast_ts]("neadd1440c3017708_f4882b019e42", dart, uri, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_f4882b019e42", 1).
+child[ast_ts]("neadd1440c3017708_f4882b019e42", c, 0, "neadd1440c3017708_d7173f0b7d08").
+node[ast_ts]("neadd1440c3017708_d7173f0b7d08", dart, string_literal, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_d7173f0b7d08", 1).
+child[ast_ts]("neadd1440c3017708_d7173f0b7d08", c, 0, "neadd1440c3017708_d3e10958004f").
+node[ast_ts]("neadd1440c3017708_d3e10958004f", dart, string_literal_single_quotes, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_d3e10958004f", 1).
+child[ast_ts]("neadd1440c3017708_d3e10958004f", c, 0, "neadd1440c3017708_1d1a344ad391").
+node[ast_ts]("neadd1440c3017708_1d1a344ad391", dart, template_chars_single_single, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_1d1a344ad391", 1).
+attr[ast_ts]("neadd1440c3017708_1d1a344ad391", text, "package:jni/jni.dart").
+attr[ast_ts]("neadd1440c3017708_b903a4b75db4", token, "as").
+child[ast_ts]("neadd1440c3017708_b903a4b75db4", alias, 0, "neadd1440c3017708_5c89db603c1d").
+node[ast_ts]("neadd1440c3017708_5c89db603c1d", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_5c89db603c1d", 1).
+attr[ast_ts]("neadd1440c3017708_5c89db603c1d", text, "jni").
+child[ast_ts]("neadd1440c3017708_root", c, 1, "neadd1440c3017708_774c4e483353").
+node[ast_ts]("neadd1440c3017708_774c4e483353", dart, function_declaration, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_774c4e483353", 3).
+child[ast_ts]("neadd1440c3017708_774c4e483353", signature, 0, "neadd1440c3017708_0852b8708043").
+node[ast_ts]("neadd1440c3017708_0852b8708043", dart, function_signature, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_0852b8708043", 3).
+child[ast_ts]("neadd1440c3017708_0852b8708043", return_type, 0, "neadd1440c3017708_00db14fd48d1").
+node[ast_ts]("neadd1440c3017708_00db14fd48d1", dart, type, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_00db14fd48d1", 3).
+child[ast_ts]("neadd1440c3017708_00db14fd48d1", c, 0, "neadd1440c3017708_02d155311364").
+node[ast_ts]("neadd1440c3017708_02d155311364", dart, type_identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_02d155311364", 3).
+attr[ast_ts]("neadd1440c3017708_02d155311364", text, "int").
+child[ast_ts]("neadd1440c3017708_0852b8708043", name, 0, "neadd1440c3017708_da58c67b0dbe").
+node[ast_ts]("neadd1440c3017708_da58c67b0dbe", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_da58c67b0dbe", 3).
+attr[ast_ts]("neadd1440c3017708_da58c67b0dbe", text, "lookup").
+child[ast_ts]("neadd1440c3017708_0852b8708043", parameters, 0, "neadd1440c3017708_e97d2fa24509").
+node[ast_ts]("neadd1440c3017708_e97d2fa24509", dart, type_parameters, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_e97d2fa24509", 3).
+attr[ast_ts]("neadd1440c3017708_e97d2fa24509", token, "<").
+child[ast_ts]("neadd1440c3017708_e97d2fa24509", c, 0, "neadd1440c3017708_7083a2dd44e9").
+node[ast_ts]("neadd1440c3017708_7083a2dd44e9", dart, type_parameter, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_7083a2dd44e9", 3).
+child[ast_ts]("neadd1440c3017708_7083a2dd44e9", name, 0, "neadd1440c3017708_a9b425ff1b9d").
+node[ast_ts]("neadd1440c3017708_a9b425ff1b9d", dart, type_identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_a9b425ff1b9d", 3).
+attr[ast_ts]("neadd1440c3017708_a9b425ff1b9d", text, "T").
+attr[ast_ts]("neadd1440c3017708_e97d2fa24509", token, ">").
+child[ast_ts]("neadd1440c3017708_0852b8708043", parameters, 1, "neadd1440c3017708_51712a541b71").
+node[ast_ts]("neadd1440c3017708_51712a541b71", dart, formal_parameter_list, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_51712a541b71", 3).
+attr[ast_ts]("neadd1440c3017708_51712a541b71", text, "()").
+child[ast_ts]("neadd1440c3017708_774c4e483353", body, 0, "neadd1440c3017708_650ad28e84de").
+node[ast_ts]("neadd1440c3017708_650ad28e84de", dart, function_body, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_650ad28e84de", 3).
+child[ast_ts]("neadd1440c3017708_650ad28e84de", c, 0, "neadd1440c3017708_4c83d35c2c20").
+node[ast_ts]("neadd1440c3017708_4c83d35c2c20", dart, decimal_integer_literal, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_4c83d35c2c20", 3).
+attr[ast_ts]("neadd1440c3017708_4c83d35c2c20", text, "0").
+child[ast_ts]("neadd1440c3017708_root", c, 2, "neadd1440c3017708_280e4883fd45").
+node[ast_ts]("neadd1440c3017708_280e4883fd45", dart, function_declaration, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_280e4883fd45", 5).
+last[ast_ts]("neadd1440c3017708_280e4883fd45", 8).
+child[ast_ts]("neadd1440c3017708_280e4883fd45", signature, 0, "neadd1440c3017708_675a4f227d63").
+node[ast_ts]("neadd1440c3017708_675a4f227d63", dart, function_signature, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_675a4f227d63", 5).
+child[ast_ts]("neadd1440c3017708_675a4f227d63", return_type, 0, "neadd1440c3017708_bf4ac3fdf810").
+node[ast_ts]("neadd1440c3017708_bf4ac3fdf810", dart, type, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_bf4ac3fdf810", 5).
+child[ast_ts]("neadd1440c3017708_bf4ac3fdf810", c, 0, "neadd1440c3017708_62f1e11e428e").
+node[ast_ts]("neadd1440c3017708_62f1e11e428e", dart, void_type, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_62f1e11e428e", 5).
+attr[ast_ts]("neadd1440c3017708_62f1e11e428e", text, "void").
+child[ast_ts]("neadd1440c3017708_675a4f227d63", name, 0, "neadd1440c3017708_d430eff6df9d").
+node[ast_ts]("neadd1440c3017708_d430eff6df9d", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_d430eff6df9d", 5).
+attr[ast_ts]("neadd1440c3017708_d430eff6df9d", text, "ext").
+child[ast_ts]("neadd1440c3017708_675a4f227d63", parameters, 0, "neadd1440c3017708_36f7822a310d").
+node[ast_ts]("neadd1440c3017708_36f7822a310d", dart, formal_parameter_list, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_36f7822a310d", 5).
+attr[ast_ts]("neadd1440c3017708_36f7822a310d", text, "()").
+child[ast_ts]("neadd1440c3017708_280e4883fd45", body, 0, "neadd1440c3017708_f1a45b6e29bd").
+node[ast_ts]("neadd1440c3017708_f1a45b6e29bd", dart, function_body, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_f1a45b6e29bd", 5).
+last[ast_ts]("neadd1440c3017708_f1a45b6e29bd", 8).
+child[ast_ts]("neadd1440c3017708_f1a45b6e29bd", c, 0, "neadd1440c3017708_784d6c2205f6").
+node[ast_ts]("neadd1440c3017708_784d6c2205f6", dart, block, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_784d6c2205f6", 5).
+last[ast_ts]("neadd1440c3017708_784d6c2205f6", 8).
+child[ast_ts]("neadd1440c3017708_784d6c2205f6", c, 0, "neadd1440c3017708_32310e9d7776").
+node[ast_ts]("neadd1440c3017708_32310e9d7776", dart, expression_statement, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_32310e9d7776", 6).
+child[ast_ts]("neadd1440c3017708_32310e9d7776", c, 0, "neadd1440c3017708_5923e61a5c5e").
+node[ast_ts]("neadd1440c3017708_5923e61a5c5e", dart, call_expression, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_5923e61a5c5e", 6).
+child[ast_ts]("neadd1440c3017708_5923e61a5c5e", function, 0, "neadd1440c3017708_28225e325bfb").
+node[ast_ts]("neadd1440c3017708_28225e325bfb", dart, instantiation_expression, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_28225e325bfb", 6).
+child[ast_ts]("neadd1440c3017708_28225e325bfb", function, 0, "neadd1440c3017708_0793b824fa4b").
+node[ast_ts]("neadd1440c3017708_0793b824fa4b", dart, member_expression, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_0793b824fa4b", 6).
+child[ast_ts]("neadd1440c3017708_0793b824fa4b", object, 0, "neadd1440c3017708_e7d68b0ea64f").
+node[ast_ts]("neadd1440c3017708_e7d68b0ea64f", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_e7d68b0ea64f", 6).
+attr[ast_ts]("neadd1440c3017708_e7d68b0ea64f", text, "jni").
+child[ast_ts]("neadd1440c3017708_0793b824fa4b", property, 0, "neadd1440c3017708_b53a69dc28e1").
+node[ast_ts]("neadd1440c3017708_b53a69dc28e1", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_b53a69dc28e1", 6).
+attr[ast_ts]("neadd1440c3017708_b53a69dc28e1", text, "lookup").
+child[ast_ts]("neadd1440c3017708_28225e325bfb", type_arguments, 0, "neadd1440c3017708_c97cd4ff825f").
+node[ast_ts]("neadd1440c3017708_c97cd4ff825f", dart, type_arguments, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_c97cd4ff825f", 6).
+attr[ast_ts]("neadd1440c3017708_c97cd4ff825f", token, "<").
+child[ast_ts]("neadd1440c3017708_c97cd4ff825f", c, 0, "neadd1440c3017708_042fed874e97").
+node[ast_ts]("neadd1440c3017708_042fed874e97", dart, type, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_042fed874e97", 6).
+child[ast_ts]("neadd1440c3017708_042fed874e97", c, 0, "neadd1440c3017708_c191592c3859").
+node[ast_ts]("neadd1440c3017708_c191592c3859", dart, type_identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_c191592c3859", 6).
+attr[ast_ts]("neadd1440c3017708_c191592c3859", text, "int").
+attr[ast_ts]("neadd1440c3017708_c97cd4ff825f", token, ">").
+child[ast_ts]("neadd1440c3017708_5923e61a5c5e", arguments, 0, "neadd1440c3017708_cec02d391cfe").
+node[ast_ts]("neadd1440c3017708_cec02d391cfe", dart, arguments, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_cec02d391cfe", 6).
+attr[ast_ts]("neadd1440c3017708_cec02d391cfe", text, "()").
+child[ast_ts]("neadd1440c3017708_784d6c2205f6", c, 1, "neadd1440c3017708_87c00696df27").
+node[ast_ts]("neadd1440c3017708_87c00696df27", dart, expression_statement, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_87c00696df27", 7).
+child[ast_ts]("neadd1440c3017708_87c00696df27", c, 0, "neadd1440c3017708_54f12a06479c").
+node[ast_ts]("neadd1440c3017708_54f12a06479c", dart, call_expression, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_54f12a06479c", 7).
+child[ast_ts]("neadd1440c3017708_54f12a06479c", function, 0, "neadd1440c3017708_bc18d2649b1d").
+node[ast_ts]("neadd1440c3017708_bc18d2649b1d", dart, instantiation_expression, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_bc18d2649b1d", 7).
+child[ast_ts]("neadd1440c3017708_bc18d2649b1d", function, 0, "neadd1440c3017708_b2fa9a3998b0").
+node[ast_ts]("neadd1440c3017708_b2fa9a3998b0", dart, identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_b2fa9a3998b0", 7).
+attr[ast_ts]("neadd1440c3017708_b2fa9a3998b0", text, "lookup").
+child[ast_ts]("neadd1440c3017708_bc18d2649b1d", type_arguments, 0, "neadd1440c3017708_f38109673249").
+node[ast_ts]("neadd1440c3017708_f38109673249", dart, type_arguments, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_f38109673249", 7).
+attr[ast_ts]("neadd1440c3017708_f38109673249", token, "<").
+child[ast_ts]("neadd1440c3017708_f38109673249", c, 0, "neadd1440c3017708_16fd5e592358").
+node[ast_ts]("neadd1440c3017708_16fd5e592358", dart, type, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_16fd5e592358", 7).
+child[ast_ts]("neadd1440c3017708_16fd5e592358", c, 0, "neadd1440c3017708_ca5f7a6247b5").
+node[ast_ts]("neadd1440c3017708_ca5f7a6247b5", dart, type_identifier, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_ca5f7a6247b5", 7).
+attr[ast_ts]("neadd1440c3017708_ca5f7a6247b5", text, "int").
+attr[ast_ts]("neadd1440c3017708_f38109673249", token, ">").
+child[ast_ts]("neadd1440c3017708_54f12a06479c", arguments, 0, "neadd1440c3017708_1a62ac723b6a").
+node[ast_ts]("neadd1440c3017708_1a62ac723b6a", dart, arguments, "lib/ext.dart").
+line[ast_ts]("neadd1440c3017708_1a62ac723b6a", 7).
+attr[ast_ts]("neadd1440c3017708_1a62ac723b6a", text, "()").
 file[ast_ts]("nfc174a333b88b33a_root", "lib/server.dart", dart).
 node[ast_ts]("nfc174a333b88b33a_root", dart, source_file, "lib/server.dart").
 line[ast_ts]("nfc174a333b88b33a_root", 1).

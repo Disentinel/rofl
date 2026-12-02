@@ -15022,6 +15022,11 @@ recorded(f_by_name_places_a_member_of_an_outside_module, "2026-12-02").
 finding_note(f_by_name_places_a_member_of_an_outside_module,
   "OPEN. graph.rofl's by_name places a call on the one symbol of the corpus with its name whatever its receiver is. On dart-lang/http, once generic calls were read (lang/dart.rofl, instantiation_expression), 1091 of 1094 new by_name calls were `jni$_.ProtectedJniExtensions.lookup<...>(...)`, a static of an external package, credited to hpack.dart's `Header lookup(int)`, and `_clientSocket?.destroy()` (dart:io) to ok_http's destroy; main already does the same for `_socket.destroy()`. A member call whose receiver denotes a module or a type outside the corpus is `outside`, not by_name; calls[code] inherits these false edges. Found by the verifier of the Dart coverage item (scoped subagents, owner 2026-12-02).").
 
+finding(f_a_header_reads_by_the_vote_of_its_tree, measure).
+recorded(f_a_header_reads_by_the_vote_of_its_tree, "2026-12-02").
+finding_note(f_a_header_reads_by_the_vote_of_its_tree,
+  "ts_tree read every `.h` as C, so a C++ library's headers fell into ERROR nodes and their classes out of the graph. Now a `.h` is read as the language of most of the scanned tree's C, C++ and Objective-C sources (c on a tie with either, cpp on a tie with objc), voted before `--lang`, so `--lang c` over a C++ tree drops its headers. google/leveldb: parse_error facts 1245 -> 248, placed calls 1756 -> 2722, outside 3974 -> 2940; AFNetworking (objc) placed 488 -> 626; cJSON and the twenty fixtures byte for byte. OPEN, left: a macro before a class name (leveldb port_stdcxx.h `class LOCKABLE Mutex`) still breaks the C++ grammar, so Mutex is no symbol and 60 calls of mutex_.Lock/Unlock/AssertHeld fall from by_name to a false outside; the grammar does not expand macros, a description would have to name such attribute macros. Found by the verifier of the item (scoped subagents, owner 2026-12-02).").
+
 finding(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, defect).
 recorded(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, "2026-12-02").
 finding_note(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads,
