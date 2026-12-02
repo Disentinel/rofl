@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/space.rofl.md
+  - "@space"
 ---
 
 # An office, drawn as a plan

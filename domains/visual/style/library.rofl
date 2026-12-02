@@ -1,0 +1,4 @@
+-- STYLE: the look of any picture, said as CSS says it
+library(style, "1.0.0").
+needs_engine(style, "1.8.1").
+files(style, "style.files").

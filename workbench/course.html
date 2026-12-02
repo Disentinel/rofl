@@ -1,0 +1,36 @@
+<title>Курс ROFL</title>
+<style>
+  :root { --bg: #fbfaf7; --fg: #1d1d1b; --mute: #6b6b66; --line: #e3e0d8; --accent: #c2410c; --ok: #15803d; --fail: #b91c1c; --side: #f3f1ea;
+    --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); }
+  #shell { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1.1fr); height: 100%; }
+  nav { background: var(--side); border-right: 1px solid var(--line); overflow: auto; padding: 18px 14px; }
+  nav h1 { font: 700 15px var(--mono); letter-spacing: .1em; margin: 0 0 14px; }
+  nav h2 { font: 600 12px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 6px; }
+  nav a { display: block; color: var(--fg); text-decoration: none; font-size: 14px; padding: 4px 8px; border-radius: 6px; }
+  nav a:hover { background: #0000000a; } nav a.on { background: var(--accent); color: #fff; } nav a.done::after { content: ' ✓'; color: var(--ok); } nav a.on.done::after { color: #fff; }
+  main { overflow: auto; padding: 28px max(4vw, 20px) 80px; }
+  main h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 16px; }
+  main h2 { font-size: 20px; margin: 28px 0 8px; }
+  main p { margin: 0 0 12px; max-width: 68ch; }
+  main code { font: 14px var(--mono); background: #00000009; padding: 1px 4px; border-radius: 4px; }
+  details.code { margin: 8px 0 14px; } details.code summary { cursor: pointer; color: var(--mute); font-size: 14px; }
+  p.model, ul.model { border-left: 3px solid var(--accent); background: #fff; margin: 6px 0; padding: 6px 12px; font: 14px/1.55 var(--mono); list-style: none; }
+  ul.model li { margin: 2px 0; } p.model + p.model { margin-top: -2px; }
+  pre { font: 13px/1.5 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; margin: 6px 0; }
+  .try { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin: 12px 0 18px; background: #fff; }
+  .try textarea { width: 100%; min-height: 110px; font: 14px/1.5 var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  .try .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; } .try .row span { flex: 1; font-size: 14px; }
+  #cost { font: 13px var(--mono); color: var(--mute); margin-top: 6px; }
+  #said details { margin-top: 10px; } #said summary { font: 13px var(--mono); color: var(--mute); cursor: pointer; }
+  #said pre { margin: 4px 0 0; padding: 8px 10px; background: var(--side); border-radius: 6px; font: 13px/1.45 var(--mono); white-space: pre-wrap; }
+  button { font: 14px var(--sans); border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ok { color: var(--ok); font-weight: 600; } .no { color: var(--fail); }
+  aside { border-left: 1px solid var(--line); overflow: auto; padding: 18px; background: #fff; }
+  .next { margin-top: 28px; }
+  @media (max-width: 1000px) { #shell { grid-template-columns: 1fr; height: auto; } nav { max-height: 40vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+<div id="shell"><nav id="nav"><h1>ROFL · курс</h1></nav><main id="lesson"></main><aside id="stage"></aside></div>
+<script type="module" src="lib/course.js"></script>

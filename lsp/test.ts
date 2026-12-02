@@ -171,7 +171,7 @@ async function confined(server: string): Promise<string[]> {
     const md = pathToFileURL(path.join(ws, 'nb.rofl.md')).href, a = pathToFileURL(path.join(ws, 'a.rofl')).href;
     const said = await node([server, '--stdio'], frames([
       { id: 1, method: 'initialize', params: { rootUri: pathToFileURL(ws).href, capabilities: {} } },
-      { method: 'textDocument/didOpen', params: { textDocument: { uri: md, languageId: 'markdown', version: 1, text: '---\nreads: [creds.rofl, ok.rofl, ../outside/plain.rofl, rofl:visual/graph.rofl.md, rofl:visual/../package.json]\n---\n\nA thing X is odd if X is odd.\n' } } },
+      { method: 'textDocument/didOpen', params: { textDocument: { uri: md, languageId: 'markdown', version: 1, text: '---\nreads: [creds.rofl, ok.rofl, ../outside/plain.rofl, @graph, rofl:visual/../package.json]\n---\n\nA thing X is odd if X is odd.\n' } } },
       { method: 'textDocument/didOpen', params: { textDocument: { uri: a, languageId: 'rofl', version: 1, text: 'a(1).\n' } } },
       { id: 2, method: 'textDocument/completion', params: { textDocument: { uri: a }, position: { line: 0, character: 0 } } },
       { id: 3, method: 'shutdown' }, { method: 'exit' }]));
@@ -182,7 +182,7 @@ async function confined(server: string): Promise<string[]> {
       ...(!kept('creds.rofl') || !kept('../outside/plain.rofl') ? [`no warning for what it would not read: ${JSON.stringify(diags)}`] : []),
       ...(diags.some((d: any) => d.message.includes('ok.rofl')) || !labels.includes('okrel') ? [`the .rofl inside the workspace was not read: ${JSON.stringify(diags)} ${labels}`] : []),
       // a file shipped with ROFL is read from outside the workspace; a `rofl:` name ROFL does not ship is not read at all
-      ...(diags.some((d: any) => d.message.includes('rofl:visual/graph')) ? [`the shipped vocabulary was not read: ${JSON.stringify(diags)}`] : []),
+      ...(diags.some((d: any) => d.message.startsWith('@graph')) ? [`the shipped vocabulary was not read: ${JSON.stringify(diags)}`] : []),
       ...(said.includes('Relation-Oriented') || !diags.some((d: any) => d.severity === 1 && d.message === 'rofl:visual/../package.json: not read') ? [`rofl:visual/../package.json was read or not refused: ${JSON.stringify(diags)}`] : []),
     ];
   } finally { rmSync(tmp, { recursive: true, force: true }); }

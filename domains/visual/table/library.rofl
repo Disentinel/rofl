@@ -1,0 +1,4 @@
+-- THE TABLE VIEW: the words a notebook says `draw table` in
+library(table, "1.0.0").
+needs_engine(table, "1.8.1").
+files(table, "table.files").

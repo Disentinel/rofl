@@ -12,7 +12,7 @@ world: view-viewpoints
 > a person and an agent keep it true. An agent picks a viewpoint by the
 > question it is asked (`? V answers Q`, `? V is recognised by the words
 > W`), reads its boxes and lines, and writes the rules that map the
-> world's own sentences onto visual/graph.rofl.md. The texts are in
+> world's own sentences onto domains/visual/graph/graph.rofl.md. The texts are in
 > Russian, the owner's language.
 
 Declared as facts:

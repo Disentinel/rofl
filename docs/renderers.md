@@ -102,7 +102,7 @@ Penrose's Substance/Style split.
 
 ## The typology, updated
 
-**Four kinds, each a view vocabulary, plus one escape hatch:**
+**Eight kinds, each a view vocabulary, plus one escape hatch:**
 
 | kind | covers | dialects (a dialect is a required tag set + a standard notation) |
 |---|---|---|
@@ -110,9 +110,32 @@ Penrose's Substance/Style split.
 | **time** | intervals, point events and messages on lanes, over integer time (ticks, minutes) | Gantt, sequence, timeline, timing (WaveDrom) |
 | **table** | rows × columns × values in Grammar-of-Graphics encodings | bar/line/point charts, heatmap, DSM, crosstab, UpSet, decision table |
 | **space** | marks at a *given* geometry | map (GeoJSON), plan, tile grid, semantic axes (Wardley, 2×2) |
+| **blocks** | boxes stacked in 3D, drawn isometric and turned by quarter turns; a block's height on its stack is computed by the vocabulary (`domains/visual/blocks/blocks.rofl.md`, a `max` lattice), never given | release stacks, layered builds, capacity piles |
+| **scene** | a flowchart in three dimensions: nodes on layers stacked one above another, a layer at the side standing upright, links arcing between layers; layer heights and ranks along the flow computed by the vocabulary (`domains/visual/scene/scene.rofl.md`, `max` lattices), drawn with three.js, turned and zoomed by the mouse | layered architecture (infrastructure, application, user), stacks of systems with what watches them |
+| **lesson** | a small system on an isometric floor as of one step of a tour: parts drawn as bodies (laptop, server, DNS, database, crowd), requests running along the links, meters over the picture and what changed since the step before; what is shown, each meter's value, the sums and the changes are the vocabulary's rules (`domains/visual/lesson/lesson.rofl.md`) | an interactive system-design lesson, a page load followed hop by hop, a load balancer's shares |
+| **stage** | one set of pieces (names and values of code) in the view a tour step names: lines of text, cut apart, rearranged into facts, or lifted into blocks on a floor in three dimensions where the pieces that stand for one thing meet, with arrows; between steps every piece moves from where it stood (`domains/visual/stage/stage.rofl.md`) | code turning into facts and a scheme, one thing seen from several viewpoints |
 | *notation* | the domain's own format, handed to its engine | SBGN-ML, MusicXML, SMILES, GEDCOM |
 
 **Modifiers apply to every kind.**
+
+The words of each kind are a library, `domains/visual/NAME` with its manifest, read as `"@NAME"` in a front matter. Two
+libraries are no kind and apply to any: `@style` (ground, ink, mute, edge, face, accent, font, size on `all`, a tag or a
+mark; themes `paper`, `night`, `blueprint`, `print` as classes; a mark wins over its tag and a tag over `all`, as CSS) and
+`@motion` (duration, delay, easing, stagger of what moves between tour steps, the same cascade, presets).
+
+**A question is a fact.** A notebook that reads `"@ask"` (domains/visual/ask) takes a click on the ground of a picture, or
+of a region of the atlas, as a question: the text becomes `asked(Q, M)` and `asked_text(Q, S)`, and `needs_agent(Q)` holds
+where the notebook does not say `answered_here(Q)`. Nothing guesses the meaning from the words. The agent, the `ask` option
+of `mount(el, text, { ask })` or `atlas.agent` (workbench/kit.ts `AskHook`), is given the question, what the page is, the facts
+around its mark, the talk so far and tools: the notebook's `query` and `why` (kit `notebookTools`), any the host adds
+(`mount`'s `tools`), and in the atlas every tracked file of the tree (`list_files`, `read_file`, `search` over tree/, packed
+at the build). It answers in words first (`say`), then, where a picture helps, a diagram (boxes, arrows, groups and steps
+walked like slides, drawn as a notebook of its own in the words of `@graph` and `@tour`, kit `diagramNotebook`), and, only
+where the answer is about the notebook's own marks, facts in the words of `@tour`. The notebook's `never` checks hold those
+facts and the diagram's own checks hold the diagram: what fails is sent back once with what failed, and what still fails is
+left out, not the answer. The atlas shows the talk on the right, the diagram on a board beside it and a tour on the map; an
+embed shows them in its question dialog. In a claude.ai
+Artifact the agent is Claude itself (`claudeAgent`, the `sample` capability).
 
 - **Geometry**: computed, committed or given. See *Layout stability*.
 - **Status**, a mandatory channel: known, unknown or out of sight, never

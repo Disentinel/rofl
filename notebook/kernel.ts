@@ -28,7 +28,7 @@ export type NbCellOut = { index: number; kind: CellKind; line: number; errors: s
  *  `cut`: the wall stopped the run, so what it found is a part and a never that found nothing is not known. */
 export type Status = 'ok' | 'blind' | 'fails' | 'unread' | 'cut';
 /** `unresolved`, only when there is one: the relative imports and requires that name no file of the code, which every never is blind to. */
-export type NbResult = { status: Status; /** a run cut short: what cut it and the setting that raises it, in a sentence */ cut?: string; front: Front; cells: NbCellOut[]; errors: string[]; unresolved?: string[]; ms: { load: number; run: number; phases?: Record<string, number>; loaded?: boolean; model?: 'evaluated' | 'kept' } };
+export type NbResult = { status: Status; /** a run cut short: what cut it and the setting that raises it, in a sentence */ cut?: string; front: Front; cells: NbCellOut[]; errors: string[]; unresolved?: string[]; ms: { load: number; run: number; phases?: Record<string, number>; loaded?: boolean; model?: 'evaluated' | 'kept' }; /** what the run's evaluations spent, counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 export class Kernel {
   private host: Host;
@@ -55,6 +55,9 @@ export class Kernel {
 
   /** The screen the last run wants drawn (notebook/screen.ts). */
   screen(): Part[] { return screenOf((lit) => this.host.query(lit)); }
+
+  /** The rows of a literal over the last run, null where nothing can put a row there: what a page drawn from facts reads. */
+  query(literal: string): Record<string, string>[] | null { return this.host.query(literal); }
 
   run(path: string, text: string, input: Inputs): NbResult {
     const front = parseFront(text);
@@ -103,7 +106,7 @@ export class Kernel {
       }) };
     });
     const status: Status = out.partial ? 'cut' : errors.length || result.some((c) => c.errors.length || c.lines.some((l) => l.verdict === 'unasked')) ? 'unread' : result.some((c) => c.lines.some((l) => l.verdict === 'fails')) ? 'fails' : out.partial || result.some((c) => c.lines.some((l) => l.verdict === 'blind')) ? 'blind' : 'ok';
-    return { status, front, ...(out.cut && status === 'cut' ? { cut: out.cut } : {}), cells: result, errors, ...(out.unresolved.length ? { unresolved: out.unresolved } : {}), ms: { load, run: out.ms, phases: out.phases, loaded, model: out.model } };
+    return { status, front, ...(out.cut && status === 'cut' ? { cut: out.cut } : {}), cells: result, errors, ...(out.unresolved.length ? { unresolved: out.unresolved } : {}), ms: { load, run: out.ms, phases: out.phases, loaded, model: out.model }, ...(out.cost ? { cost: out.cost } : {}) };
   }
 }
 

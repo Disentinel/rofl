@@ -46,7 +46,7 @@ export type Line = { kind: Kind; text: string; lit: string; rows: Row[]; total: 
 export type CellOut = { id: string; errors: string[]; notes: string[]; lines: Line[]; rofl?: string; at?: Record<string, number> };
 export type Node = { kind: string; file: string; line: number; label: string };
 /** `unresolved`: a relative import or require that names no file of the code, as `file:line 'spec'`; a never holds only as far as these. */
-export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept' };
+export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept'; /** what the evaluations of this run spent, the model's and the cells', counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 const LITERAL = /^[a-z_]\w*(?:\[\w+\])?\(/;   // a question may also be asked in ROFL
 
@@ -394,7 +394,11 @@ export class Host {
       try { holes = (evaluatedWorld ?? base) ? holesOf((evaluatedWorld ?? base)!).map((r) => r.R) : []; } catch { /* the world could not say */ }
       return holes.includes('budget_exhausted') ? `the step budget of ${BUDGET.toLocaleString('en')} was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it` : undefined;
     };
-    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model });
+    const costOf = () => {
+      const ws = [...new Set([base, evaluatedWorld].filter((w): w is Rofl => !!w))].map((w) => w.spent());
+      return ws.length ? { steps: ws.reduce((a, w) => a + w.steps, 0), peakRows: Math.max(...ws.map((w) => w.peakRows)) } : undefined;
+    };
+    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
     let base: Rofl | null = null;
     if (layered) {
       try { model = this.base ? 'kept' : 'evaluated'; base = this.evaluated(sc, cone, stop); partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }

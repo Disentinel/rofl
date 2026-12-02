@@ -4347,6 +4347,9 @@ work(w_kept_cut_world_edit_beside_rule_file,
   "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
 work_state(w_kept_cut_world_edit_beside_rule_file, open).
 work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
+work(w_embed_wasm_on_cdn,
+  "OPTIONAL, usability (owner, 2026-12-02). The embed of the npm package (embed/, one line from jsdelivr) runs a notebook in the browser but carries no oxc_scan.wasm, so a notebook that reads code cannot run from the CDN. Ship in embed/ what can be wasm, the scanner first (and the Rust engine as wasm if it builds), so a page uses ROFL over code straight from the browser. ACCEPTANCE: a page on another origin mounts a notebook that scans a JS file, loading everything from the package's embed/.").
+work_state(w_embed_wasm_on_cdn, open).
 
 work(w_libraries_by_domain_with_versions,
   "The owner, 2026-12-01: models laid out by domain as Enox lays out knowledge, and a library resolved as Cargo, npm, pip and Go resolve a package, refusing every ambiguity: a name two domains answer, several versions, a pin no version meets, a cycle, an engine too old.").

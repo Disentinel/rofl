@@ -21,7 +21,7 @@ const execFileAsync = promisify(execFile);
  *  but not loaded, since each model file is a world of its own already and loading the JS model file by file costs about a minute. */
 export function worldFiles(mdPath: string): string[] {
   const out: string[] = [];
-  for (const r of parseFront(readFileSync(mdPath, 'utf8')).reads) { const p = builtin(r) ? path.join(ROOT, builtin(r)!) : path.resolve(path.dirname(mdPath), r); out.push(...(r.endsWith('.rofl.md') ? worldFiles(p) : [p])); }
+  for (const r of parseFront(readFileSync(mdPath, 'utf8')).reads) { const p = builtin(r) ? path.join(ROOT, builtin(r)!) : path.resolve(path.dirname(mdPath), r); out.push(...(p.endsWith('.rofl.md') ? worldFiles(p) : [p])); }
   return [...new Set([...out, roflFromMd(mdPath)])];
 }
 

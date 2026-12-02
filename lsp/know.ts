@@ -71,7 +71,7 @@ function knowMd(file: string, text: string, lib: Get, reads: Get, load: boolean)
     for (let x = i; x <= Math.min(j, lines.length - 1); x++) owner[x] = x > i && x < j && k > 0 ? k : -1;
     i = j;
   }
-  const everywhere = new Set([...Object.keys(world.home), ...book.read.flatMap((r) => r?.defined ?? []),
+  const everywhere = new Set([...Object.keys(world.home), ...[...world.phrases.matchAll(/^phrase\((\w+),/gm)].map((m) => m[1]), ...book.read.flatMap((r) => r?.defined ?? []),
     ...book.parts.flatMap((p) => p.c.form === 'md' ? [] : [...p.clauses.matchAll(/^([a-z_]\w*)(?:\[\w+\])?\(/gm)].map((m) => m[1]))]);
   const own = book.learned.map((p) => /^phrase\(\w+, "(.*)"\)\.$/.exec(p)?.[1].replace(/<\d+:([\w ]+)>/g, (_, n) => `a ${n} ${n[0].toUpperCase()}`) ?? p);
   const near = (s: string) => nearest(s, [...own, ...sayings(world.model, world.phrases)]);
