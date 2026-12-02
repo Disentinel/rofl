@@ -638,7 +638,7 @@ golden_state("parity_rs_strings", "aba10684cc52a329", 34379).
 golden_state("plan_dp", "3b138d2e02963ba2", 68201).
 golden_state("plan_given", "c10a947242aaf713", 12543).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
-golden_state("product_rofl", "ed6e5543c9e6b47b", 8133).
+golden_state("product_rofl", "2b73bcfbad8f6c6b", 8133).
 golden_state("profile_model", "9237fcdf718cda0e", 31058).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
