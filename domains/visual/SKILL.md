@@ -62,15 +62,15 @@ no example shows **none**.
 
 | `draw` kind | reads | drawn in | guide |
 |---|---|---|---|
-| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-03-remove](../../examples/course/0-03-remove.rofl.md) and 39 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
+| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-03-remove](../../examples/course/0-03-remove.rofl.md) and 43 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
 | `time` | `"@time"` | [checkout-sequence](../../examples/visual/checkout-sequence.rofl.md), [spat-thursday](../../examples/visual/spat-thursday.rofl.md), [spat-week](../../examples/visual/spat-week.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#time) |
-| `table` | `"@table"` | [coverage](../../examples/visual/coverage.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#table) |
+| `table` | `"@table"` | [5-02-js-model](../../examples/course/5-02-js-model.rofl.md), [5-03-blast-radius](../../examples/course/5-03-blast-radius.rofl.md), [5-04-ci-gate](../../examples/course/5-04-ci-gate.rofl.md) and 1 more | [DRAWING.md](../../guide/DRAWING.md#table) |
 | `argument` | `"@graph"` | [deploy-argument](../../examples/visual/deploy-argument.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#argument) |
 | `space` | `"@space"` | [office-plan](../../examples/visual/office-plan.rofl.md), [rail-map](../../examples/visual/rail-map.rofl.md), [wardley](../../examples/visual/wardley.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#space) |
 | `notation` | `"@notation"` | [family-tree](../../examples/visual/family-tree.rofl.md) |  |
 | `timeline` | `"@time"` | [outage-timeline](../../examples/visual/outage-timeline.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#timeline) |
 | `timing` | `"@time"` | [breaker-timing](../../examples/visual/breaker-timing.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#timing) |
-| `chart` | `"@table"` | [4-01-semi-naive](../../examples/course/4-01-semi-naive.rofl.md), [4-04-volumes](../../examples/course/4-04-volumes.rofl.md), [4-05-threads](../../examples/course/4-05-threads.rofl.md) and 1 more | [DRAWING.md](../../guide/DRAWING.md#chart) |
+| `chart` | `"@table"` | [4-01-semi-naive](../../examples/course/4-01-semi-naive.rofl.md), [4-04-volumes](../../examples/course/4-04-volumes.rofl.md), [4-05-threads](../../examples/course/4-05-threads.rofl.md) and 2 more | [DRAWING.md](../../guide/DRAWING.md#chart) |
 | `heatmap` | `"@table"` | [coverage-heatmap](../../examples/visual/coverage-heatmap.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#heatmap) |
 | `upset` | `"@table"` | [access-upset](../../examples/visual/access-upset.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#upset) |
 | `euler` | `"@table"` | [oncall-euler](../../examples/visual/oncall-euler.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#euler) |
@@ -87,7 +87,7 @@ no example shows **none**.
 
 ### `"@ask"`: Ask
 
-[domains/visual/ask/ask.rofl.md](../../domains/visual/ask/ask.rofl.md); read by 0 notebooks of examples/.
+[domains/visual/ask/ask.rofl.md](../../domains/visual/ask/ask.rofl.md); read by 1 notebook of examples/.
 
 - `asked`: A question Q is asked about M
 - `asked_text`: The question Q reads S
@@ -136,7 +136,7 @@ no example shows **none**.
 
 ### `"@graph"`: The graph view
 
-[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 52 notebooks of examples/.
+[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 56 notebooks of examples/.
 
 - `node`: A mark M is a node
 - `link`: A mark M links to a mark N
@@ -276,7 +276,7 @@ no example shows **none**.
 
 ### `"@style"`: Style
 
-[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 33 notebooks of examples/.
+[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 37 notebooks of examples/.
 
 - `style`: A target T is styled with P set to V
 - `theme`: The theme N sets P to V
@@ -285,7 +285,7 @@ no example shows **none**.
 
 ### `"@table"`: The table view
 
-[domains/visual/table/table.rofl.md](../../domains/visual/table/table.rofl.md), drawn by `draw table`, `draw chart`, `draw heatmap`, `draw upset`, `draw euler`, `draw decision`; read by 9 notebooks of examples/.
+[domains/visual/table/table.rofl.md](../../domains/visual/table/table.rofl.md), drawn by `draw table`, `draw chart`, `draw heatmap`, `draw upset`, `draw euler`, `draw decision`; read by 13 notebooks of examples/.
 
 - `value`: A row R in a column C has the value V
 - `draws`: The chart draws a mark K

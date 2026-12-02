@@ -3,6 +3,7 @@
 // notebook holds, as the engine says, not as this page guesses.
 import { esc, split } from './bench.ts';
 import { mount, type Embed } from './embed.ts';
+import { loadWasm } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
 
 type Lesson = { file: string; title: string; part: string };
 const $ = (id: string) => document.getElementById(id)!;
@@ -31,7 +32,7 @@ function md(text: string, sink?: string[]): string {
   }).join('');
 }
 
-let embed: Embed | undefined;
+let embed: Embed | undefined, scanner: Promise<void> | undefined;   // the JS scanner, oxc in wasm, loaded by the first lesson over code
 async function open(file: string) {
   const l = lessons.find((x) => x.file === file) ?? lessons[0]; navigation(l.file);
   const text = await fetch(`lessons/${l.file}`).then((r) => r.text());
@@ -56,7 +57,11 @@ async function open(file: string) {
   let tried = tryCell?.[4] ?? '', answer = agentCell?.[4] ?? '';
   const cell = (f: RegExpMatchArray | undefined, t: string, s: string) => f ? s.replace(f[0], `${f[1]}\`\`\`${f[3]}\n${t}\n\`\`\``) : s;
   const withTry = (t: string) => { tried = t; return cell(agentCell, answer, cell(tryCell, t, text)); };
-  embed = await mount(host, text, { base: new URL('./', location.href).href });
+  const read = (p: string) => fetch(p).then((r) => r.ok ? r.text() : undefined, () => undefined);
+  // a lesson over code (`code:` in its front matter) reads its files from beside it, as the command line does
+  const near = /^---\n[\s\S]*?^code:/m.test(text) ? { path: `lessons/${l.file}`, read, list: async (g: string) => await read(g) === undefined ? [] : [g] } : undefined;
+  if (near) await (scanner ??= fetch('oxc_scan.wasm').then((r) => r.arrayBuffer()).then(loadWasm));
+  embed = await mount(host, text, { base: new URL('./', location.href).href, near });
   const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);
   const verdict = async () => {

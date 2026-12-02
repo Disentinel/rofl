@@ -416,6 +416,14 @@ check[checks]("facts/goldens.rofl", "course_4-02-witnesses", world).
 check[checks]("facts/goldens.rofl", "course_4-03-kept-world", world).
 check[checks]("facts/goldens.rofl", "course_4-04-volumes", world).
 check[checks]("facts/goldens.rofl", "course_4-05-threads", world).
+check[checks]("facts/goldens.rofl", "course_5-00-who-allowed", world).
+check[checks]("facts/goldens.rofl", "course_5-01-institution", world).
+check[checks]("facts/goldens.rofl", "course_5-02-js-model", world).
+check[checks]("facts/goldens.rofl", "course_5-03-blast-radius", world).
+check[checks]("facts/goldens.rofl", "course_5-04-ci-gate", world).
+check[checks]("facts/goldens.rofl", "course_5-05-atlas", world).
+check[checks]("facts/goldens.rofl", "course_5-06-generative-ui", world).
+check[checks]("facts/goldens.rofl", "course_5-07-agent-view", world).
 check[checks]("facts/goldens.rofl", "cram", world).
 check[checks]("facts/goldens.rofl", "critpath", world).
 check[checks]("facts/goldens.rofl", "ditto", world).

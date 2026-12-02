@@ -4,7 +4,7 @@
 // row's `why` is the proof of the fact. A notebook that says tours (domains/visual/tour/tour.rofl.md) gets their list and bar above its pictures; the step
 // shown is `at_step(T, N)`, its marks lit and its code and notes in panes over the page (workbench/kit.ts). The vocabularies, the code a tour
 // shows and ROFL's grammar come from `base`, by default the directory this module is served from, one level up.
-import { Bench, esc, said, split, type Cell, type Ran } from './bench.ts';
+import { Bench, esc, said, split, type Cell, type Near, type Ran } from './bench.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
@@ -13,7 +13,7 @@ import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
 /** `ask`: who answers a question the notebook's rules do not (domains/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
-export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[] };
+export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[]; near?: Near };
 export type Embed = {
   /** the notebook replaced, what was done on it kept */
   update(text: string): Promise<Ran>;
@@ -74,7 +74,7 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
   async function run(): Promise<Ran> {
     const state = [given, step ? `at_step(${step[0]}, ${step[1]}).` : '', ...asks.flatMap(askFacts), ...answers.values()].join('\n');
     const extra: Cell[] = [...state.trim() ? [{ id: 'given', kind: 'datalog' as const, text: state }] : [], ...asks.length ? [{ id: 'asks', kind: 'rofl' as const, text: ASK_CELL }] : []];
-    ran = await bench.run([...cells, ...extra], undefined, events);
+    ran = await bench.run([...cells, ...extra], opts.near, events);
     await paint(ran);
     return ran;
   }
