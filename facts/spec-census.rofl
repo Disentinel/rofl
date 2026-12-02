@@ -390,6 +390,8 @@ check[checks]("facts/goldens.rofl", "course_1-00-perspectives", world).
 check[checks]("facts/goldens.rofl", "course_1-01-facts", world).
 check[checks]("facts/goldens.rofl", "course_1-02-rules", world).
 check[checks]("facts/goldens.rofl", "course_1-03-proof", world).
+check[checks]("facts/goldens.rofl", "course_1-04-justified", world).
+check[checks]("facts/goldens.rofl", "course_1-05-next-question", world).
 check[checks]("facts/goldens.rofl", "course_3-01-width", world).
 check[checks]("facts/goldens.rofl", "course_3-02-recursion", world).
 check[checks]("facts/goldens.rofl", "cram", world).
