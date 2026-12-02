@@ -222,6 +222,13 @@ it**: its command, or one line saying it has none yet and which harness drives
 it. A capability that lives only in a script's header, a design note or a
 finding is not findable, and the next agent builds around it.
 
+## A rule changed is explained at once
+
+Decided by the owner, 2026-12-02. After changing the rules of a model, and before a world is first evaluated, run
+`rofl explain` over it (`--ask L` for a question's cone; docs/cli.md, *Why a world is slow*) and fix at once what it
+names: a rule that spends far more steps on a new fact than the world does, a premise asked often and met seldom, a
+premise read wide with little bound. Take its rewrite or say why not; never leave a costly rule for later.
+
 ## Testing has a hard limit
 
 **No single run longer than two minutes. No more than three turns in a row on
