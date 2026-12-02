@@ -24,7 +24,7 @@ function ask(facts: string, ...qs: string[]): Record<string, string>[][] {
 const near = (x: number, y: number) => [[1, 0], [-1, 0], ...(y % 2 ? [[0, -1], [1, -1], [0, 1], [1, 1]] : [[-1, -1], [0, -1], [-1, 1], [0, 1]])].map(([dx, dy]) => [x + dx, y + dy]);
 const centre = (x: number, y: number) => [x + (y % 2) * 0.5, y * 0.866];
 
-export function ground(facts: string[], pinned = true): Ground {
+export function ground(facts: string[], pinned = true, loose: string[] = []): Ground {
   const files = facts.flatMap((f) => { const m = /^file\((".*?"), (".*?"), (".*?"),/.exec(f); return m ? [{ p: unq(m[1]), r: unq(m[2]), d: unq(m[3]) }] : []; });
   const pinText = pinned && existsSync(PINS) ? readFileSync(PINS, 'utf8') : '';
   const [pulls, axes, opposite, above, leftOf, pins] = ask(`${facts.filter((f) => f.startsWith('file(')).join('\n')}\n${pinText}`,
@@ -41,7 +41,7 @@ export function ground(facts: string[], pinned = true): Ground {
     if (i >= 0 && j >= 0 && j !== k) [order[j], order[k]] = [order[k], order[j]];
   }
   const ax = order.map((a, i) => { const t = -Math.PI / 2 + 2 * Math.PI * i / order.length; return { a, dx: Math.cos(t), dy: Math.sin(t) }; });
-  const pin = new Map(pins.map((p) => [unq(p.R), [Number(p.X) / 1000 * w, Number(p.Y) / 1000 * h]]));
+  const pin = new Map(pins.filter((p) => !loose.includes(unq(p.R))).map((p) => [unq(p.R), [Number(p.X) / 1000 * w, Number(p.Y) / 1000 * h]]));
   // each seed at the mix of its pulls, or at its pin, then pushed off the others by their sizes and drawn back toward its mix; a pinned
   // seed does not move, and the hard words are made to hold at each turn
   const pos = new Map(regions.map((r) => {
@@ -73,7 +73,12 @@ export function ground(facts: string[], pinned = true): Ground {
     taken.add(best.join()); seed.set(r, best);
   }
   const [misplaced] = ask(regions.map((r) => `seed_at(${JSON.stringify(r)}, ${Math.round(centre(...seed.get(r)!)[0] * 100)}, ${Math.round(centre(...seed.get(r)!)[1] * 100)}).`).join('\n'), 'misplaced(R, S, K)');
-  if (misplaced.length) throw new Error(`atlas/layout.rofl: ${misplaced.map((m) => `${unq(m.R)} is not ${m.K} ${unq(m.S)}`).join('; ')}${pins.length ? '; the pins hold them: `npm run atlas -- --pin` lays the map out anew' : ''}`);
+  // a hard word the pins break: the regions it names are laid out again around the pins of the others, once; refused if it still breaks
+  if (misplaced.length) {
+    const named = [...new Set(misplaced.flatMap((m) => [unq(m.R), unq(m.S)]))];
+    if (pin.size && !loose.length) { console.error(`atlas: ${misplaced.map((m) => `${unq(m.R)} is not ${m.K} ${unq(m.S)}`).join('; ')}: ${named.join(', ')} laid out again`); return ground(facts, pinned, named); }
+    throw new Error(`atlas/layout.rofl: ${misplaced.map((m) => `${unq(m.R)} is not ${m.K} ${unq(m.S)}`).join('; ')}`);
+  }
   const grid: string[] = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) for (const [a, b] of near(x, y)) if (a >= 0 && b >= 0 && a < cols && b < rows) grid.push(`adj(c${x}_${y}, c${a}_${b}).`);
   const weight = new Map(regions.map((r) => [r, n(r)])), reach = new Map(regions.map((r) => [r, Math.ceil(Math.sqrt(n(r) * 1.6 / 3) * 1.5) + 1]));

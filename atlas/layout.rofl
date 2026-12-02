@@ -12,7 +12,8 @@ lang_axis(data, infra). lang_axis(web, infra). lang_axis(shell, infra). lang_axi
 axis_opposite(prose, engine).
 
 -- Hard words between regions: a region stands above, or left of, another, its seed by at least a cell. The builder moves the seeds until
--- they hold, and refuses the layout while `misplaced` has a row: that check is these rules, over where the seeds landed (`seed_at`).
+-- they hold; where pins hold them apart, the regions a broken word names are unpinned and laid out again around the others, and the
+-- layout is refused only if `misplaced` still has a row: that check is these rules, over where the seeds landed (`seed_at`).
 above("docs", "guide").
 left_of("src", "rust").
 misplaced(R, S, above) :- above(R, S), seed_at(R, _, YR), seed_at(S, _, YS), YR >= YS.
