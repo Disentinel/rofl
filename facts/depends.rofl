@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 2289 artifacts, 6116 edges, 284 unreadable path expressions.
+-- 2288 artifacts, 6116 edges, 284 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -1693,7 +1693,6 @@ artifact[dep]("models/engine/parts.rofl.md", md).
 artifact[dep]("models/engine/plan.rofl", rofl).
 artifact[dep]("models/engine/profile.rofl", rofl).
 artifact[dep]("models/engine/sols.rofl", rofl).
-artifact[dep]("models/lang/js/scanner/oxc_scan", other).
 artifact[dep]("models/process/ci/accepted.rofl", rofl).
 artifact[dep]("models/process/ci/cost.rofl", rofl).
 artifact[dep]("models/process/ci/found-2026-11-07/cost.rofl", rofl).
