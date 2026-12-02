@@ -29,12 +29,14 @@ Declared as facts:
 
 > Themes shipped: `paper` (warm paper, ink), `night` (dark ground, light
 > ink), `blueprint` (white lines on blue), `print` (black on white, no
-> colour but the accent).
+> colour but the accent), `grafema` (the dark screen of grafema.dev: cyan on
+> near black, a monospace face).
 
 ```datalog
 theme(paper, ground, "#f7f3ea"). theme(paper, ink, "#2b2b2b"). theme(paper, mute, "#8a8070"). theme(paper, edge, "#d9d0bf"). theme(paper, face, "#fffdf8"). theme(paper, accent, "#d98a3a").
 theme(night, ground, "#16181d"). theme(night, ink, "#e8e6e1"). theme(night, mute, "#8b8f99"). theme(night, edge, "#3a3f4b"). theme(night, face, "#252a33"). theme(night, accent, "#ffb347").
 theme(blueprint, ground, "#1f4e8c"). theme(blueprint, ink, "#f2f6ff"). theme(blueprint, mute, "#b8cbea"). theme(blueprint, edge, "#9fbbe6"). theme(blueprint, face, "#2a5ea3"). theme(blueprint, accent, "#ffe08a"). theme(blueprint, font, "'Courier New', monospace").
+theme(grafema, ground, "#050a13"). theme(grafema, ink, "#e6f0fa"). theme(grafema, mute, "#6b8093"). theme(grafema, edge, "#1f6f78"). theme(grafema, face, "#07101a"). theme(grafema, accent, "#00e5ff"). theme(grafema, font, "'JetBrains Mono', ui-monospace, monospace").
 theme(print, ground, "#ffffff"). theme(print, ink, "#000000"). theme(print, mute, "#555555"). theme(print, edge, "#000000"). theme(print, face, "#ffffff"). theme(print, accent, "#c8102e").
 said_style(T, P) :- style(T, P, _).
 style_of(T, P, V) :- style(T, P, V).

@@ -1,40 +1,66 @@
 <title>Курс ROFL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
 <style>
-  :root { --bg: #fbfaf7; --fg: #1d1d1b; --mute: #6b6b66; --line: #e3e0d8; --accent: #c2410c; --ok: #15803d; --fail: #b91c1c; --side: #f3f1ea;
-    --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+  /* the look of grafema.dev: near black ground with a faint grid, cyan for what is live, teal for structure, pink for what fails;
+     Exo 2 for headings (Rajdhani has no Cyrillic), Inter for the prose, JetBrains Mono for labels and code */
+  :root { --bg0: #02050a; --bg1: #050a13; --bg2: #07101a; --bg3: #0a1828; --fg0: #e6f0fa; --fg1: #a8bccc; --fg2: #6b8093; --fg3: #3d4f60; --fg4: #1f2a36;
+    --teal: #14b8a6; --teal-dim: rgba(20, 184, 166, .1); --cyan: #00e5ff; --cyan-dim: rgba(0, 229, 255, .1); --cyan-glow: rgba(0, 229, 255, .45);
+    --ok: #5dffae; --fail: #ff2a6d; --warn: #ff8a3d; --deps: #b14eff;
+    --clip: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    --display: 'Exo 2', 'Inter', system-ui, sans-serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    color-scheme: dark; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); }
-  #shell { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1.1fr); height: 100%; }
-  nav { background: var(--side); border-right: 1px solid var(--line); overflow: auto; padding: 18px 14px; }
-  nav h1 { font: 700 15px var(--mono); letter-spacing: .1em; margin: 0 0 14px; }
-  nav h2 { font: 600 12px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 6px; }
-  nav a { display: block; color: var(--fg); text-decoration: none; font-size: 14px; padding: 4px 8px; border-radius: 6px; }
-  nav a b { font: 600 12px var(--mono); color: var(--mute); margin-right: 4px; } nav a.on b { color: #fff; }
-  nav a:hover { background: #0000000a; } nav a.on { background: var(--accent); color: #fff; } nav a.done::after { content: ' ✓'; color: var(--ok); } nav a.on.done::after { color: #fff; }
-  main { overflow: auto; padding: 28px max(4vw, 20px) 80px; }
-  main h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 16px; }
-  main h2 { font-size: 20px; margin: 28px 0 8px; }
-  main p { margin: 0 0 12px; max-width: 68ch; }
-  main code { font: 14px var(--mono); background: #00000009; padding: 1px 4px; border-radius: 4px; }
-  details.code { margin: 8px 0 14px; } details.code summary { cursor: pointer; color: var(--mute); font-size: 14px; }
-  p.model, ul.model { border-left: 3px solid var(--accent); background: #fff; margin: 6px 0; padding: 6px 12px; font: 14px/1.55 var(--mono); list-style: none; }
+  html, body { margin: 0; height: 100%; background: var(--bg0); color: var(--fg0); font: 16px/1.65 var(--sans); }
+  ::selection { background: var(--cyan); color: var(--bg0); }
+  #shell { display: grid; grid-template-columns: 270px minmax(0, 1fr) minmax(0, 1.1fr); height: 100%; }
+  nav { background: var(--bg1); border-right: 1px solid var(--fg4); overflow: auto; padding: 20px 14px 40px; }
+  nav h1 { font: 600 13px var(--mono); letter-spacing: .18em; text-transform: uppercase; margin: 0 0 18px; color: var(--fg0); display: flex; align-items: center; gap: 8px; }
+  nav h1::before { content: ''; width: 18px; height: 1px; background: var(--teal); }
+  nav h2 { font: 500 11px var(--mono); color: var(--teal); text-transform: uppercase; letter-spacing: .2em; margin: 22px 0 6px; }
+  nav h2::before { content: '// '; color: var(--fg3); }
+  nav a { display: block; color: var(--fg1); text-decoration: none; font-size: 14px; line-height: 1.45; padding: 5px 8px 5px 10px; border-left: 2px solid transparent; }
+  nav a b { font: 500 11px var(--mono); color: var(--fg3); margin-right: 6px; }
+  nav a:hover { background: var(--cyan-dim); color: var(--fg0); }
+  nav a.on { background: var(--cyan-dim); border-left-color: var(--cyan); color: var(--fg0); box-shadow: inset 12px 0 18px -14px var(--cyan-glow); } nav a.on b { color: var(--cyan); }
+  nav a.done::after { content: ' ✓'; color: var(--ok); }
+  main { overflow: auto; padding: 32px max(4vw, 20px) 90px; background: var(--bg0) linear-gradient(rgba(20, 184, 166, .035) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(20, 184, 166, .035) 1px, transparent 1px) 0 0 / 40px 40px; }
+  main h1 { font: 600 34px/1.12 var(--display); letter-spacing: -.01em; margin: 0 0 18px; color: var(--fg0); max-width: 22ch; }
+  main h2 { font: 600 21px var(--display); margin: 32px 0 10px; color: var(--fg0); }
+  main h2::before { content: '// '; font: 500 15px var(--mono); color: var(--teal); }
+  main p { margin: 0 0 13px; max-width: 68ch; color: var(--fg1); } main p strong, main p b { color: var(--fg0); font-weight: 600; }
+  main a { color: var(--cyan); }
+  main code { font: 13.5px var(--mono); color: var(--teal); background: var(--teal-dim); padding: 1px 5px; }
+  details.code { margin: 8px 0 14px; } details.code summary { cursor: pointer; color: var(--fg2); font: 13px var(--mono); }
+  p.model, ul.model { border-left: 2px solid var(--teal); background: var(--bg2); margin: 6px 0; padding: 7px 12px; font: 13.5px/1.6 var(--mono); color: var(--fg1); list-style: none; }
   ul.model li { margin: 2px 0; } p.model + p.model { margin-top: -2px; }
-  pre { font: 13px/1.5 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; margin: 6px 0; }
-  .try { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin: 12px 0 18px; background: #fff; }
-  .agent { border: 2px dashed #7c3aed; border-radius: 10px; padding: 10px 12px; margin: 12px 0 18px; background: #fff; } .agent p { margin: 0 0 6px; } .agent .row { display: flex; gap: 10px; align-items: center; } .agent .row span { flex: 1; font-size: 14px; } #ask.go { background: #7c3aed; border-color: #7c3aed; } #ask:disabled { opacity: .4; cursor: default; }
-  details.whole { margin: 28px 0 0; border-top: 1px solid var(--line); padding-top: 12px; } details.whole > summary { cursor: pointer; color: var(--mute); font: 14px var(--mono); }
-  .try textarea { width: 100%; min-height: 110px; font: 14px/1.5 var(--mono); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
-  .try .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; } .try .row span { flex: 1; font-size: 14px; }
-  #cost { font: 13px var(--mono); color: var(--mute); margin-top: 6px; }
-  #said details { margin-top: 10px; } #said summary { font: 13px var(--mono); color: var(--mute); cursor: pointer; }
-  #said pre { margin: 4px 0 0; padding: 8px 10px; background: var(--side); border-radius: 6px; font: 13px/1.45 var(--mono); white-space: pre-wrap; }
-  button { font: 14px var(--sans); border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-  button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  pre { font: 12.5px/1.55 var(--mono); background: var(--bg2); color: var(--fg1); border: 1px solid var(--fg4); padding: 10px 12px; overflow: auto; margin: 6px 0; }
+  .try { border: 1px solid var(--cyan); padding: 14px; margin: 14px 0 20px; background: var(--bg1); clip-path: var(--clip); box-shadow: inset 0 0 30px -18px var(--cyan-glow); position: relative; }
+  .try::before { content: '// попробуй'; display: block; font: 500 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px; }
+  .agent { border: 1px dashed var(--deps); padding: 12px 14px; margin: 14px 0 20px; background: rgba(177, 78, 255, .05); } .agent p { margin: 0 0 8px; color: var(--fg1); } .agent b { color: var(--deps); }
+  .agent .row { display: flex; gap: 10px; align-items: center; } .agent .row span { flex: 1; font-size: 14px; color: var(--fg2); }
+  #ask.go { background: var(--deps); border-color: var(--deps); color: var(--bg0); } #ask:disabled { opacity: .35; cursor: default; }
+  details.whole { margin: 32px 0 0; border-top: 1px dashed var(--fg4); padding-top: 14px; } details.whole > summary { cursor: pointer; color: var(--fg2); font: 13px var(--mono); }
+  .try textarea { width: 100%; min-height: 110px; font: 13.5px/1.55 var(--mono); color: var(--fg0); background: var(--bg0); border: 1px solid var(--fg4); padding: 9px 10px; resize: vertical; caret-color: var(--cyan); }
+  .try textarea:focus { outline: none; border-color: var(--teal); }
+  .try .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; } .try .row span { flex: 1; font-size: 14px; color: var(--fg1); }
+  #cost { font: 12.5px var(--mono); color: var(--fg2); margin-top: 8px; }
+  #said details { margin-top: 10px; } #said summary { font: 12.5px var(--mono); color: var(--fg2); cursor: pointer; }
+  #said pre { margin: 4px 0 0; padding: 8px 10px; background: var(--bg0); font: 12.5px/1.45 var(--mono); white-space: pre-wrap; }
+  button { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--fg3); background: transparent; color: var(--fg1); padding: 7px 14px; cursor: pointer; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+  button:hover { border-color: var(--cyan); color: var(--cyan); }
+  button.go { background: var(--cyan); border-color: var(--cyan); color: var(--bg0); font-weight: 600; } button.go:hover { background: #5df5ff; color: var(--bg0); box-shadow: 0 0 18px var(--cyan-glow); }
   .ok { color: var(--ok); font-weight: 600; } .no { color: var(--fail); }
-  aside { border-left: 1px solid var(--line); overflow: auto; padding: 18px; background: #fff; }
-  .next { margin-top: 28px; }
-  main table { border-collapse: collapse; margin: 6px 0 14px; font-size: 14px; } main th, main td { border-bottom: 1px solid var(--line); padding: 4px 12px 4px 0; text-align: left; } main th { color: var(--mute); font-weight: 600; }
-  @media (max-width: 1000px) { #shell { grid-template-columns: 1fr; height: auto; } nav { max-height: 40vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+  aside { border-left: 1px solid var(--fg4); overflow: auto; padding: 18px; background: var(--bg1); color: var(--fg1); }
+  aside button { font-size: 11px; padding: 5px 10px; }
+  /* what the pictures read from their page (vscode/visual/picture.ts) */
+  aside { --fg: var(--fg0); --mute: var(--fg2); --line: var(--fg4); --code-bg: var(--bg0); --panel: var(--bg0); --soft: var(--bg3); --accent: var(--cyan); --fail: var(--fail); --warn: var(--warn); --pass: var(--ok); --mono: 'JetBrains Mono', ui-monospace, monospace; }
+  aside .rofl-embed .kit-narrative { border-left-color: var(--cyan); } aside .rofl-embed .kit-narrative b { color: var(--cyan); } aside .rofl-embed .kit-tours button.on { border-color: var(--cyan); color: var(--cyan); }
+  aside .rofl-pic { border-radius: 0; } aside .rofl-embed .note { color: var(--fg2); } aside .rofl-embed .err { color: var(--fail); }
+  .next { margin-top: 32px; } .next a { font: 500 14px var(--mono); color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--cyan-dim); }
+  main table { border-collapse: collapse; margin: 6px 0 14px; font-size: 14px; color: var(--fg1); } main th, main td { border-bottom: 1px solid var(--fg4); padding: 5px 14px 5px 0; text-align: left; } main th { color: var(--fg2); font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--fg4); } ::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 1000px) { #shell { grid-template-columns: 1fr; height: auto; } nav { max-height: 40vh; } aside { border-left: 0; border-top: 1px solid var(--fg4); } }
 </style>
 <div id="shell"><nav id="nav"><h1>ROFL · курс</h1></nav><main id="lesson"></main><aside id="stage"></aside></div>
 <script type="module" src="lib/course.js"></script>

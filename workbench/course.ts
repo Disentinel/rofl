@@ -9,6 +9,16 @@ type Lesson = { file: string; title: string; part: string };
 const $ = (id: string) => document.getElementById(id)!;
 const lessons = await fetch('lessons/index.json').then((r) => r.json()) as Lesson[];
 const done = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('rofl-course-done') ?? '[]') as string[]; } catch { return []; } })());
+/** The course draws every picture in its own theme, `grafema` of the style library: a lesson reads `@style` and its pictures look like it. */
+function dress(text: string) {
+  const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  const reads = !front ? `---\nreads:\n  - "@style"\n---\n${text}`
+    : front[1].includes('"@style"') ? text
+    : /^reads:$/m.test(front[1]) ? text.replace(/^reads:$/m, 'reads:\n  - "@style"')
+    : text.replace(/^---\n/, '---\nreads:\n  - "@style"\n');
+  return `${reads}\n\n\`\`\`datalog\nlooks_like(all, grafema).\n\`\`\`\n`;
+}
+
 const number = new Map<string, string>();
 lessons.reduce((n, l, i) => { n = i && lessons[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
 const save = () => { try { localStorage.setItem('rofl-course-done', JSON.stringify([...done])); } catch { /* a private window keeps nothing */ } };
@@ -37,7 +47,7 @@ function md(text: string, sink?: string[]): string {
 let embed: Embed | undefined, scanner: Promise<void> | undefined;   // the JS scanner, oxc in wasm, loaded by the first lesson over code
 async function open(file: string) {
   const l = lessons.find((x) => x.file === file) ?? lessons[0]; navigation(l.file);
-  const text = await fetch(`lessons/${l.file}`).then((r) => r.text());
+  const text = await fetch(`lessons/${l.file}`).then((r) => r.text()), dressed = dress(text);
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   const fences = [...body.matchAll(/(<!-- (?:try|agent: ([^\n]*?)) -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
   const code = await fetch(`lessons/${l.file.replace(/\.rofl\.md$/, '.code.rofl')}`).then((r) => r.ok ? r.text() : '');
@@ -58,12 +68,12 @@ async function open(file: string) {
   const tryCell = fences.find((x) => x[1] && !x[2]), agentCell = fences.find((x) => x[2]);
   let tried = tryCell?.[4] ?? '', answer = agentCell?.[4] ?? '';
   const cell = (f: RegExpMatchArray | undefined, t: string, s: string) => f ? s.replace(f[0], `${f[1]}\`\`\`${f[3]}\n${t}\n\`\`\``) : s;
-  const withTry = (t: string) => { tried = t; return cell(agentCell, answer, cell(tryCell, t, text)); };
+  const withTry = (t: string) => { tried = t; return cell(agentCell, answer, cell(tryCell, t, dressed)); };
   const read = (p: string) => fetch(p).then((r) => r.ok ? r.text() : undefined, () => undefined);
   // a lesson over code (`code:` in its front matter) reads its files from beside it, as the command line does
   const near = /^---\n[\s\S]*?^code:/m.test(text) ? { path: `lessons/${l.file}`, read, list: async (g: string) => await read(g) === undefined ? [] : [g] } : undefined;
   if (near) await (scanner ??= fetch('oxc_scan.wasm').then((r) => r.arrayBuffer()).then(loadWasm));
-  embed = await mount(host, text, { base: new URL('./', location.href).href, near });
+  embed = await mount(host, dressed, { base: new URL('./', location.href).href, near });
   const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);
   const verdict = async () => {
