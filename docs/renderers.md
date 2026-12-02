@@ -102,7 +102,7 @@ Penrose's Substance/Style split.
 
 ## The typology, updated
 
-**Seven kinds, each a view vocabulary, plus one escape hatch:**
+**Eight kinds, each a view vocabulary, plus one escape hatch:**
 
 | kind | covers | dialects (a dialect is a required tag set + a standard notation) |
 |---|---|---|
@@ -113,6 +113,7 @@ Penrose's Substance/Style split.
 | **blocks** | boxes stacked in 3D, drawn isometric and turned by quarter turns; a block's height on its stack is computed by the vocabulary (`visual/blocks.rofl.md`, a `max` lattice), never given | release stacks, layered builds, capacity piles |
 | **scene** | a flowchart in three dimensions: nodes on layers stacked one above another, a layer at the side standing upright, links arcing between layers; layer heights and ranks along the flow computed by the vocabulary (`visual/scene.rofl.md`, `max` lattices), drawn with three.js, turned and zoomed by the mouse | layered architecture (infrastructure, application, user), stacks of systems with what watches them |
 | **lesson** | a small system on an isometric floor as of one step of a tour: parts drawn as bodies (laptop, server, DNS, database, crowd), requests running along the links, meters over the picture and what changed since the step before; what is shown, each meter's value, the sums and the changes are the vocabulary's rules (`visual/lesson.rofl.md`) | an interactive system-design lesson, a page load followed hop by hop, a load balancer's shares |
+| **stage** | one set of pieces (names and values of code) in the view a tour step names: lines of text, cut apart, rearranged into facts, or lifted into blocks on a floor in three dimensions where the pieces that stand for one thing meet, with arrows; between steps every piece moves from where it stood (`visual/stage.rofl.md`) | code turning into facts and a scheme, one thing seen from several viewpoints |
 | *notation* | the domain's own format, handed to its engine | SBGN-ML, MusicXML, SMILES, GEDCOM |
 
 **Modifiers apply to every kind.**

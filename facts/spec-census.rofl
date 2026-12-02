@@ -488,6 +488,7 @@ check[checks]("facts/goldens.rofl", "visual_shipping-decision", world).
 check[checks]("facts/goldens.rofl", "visual_shop-architecture", world).
 check[checks]("facts/goldens.rofl", "visual_spat-thursday", world).
 check[checks]("facts/goldens.rofl", "visual_spat-week", world).
+check[checks]("facts/goldens.rofl", "visual_stage-code-to-scheme", world).
 check[checks]("facts/goldens.rofl", "visual_suite-chart", world).
 check[checks]("facts/goldens.rofl", "visual_tour-flowchart", world).
 check[checks]("facts/goldens.rofl", "visual_wardley", world).
