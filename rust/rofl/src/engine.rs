@@ -50,7 +50,7 @@ pub mod volumes;
 pub use books::Books;
 pub use algebra::RelAlgebra;
 pub use latkept::Tok;
-pub use cost::{CostState, Hot, PremCost};
+pub use cost::{CostState, Hot, PremCost, PremSaid, RuleCost};
 use resume::{Cut, CutAt, InFlight, Tail};
 pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
@@ -879,8 +879,9 @@ pub struct Eval {
     /// what the pages of the pass being evaluated hold (`mem_parts`)
     pages_bytes: usize,
     /// the widest read of the firing the pages core is in, and the body element that read it
-    /// what a pages firing read at each premise: the rows, the widest read and the binding there
-    pages_reads: Vec<(u64, usize, Option<Subst>)>,
+    /// what a pages firing read at each premise: the rows, the widest read and the binding there, the partial rows
+    /// that asked and those a row met
+    pages_reads: Vec<(u64, usize, Option<Subst>, u64, u64)>,
     /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
     news_tag: dist::Tag,
     /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for
@@ -930,6 +931,10 @@ pub struct Eval {
     shrug: ShrugRun,
     /// Heights an addition found of facts below the level it had reached, which nothing later in it moves.
     heights_kept: Heights,
+    /// THE HEIGHT OF EACH FACT AS RECORDED (the page toy's): a fact holds a firing whose fact premises are all recorded
+    /// lower, so a fact that keeps one stands when a retraction reaches it and sends nothing on (`overdelete`). Made
+    /// when a world is kept and read with it; a fact put alive since has none (`Store::born`).
+    pub heights_rec: Heights,
     /// The news of the premise the written path is matching, by the set they are and the relation (`par::NewsIx`).
     news_ix: Option<(usize, Sym, Rc<par::NewsIx>)>,
     /// The round each relation closes in, for a cell's seals; 0 for input.
@@ -2440,6 +2445,7 @@ impl Eval {
             memo: DerivedMemo::default(),
             shrug: ShrugRun::default(),
             heights_kept: Heights::default(),
+            heights_rec: Heights::default(),
             news_ix: None,
             round_of: HashMap::new(),
             books: Books::default(),

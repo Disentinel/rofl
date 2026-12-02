@@ -20,6 +20,7 @@ rofl whynot 'reaches(c, a)'      boot.rofl world.rofl    # what stops it: the ne
 rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the walk met
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state
+rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
 rofl render --out DIR            world.rofl.md           # back into rules: DIR/world.rofl, DIR/world.phrases.rofl, the report on stdout
@@ -389,10 +390,25 @@ the new texts are added, and the world is kept again. A file the world was kept
 from with other files beside it (one added or removed) is found by the same
 rules and walls. A scanned source changed is scanned again alone; a scan the
 rules newly ask for is run; one no longer asked for has its facts taken out.
+**A rule edited goes by delta too** (the loop of a model's author: change a
+rule, ask again). The world records each file's rules, and the rules no file
+holds any more are taken out as `rofl serve`'s `edit` takes one (below, *A rule
+out, as a fact goes*) after the new texts are in, so a rule edited is the new
+one beside the old for a moment and the cone of `asks` never shrinks under it; a
+rule the cone of `asks` no longer reaches once one is out goes with it. A
+declaration changed or gone, or a rule the engine takes out only whole (it
+aggregates, stages `@next`, concludes a lattice or a closure), evaluates whole.
+A kept world holds the height of each fact (the lowest of its firings, one more
+than its highest premise), so what a fact taken out reaches is judged lowest
+first: a fact that keeps a firing whose premises stand and are lower than it
+stands and sends nothing on, and only what goes is derived again where a firing
+still proves it. A rule of the pts/calls cycle of flow.rules replaced at 500
+files: 12 s, the cycle flooded, before; 0.08 s with the heights.
 The run says so in one line on stderr:
 
 ```
 the kept world took 1 file by delta: db.rofl (35 facts out, 409 overdeleted or derived again; opened and taken in 201 ms, kept again in 12 ms, 9367080 bytes written)
+the kept world took 1 file by delta: flow.rofl, 1 rule out (0 facts out, 71972 overdeleted or derived again; opened and taken in 651 ms; kept again behind the answer)
 ```
 
 **The world kept again is an overlay over the one before it**
@@ -421,8 +437,7 @@ the overlays kept over it; an overlay one of whose volumes is gone or changed
 is refused and computed anew.
 
 It evaluates whole instead, the reason after `not by delta:` in the stale line,
-when the rules changed (a file that changed holds a rule, or a file gone held
-one), the world was not
+when a declaration changed, the world was not
 read from its files alone (a `.rofl.md`, a world `--below`), a scanner ran in
 another directory, a file changed that is neither named nor read by a scanner,
 or the engine refuses the delta (a fact read on demand, a well-founded world, an
@@ -633,6 +648,31 @@ Before those two, the fast build:
 round trips each: 34.9 s at 30 ms.) examples/store/pods.sh runs the same over compose.yml: a alone, then a, b and c
 together, at each latency.
 
+## Why a world is slow: `rofl explain`
+
+`rofl explain FILE...` evaluates the world fresh under the run's walls (`--budget`, `--space`, the memory wall; no new
+ones) and says the five rules it spent the most steps on, a step being a partial row that asks a premise or a row a
+premise reads. Each rule comes with the file and line it is written at, its steps for each new fact it made, and per
+premise how often it was asked, how many rows it read, how many of them matched, and its widest read with what was bound
+there. A rule that spends more steps on a new fact than the world does on its average one, with three premises or more,
+comes with a rewrite: the premise it spent the most on joined first with the premise it shares the most unbound
+variables with, as a relation of its own keeping only the variables the rest of the rule reads, so the rows the join
+threw away at every firing are made once, by a key. `--ask L` evaluates only the cone of the question, as `rofl ask`
+does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `premises` and `hint`.
+
+Over the points-to world of the page toy at 500 files (210 K given facts, 0.96 M in all) its first rule is
+`pts(T, O) :- p_load(T, X, F), pts(X, B), hpts(B, F, O).`: premise 1 asked 257 K times read 24 M rows, premise 2 then
+asked 15.4 M times matched 0.96 M, and the rewrite is `p_load_pts(T, F, B) :- p_load(T, X, F), pts(X, B).` with
+`pts(T, O) :- p_load_pts(T, F, B), hpts(B, F, O).`, the plan Differential Dataflow's points-to takes. Over hono's 189 files without tests and the JS model (`@js`) it
+names `js-dataflow.rofl:2692`, `may_be[flow](C, global, G) :- resolves[code](C, F), call_returns[flow](F, E), may_be[flow](E,
+global, G).`, 0.94 M steps for no new fact, and the rewrite `call_returns_may_be[flow](F, G) :- call_returns[flow](F, E),
+may_be[flow](E, global, G).`. The step budget counts conclusions, so a world whose rules read without concluding runs
+past it: explain such a world on a part of its files, or with `--ask`.
+
+`--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
+into it; until then they stand.
+
 ## Exit codes
 
 | code | meaning |
@@ -833,6 +873,26 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
+## A world file
+
+A file named `world.rofl` or `NAME.world.rofl` is the entry point of a world, written as facts:
+
+```rofl
+uses(js).                    -- the library js, as @js loads it
+loads("rules/mine.rofl").    -- a file of rules, from the world file's folder
+scan_root(js, "src/").       -- the facts of a folder, by the library's scanner
+```
+
+`rofl ask L world.rofl` loads the libraries, then the files, then the world file itself, and asks the scanner of each
+`scan_root` for its folder as a world asks for its own input (below): `scanner(NAME, Command)` from the library's
+manifest, or the world file's own `scanner(NAME, Command)`, which wins. The scan requests are written beside the kept
+worlds, so the world is kept and asked again like any other: an edit of a rule file goes by delta, and a source file
+edited is scanned again and its facts taken by delta (hono's 189 files without tests: 15.7 s the first question, 0.23 s
+the next, 4.6 s after one file was edited, of which the scan of the whole folder again is about 1 s). A scanner names
+what it read (`-- reads: PATH`), or the world is not kept. `uses(NAME)` is `@NAME`; the libraries' versions
+(`uses(NAME, "^1")`) come with the library resolution of the libraries thread. The folder is one scan request, so an
+edit scans it whole again; a request a file is to come.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind
@@ -1002,8 +1062,9 @@ holds anything but rules or names a rule the world does not hold; a row of a rul
 rest) is refused by `retract` and `edit` alike, since one row out would leave the rule running. Where the engine does
 not work the delta out, `full` says why and the world is evaluated whole: a rule that aggregates, stages `@next`, or
 concludes a lattice, a relation answered on demand or a closure; a world that keeps no witness
-(`sealed(provenance)`) or is refused an addition for any reason a load is; a rule outside the cone of `asks`, or
-lowered by a declaration. Rust only (rust/rofl/tests/rule_edit.rs, run by CI on every pull request, holds each rule out, and back, and
+(`sealed(provenance)`) or is refused an addition for any reason a load is; a rule lowered by a declaration. A rule
+outside the cone of `asks` made nothing and goes with its rows; one the cone no longer reaches once a rule is out
+goes with it. Rust only (rust/rofl/tests/rule_edit.rs, run by CI on every pull request, holds each rule out, and back, and
 each refusal, to the world evaluated whole from the program without it, rows and `why`, and the watch to the diff of
 `rows`).
 

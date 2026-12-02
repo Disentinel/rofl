@@ -384,6 +384,8 @@ impl Session {
         eval.read_cut(&mut o.cut)?;
         eval.add.read_stats(&mut o.cut)?;
         eval.vc.read_forests(&mut eval.store, &mut o.cut)?;
+        eval.heights_rec = crate::store::Heights::from_raw(o.cut.arena::<u32>()?.to_vec());
+        eval.store.born = Some(Vec::new());
         eval.vc.vpublish(&mut eval.store);
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
@@ -694,7 +696,7 @@ impl Session {
             for c in &cs? {
                 let fact = c.body.is_empty() && c.lattice.is_none() && c.head.tense == Tense::Now && c.head.args.iter().all(|t| self.eval.h.is_ground(*t));
                 if !fact {
-                    rules.push_str(&rofl_parse::show(&self.eval.h, c));
+                    rules.push_str(&rofl_parse::rule_line(&self.eval.h, c));
                     rules.push('\n');
                     continue;
                 }

@@ -24,7 +24,7 @@ pub struct Record {
     env: Vec<String>,
     cwd: Option<String>,
     pub read: Vec<(String, String)>,
-    /// each file loaded, in order: its path, the sum of its rules and declarations, and the base facts it asserted
+    /// each file loaded, in order: its path, its rules and declarations one a line, and the base facts it asserted
     /// (`Session::facts_of`), what a delta takes out when the file changes
     pub units: Vec<Unit>,
     /// each scan the world loaded, and what it brought
@@ -40,11 +40,6 @@ pub struct Unit {
     pub facts: Vec<u32>,
     /// in a world that cut a book, the files of the nodes it names, each with the lemmas it gave
     pub parts: Vec<rofl::session::Part>,
-}
-
-/// The sum `Record` keeps of a file's rules.
-pub fn rules_sum(rules: &str) -> String {
-    Sum::of(rules.as_bytes())
 }
 
 impl Record {
@@ -371,6 +366,14 @@ fn set_aside(p: &str) -> bool {
     })
 }
 
+/// The kept world at `p` removed, unless an overlay is kept over it.
+pub fn remove_unless_under(p: &str) {
+    let p = Path::new(p);
+    if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
 /// The volumes beside `p` kept as overlays over it.
 fn overlays_of(dir: &Path, p: &Path) -> Vec<PathBuf> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
@@ -551,7 +554,7 @@ pub fn stamped(args: &[String], world_files: &[String], units: &[Unit], read: Ve
     let cwd = (!scans.is_empty()).then(|| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default());
     let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts), u.parts.iter().map(|p| json!([p.file, p.sum.to_string(), runs(&p.lemmas)])).collect::<Vec<_>>()])).collect();
     let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts)])).collect();
-    json!({ "kept": 3, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
+    json!({ "kept": 4, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
 }
 
 /// Why a world whose scans are `scans` cannot be kept: a scan failed, or named nothing it read.
@@ -608,7 +611,7 @@ fn unruns(v: &Value) -> Option<Vec<u32>> {
 
 pub fn parse(note: &str) -> Option<Record> {
     let v: Value = serde_json::from_str(note).ok()?;
-    if v.get("kept")? != 3 { return None; }
+    if v.get("kept")? != 4 { return None; }
     let strs = |k: &str| -> Option<Vec<String>> { v.get(k)?.as_array()?.iter().map(|x| x.as_str().map(str::to_string)).collect() };
     let read = v.get("read")?.as_array()?.iter().map(|r| Some((r.get(0)?.as_str()?.to_string(), r.get(1)?.as_str()?.to_string()))).collect::<Option<Vec<_>>>()?;
     let units = v.get("units")?.as_array()?.iter().map(|u| Some(Unit {

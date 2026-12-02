@@ -1,6 +1,7 @@
 //! A KEPT WORLD TAKES ITS FILES BY DELTA (w_kept_world_by_delta, docs/cli.md): when what moved since a question verb
 //! kept its world is files named on the command line, or what a scanner read, the kept world is opened; the facts of
-//! the files and scans that changed or went are taken out in one pass (`Session::retract_set_delta`) and those of the
+//! the files and scans that changed or went are taken out in one pass (`Session::retract_set_delta`), the rules no
+//! file holds any more before them (`Session::retract_rules_delta`), and the facts and rules of the
 //! files and scans that changed or came are put in (`Session::load_delta`), a scan that changed run again alone (the
 //! storeroom of scans answers every other); the scans the world then asks for are run, and those it no longer asks
 //! for are taken out. The world is then the one a fresh evaluation of the files gives. Anything else that moved, or a
@@ -56,6 +57,8 @@ pub struct Done {
     /// facts the retraction overdeleted and derived again, and the base facts it took out
     pub touched: usize,
     pub out: usize,
+    /// rules no file holds any more, taken out
+    pub rules_out: usize,
 }
 
 fn read(p: &str) -> Result<String, String> {
@@ -100,6 +103,8 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
         return Err(format!("{gone} of its {ids} fact records are of facts gone: it is evaluated whole to drop them"));
     }
     let (mut scans, again) = plan_scans(s, r, &stamps, all, &mut p)?;
+    use rofl::engine::meter;
+    let mut touched = 0;
     let out = going(std::mem::take(&mut p.goes), &p.stays);
     if p.moved {
         if let Some(why) = s.eval.refuses_retracting(Some(&out)) {
@@ -107,13 +112,12 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
         }
     }
     let mut n_out = out.len();
-    use rofl::engine::meter;
     meter::in_step("takes_out");
     meter::step("takes_out", out.len());
     let mark = s.eval.read_mark();
     let d = s.retract_set_delta(&out)??;
     s.eval.meter_read("takes_out", &mark);
-    let mut touched = d.overdeleted + d.rederived;
+    touched += d.overdeleted + d.rederived;
     if !p.add.is_empty() || !p.parts.is_empty() {
         meter::in_step("takes_in");
         meter::step("takes_in", 1);
@@ -126,6 +130,13 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
         }
         s.eval.meter_read("takes_in", &mark);
     }
+    // (after what comes in: a rule edited is the new one beside the old for a moment, so the cone of asks never shrinks)
+    let rules_out = rules_gone(s, r, files, &p)?;
+    if !rules_out.is_empty() {
+        meter::in_step("rules_out");
+        let d = s.retract_rules_delta(&rules_out)??;
+        touched += d.overdeleted + d.rederived;
+    }
     meter::write();
     for rec in &again {
         scans.push(ScanUnit::of(s, rec));
@@ -134,7 +145,7 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
     touched += more_touched;
     n_out += more_out;
     let units = units_of(s, files, &p, &old)?;
-    Ok(Done { units, scans, took: p.took, touched, out: n_out })
+    Ok(Done { units, scans, took: p.took, touched, out: n_out, rules_out: rules_out.lines().count() })
 }
 
 /// The checks a kept world must pass before a delta is tried on it: read from its files alone, no Markdown named, its
@@ -208,7 +219,7 @@ impl<'a> Plan<'a> {
     }
 }
 
-/// Each file named: kept as it stood, read again (its rules must not have changed), or read for the first time.
+/// Each file named: kept as it stood, read again, or read for the first time.
 fn plan_files<'a>(s: &mut Session, files: &'a [String], old: &HashMap<&str, &Unit>, stamps: &HashMap<&str, &str>, all: bool) -> Result<Plan<'a>, String> {
     let mut p = Plan { stays: Vec::new(), goes: Vec::new(), add: String::new(), took: Vec::new(), texts: HashMap::new(), parts: HashMap::new(), moved: false };
     for f in files {
@@ -216,10 +227,6 @@ fn plan_files<'a>(s: &mut Session, files: &'a [String], old: &HashMap<&str, &Uni
             Some(u) if !all && stamps.get(f.as_str()).is_some_and(|st| kept::holds(f, st)) => p.stays.extend(&u.facts),
             Some(u) => {
                 let text = p.read(s, f, read(f)?, &u.parts)?;
-                let (_, rules, _) = s.facts_of(&text)?;
-                if kept::rules_sum(&rules) != u.rules {
-                    return Err(format!("the rules of {} changed", kept::shown(f)));
-                }
                 let ids = p.ids(s, f, &text)?;
                 p.stays.extend(ids.iter().copied());
                 p.moved = true;
@@ -239,14 +246,10 @@ fn plan_files<'a>(s: &mut Session, files: &'a [String], old: &HashMap<&str, &Uni
     Ok(p)
 }
 
-/// The kept files no longer named: their facts go, and a world holding rules from one is evaluated whole.
+/// The kept files no longer named: their facts go (their rules, `rules_gone`).
 fn plan_gone(r: &Record, files: &[String], p: &mut Plan) -> Result<(), String> {
     let now: HashSet<&str> = files.iter().map(String::as_str).collect();
     for u in r.units.iter().filter(|u| !now.contains(u.path.as_str())) {
-        // a rule is taken out of a world by evaluating it again
-        if u.rules != kept::rules_sum("") && !rofl::brk!("kept_delta_gone_rules_kept" => true; false) {
-            return Err(format!("{} is gone and held rules", kept::shown(&u.path)));
-        }
         if rofl::brk!("kept_delta_keeps_removed" => false; true) {
             p.goes.extend(&u.facts);
         }
@@ -316,6 +319,37 @@ fn settle_scans(s: &mut Session, files: &[String], old: &HashMap<&str, &Unit>, p
     Ok((touched, n_out))
 }
 
+/// The rules the kept files held and no file named holds now, one a line: a file's rules edited, or a file gone.
+fn rules_gone(s: &mut Session, r: &Record, files: &[String], p: &Plan) -> Result<String, String> {
+    let mut now: HashSet<String> = HashSet::new();
+    let old: HashMap<&str, &Unit> = r.units.iter().map(|u| (u.path.as_str(), u)).collect();
+    for f in files {
+        match (p.texts.get(f.as_str()), old.get(f.as_str())) {
+            (Some(t), _) => now.extend(s.facts_of(t)?.1.lines().map(str::to_string)),
+            (None, Some(u)) => now.extend(u.rules.lines().map(str::to_string)),
+            (None, None) => {}
+        }
+    }
+    let keep_gone = rofl::brk!("kept_delta_gone_rules_kept" => true; false);
+    let mut out = String::new();
+    let mut seen = HashSet::new();
+    for u in &r.units {
+        if keep_gone && !files.contains(&u.path) {
+            continue;
+        }
+        for l in u.rules.lines().filter(|l| !l.trim().is_empty() && !now.contains(*l)) {
+            if l.starts_with('(') {
+                return Err(format!("a declaration of {} changed or went: {l}", kept::shown(&u.path)));
+            }
+            if seen.insert(l) {
+                out.push_str(l);
+                out.push('\n');
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Each file's units as the world now records them: the stored ones when the index is stale, else read again.
 fn units_of(s: &mut Session, files: &[String], p: &Plan, old: &HashMap<&str, &Unit>) -> Result<Vec<Unit>, String> {
     let stale_index = rofl::brk!("kept_delta_stale_index" => true; false);
@@ -325,7 +359,7 @@ fn units_of(s: &mut Session, files: &[String], p: &Plan, old: &HashMap<&str, &Un
             (Some(_), Some(u)) if stale_index => units.push((*u).clone()),
             (Some(t), _) => {
                 let (_, rules, _) = s.facts_of(t)?;
-                units.push(Unit { path: f.clone(), rules: kept::rules_sum(&rules), facts: p.ids(s, f, t)?, parts: p.parts(s, f) });
+                units.push(Unit { path: f.clone(), rules, facts: p.ids(s, f, t)?, parts: p.parts(s, f) });
             }
             (None, Some(u)) => units.push((*u).clone()),
             (None, None) => unreachable!("a file neither kept nor read"),

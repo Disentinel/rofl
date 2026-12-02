@@ -1737,7 +1737,7 @@ impl Eval {
             self.cost.activation_by_rule.entry(r.id).or_insert(n);
         }
         let read0 = self.cost.read_rows;
-        let outer_reads = std::mem::replace(&mut self.pages_reads, vec![(0, 0, None); r.plan.len()]);
+        let outer_reads = std::mem::replace(&mut self.pages_reads, vec![(0, 0, None, 0, 0); r.plan.len()]);
         let outer = self.cur_rule.replace(r.id);
         let was = std::mem::replace(&mut self.firing, true);
         let done = match found.filter(|fd| !fd.full) {
@@ -1759,8 +1759,8 @@ impl Eval {
                 }
                 self.cost.read_rows += fd.read;
                 self.vc.rows_read += fd.vread;
-                for (e, (n, w, at)) in self.pages_reads.iter_mut().zip(&fd.reads) {
-                    *e = (*n, *w, at.as_ref().map(|b| f.subst(b)));
+                for (e, (n, w, at, k, m)) in self.pages_reads.iter_mut().zip(&fd.reads) {
+                    *e = (*n, *w, at.as_ref().map(|b| f.subst(b)), *k, *m);
                 }
                 let put = self.heads_put(pg, f, &fd);
                 let (v, p) = (f.vars.len(), r.plan.len());
@@ -1794,19 +1794,21 @@ impl Eval {
         // (the reads of a firing noted at once: by premise, and the rule's at the premise that read the most)
         let reads = std::mem::replace(&mut self.pages_reads, outer_reads);
         let read = self.cost.read_rows - read0;
-        if read > 0 {
-            for (i, (n, w, at)) in reads.iter().enumerate().filter(|(_, x)| x.0 > 0) {
-                let Some(key) = cost::prem_key(&r.plan[i]) else { continue };
-                let widest = match (at, r.plan[i].lit()) {
-                    (Some(sb), Some(l)) if *w > self.cost.prem_cost.get(&(r.id, key)).map_or(0, |c| c.widest.n) => Some(cost::Widest { n: *w, at: l.args.iter().map(|a| resolve(&mut self.h, *a, sb)).collect() }),
-                    _ => None,
-                };
-                let c = self.cost.prem_cost.entry((r.id, key)).or_default();
-                c.read += n;
-                if let Some(wd) = widest {
-                    c.widest = wd;
-                }
+        for (i, (n, w, at, asked, met)) in reads.iter().enumerate().filter(|(_, x)| x.3 > 0) {
+            let Some(key) = cost::prem_key(&r.plan[i]) else { continue };
+            let widest = match (at, r.plan[i].lit()) {
+                (Some(sb), Some(l)) if *w > self.cost.prem_cost.get(&(r.id, key)).map_or(0, |c| c.widest.n) => Some(cost::Widest { n: *w, at: l.args.iter().map(|a| resolve(&mut self.h, *a, sb)).collect() }),
+                _ => None,
+            };
+            let c = self.cost.prem_cost.entry((r.id, key)).or_default();
+            c.read += n;
+            c.rows_in += asked;
+            c.rows_out += met;
+            if let Some(wd) = widest {
+                c.widest = wd;
             }
+        }
+        if read > 0 {
             let best = (0..reads.len()).max_by_key(|&i| reads[i].0).unwrap_or(0);
             if let Some(l) = r.plan.get(best).and_then(|b| b.lit()) {
                 self.cost.read_rows = read0;
@@ -2071,7 +2073,7 @@ impl Eval {
                 let here = pg.part.as_ref().is_none_or(|p| p.node == self.news_tag.node);
                 self.cost.read_rows += n as u64;
                 let e = &mut self.pages_reads[i];
-                e.0 += n as u64;
+                (e.0, e.3) = (e.0 + n as u64, e.3 + 1);
                 if n > e.1 {
                     e.1 = n;
                     e.2 = Some(f.subst(b));
@@ -2082,6 +2084,7 @@ impl Eval {
                             continue;
                         }
                         if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
+                            self.pages_reads[i].4 += 1;
                             prems[i] = PremRef::Fact(id);
                             let done = self.pages_solve(pg, f, rest, b, trail, prems, news);
                             undo(b, trail, mark);
@@ -2544,7 +2547,8 @@ struct Found {
     /// the instances are dropped and the firing made on the main thread
     full: bool,
     /// by premise: the rows read, the widest read and the slots bound there
-    reads: Vec<(u64, usize, Option<Vec<Option<Term>>>)>,
+    /// by premise: the rows read, the widest read and the slots bound there, the partial rows that asked and those a row met
+    reads: Vec<(u64, usize, Option<Vec<Option<Term>>>, u64, u64)>,
     /// ON SEVERAL NODES: the firings to go on at another node (`dist::Carry`), their slots one after the other
     carries: Vec<(u32, u16, u16, dist::Tag)>,
     cslots: Vec<Option<Term>>,
@@ -2589,10 +2593,10 @@ impl Found {
         self.vread += o.vread;
         self.full |= o.full;
         if self.reads.len() < o.reads.len() {
-            self.reads.resize(o.reads.len(), (0, 0, None));
+            self.reads.resize(o.reads.len(), (0, 0, None, 0, 0));
         }
         for (e, x) in self.reads.iter_mut().zip(o.reads) {
-            e.0 += x.0;
+            (e.0, e.3, e.4) = (e.0 + x.0, e.3 + x.3, e.4 + x.4);
             if x.1 > e.1 {
                 (e.1, e.2) = (x.1, x.2);
             }
@@ -2933,10 +2937,10 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
             let here = pg.part.as_ref().is_none_or(|p| p.node == out.tag.node);
             out.read += n as u64;
             if out.reads.len() < r.plan.len() {
-                out.reads.resize(r.plan.len(), (0, 0, None));
+                out.reads.resize(r.plan.len(), (0, 0, None, 0, 0));
             }
             let e = &mut out.reads[i];
-            e.0 += n as u64;
+            (e.0, e.3) = (e.0 + n as u64, e.3 + 1);
             if n > e.1 {
                 (e.1, e.2) = (n, Some(b.to_vec()));
             }
@@ -2961,6 +2965,7 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
                         continue;
                     }
                     if meet(h, store, pg, f, i, id, b, trail) {
+                        out.reads[i].4 += 1;
                         prems[i] = PremRef::Fact(id);
                         solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
                         undo(b, trail, mark);

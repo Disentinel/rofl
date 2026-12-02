@@ -702,7 +702,7 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
             _ => Some(text(&mut below)),
         };
         let err = ask(&held, step)?;
-        gone_rules += err.contains("is gone and held rules") as usize;
+        gone_rules += (err.contains(" rule out") || err.contains(" rules out")) as usize;
         dead += err.contains("are of facts gone") as usize;
         longest = longest.max(chained(&d.0.join("cache"))?);
     }
@@ -710,13 +710,14 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
     held[0] = Some(format!("edge(a, d).\n{}", RULE[3]));
     ask(&held, 40)?;
     held[0] = None;
-    gone_rules += ask(&held, 41)?.contains("is gone and held rules") as usize;
+    let e = ask(&held, 41)?;
+    gone_rules += (e.contains(" rule out") || e.contains(" rules out")) as usize;
     // a file of many facts rewritten again and again leaves its old records dead, until the world is evaluated whole
     for round in 0..4 {
         held[0] = Some((0..300).map(|k| format!("edge(p{round}_{k}, q{k}).\n")).collect());
         dead += ask(&held, 42 + round)?.contains("are of facts gone") as usize;
     }
-    ensure(gone_rules > 0 || brk.is_some(), || "no step took a file with rules away".into())?;
+    ensure(gone_rules > 0 || brk.is_some(), || "no step took a rule out by delta".into())?;
     ensure(longest > 2 || brk.is_some(), || format!("no edit was kept over an overlay (the longest chain {longest})"))?;
     ensure(dead > 0 || brk.is_some(), || "no world was evaluated whole for the records of facts gone".into())
 }

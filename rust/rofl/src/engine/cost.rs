@@ -170,6 +170,29 @@ pub struct Hot {
     pub bound: String,
 }
 
+/// What one rule cost: its steps, the facts it made new, its firings, and each premise it was solved through.
+#[derive(Clone, Debug)]
+pub struct RuleCost {
+    pub rule: Sym,
+    pub work: u64,
+    pub new: u64,
+    pub fires: u64,
+    pub prems: Vec<PremSaid>,
+}
+
+/// A premise of a rule as it was solved: its place in the body as written, the partial rows that asked it, the rows
+/// it read and those that met them, its widest read and the variables bound there.
+#[derive(Clone, Debug)]
+pub struct PremSaid {
+    pub at: usize,
+    pub text: String,
+    pub asked: u64,
+    pub read: u64,
+    pub met: u64,
+    pub widest: usize,
+    pub bound: String,
+}
+
 impl Hot {
     pub fn sentence(&self) -> String {
         let c = &self.cost;
@@ -321,6 +344,33 @@ impl Eval {
                 bound,
             })
         }
+    }
+
+    /// The `n` rules that cost the most, each with every premise it was solved through: a partial row that asks a
+    /// premise and a row the premise read are each a step, so a premise asked often and met seldom costs as one that
+    /// reads wide does. Rules of the engine's own book are left out.
+    pub fn rule_costs(&self, n: usize) -> Vec<RuleCost> {
+        let mut out: Vec<RuleCost> = Vec::new();
+        for r in &self.rules {
+            let mut prems = Vec::new();
+            for (at, b) in r.clause.body.iter().enumerate() {
+                let Some(c) = prem_key(b).and_then(|k| self.cost.prem_cost.get(&(r.id, k))) else { continue };
+                let bound = match b {
+                    BodyElem::Pos(l) | BodyElem::Neg(l) if !c.widest.at.is_empty() => self.bound_text(l, &c.widest.at),
+                    _ => String::new(),
+                };
+                let mut text = String::new();
+                canon_body_elem(&self.h, b, &mut text);
+                prems.push(PremSaid { at, text, asked: c.rows_in, read: c.read, met: c.rows_out, widest: c.widest.n, bound });
+            }
+            let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
+            if work > 0 {
+                out.push(RuleCost { rule: r.id, work, new: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), fires: self.cost.fires_by_rule.get(&r.id).copied().unwrap_or(0), prems });
+            }
+        }
+        out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
+        out.truncate(n);
+        out
     }
 
     /// The rules that read so much of all that is read that the author should hear of them.

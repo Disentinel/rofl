@@ -781,7 +781,7 @@ impl Server {
             Value::Null
         };
         let unpopulatable = s.unpopulatable(&q).unwrap_or(false);
-        let places = crate::place::Sources::of(&[]).places(s, &a);
+        let places = crate::place::Sources::of(&[], &[]).places(s, &a);
         Ok(json!({
             "vars": a.vars, "rows": a.rows, "keys": keys, "unpopulatable": unpopulatable, "places": crate::place::json(&places),
             "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": a.partial,

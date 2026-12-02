@@ -586,7 +586,7 @@ impl Eval {
         if self.prov.no_witness {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
-        if rules.len() != gone.len() {
+        if rules.len() != gone.len() && !self.never_ran(gone, &rules) {
             why.push("a rule taken out is not run as written (lowered by a declaration, or outside the cone of asks)");
         }
         for r in &rules {
@@ -624,10 +624,28 @@ impl Eval {
         } else {
             lost.clear();
         }
+        let before = self.rules.clone();
         self.store.remove_many(rows);
         if brk!("rule_out_unprepared" => false; true) && !self.reprepare_keeping_trees() {
             self.store.dirty = true;
             return Err("a closure answered from its tree is declared, dropped or answered another way".into());
+        }
+        // a rule the cone of asks no longer reaches goes as a rule taken out goes: a fresh evaluation runs it not
+        let left: Vec<Rc<ERule>> = before.into_iter().filter(|r| mark.rules.contains_key(&r.id) && !self.rule_at.contains_key(&r.id) && self.pruned.contains(&r.clause.head.rel)).collect();
+        if !left.is_empty() {
+            let ids: HashSet<Sym> = left.iter().map(|r| r.id).collect();
+            let mut more: Vec<FactId> = Vec::new();
+            for r in &left {
+                let fired = self.store.rel_all(&self.h, r.clause.head.rel).into_iter().filter(|f| self.store.alive(*f) && self.store.fired_by(*f, r.id));
+                more.extend(fired);
+            }
+            more.sort_unstable();
+            more.dedup();
+            self.withdraw_unswept(&more, |r, _| ids.contains(&r));
+            lost.extend(more);
+            lost.sort_unstable();
+            lost.dedup();
+            mark.rules.retain(|id, _| !ids.contains(id));
         }
         let (added, called, moves) = self.prep_moves(&mark);
         let mut why: Vec<String> = moves.into_iter().map(String::from).collect();
@@ -644,7 +662,7 @@ impl Eval {
             return Err(why.join("; "));
         }
         let mut from: HashSet<Sym> = rows.iter().map(|f| self.store.rec(*f).rel).collect();
-        from.extend(rules.iter().map(|r| r.clause.head.rel));
+        from.extend(rules.iter().chain(&left).map(|r| r.clause.head.rel));
         let grown = self.grow(&from, &HashSet::new());
         self.add.lost = lost;
         self.vc.near_moved = false;
@@ -661,6 +679,19 @@ impl Eval {
         }
         self.vsettle_forests();
         Ok(d)
+    }
+
+    /// Whether each of `gone` not among the rules run (`rules`) is outside the cone of asks and made nothing: taking it
+    /// out is taking its rows out.
+    fn never_ran(&mut self, gone: &[Sym], rules: &[Rc<ERule>]) -> bool {
+        let unrun: Vec<Sym> = gone.iter().copied().filter(|id| !rules.iter().any(|r| r.id == *id)).collect();
+        let (stored, _) = crate::reflect::decode_rules(&mut self.h, &self.v, &mut self.store);
+        unrun.iter().all(|id| {
+            stored.iter().find(|d| d.id == *id).is_some_and(|d| {
+                let head = d.clause.head.rel;
+                self.pruned.contains(&head) && self.store.rel_all(&self.h, head).into_iter().all(|f| !self.store.alive(f) || !self.store.fired_by(f, *id))
+            })
+        })
     }
 
     /// The addition worked out over the program without the rules of what a hole or a shrug may move that it reaches
@@ -815,6 +846,9 @@ impl Eval {
         if !seeds.is_empty() && !self.store.has_citers() {
             self.store.index_citers();
         }
+        if self.overdelete_by_height(&seeds, over, over_base, d) {
+            return;
+        }
         let lost: FxSet<FactId> = seeds.iter().copied().collect();
         let mut reach: FxSet<FactId> = FxSet::default();
         let mut stack = seeds;
@@ -889,6 +923,135 @@ impl Eval {
             self.meter_rel(x, Count::Kept);
         }
         self.store.sweep();
+    }
+
+    /// The recorded heights of facts put alive since they were made are forgotten, and found again from their
+    /// firings (`Store::heights_of_ids`).
+    pub fn heights_settle(&mut self) {
+        let born = self.store.born.as_mut().map(std::mem::take).unwrap_or_default();
+        for f in &born {
+            self.heights_rec.remove(f);
+        }
+        let mut live: Vec<FactId> = born.into_iter().filter(|f| self.store.alive(*f)).collect();
+        live.sort_unstable();
+        live.dedup();
+        self.store.heights_of_ids(live.iter().copied(), &mut self.heights_rec);
+    }
+
+    /// Every live fact given its recorded height where it has none (`Store::heights_by_id`); from then on what is
+    /// put alive is noted, to forget its height.
+    pub fn record_heights(&mut self) {
+        self.heights_settle();
+        self.store.heights_by_id(&mut self.heights_rec);
+        self.store.born.get_or_insert_with(Vec::new);
+    }
+
+    /// `overdelete` BY THE RECORDED HEIGHTS: the seeds and what cites what goes, lowest first; a fact that holds a
+    /// firing whose fact premises stand and are recorded lower than it stands, and sends nothing on (that firing cannot
+    /// rest on it); the rest goes, and its citers are looked at. Of what goes, what a firing still proves from what
+    /// stands, through each other, stands after all (the least such set, as `overdelete` finds it over all it
+    /// reaches), and is recorded again; the rest goes whole. A fact with no recorded height goes. False, and nothing
+    /// touched, where a seed has none: the world was not kept with its heights.
+    fn overdelete_by_height(&mut self, seeds: &[FactId], over: &mut HashSet<FactId>, over_base: &mut HashSet<FactId>, d: &mut AddDelta) -> bool {
+        use std::cmp::Reverse;
+        if seeds.is_empty() || self.heights_rec.is_empty() {
+            return false;
+        }
+        self.heights_settle();
+        if self.heights_rec.is_empty() || seeds.iter().any(|&x| self.store.alive(x) && !self.store.rec(x).base() && !self.heights_rec.contains_key(&x)) {
+            return false;
+        }
+        let none = u32::MAX;
+        let lost: FxSet<FactId> = seeds.iter().copied().collect();
+        // (a fact with no recorded height goes first: it never stands, and nothing stands on it)
+        let first = |rec: &Heights, x: FactId| Reverse((rec.get(&x).map_or(0, |h| h + 1), x));
+        let mut heap: std::collections::BinaryHeap<Reverse<(u32, FactId)>> = seeds.iter().map(|&x| first(&self.heights_rec, x)).collect();
+        let (mut seen, mut stood, mut going): (FxSet<FactId>, Vec<FactId>, FxSet<FactId>) = (FxSet::default(), Vec::new(), FxSet::default());
+        while let Some(Reverse((_, x))) = heap.pop() {
+            if over.contains(&x) || over_base.contains(&x) || !seen.insert(x) {
+                continue;
+            }
+            if self.store.rec(x).base() {
+                self.withdraw_unswept(&[x], |_, _| true);
+                over_base.insert(x);
+                continue;
+            }
+            if !self.store.alive(x) && !lost.contains(&x) {
+                continue;
+            }
+            let (store, rec, hx) = (&self.store, &self.heights_rec, self.heights_rec.get(&x).copied().unwrap_or(none));
+            let stands = hx != none && store.alive(x) && store.firings(x).iter().any(|(_, _, ps)| ps.iter().all(|p| match p.kind() {
+                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && !going.contains(&g) && rec.get(&g).is_some_and(|hg| *hg < hx),
+                Prem::Neg(_) | Prem::Bi(_) => true,
+                Prem::Cell(_) | Prem::VRow(_) => false,
+            }));
+            if stands {
+                stood.push(x);
+                continue;
+            }
+            going.insert(x);
+            for y in self.store.citers_one(x) {
+                if self.store.alive(y) && !over.contains(&y) && !seen.contains(&y) && self.store.cites(y, PremRef::Fact(x)) {
+                    heap.push(first(&self.heights_rec, y));
+                }
+            }
+        }
+        // what goes and is still proved from what stands, through each other
+        let mut back: FxSet<FactId> = FxSet::default();
+        let mut queue: Vec<FactId> = going.iter().copied().collect();
+        while let Some(x) = queue.pop() {
+            if back.contains(&x) || !self.store.alive(x) {
+                continue;
+            }
+            let (store, seed) = (&self.store, lost.contains(&x));
+            let proved = store.firings(x).iter().any(|(_, _, ps)| ps.iter().all(|p| match p.kind() {
+                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && (!going.contains(&g) || back.contains(&g)),
+                Prem::Neg(_) | Prem::Bi(_) => true,
+                Prem::Cell(_) | Prem::VRow(_) => !seed,
+            }));
+            if proved {
+                back.insert(x);
+                queue.extend(store.citers_one(x).into_iter().filter(|y| going.contains(y) && !back.contains(y)));
+            }
+        }
+        let mut out: Vec<FactId> = going.iter().copied().filter(|x| !back.contains(x)).collect();
+        out.sort_unstable();
+        for x in out {
+            if lost.contains(&x) && self.store.firings(x).iter().any(|(_, _, ps)| ps.iter().any(|p| matches!(p.kind(), Prem::Cell(_) | Prem::VRow(_)))) {
+                self.add.retry.insert(x);
+            }
+            self.withdraw_unswept(&[x], |_, _| true);
+            if self.store.alive(x) {
+                self.store.retire(x);
+            }
+            over.insert(x);
+            self.heights_rec.remove(&x);
+            d.overdeleted += 1;
+            self.meter_rel(x, Count::Out);
+        }
+        let mut back: Vec<FactId> = back.into_iter().collect();
+        back.sort_unstable();
+        for &x in &back {
+            self.heights_rec.remove(&x);
+        }
+        for x in stood.into_iter().chain(back.iter().copied()) {
+            let store = &self.store;
+            let dead: HashSet<FactId> = store.firings(x).iter().flat_map(|(_, _, ps)| ps.iter()).filter_map(|p| match p.kind() {
+                Prem::Fact(g) if !store.alive(g) || over.contains(&g) => Some(g),
+                _ => None,
+            }).collect();
+            if dead.is_empty() {
+                continue;
+            }
+            self.withdraw_unswept(&[x], |_, ps| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if dead.contains(&g))));
+            self.add.refired.push(x);
+            d.kept += 1;
+            self.meter_rel(x, Count::Kept);
+        }
+        self.store.sweep();
+        // (what stood after all is recorded again from the firings it kept)
+        self.store.heights_of_ids(back.iter().copied(), &mut self.heights_rec);
+        true
     }
 
     fn meter_rel(&self, x: FactId, c: Count) {

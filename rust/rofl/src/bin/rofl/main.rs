@@ -21,6 +21,7 @@
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
 mod delta;
+mod explain;
 mod kept;
 mod load;
 mod memory;
@@ -33,7 +34,7 @@ mod seed;
 mod serve;
 mod wire;
 
-const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
+const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
 /// `@LIST` replaced by the files it names.
 fn listed(args: Vec<String>) -> Vec<String> {
@@ -44,6 +45,12 @@ fn listed(args: Vec<String>) -> Vec<String> {
                 vec![file.to_string_lossy().into_owned()]
             }
             Err(e) => { eprintln!("{e}"); std::process::exit(load::FILE_REFUSED) }
+        },
+        // (a world file is named so: reading every file named to see whether it is one would read a corpus twice)
+        None if a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl") => match rofl::md::world_file(std::path::Path::new(&a)) {
+            Ok(Some(files)) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+            Ok(None) => vec![a],
+            Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
         },
         None => vec![a],
         Some(name) if !name.contains(['/', '.']) => match rofl::md::library(name) {
@@ -92,6 +99,7 @@ fn run(args: Vec<String>) {
             args.insert(0, flag);
             load::verb(args)
         }
+        "explain" => explain::main(args),
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),

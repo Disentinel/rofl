@@ -430,6 +430,14 @@ impl Heights {
     pub fn bytes(&self) -> usize {
         self.v.capacity() * 4
     }
+    /// By fact id, `u32::MAX` where none is known: as a volume writes them.
+    pub fn raw(&self) -> &[u32] {
+        &self.v
+    }
+    pub fn from_raw(v: Vec<u32>) -> Heights {
+        let n = v.iter().filter(|h| **h != Self::NONE).count();
+        Heights { v, n }
+    }
     pub fn retain(&mut self, mut keep: impl FnMut(&FactId, &mut u32) -> bool) {
         for (i, h) in self.v.iter_mut().enumerate() {
             if *h != Self::NONE && !keep(&(i as FactId), h) {
@@ -1604,6 +1612,8 @@ pub struct Store {
     pub dirty: bool,
     /// Where set, every fact `put` makes new (or brings back) is noted (`Session::load_delta`).
     pub arrivals: Option<Vec<FactId>>,
+    /// every fact put alive since, new or revived, while a world keeps the heights of its facts (`Eval::heights_rec`)
+    pub born: Option<Vec<FactId>>,
     /// What a watcher of `rofl serve` is told (`Tap`); never carried into a fork.
     pub tap: TapSlot,
     pub partial_eval: bool,
@@ -2366,6 +2376,9 @@ impl Store {
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
         }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
+        }
         self.tap.touch(id, rel, persp, false);
         let run = self.run_mut(rel, persp);
         run.arrived.to_mut().push(id);
@@ -2513,6 +2526,9 @@ impl Store {
         if let Some(a) = self.arrivals.as_mut() {
             a.extend(came.iter().map(|x| x.0));
         }
+        if let Some(b) = self.born.as_mut() {
+            b.extend(came.iter().map(|x| x.0));
+        }
         if self.tap.0.is_some() {
             for &(id, k) in came {
                 self.tap.touch(id, rel, head(k).0, false);
@@ -2546,6 +2562,9 @@ impl Store {
         }
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
+        }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
         }
         self.tap.touch(id, rel, persp, false);
         // a provenance row is written when a world settles it, sooner or later; no answer reads it
@@ -5057,6 +5076,53 @@ impl Store {
     /// none, so the caller treats it as a defect.
     pub fn heights(&self, roots: &[FactId], memo: &mut Heights) -> Result<(), FactId> {
         self.heights_where(roots, memo, &|_| false)
+    }
+
+    /// RECORDED HEIGHTS IN PASSES BY FACT ID, for a live fact `memo` does not answer: a base fact 0, else one more than
+    /// the highest premise of its lowest firing whose fact premises `memo` answers (a fact is made after what made it,
+    /// so one pass in the order of the ids answers nearly all); passes until one answers none. Not the least heights
+    /// of `heights`, but each is one of a firing over premises recorded lower, which is what a retraction reads; a
+    /// firing over a cell or a tree's row gives none.
+    pub fn heights_by_id(&self, memo: &mut Heights) {
+        self.heights_of_ids(0..self.len_ids(), memo);
+    }
+
+    /// `heights_by_id` over the facts `ids`, in ascending order.
+    pub fn heights_of_ids(&self, ids: impl Iterator<Item = FactId> + Clone, memo: &mut Heights) {
+        loop {
+            let mut more = false;
+            for id in ids.clone() {
+                if memo.contains_key(&id) || !self.alive(id) {
+                    continue;
+                }
+                if self.facts.rec(id).base() {
+                    memo.insert(id, 0);
+                    more = true;
+                    continue;
+                }
+                let mut best = u32::MAX;
+                for n in self.chain(id) {
+                    let mut h = Some(0u32);
+                    for p in self.prems_of(&n) {
+                        h = match (h, p.kind()) {
+                            (Some(h), Prem::Fact(g)) => memo.get(&g).map(|hg| h.max(*hg)),
+                            (h, Prem::Neg(_) | Prem::Bi(_)) => h,
+                            _ => None,
+                        };
+                    }
+                    if let Some(h) = h {
+                        best = best.min(h + 1);
+                    }
+                }
+                if best != u32::MAX {
+                    memo.insert(id, best);
+                    more = true;
+                }
+            }
+            if !more {
+                return;
+            }
+        }
     }
 
     /// `heights` over the firings `skip` does not name.
