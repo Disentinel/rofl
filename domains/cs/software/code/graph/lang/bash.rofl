@@ -1,0 +1,12 @@
+-- bash.rofl — BASH, DESCRIBED FOR ts-roles.rofl: a script's functions and the commands that call them.
+-- A sourced file shares its functions with the script that sources it, so all the Bash files of a corpus are one unit;
+-- a command is a call of the function of its name, and a command no function names (ls, echo) is a call outside.
+
+ts_root(bash, program).
+unit[code](P, "") :- file[ast_ts](P, _, bash).
+ts_named[ast_ts](D, function, N, Name) :- ts_k[ast_ts](D, bash, function_definition), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+ts_body(bash, function_definition, body).
+bash_cmd[ast_ts](C, W) :- ts_k[ast_ts](C, bash, command), child[ast_ts](C, name, 0, CN), child[ast_ts](CN, c, 0, W), ts_k[ast_ts](W, bash, word).
+mark[value](C, call) :- bash_cmd[ast_ts](C, _).
+callee[value](C, W)  :- bash_cmd[ast_ts](C, W).
+ref[value](W, Name)  :- bash_cmd[ast_ts](_, W), ts_text[ast_ts](W, Name).

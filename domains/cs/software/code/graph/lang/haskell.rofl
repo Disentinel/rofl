@@ -1,0 +1,49 @@
+-- haskell.rofl — HASKELL, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-haskell's grammar do what.
+-- A file's unit is the module its header names (A.B is "A/B"). `import A.B` opens the module whole, `import A.B as M`
+-- names it M for `M.f`; `A.B.f` names it in full. An application `f x y` is one call of f.
+
+ts_root(haskell, haskell).
+ts_ident(haskell, variable). ts_ident(haskell, name). ts_ident(haskell, constructor).
+ts_type_ident(haskell, name).
+ts_def(haskell, function, function, name).  ts_def(haskell, bind, function, name).
+ts_def(haskell, data_type, type, name).  ts_def(haskell, newtype, type, name).  ts_def(haskell, type_synonym, type, name).
+ts_def(haskell, class, interface, name).
+ts_lambda(haskell, lambda, expression).
+ts_binder(haskell, patterns, c).  ts_binder(haskell, lambda, patterns).
+ts_label(haskell, signature, name).
+ts_wrapper(haskell, parens).
+ts_string(haskell, string).
+
+-- a module's name as a path: `A.B` is "A/B"
+tree hs_next(A, B).
+hs_next[ast_ts](X, Y) :- ts_k[ast_ts](M, haskell, module), child[ast_ts](M, c, I, X), J is I + 1, child[ast_ts](M, c, J, Y).
+hs_path[ast_ts](Y, S)  :- ts_k[ast_ts](M, haskell, module), child[ast_ts](M, c, 0, Y), ts_text[ast_ts](Y, S).
+hs_path[ast_ts](Y, S2) :- hs_path[ast_ts](X, S), hs_next[ast_ts](X, Y), ts_text[ast_ts](Y, T), S2 is concat(S, concat("/", T)).
+hs_mod[ast_ts](M, S) :- ts_k[ast_ts](M, haskell, module), child[ast_ts](M, c, I, X), J is I + 1, not child[ast_ts](M, c, J, _), hs_path[ast_ts](X, S).
+
+-- THE UNIT: the module the header names, else the file
+hs_unit[ast_ts](P, U) :- file[ast_ts](P, _, haskell), child[ast_ts](P, c, _, H), ts_k[ast_ts](H, haskell, header),
+                         child[ast_ts](H, module, 0, M), hs_mod[ast_ts](M, U).
+hs_has_unit[ast_ts](P) :- hs_unit[ast_ts](P, _).
+unit[code](P, U) :- hs_unit[ast_ts](P, U).
+unit[code](P, U) :- file[ast_ts](P, _, haskell), not hs_has_unit[ast_ts](P), ts_joined[ast_ts](P, U).
+
+-- A CALL: an application whose function is no application; `f x y` calls f once
+hs_call[ast_ts](A, F) :- ts_k[ast_ts](A, haskell, apply), ts_c[ast_ts](A, function, 0, F), not ts_k[ast_ts](F, haskell, apply).
+mark[value](A, call) :- hs_call[ast_ts](A, _).
+callee[value](A, F)  :- hs_call[ast_ts](A, F).
+
+-- IMPORTS
+ts_import(haskell, header).  ts_import(haskell, import).
+hs_import[ast_ts](I, M, S) :- ts_k[ast_ts](I, haskell, import), child[ast_ts](I, module, 0, M), hs_mod[ast_ts](M, S).
+module_ref[value](M, S) :- hs_import[ast_ts](_, M, S).
+spread_props[value](I, 0, M) :- hs_import[ast_ts](I, M, _), not child[ast_ts](I, alias, _, _).
+-- `M.f`: the member f of the module M, which an import of the file names M or which M names in full
+hs_alias[ast_ts](F, A, S) :- hs_import[ast_ts](I, _, S), child[ast_ts](I, alias, 0, AM), hs_mod[ast_ts](AM, A), node[ast_ts](I, _, _, F).
+hs_q[ast_ts](Q, M, A) :- ts_k[ast_ts](Q, haskell, qualified), child[ast_ts](Q, module, 0, M), hs_mod[ast_ts](M, A).
+hs_q_aliased[ast_ts](M) :- hs_q[ast_ts](_, M, A), node[ast_ts](M, _, _, F), hs_alias[ast_ts](F, A, _).
+module_ref[value](M, S) :- hs_q[ast_ts](_, M, A), node[ast_ts](M, _, _, F), hs_alias[ast_ts](F, A, S).
+module_ref[value](M, A) :- hs_q[ast_ts](_, M, A), not hs_q_aliased[ast_ts](M).
+assign[value](M, M, M)  :- hs_q[ast_ts](_, M, _).
+member[value](Q, M, Key) :- hs_q[ast_ts](Q, M, _), child[ast_ts](Q, id, 0, K), ts_text[ast_ts](K, Key).
+ts_place[ast_ts](K) :- hs_q[ast_ts](Q, _, _), child[ast_ts](Q, id, 0, K).

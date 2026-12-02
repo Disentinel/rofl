@@ -1,0 +1,38 @@
+-- c.rofl — C, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-c's grammar do what.
+-- The files of a program are linked into one space of names, so all the C files of a corpus are one unit; a header's
+-- prototype declares nothing a call is placed to, the definition does. A static function stays one symbol of its name.
+
+ts_root(c, translation_unit).
+ts_ident(c, identifier). ts_ident(c, type_identifier). ts_ident(c, field_identifier).
+ts_type_ident(c, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, c).
+
+ts_def(c, function_definition, function, declarator).
+ts_def(c, type_definition, type, declarator).
+ts_def(c, enumerator, const, name).
+ts_def(c, field_declaration, var, declarator).
+ts_name_via(c, function_declarator, declarator).  ts_name_via(c, pointer_declarator, declarator).
+ts_name_via(c, array_declarator, declarator).     ts_name_via(c, init_declarator, declarator).
+ts_name_via(c, parenthesized_declarator, c).
+ts_body(c, function_definition, body).
+ts_scope(c, compound_statement).
+
+ts_call(c, call_expression, function).
+ts_member(c, field_expression, argument, field).
+
+ts_binder(c, parameter_declaration, declarator).  ts_binder(c, init_declarator, declarator).
+ts_label(c, initializer_pair, designator).
+ts_typed(c, parameter_declaration, declarator, type).  ts_typed(c, declaration, declarator, type).
+ts_typed(c, field_declaration, declarator, type).
+ts_assign(c, init_declarator, declarator, value).  ts_assign(c, assignment_expression, left, right).
+ts_return(c, return_statement).
+ts_wrapper(c, parenthesized_expression).
+ts_string(c, string_literal).
+
+-- `int x;` binds x; a declaration of a function is a prototype and binds nothing
+ts_bound[ast_ts](N) :- ts_k[ast_ts](D, c, declaration), child[ast_ts](D, declarator, _, N), ts_k[ast_ts](N, c, identifier).
+-- a struct, union or enum with a body declares its tag; one without names it
+c_tagged(struct_specifier, struct). c_tagged(union_specifier, struct). c_tagged(enum_specifier, enum).
+edb(c_tagged).
+ts_named[ast_ts](D, W, N, Name) :- ts_k[ast_ts](D, c, K), c_tagged(K, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
+                                   ts_text[ast_ts](N, Name).

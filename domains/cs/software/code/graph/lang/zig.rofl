@@ -1,0 +1,32 @@
+-- zig.rofl — ZIG, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-zig's grammar do what.
+-- A file is a module, a struct; `const m = @import("m.zig")` binds m to it, and its top-level declarations are its
+-- members. `const T = struct { ... }` declares the type T, whose functions are its members.
+
+ts_root(zig, source_file).
+ts_ident(zig, identifier).
+ts_unit(zig, file).
+ts_def(zig, function_declaration, function, name).
+ts_body(zig, function_declaration, body).
+ts_scope(zig, block).
+ts_call(zig, call_expression, function).
+ts_new(zig, struct_initializer, c).
+ts_member(zig, field_expression, object, member).
+ts_binder(zig, parameter, name).
+ts_typed(zig, parameter, name, type).
+ts_assign(zig, assignment_expression, left, right).
+ts_return(zig, return_expression).
+ts_wrapper(zig, parenthesized_expression).  ts_wrapper(zig, expression_statement).
+ts_string(zig, string).
+
+-- `const N = V`: a type where V is a container, else a value
+zig_container(struct_declaration). zig_container(enum_declaration). zig_container(union_declaration).
+edb(zig_container).
+zig_decl[ast_ts](D, N, V) :- ts_k[ast_ts](D, zig, variable_declaration), child[ast_ts](D, c, 0, N), ts_k[ast_ts](N, zig, identifier),
+                             child[ast_ts](D, c, 1, V).
+ts_named[ast_ts](D, class, N, Name) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), zig_container(K), ts_text[ast_ts](N, Name).
+ts_named[ast_ts](D, var, N, Name)   :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), not zig_container(K), ts_text[ast_ts](N, Name).
+assign[value](D, N, V) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), not zig_container(K).
+-- `@import("m.zig")` is the module m
+module_ref[value](B, S) :- ts_k[ast_ts](B, zig, builtin_function), child[ast_ts](B, c, 0, I), ts_text[ast_ts](I, "@import"),
+                           child[ast_ts](B, c, 1, A), child[ast_ts](A, c, 0, Str), child[ast_ts](Str, c, 0, X), ts_text[ast_ts](X, T),
+                           LT is str_len(T), L is LT - 4, S is str_sub(T, 0, L).

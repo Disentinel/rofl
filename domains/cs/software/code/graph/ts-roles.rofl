@@ -67,7 +67,8 @@ ts_holder(module). ts_holder(type).
 
 -- syntax around one child: every rule sees through it
 ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, C), ts_k[ast_ts](C, L, K), not ts_wrapper(L, K).
-ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, X), ts_k[ast_ts](X, L, K), ts_wrapper(L, K), ts_c[ast_ts](X, _, 0, C).
+ts_c[ast_ts](P, F, I, C) :- ts_wrap_node[ast_ts](X), child[ast_ts](P, F, I, X), ts_c[ast_ts](X, _, 0, C).
+ts_wrap_node[ast_ts](X) :- ts_wrapper(L, K), ts_k[ast_ts](X, L, K).
 
 -- TREE ---------------------------------------------------------------------------------------------------------------
 

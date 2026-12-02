@@ -91,8 +91,9 @@ found[graph](N, X, scope) :- look[graph](N, S), reads[graph](N, Name), declares[
 -- at the root of a file and not declared there: a name another file of its unit declares, or a module opened whole
 at_root[graph](N, P) :- look[graph](N, P), program[tree](P, _), reads[graph](N, Name), not declared_in[graph](P, Name).
 found[graph](N, X, scope)  :- at_root[graph](N, P), reads[graph](N, Name), unit[code](P, U), top_decl[graph](U, Name, X).
-found[graph](N, X, import) :- at_root[graph](N, P), reads[graph](N, Name), spread_props[value](I, _, M), file_of[code](I, P),
-                              module_ref[value](M, Spec), resolves_mod[graph](Spec, U), top_decl[graph](U, Name, X).
+found[graph](N, X, import) :- at_root[graph](N, P), reads[graph](N, Name), opens[graph](P, U), top_decl[graph](U, Name, X).
+-- the modules a file opens whole
+opens[graph](P, U) :- spread_props[value](I, _, M), file_of[code](I, P), module_ref[value](M, Spec), resolves_mod[graph](Spec, U).
 
 -- in a language where a method reads its type's members bare, a scope that is a type answers by its members
 found[graph](N, G, this) :- look[graph](N, S), holder[graph](S), reads[graph](N, Name), not declared_in[graph](S, Name),
@@ -113,6 +114,7 @@ denotes[graph](B, X) :- assign[value](_, B, V), denotes_value[graph](V, X).
 denotes[graph](B, inst(D)) :- declared[value](B, T), denotes[graph](T, D), holder[graph](D).
 -- the receiver is a value of the type around it
 denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), has[value](D, F), holder[graph](D).
+denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D).
 -- a member that is a field stands for what the field holds
 denotes[graph](N, X) :- member[value](N, _, _), denotes[graph](N, G), decl[value](G, var), target[value](G, B), denotes[graph](B, X).
 -- syntax that is its child: what the child stands for
@@ -158,7 +160,9 @@ how[graph](C, construct) :- mark[value](C, construct).
 how[graph](C, member)    :- mark[value](C, call), callee[value](C, F), member[value](F, _, _).
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, F), found[graph](F, _, H).
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, E), passes[value](E, F), found[graph](F, _, H).
-how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), assign[value](I, I, _), pattern_prop[value](I, _, B).
+how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
+how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), imported_place[graph](B).
+imported_place[graph](B) :- assign[value](I, I, _), pattern_prop[value](I, _, B).
 placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
                                not weaker[graph](C, How).
 weaker[graph](C, scope) :- how[graph](C, import).
@@ -168,6 +172,7 @@ call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
 -- where nothing above places the call: the one symbol of the corpus of that name, or an honest unknown
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, F), reads[graph](F, Name).
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, E), passes[value](E, F), reads[graph](F, Name).
+callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, Key).
 callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, F), member[value](F, _, Key).
 named[graph](Name, N) :- symbol[graph](_, K, Name), K != var, N is count(D : symbol[graph](D, K2, Name), K2 != var).
 call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), named[graph](Name, 1),
