@@ -4894,3 +4894,54 @@ check_file("graph_audit", "domains/cs/software/code/graph/grammar.rofl").
 check_file("graph_audit", "domains/cs/software/code/graph/audit.rofl").
 check_file("graph_audit", "examples/graph/py/facts.rofl").
 check_opt("graph_audit", one_engine, rust).
+
+-- w_code_graph_work: the work of covering a language (domains/cs/software/code/graph/work.rofl) derived from the
+-- audit over the twenty fixtures together: cover_work[audit] and cover_next[audit], one queue per language
+check_world("graph_work").
+check_file("graph_work", "domains/cs/software/code/roles/roles.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/graph.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/grammar.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/audit.rofl").
+check_file("graph_work", "domains/cs/software/code/graph/work.rofl").
+check_file("graph_work", "examples/graph/c/facts.rofl").
+check_file("graph_work", "examples/graph/cpp/facts.rofl").
+check_file("graph_work", "examples/graph/cs/facts.rofl").
+check_file("graph_work", "examples/graph/dart/facts.rofl").
+check_file("graph_work", "examples/graph/ex/facts.rofl").
+check_file("graph_work", "examples/graph/go/facts.rofl").
+check_file("graph_work", "examples/graph/hs/facts.rofl").
+check_file("graph_work", "examples/graph/java/facts.rofl").
+check_file("graph_work", "examples/graph/kt/facts.rofl").
+check_file("graph_work", "examples/graph/lua/facts.rofl").
+check_file("graph_work", "examples/graph/ml/facts.rofl").
+check_file("graph_work", "examples/graph/objc/facts.rofl").
+check_file("graph_work", "examples/graph/php/facts.rofl").
+check_file("graph_work", "examples/graph/py/facts.rofl").
+check_file("graph_work", "examples/graph/rb/facts.rofl").
+check_file("graph_work", "examples/graph/scala/facts.rofl").
+check_file("graph_work", "examples/graph/sh/facts.rofl").
+check_file("graph_work", "examples/graph/swift/facts.rofl").
+check_file("graph_work", "examples/graph/ts/facts.rofl").
+check_file("graph_work", "examples/graph/zig/facts.rofl").
+check_opt("graph_work", one_engine, rust).

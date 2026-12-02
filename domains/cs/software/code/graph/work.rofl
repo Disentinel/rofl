@@ -1,0 +1,43 @@
+-- work.rofl — THE WORK OF COVERING A LANGUAGE, DERIVED FROM WHAT THE AUDIT LEAVES OPEN. Loaded beside audit.rofl and a
+-- corpus: every open thing of the corpus becomes an item of work, sized by what it would move, so the next step for a
+-- language is a question, not a guess.
+--
+--   cover_work[audit](L, What, Target, Gain, Unit)   an item: in language L, do What to Target; Gain counts the call
+--                                                    sites (Unit `calls`) or the nodes (`nodes`) it would take out of
+--                                                    open, or out of ambiguous
+--   cover_next[audit](L, What, Target, Gain)         per language, the item that moves the most calls
+--
+-- What:
+--   read_callee     open calls whose callee is a Target the description does not read (Dart's Foo<T>(..))
+--   read_bare_call  open calls with no callee at all, by the call's own kind (Zig's @import)
+--   describe        a kind whose name says it calls, names or declares, which no description reads
+--   judge           any other open kind: told or plain, with a reason
+--   fix_row         a description row naming a kind its grammar cannot write
+--   disambiguate    calls whose name several symbols declare: the type of the value, or the file it reads, would choose
+
+imports(audit, graph). imports(audit, value). imports(audit, ast_ts). imports(audit, main).
+
+-- what a call calls, by kind, and the language and kind of the call: read below the cut, carried up once
+call_shape[ast_ts](C, L, K) :- ts_call(L, CK, Fd), ts_k[ast_ts](C, L, CK), ts_c[ast_ts](C, Fd, 0, F), ts_k[ast_ts](F, L, K).
+shape_of(C, L, K) :- call_shape[ast_ts](C, L, K).
+node_of(N, L, K) :- node[ast_ts](N, L, K, _).
+kind_of_call(C, L, K) :- site[graph](C), node_of(C, L, K).
+lang_of_call(C, L) :- kind_of_call(C, L, _).
+
+has_callee(C) :- callee[value](C, _).
+open_by_callee(L, K, C) :- shape_of(C, L, K), call_class(C, open).
+open_bare(L, K, C)      :- kind_of_call(C, L, K), call_class(C, open), not has_callee(C).
+ambiguous_in(L, C)      :- lang_of_call(C, L), call_class(C, ambiguous).
+
+cover_work[audit](L, read_callee, K, N, calls) :- open_by_callee(L, K, _), N is count(C : open_by_callee(L, K, C)).
+cover_work[audit](L, read_bare_call, K, N, calls) :- open_bare(L, K, _), N is count(C : open_bare(L, K, C)).
+cover_work[audit](L, disambiguate, ambiguous, N, calls) :- ambiguous_in(L, _), N is count(C : ambiguous_in(L, C)).
+cover_work[audit](L, describe, K, N, nodes) :- kind_nodes(L, K, N), kind_open(L, K, R), means_reason(R).
+cover_work[audit](L, judge, K, N, nodes)    :- kind_nodes(L, K, N), kind_open(L, K, "not described").
+cover_work[audit](L, fix_row, K, 0, nodes)  :- told_unknown[audit](L, K).
+means_reason("its name says it calls, names or declares, and the description does not read it").
+
+-- the next item of a language: the one that moves the most calls
+call_work(L, W, T, N) :- cover_work[audit](L, W, T, N, calls).
+best_calls(L, M) :- call_work(L, _, _, _), M is max(N : call_work(L, _, _, N)).
+cover_next[audit](L, W, T, N) :- best_calls(L, N), call_work(L, W, T, N).
