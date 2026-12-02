@@ -8,7 +8,7 @@ import { Bench, esc, said, split, type Cell, type Ran } from './bench.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
-import { codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type PaneSpec, type Tour } from './kit.ts';
+import { caption, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type PaneSpec, type Tour } from './kit.ts';
 import type { Grammar } from './code.ts';
 
 export type Options = { base?: string; answers?: boolean };
@@ -83,6 +83,8 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
       const li = doc.createElement('li'); li.className = 'why-row'; li.innerHTML = `<pre class="why-tree">${esc(bench.why(b.dataset.why!))}</pre>`; b.closest('li')!.after(li);
     };
     await Promise.all([...el.querySelectorAll<HTMLElement>('.pic[data-view]')].map((p) => draw(p, views[Number(p.dataset.view)], hooks)));
+    const cap = caption(tours, step), under = el.querySelector<HTMLElement>('.pic .stage') ?? el.querySelector<HTMLElement>('.pic');
+    if (cap && under) { under.style.position = 'relative'; under.insertAdjacentHTML('beforeend', cap); }
     const now = events.find((e) => PICKED.test(e));
     if (now) for (const m of el.querySelectorAll<HTMLElement>(`[data-mark="${CSS_ESC(now.slice(7, -2))}"]`)) m.classList.add('picked');
     await showStep(q);
@@ -122,6 +124,13 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
     if (fact && fact !== was) events.push(fact);
     return run();
   }
+  // a tour told in captions is walked by the arrow keys too, as a film is
+  doc.addEventListener('keydown', (e) => {
+    const t = tours.find((x) => x.t === step?.[0]);
+    if (!t?.captions || !['ArrowLeft', 'ArrowRight'].includes(e.key) || (e.target as Element)?.closest?.('input, textarea, [contenteditable]')) return;
+    const to = moveStep(tours, step, e.key === 'ArrowRight' ? 1 : -1);
+    if (to && to[1] !== step![1]) { e.preventDefault(); void go(to); }
+  });
   load(text);
   await run();
   return {

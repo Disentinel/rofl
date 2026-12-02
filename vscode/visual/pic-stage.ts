@@ -42,7 +42,7 @@ function layout(s: Stage, colour: (m: string) => string | undefined) {
   return { looks, cells, mid: [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0], scheme };
 }
 
-const CSS = `.rofl-pic .stage3 { position: relative; height: 480px; overflow: hidden; background: #f7f3ea; border: 1px solid #d9d0bf; border-radius: 10px; perspective: 1600px; font: 600 16px ui-monospace, 'JetBrains Mono', monospace; color: #2b2b2b; }
+const CSS = `.rofl-pic .stage3 { position: relative; height: 540px; overflow: hidden; background: #f7f3ea; border: 1px solid #d9d0bf; border-radius: 10px; perspective: 1600px; font: 600 16px ui-monospace, 'JetBrains Mono', monospace; color: #2b2b2b; }
 .rofl-pic .stage3 .world { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; }
 .rofl-pic .stage3 .sp, .rofl-pic .stage3 .cl { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 .rofl-pic .stage3 .in { position: absolute; inset: 0; transform-style: preserve-3d; }
@@ -77,7 +77,7 @@ export const pictures: Picture[] = [{ kind: 'stage', mount: (el, v) => {
   el.innerHTML = `<div class="stage3"><div class="vname">${esc(s.view)}</div><div class="world"></div></div>`;
   const box = el.querySelector<HTMLElement>('.stage3')!, world = box.querySelector<HTMLElement>('.world')!;
   const W = box.clientWidth || 900, k = scheme ? 0.95 : Math.min(1.25, (W - 60) / Math.max(mid[2], 1), 400 / Math.max(mid[3], 1));
-  const camera = `translate3d(${W / 2}px,${scheme ? 250 : 240}px,0px) scale(${k}) rotateX(${scheme ? TILT : 0}deg) rotateZ(${scheme ? TURN : 0}deg) translate3d(${-mid[0]}px,${-mid[1]}px,0px)`;
+  const camera = `translate3d(${W / 2}px,${scheme ? 215 : 200}px,0px) scale(${k}) rotateX(${scheme ? TILT : 0}deg) rotateZ(${scheme ? TURN : 0}deg) translate3d(${-mid[0]}px,${-mid[1]}px,0px)`;
   const html: string[] = [];
   s.pieces.forEach((p) => {
     const c = colour(p.m);

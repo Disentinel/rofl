@@ -30,6 +30,10 @@ world: view-tour
 > lines: named by its text, not by a number, so that the step follows the
 > code when lines move; the page that builds the tour refuses a text it
 > cannot find.
+>
+> A tour told in captions (`tour_captions(T)`) shows a step's title and
+> text over the bottom of the first picture, as subtitles over a film,
+> instead of above it; the arrow keys walk its steps.
 
 Declared as facts:
 
@@ -40,4 +44,5 @@ Declared as facts:
 - <a id="step_note"></a>The tour T at its step N notes in a pane titled S the text X
 - <a id="step_points"></a>The tour T at its step N points the pane S at a mark M
 - <a id="pane_at"></a>A pane P stands at the corner Z
+- <a id="tour_captions"></a>The tour T is told in captions
 - <a id="at_step"></a>The tour T is shown at its step N

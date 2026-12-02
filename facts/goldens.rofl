@@ -104,9 +104,9 @@ golden_state("tutorial_5-quality-gate", "6c74f829fbf3c710", 1124).
 golden_state("tutorial_6-in-your-words", "3d6ec273b2a0fd59", 736).
 golden_state("visual", "03b71512afba7db7", 691).
 golden_state("visual_access-upset", "152d279a595c5081", 816).
-golden_state("visual_atlas-tour", "13d53cfda0b0b25d", 953).
+golden_state("visual_atlas-tour", "dcf15801461db749", 955).
 golden_state("visual_blast-pick", "57e4daa90466860c", 1473).
-golden_state("visual_blocks-release", "2fdde1940c4478df", 1104).
+golden_state("visual_blocks-release", "60dcd410f080ea21", 1106).
 golden_state("visual_breaker-timing", "9ea08d4d40a0b5b3", 970).
 golden_state("visual_burnout-loop", "e825ede8fbf46197", 1089).
 golden_state("visual_checkout-sequence", "5fb2e7e2ce621988", 892).
@@ -117,8 +117,8 @@ golden_state("visual_coverage", "6bbe4b16034cc4ee", 961).
 golden_state("visual_deploy-argument", "38fe88999c8e70c4", 1549).
 golden_state("visual_family-tree", "54c018669f6019b1", 829).
 golden_state("visual_layout-words", "0b0706d655d95fa1", 989).
-golden_state("visual_lesson-fixpoint", "f3845ae376ed1b21", 2482).
-golden_state("visual_lesson-request", "2ae67e6cc10601e9", 1703).
+golden_state("visual_lesson-fixpoint", "70027209123e6acb", 2484).
+golden_state("visual_lesson-request", "c435736ddac185fe", 1705).
 golden_state("visual_office-plan", "be3821f52f9dae05", 1005).
 golden_state("visual_oncall-euler", "894cd00e70c6f874", 810).
 golden_state("visual_order-states", "a6a227cf871ad4c6", 1100).
@@ -128,15 +128,15 @@ golden_state("visual_platform-whatif", "0e08cfdb5edf37f1", 1197).
 golden_state("visual_rail-map", "c5346db17cc732c1", 980).
 golden_state("visual_release-week", "4692d40ded95916d", 1061).
 golden_state("visual_rofl-draws-itself", "b5f2fe1462e93e0b", 1439).
-golden_state("visual_scene-layers", "889cf44dd3aed809", 1522).
+golden_state("visual_scene-layers", "11ef440f28a3ead8", 1524).
 golden_state("visual_service-contracts", "2ac63c659afac15a", 1089).
 golden_state("visual_shipping-decision", "308a59b0858d94cb", 977).
 golden_state("visual_shop-architecture", "6e69accdaf92ada6", 1085).
 golden_state("visual_spat-thursday", "2f04a08c1ec1f19e", 11931).
 golden_state("visual_spat-week", "a2dfdbaf84fcb694", 12401).
-golden_state("visual_stage-code-to-scheme", "45d6dfe69d00a1f7", 1862).
+golden_state("visual_stage-code-to-scheme", "aebd7d16e9c7feb4", 1866).
 golden_state("visual_suite-chart", "f01b0f3499160ba4", 800).
-golden_state("visual_tour-flowchart", "312bdb1426720d1a", 1073).
+golden_state("visual_tour-flowchart", "91b80bab647491ea", 1075).
 golden_state("visual_wardley", "7be8053897f5c00c", 938).
 golden_state("visual_what-to-do-first", "41bbbe26627808d3", 1009).
 golden_state("visual_who-knows-what", "db26edef006a051f", 1215).
@@ -5489,7 +5489,7 @@ golden_rel("visual_atlas-tour", "@wit", 95).
 golden_rel("visual_atlas-tour", "agg_cell[$kernel]", 1).
 golden_rel("visual_atlas-tour", "agg_sealed[$kernel]", 1).
 golden_rel("visual_atlas-tour", "agg_tail[main]", 2).
-golden_rel("visual_atlas-tour", "asserted_by[$kernel]", 59).
+golden_rel("visual_atlas-tour", "asserted_by[$kernel]", 60).
 golden_rel("visual_atlas-tour", "at_step[main]", 1).
 golden_rel("visual_atlas-tour", "authority[main]", 5).
 golden_rel("visual_atlas-tour", "boot_rank[main]", 10).
@@ -5497,7 +5497,7 @@ golden_rel("visual_atlas-tour", "concludes[$kernel]", 44).
 golden_rel("visual_atlas-tour", "conclusion_lit[$kernel]", 44).
 golden_rel("visual_atlas-tour", "conclusion_tense[$kernel]", 44).
 golden_rel("visual_atlas-tour", "derived_by[$kernel]", 103).
-golden_rel("visual_atlas-tour", "edb[main]", 70).
+golden_rel("visual_atlas-tour", "edb[main]", 71).
 golden_rel("visual_atlas-tour", "file[main]", 5).
 golden_rel("visual_atlas-tour", "flow[main]", 4).
 golden_rel("visual_atlas-tour", "flows_to[main]", 4).
@@ -5589,7 +5589,7 @@ golden_rel("visual_blast-pick", "want_of[main]", 3).
 golden_rel("visual_blast-pick", "writes_to[$kernel]", 69).
 golden_rel("visual_blocks-release", "@other", 7).
 golden_rel("visual_blocks-release", "@wit", 135).
-golden_rel("visual_blocks-release", "asserted_by[$kernel]", 62).
+golden_rel("visual_blocks-release", "asserted_by[$kernel]", 63).
 golden_rel("visual_blocks-release", "authority[main]", 5).
 golden_rel("visual_blocks-release", "block[main]", 5).
 golden_rel("visual_blocks-release", "block_at[main]", 3).
@@ -5605,7 +5605,7 @@ golden_rel("visual_blocks-release", "conclusion_lit[$kernel]", 49).
 golden_rel("visual_blocks-release", "conclusion_tense[$kernel]", 49).
 golden_rel("visual_blocks-release", "days[main]", 5).
 golden_rel("visual_blocks-release", "derived_by[$kernel]", 142).
-golden_rel("visual_blocks-release", "edb[main]", 64).
+golden_rel("visual_blocks-release", "edb[main]", 65).
 golden_rel("visual_blocks-release", "floor[main]", 3).
 golden_rel("visual_blocks-release", "flow[main]", 4).
 golden_rel("visual_blocks-release", "flows_to[main]", 4).
@@ -6062,7 +6062,7 @@ golden_rel("visual_lesson-fixpoint", "agg_cell[$kernel]", 12).
 golden_rel("visual_lesson-fixpoint", "agg_sealed[$kernel]", 17).
 golden_rel("visual_lesson-fixpoint", "agg_tail[main]", 11).
 golden_rel("visual_lesson-fixpoint", "appears_at[main]", 10).
-golden_rel("visual_lesson-fixpoint", "asserted_by[$kernel]", 118).
+golden_rel("visual_lesson-fixpoint", "asserted_by[$kernel]", 119).
 golden_rel("visual_lesson-fixpoint", "authority[main]", 5).
 golden_rel("visual_lesson-fixpoint", "badge[main]", 1).
 golden_rel("visual_lesson-fixpoint", "boot_rank[main]", 10).
@@ -6070,7 +6070,7 @@ golden_rel("visual_lesson-fixpoint", "concludes[$kernel]", 106).
 golden_rel("visual_lesson-fixpoint", "conclusion_lit[$kernel]", 106).
 golden_rel("visual_lesson-fixpoint", "conclusion_tense[$kernel]", 106).
 golden_rel("visual_lesson-fixpoint", "derived_by[$kernel]", 366).
-golden_rel("visual_lesson-fixpoint", "edb[main]", 78).
+golden_rel("visual_lesson-fixpoint", "edb[main]", 79).
 golden_rel("visual_lesson-fixpoint", "fact_text[main]", 4).
 golden_rel("visual_lesson-fixpoint", "fired[main]", 9).
 golden_rel("visual_lesson-fixpoint", "flow[main]", 4).
@@ -6138,7 +6138,7 @@ golden_rel("visual_lesson-request", "agg_cell[$kernel]", 1).
 golden_rel("visual_lesson-request", "agg_sealed[$kernel]", 2).
 golden_rel("visual_lesson-request", "agg_tail[main]", 5).
 golden_rel("visual_lesson-request", "appears_at[main]", 4).
-golden_rel("visual_lesson-request", "asserted_by[$kernel]", 101).
+golden_rel("visual_lesson-request", "asserted_by[$kernel]", 102).
 golden_rel("visual_lesson-request", "authority[main]", 5).
 golden_rel("visual_lesson-request", "badge[main]", 1).
 golden_rel("visual_lesson-request", "boot_rank[main]", 10).
@@ -6148,7 +6148,7 @@ golden_rel("visual_lesson-request", "conclusion_lit[$kernel]", 76).
 golden_rel("visual_lesson-request", "conclusion_tense[$kernel]", 76).
 golden_rel("visual_lesson-request", "cost[main]", 10).
 golden_rel("visual_lesson-request", "derived_by[$kernel]", 212).
-golden_rel("visual_lesson-request", "edb[main]", 78).
+golden_rel("visual_lesson-request", "edb[main]", 79).
 golden_rel("visual_lesson-request", "flow[main]", 4).
 golden_rel("visual_lesson-request", "flows_to[main]", 4).
 golden_rel("visual_lesson-request", "given_meter[main]", 4).
@@ -6558,7 +6558,7 @@ golden_rel("visual_rofl-draws-itself", "uses_builtin[$kernel]", 3).
 golden_rel("visual_rofl-draws-itself", "writes_to[$kernel]", 55).
 golden_rel("visual_scene-layers", "@other", 23).
 golden_rel("visual_scene-layers", "@wit", 244).
-golden_rel("visual_scene-layers", "asserted_by[$kernel]", 96).
+golden_rel("visual_scene-layers", "asserted_by[$kernel]", 97).
 golden_rel("visual_scene-layers", "at_the_side[main]", 1).
 golden_rel("visual_scene-layers", "authority[main]", 5).
 golden_rel("visual_scene-layers", "boot_rank[main]", 10).
@@ -6568,7 +6568,7 @@ golden_rel("visual_scene-layers", "conclusion_lit[$kernel]", 60).
 golden_rel("visual_scene-layers", "conclusion_tense[$kernel]", 60).
 golden_rel("visual_scene-layers", "crossing[main]", 7).
 golden_rel("visual_scene-layers", "derived_by[$kernel]", 256).
-golden_rel("visual_scene-layers", "edb[main]", 70).
+golden_rel("visual_scene-layers", "edb[main]", 71).
 golden_rel("visual_scene-layers", "floor[main]", 2).
 golden_rel("visual_scene-layers", "flow[main]", 4).
 golden_rel("visual_scene-layers", "flows[main]", 6).
@@ -7007,7 +7007,7 @@ golden_rel("visual_stage-code-to-scheme", "@wit", 265).
 golden_rel("visual_stage-code-to-scheme", "again[main]", 1).
 golden_rel("visual_stage-code-to-scheme", "answer_round[main]", 1).
 golden_rel("visual_stage-code-to-scheme", "arrow[main]", 5).
-golden_rel("visual_stage-code-to-scheme", "asserted_by[$kernel]", 97).
+golden_rel("visual_stage-code-to-scheme", "asserted_by[$kernel]", 99).
 golden_rel("visual_stage-code-to-scheme", "authority[main]", 5).
 golden_rel("visual_stage-code-to-scheme", "block_at[main]", 5).
 golden_rel("visual_stage-code-to-scheme", "boot_rank[main]", 10).
@@ -7018,7 +7018,7 @@ golden_rel("visual_stage-code-to-scheme", "conclusion_lit[$kernel]", 80).
 golden_rel("visual_stage-code-to-scheme", "conclusion_tense[$kernel]", 80).
 golden_rel("visual_stage-code-to-scheme", "derived_by[$kernel]", 282).
 golden_rel("visual_stage-code-to-scheme", "does[main]", 5).
-golden_rel("visual_stage-code-to-scheme", "edb[main]", 70).
+golden_rel("visual_stage-code-to-scheme", "edb[main]", 71).
 golden_rel("visual_stage-code-to-scheme", "flow[main]", 4).
 golden_rel("visual_stage-code-to-scheme", "flows_to[main]", 4).
 golden_rel("visual_stage-code-to-scheme", "found_by[main]", 3).
@@ -7054,6 +7054,7 @@ golden_rel("visual_stage-code-to-scheme", "stratum[main]", 10).
 golden_rel("visual_stage-code-to-scheme", "tag_colour[main]", 5).
 golden_rel("visual_stage-code-to-scheme", "thing_of[main]", 10).
 golden_rel("visual_stage-code-to-scheme", "tour[main]", 1).
+golden_rel("visual_stage-code-to-scheme", "tour_captions[main]", 1).
 golden_rel("visual_stage-code-to-scheme", "tour_step[main]", 9).
 golden_rel("visual_stage-code-to-scheme", "uses_builtin[$kernel]", 16).
 golden_rel("visual_stage-code-to-scheme", "view_from[main]", 5).
@@ -7101,7 +7102,7 @@ golden_rel("visual_suite-chart", "value[main]", 4).
 golden_rel("visual_suite-chart", "writes_to[$kernel]", 37).
 golden_rel("visual_tour-flowchart", "@other", 1).
 golden_rel("visual_tour-flowchart", "@wit", 104).
-golden_rel("visual_tour-flowchart", "asserted_by[$kernel]", 90).
+golden_rel("visual_tour-flowchart", "asserted_by[$kernel]", 91).
 golden_rel("visual_tour-flowchart", "at_step[main]", 1).
 golden_rel("visual_tour-flowchart", "authority[main]", 5).
 golden_rel("visual_tour-flowchart", "boot_rank[main]", 10).
@@ -7109,7 +7110,7 @@ golden_rel("visual_tour-flowchart", "concludes[$kernel]", 48).
 golden_rel("visual_tour-flowchart", "conclusion_lit[$kernel]", 48).
 golden_rel("visual_tour-flowchart", "conclusion_tense[$kernel]", 48).
 golden_rel("visual_tour-flowchart", "derived_by[$kernel]", 111).
-golden_rel("visual_tour-flowchart", "edb[main]", 75).
+golden_rel("visual_tour-flowchart", "edb[main]", 76).
 golden_rel("visual_tour-flowchart", "flow[main]", 4).
 golden_rel("visual_tour-flowchart", "flows[main]", 6).
 golden_rel("visual_tour-flowchart", "flows_to[main]", 4).

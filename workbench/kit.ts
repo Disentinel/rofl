@@ -11,6 +11,9 @@
 import { find, grammarOf, window as codeWindow, type Grammar } from './code.ts';
 
 export const KIT_CSS = `
+.kit-caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(820px, calc(100% - 32px)); box-sizing: border-box; z-index: 5; pointer-events: none; text-align: center; padding: 10px 18px 12px; background: #000000c4; color: #fff; border-radius: 10px; font: 500 19px/1.4 system-ui, sans-serif; text-wrap: balance; animation: kit-caption-in .45s ease-out; }
+.kit-caption b { display: block; font: 600 12px ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: #ffd166; margin-bottom: 4px; }
+@keyframes kit-caption-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 .kit-dim { opacity: .18; transition: opacity .25s; } .kit-lit { opacity: 1; filter: drop-shadow(0 0 4px #ffd166aa); }
 .kit-pane { position: fixed; z-index: 40; width: min(520px, calc(100% - 28px)); background: #151a22f2; color: #e6e9ef; border: 1px solid #ffd166; border-radius: 10px; box-shadow: 0 10px 30px #0008; overflow: hidden; font: 13px/1.45 system-ui, sans-serif; }
 .kit-pane > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; font: 12px ui-monospace, Menlo, monospace; cursor: move; border-bottom: 1px solid #2a3140; user-select: none; }
@@ -137,12 +140,12 @@ export async function codePane(f: string, anchor: string, lines: number, source:
 export const notePane = (title: string, text: string, corner?: Corner, at?: PaneSpec['at']): PaneSpec => ({ key: `note:${title}`, title: esc(title), html: `<div class="kit-text">${esc(text)}</div>`, corner, at });
 
 // ------------------------------------------------------------ tours
-export type Tour = { t: string; title: string; steps: { n: number; title: string; text: string }[] };
+export type Tour = { t: string; title: string; captions: boolean; steps: { n: number; title: string; text: string }[] };
 type Q = (lit: string) => Record<string, string>[];
 const unq = (v: string) => /^"(?:[^"\\]|\\.)*"$/.test(v) ? JSON.parse(v) as string : v;
 
 /** The tours a run concluded, their steps in the order of N. */
-export const toursOf = (q: Q): Tour[] => q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: Number(s.N), title: unq(s.S), text: unq(s.X) })).sort((a, b) => a.n - b.n) }));
+export const toursOf = (q: Q): Tour[] => q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), captions: q(`tour_captions(${r.T})`).length > 0, steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: Number(s.N), title: unq(s.S), text: unq(s.X) })).sort((a, b) => a.n - b.n) }));
 
 /** What a step of a tour asks of a page: the marks it lights, the code and the notes it shows, each where the tour put it. */
 export function stepOf(q: Q, step: [string, number]) {
@@ -162,7 +165,12 @@ export function tourBar(tours: Tour[], step: [string, number] | undefined): stri
   if (!t) return list;
   const s = t.steps[k];
   return `${list}<div class="kit-bar"><button type="button" data-step="-1" ${k <= 0 ? 'disabled' : ''}>◀ Prev</button><span class="pos">${esc(t.title)} · step ${k + 1} of ${t.steps.length}</span><button type="button" data-step="1" ${k >= t.steps.length - 1 ? 'disabled' : ''}>Next ▶</button><button type="button" data-step="0" title="leave the tour">✕</button></div>`
-    + `<div class="kit-narrative"><b>${esc(s?.title ?? '')}</b>${esc(s?.text ?? '')}</div>`;
+    + (t.captions ? '' : `<div class="kit-narrative"><b>${esc(s?.title ?? '')}</b>${esc(s?.text ?? '')}</div>`);
+}
+/** The step shown as subtitles over the bottom of a picture, for a tour told in captions; nothing otherwise. */
+export function caption(tours: Tour[], step: [string, number] | undefined): string {
+  const t = tours.find((x) => x.t === step?.[0]), s = t?.steps.find((x) => x.n === step![1]);
+  return t?.captions && s ? `<div class="kit-caption"><b>${esc(s.title)}</b><span>${esc(s.text)}</span></div>` : '';
 }
 /** The step `d` steps from `step` in its tour; undefined at either end, or for 0, which leaves the tour. */
 export function moveStep(tours: Tour[], step: [string, number] | undefined, d: number): [string, number] | undefined {
