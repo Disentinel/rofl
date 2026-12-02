@@ -746,11 +746,13 @@ impl Program {
             }
             // the positive premise with the most variables bound, then the most constants, the first written on a tie
             let mut best: Option<(usize, (usize, usize))> = None;
-            // an aggregate whose groups are not bound reads its values as a relation, every group
+            // an aggregate whose groups no premise binds reads its values as a relation, every group
+            let pos_left = left.iter().any(|&x| matches!(body[x], B::Pos(_)));
             let as_atom = |b: &B| -> Option<Atom> {
                 match b {
                     B::Pos(a) => Some(a.clone()),
-                    B::Agg(i, args) => Some(Atom { rel: self.aggs[*i].into, args: args.clone() }),
+                    // only once no premise is left that could bind its groups: read in place, an empty group counts 0
+                    B::Agg(i, args) if !pos_left => Some(Atom { rel: self.aggs[*i].into, args: args.clone() }),
                     _ => None,
                 }
             };
