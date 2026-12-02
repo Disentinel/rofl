@@ -746,8 +746,16 @@ impl Program {
             }
             // the positive premise with the most variables bound, then the most constants, the first written on a tie
             let mut best: Option<(usize, (usize, usize))> = None;
+            // an aggregate whose groups are not bound reads its values as a relation, every group
+            let as_atom = |b: &B| -> Option<Atom> {
+                match b {
+                    B::Pos(a) => Some(a.clone()),
+                    B::Agg(i, args) => Some(Atom { rel: self.aggs[*i].into, args: args.clone() }),
+                    _ => None,
+                }
+            };
             for (k, &j) in left.iter().enumerate() {
-                if let B::Pos(a) = &body[j] {
+                if let Some(a) = as_atom(&body[j]) {
                     let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
                     let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, c);
                     if best.is_none_or(|(_, bn)| n > bn) {
@@ -759,7 +767,8 @@ impl Program {
                 return Err(format!("a variable is never bound: {text}"));
             };
             let j = left.remove(k);
-            let B::Pos(a) = &body[j] else { unreachable!() };
+            let a = as_atom(&body[j]).unwrap();
+            let a = &a;
             if let Some(tree) = self.rels[a.rel].tree {
                 let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
                 let acts = Self::matches(&a.args, &[0, 1], &mut bound);

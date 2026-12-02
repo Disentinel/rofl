@@ -613,7 +613,7 @@ impl Worker {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
         for (r, rel) in prog.rels.iter().enumerate() {
-            if (rel.last_read as u64) >= s || keep[r] || self.cx.gone[r].is_some() || rel.tree.is_some() {
+            if (rel.last_read as u64) >= s || keep[r] || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
             let set = std::mem::replace(&mut self.cx.sets[r], Set::new(rel.arity));

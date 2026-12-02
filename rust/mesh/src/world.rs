@@ -78,10 +78,24 @@ impl Conv<'_> {
 }
 
 pub fn load(files: &[String]) -> Result<World, String> {
-    let mut s = rofl::session::Session::fresh(i64::MAX);
+    let s;
     let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))).collect::<Result<_, _>>()?;
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
-    s.load_each(&refs, None).map_err(|(i, d)| format!("{} refused: {}", files[i], d.join("; ")))?;
+    // a file refused is left out and said, the rest is the world, as `rofl load` does
+    let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
+    loop {
+        let mut s1 = rofl::session::Session::fresh(i64::MAX);
+        match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
+            Ok(_) => {
+                s = s1;
+                break;
+            }
+            Err((i, d)) => {
+                eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
+                refs.remove(i);
+            }
+        }
+    }
     let e = &s.eval;
     let h = &e.h;
     // the base facts, by relation
