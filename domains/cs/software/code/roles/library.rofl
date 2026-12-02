@@ -1,0 +1,5 @@
+-- THE ROLES OF CODE: the vocabulary every language model writes its tree into and reads from (roles.rofl), and its audit.
+-- What `@roles` names (docs/cli.md, *Model libraries*); @js and @rust need it.
+library(roles, "1.0.0").
+needs_engine(roles, "1.8.1").
+files(roles, "roles.files").

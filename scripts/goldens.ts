@@ -23,7 +23,7 @@
 // WHY A COMMITTED GOLDEN AND NOT A REGENERATED ONE. The old harness regenerated
 // its expectation before every run, so a change to any `.rofl` moved the
 // expectation with it and could not go red. Measured: deleting
-// `abrupt_kind(break_statement).` from models/lang/js/rules/js-controlflow.rofl left it 150/150
+// `abrupt_kind(break_statement).` from domains/cs/software/code/lang/js/rules/js-controlflow.rofl left it 150/150
 // green. A golden is taken at a working state and committed, or it is not a
 // golden.
 //
@@ -186,10 +186,15 @@ export function worlds(): World[] {
     }
   };
   pack(rl, '');
-  // a model library (models/lang/L) keeps its rules and their facts in rules/ and facts/ of its own: each rule file a world
-  for (const lang of fs.readdirSync(path.join(ROOT, 'models/lang')).sort()) {
-    const lib = path.join(ROOT, 'models/lang', lang);
-    if (fs.existsSync(path.join(lib, 'rules'))) pack(path.join(lib, 'rules'), '', path.join(lib, 'facts'));
+  // a model library (domains/**/library.rofl) keeps its rules and their facts in rules/ and facts/ of its own: each rule
+  // file a world, named after the library's folder but for the JS model's (rules_js-dataflow, rules_net_net-http)
+  const libs = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'target' && e.name !== 'node_modules')
+    .sort((a, b) => a.name.localeCompare(b.name)).flatMap((e) => { const d = path.join(dir, e.name); return [...(fs.existsSync(path.join(d, 'library.rofl')) ? [d] : []), ...libs(d)]; });
+  for (const lib of libs(path.join(ROOT, 'domains'))) {
+    if (!fs.existsSync(path.join(lib, 'rules'))) continue;
+    const own = path.relative(path.join(ROOT, 'domains'), lib).split(path.sep);
+    const prefix = own.join('/') === 'cs/software/code/lang/js' ? '' : `${own[own.length - 1]}_`;
+    pack(path.join(lib, 'rules'), prefix, path.join(lib, 'facts'));
   }
   out.push({ name: 'boot_only', files: [] });
   // A WALKED WORLD DECLARED ONE-ENGINE (check_opt(W, one_engine, rust)): a world found by walking has no check_world
@@ -1188,8 +1193,10 @@ const isMain = process.argv[1] && path.basename(process.argv[1]) === 'goldens.ts
 if (isMain) {
   own();
   // `rofl why L @js code.rofl` reads the model of `rofl scan`, oxc's converter among it (notebook/front.ts MODEL_FILES)
-  const listed = fs.readFileSync(path.join(ROOT, 'models/lang/js/js.files'), 'utf8').split('\n').filter(Boolean).map((f) => path.relative(ROOT, path.join(ROOT, 'models/lang/js', f)));
-  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`models/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
+  // @js is the files of what it needs, then its own, each once (rust/rofl/src/md/libs.rs)
+  const list = (lib: string, f: string): string[] => fs.readFileSync(path.join(ROOT, lib, f), 'utf8').split('\n').filter(Boolean).map((x) => path.relative(ROOT, path.join(ROOT, lib, x)));
+  const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/lang/js', 'js.files')])];
+  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
   const { sel, rest } = parseSelector(process.argv.slice(2));
   const blessing = rest.includes('--bless'), hosts = rest.includes('--hosts');
   let engine: EngineChoice = 'both', engineWhy = '';
@@ -1251,7 +1258,7 @@ if (isMain) {
     // BLESSING SAYS WHAT IT CHANGES. The one real hazard of a committed golden
     // is blessing over a defect, and it was paid for within an hour of this
     // file existing: a bless ran while a planted mutant was still in
-    // models/lang/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
+    // domains/cs/software/code/lang/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
     // expectation as the truth. Refusing to bless on a dirty tree is the wrong
     // guard — changing a rule IS the reason to bless — so the guard is that the
     // delta is printed and lands in the commit for a person to read.

@@ -118,7 +118,7 @@ said(unstarted.status === 5 && unstarted.stdout.includes('[partial: a scan faile
 
 // what the command costs in front of the engine: one question from the kept world, ten times through it and ten times to the binary itself
 const pkgDir = path.join(prefix, 'lib/node_modules/@grafema/rofl'), engineBin = path.join(prefix, `lib/node_modules/@grafema/rofl-${own}/bin/rofl`);
-const same = ['ask', 'depends[code](F, G)', `@${path.join(pkgDir, 'models/lang/js/js.files')}`, 'code.rofl'];
+const same = ['ask', 'depends[code](F, G)', `@${path.join(pkgDir, 'domains/cs/software/code/roles/roles.files')}`, `@${path.join(pkgDir, 'domains/cs/software/code/lang/js/js.files')}`, 'code.rofl'];
 const median = (cmd: string) => { const ms: number[] = []; for (let i = 0; i < 10; i++) { const t = performance.now(), r = run(cmd, same, work, env); ms.push(performance.now() - t); if (r.stdout !== rows) return NaN; } return ms.sort((x, y) => x - y)[5]; };
 run(rofl, same, work, env);
 const viaShim = median(rofl), viaBin = median(engineBin);

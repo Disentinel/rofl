@@ -593,3 +593,18 @@ restates[map](s7_no_pretend_async, s_async_reserved_rejected).
 discharged_by[map](s_document_no_occurs_check, "LIMITS.md").
 discharged_by[map](s_done_readme, "README.md").
 discharged_by[map](s_done_limits, "LIMITS.md").
+
+-- ============================ docs/cli.md, *Model libraries* [decided] ======
+-- The owner, 2026-12-01: a library is resolved as Cargo and Go resolve a build, and what is unclear is refused.
+duty[decided](d_libraries_refuse_ambiguity, guaranteed, "docs/cli.md", "What is unclear is refused, exit 1, never guessed").
+cited_check[map](c_lib_ambiguous_name, "rust/rofl/tests/libraries.rs", "a_name_two_domains_answer_is_refused_and_a_domain_is_not").
+guards[map](c_lib_ambiguous_name, d_libraries_refuse_ambiguity).
+cited_check[map](c_lib_conflict, "rust/rofl/tests/libraries.rs", "requirements_no_version_meets_are_refused_naming_who_made_them").
+guards[map](c_lib_conflict, d_libraries_refuse_ambiguity).
+cited_check[map](c_lib_cycle, "rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused").
+guards[map](c_lib_cycle, d_libraries_refuse_ambiguity).
+duty[decided](d_libraries_one_version, guaranteed, "docs/cli.md", "a world holds ONE version of a library").
+cited_check[map](c_lib_highest, "rust/rofl/tests/libraries.rs", "the_highest_version_that_meets_every_requirement_is_taken").
+guards[map](c_lib_highest, d_libraries_one_version).
+cited_check[map](c_lib_diamond, "rust/rofl/tests/libraries.rs", "a_dependency_comes_first_and_once").
+guards[map](c_lib_diamond, d_libraries_one_version).

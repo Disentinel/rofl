@@ -1,4 +1,4 @@
--- examples/checks/gates-rs-facts.rofl: examples/checks/gates-rs scanned by rust/tools/rs_tree, for the world gates_rust.
+-- examples/checks/gates-rs-facts.rofl: examples/checks/gates-rs scanned by domains/cs/software/code/lang/rust/scanner/rs_tree, for the world gates_rust.
 crate_name("examples/checks/gates-rs/src/lib.rs", "gates").
 decides("LOUD", tell). decides("SHARE", tell). decides("TAG", room). from("TAG", layout). decides("GONE", stop).
 file[ast_rs]("n51f528aed36fe430_root", "examples/checks/gates-rs/src/lib.rs").

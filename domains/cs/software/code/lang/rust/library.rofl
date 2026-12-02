@@ -1,0 +1,8 @@
+-- THE RUST MODEL AS A LIBRARY OF THE ENGINE: what `@rust` names (docs/cli.md, *Model libraries*). It writes the words of
+-- the JS model (calls, may_be_lit[flow], side_effect_value[flow], guarded[code]), so a question asked once reads both.
+library(rust, "1.0.0").
+needs_engine(rust, "1.8.1").
+needs(rust, roles, "^1.0").
+files(rust, "rust.files").
+-- what turns a directory of Rust into the facts the model reads: scanner/rs_tree (tree-sitter), `rs_tree DIR PREFIX`
+scanner(rust, "rs_tree", text).

@@ -1,6 +1,6 @@
 -- examples/vscode/assume-linux.rofl — RUNTIME ASSUMPTIONS (w_cmp_runtime_assumptions): vscode as a desktop build runs
 -- it on Linux, outside development. The platform constants of src/vs/base/common/platform.ts and the environment a
--- release is started with, as the book [assume] models/lang/js/rules/js-dataflow.rofl reads: a test of one of them
+-- release is started with, as the book [assume] domains/cs/software/code/lang/js/rules/js-dataflow.rofl reads: a test of one of them
 -- is decided and the arm it does not take is dead. Excise one fact and its arms come back.
 assumed_export[assume]("src/vs/base/common/platform.ts", "isWindows", false).
 assumed_export[assume]("src/vs/base/common/platform.ts", "isMacintosh", false).
