@@ -374,7 +374,20 @@ fn strop(t: &T, slots: &[Val]) -> Str {
 }
 
 /// The value `is` gives its right side: a string function, else arithmetic.
+/// An interval function on the right of `is`, if it is one: its value, none for an empty meet, or its fault.
+fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
+    let T::Func(name, args) = t else { return None };
+    let n = val::dict().text(*name)?;
+    if args.len() != 2 {
+        return None;
+    }
+    crate::join::iv_fn(&n, build(&args[0], slots), build(&args[1], slots))
+}
+
 pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
+    if let Some(r) = iv_value(t, slots) {
+        return r.ok().flatten();
+    }
     match strop(t, slots) {
         Str::Refused => None,
         Str::Value(v) => Some(v),
@@ -775,8 +788,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             } else if op == "is" {
                 // a value that is not the one asked is no fault; one that cannot be computed is
-                if is_value(r, slots).is_none() {
-                    hole(prog, arrs, cx, p, k, slots, cur, fault(r, slots));
+                match iv_value(r, slots) {
+                    Some(Ok(_)) => {}
+                    Some(Err(why)) => hole(prog, arrs, cx, p, k, slots, cur, why),
+                    None if is_value(r, slots).is_none() => hole(prog, arrs, cx, p, k, slots, cur, fault(r, slots)),
+                    None => {}
+                }
+                if false {
                 }
             } else if !matches!(op.as_str(), "=" | "!=" | "in" | "subset") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
                 let why = fault(if int_of(l, slots).is_none() { l } else { r }, slots);
@@ -800,6 +818,18 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if matches(l, x, slots) {
                         exec(prog, arrs, cx, p, k + 1, slots, cur);
                     }
+                }
+                return;
+            }
+            if let Some(r) = iv_value(e, slots) {
+                match r {
+                    Ok(Some(v)) => {
+                        if matches(l, v, slots) {
+                            exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(why) => hole(prog, arrs, cx, p, k, slots, cur, why),
                 }
                 return;
             }

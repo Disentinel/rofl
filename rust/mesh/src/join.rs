@@ -142,3 +142,41 @@ pub fn below(a: Val, s: Val) -> bool {
     }
     false
 }
+
+const INT_MIN: i128 = -(1 << 60);
+const INT_MAX: i128 = (1 << 60) - 1;
+
+/// An interval function's value (`ivadd`, `ivsub`, `ivmul`, `ivmeet`) over intervals or integers: None when `name`
+/// is none, else the value, `Ok(None)` for an empty meet (no value and no fault), or the fault.
+pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static str>> {
+    if !matches!(name, "ivadd" | "ivsub" | "ivmul" | "ivmeet") {
+        return None;
+    }
+    let operand = |v: Val| val::as_int(v).map(|i| (i as i128, i as i128)).or_else(|| interval(v));
+    let (Some((a0, a1)), Some((b0, b1))) = (operand(a), operand(b)) else { return Some(Err("arith_type_error")) };
+    let fin = |x: i128| if (INT_MIN..=INT_MAX).contains(&x) { Ok(x) } else { Err("arith_overflow") };
+    let r = (|| -> Result<Option<(i128, i128)>, &'static str> {
+        Ok(Some(match name {
+            "ivadd" => (if a0 == NINF || b0 == NINF { NINF } else { fin(a0 + b0)? }, if a1 == INF || b1 == INF { INF } else { fin(a1 + b1)? }),
+            "ivsub" => (if a0 == NINF || b1 == INF { NINF } else { fin(a0 - b1)? }, if a1 == INF || b0 == NINF { INF } else { fin(a1 - b0)? }),
+            "ivmul" => {
+                if b0 != b1 || b0 == NINF || b0 == INF {
+                    return Err("arith_type_error");
+                }
+                match b0.cmp(&0) {
+                    std::cmp::Ordering::Equal => (0, 0),
+                    std::cmp::Ordering::Greater => (if a0 == NINF { NINF } else { fin(a0 * b0)? }, if a1 == INF { INF } else { fin(a1 * b0)? }),
+                    std::cmp::Ordering::Less => (if a1 == INF { NINF } else { fin(a1 * b0)? }, if a0 == NINF { INF } else { fin(a0 * b0)? }),
+                }
+            }
+            _ => {
+                let (lo, hi) = (a0.max(b0), a1.min(b1));
+                if lo > hi {
+                    return Ok(None);
+                }
+                (lo, hi)
+            }
+        }))
+    })();
+    Some(r.map(|x| x.map(|(lo, hi)| iv(lo, hi))))
+}

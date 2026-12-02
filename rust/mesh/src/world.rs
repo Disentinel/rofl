@@ -241,6 +241,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     if kernel("dominance[").next().is_some() {
         refused.push("not built yet, subsumption (`<=` rules)".to_string());
     }
+    for r in kernel("lattice_widen[") {
+        refused.push(format!("not built yet, the widening of {}", text(&r[0])));
+    }
     for r in kernel("tag_decl[") {
         refused.push(format!("not built yet, the tag of {}", text(&r[0])));
     }
