@@ -6,7 +6,7 @@
 -- this replaced regenerated its expectation before every run, so no change
 -- to any `.rofl` could turn it red.
 --
--- 681 worlds.
+-- 682 worlds.
 
 edb(golden_state).
 edb(golden_rel).
@@ -21,6 +21,7 @@ golden_state("ci", "f0098b34900ad4d2", 5286).
 golden_state("cognitive-tours", "a4d1330448721cb4", 2546).
 golden_state("counter", "a5e5a0e31841bcc9", 699).
 golden_state("course_0-01-why", "26ebdadb2b3fbe17", 1158).
+golden_state("course_1-00-perspectives", "3b6be62aada4460a", 1206).
 golden_state("course_1-01-facts", "3cca8fdc6c2e7eee", 1049).
 golden_state("course_1-02-rules", "5decb68f271d3ec5", 1171).
 golden_state("course_1-03-proof", "db610cce34f84731", 763).
@@ -725,6 +726,7 @@ golden_cost("ci", 1000, 4757).
 golden_cost("cognitive-tours", 511, 828).
 golden_cost("counter", 132, 190).
 golden_cost("course_0-01-why", 200, 258).
+golden_cost("course_1-00-perspectives", 241, 288).
 golden_cost("course_1-01-facts", 190, 231).
 golden_cost("course_1-02-rules", 226, 305).
 golden_cost("course_1-03-proof", 149, 181).
@@ -1859,6 +1861,52 @@ golden_rel("course_0-01-why", "tour_step[main]", 5).
 golden_rel("course_0-01-why", "uses_builtin[$kernel]", 3).
 golden_rel("course_0-01-why", "writes_to[$kernel]", 55).
 golden_rel("course_0-01-why", "wrong_guess[main]", 1).
+golden_rel("course_1-00-perspectives", "@other", 1).
+golden_rel("course_1-00-perspectives", "@wit", 141).
+golden_rel("course_1-00-perspectives", "asserted_by[$kernel]", 92).
+golden_rel("course_1-00-perspectives", "authority[main]", 13).
+golden_rel("course_1-00-perspectives", "boot_rank[main]", 10).
+golden_rel("course_1-00-perspectives", "concludes[$kernel]", 50).
+golden_rel("course_1-00-perspectives", "conclusion_lit[$kernel]", 50).
+golden_rel("course_1-00-perspectives", "conclusion_tense[$kernel]", 50).
+golden_rel("course_1-00-perspectives", "crossing[main]", 10).
+golden_rel("course_1-00-perspectives", "derived_by[$kernel]", 152).
+golden_rel("course_1-00-perspectives", "doubted[review]", 1).
+golden_rel("course_1-00-perspectives", "drawn[main]", 4).
+golden_rel("course_1-00-perspectives", "edb[main]", 80).
+golden_rel("course_1-00-perspectives", "first_remedy[policy]", 1).
+golden_rel("course_1-00-perspectives", "flow[main]", 9).
+golden_rel("course_1-00-perspectives", "flows_to[main]", 16).
+golden_rel("course_1-00-perspectives", "has_conclusion[$kernel]", 50).
+golden_rel("course_1-00-perspectives", "has_premise[$kernel]", 89).
+golden_rel("course_1-00-perspectives", "imports[main]", 4).
+golden_rel("course_1-00-perspectives", "leak[audit]", 10).
+golden_rel("course_1-00-perspectives", "link[main]", 2).
+golden_rel("course_1-00-perspectives", "link_tagged[main]", 1).
+golden_rel("course_1-00-perspectives", "mode[main]", 19).
+golden_rel("course_1-00-perspectives", "needed_manual_repair[incidents]", 4).
+golden_rel("course_1-00-perspectives", "negated_under[main]", 10).
+golden_rel("course_1-00-perspectives", "node[main]", 4).
+golden_rel("course_1-00-perspectives", "perspective[main]", 7).
+golden_rel("course_1-00-perspectives", "premise_lit[$kernel]", 89).
+golden_rel("course_1-00-perspectives", "premise_neg[$kernel]", 16).
+golden_rel("course_1-00-perspectives", "premise_pos[$kernel]", 67).
+golden_rel("course_1-00-perspectives", "reads_from[$kernel]", 59).
+golden_rel("course_1-00-perspectives", "reserved[main]", 37).
+golden_rel("course_1-00-perspectives", "reserved_tag[main]", 6).
+golden_rel("course_1-00-perspectives", "rule[$kernel]", 50).
+golden_rel("course_1-00-perspectives", "rule_known[main]", 50).
+golden_rel("course_1-00-perspectives", "safe[team]", 1).
+golden_rel("course_1-00-perspectives", "sees[main]", 11).
+golden_rel("course_1-00-perspectives", "step_lights[main]", 7).
+golden_rel("course_1-00-perspectives", "stratum[main]", 10).
+golden_rel("course_1-00-perspectives", "tag_colour[main]", 2).
+golden_rel("course_1-00-perspectives", "tour[main]", 1).
+golden_rel("course_1-00-perspectives", "tour_captions[main]", 1).
+golden_rel("course_1-00-perspectives", "tour_step[main]", 3).
+golden_rel("course_1-00-perspectives", "used[incidents]", 5).
+golden_rel("course_1-00-perspectives", "uses_builtin[$kernel]", 3).
+golden_rel("course_1-00-perspectives", "writes_to[$kernel]", 50).
 golden_rel("course_1-01-facts", "@other", 1).
 golden_rel("course_1-01-facts", "@wit", 105).
 golden_rel("course_1-01-facts", "asserted_by[$kernel]", 73).
