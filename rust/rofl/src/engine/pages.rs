@@ -1915,9 +1915,111 @@ impl Eval {
         sb
     }
 
+    /// `pages_conclude_many` for a wide batch that keeps witnesses and meets no wall: the premises named and the
+    /// witnesses told on threads (`Store::support_many`), the rest one at a time; false where it does not apply.
+    fn conclude_wide(&mut self, f: &Fired, fd: &Found, put: &[(FactId, bool)], news: &mut Front) -> bool {
+        use std::sync::atomic::Ordering::Relaxed;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 10;
+        let r = &f.r;
+        let n = put.len();
+        let (v, p, rel, threads) = (f.vars.len(), r.plan.len(), r.clause.head.rel, self.par.threads);
+        let defers = self.defers(rel);
+        if self.prov.no_witness
+            || self.lat.has_cells()
+            || threads < 2
+            || n < 2 * PIECE
+            || !(defers || self.prov.no_provenance)
+            || self.steps.saturating_add(n as i64) >= self.budget
+            || self.rows.saturating_add(n as i64) >= self.space
+            || self.disk != i64::MAX && self.budget != i64::MAX
+            || crate::engine::MEMORY_FULL.load(Relaxed)
+            || self.halted()
+        {
+            return false;
+        }
+        // (each instance's premises, and whether they are named from it alone: no closure row or element to write)
+        let mut prems = vec![PremRef::Bi(0); n * p];
+        let mut own = vec![true; n];
+        let jobs: Vec<_> = prems.chunks_mut(PIECE * p).zip(own.chunks_mut(PIECE)).map(Mutex::new).collect();
+        let lazy = par::Read(self.store.lazy.as_deref());
+        par::spread(threads, n.div_ceil(PIECE), true, |c| {
+            let mut g = jobs[c].lock().unwrap();
+            let (pb, ob) = &mut *g;
+            let lazy = *lazy.get();
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                let ps = &mut pb[i * p..(i + 1) * p];
+                ps.copy_from_slice(fd.at(k, v, p).1);
+                ob[i] = (0..p).all(|j| !matches!(r.plan[j], BodyElem::Pos(_)) || matches!(ps[j].kind(), Prem::Fact(_)));
+                for j in 0..p {
+                    if !ob[i] || !matches!(r.plan[j], BodyElem::Neg(_) | BodyElem::Bi { .. }) {
+                        continue;
+                    }
+                    if !lazy.is_some_and(|z| z.sayable(r.id, ps, j)) {
+                        ob[i] = false;
+                    } else {
+                        ps[j] = if matches!(r.plan[j], BodyElem::Neg(_)) { PremRef::Neg(crate::store::LAZY) } else { PremRef::Bi(crate::store::LAZY) };
+                    }
+                }
+            }
+        });
+        drop(jobs);
+        let ids: Vec<FactId> = put.iter().map(|x| x.0).collect();
+        let tick = self.store.tick;
+        let told = self.store.support_many(threads, r.id, tick, &ids, &prems, &own);
+        drop(prems);
+        let (mut fresh, mut again, mut held_n) = (0u64, 0u64, 0i64);
+        let mut ps = vec![PremRef::Bi(0); p];
+        let mut noted = Vec::with_capacity(n);
+        for (k, &(id, is_new)) in put.iter().enumerate() {
+            fresh += is_new as u64;
+            let held = match told[k] {
+                Some(h) => h,
+                None => {
+                    let (sl, pr) = fd.at(k, v, p);
+                    ps.copy_from_slice(pr);
+                    self.name_prems(f, sl, &mut ps);
+                    self.store.support_of(id, r.id, tick, &ps)
+                }
+            };
+            if held {
+                held_n += 1;
+                if defers {
+                    self.prov.defer_derived_by(&self.store, id, r.id);
+                }
+            } else {
+                again += 1;
+            }
+            if is_new {
+                noted.push(id);
+            }
+        }
+        let steps = held_n + if self.ds.charge { again as i64 } else { 0 };
+        let crossed = (self.steps + steps) / 0x400 - self.steps / 0x400;
+        self.steps += steps;
+        if crossed > 0 {
+            self.note_heap();
+            crate::engine::STEPS_DONE.fetch_add(0x400 * crossed, Relaxed);
+        }
+        self.rows += held_n;
+        self.peak_rows = self.peak_rows.max(self.rows);
+        news.keys.extend(&noted);
+        news.by_rel.entry(rel).or_default().extend(noted);
+        if fresh > 0 {
+            *self.cost.new_by_rule.entry(r.id).or_insert(0) += fresh;
+        }
+        if again > 0 {
+            *self.cost.again_by_rule.entry(r.id).or_insert(0) += again;
+        }
+        true
+    }
+
     /// The instances of `fd`, whose heads `put` holds, concluded in their order: each witness written from one buffer
     /// of the batch's premises, and what is counted by rule counted once for the batch.
     fn pages_conclude_many(&mut self, f: &Fired, fd: &Found, put: &[(FactId, bool)], news: &mut Front) -> Result<(), Result<Back, Halt>> {
+        if self.conclude_wide(f, fd, put, news) {
+            return Ok(());
+        }
         let r = &f.r;
         let (v, p, rel) = (f.vars.len(), r.plan.len(), r.clause.head.rel);
         let mut ps = vec![PremRef::Bi(0); p];

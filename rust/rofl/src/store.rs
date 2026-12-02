@@ -2643,11 +2643,14 @@ impl Store {
         let threads = if wide { threads } else { 1 };
         let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));
         let tfirst = firsts(threads, n, |k| (found[k].1.is_none() && first[k] as usize == k && found[k].4.is_none()).then_some(found[k].2), |j, k| head(j).1 == head(k).1);
+        // (where no dead record is put again, what arrives is noted once for the batch, after it)
+        let one = !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id)));
+        if one && threads > 1 {
+            return self.put_new_wide(h, threads, rel, flags, arity, &found, &first, &tfirst, head);
+        }
         let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
         let mut tup_of: Vec<TupId> = vec![0; n];
         let mut new_tups = Vec::new();
-        // (where no dead record is put again, what arrives is noted once for the batch, after it)
-        let one = !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id)));
         let mut came: Vec<(FactId, usize)> = Vec::new();
         for k in 0..n {
             let (p, a) = head(k);
@@ -2683,6 +2686,173 @@ impl Store {
             self.arrive_many(h, rel, flags, &came, head);
         }
         self.facts.tups.top.place(threads, &new_tups);
+        out
+    }
+
+    /// `put_many`'s new facts written on threads: each new fact's and new tuple's place counted by pieces, then every
+    /// piece writes its own stretch of the records and the tuples; the facts take the ids they take one at a time.
+    #[allow(clippy::too_many_arguments)]
+    fn put_new_wide<'a>(
+        &mut self,
+        h: &Heap,
+        threads: usize,
+        rel: Sym,
+        flags: u8,
+        arity: usize,
+        found: &[(u64, Option<FactId>, u64, u64, Option<TupId>)],
+        first: &[u32],
+        tfirst: &[u32],
+        head: impl Fn(usize) -> (Sym, &'a [Term]) + Sync,
+    ) -> Vec<(FactId, bool)> {
+        use crate::engine::par;
+        use std::mem::MaybeUninit;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 12;
+        let n = found.len();
+        let pieces = n.div_ceil(PIECE);
+        let new_fact = |k: usize| found[k].1.is_none() && first[k] as usize == k;
+        let new_tup = |k: usize| new_fact(k) && found[k].4.is_none() && tfirst[k] as usize == k;
+        // (each instance's place among the new facts and new tuples of its piece; each piece's counts and its last
+        // new tuple with an order prefix)
+        let mut rank: Vec<(u32, u32)> = vec![(0, 0); n];
+        let ranks: Vec<_> = rank.chunks_mut(PIECE).map(Mutex::new).collect();
+        let counts: Vec<(u32, u32, Option<u32>)> = par::spread(threads, pieces, true, |c| {
+            let mut r = ranks[c].lock().unwrap();
+            let (mut f, mut t, mut sk) = (0, 0, None);
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                r[i] = (f, t);
+                if new_tup(k) {
+                    if found[k].3 != 0 {
+                        sk = Some(t);
+                    }
+                    t += 1;
+                }
+                f += new_fact(k) as u32;
+            }
+            (f, t, sk)
+        });
+        drop(ranks);
+        let mut base = Vec::with_capacity(pieces);
+        let (mut nf, mut nt, mut sks_to) = (0u32, 0u32, None);
+        for &(f, t, sk) in &counts {
+            base.push((nf, nt));
+            if let Some(s) = sk {
+                sks_to = Some(nt + s + 1);
+            }
+            nf += f;
+            nt += t;
+        }
+        let f0 = self.facts.len() as FactId;
+        let seg = &mut self.facts.tups.top;
+        let (e0, a0) = (seg.ends.len(), seg.args.len());
+        let t0 = self.facts.tups.t0 + e0 as TupId;
+        let (recs, next, wit) = (&mut self.facts.recs.own, &mut self.facts.next.own, &mut self.wit_head.own);
+        let (ends, args) = (seg.ends.to_mut(), seg.args.to_mut());
+        let sks = if sks_to.is_some() { seg.sks.to_mut() } else { &mut Vec::new() };
+        crate::arena::appended(|| {
+            recs.reserve(nf as usize);
+            next.reserve(nf as usize);
+            wit.reserve(nf as usize);
+            ends.reserve(nt as usize);
+            args.reserve(nt as usize * arity);
+            if let Some(to) = sks_to {
+                sks.resize(sks.len().max(e0 + to as usize), 0);
+            }
+        });
+        // (each piece's stretch of every column)
+        type Stretch<'s> = (&'s mut [MaybeUninit<FactRec>], &'s mut [MaybeUninit<u32>], &'s mut [MaybeUninit<Term>], &'s mut [u64], &'s mut [MaybeUninit<(FactId, bool)>]);
+        let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
+        let (mut r_, mut e_, mut a_) = (&mut recs.spare_capacity_mut()[..nf as usize], &mut ends.spare_capacity_mut()[..nt as usize], &mut args.spare_capacity_mut()[..nt as usize * arity]);
+        let mut s_ = if sks.len() > e0 { &mut sks[e0..] } else { &mut [][..] };
+        let mut o_ = &mut out.spare_capacity_mut()[..n];
+        let mut parts: Vec<Mutex<Stretch>> = Vec::with_capacity(pieces);
+        for &(f, t, _) in &counts {
+            let (r, rr) = std::mem::take(&mut r_).split_at_mut(f as usize);
+            let (e, er) = std::mem::take(&mut e_).split_at_mut(t as usize);
+            let (a, ar) = std::mem::take(&mut a_).split_at_mut(t as usize * arity);
+            let (ks, ko) = ((t as usize).min(s_.len()), PIECE.min(o_.len()));
+            let (sk, sr) = std::mem::take(&mut s_).split_at_mut(ks);
+            let (o, or) = std::mem::take(&mut o_).split_at_mut(ko);
+            (r_, e_, a_, s_, o_) = (rr, er, ar, sr, or);
+            parts.push(Mutex::new((r, e, a, sk, o)));
+        }
+        let rank = &rank;
+        let base = &base;
+        let made: Vec<(Vec<(FactId, usize)>, Vec<(TupId, u64)>)> = par::spread(threads, pieces, true, |c| {
+            let mut g = parts[c].lock().unwrap();
+            let (recs, ends, args, sks, out) = &mut *g;
+            let (mut came, mut tups) = (Vec::new(), Vec::new());
+            let lo = c * PIECE;
+            for k in lo..((c + 1) * PIECE).min(n) {
+                let (p, a) = head(k);
+                let (_, id, th, sk, t) = found[k];
+                let fid = |j: usize| f0 + base[j / PIECE].0 + rank[j].0;
+                let o = match id {
+                    Some(id) => (id, false),
+                    None if first[k] as usize != k => (fid(first[k] as usize), false),
+                    None => {
+                        let (rf, rt) = rank[k];
+                        let tup = match t {
+                            Some(t) => t,
+                            None if tfirst[k] as usize != k => {
+                                let j = tfirst[k] as usize;
+                                t0 + base[j / PIECE].1 + rank[j].1
+                            }
+                            None => {
+                                let r = rt as usize;
+                                for (x, &v) in args[r * arity..(r + 1) * arity].iter_mut().zip(a) {
+                                    x.write(v);
+                                }
+                                ends[r].write((a0 + (base[c].1 as usize + r + 1) * arity) as u32);
+                                if sk != 0 {
+                                    sks[r] = sk;
+                                }
+                                tups.push((e0 as TupId + base[c].1 + rt, th));
+                                t0 + base[c].1 + rt
+                            }
+                        };
+                        recs[rf as usize].write(FactRec::new(rel, p, tup, flags));
+                        let id = f0 + base[c].0 + rf;
+                        came.push((id, k));
+                        (id, true)
+                    }
+                };
+                out[k - lo].write(o);
+            }
+            (came, tups)
+        });
+        drop(parts);
+        // SAFETY: every stretch was written whole above: a record per new fact, the arguments and end per new tuple,
+        // an answer per instance.
+        unsafe {
+            recs.set_len(recs.len() + nf as usize);
+            ends.set_len(ends.len() + nt as usize);
+            args.set_len(args.len() + nt as usize * arity);
+            out.set_len(n);
+        }
+        // (a fact is found by its tuple: the chains are linked in the order of the ids)
+        let mark = self.facts.recs.mark;
+        crate::arena::appended(|| {
+            next.resize(next.len() + nf as usize, EMPTY);
+            wit.resize(wit.len() + nf as usize, EMPTY);
+            let need = (t0 + nt) as usize;
+            if self.facts.by_tup.len() < need {
+                let m = self.facts.by_tup.mark;
+                self.facts.by_tup.own.resize(need - m, EMPTY);
+            }
+        });
+        let nmark = self.facts.next.mark;
+        for id in f0..f0 + nf {
+            let t = self.facts.recs.own[id as usize - mark].tup() as usize;
+            let prev = std::mem::replace(&mut self.facts.by_tup[t], id);
+            self.facts.next.own[id as usize - nmark] = prev;
+        }
+        let (came, new_tups): (Vec<_>, Vec<_>) = made.into_iter().unzip();
+        let came = came.concat();
+        if !came.is_empty() {
+            self.arrive_many(h, rel, flags, &came, &head);
+        }
+        self.facts.tups.top.place(threads, &new_tups.concat());
         out
     }
 
@@ -3734,6 +3904,118 @@ impl Store {
     }
 
     /// `support` of a firing whose premises are a slice.
+    /// `support_of` for a batch of one rule's firings, `prems` theirs `p` at a time: on threads where a fact is met
+    /// once in the batch, its chain short and nothing else watches the firings; what this leaves (`None`) is told one
+    /// at a time by the caller, in order. A firing named only by the caller (`own` false) is left too.
+    pub fn support_many(&mut self, threads: usize, rule: Sym, tick: u32, ids: &[FactId], prems: &[PremRef], own: &[bool]) -> Vec<Option<bool>> {
+        use crate::engine::par;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 10;
+        let n = ids.len();
+        let p = prems.len().checked_div(n).unwrap_or(0);
+        if self.dup_window.is_some() || self.citers.is_some() || self.vciters.is_some() || threads < 2 || n < 2 * PIECE {
+            return vec![None; n];
+        }
+        let first = firsts(threads, n, |k| Some((ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)), |j, k| ids[j] == ids[k]);
+        let mut alone = vec![true; n];
+        for k in 0..n {
+            let j = first[k] as usize;
+            if j != k {
+                alone[k] = false;
+                alone[j] = false;
+            }
+        }
+        // (each firing's verdict: held, to be written here, or left; and each piece's count of those written)
+        let mut told: Vec<Option<bool>> = vec![None; n];
+        let mut next: Vec<u32> = vec![EMPTY; n];
+        let pieces = n.div_ceil(PIECE);
+        let jobs: Vec<_> = told.chunks_mut(PIECE).zip(next.chunks_mut(PIECE)).map(Mutex::new).collect();
+        let read = par::Read(&*self);
+        let counts: Vec<u32> = par::spread(threads, pieces, true, |c| {
+            let st = *read.get();
+            let mut g = jobs[c].lock().unwrap();
+            let (t, nx) = &mut *g;
+            let mut m = 0;
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                if !own[k] || !alone[k] || !st.here(ids[k]) {
+                    continue;
+                }
+                let ps = &prems[k * p..(k + 1) * p];
+                let (mut len, mut held) = (0, false);
+                nx[i] = st.head(ids[k]);
+                for nd in st.nodes_from(nx[i]).take(SHORT_CHAIN) {
+                    len += 1;
+                    held |= nd.rule == rule && nd.prems_len as usize == p && st.prems_of(&nd) == ps;
+                }
+                t[i] = if held {
+                    Some(false)
+                } else if len < SHORT_CHAIN {
+                    m += 1;
+                    Some(true)
+                } else {
+                    None
+                };
+            }
+            m
+        });
+        drop(jobs);
+        let total: u32 = counts.iter().sum();
+        if total == 0 {
+            return told;
+        }
+        let (w0, a0) = (self.wits.len() as u32, self.prem_arena.len());
+        let (wits, arena) = (&mut self.wits.own, &mut self.prem_arena.own);
+        crate::arena::appended(|| {
+            wits.reserve(total as usize);
+            arena.reserve(total as usize * p);
+        });
+        let mut base = Vec::with_capacity(pieces);
+        let mut b = 0;
+        for &m in &counts {
+            base.push(b);
+            b += m;
+        }
+        let (mut w_, mut a_) = (&mut wits.spare_capacity_mut()[..total as usize], &mut arena.spare_capacity_mut()[..total as usize * p]);
+        let mut parts = Vec::with_capacity(pieces);
+        for &m in &counts {
+            let (w, wr) = std::mem::take(&mut w_).split_at_mut(m as usize);
+            let (a, ar) = std::mem::take(&mut a_).split_at_mut(m as usize * p);
+            (w_, a_) = (wr, ar);
+            parts.push(Mutex::new((w, a)));
+        }
+        let (told_, next) = (&told, &next);
+        let heads: Vec<Vec<(FactId, u32)>> = par::spread(threads, pieces, true, |c| {
+            let mut g = parts[c].lock().unwrap();
+            let (w, a) = &mut *g;
+            let mut heads = Vec::new();
+            let mut r = 0;
+            for k in c * PIECE..((c + 1) * PIECE).min(n) {
+                if told_[k] != Some(true) {
+                    continue;
+                }
+                let at = a0 + (base[c] as usize + r) * p;
+                for (x, &y) in a[r * p..(r + 1) * p].iter_mut().zip(&prems[k * p..(k + 1) * p]) {
+                    x.write(y);
+                }
+                w[r].write(WitNode { rule, tick, prems_at: at as u32, prems_len: p as u32, next: next[k] });
+                heads.push((ids[k], w0 + base[c] + r as u32));
+                r += 1;
+            }
+            heads
+        });
+        drop(parts);
+        // SAFETY: each piece wrote its count of firings and their premises whole.
+        unsafe {
+            wits.set_len(wits.len() + total as usize);
+            arena.set_len(arena.len() + total as usize * p);
+        }
+        for (id, c) in heads.into_iter().flatten() {
+            self.set_head(id, c);
+        }
+        self.wits_live += total as usize;
+        told
+    }
+
     pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
         let h = || firing_hash(id, rule, prems);
