@@ -19,6 +19,16 @@ function dress(text: string) {
   return `${reads}\n\n\`\`\`datalog\nlooks_like(all, grafema).\n\`\`\`\n`;
 }
 
+/** On a narrow screen the picture stands in the text, before the exercise, instead of in a column of its own. */
+const narrow = matchMedia('(max-width: 1000px)');
+function place() {
+  const stage = $('stage'), lesson = $('lesson');
+  if (!narrow.matches) { if (stage.parentElement !== $('shell')) $('shell').append(stage); return; }
+  const at = [...lesson.querySelectorAll('h2')].find((h) => /Попробуй/.test(h.textContent ?? '')) ?? lesson.querySelector('.try, details.whole');
+  if (at) at.before(stage); else lesson.append(stage);
+}
+narrow.addEventListener('change', place);
+
 const number = new Map<string, string>();
 lessons.reduce((n, l, i) => { n = i && lessons[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
 const save = () => { try { localStorage.setItem('rofl-course-done', JSON.stringify([...done])); } catch { /* a private window keeps nothing */ } };
@@ -62,8 +72,10 @@ async function open(file: string) {
   }
   html += `<details class="whole"><summary>Модель урока целиком: ${model.length} блоков, предложениями и кодом</summary>${model.join('')}${code.trim() ? asCode : ''}</details>`;
   const k = lessons.indexOf(l), next = lessons[k + 1];
+  $('shell').append($('stage'));
   $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : '');
-  $('lesson').scrollTop = 0;
+  $('lesson').scrollTop = 0; window.scrollTo(0, 0);
+  place();
   const host = document.createElement('div'); host.dataset.grow = ''; $('stage').replaceChildren(host);
   const tryCell = fences.find((x) => x[1] && !x[2]), agentCell = fences.find((x) => x[2]);
   let tried = tryCell?.[4] ?? '', answer = agentCell?.[4] ?? '';
