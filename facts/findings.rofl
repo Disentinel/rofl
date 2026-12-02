@@ -14329,10 +14329,10 @@ finding_note(f_typescript_enums_parameter_properties_and_namespaces_hold_values,
 
 finding(f_a_builtin_before_a_recursive_premise_leaves_the_levels, defect).
 recorded(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "2026-11-20").
-addressed_by(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "models/lang/js/rules/js-dataflow.rofl").
+addressed_by(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 artifact_removed(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "rust/rofl/src/engine/levels.rs").
 addressed_by(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
-addressed_by(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "rust/rofl/src/engine/levels.rs").
+artifact_removed(f_a_builtin_before_a_recursive_premise_leaves_the_levels, "rust/rofl/src/engine/levels.rs").
 finding_note(f_a_builtin_before_a_recursive_premise_leaves_the_levels,
   "MEASURED ON VSCODE, 250 FILES, side_effect_value (2026-11-20): the JS model of #283 took 168 s and 3.9 GB where main took 23 s and 1.7 GB, the same 10 answers. Four rules had a builtin in their plan before a premise that reads their own conclusion (`int is type_of(I)` before elem_somewhere in two arms of may_be over member_at, `N is I + 1` before may_be_node in the `last` arm of calls_back); the levels leave such a rule to the reader, which fires it whole over every unit (152 s of the 163). Each builtin moved into a rule of its own that ends with it (`at_index`, `last_arg`): 36 s and 1.9 GB, the same 10 answers, no rule of the model left by that shape. The rest of the cost over main is knowledge, not shape: dropping the one arm `elem_somewhere` of `push`/`add` takes 395 thousand facts and 6 s off. The levels diagnostic now names the relation of each rule left by that shape (`..., in may_be`), so the author finds it from stderr; before it gave the count alone.").
 
@@ -14581,7 +14581,7 @@ finding_note(f_a_negation_and_a_builtin_are_said_again_from_the_facts_the_rule_m
 finding(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, defect).
 recorded(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "2026-11-28").
 addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "rust/rofl/src/engine/pages.rs").
-addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "models/lang/js/rules/js-dataflow.rofl").
+addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "rust/rofl/src/session.rs").
 addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "rust/rofl/src/arena.rs").
 addressed_by(f_a_world_filed_into_pages_after_a_cooling_passed_the_wall_without_a_step, "rust/rofl/src/engine/resume.rs").
@@ -14686,7 +14686,7 @@ finding_note(f_a_firing_with_no_news_under_its_key_ends_where_it_is,
 
 finding(f_a_tie_of_keys_sends_a_firing_to_the_widest_read, measure).
 recorded(f_a_tie_of_keys_sends_a_firing_to_the_widest_read, "2026-11-30").
-addressed_by(f_a_tie_of_keys_sends_a_firing_to_the_widest_read, "models/lang/js/rules/js-dataflow.rofl").
+addressed_by(f_a_tie_of_keys_sends_a_firing_to_the_widest_read, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 finding_note(f_a_tie_of_keys_sends_a_firing_to_the_widest_read,
   "Counted on hono/src, three engines (after f_a_firing_with_no_news_under_its_key_ends_where_it_is): of the 13 M firings an engine still sent on, 4.2 M were the six forms of may_be over destructures_at, whose order from news at array_elem read destructures_at(D, Local, Index, File) by Index alone (every destructuring at that place in any file) and sent each on to read binder_read; and 2 M were wants at resolves, whose order from news at ret_via read wants(C, O, Key) by O and sent each on to ask resolves(C, F). Both orders took the premise written first among those one bound variable keys (pages.rs `order`, a tie of bound arguments broken by the written order). The rules are written so the narrow premise comes first: may_be reads decl_value, node_of and array_elem before destructures_at, wants reads resolves before wants. Release, alternated with the rules before, answers equal (calls on both, may_be 1 147 400 rows): hono three engines 35.9-39.9 s against 41.5-44.9 s, an engine sending 9.7-10.0 M firings against 15.4-16.1 M; one engine alone unchanged within the noise of a loud hour (hono 35.0-38.8 s against 35.5-40.3 s, eslint 13.1-14.1 s against 14.2-15.1 s). A planner that knew the width of a key would not need the order written so; the owner's rule stands (no runtime planner; the author is told by `hot:`).").
 
@@ -14715,7 +14715,7 @@ finding(f_flow_was_asked_of_functions_that_hand_nothing_out, measure).
 recorded(f_flow_was_asked_of_functions_that_hand_nothing_out, "2026-11-30").
 finding_note(f_flow_was_asked_of_functions_that_hand_nothing_out,
   "The rows each rule read against the facts it made new, on hono/src, named where the JS model works for nothing: `asked[flow](F, O, Key)` was concluded for every function a call resolves to, 1.14 M rows, though only a function that hands O out, bare or through a call (`ret_bare`, `ret_via`), is ever read by it (sx_holds). It now asks only of those (`ret_holds`, a view): 21 K rows, 120 MB less at the peak (2.31 to 2.19 GB), the time within the noise, the answer the same byte for byte; npm test moved only the kernel's reflection of the rules and cost_shapes_model's counts of them. Next in that list, each reading millions of rows for almost no new fact: accessor_recv (6.5 M + 1.3 M rows read for 160 K new, 181 objects having an accessor), the variants of sx_cb (about 8 M read, under 60 new), seq_at (1.56 M read, none new).").
-addressed_by(f_flow_was_asked_of_functions_that_hand_nothing_out, "models/lang/js/rules/js-dataflow.rofl").
+addressed_by(f_flow_was_asked_of_functions_that_hand_nothing_out, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
 
 finding(f_a_load_checked_every_row_of_a_column_block, measure).
 recorded(f_a_load_checked_every_row_of_a_column_block, "2026-11-30").
