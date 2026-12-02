@@ -119,7 +119,8 @@ fn text_of(rows: &Rows) -> String {
 }
 
 fn facts_of(rows: &Rows) -> Vec<(String, usize, Vec<Val>)> {
-    rows.iter().map(|(n, (a, rs))| (n.clone(), *a, rs.iter().flatten().copied().collect())).collect()
+    // a nullary relation is its presence: one that holds nothing is no fact
+    rows.iter().filter(|(_, (a, rs))| *a > 0 || !rs.is_empty()).map(|(n, (a, rs))| (n.clone(), *a, rs.iter().flatten().copied().collect())).collect()
 }
 
 /// The facts a round is given: its assumption and what the level below fixed.
@@ -330,4 +331,9 @@ pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<
         fed = next;
     }
     Err(refusal.to_string())
+}
+
+/// The shrug rows of the world, written by an evaluation of it for the one whose rules read them.
+pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    Ok(facts_of(&round_by("--shrug-round", false, &Rows::new(), 0)?))
 }

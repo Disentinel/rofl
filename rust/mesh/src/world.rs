@@ -424,6 +424,14 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     };
     // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
     let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
+    let reads_unknown = rules.iter().any(|r| r.body.iter().any(|b| rb_reads(b, "unknown[")));
+    if reads_unknown {
+        let row = vec![val::dict().atom("unknown")];
+        let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
+        if !ent.chunks(1).any(|r| r == row.as_slice()) {
+            ent.extend(row);
+        }
+    }
     if reads_shrug {
         let row = vec![val::dict().atom("shrug")];
         let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
@@ -549,6 +557,14 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
     }
     rules.extend(made);
     unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
+}
+
+fn rb_reads(b: &RB, prefix: &str) -> bool {
+    match b {
+        RB::Pos(l) | RB::Neg(l) => l.rel.starts_with(prefix),
+        RB::Agg(a) => a.body.iter().any(|x| rb_reads(x, prefix)),
+        RB::Op(..) => false,
+    }
 }
 
 /// The variables a body binds, given those bound as it starts: a test binds a side only once the other is known.

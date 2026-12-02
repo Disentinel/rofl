@@ -240,6 +240,8 @@ pub struct Program {
     pub wit: bool,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
     pub hole: Option<usize>,
+    /// `unknown[Book]` of each relation, where a rule reads it: a tuple a hole left out is noted there, unknown too.
+    pub meta_unk: Vec<Option<usize>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -967,6 +969,13 @@ impl Program {
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
         // reads holes itself
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
+        self.meta_unk = self.rels.iter().map(|r| {
+            let book = r.name.split_once('[').map(|x| x.1.trim_end_matches(']'))?;
+            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') {
+                return None;
+            }
+            self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()
+        }).collect();
         if let Some(hr) = self.hole {
             let mut reads = vec![false; n];
             reads[hr] = true;

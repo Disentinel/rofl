@@ -3,6 +3,7 @@
 mod eval;
 mod join;
 mod plan;
+mod shrug;
 mod store;
 mod survey;
 mod tree;
@@ -47,6 +48,9 @@ fn main() {
     let mut wfs_child: Option<(String, String)> = None;
     let mut wfs_lower = false;
     let mut ds_child: Option<(String, String)> = None;
+    // `--shrug-round IN OUT`: the evaluation whose holes and unknowns the shrug rows are written from, for the
+    // evaluation whose rules read them
+    let mut shrug_child: Option<(String, String)> = None;
     // `--below F`: a world of its own (boot and F) evaluated first, what its own rules conclude and what it leaves
     // undefined fed to this one as base facts, as `rofl load --below`; `--below-of RULES OUT` is that evaluation
     let mut below: Vec<String> = Vec::new();
@@ -75,6 +79,7 @@ fn main() {
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
             "--wfs-lower" => wfs_lower = true,
+            "--shrug-round" => shrug_child = Some((args.next().expect("--shrug-round IN OUT"), args.next().expect("--shrug-round IN OUT"))),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
             "--below-of" => below_of = Some((args.next().expect("--below-of RULES OUT"), args.next().expect("--below-of RULES OUT"))),
@@ -158,9 +163,16 @@ fn main() {
         }
         None => Default::default(),
     };
+    let mut wfs_undefined: std::collections::HashSet<(String, u64)> = Default::default();
+    let mut declared: Vec<(String, usize)> = Vec::new();
     if let Some(w) = &wfs {
+        // a nullary relation is its presence: declared, not given
         for (n, a) in &w.negated {
-            facts.push((world::wfs_name(n), *a, Vec::new()));
+            if *a > 0 {
+                facts.push((world::wfs_name(n), *a, Vec::new()));
+            } else {
+                declared.push((world::wfs_name(n), 0));
+            }
         }
         match &wfs_child {
             Some((assumed, _)) => {
@@ -170,7 +182,14 @@ fn main() {
                 }
             }
             None => match wfs::drive(w, &facts, &fed_below) {
-                Ok(more) => facts.extend(more),
+                Ok(more) => {
+                    let d = val::dict();
+                    for (n, _, rows) in more.iter().filter(|x| x.0.starts_with("unknown[")) {
+                        wfs_undefined.extend(rows.iter().map(|v| (n.clone(), *v)));
+                    }
+                    let _ = d;
+                    facts.extend(more)
+                }
                 Err(e) => {
                     eprintln!("refused: {e}");
                     std::process::exit(2);
@@ -178,6 +197,28 @@ fn main() {
             },
         }
     }
+    // the shrug rows the rules that read them read: written from an evaluation of the world before them
+    let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    if reads_shrug {
+        facts.retain(|f| f.0 != "shrug[$kernel]");
+        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() {
+            match wfs::shrug_round() {
+                Ok(more) => facts.extend(more),
+                Err(e) => {
+                    eprintln!("refused: {e}");
+                    std::process::exit(2);
+                }
+            }
+        }
+        if !facts.iter().any(|f| f.0 == "shrug[$kernel]") {
+            facts.push(("shrug[$kernel]".to_string(), 3, Vec::new()));
+        }
+        // the holes are what the rows are written from
+        if !facts.iter().any(|f| f.0 == "hole[$kernel]" && f.1 == 2) {
+            facts.push(("hole[$kernel]".to_string(), 2, Vec::new()));
+        }
+    }
+    let stated: std::collections::HashSet<(String, u64)> = facts.iter().filter(|x| x.0.starts_with("unknown[") && x.1 == 1).flat_map(|x| x.2.iter().map(|v| (x.0.clone(), *v))).collect();
     if let Some(f) = &explained {
         let d = val::dict();
         let mut rows = Vec::new();
@@ -197,7 +238,7 @@ fn main() {
             }
         }
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
             p.budget = budget;
             // provenance is kept unless the world seals it away
@@ -287,6 +328,7 @@ fn main() {
     }
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
+        shown[i] |= shrug_child.is_some() && (prog.hole == Some(i) || r.name.starts_with("unknown["));
     }
     if ds_child.is_some() {
         for &(i, _) in &prog.ds {
@@ -309,6 +351,7 @@ fn main() {
     let wit_bytes2 = Arc::clone(&wit_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
+    let shrug_writes = shrug_child.is_some();
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
@@ -337,6 +380,7 @@ fn main() {
         let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
         let unk_rows = Arc::clone(&unk_rows2);
+        let all_unk = shrug_writes;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
@@ -449,6 +493,11 @@ fn main() {
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
+                                        }
+                                        if all_unk {
+                                            for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
+                                                unk_rows.lock().unwrap().push((i | 1 << 40, u.rows[..u.n * u.w].to_vec()));
+                                            }
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
@@ -600,6 +649,12 @@ fn main() {
     }
     if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        std::process::exit(0);
+    }
+    if let Some((_, out)) = &shrug_child {
+        let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
+        let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
+        wfs::write(out, std::iter::once(("shrug[$kernel]", 3, rows.len() / 3, &rows)));
         std::process::exit(0);
     }
     if let Some((_, out)) = &ds_child {

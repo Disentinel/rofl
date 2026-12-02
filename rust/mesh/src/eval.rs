@@ -862,6 +862,13 @@ impl Cx {
             return;
         }
         let Ins::New(i) = self.usets[rel].insert(row) else { return };
+        // what a hole left out is noted `unknown(A)`, itself unknown
+        if let Some(Some(u)) = prog.meta_unk.get(rel) {
+            let d = val::dict();
+            let name = prog.rels[rel].name.split('[').next().unwrap_or_default();
+            let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
+            self.emit_unknown(prog, *u, &[a], cur);
+        }
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
         let st = ustore(prog, rel);
@@ -956,6 +963,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     None => d.func(d.atom("$rule"), &[rule.rid]),
                 };
                 cx.hole_fact(prog, at, why, cur);
+                // a lattice's contribution that faulted: its cell's hole too
+                let r = &prog.rels[rule.head.rel];
+                if let (Some(_), Some(k)) = (&r.lat, r.own) {
+                    if !row[..k].contains(&unk()) {
+                        cx.hole_fact(prog, lattice_term(&r.name, &row[..k]), why, cur);
+                    }
+                }
             }
             if cx.wd > 0 && prog.hole.is_some() {
                 let d = val::dict();
@@ -1172,10 +1186,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         Step::Test { op, l, r } => {
             // a builtin reading an unknown passes, unknown
             if has_unk(l, slots) || has_unk(r, slots) {
-                // a test binds nothing: what is read after it is read as it is, under the unknown
+                // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
+                // support is withdrawn
                 cx.unk += 1;
+                cx.wd += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
                 cx.unk -= 1;
+                cx.wd -= 1;
             } else if test(op, l, r, slots) {
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             } else if op == "is" {
@@ -1313,6 +1330,14 @@ fn bound_at(prog: &Program, p: usize, k: usize) -> Vec<bool> {
 }
 
 /// `$cell(Id, At, 0, Key)`: an aggregate's group as a hole names it.
+/// `$lattice(Rel, Book, Tick, Key)`: a lattice's cell, as a hole names it.
+pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
+    let d = val::dict();
+    let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
+    let list = key.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+    d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(0), list])
+}
+
 fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
     let list = key.iter().rev().fold(d.atom("$nil"), |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
