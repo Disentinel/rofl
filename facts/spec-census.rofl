@@ -410,6 +410,12 @@ check[checks]("facts/goldens.rofl", "course_3-02-recursion", world).
 check[checks]("facts/goldens.rofl", "course_3-03-cone", world).
 check[checks]("facts/goldens.rofl", "course_3-05-lattice-paths", world).
 check[checks]("facts/goldens.rofl", "course_3-06-bad-rule", world).
+check[checks]("facts/goldens.rofl", "course_4-00-four-events", world).
+check[checks]("facts/goldens.rofl", "course_4-01-semi-naive", world).
+check[checks]("facts/goldens.rofl", "course_4-02-witnesses", world).
+check[checks]("facts/goldens.rofl", "course_4-03-kept-world", world).
+check[checks]("facts/goldens.rofl", "course_4-04-volumes", world).
+check[checks]("facts/goldens.rofl", "course_4-05-threads", world).
 check[checks]("facts/goldens.rofl", "cram", world).
 check[checks]("facts/goldens.rofl", "critpath", world).
 check[checks]("facts/goldens.rofl", "ditto", world).

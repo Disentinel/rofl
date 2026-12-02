@@ -24,6 +24,7 @@ function md(text: string, sink?: string[]): string {
   return text.replace(/^>\s*$/gm, '').replace(/^(\s*[-*] )?<a id="[^"]*"><\/a>/gm, '$1').split(/\n{2,}/).map((raw) => {
     const said = /^>/.test(raw.trim()), b = raw.replace(/^> ?/gm, ''), cls = said ? '' : ' class="model"';
     const h = /^(#{1,3}) (.*)$/.exec(b.trim()); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
+    if (said && /^\|/.test(b.trim())) return `<table>${b.trim().split('\n').filter((r) => !/^\|[-:\s|]+\|$/.test(r)).map((r, i) => `<tr>${r.replace(/^\||\|$/g, '').split('|').map((c) => i ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join('')}</tr>`).join('')}</table>`;
     if (!said && sink && b.trim() && !/^<!--/.test(b.trim())) { sink.push(/^\s*[-*] /.test(b) ? `<ul${cls}>${b.split(/\n(?=\s*[-*] )/).map((li) => `<li>${inline(li.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : `<p${cls}>${inline(b.replace(/\n/g, ' '))}</p>`); return ''; }
     if (/^\s*[-*] /.test(b)) return `<ul${cls}>${b.split(/\n(?=\s*[-*] )/).map((li) => `<li>${inline(li.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>`;
     return b.trim() && !/^<!--/.test(b.trim()) ? `<p${cls}>${inline(b.replace(/\n/g, ' '))}</p>` : '';

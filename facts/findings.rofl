@@ -14645,3 +14645,7 @@ addressed_by(f_a_world_relation_named_imports_meets_the_kernels, "examples/cours
 finding(f_the_browser_notebook_meter_ignores_asks, gap).
 recorded(f_the_browser_notebook_meter_ignores_asks, "2026-12-02").
 finding_note(f_the_browser_notebook_meter_ignores_asks, "The lesson examples/course/3-03-cone.rofl.md written as a .rofl and loaded by rust/target/release/rofl load costs 44109 steps and 134109 rows at peak without asks and 609 steps and 898 rows with asks(on_call). The same lesson in the course page (workbench/embed.ts over the TypeScript engine, cells layered) costs 44250 steps either way: the notebook in the browser does not run the cone of asks, so the page's meter cannot show what a cone saves. The lesson quotes the Rust numbers and says so.").
+
+finding(f_a_capitalised_name_stops_a_notebook_only_once_it_has_rows, bug).
+recorded(f_a_capitalised_name_stops_a_notebook_only_once_it_has_rows, "2026-12-02").
+finding_note(f_a_capitalised_name_stops_a_notebook_only_once_it_has_rows, "Writing the course's lesson 4-00, a mark named in backticks with a capital first letter, `A mark `HR_import` is a node if S was learned.`, read without a word of complaint while no row reached it; once the reader's rule derived `S was learned` the whole notebook stopped with `line 1: expected a term, got '?'` and nothing asked, naming neither the line nor the name. Renamed `hr_import`, it runs. Open: the reader should refuse or quote a backticked name that the code would read as a variable, at the line that holds it.").
