@@ -419,6 +419,10 @@ impl Cx {
             self.sets[rel].witness(i, wit);
         }
         self.stats.derived += 1;
+        // past the wall a fact is held but starts nothing
+        if prog.budget > 0 && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+            return;
+        }
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32, i as u32));
         for &st in &prog.rels[rel].stores {

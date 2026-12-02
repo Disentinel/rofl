@@ -194,6 +194,9 @@ pub struct Program {
     pub trees: Vec<TreeDef>,
     pub thrs: Vec<ThrDef>,
     pub strata: u32,
+    /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
+    pub budget: u64,
+    pub spent: std::sync::atomic::AtomicU64,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
 }

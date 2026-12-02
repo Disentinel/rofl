@@ -28,6 +28,7 @@ fn main() {
     let mut use_world = false;
     let mut ask: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
+    let mut budget = 0u64;
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -36,6 +37,7 @@ fn main() {
             "--print" => print.push(args.next().expect("--print REL")),
             "--world" => use_world = true,
             "--ask" => ask.push(args.next().expect("--ask REL")),
+            "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--survey" => {
@@ -85,6 +87,7 @@ fn main() {
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &lattices, &ask) {
         Ok(mut p) => {
+            p.budget = budget;
             // provenance is kept unless the world seals it away
             let d = val::dict();
             p.wit = std::env::var("MESH_NOWIT").is_err() && !facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
@@ -442,6 +445,10 @@ fn main() {
         }
     }
     let mut code = 0;
+    if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
+        eprintln!("wall: budget_exhausted ({} facts)", prog.budget);
+        code = 3;
+    }
     if !whys.is_empty() {
         let sets = kept_sets.lock().unwrap();
         if !prog.wit {

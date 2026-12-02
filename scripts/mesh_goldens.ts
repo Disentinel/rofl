@@ -23,7 +23,7 @@ function run(w: World): Promise<string> {
   return new Promise((done) => {
     const t0 = Date.now();
     const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files];
-    const p = spawn(BIN, ['-w', '2', '--world', ...files], { cwd: ROOT });
+    const p = spawn(BIN, ['-w', '2', '--world', ...(w.budget ? ['--budget', String(w.budget)] : []), ...files], { cwd: ROOT });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
@@ -34,7 +34,7 @@ function run(w: World): Promise<string> {
       const opts = [w.ticks && `ticks=${w.ticks}`, w.budget && 'budget', w.space && 'space'].filter(Boolean).join(',');
       const tag = (v: string, why: string): void => done(`${w.name}\t${v}\t${secs}\t${opts}\t${why.replace(/\s+/g, ' ').slice(0, 300)}`);
       if (sig) return tag('timeout', '');
-      if (code !== 0) return tag(err.includes('panicked') ? 'crash' : 'refused', err.split('\n').filter((l) => /refused|panicked|broken|not built/.test(l)).slice(0, 3).join(' | ') || err.slice(-300));
+      if (code !== 0 && code !== 3) return tag(err.includes('panicked') ? 'crash' : 'refused', err.split('\n').filter((l) => /refused|panicked|broken|not built/.test(l)).slice(0, 3).join(' | ') || err.slice(-300));
       const mine = new Map<string, number>();
       for (const l of out.split('\n')) {
         const [rel, n] = l.split('\t');
@@ -47,7 +47,7 @@ function run(w: World): Promise<string> {
         const a = g.get(rel) ?? 0, b = mine.get(rel) ?? 0;
         if (a !== b) moved.push(`${rel} ${a}->${b}`);
       }
-      tag(moved.length ? 'differs' : 'same', moved.join('; '));
+      tag(code === 3 ? (moved.length ? 'walled-differs' : 'walled-same') : moved.length ? 'differs' : 'same', moved.join('; '));
     });
   });
 }

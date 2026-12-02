@@ -175,11 +175,17 @@ pub fn load(files: &[String]) -> Result<World, String> {
     let mut skipped = 0;
     let mut refused = Vec::new();
     let mut lattices = Vec::new();
+    if kernel("dominance[").next().is_some() {
+        refused.push("not built yet, subsumption (`<=` rules)".to_string());
+    }
     for r in kernel("tag_decl[") {
         refused.push(format!("not built yet, the tag of {}", text(&r[0])));
     }
     for r in kernel("lattice_decl[") {
         let (n, a, op) = (text(&r[0]), val::as_int(r[1]).unwrap_or(0) as usize, text(&r[2]));
+        if a == 0 {
+            continue;
+        }
         if !["min", "max", "or", "and"].contains(&op.as_str()) {
             refused.push(format!("not built yet, the join lattice {op}: {n}"));
             continue;
