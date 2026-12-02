@@ -62,7 +62,7 @@ pub struct VClosure {
     deep: u64,
     internal: u64,
     /// a nearest answers nothing before the level the stratification gives its step, which negates its condition
-    open: bool,
+    pub(super) open: bool,
 }
 
 impl Eval {
@@ -79,7 +79,6 @@ impl Eval {
         self.vc.base.clear();
         self.vc.vclosure_reason.clear();
         self.vc.vclosure_blocked.clear();
-        self.store.vrow_of.clear();
         self.store.virtuals.clear();
         let mut decl: Vec<(Sym, Sym)> = crate::structure::closures(&self.h, &self.v, &mut self.store).into_iter().collect();
         let nearests = crate::structure::nearests(&self.h, &self.v, &mut self.store);
@@ -167,6 +166,9 @@ impl Eval {
                 self.vc.vclosure_blocked.insert(ci);
             }
         }
+        // (the rows firings cite stand by their number: each goes to its closure as this program numbers them)
+        let of = &self.vc.vclosure_of;
+        self.store.vrow_of.renumber(|rel| of.get(&rel).copied());
     }
 
     /// A nearest's edges and what its ancestor is, read off the base rule it lowers to (`R[b](A, D) :- E[e](A, D), S[s](A).`).
@@ -254,7 +256,7 @@ impl Eval {
             // a closure of a lemma stage's lower world: its rows are lemmas, given to the upper world as facts
             let (rel, base, step) = (self.store.virtuals[ci].rel, self.store.virtuals[ci].base_rule, self.store.virtuals[ci].step_rule);
             let lemma = match &self.stage_pass {
-                StagePass::Lower(s) => (s.contains(&base) || s.contains(&step)) && !self.stage_both.contains(&base),
+                StagePass::Lower(s) => s.contains(&base) || s.contains(&step),
                 StagePass::Upper(s) => s.contains(&base) || s.contains(&step),
                 StagePass::Whole => false,
             } || self.store.rel_all(&self.h, rel).iter().any(|f| self.store.alive(*f))
@@ -285,7 +287,7 @@ impl Eval {
     /// program is read and the closures that may be answered from their trees are engaged, the forests built from the edges
     /// the snapshot holds when first asked.
     pub fn vclosure_restore(&mut self) {
-        if let Some(st) = self.stage_here() {
+        if let Some(st) = self.cut_stage() {
             self.note_staged_away(&st);
         }
         if crate::structure::closures(&self.h, &self.v, &mut self.store).is_empty() && crate::structure::nearests(&self.h, &self.v, &mut self.store).is_empty() {
@@ -298,7 +300,7 @@ impl Eval {
                 c.open = true;
             }
             // a volume brings the rows read and the forests built, published once they are read (`read_forests`)
-            if !self.store.vrow_of.is_empty() {
+            if !self.store.vrow_of.only_texts() {
                 return;
             }
             self.vc.vpublish(&mut self.store);
@@ -323,19 +325,8 @@ impl Eval {
 
     /// What cites a row of a tree, by the row's descendant (`Store::vciters`), from every firing the store keeps.
     pub(super) fn vindex_citers(&mut self) {
-        let mut cited: Vec<(FactId, Sym)> = Vec::new();
         super::meter::walk("row_citer_index", self.store.len_ids() as usize);
-        for id in self.store.firing_keys() {
-            for (_, _, prems) in self.store.firings(id) {
-                for p in prems {
-                    if let Prem::VRow(k) = p.kind() {
-                        if k != 0 {
-                            cited.push((id, k));
-                        }
-                    }
-                }
-            }
-        }
+        let cited = self.store.cited_rows();
         let mut rows: Vec<[u32; 4]> = cited.into_iter().filter_map(|(id, k)| self.vrow_entry(k).map(|(_, _, _, d)| [d.bits() as u32, (d.bits() >> 32) as u32, id, k])).collect();
         rows.sort_unstable();
         self.store.vciters = Some(Rc::new(crate::store::VCiters { rows: rows.concat().into(), ..Default::default() }));
@@ -462,10 +453,7 @@ impl Eval {
         let persp = walk(&self.h, l.persp, s).as_atom();
         let (ta, td) = (resolve(&mut self.h, l.args[0], s), resolve(&mut self.h, l.args[1], s));
         if let (Some(p), true, true) = (persp, self.h.is_ground(ta), self.h.is_ground(td)) {
-            let forests = match self.store.tree_of(ci, Some(td)) {
-                Some(f) => f,
-                None => self.vc.vforests(&mut self.store, ci),
-            };
+            let forests = self.vc.vforests(&mut self.store, ci);
             return forests.iter().any(|(b, f)| *b == p && f.is_ancestor(ta, td));
         }
         !self.vmatch(ci, l, s).is_empty()
@@ -612,15 +600,22 @@ impl Eval {
     /// above what concludes the condition, and before that level it answers nothing. At it the closure opens and every
     /// rule that reads it, at this level or below, fires whole over the condition complete; one above fires at its own.
     pub(super) fn vopen_below(&mut self, lv: i64) -> Result<(), Halt> {
-        let opening: Vec<usize> = (0..self.vc.vclosures.len())
-            .filter(|ci| {
-                let (c, step) = (&self.vc.vclosures[*ci], self.store.virtuals[*ci].step_rule);
-                c.active && !c.open && self.rules.iter().find(|r| r.id == step).is_none_or(|r| self.rule_level(r) <= lv)
-            })
-            .collect();
+        let opening = self.vopen_where(&|e, r| e.rule_level(r) <= lv);
         if opening.is_empty() {
             return Ok(());
         }
+        let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.vc.readers.get(&r.id).is_some_and(|cs| cs.iter().any(|c| opening.contains(c))) && self.stage_fires(r) && self.rule_level(r) <= lv).cloned().collect();
+        self.activate(&readers)
+    }
+
+    /// The nearests whose step `due` says has come, opened: their forests built from the edges as they stand.
+    pub(super) fn vopen_where(&mut self, due: &dyn Fn(&Eval, &ERule) -> bool) -> Vec<usize> {
+        let opening: Vec<usize> = (0..self.vc.vclosures.len())
+            .filter(|ci| {
+                let (c, step) = (&self.vc.vclosures[*ci], self.store.virtuals[*ci].step_rule);
+                c.active && !c.open && self.rules.iter().find(|r| r.id == step).is_none_or(|r| due(self, r))
+            })
+            .collect();
         for &ci in &opening {
             let c = &mut self.vc.vclosures[ci];
             (c.open, c.built) = (true, None);
@@ -629,8 +624,7 @@ impl Eval {
             // a negation reads the forests as they stand
             self.vc.vforests(&mut self.store, ci);
         }
-        let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.vc.readers.get(&r.id).is_some_and(|cs| cs.iter().any(|c| opening.contains(c))) && self.stage_fires(r) && self.rule_level(r) <= lv).cloned().collect();
-        self.activate(&readers)
+        opening
     }
 
     /// The forests of each closure a negation reads, as a delta finds them: its change is counted against them
@@ -672,7 +666,7 @@ impl Eval {
         let src = self.vc.vclosures[ci].src;
         let near = self.store.virtuals[ci].near;
         let mut touched: Vec<Term> = Vec::new();
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().copied().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
+        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
         for id in ids(src) {
             if near.is_none_or(|n| self.store.rec(id).persp == n.ebook) {
                 touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
@@ -718,7 +712,7 @@ impl Eval {
     fn vnear_delta(&mut self, ci: usize, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Option<(FxSet<(u64, u64)>, FxSet<(u64, u64)>)> {
         let s = self.store.virtuals[ci].near?;
         let src = self.vc.vclosures[ci].src;
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().copied().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
+        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
         let mut touched: Vec<Term> = Vec::new();
         for id in ids(src) {
             if self.store.rec(id).persp == s.ebook {
@@ -854,13 +848,13 @@ impl Eval {
         let Some(s) = self.store.virtuals[ci].near else { return Vec::new() };
         let mut touched: Vec<Term> = Vec::new();
         for id in cur.by_rel.get(&self.vc.vclosures[ci].src).into_iter().flatten() {
-            if self.store.rec(*id).persp == s.ebook {
-                touched.extend(self.vc.vedge(&self.store, ci, *id).map(|e| e.1));
+            if self.store.rec(id).persp == s.ebook {
+                touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
             }
         }
         for id in cur.by_rel.get(&s.cond).into_iter().flatten() {
-            if self.store.rec(*id).persp == s.sbook {
-                touched.extend(self.store.args(*id).first().copied());
+            if self.store.rec(id).persp == s.sbook {
+                touched.extend(self.store.args(id).first().copied());
             }
         }
         // what the reader saw: the forest it last fired over, else the one the delta found
@@ -982,11 +976,11 @@ impl Eval {
         if let Some(e) = self.store.vrow_of.get(&k) {
             return Some(e);
         }
-        let name = self.h.name(k).to_string();
+        let name = self.h.name(self.store.vrow_of.text(k)?).to_string();
         let lit = self.parse_lit(&name).ok()?;
         let (book, ci) = (walk(&self.h, lit.persp, &Subst::default()).as_atom()?, *self.vc.vclosure_of.get(&lit.rel)?);
         let [a, d] = lit.args[..] else { return None };
-        self.store.vrow_of.name(k, (ci, book, a, d));
+        self.store.vrow_of.read(k, lit.rel, (ci, book, a, d));
         Some((ci, book, a, d))
     }
 
@@ -997,7 +991,7 @@ impl Eval {
         if self.vc.vrows(&mut self.store, ci, Some(book), Some(*a), Some(*d)).is_empty() {
             return None;
         }
-        Some(self.vc.vrow_key(&mut self.h, &mut self.store, ci, book, *a, *d))
+        Some(self.vc.vrow_key(&mut self.store, ci, book, *a, *d))
     }
 
     /// WHAT THE LOWERED RULES FIRE FOR A ROW, rebuilt from the tree: the edge from the parent of the descendant is the
@@ -1006,9 +1000,25 @@ impl Eval {
     fn vderive(&mut self, k: Sym) -> Option<(Sym, Vec<PremRef>)> {
         let (ci, book, a, d) = self.vrow_entry(k)?;
         self.vc.vforests(&mut self.store, ci);
-        let v = &self.store.virtuals[ci];
-        let (rule, ps) = v.firing_prems(book, a, d)?;
-        let rule = brk!("vclosure_derive_always_step" => v.step_rule; rule);
+        let (rule, ps) = self.store.virtuals[ci].firing_prems(book, a, d)?;
+        let rule = brk!("vclosure_derive_always_step" => self.store.virtuals[ci].step_rule; rule);
+        Some((rule, self.vprems(ci, book, ps)?))
+    }
+
+    /// The other firings of a row, where its closure is a graph: each edge into the descendant from a node the
+    /// ancestor reaches, ranked as stored firings are.
+    fn vderive_rest(&mut self, k: Sym, shown: &(Sym, Vec<PremRef>)) -> Vec<(Sym, u32, Vec<PremRef>)> {
+        let Some((ci, book, a, d)) = self.vrow_entry(k) else { return Vec::new() };
+        let mut out = Vec::new();
+        for (rule, ps) in self.store.virtuals[ci].all_firing_prems(book, a, d) {
+            if let Some(ps) = self.vprems(ci, book, ps).filter(|ps| (rule, ps) != (shown.0, &shown.1)) {
+                out.push((rule, self.store.tick, ps));
+            }
+        }
+        self.store.rank_firings(&self.h, out, &mut self.why.heights)
+    }
+
+    fn vprems(&mut self, ci: usize, book: Sym, ps: Vec<crate::store::VPrem>) -> Option<Vec<PremRef>> {
         let mut out = Vec::with_capacity(ps.len());
         for p in ps {
             out.push(match p {
@@ -1016,29 +1026,43 @@ impl Eval {
                     Some(e) => PremRef::Fact(e),
                     None => PremRef::Fact(self.alias_fact(r, b, &args)?),
                 },
-                crate::store::VPrem::Row(a, p) => PremRef::VRow(self.vc.vrow_key(&mut self.h, &mut self.store, ci, book, a, p)),
+                crate::store::VPrem::Row(a, p) => PremRef::VRow(self.vc.vrow_key(&mut self.store, ci, book, a, p)),
                 crate::store::VPrem::Neg(r, b, x) => {
                     let k = fact_key(&self.h, r, b, &[x]);
                     PremRef::Neg(self.h.key(&k))
                 }
             });
         }
-        Some((rule, out))
+        Some(out)
     }
 
     /// A row answered from the tree, as `why` writes a fact: its firing, and below it the premises, a row written out once
-    /// and referred to after.
-    pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, next: &mut Vec<WhyTask>) {
-        let (key, pad) = (self.h.name(k).to_string(), "  ".repeat(indent));
+    /// and referred to after. The asked row says its other firings as a stored fact does.
+    pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
+        let (key, pad) = (self.store.vrow_of.spelled(&self.h, k), "  ".repeat(indent));
+        if indent == 0 {
+            self.vc.asked_row = Some(k);
+        } else if self.vc.asked_row == Some(k) {
+            return next.line(format!("{pad}{key} [cycle]"));
+        }
         if !self.vc.row_done.insert(k) && !brk!("vclosure_row_written_twice" => true; false) {
             return next.line(format!("{pad}{key} [above]"));
         }
-        match self.vderive(k) {
-            Some((rule, prems)) => {
-                next.line(format!("{pad}{key}  <= {} @tick {}", self.h.name(rule), self.store.tick));
-                next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
+        let Some((rule, prems)) = self.vderive(k) else { return next.line(format!("{pad}{key} [past tick]")) };
+        let tick = self.store.tick;
+        next.line(format!("{pad}{key}  <= {} @tick {tick}", self.h.name(rule)));
+        let rest = if indent == 0 { self.vderive_rest(k, &(rule, prems.clone())) } else { Vec::new() };
+        next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
+        if o.members == usize::MAX {
+            if !brk!("why_all_one_tree" => true; false) {
+                for (n, (rule, tick, prems)) in rest.into_iter().enumerate() {
+                    next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", n + 2, self.h.name(rule)));
+                    next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 2)));
+                }
             }
-            None => next.line(format!("{pad}{key} [past tick]")),
+        } else if !rest.is_empty() && !brk!("why_hint_missing" => true; false) {
+            let n = rest.len();
+            next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
         }
     }
 
@@ -1085,12 +1109,6 @@ fn in_cone(set: &HashSet<(Sym, Option<Sym>)>, rel: Sym, book: Option<Sym>) -> bo
     }
 }
 
-impl VClosure {
-    /// declared a `graph`: its closure is walked, over edges that may cross the files
-    pub(super) fn is_graph(&self) -> bool {
-        self.graph
-    }
-}
 
 impl VClosureState {
     /// The forests the closures answered from their trees were built to, as a volume keeps them: a world opened is
@@ -1163,12 +1181,6 @@ impl VClosureState {
         if !self.vclosures[ci].open {
             return Rc::from(Vec::new());
         }
-        if let Some(f) = store.held_trees(ci) {
-            let c = &mut self.vclosures[ci];
-            (c.pairs, c.deep, c.internal) = f.iter().fold((0, 0, 0), |(p, d, i), (_, f)| (p + f.pairs, d + f.deep as u64, i + f.internal as u64));
-            store.virtuals[ci].forests = f.clone();
-            return f;
-        }
         let edge = self.vclosures[ci].src;
         let near = store.virtuals[ci].near;
         let n = self.vseen(store, ci);
@@ -1193,7 +1205,7 @@ impl VClosureState {
                     let mut marked: FxSet<u64> = FxSet::default();
                     store.each_row(s.cond, |persp, id| {
                         if let [x] = store.args(id) {
-                            if persp == s.sbook {
+                            if persp == s.sbook && !self.foreign.contains(&id) {
                                 marked.insert(x.bits());
                             }
                         }
@@ -1315,8 +1327,28 @@ impl VClosureState {
         Some(vec![(book, f)])
     }
 
+    /// Every tree built again when next read, of the edges as they stand.
+    pub(super) fn vforget_trees(&mut self) {
+        self.foreign.clear();
+        for c in &mut self.vclosures {
+            c.built = None;
+        }
+        self.reader_seen.clear();
+        self.reader_forest.clear();
+    }
+
+    /// Whether closure `ci` may be held in parts on several nodes: a tree's, its edges read as they lie, no witnesses
+    /// read.
+    pub(super) fn vparts(&self, ci: usize) -> bool {
+        let c = &self.vclosures[ci];
+        !c.graph && c.view.is_none() && !c.prov_read
+    }
+
     /// The edge a fact of the closure's edge relation is, its parent and child; an alias's from the row of its source.
     fn vedge(&self, store: &Store, ci: usize, id: FactId) -> Option<(Term, Term)> {
+        if self.foreign.contains(&id) {
+            return None;
+        }
         let args = store.args(id);
         match &self.vclosures[ci].view {
             Some(v) => match v.project(args)?.as_slice() {
@@ -1405,34 +1437,7 @@ impl VClosureState {
 
     /// The rows of the closure `ci` that hold the ends given (a bound end is a ground term), in the book given or in every one.
     pub fn vrows(&mut self, store: &mut Store, ci: usize, book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
-        let forests = match store.tree_of(ci, d.or(a)) {
-            Some(f) => f,
-            None => self.vforests(store, ci),
-        };
-        let mut out = Vec::new();
-        for (b, f) in forests.iter() {
-            if book.is_some_and(|p| p != *b) && !brk!("vclosure_book_merged" => true; false) {
-                continue;
-            }
-            match (a, d) {
-                (Some(a), Some(d)) => {
-                    if f.is_ancestor(a, d) {
-                        out.push((*b, a, d));
-                    }
-                }
-                (Some(a), None) => {
-                    let mut v = Vec::new();
-                    f.descendants(a, &mut v);
-                    out.extend(v.into_iter().map(|d| (*b, a, d)));
-                }
-                (None, Some(d)) => {
-                    let mut v = Vec::new();
-                    f.ancestors(d, &mut v);
-                    out.extend(v.into_iter().map(|a| (*b, a, d)));
-                }
-                (None, None) => f.each_pair(|a, d| out.push((*b, a, d))),
-            }
-        }
+        let out = rows_in(&self.vforests(store, ci), book, a, d);
         self.rows_read += out.len() as u64;
         out
     }
@@ -1517,7 +1522,7 @@ impl VClosureState {
     /// read from the tree; the rest each as a row, once.
     fn vnews(&mut self, store: &mut Store, ci: usize, cur: &Front) -> (Vec<(Sym, Term)>, Vec<(Sym, Term, Term)>) {
         let forests = self.vforests(store, ci);
-        let mut edges: Vec<(Sym, Term, Term)> = cur.by_rel.get(&self.vclosures[ci].src).into_iter().flatten().filter_map(|e| self.vedge(store, ci, *e).map(|(p, c)| (store.rec(*e).persp, p, c))).collect();
+        let mut edges: Vec<(Sym, Term, Term)> = cur.by_rel.get(&self.vclosures[ci].src).into_iter().flatten().filter_map(|e| self.vedge(store, ci, e).map(|(p, c)| (store.rec(e).persp, p, c))).collect();
         edges.sort_unstable_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
         edges.dedup_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
         let ends: FxSet<(Sym, u64)> = edges.iter().map(|(b, _, c)| (*b, c.bits())).collect();
@@ -1572,19 +1577,40 @@ impl VClosureState {
     pub(super) fn vrow_ref(&self, h: &mut Heap, store: &mut Store, l: &Lit, s: &Subst) -> PremRef {
         let (Some(book), Some(&ci)) = (walk(&*h, l.persp, s).as_atom(), self.vclosure_of.get(&l.rel)) else { return PremRef::VRow(0) };
         let (a, d) = (resolve(&mut *h, l.args[0], s), resolve(&mut *h, l.args[1], s));
-        PremRef::VRow(self.vrow_key(h, store, ci, book, a, d))
+        PremRef::VRow(self.vrow_key(store, ci, book, a, d))
     }
 
-    fn vrow_key(&self, h: &mut Heap, store: &mut Store, ci: usize, book: Sym, a: Term, d: Term) -> Sym {
-        let rel = self.vclosures[ci].rel;
-        let k = if h.is_ground(a) && h.is_ground(d) {
-            h.key_of(&[1, ci as u64, book as u64, a.bits(), d.bits()], |h| fact_key(h, rel, book, &[a, d]))
-        } else {
-            h.key(&fact_key(&*h, rel, book, &[a, d]))
-        };
-        if store.vrow_of.get(&k).is_none() {
-            store.vrow_of.name(k, (ci, book, a, d));
-        }
-        k
+    fn vrow_key(&self, store: &mut Store, ci: usize, book: Sym, a: Term, d: Term) -> Sym {
+        store.vrow_of.name(self.vclosures[ci].rel, (ci, book, a, d))
     }
+}
+
+/// The rows of the trees `forests` that hold the ends given (a bound end is a ground term), in the book given or in
+/// every one.
+pub(super) fn rows_in(forests: &[(Sym, Rc<crate::forest::Forest>)], book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
+    let mut out = Vec::new();
+    for (b, f) in forests.iter() {
+        if book.is_some_and(|p| p != *b) && !brk!("vclosure_book_merged" => true; false) {
+            continue;
+        }
+        match (a, d) {
+            (Some(a), Some(d)) => {
+                if f.is_ancestor(a, d) {
+                    out.push((*b, a, d));
+                }
+            }
+            (Some(a), None) => {
+                let mut v = Vec::new();
+                f.descendants(a, &mut v);
+                out.extend(v.into_iter().map(|d| (*b, a, d)));
+            }
+            (None, Some(d)) => {
+                let mut v = Vec::new();
+                f.ancestors(d, &mut v);
+                out.extend(v.into_iter().map(|a| (*b, a, d)));
+            }
+            (None, None) => f.each_pair(|a, d| out.push((*b, a, d))),
+        }
+    }
+    out
 }

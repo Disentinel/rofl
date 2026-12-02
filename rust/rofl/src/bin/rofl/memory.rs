@@ -11,7 +11,7 @@
 //! that takes more than the quarter left passes the wall. So the watcher keeps the largest rise it has seen between
 //! two looks, and when the next such rise would reach the edge while the evaluation has not stopped, it says so and
 //! ends the process itself, exit 5, before the kernel does it without a word.
-use rofl::engine::{MEMORY_FULL, MEMORY_LIMIT, MEMORY_USED};
+use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_USED};
 use std::sync::atomic::Ordering::Relaxed;
 
 const RESERVE_MIN: i64 = 256 << 20;
@@ -110,13 +110,19 @@ fn measure() -> Option<Measure> {
 pub fn watch(answers: Option<bool>) {
     let Some(m) = measure() else { return };
     std::thread::spawn(move || {
-        let (mut last, mut leap) = (i64::MAX, 0i64);
+        let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
             if let Some((used, may, edge)) = m() {
+                // (what is freed is held while the process is well under what it may use, and given back near it)
+                if held != (used < may / 8 * 7) {
+                    held = !held;
+                    crate::hold_freed(held);
+                }
                 leap = leap.max(used - last);
                 last = used;
                 MEMORY_USED.store(used, Relaxed);
                 MEMORY_LIMIT.store(may, Relaxed);
+                MEMORY_EDGE.store(edge, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
@@ -130,7 +136,7 @@ pub fn watch(answers: Option<bool>) {
                     std::process::exit(crate::load::PARTIAL);
                 }
             }
-            std::thread::sleep(std::time::Duration::from_millis(20));
+            std::thread::sleep(std::time::Duration::from_millis(rofl::engine::WATCH_EVERY_MS));
         }
     });
 }

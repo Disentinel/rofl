@@ -1117,10 +1117,10 @@ The member Key of a node O holds a node V if all of:
   - `string` is type_of(Key).
 
 `may_be`(E, `node`, N) if all of:
-  - D [destructures](#destructures_at) Local at Index in File;
   - D [takes its value from](#decl_value) a node Init;
   - [`node_of`](#node_of)(Init, X);
   - [`array_elem`](#array_elem)(X, Index, V);
+  - D [destructures](#destructures_at) Local at Index in File;
   - [`own_node`](#own_node)(V, N);
   - [`binder_read`](#binder_read)(D, Local, File, E).
 
@@ -3496,7 +3496,7 @@ In the flow:
   - [`keyed_put_obj`](#keyed_put_obj)(X, N, V);
   - unless [`argument_at`](js-structure.rofl.md#argument_at)(C, 1, something).
 
-`may_be`(C, VK, Val) if [`may_be`](js-callgraph.rofl.md#may_be)(V, VK, Val) and [`keyed_read`](#keyed_read)(C, V).
+`may_be`(C, VK, Val) if [`keyed_read`](#keyed_read)(C, V) and [`may_be`](js-callgraph.rofl.md#may_be)(V, VK, Val).
 
 > the walks: position 0 of the head's pattern is a key, position 1 a value;
 > forEach's callback takes (value, key)
@@ -4913,11 +4913,23 @@ In the flow:
 `wants`(C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-callgraph.rofl.md#may_be)(R, `inst`, via(C, O)).
 
 `wants`(B, O, Key) if all of:
-  - [`wants`](#wants)(C, O, Key);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`wants`](#wants)(C, O, Key);
   - [`ret_via`](#ret_via)(F, B, O).
 
-<a id="asked"></a>`asked`(F, O, Key) if [`wants`](#wants)(C, O, Key) and a call C [resolves to](js-callgraph.rofl.md#resolves) F.
+> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
+
+`ret_holds` of A and B is read through its rules and never stored.
+
+<a id="ret_holds"></a>`ret_holds`(F, O) either:
+
+1. if [`ret_bare`](#ret_bare)(F, O);
+2. if [`ret_via`](#ret_via)(F, something, O).
+
+<a id="asked"></a>`asked`(F, O, Key) if all of:
+  - [`wants`](#wants)(C, O, Key);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`ret_holds`](#ret_holds)(F, O).
 
 > sx_holds(F, O, Key, VK, X): the O that F hands out holds (VK, X) under Key, in F's terms. Where F returns the
 > object itself, what its members hold; where F returns what a call handed it, that call's view of it.
@@ -4954,8 +4966,8 @@ In the flow:
    - [`sx_mset`](#sx_mset)(O, Key, VK, X);
    - [`holds_members`](#holds_members)(O);
 3. if all of:
-   - [`asked`](#asked)(F, O, Key);
    - [`ret_via`](#ret_via)(F, C, O);
+   - [`asked`](#asked)(F, O, Key);
    - [`via_holds`](#via_holds)(C, O, Key, VK, X).
 
 > via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
@@ -4963,8 +4975,8 @@ In the flow:
 
 <a id="via_sum"></a>`via_sum`(C, O, Key, VK, X) if all of:
   - [`wants`](#wants)(C, O, Key);
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`sx_holds`](#sx_holds)(F, O, Key, VK, X).
+  - [`sx_holds`](#sx_holds)(F, O, Key, VK, X);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F.
 
 <a id="via_holds"></a>`via_holds`(C, O, Key, N, X) either:
 

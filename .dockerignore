@@ -1,0 +1,5 @@
+**/node_modules
+rust/target
+.cache
+.git
+playground/dist

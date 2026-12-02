@@ -24,7 +24,7 @@ pub struct Record {
     env: Vec<String>,
     cwd: Option<String>,
     pub read: Vec<(String, String)>,
-    /// each file loaded, in order: its path, the sum of its rules and declarations, and the base facts it asserted
+    /// each file loaded, in order: its path, its rules and declarations one a line, and the base facts it asserted
     /// (`Session::facts_of`), what a delta takes out when the file changes
     pub units: Vec<Unit>,
     /// each scan the world loaded, and what it brought
@@ -38,11 +38,8 @@ pub struct Unit {
     pub path: String,
     pub rules: String,
     pub facts: Vec<u32>,
-}
-
-/// The sum `Record` keeps of a file's rules.
-pub fn rules_sum(rules: &str) -> String {
-    Sum::of(rules.as_bytes())
+    /// in a world that cut a book, the files of the nodes it names, each with the lemmas it gave
+    pub parts: Vec<rofl::session::Part>,
 }
 
 impl Record {
@@ -232,6 +229,83 @@ pub fn said_size(bytes: u64) -> String {
 const OVER_PART: u64 = 4;
 const OVER_MOST: usize = 64;
 
+/// `keep` run by a child this run leaves behind, so the question is answered and the run ends while the world is
+/// written: the child holds the lock of the slot's directory until it is (`wait`), and says nothing. Here, where the
+/// lock or the child cannot be had, where a shared store takes the world from the slot once it is kept, and where the
+/// world's tables (`tables`) do not fit the cap: why it is not kept is said then. Whether it went behind.
+pub fn behind(slot: &str, tables: u64, keep: impl FnOnce()) -> bool {
+    let here = std::env::var_os("ROFL_STORE").is_some() || fits(slot, tables).is_err();
+    let Some(_lock) = (!here).then(|| lock(slot, true)).flatten() else {
+        keep();
+        return false;
+    };
+    fork_keep(keep)
+}
+
+/// `keep` in a child forked from this process; whether it was.
+#[cfg(unix)]
+fn fork_keep(keep: impl FnOnce()) -> bool {
+    let held = (std::io::stdout().lock(), std::io::stderr().lock());
+    // SAFETY: the threads besides this one wait on their channels or sleep; the child keeps on the threads it makes
+    match unsafe { libc::fork() } {
+        0 => {
+            drop(held);
+            if let Ok(null) = std::fs::OpenOptions::new().read(true).write(true).open("/dev/null") {
+                for fd in 0..3 {
+                    // SAFETY: the standard descriptors made /dev/null
+                    unsafe { libc::dup2(std::os::fd::AsRawFd::as_raw_fd(&null), fd) };
+                }
+            }
+            // SAFETY: a new session, so the run's terminal and its group's signals do not reach the writer
+            unsafe { libc::setsid() };
+            rofl::engine::forked();
+            crate::memory::watch(None);
+            keep();
+            // SAFETY: nothing of the parent's is to run at exit in the child
+            unsafe { libc::_exit(0) }
+        }
+        -1 => {
+            drop(held);
+            keep();
+            false
+        }
+        _ => true,
+    }
+}
+
+#[cfg(not(unix))]
+fn fork_keep(keep: impl FnOnce()) -> bool {
+    keep();
+    false
+}
+
+/// The bytes of the tables of the world `s`: about what keeping it writes.
+pub fn tables(s: &rofl::session::Session) -> u64 {
+    s.eval.store.bytes().iter().map(|b| b.1 as u64).sum()
+}
+
+/// Until a world a run left behind in the directory of `slot` is written (`behind`).
+pub fn wait(slot: &str) {
+    drop(lock(slot, false));
+}
+
+/// The lock of the directory of `slot`, held: alone to write, shared to read; made only to write.
+#[cfg(not(unix))]
+fn lock(_: &str, _: bool) -> Option<std::fs::File> {
+    None
+}
+
+#[cfg(unix)]
+fn lock(slot: &str, write: bool) -> Option<std::fs::File> {
+    let dir = Path::new(slot).parent()?;
+    if write {
+        std::fs::create_dir_all(dir).ok()?;
+    }
+    let f = std::fs::OpenOptions::new().read(true).write(true).create(write).truncate(false).open(dir.join("keeping.lock")).ok()?;
+    // SAFETY: a descriptor of an open file
+    (unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&f), if write { libc::LOCK_EX } else { libc::LOCK_SH }) } == 0).then_some(f)
+}
+
 /// `keep_capped`; with `over`, as an overlay over the volumes the world was opened from, while they are there and
 /// the overlays stay few and small beside the whole one. Whether it was written as one.
 pub fn keep_capped_over(s: &mut rofl::session::Session, kept: &str, note: &str, over: bool) -> Result<(u64, bool), String> {
@@ -292,10 +366,29 @@ fn set_aside(p: &str) -> bool {
     })
 }
 
+/// The kept world at `p` removed, unless an overlay is kept over it.
+pub fn remove_unless_under(p: &str) {
+    let p = Path::new(p);
+    if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
 /// The volumes beside `p` kept as overlays over it.
 fn overlays_of(dir: &Path, p: &Path) -> Vec<PathBuf> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
     rd.flatten().map(|e| e.path()).filter(|q| q.extension().is_some_and(|x| x == "vol") && rofl::volume::chain_named(&q.to_string_lossy()).iter().any(|b| Path::new(b) == p)).collect()
+}
+
+/// Whether a world of at least `least` bytes may be kept at `kept`: the refusal `keep_bounded` would give once written.
+pub fn fits(kept: &str, least: u64) -> Result<(), String> {
+    // (the disk of the nearest directory there is: the cache's own may not be made yet)
+    let (cap, room) = (cap(), Path::new(kept).ancestors().skip(1).find_map(free).map(|f| f.saturating_sub(FLOOR)));
+    let most = cap.min(room.unwrap_or(u64::MAX));
+    if least <= most || rofl::brk!("kept_cap_ignored" => true, "kept_write_unbounded" => true; false) {
+        return Ok(());
+    }
+    Err(format!("the world is larger than {}, the most it may take: the cap is {} (ROFL_CACHE_GB){}", size(most), size(cap), room.filter(|r| *r < cap).map_or(String::new(), |r| format!(" and the disk gives {} above its {} floor", size(r), size(FLOOR)))))
 }
 
 /// `keep_capped` over `chain`; with `part`, an overlay larger than it is not kept (`arena::TOO_LARGE`, said as is).
@@ -436,12 +529,12 @@ pub fn shown(p: &str) -> String {
 /// The record of a world evaluated from `args` that read `files` and whose scans are `scans`: refused when a scan
 /// named nothing it read, since whether the world it brought in is stale could not be told.
 pub fn record(args: &[String], world_files: &[String], units: &[Unit], files: &[String], scans: &[ScanUnit], cut: Option<u64>) -> Result<String, String> {
-    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && s.failed) {
-        return Err(format!("the scan `{} {}` failed, so what it would have read is not known", s.cmd.as_deref().unwrap_or(""), s.text));
-    }
-    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && rofl::brk!("kept_blind_scans" => false; s.read.is_empty())) {
-        return Err(format!("the scan `{} {}` named nothing it read (`-- reads: PATH`), so whether a kept world is stale could not be told", s.cmd.as_deref().unwrap_or(""), s.text));
-    }
+    scans_known(scans)?;
+    Ok(stamped(args, world_files, units, stamps(files, scans), scans, cut))
+}
+
+/// The files a world read, `files` and what its scans read, each with its stamp as it stands now.
+pub fn stamps(files: &[String], scans: &[ScanUnit]) -> Vec<Value> {
     let mut paths: Vec<PathBuf> = files.iter().map(|f| PathBuf::from(absolute(f))).collect();
     paths.extend(rofl::md::files_read().into_iter().map(|p| PathBuf::from(absolute(&p.to_string_lossy())))
         .filter(|_| rofl::brk!("kept_md_unread" => false; true)));
@@ -453,11 +546,26 @@ pub fn record(args: &[String], world_files: &[String], units: &[Unit], files: &[
     }
     paths.sort();
     paths.dedup();
-    let read: Vec<Value> = paths.iter().map(|p| json!([p.to_string_lossy(), stamp(p)])).collect();
+    paths.iter().map(|p| json!([p.to_string_lossy(), stamp(p)])).collect()
+}
+
+/// `record`, its files stamped before (`stamps`).
+pub fn stamped(args: &[String], world_files: &[String], units: &[Unit], read: Vec<Value>, scans: &[ScanUnit], cut: Option<u64>) -> String {
     let cwd = (!scans.is_empty()).then(|| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default());
-    let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts)])).collect();
+    let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts), u.parts.iter().map(|p| json!([p.file, p.sum.to_string(), runs(&p.lemmas)])).collect::<Vec<_>>()])).collect();
     let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts)])).collect();
-    Ok(json!({ "kept": 3, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string())
+    json!({ "kept": 4, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
+}
+
+/// Why a world whose scans are `scans` cannot be kept: a scan failed, or named nothing it read.
+pub fn scans_known(scans: &[ScanUnit]) -> Result<(), String> {
+    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && s.failed) {
+        return Err(format!("the scan `{} {}` failed, so what it would have read is not known", s.cmd.as_deref().unwrap_or(""), s.text));
+    }
+    if let Some(s) = scans.iter().find(|s| s.cmd.is_some() && rofl::brk!("kept_blind_scans" => false; s.read.is_empty())) {
+        return Err(format!("the scan `{} {}` named nothing it read (`-- reads: PATH`), so whether a kept world is stale could not be told", s.cmd.as_deref().unwrap_or(""), s.text));
+    }
+    Ok(())
 }
 
 /// What a kept world records of a scan it loaded: the request, the command, what it read, and the base facts it
@@ -503,13 +611,17 @@ fn unruns(v: &Value) -> Option<Vec<u32>> {
 
 pub fn parse(note: &str) -> Option<Record> {
     let v: Value = serde_json::from_str(note).ok()?;
-    if v.get("kept")? != 3 { return None; }
+    if v.get("kept")? != 4 { return None; }
     let strs = |k: &str| -> Option<Vec<String>> { v.get(k)?.as_array()?.iter().map(|x| x.as_str().map(str::to_string)).collect() };
     let read = v.get("read")?.as_array()?.iter().map(|r| Some((r.get(0)?.as_str()?.to_string(), r.get(1)?.as_str()?.to_string()))).collect::<Option<Vec<_>>>()?;
     let units = v.get("units")?.as_array()?.iter().map(|u| Some(Unit {
         path: u.get(0)?.as_str()?.to_string(),
         rules: u.get(1)?.as_str()?.to_string(),
         facts: unruns(u.get(2)?)?,
+        parts: match u.get(3) {
+            None => Vec::new(),
+            Some(ps) => ps.as_array()?.iter().map(|p| Some(rofl::session::Part { file: p.get(0)?.as_str()?.to_string(), sum: p.get(1)?.as_str()?.parse().ok()?, lemmas: unruns(p.get(2)?)? })).collect::<Option<Vec<_>>>()?,
+        },
     })).collect::<Option<Vec<_>>>()?;
     let (args, files) = (strs("args")?, strs("files")?);
     if files.len() > args.len() { return None; }

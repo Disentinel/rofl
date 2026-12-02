@@ -473,25 +473,34 @@ A node is a site if it [reads through the accessor](#accessor_read) some node.
 > the declarator form: a pattern in a parameter reads the argument, a
 > call-site question, so it is silent here rather than wrong.
 
-A node
+> The objects a pattern or a spread may read are joined once, by the pattern:
+> a getter joined to every value of an object everything flows into reads
+> them all for each getter.
 
-- <a id="pattern_accessor"></a>destructures through the accessor M if all of:
+In the flow:
+
+<a id="pat_obj"></a>`pat_obj`(P, Obj) if [the pattern source](js-dataflow.rofl.md#pattern_source) of a node P is a node Init and [`node_of`](js-dataflow.rofl.md#node_of)(Init, Obj).
+
+<a id="spread_obj"></a>`spread_obj`(X, Obj) if all of:
+  - [`spread_props`](#spread_props)(O, something, X);
+  - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(X, Obj).
+
+In the code:
+
+<a id="pattern_accessor"></a>P destructures through the accessor M if all of:
   - [the accessor](#accessor_of) of a node Obj at Key is M;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Init, Obj);
-  - [the pattern source](js-dataflow.rofl.md#pattern_source) of it is a node Init;
-  - it [takes the key](js-dataflow.rofl.md#pattern_takes) Key.
-- destructures through the accessor M if all of:
+  - [`pat_obj`](#pat_obj)(P, Obj);
+  - P [takes the key](js-dataflow.rofl.md#pattern_takes) Key.
+
+A node destructures through the accessor M if all of:
   - a pattern P [holds the object rest](js-dataflow.rofl.md#obj_rest) it taken from a node Src;
   - [the pattern source](js-dataflow.rofl.md#pattern_source) of P is Src;
   - [`node_of`](js-dataflow.rofl.md#node_of)(Src, Obj);
   - [the accessor](#accessor_of) of a node Obj at Key is M;
   - unless P [takes the key](js-dataflow.rofl.md#pattern_takes) Key.
 
-X destructures through the accessor M if all of:
-  - [the accessor](#accessor_of) of a node Obj at Key is M;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, Obj);
-  - [`spread_props`](#spread_props)(O, something, X);
-  - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O).
+X destructures through the accessor M if [the accessor](#accessor_of) of a node Obj at Key is M and [`spread_obj`](#spread_obj)(X, Obj).
 
 > `spread_element` is one kind doing two things: in `properties` it copies
 > keys, in `elements`/`arguments` it exhausts an iterator — keyed by FIELD.
