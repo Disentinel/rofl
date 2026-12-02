@@ -42,3 +42,14 @@ sw_nav[ast_ts](M, K) :- ts_k[ast_ts](M, swift, navigation_expression), child[ast
 member[value](M, O, Key) :- sw_nav[ast_ts](M, K), ts_c[ast_ts](M, target, 0, O), ts_text[ast_ts](K, Key).
 ts_place[ast_ts](K) :- sw_nav[ast_ts](_, K).
 ts_place_of[ast_ts](M, M) :- sw_nav[ast_ts](M, _).
+-- `.m(x)`: the member m of the type the context expects, a receiver the model does not know. It is read as a member of
+-- nothing it names, so it goes by the name m alone, as `a.m(x)` does where a is unknown. Two names are left open, for the
+-- type may be a corpus one: an enum case of the corpus (`.string(s)` builds a case, not the function `string`) and `init`
+sw_case[ast_ts](Name) :- ts_k[ast_ts](E, swift, enum_entry), child[ast_ts](E, name, _, N), ts_text[ast_ts](N, Name).
+sw_implicit[ast_ts](P, Key) :- ts_k[ast_ts](P, swift, prefix_expression), attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, K),
+                               ts_k[ast_ts](K, swift, simple_identifier), ts_text[ast_ts](K, Key), Key != "init", not sw_case[ast_ts](Key).
+member[value](P, P, Key) :- sw_implicit[ast_ts](P, Key).
+-- `!f(x)` and `-f(x)`: the grammar reads (!f)(x), and the call is f(x): the callee is what the operator is applied to
+sw_op_call[ast_ts](P, T) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, P), ts_k[ast_ts](P, swift, prefix_expression),
+                            not attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, T).
+callee[value](C, T) :- sw_op_call[ast_ts](P, T), child[ast_ts](C, c, 0, P).

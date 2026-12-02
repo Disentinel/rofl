@@ -9,7 +9,6 @@ ts_def(zig, function_declaration, function, name).
 ts_body(zig, function_declaration, body).
 ts_scope(zig, block).
 ts_call(zig, call_expression, function).
-ts_new(zig, struct_initializer, c).
 ts_member(zig, field_expression, object, member).
 ts_binder(zig, parameter, name).
 ts_typed(zig, parameter, name, type).
@@ -30,3 +29,11 @@ assign[value](D, N, V) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), no
 module_ref[value](B, S) :- ts_k[ast_ts](B, zig, builtin_function), child[ast_ts](B, c, 0, I), ts_text[ast_ts](I, "@import"),
                            child[ast_ts](B, c, 1, A), child[ast_ts](A, c, 0, Str), child[ast_ts](Str, c, 0, X), ts_text[ast_ts](X, T),
                            LT is str_len(T), L is LT - 4, S is str_sub(T, 0, L).
+-- `T{ .x = 1 }` constructs the type T (a name, or a member of a module); `GenNode(i32){ }` and `@This(){ }` construct
+-- the type a call returns, which no rule here knows, so they stay open constructs; `[_]u8{ 1, 2 }` is an array literal,
+-- `void{}` a value and `.{ }` (anonymous_struct_initializer) names no type: none of these is a call
+edb(zig_init_type). zig_init_type(identifier, named). zig_init_type(field_expression, named).
+zig_init_type(call_expression, returned). zig_init_type(builtin_function, returned).
+zig_init(C, T, How) :- ts_k[ast_ts](C, zig, struct_initializer), ts_c[ast_ts](C, c, 0, T), ts_k[ast_ts](T, zig, K), zig_init_type(K, How).
+mark[value](C, construct) :- zig_init(C, _, _).
+callee[value](C, N)       :- zig_init(C, T, named), ts_type_at[ast_ts](T, N).

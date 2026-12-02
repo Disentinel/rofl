@@ -6,3 +6,7 @@ let run () =
   let _ = make () in
   Inner.helper 2
 let () = ignore (run ())
+type shape = Circle of int | Square of int
+let make_circle r = Circle r
+let make_tag l = `Assoc l
+let make_path r = Util.Wrap r

@@ -9,7 +9,12 @@ ts_def(ocaml, let_binding, function, pattern).
 ts_def(ocaml, module_binding, module, c).
 ts_lambda(ocaml, fun_expression, body).
 ts_binder(ocaml, parameter, pattern).
-ts_call(ocaml, application_expression, function).
+-- an application is a call unless its function is a constructor (`Some x`, `M.Foo x`) or a polymorphic variant tag
+-- (`Assoc l): those build a value and are no site.
+oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, constructor_path).
+oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, tag).
+mark[value](C, call) :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C).
+callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F).
 ts_wrapper(ocaml, parenthesized_expression).
 ts_string(ocaml, string).
 
