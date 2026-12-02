@@ -34,7 +34,7 @@ const RELS: Record<Family, [string, number][]> = {
     ['note', 3], ['points_at', 3], ['contract', 4], ['laid_out', 2], ['sits', 3], ['subtitled', 2], ['heat', 2]],
   argument: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
   time: [['lane', 2], ['during', 3], ['happens', 2], ['message', 4], ['in_state', 2], ['tagged', 2], ['labelled', 2], ['frame', 2], ['lane_group', 2], ['collapsed', 1]],
-  table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2]],
+  table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2], ['tag_colour', 2]],
   notation: [['named', 2], ['born', 2], ['partner', 2], ['child', 2], ['frame', 2], ['collapsed', 1]],
   lesson: [['lesson_node', 4], ['lesson_link', 3], ['link_says', 3], ['badge', 2], ['meter', 2], ['changed', 3], ['appeared', 1], ['meter_unit', 2], ['meter_order', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   stage: [['piece_text', 2], ['stage_view', 1], ['view_kind', 2], ['view_gap', 2], ['piece_at', 4], ['cell_at', 4], ['stands_for', 2], ['block_at', 3], ['arrow', 3], ['boxed', 1], ['says', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['motion_of', 3], ['motion_order', 2]],

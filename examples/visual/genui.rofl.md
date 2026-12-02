@@ -284,8 +284,13 @@ Declared as facts:
 > не показано ни одним. `bad` значит, что хотя бы один пример этого вида
 > его нарушает.
 
+`bad` is coloured "#ff2a6d".
+
+`yes` is coloured "#14b8a6".
+
+`no` is coloured "#3d4f60".
+
 ```datalog
-tag_colour(bad, "#ff2a6d"). tag_colour(yes, "#14b8a6"). tag_colour(no, "#3d4f60").
 ability(shown). ability(lit). ability(toured). ability(checked). ability(fills). ability(phone). ability(text).
 has(K, shown) :- k_shown(K).
 has(K, lit) :- k_lit(K).

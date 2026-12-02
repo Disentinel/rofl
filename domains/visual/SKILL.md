@@ -292,6 +292,7 @@ no example shows **none**.
 - `shows`: The channel Ch shows the column C as a type Ty
 - `tagged`: A mark M is tagged a tag K
 - `frame`: A mark M is in the frame F
+- `tag_colour`: A tag K is coloured C
 - `reserved_tag`: A tag K is reserved
 
 ### `"@time"`: The time view
