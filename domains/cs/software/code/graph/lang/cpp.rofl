@@ -32,14 +32,14 @@ ts_string(cpp, string_literal).
 -- `int x;` binds x; a declaration of a function is a prototype and binds nothing
 ts_bound[ast_ts](N) :- ts_k[ast_ts](D, cpp, declaration), child[ast_ts](D, declarator, _, N), ts_k[ast_ts](N, cpp, identifier).
 -- a struct, union or enum with a body declares its tag; one without names it
-ts_named[ast_ts](D, W, N, Name) :- ts_k[ast_ts](D, cpp, K), cpp_tagged(K, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
+ts_k_cpp_tagged[ast_ts](D, W) :- ts_k[ast_ts](D, cpp, K), cpp_tagged(K, W).
+ts_named[ast_ts](D, W, N, Name) :- ts_k_cpp_tagged[ast_ts](D, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
                                    ts_text[ast_ts](N, Name).
 ts_ident(cpp, namespace_identifier).
 cpp_tagged(class_specifier, class). cpp_tagged(struct_specifier, class). cpp_tagged(union_specifier, class).
 cpp_tagged(enum_specifier, enum).
 edb(cpp_tagged).
 ts_lambda(cpp, lambda_expression, body).
-ts_new(cpp, new_expression, type).
 ts_self(cpp, this, "").
 ts_extends(cpp, class_specifier, c, extends).  ts_extends(cpp, struct_specifier, c, extends).
 ts_list(cpp, base_class_clause).
@@ -63,3 +63,25 @@ cpp_qdef[ast_ts](M, S, N) :- ts_k[ast_ts](M, cpp, function_definition), child[as
 cpp_defined[ast_ts](N) :- cpp_qdef[ast_ts](_, _, N).
 receiver[code](M, Name) :- cpp_qdef[ast_ts](M, S, _), ts_leaf[ast_ts](S, T), ts_text[ast_ts](T, Name).
 ts_owned[ast_ts](M) :- cpp_qdef[ast_ts](M, _, _).
+
+-- `f<T>(x)` calls f; `static_cast<T>(x)` and its kin are operators, read nowhere (they stay open: a site no description can unmake)
+edb(cpp_cast).
+cpp_cast("static_cast"). cpp_cast("reinterpret_cast"). cpp_cast("const_cast"). cpp_cast("dynamic_cast").
+cpp_tf[ast_ts](T, N) :- ts_k[ast_ts](T, cpp, template_function), child[ast_ts](T, name, 0, N), ts_k[ast_ts](N, cpp, identifier),
+                        ts_text[ast_ts](N, Name), not cpp_cast(Name).
+passes[value](T, N) :- cpp_tf[ast_ts](T, N).
+-- `a::f<T>(x)`: the member f of a, as `a::f(x)`; `::f<T>(x)`: f
+cpp_qt[ast_ts](Q, N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, T), cpp_tf[ast_ts](T, N).
+-- under `std::` the name is left unread: it could land on a function of the corpus that has the same name
+member[value](Q, S, Key) :- cpp_qt[ast_ts](Q, N), child[ast_ts](Q, scope, 0, S), ts_text[ast_ts](S, Scope), Scope != "std", ts_text[ast_ts](N, Key).
+ts_place[ast_ts](N) :- cpp_qt[ast_ts](Q, N), child[ast_ts](Q, scope, 0, _).
+passes[value](Q, N) :- cpp_qt[ast_ts](Q, N), not child[ast_ts](Q, scope, _, _).
+-- `x.B::m(..)` calls the m of B, whatever x is
+cpp_inner[ast_ts](Q, Q) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), not ts_k[ast_ts](N, cpp, qualified_identifier).
+cpp_inner[ast_ts](Q, I) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), cpp_inner[ast_ts](N, I).
+passes[value](F, I) :- ts_k[ast_ts](F, cpp, field_expression), child[ast_ts](F, field, 0, Q), cpp_inner[ast_ts](Q, I).
+-- `new T(..)` constructs T; `new char[n]` allocates, constructs nothing
+cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, primitive_type).
+cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, sized_type_specifier).
+mark[value](C, construct) :- ts_k[ast_ts](C, cpp, new_expression), not cpp_new_prim[ast_ts](C).
+callee[value](C, T) :- ts_k[ast_ts](C, cpp, new_expression), not cpp_new_prim[ast_ts](C), ts_c[ast_ts](C, type, 0, T0), ts_type_at[ast_ts](T0, T).
