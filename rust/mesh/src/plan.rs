@@ -181,6 +181,8 @@ pub struct AggDef {
     /// their values are parameters (a percent, a subject): a why leaves both out of a member.
     pub skip: usize,
     pub params: usize,
+    /// A rank over a tuple: each key's direction, true for `desc(..)`; empty for any other aggregate.
+    pub desc: Vec<bool>,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -315,6 +317,20 @@ fn agg_text(rule: &str, op: &str) -> String {
         }
     }
     format!("{op}(...)")
+}
+
+/// A rank key as written: whether `desc(..)`, and the key without its `asc(..)` or `desc(..)`.
+fn key_dir(t: &T) -> (bool, T) {
+    if let T::Func(f, xs) = t {
+        if xs.len() == 1 {
+            match val::dict().text(*f).as_deref() {
+                Some("desc") => return (true, xs[0].clone()),
+                Some("asc") => return (false, xs[0].clone()),
+                _ => {}
+            }
+        }
+    }
+    (false, t.clone())
 }
 
 pub fn rel_name(name: &str, book: &str) -> String {
@@ -611,7 +627,14 @@ impl Program {
                         "min" | "max" | "or" | "and" => of_args.extend(a.vals.iter().cloned()),
                         "median" | "quantile" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
                         "rank" if a.keys.is_empty() && a.vals.len() == 2 => of_args.extend(a.vals.iter().cloned()),
-                        "rank" => return Err(format!("not built yet, rank over a tuple: {}", r.text)),
+                        "rank" if a.keys.len() == a.vals.len() => {
+                            of_args.extend(a.vals.iter().cloned());
+                            of_args.extend(a.keys.iter().map(|k| key_dir(k).1));
+                        }
+                        "rank" if !a.keys.is_empty() => {
+                            let id = r.text.split(' ').next().unwrap_or_default();
+                            return Err(format!("program rejected: rule {id}: a rank over a tuple takes a key for every subject: rank(S1, S2 ; K1, desc(K2) : body)"));
+                        }
                         op => return Err(format!("not built yet, the aggregate {op}: {}", r.text)),
                     }
                     // a correlation the members do not bind themselves (`?AX is ?X + ?DX`) comes from the premises before
@@ -645,8 +668,9 @@ impl Program {
                     let pct = (a.op == "quantile").then(|| a.vals[0].clone());
                     let mut reads = Vec::new();
                     rb_rels(&a.body, &mut reads);
-                    let params = matches!(a.op.as_str(), "quantile" | "rank") as usize;
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params });
+                    let desc: Vec<bool> = if a.op == "rank" { a.keys.iter().map(|k| key_dir(k).0).collect() } else { Vec::new() };
+                    let params = if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -805,7 +829,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0 });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new() });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;

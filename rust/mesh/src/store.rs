@@ -169,6 +169,8 @@ impl Set {
             Some(o) => match crate::join::join(j, o, row[w - 1]) {
                 Some(v) if v == o => return Ins::Worse,
                 Some(v) => v,
+                // off the carrier: held as it is, whichever came first, for the close to hole its cell
+                None if crate::join::value(j, row[w - 1]).is_none() => row[w - 1],
                 None => return Ins::Worse,
             },
         };

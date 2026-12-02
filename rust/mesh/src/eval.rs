@@ -530,6 +530,49 @@ fn unify(args: &[T], row: &[Val], slots: &mut [u64], bound: &mut [bool]) -> bool
     })
 }
 
+/// A rank key's element: an integer before an atom before a string, integers by value, the others by their text
+/// in UTF-16 order.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RankKey(u8, i64, Vec<u16>);
+
+fn rank_key(vs: &[Val]) -> Option<Vec<RankKey>> {
+    let d = val::dict();
+    vs.iter()
+        .map(|&v| match val::as_int(v) {
+            Some(i) => Some(RankKey(0, i, Vec::new())),
+            None if val::is_atom(v) => Some(RankKey(1, 0, d.text(v)?.encode_utf16().collect())),
+            None if val::is_str(v) => Some(RankKey(2, 0, d.text(v)?.encode_utf16().collect())),
+            None => None,
+        })
+        .collect()
+}
+
+/// Whether an unknown member `row` (its subject, then its keys) could move the place of the subject among `known`:
+/// a tuple not held that sorts before the subject, or the subject itself where it is no member.
+fn rank_moved(desc: &[bool], known: Option<&(Vec<RankKey>, Vec<Vec<RankKey>>)>, row: &[Val]) -> bool {
+    let n = desc.len();
+    if row.contains(&unk()) {
+        return true;
+    }
+    let (Some(sj), Some(u)) = (rank_key(&row[..n]), rank_key(&row[n..2 * n])) else { return true };
+    let Some((_, ks)) = known else { return u == sj };
+    if ks.contains(&u) {
+        return false;
+    }
+    if ks.contains(&sj) { rank_cmp(desc, &u, &sj).is_lt() } else { u == sj }
+}
+
+fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        let c = (x.0, x.1, &x.2).cmp(&(y.0, y.1, &y.2));
+        let c = if desc[i] { c.reverse() } else { c };
+        if c.is_ne() {
+            return c;
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
 /// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
 fn member(e: Val, s: Val) -> bool {
     elements(s).is_some_and(|xs| xs.contains(&e))
@@ -1348,6 +1391,7 @@ impl Worker {
                 let mut bad: std::collections::HashMap<Vec<Val>, &str> = std::collections::HashMap::new();
                 // the holistic ones: a group's parameter and its members' values
                 let mut xs: std::collections::HashMap<Vec<Val>, (i64, Vec<i64>)> = std::collections::HashMap::new();
+                let mut tups: std::collections::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = std::collections::HashMap::new();
                 for b in &a.batches {
                     for row in b.rows.chunks_exact(w.max(1)) {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
@@ -1367,6 +1411,16 @@ impl Worker {
                                     joins.insert(key, v);
                                 }
                                 None => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            }
+                            continue;
+                        }
+                        if !ag.desc.is_empty() {
+                            let n = ag.desc.len();
+                            match (rank_key(&row[g..g + n]), rank_key(&row[g + n..g + 2 * n])) {
+                                (Some(sj), Some(k)) => tups.entry(key).or_insert((sj, Vec::new())).1.push(k),
+                                _ => {
                                     bad.insert(key, "agg_type_error");
                                 }
                             }
@@ -1415,10 +1469,15 @@ impl Worker {
                     let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
                     let mut any = false;
                     for k in acc.keys().filter(|k| fits(k)) {
+                        // a rank over a tuple is moved only by a tuple that sorts before its subject, or that is it
+                        if !ag.desc.is_empty() && !rank_moved(&ag.desc, tups.get(k), &row[g..]) {
+                            any = true;
+                            continue;
+                        }
                         bad.entry(k.clone()).or_insert("support_withdrawn");
                         any = true;
                     }
-                    if !any && self.cx.me == 0 {
+                    if !any && self.cx.me == 0 && (ag.desc.is_empty() || uk.contains(&unk()) || rank_moved(&ag.desc, None, &row[g..])) {
                         holes.push((ai, uk.to_vec(), "support_withdrawn"));
                     }
                 });
@@ -1445,6 +1504,16 @@ impl Worker {
                             Some(v) => *v,
                             None => continue,
                         },
+                        "rank" if !ag.desc.is_empty() => {
+                            let Some((sj, mut ks)) = tups.remove(&key) else { continue };
+                            let cmp = |a: &Vec<RankKey>, b: &Vec<RankKey>| rank_cmp(&ag.desc, a, b);
+                            ks.sort_by(cmp);
+                            ks.dedup();
+                            match ks.binary_search_by(|k| cmp(k, &sj)) {
+                                Ok(i) => val::int(i as i64 + 1),
+                                Err(_) => continue,
+                            }
+                        }
                         "median" | "quantile" | "rank" => {
                             let Some((p, mut ns)) = xs.remove(&key) else { continue };
                             ns.sort_unstable();
