@@ -68,7 +68,7 @@ A mark O is a node if O needs a piece K.
 
 A mark C links to a mark O if C holds a piece K and O needs K.
 
-A mark C is tagged `gone` if C is removed.
+A mark C is tagged `off` if C is removed.
 
 A mark O is tagged `alarm` if O is lost.
 
@@ -81,6 +81,8 @@ A mark X is subtitled "устарело" if X is an outdated claim.
 A mark X is tagged `outdated` if X is an outdated claim.
 
 `alarm` is coloured `red`.
+
+`off` is coloured `lightgrey`.
 
 `outdated` is coloured `violet`.
 
