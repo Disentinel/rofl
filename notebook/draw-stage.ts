@@ -7,6 +7,7 @@ export type Cell = { view: string; line: number; place: number; text: string };
 export type Stage = {
   view: string; kinds: Map<string, string>; gaps: Map<string, number>; pieces: Piece[]; cells: Cell[];
   blocks: Map<string, [number, number]>; arrows: { from: string; to: string; kind: string }[]; boxed: Set<string>; says: Map<string, string>;
+  motion: Map<string, string>; order: Map<string, number>;
 };
 
 export function stage(v: View): Stage {
@@ -25,6 +26,8 @@ export function stage(v: View): Stage {
     arrows: rows('arrow').map(([from, to, k]) => ({ from, to, kind: unquote(k) })),
     boxed: new Set(rows('boxed').map(([m]) => m)),
     says: new Map(rows('says').map(([m, s]) => [m, unquote(s)])),
+    motion: new Map(rows('motion_of').map(([m, p, x]) => [`${m} ${p}`, unquote(x)])),
+    order: new Map(rows('motion_order').map(([m, i]) => [m, Number(i)])),
   };
 }
 

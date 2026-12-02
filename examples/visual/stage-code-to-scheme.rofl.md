@@ -85,6 +85,23 @@ boxed(P) :- at_step(_, 2), piece(P, _, _, _, _).
 boxed(P) :- at_step(_, 9), why_line(L), piece(P, L, _, _, _).
 ```
 
+## Движение
+
+> Как в CSS: сначала связки тают, потом куски переезжают волной, строка
+> за строкой, и только потом проявляются связки нового вида, а вид поворачивается чуть позже и медленнее всех. Ответ
+> (объект, который изменился) переезжает спокойно.
+
+```datalog
+moves_like(cells, fade_first).
+motion(cells_in, delay, 1200). motion(cells_in, duration, 400).
+moves_like(pieces, wave).
+motion(pieces, delay, 250).
+motion(pieces, duration, 900).
+motion_order(P, I) :- piece(P, L, N, _, _), I is L * 2 + N.
+motion(camera, delay, 150). motion(camera, duration, 1300).
+moves_like(changed, calm).
+```
+
 ## Тур
 
 ```datalog

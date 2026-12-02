@@ -65,7 +65,14 @@ const CSS = `.rofl-pic .stage3 { position: relative; height: 540px; overflow: hi
 .rofl-pic .stage3 .sp { cursor: pointer; } .rofl-pic .stage3 .sp.kit-lit, .rofl-pic .stage3 .sp.kit-dim { opacity: 1; filter: none; } .rofl-pic .stage3 .sp.kit-lit .top i { box-shadow: 0 0 0 3px #ffd166; } .rofl-pic .stage3 .sp.kit-dim .f { opacity: .35; } .rofl-pic .stage3 .sp.kit-dim .top span { color: #b5ab99; }
 .rofl-pic .stage3 .vname { position: absolute; right: 12px; top: 10px; font: 11px ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: #8a8070; }`;
 
-const animate = (el: Element | null | undefined, from: Keyframe, to: Keyframe, delay = 0) => el?.animate?.([from, to], { duration: MS, delay, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
+type Timing = { duration: number; delay: number; easing: string };
+const EASE = 'cubic-bezier(.65,0,.35,1)';
+const animate = (el: Element | null | undefined, from: Keyframe, to: Keyframe, t: Timing) => el?.animate?.([from, to], { ...t, fill: 'backwards' });
+/** How a target moves, as the rules resolved it (`motion_of`), the renderer's own values where they say nothing. */
+function timing(s: Stage, target: string, turn = 0): Timing {
+  const get = (p: string) => s.motion.get(`${target} ${p}`), num = (p: string, d: number) => { const v = Number(get(p)); return Number.isFinite(v) && get(p) !== undefined ? v : d; };
+  return { duration: num('duration', MS), delay: num('delay', 0) + turn * num('stagger', 30), easing: get('easing') ?? EASE };
+}
 
 export const pictures: Picture[] = [{ kind: 'stage', mount: (el, v) => {
   const doc = el.ownerDocument;
@@ -108,8 +115,8 @@ export const pictures: Picture[] = [{ kind: 'stage', mount: (el, v) => {
   let i = 0;
   for (const e of world.querySelectorAll<HTMLElement>('[data-k]')) {
     const key = e.dataset.k!, l = looks.get(key), was = before?.looks.get(key);
-    if (key === 'arrows') { e.style.opacity = scheme ? '1' : '0'; animate(e, { opacity: before?.world.includes(`rotateX(${TILT}deg)`) ? 1 : 0 }, { opacity: scheme ? 1 : 0 }); continue; }
-    if (!l) { animate(e, { opacity: 0 }, { opacity: 1 }, MS * 0.6); continue; }
+    if (key === 'arrows') { e.style.opacity = scheme ? '1' : '0'; animate(e, { opacity: before?.world.includes(`rotateX(${TILT}deg)`) ? 1 : 0 }, { opacity: scheme ? 1 : 0 }, timing(s, 'arrows')); continue; }
+    if (!l) { const t = timing(s, 'says'); animate(e, { opacity: 0 }, { opacity: 1 }, { ...t, delay: t.delay + t.duration * 0.6 }); continue; }
     e.style.transform = tf(l); e.style.width = `${l.w}px`; e.style.height = `${l.h}px`;
     const faces = e.classList.contains('sp') ? [...e.querySelectorAll<HTMLElement>('.top span')] : [e], fill = e.querySelector<HTMLElement>('.top i'), sides = [...e.querySelectorAll<HTMLElement>('.s, .n, .e, .w')];
     for (const f of faces) f.style.opacity = String(l.o);
@@ -118,14 +125,14 @@ export const pictures: Picture[] = [{ kind: 'stage', mount: (el, v) => {
     for (const f of e.querySelectorAll<HTMLElement>('.s, .n')) f.style.height = `${l.d}px`;
     for (const f of e.querySelectorAll<HTMLElement>('.e, .w')) f.style.width = `${l.d}px`;
     if (!was) continue;
-    const delay = (i++ % 12) * 30;
-    animate(e, { transform: tf(was), width: `${was.w}px`, height: `${was.h}px` }, { transform: tf(l), width: `${l.w}px`, height: `${l.h}px` }, delay);
-    for (const f of faces) animate(f, { opacity: was.o }, { opacity: l.o }, delay);
-    for (const f of sides) animate(f, { opacity: was.d && was.o ? 1 : 0 }, { opacity: l.d && l.o ? 1 : 0 }, delay);
-    if (fill) animate(fill, { opacity: was.fill * was.o }, { opacity: l.fill * l.o }, delay);
-    for (const f of e.querySelectorAll('.s, .n')) animate(f, { height: `${was.d}px` }, { height: `${l.d}px` }, delay);
-    for (const f of e.querySelectorAll('.e, .w')) animate(f, { width: `${was.d}px` }, { width: `${l.d}px` }, delay);
+    const t = e.classList.contains('sp') ? timing(s, key, s.order.get(key) ?? i++) : timing(s, l.o > was.o && [...s.motion.keys()].some((k) => k.startsWith('cells_in ')) ? 'cells_in' : 'cells');
+    animate(e, { transform: tf(was), width: `${was.w}px`, height: `${was.h}px` }, { transform: tf(l), width: `${l.w}px`, height: `${l.h}px` }, t);
+    for (const f of faces) animate(f, { opacity: was.o }, { opacity: l.o }, t);
+    for (const f of sides) animate(f, { opacity: was.d && was.o ? 1 : 0 }, { opacity: l.d && l.o ? 1 : 0 }, t);
+    if (fill) animate(fill, { opacity: was.fill * was.o }, { opacity: l.fill * l.o }, t);
+    for (const f of e.querySelectorAll('.s, .n')) animate(f, { height: `${was.d}px` }, { height: `${l.d}px` }, t);
+    for (const f of e.querySelectorAll('.e, .w')) animate(f, { width: `${was.d}px` }, { width: `${l.d}px` }, t);
   }
-  if (before) animate(world, { transform: before.world }, { transform: camera });
+  if (before) animate(world, { transform: before.world }, { transform: camera }, timing(s, 'camera'));
   kept.set(s.pieces.map((p) => p.m).join(' '), { world: camera, looks });
 } }];

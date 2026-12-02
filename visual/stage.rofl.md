@@ -2,6 +2,7 @@
 world: view-stage
 reads:
   - rofl:visual/tour.rofl.md
+  - rofl:visual/motion.rofl.md
 ---
 
 # The stage view
@@ -45,6 +46,11 @@ Declared as facts:
 > shown fades where it stood. An arrow is drawn in a scheme only; a kind is
 > any word, coloured by `tag_colour` of that word when there is one.
 > `never M stands nowhere` names a piece that no view places.
+>
+> How a piece moves to its new place is said in the words of
+> visual/motion.rofl.md, as CSS says it: here a piece is a moving mark,
+> and `cells` (the text between pieces; `cells_in`, when said, for the
+> text that comes in), `arrows`, `says` and `camera` are the other parts.
 
 ```datalog
 stage_now(S) :- at_step(_, S).
@@ -55,4 +61,6 @@ stage_view(V) :- stage_now(S), view_from(V, S0), S0 <= S, not view_overset(V, S0
 placed_piece(M) :- piece_at(M, _, _, _).
 placed_piece(M) :- stands_for(M, E), block_at(E, _, _).
 placeless(M) :- piece_text(M, _), not placed_piece(M).
+moving(M) :- piece_text(M, _).
+moving_part(cells). moving_part(cells_in). moving_part(arrows). moving_part(says). moving_part(camera).
 ```
