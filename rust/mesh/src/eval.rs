@@ -267,7 +267,10 @@ fn fault(t: &T, slots: &[Val]) -> &'static str {
     let d = val::dict();
     match t {
         T::Func(name, args) => {
-            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of"].contains(&n.as_str())) {
+            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of", "atom_of"].contains(&n.as_str())) {
+                if n == "atom_of" && str_text(&args[0], slots).is_some() {
+                    return "atom_unwritable";
+                }
                 if str_text(&args[0], slots).is_none() || (["concat", "str_pre", "str_segs", "str_seg"].contains(&n.as_str()) && args.len() > 1 && str_text(&args[1], slots).is_none()) {
                     return "str_type_error";
                 }
@@ -300,6 +303,52 @@ enum Str {
     Value(Val),
 }
 
+/// A scalar as `hash` reads it: its kind's letter, then its text.
+fn scalar_text(t: &T, slots: &[Val]) -> Option<String> {
+    let v = match strop(t, slots) {
+        Str::Refused => return None,
+        Str::Value(v) => v,
+        Str::NotOne => match t {
+            T::Func(..) => return arith(t, slots).map(|i| format!("i{i}")),
+            _ => build(t, slots),
+        },
+    };
+    let d = val::dict();
+    if let Some(i) = val::as_int(v) {
+        Some(format!("i{i}"))
+    } else if val::is_atom(v) {
+        d.text(v).map(|x| format!("a{x}"))
+    } else if val::is_str(v) {
+        d.text(v).map(|x| format!("s{x}"))
+    } else {
+        None
+    }
+}
+
+/// `hash(Seed, X)`: a name of fixed width for X under Seed, keeping Seed's text up to its first `_`.
+fn hash_name(a: &str, b: &str) -> String {
+    let mut v: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in a.bytes().chain(std::iter::once(0x1f)).chain(b.bytes()) {
+        v = (v ^ byte as u64).wrapping_mul(0x100_0000_01b3);
+    }
+    v ^= v >> 30;
+    v = v.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    v ^= v >> 27;
+    v = v.wrapping_mul(0x94d0_49bb_1331_11eb);
+    v ^= v >> 31;
+    const D: &[u8] = b"0123456789abcdefghijklmnopqrstuv";
+    let mut out = String::with_capacity(32);
+    match a.strip_prefix('a').and_then(|n| n.find('_').filter(|&c| c > 0).map(|c| &n[..=c])) {
+        Some(p) => out.push_str(p),
+        None => out.push('h'),
+    }
+    for _ in 0..13 {
+        out.push(D[(v & 31) as usize] as char);
+        v >>= 5;
+    }
+    out
+}
+
 fn str_text(t: &T, slots: &[Val]) -> Option<String> {
     let v = match strop(t, slots) {
         Str::Refused => return None,
@@ -323,8 +372,8 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     let d = val::dict();
     let Some(n) = d.text(*name) else { return Str::NotOne };
     let want = match n.as_str() {
-        "str_len" | "type_of" => 1,
-        "concat" | "str_char" | "str_pre" | "str_segs" => 2,
+        "str_len" | "type_of" | "atom_of" => 1,
+        "concat" | "str_char" | "str_pre" | "str_segs" | "hash" => 2,
         "str_sub" | "str_seg" => 3,
         _ => return Str::NotOne,
     };
@@ -344,9 +393,20 @@ fn strop(t: &T, slots: &[Val]) -> Str {
         };
         return Str::Value(d.atom(name));
     }
+    if n == "hash" {
+        return match (scalar_text(&args[0], slots), scalar_text(&args[1], slots)) {
+            (Some(a), Some(b)) => Str::Value(d.atom(&hash_name(&a, &b))),
+            _ => Str::Refused,
+        };
+    }
     let Some(st) = str_text(&args[0], slots) else { return Str::Refused };
     let cp: Vec<char> = st.chars().collect();
     let r = match n.as_str() {
+        "atom_of" => {
+            let mut it = st.chars();
+            let ok = it.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$') && it.all(|c| c.is_ascii_alphanumeric() || c == '_');
+            ok.then(|| d.atom(&st))
+        }
         "str_len" => Some(val::int(cp.len() as i64)),
         "concat" => str_text(&args[1], slots).map(|b| d.str(&(st.clone() + &b))),
         "str_char" => int_of(&args[1], slots).filter(|k| *k >= 0 && (*k as usize) < cp.len()).map(|k| d.str(&cp[k as usize].to_string())),
