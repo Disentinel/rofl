@@ -16,14 +16,16 @@ function navigation(at: string) {
     + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''}">${esc(l.title)}</a>`).join('');
 }
 
-/** A small Markdown: headings, quotes and paragraphs, lists, inline code, bold, italics and links. */
+/** A small Markdown: headings, quotes and paragraphs, lists, inline code, bold, italics and links. A quote is the lesson talking; a paragraph
+ *  or a list outside a quote is the model itself, sentences the engine reads, and is set apart as such. */
 function md(text: string): string {
   const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => /^(https?:|#)/.test(u) ? `<a href="${u}">${t}</a>` : t);
-  return text.replace(/^> ?/gm, '').split(/\n{2,}/).map((b) => {
+  return text.replace(/^>\s*$/gm, '').split(/\n{2,}/).map((raw) => {
+    const said = /^>/.test(raw.trim()), b = raw.replace(/^> ?/gm, ''), cls = said ? '' : ' class="model"';
     const h = /^(#{1,3}) (.*)$/.exec(b.trim()); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
-    if (/^\s*[-*] /.test(b)) return `<ul>${b.split(/\n(?=\s*[-*] )/).map((li) => `<li>${inline(li.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>`;
-    return b.trim() && !/^<!--/.test(b.trim()) ? `<p>${inline(b.replace(/\n/g, ' '))}</p>` : '';
+    if (/^\s*[-*] /.test(b)) return `<ul${cls}>${b.split(/\n(?=\s*[-*] )/).map((li) => `<li>${inline(li.replace(/^\s*[-*] /, '').replace(/<a id="[^"]*"><\/a>/, ''))}</li>`).join('')}</ul>`;
+    return b.trim() && !/^<!--/.test(b.trim()) ? `<p${cls}>${inline(b.replace(/\n/g, ' '))}</p>` : '';
   }).join('');
 }
 
@@ -33,20 +35,28 @@ async function open(file: string) {
   const text = await fetch(`lessons/${l.file}`).then((r) => r.text());
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   const fences = [...body.matchAll(/(<!-- try -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
-  const parts = split(body); let fence = 0, html = '';
+  const code = await fetch(`lessons/${l.file.replace(/\.rofl\.md$/, '.code.rofl')}`).then((r) => r.ok ? r.text() : '');
+  const asCode = `<details class="code"><summary>Как это выглядит в коде</summary><pre>${esc(code.trim())}</pre></details>`;
+  const parts = split(body); let fence = 0, html = '', shown = !code.trim();
   for (const c of parts) {
-    if (c.kind === 'prose') { html += md(c.text); continue; }
+    if (c.kind === 'prose') {
+      const at = c.text.search(/^## /m), cut = shown ? -1 : at > 0 ? at : -1;
+      html += cut < 0 ? md(c.text) : md(c.text.slice(0, cut)) + asCode + md(c.text.slice(cut));
+      if (cut >= 0) shown = true;
+      continue;
+    }
     const f = fences[fence++];
     html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="said"></div></div>`
       : `<details class="code"><summary>${c.kind === 'rofl' ? 'вопросы и картинки' : 'факты и правила'} · ${c.text.split('\n').length} строк</summary><pre>${esc(c.text)}</pre></details>`;
   }
+  if (!shown) html += asCode;
   const k = lessons.indexOf(l), next = lessons[k + 1];
   $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${esc(next.title)} →</a></p>` : '');
   $('lesson').scrollTop = 0;
   const host = document.createElement('div'); $('stage').replaceChildren(host);
   const withTry = (t: string) => { const f = fences.find((x) => x[1]); return f ? text.replace(f[0], `${f[1]}\`\`\`${f[2]}\n${t}\n\`\`\``) : text; };
   embed = await mount(host, text, { base: new URL('./', location.href).href });
-  const tour = /^tour\((\w+),/m.exec(text);
+  const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);
   const verdict = async () => {
     const ran = embed!.ran!, fails = [...ran.byCell.values()].flatMap((c) => c.lines.filter((x) => x.verdict === 'fails'));

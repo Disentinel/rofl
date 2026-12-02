@@ -7,9 +7,8 @@ reads:
 # Правила и неподвижная точка
 
 > Факты говорят, что есть. Правило говорит, что из этого следует:
-> `reaches(F, H) :- reaches(F, G), imports(G, H).` читается «F достаёт до H,
-> если F достаёт до G, а G подключает H». Левая часть (голова) верна, когда
-> верна вся правая (тело).
+> «файл F достаёт до H, если F достаёт до какого-то G, а G подключает H».
+> Часть до `if` (голова) верна, когда верно всё после `if` (тело).
 >
 > Правило может ссылаться на само себя. Тогда движок применяет правила
 > кругами: каждый круг берёт всё, что уже известно, и выводит новое. Когда
@@ -18,59 +17,76 @@ reads:
 >
 > Обрати внимание на цикл util.js → cart.js. Цикл не зацикливает движок:
 > cart.js уже найден в первом круге, найти его снова не значит узнать новое.
->
-> Тур справа показывает круги от app.js. Номер круга здесь тоже вычислен
-> правилами: `round` хранит наименьший круг, на котором файл найден.
+
+Declared as facts:
+
+- A file F imports a file G
+
+The imports:
+
+- "app.js" imports "cart.js".
+- "app.js" imports "pay.js".
+- "cart.js" imports "price.js".
+- "pay.js" imports "price.js".
+- "price.js" imports "util.js".
+- "util.js" imports "cart.js".
+- "admin.js" imports "log.js".
+
+A mark F is a node if F imports a file G.
+
+A mark G is a node if a file F imports G.
+
+A mark F links to a mark G if F imports G.
+
+The tour:
+
+- `rounds` is titled "Круги от app.js".
+- The tour `rounds` is told in captions.
+- The tour `rounds` at its step 1 is titled "Круг 1" and says "Тело правила — прямые импорты app.js. Найдены cart.js и pay.js.".
+- The tour `rounds` at its step 2 is titled "Круг 2" and says "Из найденного на круге 1 по одной стрелке дальше: price.js.".
+- The tour `rounds` at its step 3 is titled "Круг 3" and says "util.js. Его импорт cart.js уже известен, нового он не даёт.".
+- The tour `rounds` at its step 4 is titled "Неподвижная точка" and says "Круг 4 не нашёл ничего нового: ответ полный. admin.js и log.js не достижимы, и это тоже точный ответ.".
+
+`lit` is coloured `orange`.
+
+> Номер круга тоже вычислен правилами: `round` хранит наименьший круг, на
+> котором файл найден. Это решётка с минимумом и арифметика, их язык
+> предложений пока не говорит, поэтому они записаны кодом. Код разберём в
+> части 2.
 
 ```datalog
-imports("app.js", "cart.js").
-imports("app.js", "pay.js").
-imports("cart.js", "price.js").
-imports("pay.js", "price.js").
-imports("price.js", "util.js").
-imports("util.js", "cart.js").
-imports("admin.js", "log.js").
-
 lattice round(G, min R).
 round(G, 1) :- imports("app.js", G).
 round(H, R) :- round(G, R0), imports(G, H), R is R0 + 1.
-
-node(F) :- imports(F, _).
-node(G) :- imports(_, G).
-link(F, G) :- imports(F, G).
-
-tour(rounds, "Круги от app.js").
-tour_captions(rounds).
-tour_step(rounds, 1, "Круг 1", "Тело правила — прямые импорты app.js. Найдены cart.js и pay.js.").
-tour_step(rounds, 2, "Круг 2", "Из найденного на круге 1 по одной стрелке дальше: price.js.").
-tour_step(rounds, 3, "Круг 3", "util.js. Его импорт cart.js уже известен, нового он не даёт.").
-tour_step(rounds, 4, "Неподвижная точка", "Круг 4 не нашёл ничего нового: ответ полный. admin.js и log.js не достижимы, и это тоже точный ответ.").
 step_lights(rounds, N, G) :- tour_step(rounds, N, _, _), round(G, R), N >= R.
 step_lights(rounds, N, "app.js") :- tour_step(rounds, N, _, _).
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
-tag_colour(lit, orange).
 ```
 
 ## Попробуй сам
 
 > В ячейке ниже только одно правило: прямые импорты. Допиши второе,
-> рекурсивное, чтобы `reaches` находил файлы на любой глубине, и нажми
+> рекурсивное, чтобы правило находило файлы на любой глубине, и нажми
 > «Запустить». Проверка внизу требует, чтобы app.js доставал до util.js,
 > а admin.js не доставал до cart.js.
 
 <!-- try -->
-```datalog
-reaches(F, G) :- imports(F, G).
+```rofl
+A file F reaches a file G if F imports G.
 ```
 
 ```rofl
 draw graph
-? reaches("app.js", G)
-never task_open(T)
-never too_far(F, G)
+? "app.js" reaches G
+never T is open
+never F goes too far
 ```
 
-```datalog
-task_open(deep) :- not reaches("app.js", "util.js").
-too_far("admin.js", "cart.js") :- reaches("admin.js", "cart.js").
-```
+Declared as facts:
+
+- A task T is open
+- A file F goes too far
+
+`deep` is open unless "app.js" reaches "util.js".
+
+"admin.js" goes too far if "admin.js" reaches "cart.js".

@@ -4,6 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSy
 import * as path from 'node:path';
 import { emitAll } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
+import { readWorldMd } from './sentences.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname, SRC = `${ROOT}examples/course/`;
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
@@ -17,6 +18,8 @@ for (const f of FILES) { mkdirSync(path.dirname(`${OUT}/${f}`), { recursive: tru
 copyFileSync(`${ROOT}vscode/rofl.tmLanguage.json`, `${OUT}/vscode/rofl.tmLanguage.json`);
 const lessons = readdirSync(SRC).filter((f) => f.endsWith('.rofl.md')).sort().map((file) => {
   const text = readFileSync(`${SRC}${file}`, 'utf8'); copyFileSync(`${SRC}${file}`, `${OUT}/lessons/${file}`);
+  // the lesson's sentences as the engine reads them, for the reader who asks what the code looks like
+  copyFileSync(readWorldMd(`${SRC}${file}`).rofl, `${OUT}/lessons/${file.replace(/\.rofl\.md$/, '.code.rofl')}`);
   return { file, title: /^# (.*)$/m.exec(text)?.[1] ?? file, part: PARTS[file.split('-')[0]] ?? file.split('-')[0] };
 });
 writeFileSync(`${OUT}/lessons/index.json`, JSON.stringify(lessons));

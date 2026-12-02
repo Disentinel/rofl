@@ -14,42 +14,51 @@
 > Отсюда главное свойство ROFL: ему не надо верить на слово. Ответ «да»
 > приходит с цепочкой, ответ «нет» с местом, где цепочка рвётся.
 
-```datalog
-imports("app.js", "cart.js").
-imports("app.js", "pay.js").
-imports("cart.js", "price.js").
-imports("pay.js", "price.js").
-imports("price.js", "util.js").
-imports("admin.js", "log.js").
+Declared as facts:
 
-reaches(F, G) :- imports(F, G).
-reaches(F, H) :- reaches(F, G), imports(G, H).
-```
+- A file F imports a file G
+
+The imports:
+
+- "app.js" imports "cart.js".
+- "app.js" imports "pay.js".
+- "cart.js" imports "price.js".
+- "pay.js" imports "price.js".
+- "price.js" imports "util.js".
+- "admin.js" imports "log.js".
+
+A file F reaches a file G if F imports G.
+
+A file F reaches a file H if F reaches a file G and G imports H.
 
 ```rofl
-why reaches("app.js", "util.js")
+why "app.js" reaches "util.js"
 draw proof
 ```
 
 ## Попробуй сам
 
 > Сделай так, чтобы admin.js доставал до cart.js, добавив один факт.
-> Прямой импорт `imports("admin.js", "cart.js")` не в счёт: путь должен идти
+> Прямой импорт `"admin.js" imports "cart.js".` не в счёт: путь должен идти
 > через log.js, до которого admin.js уже достаёт. Спроси `whynot` про
 > log.js: он покажет, какого факта не хватает. Затем допиши его в ячейку.
 
 <!-- try -->
-```datalog
-imports("log.js", "log-format.js").
+```rofl
+"log.js" imports "format.js".
 ```
 
 ```rofl
-whynot reaches("log.js", "cart.js")
-never task_open(T)
-never shortcut(T)
+whynot "log.js" reaches "cart.js"
+never T is open
+never T is a shortcut
 ```
 
-```datalog
-task_open(reach) :- not reaches("admin.js", "cart.js").
-shortcut(direct) :- imports("admin.js", "cart.js").
-```
+Declared as facts:
+
+- A task T is open
+- A move T is a shortcut
+
+`reach` is open unless "admin.js" reaches "cart.js".
+
+`direct` is a shortcut if "admin.js" imports "cart.js".
