@@ -155,6 +155,7 @@ step_code(pictures, 4, "workbench/embed.ts", "export async function mount(", 10)
 step_code(jsmodel, 2, "domains/cs/software/code/lang/js/oxc-roles.rofl", "at[tree](N, File, Line)", 6).
 
 lit(M) :- at_step(T, N), step_lights(T, N, M).
+lit(M) :- at_step(T, N), step_lights(T, N, R), place(M, R).
 lit(F) :- at_step(T, N), step_code(T, N, F, _, _).
 narrative(S, X) :- at_step(T, N), tour_step(T, N, S, X).
 route(A, B, tour) :- at_step(T, N), M is N - 1, step_lights(T, M, A), step_lights(T, N, B), uses(B, A, _).
@@ -188,6 +189,6 @@ step_lights(Q, 2, G) :- answered_here(Q), asked(Q, M), ask_intent(Q, needs), not
 ```
 
 ```rofl
-never the tour T at its step N lights nowhere
+never the tour T at its step N lights M off the map
 never the panel P lists nowhere
 ```

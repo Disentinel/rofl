@@ -191,7 +191,7 @@ export const askFacts = (a: Asked) => [`asked(${a.q}, ${a.about}).`, `asked_text
 /** What a page that takes questions asks of the run besides its cells: a notebook asks none of these itself, so the run would not conclude them. */
 export const ASK_CELL = '? needs_agent(Q)\n? ask_intent(Q, K)\n? intent_named(K, S)';
 /** The failing never lines of a run, each said by its answers. */
-export type Failing = { answers: { sentence: string }[] }[];
+export type Failing = { answers: { sentence: string; literal: string }[] }[];
 
 /** A question answered: the notebook's own tour if its rules answer it; else the agent's, held by the notebook's checks, sent back once with
  *  what failed. The step to show first, or undefined and why not. `answers` keeps each agent's facts by question for the page's runs. */
@@ -200,20 +200,34 @@ export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agen
   if (io.q(`needs_agent(${a.q})`).length) {
     if (!io.agent) { io.say('The notebook does not answer this from its facts, and there is no agent to ask.'); return undefined; }
     const intents = io.q(`ask_intent(${a.q}, K)`).map((r) => unq(io.q(`intent_named(${r.K}, S)`)[0]?.S ?? r.K));
-    let failed: string | undefined;
+    let failed: string | undefined, fails: Failing = [];
     for (const attempt of [1, 2]) {
       io.say(attempt === 1 ? `Asking the agent: ${intents.join(', ')}…` : 'The answer failed the notebook\'s checks; asking again with what failed…');
       try { io.answers.set(a.q, await io.agent({ q: a.q, question: a.text, intents, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), failed })); }
       catch (e) { io.answers.delete(a.q); await io.run(); io.say(`The agent did not answer: ${(e as { message?: string }).message ?? String(e)}`); return undefined; }
-      const fails = (await io.run()).filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
+      fails = (await io.run()).filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
       if (!fails.length && io.q(`tour_step(${a.q}, N, S, X)`).length) break;
       failed = fails.map((l) => l.answers.map((x) => x.sentence).join('; ')).join('\n') || 'no step came back';
-      if (attempt === 2) { io.answers.delete(a.q); await io.run(); io.say(`The answer still fails the notebook's checks: ${failed}`); return undefined; }
+    }
+    if (fails.length) {
+      const bad = fails.flatMap((l) => l.answers.map((x) => new Set(argsOf(x.literal)))).filter((b) => b.has(a.q));
+      const lines = io.answers.get(a.q)!.split('\n'), kept = lines.filter((f) => !bad.some((b) => argsOf(f).every((x) => b.has(x))));
+      io.answers.set(a.q, kept.join('\n'));
+      if ((await io.run()).some((l) => l.answers.some((x) => x.sentence.includes(a.q))) || !io.q(`tour_step(${a.q}, N, S, X)`).length) {
+        io.answers.delete(a.q); await io.run(); io.say(`The answer still fails the notebook's checks: ${failed}`); return undefined;
+      }
+      io.say(`${lines.length - kept.length} of what the agent said failed the notebook's checks and is left out.`);
     }
   }
   const first = io.q(`tour_step(${a.q}, N, S, X)`).map((r) => Number(r.N)).sort((x, y) => x - y)[0];
   if (first === undefined) io.say('Nothing came of it.');
   return first;
+}
+
+/** The arguments of a fact or a literal, as written: `r(a, "b, c").` gives a and "b, c". */
+function argsOf(f: string): string[] {
+  const m = /^\s*\w+\((.*)\)\.?\s*$/.exec(f); if (!m) return [];
+  return [...m[1].matchAll(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g)].map((x) => x[0].trim());
 }
 
 /** The agent of a page that is a claude.ai artifact allowed to ask Claude: it writes the tour as JSON and the page turns it into facts. */

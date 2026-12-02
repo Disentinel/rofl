@@ -270,9 +270,12 @@ async function ask(about: string, text: string) {
 function context(about: string): string {
   const lines = (rs: Row[], f: (r: Row) => string, n: number) => rs.slice(0, n).map(f).join('\n');
   if (places.has(about)) return [`file ${unq(about)}`, 'it uses:', lines(q(`uses(${about}, G, H)`), (r) => unq(r.G), 60), 'used by:', lines(q(`uses(F, ${about}, H)`), (r) => unq(r.F), 60)].join('\n');
-  if (about !== 'all') { const pre = unq(about), files = [...places.keys()].filter((m) => unq(m).startsWith(pre)); return [`region ${pre}: ${files.length} files`, lines(files.map((m) => ({ m })), (r) => unq(r.m), 250)].join('\n'); }
-  const by = new Map<string, number>(); for (const p of places.values()) by.set(p.r, (by.get(p.r) ?? 0) + 1);
-  return ['regions of the tree, with their files:', ...[...by].map(([r, n]) => `${r}/ ${n}`), 'tours:', ...q('tour(T, S)').map((r) => unq(r.S))].join('\n');
+  if (about !== 'all') { const pre = unq(about), files = [...places.keys()].filter((m) => unq(m).startsWith(pre)); return [`region ${unq(about).replace(/\/$/, '')}, which lights all its files; its ${files.length} files:`, lines(files.map((m) => ({ m })), (r) => unq(r.m), 250)].join('\n'); }
+  const used = new Map<string, number>(); for (const r of q('uses(F, G, H)')) used.set(r.G, (used.get(r.G) ?? 0) + 1);
+  const by = new Map<string, string[]>(); for (const p of places.values()) by.set(p.r, [...by.get(p.r) ?? [], p.m]);
+  return ['The marks are the regions, each lighting all its files, and the files, each written as its path. The regions, with how many files each holds and the files most used in it:',
+    ...[...by].map(([r, ms]) => `${unq(r)} (${ms.length}): ${ms.sort((x, y) => (used.get(y) ?? 0) - (used.get(x) ?? 0)).slice(0, 8).map(unq).join(', ')}`),
+    'Tours there are already:', ...q('tour(T, S)').map((r) => unq(r.S))].join('\n');
 }
 $('ask-form').addEventListener('submit', async (e) => {
   e.preventDefault();

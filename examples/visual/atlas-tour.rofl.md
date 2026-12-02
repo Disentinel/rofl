@@ -47,6 +47,6 @@ at_step(start, 2).
 ? lit(M)
 ? panel_row(P, I, S, V)
 ? narrative(T, S)
-never the tour T at its step N lights nowhere
+never the tour T at its step N lights M off the map
 never the panel P lists nowhere
 ```

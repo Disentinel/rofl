@@ -73,7 +73,11 @@ Declared as facts:
 
 > Each is a sentence a notebook puts under `never`.
 
-<a id="lights_nowhere"></a>The tour T at its step N lights nowhere if the tour T at its step N lights a mark M, unless M is a place in some region.
+<a id="on_map"></a>A mark M is on the map if M is a place in some region.
+
+<a id="on_map"></a>A mark M is on the map if a mark P is a place in a region M.
+
+<a id="lights_nowhere"></a>The tour T at its step N lights M off the map if the tour T at its step N lights a mark M, unless M is on the map.
 
 <a id="lists_nowhere"></a>The panel P lists nowhere if the panel P lists at I the mark M as S, unless M is a place in some region.
 
