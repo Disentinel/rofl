@@ -574,6 +574,7 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
     for r in &runs {
         ensure(r.code == 0 && r.out == runs[0].out && r.err.is_empty(), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
     }
+    free_lock(&cache, true);
     let left = files_in(&cache);
     ensure(left.len() == 1 && left[0].0.ends_with(".vol"), || format!("eight cold runs left {left:?}"))?;
     let kept = implicit(&cache);
@@ -603,6 +604,7 @@ fn the_writer_stops_at_the_cap(brk: Option<&str>) -> Result<(), String> {
         done.store(true, std::sync::atomic::Ordering::Relaxed);
         (r, watch.join().unwrap())
     });
+    free_lock(&cache, true);
     ensure(r.code == 0 && r.out.contains("X = ") && r.err.contains("larger than") && files_in(&cache).is_empty() && most <= cap,
         || format!("a world over a 1 MB cap: {} {:?} {:?}, the largest file seen {most} bytes, left {:?}", r.code, r.out, r.err, files_in(&cache)))
 }
@@ -834,10 +836,13 @@ fn the_disk_cap_stops_and_a_larger_one_goes_on(brk: Option<&str>) -> Result<(), 
     d.write("chain.rofl", &format!("edb(e).\n{edges}start(X) :- e(X, _).\ndist(X, X, 0) :- start(X).\ndist(X, Z, M) :- dist(X, Y, N), e(Y, Z), M = N + 1.\n"));
     let ask = |cache: &str, env: &[(&str, String)]| rofl_env(BIN, &d, &d.0.join(cache), env, brk, &["ask", "dist(n1, X, N)", "boot.rofl", "chain.rofl"]);
     let whole = ask("whole", &[]);
+    // (each world is kept behind its answer: the listing waits for the writer)
+    free_lock(&d.0.join("whole"), true);
     let size = files_in(&d.0.join("whole")).first().map(|k| k.1).ok_or("the whole world was not kept")?;
     let cap = size / 2;
     let gb = vec![("ROFL_CACHE_GB", format!("{}", cap as f64 / (1u64 << 30) as f64))];
     let cut = ask("cache", &gb);
+    free_lock(&d.0.join("cache"), true);
     let kept = files_in(&d.0.join("cache"));
     ensure(cut.code == 5 && cut.err.contains("stopped there") && kept.len() == 1 && kept[0].1 <= cap && cut.out.contains("X = n2") && !cut.out.contains("X = n200") && whole.out.contains("X = n200"),
         || format!("a cap of half the world: {} {:?}, kept {kept:?} under {cap}", cut.code, cut.err))?;
