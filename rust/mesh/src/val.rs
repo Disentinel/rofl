@@ -1,0 +1,148 @@
+//! A value is named by what it is: an integer by itself, a name, a string or a compound term by the hash of its
+//! content. No counter is shared, so any thread or node names the same value the same way.
+
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+pub type Val = u64;
+
+const ATOM: u64 = 1;
+const STR: u64 = 2;
+const FUNC: u64 = 3;
+const INT: u64 = 4;
+
+#[inline]
+pub fn mix(h: u64, v: u64) -> u64 {
+    (h.rotate_left(5) ^ v).wrapping_mul(0x517c_c1b7_2722_0a95)
+}
+
+#[inline]
+pub fn fin(mut h: u64) -> u64 {
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    h ^ (h >> 33)
+}
+
+pub fn hash_row(seed: u64, row: &[Val]) -> u64 {
+    fin(row.iter().fold(seed, |h, v| mix(h, *v)))
+}
+
+fn hash_bytes(tag: u64, s: &str) -> u64 {
+    let mut h = tag;
+    for c in s.as_bytes().chunks(8) {
+        let mut w = [0u8; 8];
+        w[..c.len()].copy_from_slice(c);
+        h = mix(h, u64::from_le_bytes(w));
+    }
+    fin(mix(h, s.len() as u64))
+}
+
+#[inline]
+pub fn int(v: i64) -> Val {
+    ((v as u64) << 3) | INT
+}
+
+#[inline]
+pub fn as_int(v: Val) -> Option<i64> {
+    (v & 7 == INT).then_some((v as i64) >> 3)
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Entry {
+    Atom(String),
+    Str(String),
+    Func(Val, Vec<Val>),
+}
+
+const SHARDS: usize = 64;
+
+pub struct Dict(Vec<Mutex<HashMap<Val, Entry>>>);
+
+pub fn dict() -> &'static Dict {
+    static D: OnceLock<Dict> = OnceLock::new();
+    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(HashMap::new())).collect()))
+}
+
+impl Dict {
+    fn put(&self, v: Val, e: Entry) -> Val {
+        let mut m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
+        match m.get(&v) {
+            Some(old) if *old != e => panic!("two values share the hash {v:#x}: {old:?} and {e:?}"),
+            Some(_) => {}
+            None => {
+                m.insert(v, e);
+            }
+        }
+        v
+    }
+
+    pub fn get(&self, v: Val) -> Option<Entry> {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v).cloned()
+    }
+
+    pub fn atom(&self, s: &str) -> Val {
+        self.put((hash_bytes(ATOM, s) << 3) | ATOM, Entry::Atom(s.to_string()))
+    }
+
+    pub fn str(&self, s: &str) -> Val {
+        self.put((hash_bytes(STR, s) << 3) | STR, Entry::Str(s.to_string()))
+    }
+
+    pub fn func(&self, name: Val, args: &[Val]) -> Val {
+        let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
+        self.put((h << 3) | FUNC, Entry::Func(name, args.to_vec()))
+    }
+
+    pub fn text(&self, v: Val) -> Option<String> {
+        match self.get(v)? {
+            Entry::Atom(s) | Entry::Str(s) => Some(s),
+            Entry::Func(..) => None,
+        }
+    }
+
+    pub fn show(&self, v: Val, out: &mut String) {
+        if let Some(i) = as_int(v) {
+            out.push_str(&i.to_string());
+            return;
+        }
+        match self.get(v) {
+            Some(Entry::Atom(s)) => out.push_str(&s),
+            Some(Entry::Str(s)) => {
+                out.push('"');
+                for c in s.chars() {
+                    match c {
+                        '"' => out.push_str("\\\""),
+                        '\\' => out.push_str("\\\\"),
+                        '\n' => out.push_str("\\n"),
+                        c => out.push(c),
+                    }
+                }
+                out.push('"');
+            }
+            Some(Entry::Func(n, args)) => {
+                self.show(n, out);
+                out.push('(');
+                for (i, a) in args.iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    self.show(*a, out);
+                }
+                out.push(')');
+            }
+            None => out.push_str(&format!("?{v:#x}")),
+        }
+    }
+}
+
+pub fn is_func(v: Val) -> bool {
+    v & 7 == FUNC
+}
+pub fn is_str(v: Val) -> bool {
+    v & 7 == STR
+}
+pub fn is_atom(v: Val) -> bool {
+    v & 7 == ATOM
+}
