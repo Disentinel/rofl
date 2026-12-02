@@ -835,6 +835,15 @@ rofl load --ask 'class_nodes(L,C,N)' --ask 'calls_in(C,N)' @graph \
 
 Checked by `npm test` as `graph_audit`.
 
+`domains/cs/software/code/graph/work.rofl`, loaded beside the audit, turns
+what is open into work: `cover_work[audit](L, What, Target, Gain, Unit)`, an
+item per open callee kind (`read_callee`), call with no callee
+(`read_bare_call`), ambiguous calls (`disambiguate`), open kind (`describe`,
+`judge`) and description row its grammar cannot write (`fix_row`), each sized
+by the call sites or nodes it would move; `cover_next[audit](L, What, Target,
+Gain)` is the item of each language that moves the most calls. Checked by
+`npm test` as `graph_work` over the twenty fixtures together.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

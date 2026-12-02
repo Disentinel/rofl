@@ -970,6 +970,7 @@ check[checks]("facts/goldens.rofl", "graph_scala", world).
 check[checks]("facts/goldens.rofl", "graph_sh", world).
 check[checks]("facts/goldens.rofl", "graph_swift", world).
 check[checks]("facts/goldens.rofl", "graph_ts", world).
+check[checks]("facts/goldens.rofl", "graph_work", world).
 check[checks]("facts/goldens.rofl", "graph_zig", world).
 check[checks]("facts/goldens.rofl", "holes_negation", world).
 check[checks]("facts/goldens.rofl", "holes_negation_scale", world).
