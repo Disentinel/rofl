@@ -3904,13 +3904,15 @@ impl Store {
     }
 
     /// `support` of a firing whose premises are a slice.
-    /// `support_of` for a batch of one rule's firings, `prems` theirs `p` at a time: on threads where a fact is met
-    /// once in the batch, its chain short and nothing else watches the firings; what this leaves (`None`) is told one
-    /// at a time by the caller, in order. A firing named only by the caller (`own` false) is left too.
+    /// `support_of` for a batch of one rule's firings, `prems` theirs `p` at a time, on threads: the firings of a
+    /// fact met once on any thread, those of a fact met more than once on one thread in their order. What this
+    /// leaves (`None`) is told one at a time by the caller, in order: a firing named only by the caller (`own` false)
+    /// and every later one of its fact, and a fact whose chain is long, or a batch something else watches.
     pub fn support_many(&mut self, threads: usize, rule: Sym, tick: u32, ids: &[FactId], prems: &[PremRef], own: &[bool]) -> Vec<Option<bool>> {
         use crate::engine::par;
         use std::sync::Mutex;
         const PIECE: usize = 1 << 10;
+        const CUTS: usize = 64;
         let n = ids.len();
         let p = prems.len().checked_div(n).unwrap_or(0);
         if self.dup_window.is_some() || self.citers.is_some() || self.vciters.is_some() || threads < 2 || n < 2 * PIECE {
@@ -3925,36 +3927,85 @@ impl Store {
                 alone[j] = false;
             }
         }
-        // (each firing's verdict: held, to be written here, or left; and each piece's count of those written)
-        let mut told: Vec<Option<bool>> = vec![None; n];
-        let mut next: Vec<u32> = vec![EMPTY; n];
+        let ps = |k: usize| &prems[k * p..(k + 1) * p];
         let pieces = n.div_ceil(PIECE);
-        let jobs: Vec<_> = told.chunks_mut(PIECE).zip(next.chunks_mut(PIECE)).map(Mutex::new).collect();
+        // (each firing's verdict, held or to be written; where written, what it links to: the chain's head as the
+        // batch began, or the firing of the same fact written before it in the batch (`AFTER` set); and whether it is
+        // its fact's last)
+        const AFTER: u32 = 1 << 31;
+        let mut told: Vec<Option<bool>> = vec![None; n];
+        let mut link: Vec<(u32, bool)> = vec![(EMPTY, true); n];
         let read = par::Read(&*self);
-        let counts: Vec<u32> = par::spread(threads, pieces, true, |c| {
+        let shared = Shared((told.as_mut_ptr(), link.as_mut_ptr()));
+        // (a chain as the batch began: its head, its length up to SHORT_CHAIN and whether it holds this firing)
+        let walk = |st: &Store, k: usize| {
+            let head = st.head(ids[k]);
+            let (mut len, mut held) = (0, false);
+            for nd in st.nodes_from(head).take(SHORT_CHAIN) {
+                len += 1;
+                held |= nd.rule == rule && nd.prems_len as usize == p && st.prems_of(&nd) == ps(k);
+            }
+            (head, len, held)
+        };
+        let by: Vec<Vec<Vec<u32>>> = par::spread(threads, pieces, true, |c| {
             let st = *read.get();
-            let mut g = jobs[c].lock().unwrap();
-            let (t, nx) = &mut *g;
-            let mut m = 0;
-            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
-                if !own[k] || !alone[k] || !st.here(ids[k]) {
+            let mut by = vec![Vec::new(); CUTS];
+            for k in c * PIECE..((c + 1) * PIECE).min(n) {
+                if !alone[k] {
+                    by[(ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) as usize >> 58].push(k as u32);
                     continue;
                 }
-                let ps = &prems[k * p..(k + 1) * p];
-                let (mut len, mut held) = (0, false);
-                nx[i] = st.head(ids[k]);
-                for nd in st.nodes_from(nx[i]).take(SHORT_CHAIN) {
-                    len += 1;
-                    held |= nd.rule == rule && nd.prems_len as usize == p && st.prems_of(&nd) == ps;
+                if !own[k] || !st.here(ids[k]) {
+                    continue;
                 }
-                t[i] = if held {
+                let (head, len, held) = walk(st, k);
+                // SAFETY: firing k is told by this piece alone.
+                unsafe { shared.put(k, if held { Some(false) } else { (len < SHORT_CHAIN).then_some(true) }, (head, true)) };
+            }
+            by
+        });
+        par::spread(threads, CUTS, true, |c| {
+            let st = *read.get();
+            // (each fact's firings written so far in the batch, and whether one was left to the caller)
+            let mut seen: FxMap<FactId, (Vec<u32>, bool)> = FxMap::default();
+            for &k in by.iter().flat_map(|b| &b[c]) {
+                let k = k as usize;
+                let e = seen.entry(ids[k]).or_default();
+                if e.1 || !own[k] || !st.here(ids[k]) {
+                    e.1 = true;
+                    continue;
+                }
+                let (head, len, held) = walk(st, k);
+                let held = held || e.0.iter().any(|&j| ps(j as usize) == ps(k));
+                let v = if held {
                     Some(false)
-                } else if len < SHORT_CHAIN {
-                    m += 1;
+                } else if len + e.0.len() < SHORT_CHAIN {
                     Some(true)
                 } else {
+                    e.1 = true;
                     None
                 };
+                let to = e.0.last().map_or(head, |&j| AFTER | j);
+                if v == Some(true) {
+                    if let Some(&j) = e.0.last() {
+                        // SAFETY: firings j and k are of one fact, told by this cut alone.
+                        unsafe { shared.last(j as usize, false) };
+                    }
+                    e.0.push(k as u32);
+                }
+                // SAFETY: as above.
+                unsafe { shared.put(k, v, (to, true)) };
+            }
+        });
+        // (the firings written counted by pieces: each one's place among them)
+        let mut rank = vec![0u32; n];
+        let jobs: Vec<_> = rank.chunks_mut(PIECE).map(Mutex::new).collect();
+        let counts: Vec<u32> = par::spread(threads, pieces, true, |c| {
+            let mut r = jobs[c].lock().unwrap();
+            let mut m = 0;
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                r[i] = m;
+                m += (told[k] == Some(true)) as u32;
             }
             m
         });
@@ -3963,18 +4014,19 @@ impl Store {
         if total == 0 {
             return told;
         }
-        let (w0, a0) = (self.wits.len() as u32, self.prem_arena.len());
-        let (wits, arena) = (&mut self.wits.own, &mut self.prem_arena.own);
-        crate::arena::appended(|| {
-            wits.reserve(total as usize);
-            arena.reserve(total as usize * p);
-        });
         let mut base = Vec::with_capacity(pieces);
         let mut b = 0;
         for &m in &counts {
             base.push(b);
             b += m;
         }
+        let (w0, a0) = (self.wits.len() as u32, self.prem_arena.len());
+        let at = |k: usize| w0 + base[k / PIECE] + rank[k];
+        let (wits, arena) = (&mut self.wits.own, &mut self.prem_arena.own);
+        crate::arena::appended(|| {
+            wits.reserve(total as usize);
+            arena.reserve(total as usize * p);
+        });
         let (mut w_, mut a_) = (&mut wits.spare_capacity_mut()[..total as usize], &mut arena.spare_capacity_mut()[..total as usize * p]);
         let mut parts = Vec::with_capacity(pieces);
         for &m in &counts {
@@ -3983,23 +4035,25 @@ impl Store {
             (w_, a_) = (wr, ar);
             parts.push(Mutex::new((w, a)));
         }
-        let (told_, next) = (&told, &next);
+        let (told_, link_) = (&told, &link);
         let heads: Vec<Vec<(FactId, u32)>> = par::spread(threads, pieces, true, |c| {
             let mut g = parts[c].lock().unwrap();
             let (w, a) = &mut *g;
             let mut heads = Vec::new();
-            let mut r = 0;
             for k in c * PIECE..((c + 1) * PIECE).min(n) {
                 if told_[k] != Some(true) {
                     continue;
                 }
-                let at = a0 + (base[c] as usize + r) * p;
-                for (x, &y) in a[r * p..(r + 1) * p].iter_mut().zip(&prems[k * p..(k + 1) * p]) {
+                let r = rank[k] as usize;
+                for (x, &y) in a[r * p..(r + 1) * p].iter_mut().zip(ps(k)) {
                     x.write(y);
                 }
-                w[r].write(WitNode { rule, tick, prems_at: at as u32, prems_len: p as u32, next: next[k] });
-                heads.push((ids[k], w0 + base[c] + r as u32));
-                r += 1;
+                let (to, last) = link_[k];
+                let next = if to != EMPTY && to & AFTER != 0 { at((to & !AFTER) as usize) } else { to };
+                w[r].write(WitNode { rule, tick, prems_at: (a0 + (base[c] as usize + r) * p) as u32, prems_len: p as u32, next });
+                if last {
+                    heads.push((ids[k], at(k)));
+                }
             }
             heads
         });
@@ -6033,6 +6087,23 @@ fn pat_sig(h: &Heap, pos: &[usize], args: &[Term], out: &mut Vec<Term>) -> bool 
     true
 }
 
+
+/// Two columns written at disjoint places from several threads (`Store::support_many`).
+struct Shared((*mut Option<bool>, *mut (u32, bool)));
+unsafe impl Sync for Shared {}
+impl Shared {
+    /// SAFETY: no other thread writes `k`, and `k` is in bounds.
+    unsafe fn put(&self, k: usize, v: Option<bool>, l: (u32, bool)) {
+        unsafe {
+            *self.0 .0.add(k) = v;
+            *self.0 .1.add(k) = l;
+        }
+    }
+    /// SAFETY: as `put`.
+    unsafe fn last(&self, k: usize, last: bool) {
+        unsafe { (*self.0 .1.add(k)).1 = last };
+    }
+}
 
 /// The firings of a fact walked to tell a new one; past them, told by their hashes (`Store::fired`).
 const SHORT_CHAIN: usize = 8;

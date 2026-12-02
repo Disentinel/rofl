@@ -607,6 +607,8 @@ struct Fired {
     open_book: Vec<bool>,
     /// each premise and negation on a closure answered from its trees: the closure
     closure: Vec<Option<usize>>,
+    /// each negation's slots that nothing else in the rule names (`not r(_, X)`): another row may block it
+    alone: Vec<Vec<usize>>,
     /// solved without writing (`pure`), so on the threads
     pure: bool,
     /// its component and place there, alike on every node
@@ -674,7 +676,23 @@ impl Fired {
             b.vars(h, &mut vs);
             bound.extend(vs);
         }
-        Fired { r: r.clone(), whole, from, ahead, vars, pats, open_book, closure: Vec::new(), pure: false, id: (0, 0) }
+        let alone = (0..r.plan.len())
+            .map(|i| {
+                let BodyElem::Neg(_) = &r.plan[i] else { return Vec::new() };
+                let mut elsewhere = Vec::new();
+                for (_, b) in r.plan.iter().enumerate().filter(|(j, _)| *j != i) {
+                    b.vars(h, &mut elsewhere);
+                }
+                term_vars(h, r.clause.head.persp, &mut elsewhere);
+                for a in &r.clause.head.args {
+                    term_vars(h, *a, &mut elsewhere);
+                }
+                let mut mine = Vec::new();
+                r.plan[i].vars(h, &mut mine);
+                mine.iter().filter(|v| !elsewhere.contains(v)).map(|v| vars.iter().position(|x| x == v).unwrap()).collect()
+            })
+            .collect();
+        Fired { r: r.clone(), whole, from, ahead, vars, pats, open_book, closure: Vec::new(), alone, pure: false, id: (0, 0) }
     }
 
     /// The order `ord` names: 0 whole, else from news at premise `ord - 1`.
@@ -2210,6 +2228,9 @@ impl Eval {
                 // withdrawn, one it lets through is found)
                 for &id in pg.neg_news.get(&l.rel).map_or(&[][..], |v| &v[..]) {
                     if meet(&self.h, &self.store, pg, f, i, id, b, trail) {
+                        for &k in &f.alone[i] {
+                            b[k] = None;
+                        }
                         let done = if pg.withdraw || !held(&self.h, &self.store, pg, f, i, b, trail) {
                             prems[i] = PremRef::Neg(0);
                             self.pages_solve(pg, f, rest, b, trail, prems, news)
@@ -2286,14 +2307,16 @@ impl Eval {
     /// that hold each other up goes once the firing under it went; the rest is taken out. A fact an edit put in, or
     /// that a rule now concludes, is news; it withdraws the firings its negation let through; one taken out for good
     /// lets through the firings its negation blocked. Whether the core works an edit of this
-    /// world out, decided before the store is touched:
-    pub(super) fn pages_edits(&mut self) -> bool {
+    /// world out, decided before the store is touched (an aggregate or a closure that `reach`, the relations the edit
+    /// moves, does not hold is not in its way; a hole it reaches is, as the pages do not take one out):
+    pub(super) fn pages_edits(&mut self, reach: &HashSet<Sym>) -> bool {
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe).cloned().collect();
         !(self.pages_unfit(&rules).is_some()
             || self.vc.any
             || !self.store.virtuals.is_empty()
-            || !self.clo.closures.is_empty()
-            || rules.iter().any(|r| r.has_agg || r.clause.head.temporal == Temporal::Next)
+            || self.hole_cone().iter().any(|r| reach.contains(r))
+            || self.clo.closures.iter().any(|c| reach.contains(&c.rel) || reach.contains(&c.edge))
+            || rules.iter().any(|r| reach.contains(&r.clause.head.rel) && (r.has_agg || r.clause.head.temporal == Temporal::Next))
             || self.peel_levels(&[], &[]).is_err()
             || !self.ds.comps.is_empty())
     }
@@ -2464,6 +2487,9 @@ impl Eval {
                     news.note(self.store.rec(x).rel, x);
                 }
             }
+            // (what a negation lets through comes as what rules make here: news to the rounds above)
+            let before: super::IdSet = news.keys.clone();
+            pg.made.clear();
             pg.round += 1;
             pg.neg_news = by_rel(self, &went);
             for f in &fired[j] {
@@ -2476,8 +2502,6 @@ impl Eval {
                     }
                 }
             }
-            let before: super::IdSet = news.keys.clone();
-            pg.made.clear();
             if let Err(e) = self.pages_news(&mut pg, &fired[j..=j], &mut sc, news, 0) {
                 return Err(self.pages_delta_failed(e));
             }
@@ -3082,6 +3106,9 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
         BodyElem::Neg(l) if st.news => {
             for &id in pg.neg_news.get(&l.rel).map_or(&[][..], |v| &v[..]) {
                 if meet(h, store, pg, f, i, id, b, trail) {
+                    for &k in &f.alone[i] {
+                        b[k] = None;
+                    }
                     if pg.withdraw || !held(h, store, pg, f, i, b, trail) {
                         prems[i] = PremRef::Neg(0);
                         solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);

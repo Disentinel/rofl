@@ -446,7 +446,7 @@ impl Eval {
         if added.iter().any(|f| self.clo.closures.iter().any(|c| c.rel == self.store.rec(*f).rel)) {
             self.clo.closures_engage(&self.store);
         }
-        if new_rules.is_empty() && called.is_empty() && self.pages_edits() {
+        if new_rules.is_empty() && called.is_empty() && self.pages_edits(&grown) {
             return self.pages_delta(added, &[]);
         }
         let moved = if new_rules.is_empty() { HashSet::new() } else { self.rerank()? };
@@ -520,7 +520,8 @@ impl Eval {
         }
         // (where no witness is kept, the pages find what loses its support by firing the rules again; a base fact a rule
         // concludes too would have to be found derived again where it was taken out)
-        let paged = self.prov.no_witness && self.pages_edits();
+        let grown = self.grow(&from, &HashSet::new());
+        let paged = self.prov.no_witness && self.pages_edits(&grown);
         if self.prov.no_witness && (!paged || from.iter().any(|r| self.rules.iter().any(|x| x.clause.head.rel == *r))) {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
@@ -528,7 +529,6 @@ impl Eval {
             why.dedup();
             return Err(why.join("; "));
         }
-        let grown = self.grow(&from, &HashSet::new());
         let grown = self.lattices_untouched(facts, &from, grown);
         // A REFUSAL TOUCHES NOTHING: the delta is decided before a fact is taken out
         if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged)) {
@@ -546,7 +546,7 @@ impl Eval {
         // where a rule still makes it)
         self.vsnapshot();
         let fired: Vec<FactId> = facts.iter().copied().filter(|f| !self.store.firings(*f).is_empty()).collect();
-        if fired.is_empty() && self.pages_edits() {
+        if fired.is_empty() && self.pages_edits(&grown) {
             self.store.remove_many(&all);
             return self.pages_delta(&[], &all);
         }
