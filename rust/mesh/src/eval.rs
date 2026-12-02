@@ -139,6 +139,8 @@ pub struct Cx {
     wd: u32,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
     fault: Option<&'static str>,
+    /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
+    usrc: Vec<Val>,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
@@ -753,6 +755,7 @@ impl Cx {
             unk: 0,
             wd: 0,
             fault: None,
+            usrc: Vec::new(),
             counts: std::collections::HashMap::new(),
             fronts: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
@@ -868,6 +871,10 @@ impl Cx {
             let name = prog.rels[rel].name.split('[').next().unwrap_or_default();
             let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
             self.emit_unknown(prog, *u, &[a], cur);
+            if prog.edges_on {
+                let t = crate::shrug::node(prog, rel, row);
+                prog.edges.lock().unwrap().push((crate::shrug::node(prog, *u, &[a]), t));
+            }
         }
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
@@ -955,6 +962,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 eprintln!("  unknown by {} unk {} wd {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.fault);
             }
             cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
+            let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
+            let mut edges: Vec<(Val, Val)> = Vec::new();
+            if let Some(h) = head {
+                edges.extend(cx.usrc.iter().map(|s| (h, *s)));
+            }
             if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
                 // in an aggregate's members the hole is its group's cell's, else the rule's
                 let d = val::dict();
@@ -963,17 +975,31 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     None => d.func(d.atom("$rule"), &[rule.rid]),
                 };
                 cx.hole_fact(prog, at, why, cur);
-                // a lattice's contribution that faulted: its cell's hole too
+                // a lattice's contribution that faulted: its cell's hole too, which the unknown rests on
                 let r = &prog.rels[rule.head.rel];
+                let mut root = at;
                 if let (Some(_), Some(k)) = (&r.lat, r.own) {
                     if !row[..k].contains(&unk()) {
-                        cx.hole_fact(prog, lattice_term(&r.name, &row[..k]), why, cur);
+                        let cell = lattice_term(&r.name, &row[..k]);
+                        cx.hole_fact(prog, cell, why, cur);
+                        edges.push((at, cell));
+                        root = cell;
                     }
+                }
+                if let Some(h) = head {
+                    edges.push((h, root));
                 }
             }
             if cx.wd > 0 && prog.hole.is_some() {
                 let d = val::dict();
-                cx.hole_fact(prog, d.func(d.atom("$rule"), &[rule.rid]), "support_withdrawn", cur);
+                let at = d.func(d.atom("$rule"), &[rule.rid]);
+                cx.hole_fact(prog, at, "support_withdrawn", cur);
+                if prog.edges_on {
+                    edges.extend(cx.usrc.iter().map(|s| (at, *s)));
+                }
+            }
+            if !edges.is_empty() {
+                prog.edges.lock().unwrap().extend(edges);
             }
             return;
         }
@@ -1021,10 +1047,21 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if !held && !a.any(ki, &kb[..n]) {
                     // a negation that an unknown could match is undecided: what it gives is unknown
                     let mut maybe = false;
-                    us.look(0, &[], Ver::All, 0, |row| maybe |= (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()));
+                    let mut from = Vec::new();
+                    us.look(0, &[], Ver::All, 0, |row| {
+                        if (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()) {
+                            maybe = true;
+                            if prog.edges_on {
+                                from.push(crate::shrug::node(prog, rel as usize, row));
+                            }
+                        }
+                    });
+                    let depth = cx.usrc.len();
+                    cx.usrc.extend(from);
                     cx.unk += maybe as u32;
                     cx.wd += maybe as u32;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.usrc.truncate(depth);
                     cx.unk -= maybe as u32;
                     cx.wd -= maybe as u32;
                 }
@@ -1043,7 +1080,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                     cx.prem[*at] = Prem::None;
                     cx.unk += 1;
+                    if prog.edges_on {
+                        cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
+                    }
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    if prog.edges_on {
+                        cx.usrc.pop();
+                    }
                     cx.unk -= 1;
                 });
             }
@@ -1188,11 +1231,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if has_unk(l, slots) || has_unk(r, slots) {
                 // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
                 // support is withdrawn
+                let wd = cx.fault.is_none() as u32;
                 cx.unk += 1;
-                cx.wd += 1;
+                cx.wd += wd;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
                 cx.unk -= 1;
-                cx.wd -= 1;
+                cx.wd -= wd;
             } else if test(op, l, r, slots) {
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             } else if op == "is" {
@@ -1477,7 +1521,11 @@ impl Worker {
                     if prog.rels[rel].open && !unknown && row.contains(&any()) {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
+                    if unknown && prog.edges_on {
+                        self.cx.usrc.push(crate::shrug::node(&prog, rel, &row));
+                    }
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    self.cx.usrc.clear();
                     self.cx.open_src = None;
                 }
             }
@@ -1542,7 +1590,11 @@ impl Worker {
                         row.extend_from_slice(self.cx.usets[*rel].row(i));
                         if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                             self.cx.prem[plan.src_at] = Prem::None;
+                            if prog.edges_on {
+                                self.cx.usrc.push(crate::shrug::node(&prog, *rel, &row));
+                            }
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                            self.cx.usrc.clear();
                         }
                     }
                     self.cx.unk = 0;

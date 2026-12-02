@@ -242,6 +242,9 @@ pub struct Program {
     pub hole: Option<usize>,
     /// `unknown[Book]` of each relation, where a rule reads it: a tuple a hole left out is noted there, unknown too.
     pub meta_unk: Vec<Option<usize>>,
+    /// Where the shrug rows are written: each unknown and hole with what it was reached from, for their roots.
+    pub edges_on: bool,
+    pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -976,6 +979,33 @@ impl Program {
             }
             self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()
         }).collect();
+        // what a hole left out is noted in `unknown` once it is known: `unknown` sits above every relation that does
+        // not read it
+        if self.meta_unk.iter().any(|u| u.is_some()) {
+            let mut above = vec![false; n];
+            for (i, r) in self.rels.iter().enumerate() {
+                above[i] = r.name.starts_with("unknown[");
+            }
+            loop {
+                let mut grew = false;
+                for &(h, b, _) in &edges {
+                    if above[b] && !above[h] {
+                        above[h] = true;
+                        grew = true;
+                    }
+                }
+                if !grew {
+                    break;
+                }
+            }
+            for (r, u) in self.meta_unk.clone().into_iter().enumerate() {
+                if let Some(u) = u {
+                    if !above[r] {
+                        edges.push((u, r, 0));
+                    }
+                }
+            }
+        }
         if let Some(hr) = self.hole {
             let mut reads = vec![false; n];
             reads[hr] = true;

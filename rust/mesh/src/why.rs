@@ -81,8 +81,66 @@ impl<'a> Why<'a> {
                 self.out.push('\n');
                 (self.out, true)
             }
-            None => (format!("{want} does not hold; try: whynot {want}\n\n"), false),
+            None => match self.shrug(&want) {
+                Some(t) => (t, false),
+                None => (format!("{want} does not hold; try: whynot {want}\n\n"), false),
+            },
         }
+    }
+
+    /// The shrug rows, `[target, reason, meta]`.
+    fn shrugs(&self) -> Vec<[val::Val; 3]> {
+        let Some(&rel) = self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return Vec::new() };
+        self.sets.iter().flat_map(|sh| (0..sh[rel].n).map(move |i| {
+            let r = sh[rel].row(i);
+            [r[0], r[1], r[2]]
+        })).collect()
+    }
+
+    /// A fact that is a shrug, and the roots it rests on, as `rofl why` says them.
+    fn shrug(&self, want: &str) -> Option<String> {
+        let rows = self.shrugs();
+        let d = val::dict();
+        let key = |t: val::Val| -> String {
+            // `in(Book, Atom)` is the atom in its book; anything else is in main
+            let (book, atom) = match d.get(t) {
+                Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
+                _ => ("main".to_string(), t),
+            };
+            let s: String = pretty(atom).chars().filter(|c| !c.is_whitespace()).collect();
+            let end = s.find('(').unwrap_or(s.len());
+            format!("{}[{book}]{}", &s[..end], &s[end..])
+        };
+        let row = rows.iter().find(|r| key(r[0]) == want)?;
+        let say = |r: &[val::Val; 3]| -> String {
+            let reason = d.text(r[1]).unwrap_or_default();
+            let mut meta = pretty(r[2]);
+            if let Some(t) = d.text(r[2]).as_deref().and_then(rofl::shrug::cause_text) {
+                meta = format!("{meta}, {t}");
+            }
+            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), rofl::shrug::reason_text(&reason).unwrap_or(""))
+        };
+        let mut out = say(row) + "\n";
+        if let Some(val::Entry::Func(n, a)) = d.get(row[2]) {
+            if d.text(n).as_deref() == Some("from") && a.len() == 1 {
+                for root in list_of(a[0]) {
+                    if let Some(r) = rows.iter().find(|r| r[0] == root) {
+                        out.push_str(&format!("  root {}\n", say(r)));
+                        // a rule's own fault: the rule
+                        if let Some(val::Entry::Func(n, a)) = d.get(root) {
+                            if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
+                                let id = d.text(a[0]).unwrap_or_default();
+                                if let Some(rule) = self.prog.rules.iter().find(|x| x.text.split(' ').next() == Some(id.as_str())) {
+                                    out.push_str(&format!("    {}\n", rule.text.split_once(' ').map_or("", |x| x.1)));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out.push('\n');
+        Some(out)
     }
 
     fn show(&self, f: u64) -> String {
@@ -591,4 +649,38 @@ fn subst(text: &str, names: &[String], slots: &[val::Val], bound: &[bool]) -> St
     }
     out.push_str(rest);
     out
+}
+
+fn list_of(mut l: val::Val) -> Vec<val::Val> {
+    let d = val::dict();
+    let mut out = Vec::new();
+    while let Some(val::Entry::Func(n, a)) = d.get(l) {
+        if d.text(n).as_deref() != Some("$cons") || a.len() != 2 {
+            break;
+        }
+        out.push(a[0]);
+        l = a[1];
+    }
+    out
+}
+
+/// A term as `rofl why` writes it: a list in brackets.
+pub fn pretty(v: val::Val) -> String {
+    let d = val::dict();
+    match d.get(v) {
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => {
+            format!("[{}]", list_of(v).into_iter().map(pretty).collect::<Vec<_>>().join(", "))
+        }
+        Some(val::Entry::Func(n, a)) => {
+            let mut s = String::new();
+            d.show(n, &mut s);
+            format!("{s}({})", a.iter().map(|x| pretty(*x)).collect::<Vec<_>>().join(", "))
+        }
+        Some(val::Entry::Atom(s)) if s == "$nil" => "[]".to_string(),
+        _ => {
+            let mut s = String::new();
+            d.show(v, &mut s);
+            s
+        }
+    }
 }

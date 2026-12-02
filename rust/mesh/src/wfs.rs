@@ -335,5 +335,6 @@ pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<
 
 /// The shrug rows of the world, written by an evaluation of it for the one whose rules read them.
 pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
-    Ok(facts_of(&round_by("--shrug-round", false, &Rows::new(), 0)?))
+    // an evaluation that is refused or walled writes none: the world itself says why
+    Ok(round_by("--shrug-round", false, &Rows::new(), 0).map(|r| facts_of(&r)).unwrap_or_default())
 }

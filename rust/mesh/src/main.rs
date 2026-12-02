@@ -198,7 +198,9 @@ fn main() {
         }
     }
     // the shrug rows the rules that read them read: written from an evaluation of the world before them
-    let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    // and for a why, which says a shrug's
+    let asks_why = !whys.is_empty() || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+    let reads_shrug = asks_why || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
         if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() {
@@ -218,6 +220,7 @@ fn main() {
             facts.push(("hole[$kernel]".to_string(), 2, Vec::new()));
         }
     }
+    let given_shrugs: Vec<u64> = facts.iter().filter(|f| f.0 == "shrug[$kernel]").flat_map(|f| f.2.iter().copied()).collect();
     let stated: std::collections::HashSet<(String, u64)> = facts.iter().filter(|x| x.0.starts_with("unknown[") && x.1 == 1).flat_map(|x| x.2.iter().map(|v| (x.0.clone(), *v))).collect();
     if let Some(f) = &explained {
         let d = val::dict();
@@ -243,6 +246,7 @@ fn main() {
             p.budget = budget;
             // provenance is kept unless the world seals it away
             let d = val::dict();
+            p.edges_on = shrug_child.is_some() || reads_shrug;
             p.wit = std::env::var("MESH_NOWIT").is_err() && !facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
             Arc::new(p)
         }
@@ -320,6 +324,9 @@ fn main() {
     // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
     let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
     // a lattice is answered by its closed values
+    // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
+    // they read
+    let judge_shrug = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
     let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && r.name.contains("@next["))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
@@ -328,7 +335,7 @@ fn main() {
     }
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
-        shown[i] |= shrug_child.is_some() && (prog.hole == Some(i) || r.name.starts_with("unknown["));
+        shown[i] |= (shrug_child.is_some() || judge_shrug) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
     }
     if ds_child.is_some() {
         for &(i, _) in &prog.ds {
@@ -340,6 +347,7 @@ fn main() {
             shown[i] |= w.derived.contains(&r.name);
         }
     }
+    let printed = shown.clone();
     let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     // what a round of cells stratified by data left unknown, for the next round
@@ -351,7 +359,7 @@ fn main() {
     let wit_bytes2 = Arc::clone(&wit_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
-    let shrug_writes = shrug_child.is_some();
+    let shrug_writes = shrug_child.is_some() || judge_shrug;
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
@@ -495,8 +503,16 @@ fn main() {
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
                                         }
                                         if all_unk {
+                                            // an unknown since concluded holds
                                             for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
-                                                unk_rows.lock().unwrap().push((i | 1 << 40, u.rows[..u.n * u.w].to_vec()));
+                                                let rows: Vec<u64> = if u.w == 0 {
+                                                    if wk.cx.sets[i].n > 0 { continue } else { Vec::new() }
+                                                } else {
+                                                    u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
+                                                };
+                                                if u.w == 0 || !rows.is_empty() {
+                                                    unk_rows.lock().unwrap().push((i | 1 << 40, rows));
+                                                }
                                             }
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
@@ -657,6 +673,15 @@ fn main() {
         wfs::write(out, std::iter::once(("shrug[$kernel]", 3, rows.len() / 3, &rows)));
         std::process::exit(0);
     }
+    // past a wall the rows are the cut's, which its hole says: nothing is refused over them
+    let walled = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
+    if judge_shrug && !walled {
+        let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
+        if let Some(e) = shrug::late(&prog, &rules, &results, &unk, &wfs_undefined, &stated, &given_shrugs) {
+            eprintln!("refused: {e}");
+            std::process::exit(2);
+        }
+    }
     if let Some((_, out)) = &ds_child {
         let into: std::collections::HashSet<usize> = prog.ds.iter().map(|d| d.0).collect();
         let unk = unk_rows.lock().unwrap();
@@ -676,7 +701,7 @@ fn main() {
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];
         println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
-        if shown[r.fin.unwrap_or(i)] {
+        if printed[r.fin.unwrap_or(i)] {
             let mut lines: Vec<String> = Vec::new();
             for row in rows.chunks(r.arity.max(1)) {
                 let mut s = format!("{}(", r.name);

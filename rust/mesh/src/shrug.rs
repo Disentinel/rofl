@@ -23,8 +23,14 @@ fn sorted(mut vs: Vec<Val>) -> Vec<Val> {
     vs
 }
 
+/// A tuple as a shrug names it: a lattice's closed values are the lattice's.
+pub fn node(prog: &Program, rel: usize, row: &[Val]) -> Val {
+    let r = prog.rels.iter().find(|x| x.fin == Some(rel)).unwrap_or(&prog.rels[rel]);
+    target(&r.name, row)
+}
+
 /// An atom of `rel` in its book: itself in main, `in(Book, Atom)` in another.
-fn target(rel: &str, row: &[Val]) -> Val {
+pub fn target(rel: &str, row: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
     let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
@@ -99,13 +105,46 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
     let cell_causes: HashSet<&str> = holes.iter().filter(|(t, _)| is(*t, "$lattice") || is(*t, "$cell")).map(|(_, c)| c.as_str()).collect();
     let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !(is(*t, "$rule") && cell_causes.contains(c.as_str()))).map(|(t, _)| t).copied().collect());
-    let from = d.func(d.atom("from"), &[list(&roots)]);
+    let from_all = d.func(d.atom("from"), &[list(&roots)]);
+    // the roots of a node: every target it reaches back to that nothing reached
+    let mut by: std::collections::HashMap<Val, Vec<Val>> = Default::default();
+    for (a, b) in prog.edges.lock().unwrap().iter() {
+        if a != b {
+            by.entry(*a).or_default().push(*b);
+        }
+    }
+    let from_of = |n: Val| -> Val {
+        if !by.contains_key(&n) {
+            return from_all;
+        }
+        let mut seen = HashSet::from([n]);
+        let mut todo = vec![n];
+        let mut sinks = Vec::new();
+        while let Some(x) = todo.pop() {
+            match by.get(&x) {
+                Some(next) => {
+                    for y in next {
+                        if seen.insert(*y) {
+                            todo.push(*y);
+                        }
+                    }
+                }
+                None => sinks.push(x),
+            }
+        }
+        d.func(d.atom("from"), &[list(&sorted(sinks))])
+    };
     for (t, c) in &holes {
         let Some(reason) = rofl::shrug::reason_of(c) else { continue };
         let meta = match reason {
-            "inherited" => from,
+            "inherited" => from_of(*t),
             "budget" => d.func(d.atom("spent"), &[d.atom("steps"), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
+            // what lives elsewhere: the address it lives at
+            "federation" => d.func(d.atom("at"), &[match d.get(*t) {
+                Some(val::Entry::Func(_, a)) if !a.is_empty() => a[0],
+                _ => *t,
+            }]),
             _ => d.atom(c),
         };
         out.push([*t, d.atom(reason), meta]);
@@ -148,20 +187,125 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // a lattice's cell left unknown is withdrawn
     let held: HashSet<Val> = holes.iter().map(|(t, _)| *t).collect();
-    let mut cells: Vec<Val> = Vec::new();
+    let mut cells: Vec<(Val, Val)> = Vec::new();
     for (rel, rows) in unk {
         let r = &prog.rels[*rel];
         if let (Some(_), Some(k), true) = (&r.lat, r.own, r.arity > 0) {
-            cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::eval::unk())).map(|row| crate::eval::lattice_term(&r.name, &row[..k])).filter(|c| !held.contains(c)));
+            cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::eval::unk())).map(|row| (crate::eval::lattice_term(&r.name, &row[..k]), target(&r.name, row))).filter(|c| !held.contains(&c.0)));
         }
     }
-    for c in sorted(cells) {
-        out.push([c, inherited, from]);
+    for (c, t) in cells {
+        out.push([c, inherited, from_of(t)]);
     }
     for t in sorted(tuples).into_iter().filter(|t| !decided.contains(t)) {
-        out.push([t, inherited, from]);
+        out.push([t, inherited, from_of(t)]);
     }
     out.extend(unknown_rows);
     let mut seen = HashSet::new();
     out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
+}
+
+fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::plan::T>>) {
+    match b {
+        RB::Pos(l) if l.rel.starts_with(rel) && !under => out.push(l.args.clone()),
+        RB::Pos(l) if l.rel.starts_with(rel) => out.push(l.args.clone()),
+        RB::Neg(l) if l.rel.starts_with(rel) => out.push(l.args.clone()),
+        RB::Agg(a) => a.body.iter().for_each(|x| reads(x, rel, true, out)),
+        _ => {}
+    }
+}
+
+fn fits(t: &crate::plan::T, v: Val) -> bool {
+    use crate::plan::T;
+    let d = val::dict();
+    match t {
+        T::Var(_) => true,
+        T::Const(c) => *c == v,
+        T::Func(f, args) => matches!(d.get(v), Some(val::Entry::Func(g, vs)) if g == *f && vs.len() == args.len() && args.iter().zip(vs.iter()).all(|(a, x)| fits(a, *x))),
+    }
+}
+
+/// WHAT A READER OF SHRUG OR UNKNOWN READ TOO EARLY, which the current engine refuses: an `unknown(A)` read under
+/// not or in an aggregate, of a relation that itself reads unknown; a shrug row that came or went after its readers
+/// fired, which one of them could read.
+#[allow(clippy::too_many_arguments)]
+pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
+    let d = val::dict();
+    // strict readers of unknown, by the relation of the atom they read
+    let mut strict = Vec::new();
+    for r in rules {
+        for b in &r.body {
+            match b {
+                RB::Neg(l) if l.rel.starts_with("unknown[") => strict.push(l.args.clone()),
+                RB::Agg(a) => a.body.iter().for_each(|x| reads(x, "unknown[", true, &mut strict)),
+                _ => {}
+            }
+        }
+    }
+    let reads_unknown = |rel: &str| rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
+        let mut v = Vec::new();
+        reads(b, "unknown[", false, &mut v);
+        !v.is_empty()
+    }));
+    let mut late_meta: Vec<String> = Vec::new();
+    for (rel, rows) in unk {
+        let r = &prog.rels[*rel];
+        if r.arity == 0 || !reads_unknown(&r.name) {
+            continue;
+        }
+        let name = r.name.split('[').next().unwrap_or_default();
+        for row in rows.chunks(r.arity) {
+            let a = d.func(d.atom(name), row);
+            if strict.iter().any(|s| s.len() == 1 && fits(&s[0], a)) {
+                late_meta.push(crate::why::text(prog, *rel, row));
+            }
+        }
+    }
+    late_meta.sort();
+    if let Some(w) = late_meta.first() {
+        return Some(format!("program rejected: unknown is read under not or in an aggregate of {w}, which itself reads unknown"));
+    }
+    let mut readers = Vec::new();
+    for r in rules {
+        r.body.iter().for_each(|b| reads(b, "shrug[$kernel]", false, &mut readers));
+    }
+    if readers.is_empty() {
+        return None;
+    }
+    let now: Vec<Val> = rows(prog, rules, results, unk, undefined, stated);
+    let now: Vec<[Val; 3]> = now.chunks(3).map(|r| [r[0], r[1], r[2]]).collect();
+    let given: Vec<[Val; 3]> = given.chunks(3).map(|r| [r[0], r[1], r[2]]).collect();
+    let (now_set, given_set): (HashSet<[Val; 3]>, HashSet<[Val; 3]>) = (now.iter().copied().collect(), given.iter().copied().collect());
+    let mut moved: Vec<[Val; 3]> = now.iter().filter(|r| !given_set.contains(*r)).copied().collect();
+    let mut gone: Vec<[Val; 3]> = given.iter().filter(|r| !now_set.contains(*r)).copied().collect();
+    gone.sort_by_cached_key(|r| r.iter().map(|v| shown(*v)).collect::<Vec<_>>());
+    moved.extend(gone);
+    for row in moved {
+        if readers.iter().any(|l| l.len() == 3 && l.iter().zip(row).all(|(t, v)| fits(t, v))) {
+            let what = if now_set.contains(&row) { "leaves without an answer" } else { "answers after it read the shrug" };
+            return Some(format!("program rejected: shrug is read of {}, which a rule that reads shrug {what}", shown(row[0]).replace(", ", ",")));
+        }
+    }
+    None
+}
+
+/// Whether a world's rules read what `late` judges: the shrug rows, or `unknown` under not or in an aggregate.
+pub fn judged(rules: &[RRule]) -> bool {
+    rules.iter().any(|r| r.body.iter().any(|b| {
+        let mut v = Vec::new();
+        reads(b, "shrug[$kernel]", false, &mut v);
+        if let RB::Neg(l) = b {
+            if l.rel.starts_with("unknown[") {
+                return true;
+            }
+        }
+        if let RB::Agg(a) = b {
+            let mut u = Vec::new();
+            a.body.iter().for_each(|x| reads(x, "unknown[", true, &mut u));
+            if !u.is_empty() {
+                return true;
+            }
+        }
+        !v.is_empty()
+    }))
 }
