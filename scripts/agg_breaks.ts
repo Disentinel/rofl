@@ -8139,7 +8139,7 @@ export const BREAKS: Break[] = [
   "id": "vclosure_unbound_cheap",
   "what": "the planner counts an unbound closure as one row, so a plan may start from it",
   "expect": {
-   "ds_tree_plan_strata": "the state holds the row"
+   "ds_tree_plan_strata": "answered from its tree the state differs"
   }
  },
  {

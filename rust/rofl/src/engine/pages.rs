@@ -2372,10 +2372,12 @@ impl Eval {
             // THE FIRINGS THAT NO LONGER HOLD: one citing a fact dead, and one a fact come blocks under a negation
             let mut cand: Vec<FactId> = std::mem::take(&mut lost[j]).into_iter().collect();
             cand.sort_unstable();
+            // (each firing taken out, for the row of `derived_by` that goes with the last of its rule)
+            let mut unfired: Vec<(FactId, Sym, u32)> = Vec::new();
             for &y in cand.iter().filter(|_| !blind) {
-                for (rule, _, prems) in self.store.firings(y) {
-                    if prems.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if !self.store.alive(g))) {
-                        self.store.remove_firing(y, rule, &prems);
+                for (rule, tick, prems) in self.store.firings(y) {
+                    if prems.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if !self.store.alive(g))) && self.store.remove_firing(y, rule, &prems) {
+                        unfired.push((y, rule, tick));
                     }
                 }
             }
@@ -2395,7 +2397,9 @@ impl Eval {
             }
             pg.withdraw = false;
             for (y, rule, prems) in std::mem::take(&mut *pg.withdrawn.borrow_mut()) {
+                let tick = self.store.firings(y).into_iter().find(|(r, _, ps)| *r == rule && *ps == prems).map(|f| f.1);
                 if blind || self.store.remove_firing(y, rule, &prems) {
+                    unfired.extend(tick.map(|t| (y, rule, t)));
                     cand.push(y);
                 }
             }
@@ -2465,9 +2469,9 @@ impl Eval {
             for &x in out.iter().filter(|_| !blind) {
                 for y in self.store.citers_one(x) {
                     if self.store.alive(y) && !gone.contains(&y) && round(self, y) == j {
-                        for (rule, _, prems) in self.store.firings(y) {
-                            if prems.contains(&PremRef::Fact(x)) {
-                                self.store.remove_firing(y, rule, &prems);
+                        for (rule, tick, prems) in self.store.firings(y) {
+                            if prems.contains(&PremRef::Fact(x)) && self.store.remove_firing(y, rule, &prems) {
+                                unfired.push((y, rule, tick));
                             }
                         }
                     }
@@ -2479,7 +2483,11 @@ impl Eval {
             d.rederived += went_here.len() - out.len();
             let mut news = Front::default();
             d.overdeleted += went_here.len();
+            for &x in out.iter().filter(|_| !blind) {
+                unfired.extend(self.store.firings(x).into_iter().map(|(r, t, _)| (x, r, t)));
+            }
             self.store.remove_many(&out);
+            self.retire_rows(&unfired);
             // THE NEWS OF THE ROUND: what came below and what came back here, met at each premise that reads it; and
             // what went for good below, met where a negation is written
             for &x in &came {
@@ -2568,6 +2576,25 @@ impl Eval {
         ys.dedup();
         ys.retain(|&y| self.store.alive(y));
         Ok(ys)
+    }
+
+    /// The rows of `derived_by` of the firings taken out whose fact went or kept no firing of their rule.
+    fn retire_rows(&mut self, unfired: &[(FactId, Sym, u32)]) {
+        if self.prov.no_provenance {
+            return;
+        }
+        let mut rows = Vec::new();
+        for &(y, rule, tick) in unfired {
+            if self.store.alive(y) && self.store.fired_by(y, rule) {
+                continue;
+            }
+            let rec = self.store.rec(y);
+            let (rel, persp) = (rec.rel, rec.persp);
+            let args = self.store.args(y).to_vec();
+            let ft = fact_term(&mut self.h, &self.v, rel, persp, &args);
+            rows.extend(self.store.get(self.v.derived_by, self.v.kernel_persp, &[ft, Term::atom(rule), Term::int(tick as i64)]).filter(|r| self.store.alive(*r)));
+        }
+        self.store.remove_many(&rows);
     }
 
     fn pages_delta_failed(&mut self, e: Result<Back, Halt>) -> String {
