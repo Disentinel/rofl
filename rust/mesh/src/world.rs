@@ -21,6 +21,24 @@ pub struct World {
     /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
     /// reads: the current engine lets them go with the book, so the world's answer has none of them.
     pub let_go: BTreeSet<String>,
+    /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
+    pub wfs: Option<Wfs>,
+}
+
+/// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
+/// the negation, from its assumed rows (`wfs_name`), which the driver feeds each round.
+#[derive(Default)]
+pub struct Wfs {
+    /// Each by its arity.
+    pub negated: BTreeMap<String, usize>,
+    /// The relations rules conclude.
+    pub derived: BTreeSet<String>,
+    /// The rules that read `unknown`, and what reads them: the level above, run once the rest is settled.
+    pub cone: BTreeSet<String>,
+}
+
+pub fn wfs_name(rel: &str) -> String {
+    rel.replacen('[', "$wfs[", 1)
 }
 
 fn book_var(l: &Lit) -> Option<u32> {
@@ -190,6 +208,36 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let mut skipped = 0;
     let mut refused = Vec::new();
     let mut lattices = Vec::new();
+    let wfs = by.get(&("semantics[main]".to_string(), 1)).is_some_and(|rows| rows.iter().any(|v| text(v) == "well_founded"));
+    if wfs {
+        const COMPOSE: &str = "evaluate the well-founded world below and feed its true and unknown rows to a stratified world that aggregates them (rofl load --below)";
+        let not_wf = |what: String, reason: &str| Err(format!("program rejected: {what} is not evaluated under well_founded semantics: {reason}; {COMPOSE}"));
+        if let Some(t) = kernel("tag_decl[").map(|r| text(&r[0])).min() {
+            return not_wf(format!("tag {t}"), "a tag is a cell, and a cell merged under an assumption holds a value no model may have");
+        }
+        if let Some(t) = kernel("dominance[").map(|r| text(&r[0])).min() {
+            return not_wf(format!("subsumption {t}"), "a value dominated under an assumption is dropped for a fact no model may have");
+        }
+        if let Some(t) = kernel("lattice_decl[").filter(|r| val::as_int(r[1]).unwrap_or(0) > 0).map(|r| text(&r[0])).min() {
+            return not_wf(format!("lattice {t}"), "a cell improved under an assumption holds a value no model may have");
+        }
+        for r in &e.rules {
+            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }) {
+                let op = match format!("{:?}", a.op).to_lowercase().as_str() {
+                    "atleast" => "at_least".to_string(),
+                    o => o.to_string(),
+                };
+                return Err(format!(
+                    "program rejected: {op} is not evaluated under well_founded semantics (rule {}): a cell sealed under an assumption counts facts that may not hold; {COMPOSE}",
+                    h.name(r.id)
+                ));
+            }
+        }
+        let demanded: BTreeSet<&str> = e.rules.iter().filter(|r| !r.safe).map(|r| h.name(r.clause.head.rel)).collect();
+        if !demanded.is_empty() {
+            return Err(format!("program rejected: the alternating fixpoint cannot assume a demand-backed relation ({})", demanded.into_iter().collect::<Vec<_>>().join(", ")));
+        }
+    }
     if kernel("dominance[").next().is_some() {
         refused.push("not built yet, subsumption (`<=` rules)".to_string());
     }
@@ -260,11 +308,44 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     if !refused.is_empty() {
         return Err(refused.join("\n"));
     }
+    let wfs = wfs.then(|| {
+        // the strata are not computed under well_founded semantics, as the current engine says
+        rules.retain(|r| !r.head.rel.starts_with("stratum["));
+        let mut w = Wfs { derived: rules.iter().map(|r| r.head.rel.clone()).chain(trees.iter().map(|t| t.0.clone())).collect(), ..Default::default() };
+        for r in rules.iter_mut() {
+            for b in r.body.iter_mut() {
+                if let RB::Neg(l) = b {
+                    if w.derived.contains(&l.rel) {
+                        w.negated.insert(l.rel.clone(), l.args.len());
+                        l.rel = wfs_name(&l.rel);
+                    }
+                }
+            }
+        }
+        let mut reads: BTreeSet<String> = BTreeSet::new();
+        loop {
+            let mut grew = false;
+            for r in rules.iter() {
+                let hit = r.body.iter().any(|b| match b {
+                    RB::Pos(l) | RB::Neg(l) => l.rel.starts_with("unknown[") || reads.contains(&l.rel) || reads.contains(&l.rel.replacen("$wfs[", "[", 1)),
+                    _ => false,
+                });
+                if hit && w.cone.insert(r.text.clone()) {
+                    reads.insert(r.head.rel.clone());
+                    grew = true;
+                }
+            }
+            if !grew {
+                break;
+            }
+        }
+        w
+    });
     let let_go = match s.eval.cut_stage() {
         Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
         None => BTreeSet::new(),
     };
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

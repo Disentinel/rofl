@@ -1,0 +1,302 @@
+//! `semantics(well_founded)`: the alternating fixpoint, as the current engine runs it. Each round is an evaluation of
+//! its own (this binary again, `--wfs-round`), whose negations of a concluded relation read the rows the round is given
+//! as its assumption: the mean estimate gives the generous one, and the generous the mean, until the mean settles.
+//! What the two disagree about is undefined, written as `unknown(Atom)`; the rules that read `unknown` are a level
+//! above, run again once the rest has settled with those rows fixed.
+
+use crate::val::{self, Val};
+use crate::world::{wfs_name, Wfs};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
+
+type Rows = BTreeMap<String, (usize, BTreeSet<Vec<Val>>)>;
+
+/// A value's dictionary entry, its parts first, so that the process reading it can name and match it.
+fn entry(v: Val, seen: &mut std::collections::HashSet<Val>, out: &mut String) {
+    if val::as_int(v).is_some() || !seen.insert(v) {
+        return;
+    }
+    let hex = |t: &str| t.bytes().map(|b| format!("{b:02x}")).collect::<String>();
+    match val::dict().get(v) {
+        Some(val::Entry::Atom(t)) => {
+            let _ = writeln!(out, "=a\t{}", hex(&t));
+        }
+        Some(val::Entry::Str(t)) => {
+            let _ = writeln!(out, "=s\t{}", hex(&t));
+        }
+        Some(val::Entry::Func(n, args)) => {
+            entry(n, seen, out);
+            for a in &args {
+                entry(*a, seen, out);
+            }
+            let _ = write!(out, "=f\t{n:x}");
+            for a in &args {
+                let _ = write!(out, "\t{a:x}");
+            }
+            out.push('\n');
+        }
+        None => {}
+    }
+}
+
+fn unhex(t: &str) -> String {
+    String::from_utf8((0..t.len() / 2).map(|i| u8::from_str_radix(&t[2 * i..2 * i + 2], 16).unwrap()).collect()).unwrap()
+}
+
+const MAX_ALTERNATIONS: usize = 10_000;
+
+/// What a round concluded, every relation `rels` names, for the driver to read.
+pub fn write<'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &'a Vec<Val>)>) {
+    let mut s = String::new();
+    let mut seen = std::collections::HashSet::new();
+    for (n, a, count, rows) in rels {
+        if a == 0 {
+            if count > 0 {
+                s.push_str(n);
+                s.push_str("\t0\n");
+            }
+            continue;
+        }
+        for row in rows.chunks(a) {
+            for v in row {
+                entry(*v, &mut seen, &mut s);
+            }
+            let _ = write!(s, "{n}\t{a}");
+            for v in row {
+                let _ = write!(s, "\t{v:x}");
+            }
+            s.push('\n');
+        }
+    }
+    std::fs::write(out, s).expect("a round's rows written");
+}
+
+fn rows_of(text: &str) -> Rows {
+    let mut out = Rows::new();
+    let d = val::dict();
+    for l in text.lines() {
+        let mut it = l.split('\t');
+        match l.get(..2) {
+            Some("=a") => {
+                d.atom(&unhex(it.nth(1).unwrap_or_default()));
+                continue;
+            }
+            Some("=s") => {
+                d.str(&unhex(it.nth(1).unwrap_or_default()));
+                continue;
+            }
+            Some("=f") => {
+                let vs: Vec<Val> = it.skip(1).map(|v| u64::from_str_radix(v, 16).unwrap()).collect();
+                d.func(vs[0], &vs[1..]);
+                continue;
+            }
+            _ => {}
+        }
+        let (Some(n), Some(a)) = (it.next(), it.next().and_then(|a| a.parse().ok())) else { continue };
+        let row: Vec<Val> = it.map(|v| u64::from_str_radix(v, 16).unwrap()).collect();
+        out.entry(n.to_string()).or_insert((a, BTreeSet::new())).1.insert(row);
+    }
+    out
+}
+
+fn text_of(rows: &Rows) -> String {
+    let mut s = String::new();
+    let mut seen = std::collections::HashSet::new();
+    for (n, (a, rs)) in rows {
+        for row in rs {
+            for v in row {
+                entry(*v, &mut seen, &mut s);
+            }
+            let _ = write!(s, "{n}\t{a}");
+            for v in row {
+                let _ = write!(s, "\t{v:x}");
+            }
+            s.push('\n');
+        }
+    }
+    s
+}
+
+fn facts_of(rows: &Rows) -> Vec<(String, usize, Vec<Val>)> {
+    rows.iter().map(|(n, (a, rs))| (n.clone(), *a, rs.iter().flatten().copied().collect())).collect()
+}
+
+/// The facts a round is given: its assumption and what the level below fixed.
+pub fn read(f: &str) -> Vec<(String, usize, Vec<Val>)> {
+    facts_of(&rows_of(&std::fs::read_to_string(f).unwrap_or_default()))
+}
+
+fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
+    let dir = std::env::temp_dir();
+    let (a, o) = (dir.join(format!("mesh-wfs-{}-{n}-in", std::process::id())), dir.join(format!("mesh-wfs-{}-{n}-out", std::process::id())));
+    std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
+    let mut cmd = std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
+    // a world below is fed with the rest of what a round is given, not evaluated again
+    let mut args = std::env::args().skip(1);
+    while let Some(x) = args.next() {
+        match x.as_str() {
+            "--below" => {
+                args.next();
+            }
+            "--below-of" => {
+                args.next();
+                args.next();
+            }
+            _ => {
+                cmd.arg(x);
+            }
+        }
+    }
+    cmd.arg("--wfs-round").arg(&a).arg(&o);
+    if lower {
+        cmd.arg("--wfs-lower");
+    }
+    let st = cmd.stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    let out = std::fs::read_to_string(&o).unwrap_or_default();
+    let _ = std::fs::remove_file(&a);
+    let _ = std::fs::remove_file(&o);
+    if !st.success() {
+        return Err(format!("a round of the alternating fixpoint failed ({st})"));
+    }
+    Ok(rows_of(&out))
+}
+
+/// The assumption a round's conclusions make: the rows of each negated relation, under the names negations read.
+fn assumption(w: &Wfs, rows: &Rows) -> Rows {
+    w.negated.iter().map(|(n, a)| (wfs_name(n), (*a, rows.get(n).map(|x| x.1.clone()).unwrap_or_default()))).collect()
+}
+
+fn union(a: &Rows, b: &Rows) -> Rows {
+    let mut out = a.clone();
+    for (n, (ar, rs)) in b {
+        out.entry(n.clone()).or_insert((*ar, BTreeSet::new())).1.extend(rs.iter().cloned());
+    }
+    out
+}
+
+/// The alternation from `mean` to its close: the last generous assumption, the generous model and the mean one.
+fn alternate(w: &Wfs, lower: bool, mut mean: Rows, fixed: &Rows, n: &mut usize) -> Result<(Rows, Rows, Rows), String> {
+    for i in 1..=MAX_ALTERNATIONS {
+        *n += 1;
+        let g = round(lower, &union(&mean, fixed), *n)?;
+        let ga = assumption(w, &g);
+        *n += 1;
+        let m = round(lower, &union(&ga, fixed), *n)?;
+        let next = assumption(w, &m);
+        if next == mean {
+            eprintln!("well-founded fixpoint settled after {i} alternation(s)");
+            return Ok((ga, g, m));
+        }
+        mean = next;
+    }
+    Err(format!("wall: budget_exhausted (alternations {MAX_ALTERNATIONS})"))
+}
+
+/// What the generous model holds and the mean one does not: undefined.
+fn gap(g: &Rows, m: &Rows) -> Vec<(String, Vec<Val>)> {
+    let mut out = Vec::new();
+    for (rel, (_, rows)) in g {
+        if rel.starts_with('$') || rel.contains("[$") || rel.contains("$wfs[") || rel.starts_with("unknown[") {
+            continue;
+        }
+        let held = m.get(rel).map(|x| &x.1);
+        out.extend(rows.iter().filter(|r| !held.is_some_and(|h| h.contains(*r))).map(|r| (rel.clone(), r.clone())));
+    }
+    out
+}
+
+fn unknown_rows(gap: &[(String, Vec<Val>)]) -> Rows {
+    let d = val::dict();
+    let mut out = Rows::new();
+    for (rel, row) in gap {
+        let (name, book) = rel.split_once('[').unwrap();
+        let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
+        out.entry(format!("unknown[{}", book)).or_insert((1, BTreeSet::new())).1.insert(vec![atom]);
+    }
+    out
+}
+
+/// The well-founded model's facts to add to the world: the assumption that gives it, its undefined atoms as
+/// `unknown` rows, and `edb(unknown)`.
+pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize, Vec<Val>)]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    let mut base = Rows::new();
+    for (n, a, rows) in facts {
+        if w.negated.contains_key(n) {
+            let e = base.entry(n.clone()).or_insert((*a, BTreeSet::new()));
+            if *a == 0 {
+                e.1.insert(Vec::new());
+            } else {
+                e.1.extend(rows.chunks(*a).map(|r| r.to_vec()));
+            }
+        }
+    }
+    let lower = !w.cone.is_empty();
+    let mut n = 0;
+    let mut given = Rows::new();
+    for (name, a, rows) in fed {
+        let e = given.entry(name.clone()).or_insert((*a, BTreeSet::new()));
+        if *a == 0 {
+            e.1.insert(Vec::new());
+        } else {
+            e.1.extend(rows.chunks(*a).map(|r| r.to_vec()));
+        }
+    }
+    let (mut assumed, g, m) = alternate(w, lower, assumption(w, &base), &given, &mut n)?;
+    let undefined = gap(&g, &m);
+    let mut unknown = unknown_rows(&undefined);
+    if lower {
+        let (ga, g2, m2) = alternate(w, false, assumption(w, &m), &union(&unknown, &given), &mut n)?;
+        let known: BTreeSet<&(String, Vec<Val>)> = undefined.iter().collect();
+        let more: Vec<(String, Vec<Val>)> = gap(&g2, &m2).into_iter().filter(|x| !known.contains(x)).collect();
+        if let Some((rel, row)) = more.first() {
+            let mut key = rel.split_once('[').map(|x| x.0).unwrap_or(rel).to_string();
+            if !row.is_empty() {
+                key.push('(');
+                for (i, v) in row.iter().enumerate() {
+                    if i > 0 {
+                        key.push(',');
+                    }
+                    val::dict().show(*v, &mut key);
+                }
+                key.push(')');
+            }
+            return Err(format!("program rejected: unknown is read of {key}, which the level that reads unknown leaves undefined"));
+        }
+        assumed = ga;
+        unknown = union(&unknown, &unknown_rows(&more));
+    }
+    let mut out = facts_of(&union(&assumed, &unknown));
+    out.push(("edb[main]".to_string(), 1, vec![val::dict().atom("unknown")]));
+    Ok(out)
+}
+
+/// A world below: boot and `f` evaluated by this binary, and what its own rules conclude (not the rules this world
+/// holds too) and what it leaves undefined, as base facts of this one.
+pub fn below(files: &[String], f: &str, ours: &[crate::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    let dir = std::env::temp_dir();
+    let (r, o) = (dir.join(format!("mesh-below-{}-rules", std::process::id())), dir.join(format!("mesh-below-{}-out", std::process::id())));
+    let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
+    std::fs::write(&r, texts.join("\n")).map_err(|e| e.to_string())?;
+    let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
+    let mut cmd = std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        if a == "-w" {
+            cmd.arg("-w").arg(args.next().unwrap_or_default());
+        }
+    }
+    cmd.arg("--world").arg(&boot).arg(f).arg("--below-of").arg(&r).arg(&o);
+    let st = cmd.stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    let out = std::fs::read_to_string(&o).unwrap_or_default();
+    let _ = std::fs::remove_file(&r);
+    let _ = std::fs::remove_file(&o);
+    if !st.success() {
+        return Err(format!("the world below did not evaluate ({st})"));
+    }
+    // each relation fed is input here, declared so
+    let rows = rows_of(&out);
+    let names: BTreeSet<&str> = rows.keys().filter_map(|n| n.split_once('[')).map(|x| x.0).collect();
+    let mut facts = facts_of(&rows);
+    facts.push(("edb[main]".to_string(), 1, names.into_iter().map(|n| val::dict().atom(n)).collect()));
+    Ok(facts)
+}

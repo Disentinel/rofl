@@ -80,6 +80,10 @@ impl Set {
         (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8, self.table.capacity() * 5)
     }
 
+    pub fn wit_bytes(&self) -> usize {
+        (self.heads.capacity() + self.wits.capacity()) * 8
+    }
+
     /// Row `i` was derived so (`w`: the rule and premise ids). Each derivation is found once: a layer's first
     /// pass reads only what no round of it brings as new.
     pub fn witness(&mut self, i: usize, w: &[u64]) {

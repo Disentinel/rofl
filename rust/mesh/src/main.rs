@@ -6,6 +6,7 @@ mod store;
 mod survey;
 mod tree;
 mod val;
+mod wfs;
 mod why;
 mod whynot;
 mod world;
@@ -40,6 +41,15 @@ fn main() {
     let mut staged: Option<String> = None;
     let mut last_evaluated = false;
     let mut explained: Option<String> = None;
+    // under `semantics(well_founded)`: a round of the alternation, its assumption read from a file and what it
+    // concludes written to another, and whether the level that reads `unknown` is left out
+    let mut wfs_child: Option<(String, String)> = None;
+    let mut wfs_lower = false;
+    // `--below F`: a world of its own (boot and F) evaluated first, what its own rules conclude and what it leaves
+    // undefined fed to this one as base facts, as `rofl load --below`; `--below-of RULES OUT` is that evaluation
+    let mut below: Vec<String> = Vec::new();
+    let mut below_of: Option<(String, String)> = None;
+    let mut wfs: Option<world::Wfs> = None;
     let mut session: Option<rofl::session::Session> = None;
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
@@ -61,6 +71,10 @@ fn main() {
             // the harness's tickAdvance leaves the last tick evaluated where rofl load prints it unevaluated
             "--last-evaluated" => last_evaluated = true,
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
+            "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
+            "--wfs-lower" => wfs_lower = true,
+            "--below" => below.push(args.next().expect("--below FILE")),
+            "--below-of" => below_of = Some((args.next().expect("--below-of RULES OUT"), args.next().expect("--below-of RULES OUT"))),
             "--survey" => {
                 let rest: Vec<String> = args.collect();
                 survey::survey(&rest);
@@ -80,7 +94,7 @@ fn main() {
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
-    let (mut facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
+    let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
                 let st = world::load(&[f.clone()], &[], Some(true))?;
@@ -101,6 +115,7 @@ fn main() {
                 trees = w.trees;
                 lattices = w.lattices;
                 let_go = w.let_go;
+                wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
                 if !whys.is_empty() || !whynots.is_empty() || explain {
                     session = Some(w.session);
@@ -115,6 +130,49 @@ fn main() {
     } else {
         read_texts(&files, workers)
     };
+    let mut fed_below = Vec::new();
+    for f in below.iter().filter(|_| wfs_child.is_none()) {
+        match wfs::below(&files, f, &rules) {
+            Ok(more) => fed_below.extend(more),
+            Err(e) => {
+                eprintln!("refused: below: {f}: {e}");
+                std::process::exit(2);
+            }
+        }
+    }
+    facts.extend(fed_below.iter().cloned());
+    // the relations a world below feeds: what its own rules conclude, a declaration the kernel reads left out
+    let fed: std::collections::BTreeSet<String> = match &below_of {
+        Some((theirs, _)) => {
+            let theirs: std::collections::BTreeSet<String> = std::fs::read_to_string(theirs).unwrap_or_default().lines().map(String::from).collect();
+            rules
+                .iter()
+                .filter(|r| !theirs.contains(&r.text) && !r.head.rel.starts_with('$') && !r.head.rel.contains("$wfs[") && !["semantics[", "sealed[", "stratum["].iter().any(|d| r.head.rel.starts_with(d)))
+                .map(|r| r.head.rel.clone())
+                .collect()
+        }
+        None => Default::default(),
+    };
+    if let Some(w) = &wfs {
+        for (n, a) in &w.negated {
+            facts.push((world::wfs_name(n), *a, Vec::new()));
+        }
+        match &wfs_child {
+            Some((assumed, _)) => {
+                facts.extend(wfs::read(assumed));
+                if wfs_lower {
+                    rules.retain(|r| !w.cone.contains(&r.text));
+                }
+            }
+            None => match wfs::drive(w, &facts, &fed_below) {
+                Ok(more) => facts.extend(more),
+                Err(e) => {
+                    eprintln!("refused: {e}");
+                    std::process::exit(2);
+                }
+            },
+        }
+    }
     if let Some(f) = &explained {
         let d = val::dict();
         let mut rows = Vec::new();
@@ -205,10 +263,20 @@ fn main() {
             shown[f] |= print.contains(&r.name);
         }
     }
+    for (i, r) in prog.rels.iter().enumerate() {
+        shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
+    }
+    if let (Some(w), Some(_)) = (&wfs, &wfs_child) {
+        for (i, r) in prog.rels.iter().enumerate() {
+            shown[i] |= w.derived.contains(&r.name);
+        }
+    }
     let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes: Arc<Mutex<Vec<(usize, usize, usize)>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes2 = Arc::clone(&sets_bytes);
+    let wit_bytes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let wit_bytes2 = Arc::clone(&wit_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
@@ -235,6 +303,7 @@ fn main() {
         let results = Arc::clone(&results2);
         let shown = Arc::clone(&shown2);
         let sets_bytes = Arc::clone(&sets_bytes2);
+        let wit_bytes = Arc::clone(&wit_bytes2);
         let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
         let shards = Arc::clone(&shards2);
@@ -348,6 +417,7 @@ fn main() {
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
+                                        wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                         }
@@ -428,7 +498,9 @@ fn main() {
                 let (r, x) = a.bytes();
                 ar += r;
                 ai += x;
-                by[prog.stores[i].rel].1 += r + x;
+                if let Some(st) = prog.stores.get(i) {
+                    by[st.rel].1 += r + x;
+                }
             }
         }
         let st = sets_bytes.lock().unwrap();
@@ -440,6 +512,7 @@ fn main() {
             b.2 = i;
         }
         by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
+        eprintln!("bytes: witnesses {} MB of the sets", wit_bytes.load(std::sync::atomic::Ordering::Relaxed) >> 20);
         eprintln!("bytes: sets rows {} MB table {} MB; arrangements rows {} MB index {} MB", sr >> 20, si >> 20, ar >> 20, ai >> 20);
         for b in by.iter().take(12) {
             eprintln!("    {} MB set {} MB arrangements {} ({} of them): {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, prog.rels[b.2].stores.len(), prog.rels[b.2].name);
@@ -472,10 +545,18 @@ fn main() {
     if ticks > 0 && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
         ticks = 0;
     }
+    if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        std::process::exit(0);
+    }
+    if let Some((_, out)) = &below_of {
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        std::process::exit(0);
+    }
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
         let r = &prog.rels[i];
-        if r.name.starts_with("$lat") || r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
+        if r.name.starts_with("$lat") || r.name.contains("$wfs[") || r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
             continue;
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];

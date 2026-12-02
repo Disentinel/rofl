@@ -4,7 +4,8 @@
 //   node --experimental-strip-types scripts/mesh_goldens.ts [--jobs N] [--bin PATH] [--only W...]
 import { spawn } from 'node:child_process';
 import * as path from 'node:path';
-import { worlds, declared, placed, parse, type World } from './goldens.ts';
+import { worlds, declared, placed, parse, expectedRefusal, type World } from './goldens.ts';
+import { belowFiles } from './agg_select.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -19,11 +20,35 @@ const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name
 // and a name the golden census cannot spell (a digit in the name or book) is counted there under @other, not compared
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(\$|ast_)/.test(rel);
 
-function run(w: World): Promise<string> {
+// a fixture written to be refused is offered alone, as the golden harness offers it, and left out of the world when refused
+function alone(f: string): Promise<string> {
+  return new Promise((done) => {
+    const p = spawn(BIN, ['-w', '1', '--world', ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
+    let err = '';
+    p.stdout.on('data', () => {});
+    p.stderr.on('data', (d) => (err += d));
+    const timer = setTimeout(() => p.kill('SIGKILL'), 60_000);
+    p.on('close', (code) => {
+      clearTimeout(timer);
+      done(code === 2 ? err.split('\n').filter((l) => /refused/.test(l)).join(' ') || 'refused' : '');
+    });
+  });
+}
+
+async function run(w: World): Promise<string> {
+  const notes: string[] = [];
+  const kept: string[] = [];
+  for (const f of placed(w).files) {
+    const want = expectedRefusal(f);
+    if (!want) { kept.push(f); continue; }
+    const said = await alone(f);
+    if (!said) { kept.push(f); notes.push(`${path.basename(f)} was to be refused and loaded`); }
+    else if (!said.includes(want)) notes.push(`${path.basename(f)} refused, not for '${want}': ${said}`);
+  }
   return new Promise((done) => {
     const t0 = Date.now();
-    const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files];
-    const p = spawn(BIN, ['-w', '2', '--world', ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.explain ? ['--explain'] : []), ...(w.ticks ? ['--ticks', String(w.ticks), ...(w.together ? [] : ['--last-evaluated'])] : []), ...(w.retract ?? []).flatMap((f) => ['--retract', f]), ...files], { cwd: ROOT });
+    const files = [path.join(ROOT, 'boot.rofl'), ...kept];
+    const p = spawn(BIN, ['-w', '2', '--world', ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.explain ? ['--explain'] : []), ...(w.ticks ? ['--ticks', String(w.ticks), ...(w.together ? [] : ['--last-evaluated'])] : []), ...(w.retract ?? []).flatMap((f) => ['--retract', f]), ...belowFiles(kept).flatMap((f) => ['--below', f]), ...files], { cwd: ROOT });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
@@ -47,6 +72,7 @@ function run(w: World): Promise<string> {
         const a = g.get(rel) ?? 0, b = mine.get(rel) ?? 0;
         if (a !== b) moved.push(`${rel} ${a}->${b}`);
       }
+      moved.push(...notes);
       tag(code === 3 ? (moved.length ? 'walled-differs' : 'walled-same') : moved.length ? 'differs' : 'same', moved.join('; '));
     });
   });
