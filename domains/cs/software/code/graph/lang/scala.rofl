@@ -55,3 +55,10 @@ module_ref[value](Pre, S) :- sc_import[ast_ts](_, _, Pre), sc_path[ast_ts](Pre, 
 assign[value](I, I, Pre)  :- sc_import[ast_ts](I, _, Pre).
 pattern_prop[value](I, Key, X) :- sc_import[ast_ts](I, X, _), ts_text[ast_ts](X, Key).
 binds[value](X, Name)     :- sc_import[ast_ts](_, X, _), ts_text[ast_ts](X, Name).
+
+-- `f[T](x)`, `obj.m[T](x)`: the callee is the generic function's function child, its type arguments are no callee
+passes[value](G, F) :- ts_k[ast_ts](G, scala, generic_function), child[ast_ts](G, function, 0, F).
+-- `a.b.C` as a type is the member C of what a.b is, as `new a.b.C(..)` reads it
+member[value](N, O, Key) :- ts_k[ast_ts](N, scala, stable_type_identifier), child[ast_ts](N, c, 0, O), child[ast_ts](N, c, 1, K), ts_text[ast_ts](K, Key).
+ts_type_at[ast_ts](T, T) :- ts_k[ast_ts](T, scala, stable_type_identifier).
+ts_type_at[ast_ts](G, S) :- ts_k[ast_ts](G, scala, generic_type), child[ast_ts](G, type, 0, S), ts_k[ast_ts](S, scala, stable_type_identifier).
