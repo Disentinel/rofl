@@ -628,11 +628,12 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
   // a link is on one line and holds no bracket: a stray `[` in prose must not open one that ends at the next real link
   const clean = (s: string) => s.replace(/\[([^\][\n]+)\]\([^)\n]*\)/g, '$1').replace(/<a id="[^"]+"><\/a>/g, '');
   type Block = { type: string; text?: string; lines?: string[]; items?: { text: string; sub: string[] }[]; head?: string[]; rows?: string[][]; at?: number; end?: number };
-  const md = clean(rawMd);
+  // a name said with its noun, `a file "log.js"`, is the name: the noun is the declaration's, which a constant does not need
+  const md = clean(rawMd).replace(/(^|[\s(])(?:[Aa]n?) (?:(?!(?:if|and|or|unless|is|are|that|which|of|by|for|to|from|with|at|in|on)\b)[a-z][\w-]* ){1,2}(?=["`])/gm, '$1');
   // a line ending in a full stop, followed by one that starts a sentence, ends a paragraph: rules one to a line are read one by one
   const sentences = ({ lines, at }: Block): Block[] => {
     const ps: number[][] = [];
-    lines!.forEach((l, i) => { if (!i || (/\.$/.test(lines![i - 1]) && /^[A-Z`]/.test(l))) ps.push([]); ps[ps.length - 1].push(i); });
+    lines!.forEach((l, i) => { if (!i || (/\.$/.test(lines![i - 1]) && /^([A-Z`"]|(?:an?|the|some) )/.test(l))) ps.push([]); ps[ps.length - 1].push(i); });
     return ps.map((p) => ({ type: 'p', text: p.map((i) => lines![i]).join(' '), at: at! + p[0], end: at! + p[p.length - 1] + 1 }));
   };
   const blocks = (parseMd(md) as Block[]).filter((b) => b.type !== 'front' && b.type !== 'q' && b.type !== 'code').flatMap((b) => b.type === 'p' && b.lines ? sentences(b) : [b]);

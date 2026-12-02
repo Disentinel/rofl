@@ -10,7 +10,7 @@ const ROOT = new URL('..', import.meta.url).pathname, SRC = `${ROOT}examples/cou
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
 const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : `${ROOT}course/dist`);
 // the parts, by the first number of a lesson's file name
-const PARTS: Record<string, string> = { 0: 'Зачем', 1: 'На чём стоит', 2: 'Язык', 3: 'Движок', 4: 'Применения', 5: 'Перспективы' };
+const PARTS: Record<string, string> = { 0: 'Зачем', 1: 'На чём стоит', 2: 'Язык', 3: 'Правильные правила', 4: 'Движок', 5: 'Применения', 6: 'Перспективы' };
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/lib`, { recursive: true }); mkdirSync(`${OUT}/lessons`, { recursive: true }); mkdirSync(`${OUT}/vscode`, { recursive: true });
 emitAll(ROOT, `${OUT}/lib`, ['workbench/course.ts']);
