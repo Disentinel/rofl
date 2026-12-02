@@ -18,6 +18,9 @@ pub struct World {
     pub lattices: Vec<(String, usize, String)>,
     /// The current engine's world, loaded and not evaluated: a whynot walks its rules over what was derived.
     pub session: rofl::session::Session,
+    /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
+    /// reads: the current engine lets them go with the book, so the world's answer has none of them.
+    pub let_go: BTreeSet<String>,
 }
 
 fn book_var(l: &Lit) -> Option<u32> {
@@ -183,6 +186,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     let mut rules = Vec::new();
+    let mut unsafe_rules: Vec<RRule> = Vec::new();
     let mut skipped = 0;
     let mut refused = Vec::new();
     let mut lattices = Vec::new();
@@ -210,13 +214,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
-        if !r.safe {
-            if std::env::var("MESH_DEBUG").is_ok() {
-                eprintln!("left out ({}): {}", if r.safe { "next" } else { "unsafe" }, r.canon);
-            }
-            skipped += 1;
-            continue;
-        }
+        // a rule no premise range-restricts is answered on demand: kept apart, asked by its callers below
         // a book named by a variable: one copy of the rule for each book of the literal's name
         let mut ls = Vec::new();
         lits(&c.body, &mut ls);
@@ -251,13 +249,105 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() })
             })();
             match rule {
-                Ok(r) => rules.push(r),
+                Ok(x) if !r.safe => unsafe_rules.push(x),
+                Ok(x) => rules.push(x),
+                Err(_) if !r.safe => skipped += 1,
                 Err(e) => refused.push(format!("{e}: rule {text}")),
             }
         }
     }
+    skipped += demand(&mut rules, unsafe_rules);
     if !refused.is_empty() {
         return Err(refused.join("\n"));
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s })
+    let let_go = match s.eval.cut_stage() {
+        Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
+        None => BTreeSet::new(),
+    };
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go })
+}
+
+/// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
+/// A reader's literal with the positions its premises before it bind is a call, `$call<mask>|<rel>(those)`, concluded
+/// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
+/// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
+fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
+    use crate::plan::pos_binds;
+    if unsafe_rules.is_empty() {
+        return 0;
+    }
+    let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
+    let call_name = |rel: &str, mask: u64| format!("$call{mask:x}|{rel}");
+    // the calls each rule makes, given what is bound as it starts
+    let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
+        let mut out = Vec::new();
+        let mut bound: Vec<u16> = bound0.to_vec();
+        let mut before: Vec<RB> = pre.into_iter().collect();
+        for b in &r.body {
+            if let RB::Pos(l) | RB::Neg(l) = b {
+                if on_demand.contains(&l.rel) {
+                    let mut mask = 0u64;
+                    let mut args = Vec::new();
+                    for (i, t) in l.args.iter().enumerate() {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        if vs.iter().all(|v| bound.contains(v)) {
+                            mask |= 1 << i;
+                            args.push(t.clone());
+                        }
+                    }
+                    out.push(RRule { text: format!("{} of {}", call_name(&l.rel, mask), r.text), head: RawLit { rel: call_name(&l.rel, mask), args }, body: before.clone(), nvars: r.nvars, names: r.names.clone() });
+                }
+            }
+            if matches!(b, RB::Pos(_) | RB::Op(..)) {
+                pos_binds(b, &mut bound);
+                before.push(b.clone());
+            }
+        }
+        out
+    };
+    let mut todo: Vec<RRule> = rules.iter().flat_map(|r| calls_of(r, &[], None)).collect();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut made: Vec<RRule> = Vec::new();
+    let mut answered: BTreeSet<(String, String)> = BTreeSet::new();
+    while let Some(c) = todo.pop() {
+        if !seen.insert(format!("{}|{}", c.head.rel, c.text)) {
+            continue;
+        }
+        let (name, mask) = (c.head.rel.clone(), c.head.args.len());
+        let _ = mask;
+        let (m, rel) = name.trim_start_matches("$call").split_once('|').unwrap();
+        let mask = u64::from_str_radix(m, 16).unwrap();
+        made.push(c);
+        // each rule of the relation, asked with those positions bound
+        for u in unsafe_rules.iter().filter(|u| u.head.rel == rel) {
+            if !answered.insert((name.clone(), u.text.clone())) {
+                continue;
+            }
+            let args: Vec<T> = u.head.args.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, t)| t.clone()).collect();
+            let mut bound = Vec::new();
+            args.iter().for_each(|t| t.vars(&mut bound));
+            let call = RB::Pos(RawLit { rel: name.clone(), args });
+            let mut body = vec![call.clone()];
+            body.extend(u.body.iter().cloned());
+            let answered_rule = RRule { text: u.text.clone(), head: u.head.clone(), body, nvars: u.nvars, names: u.names.clone() };
+            // still unsafe under this call: left out for it
+            let mut all = bound.clone();
+            answered_rule.body.iter().for_each(|b| pos_binds(b, &mut all));
+            let mut need = Vec::new();
+            u.head.args.iter().for_each(|t| t.vars(&mut need));
+            for b in &u.body {
+                if let RB::Neg(l) = b {
+                    l.args.iter().for_each(|t| t.vars(&mut need));
+                }
+            }
+            if !need.iter().all(|v| all.contains(v) || u.names.get(*v as usize).is_some_and(|n| n.starts_with('_'))) {
+                continue;
+            }
+            todo.extend(calls_of(u, &bound, Some(call)));
+            rules.push(answered_rule);
+        }
+    }
+    rules.extend(made);
+    unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
 }

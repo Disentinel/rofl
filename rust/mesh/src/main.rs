@@ -78,6 +78,7 @@ fn main() {
     }
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
+    let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let (mut facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
@@ -99,6 +100,7 @@ fn main() {
                 }
                 trees = w.trees;
                 lattices = w.lattices;
+                let_go = w.let_go;
                 // the current engine's world is kept only for a question that walks it
                 if !whys.is_empty() || !whynots.is_empty() || explain {
                     session = Some(w.session);
@@ -473,7 +475,7 @@ fn main() {
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
         let r = &prog.rels[i];
-        if r.name.starts_with("$lat") {
+        if r.name.starts_with("$lat") || r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
             continue;
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];

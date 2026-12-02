@@ -402,7 +402,7 @@ fn rb_vars(b: &RB, out: &mut Vec<u16>) {
     }
 }
 
-fn pos_binds(b: &RB, out: &mut Vec<u16>) {
+pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
     match b {
         RB::Pos(l) => l.args.iter().for_each(|t| t.vars(out)),
         RB::Op(op, l, r) if op == "=" || op == "is" => {
