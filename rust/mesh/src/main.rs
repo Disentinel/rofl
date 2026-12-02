@@ -55,6 +55,7 @@ fn main() {
     }
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
+    let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let (facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         match world::load(&files) {
             Ok(w) => {
@@ -62,6 +63,7 @@ fn main() {
                     eprintln!("left out: {} rules that are unsafe or conclude in the next tick, as the current engine leaves them", w.skipped);
                 }
                 trees = w.trees;
+                lattices = w.lattices;
                 (w.facts, w.rules)
             }
             Err(e) => {
@@ -81,7 +83,7 @@ fn main() {
             }
         }
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &lattices, &ask) {
         Ok(mut p) => {
             // provenance is kept unless the world seals it away
             let d = val::dict();
@@ -143,7 +145,14 @@ fn main() {
     let by_worker = Arc::new(by_worker);
     // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
     let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
-    let shown: Arc<Vec<bool>> = Arc::new(prog.rels.iter().map(|r| print.contains(&r.name)).collect());
+    // a lattice is answered by its closed values
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name)).collect();
+    for r in &prog.rels {
+        if let Some(f) = r.fin {
+            shown[f] |= print.contains(&r.name);
+        }
+    }
+    let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes: Arc<Mutex<Vec<(usize, usize, usize)>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes2 = Arc::clone(&sets_bytes);
@@ -408,9 +417,12 @@ fn main() {
     by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
     for i in by_name {
         let r = &prog.rels[i];
-        let (n, h, rows) = &results[i];
+        if r.name.starts_with("$lat") {
+            continue;
+        }
+        let (n, h, rows) = &results[r.fin.unwrap_or(i)];
         println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
-        if shown[i] {
+        if shown[r.fin.unwrap_or(i)] {
             let mut lines: Vec<String> = Vec::new();
             for row in rows.chunks(r.arity.max(1)) {
                 let mut s = format!("{}(", r.name);

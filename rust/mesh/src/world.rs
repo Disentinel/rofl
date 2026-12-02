@@ -14,6 +14,8 @@ pub struct World {
     pub skipped: usize,
     /// The closures of declared trees, each (closure, tree) by relation name: walked, not evaluated.
     pub trees: Vec<(String, String, String, String)>,
+    /// The order lattices: relation, arity, operation.
+    pub lattices: Vec<(String, usize, String)>,
 }
 
 fn book_var(l: &Lit) -> Option<u32> {
@@ -172,13 +174,23 @@ pub fn load(files: &[String]) -> Result<World, String> {
     let mut rules = Vec::new();
     let mut skipped = 0;
     let mut refused = Vec::new();
+    let mut lattices = Vec::new();
+    for r in kernel("tag_decl[") {
+        refused.push(format!("not built yet, the tag of {}", text(&r[0])));
+    }
+    for r in kernel("lattice_decl[") {
+        let (n, a, op) = (text(&r[0]), val::as_int(r[1]).unwrap_or(0) as usize, text(&r[2]));
+        if !["min", "max", "or", "and"].contains(&op.as_str()) {
+            refused.push(format!("not built yet, the join lattice {op}: {n}"));
+            continue;
+        }
+        for b in books.get(&n).into_iter().flatten() {
+            lattices.push((rel_name(&n, b), a, op.clone()));
+        }
+    }
     for r in &e.rules {
         let c = &r.clause;
         if walked.contains_key(h.name(c.head.rel)) {
-            continue;
-        }
-        if r.has_thr || r.lat_close.is_some() || !r.lattice_outer.is_empty() {
-            refused.push(format!("not built yet, a {}: rule {} {}", if r.has_thr { "threshold" } else { "lattice" }, h.name(r.id), r.canon));
             continue;
         }
         if c.head.temporal == Temporal::Next || !r.safe {
@@ -213,7 +225,7 @@ pub fn load(files: &[String]) -> Result<World, String> {
             let rule = (|| -> Result<RRule, String> {
                 let head = cv.lit(&c.head)?;
                 let body = cv.body(&c.body)?;
-                Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len() })
+                Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() })
             })();
             match rule {
                 Ok(r) => rules.push(r),
@@ -224,5 +236,5 @@ pub fn load(files: &[String]) -> Result<World, String> {
     if !refused.is_empty() {
         return Err(refused.join("\n"));
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices })
 }

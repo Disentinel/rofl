@@ -91,6 +91,7 @@ pub struct Rule {
     pub head: Atom,
     pub body: Vec<B>,
     pub nvars: usize,
+    pub names: Vec<String>,
     pub stratum: u32,
     pub text: String,
 }
@@ -117,6 +118,14 @@ pub struct Rel {
     pub tree: Option<usize>,
     /// The last layer that reads it: after it, its rows are let go.
     pub last_read: u32,
+    /// An order lattice: one value per key, the best by this operation; `fin` holds its closed values, which
+    /// every rule outside its recursion reads.
+    pub lat: Option<String>,
+    pub fin: Option<usize>,
+    /// The leading columns whose hash names the worker that owns a fact: a lattice's key, a threshold's group.
+    pub own: Option<usize>,
+    /// A threshold's members: the relation of each group's count, which each new member raises.
+    pub thr: Option<usize>,
 }
 
 /// The closure `rel` of the tree `of`, walked over the arrangement of its edges by child, built once all of `of` is in.
@@ -161,6 +170,14 @@ pub struct AggDef {
     pub text: String,
 }
 
+/// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
+pub struct ThrDef {
+    pub cnt: usize,
+    pub of: usize,
+    pub group: usize,
+    pub text: String,
+}
+
 #[derive(Default)]
 pub struct Program {
     pub rels: Vec<Rel>,
@@ -175,6 +192,7 @@ pub struct Program {
     pub naive: Vec<Vec<usize>>,
     pub aggs: Vec<AggDef>,
     pub trees: Vec<TreeDef>,
+    pub thrs: Vec<ThrDef>,
     pub strata: u32,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
@@ -187,6 +205,8 @@ pub struct RRule {
     pub head: RawLit,
     pub body: Vec<RB>,
     pub nvars: usize,
+    /// The variables' names, for a why; empty where the front end keeps none.
+    pub names: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -321,7 +341,7 @@ fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
             Elem::Agg(_) => return Err(format!("not built yet in text, an aggregate: {}", rofl::rofl_parse::show(h, c))),
         }
     }
-    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len() });
+    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new() });
     Ok(())
 }
 
@@ -360,7 +380,7 @@ impl Program {
         if let Some(&i) = self.rel_ix.get(&k) {
             return i;
         }
-        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), tree: None, last_read: 0 });
+        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None });
         self.rel_ix.insert(k, self.rels.len() - 1);
         self.rels.len() - 1
     }
@@ -442,8 +462,27 @@ impl Program {
 
     /// A rule with its aggregates taken out into relations of their own.
     fn add_rule(&mut self, r: &RRule) -> Result<(), String> {
+        // `at_least(N, ...)` with N at most 0 holds with no member: a rule of its own without the threshold
+        if let Some(k) = r.body.iter().position(|b| matches!(b, RB::Agg(a) if a.op == "atleast")) {
+            let RB::Agg(a) = &r.body[k] else { unreachable!() };
+            let mut inner = Vec::new();
+            a.vals.iter().for_each(|t| t.vars(&mut inner));
+            a.body.iter().for_each(|x| rb_vars(x, &mut inner));
+            let mut elsewhere = Vec::new();
+            r.head.args.iter().for_each(|t| t.vars(&mut elsewhere));
+            r.body.iter().enumerate().filter(|(j, _)| *j != k).for_each(|(_, x)| rb_vars(x, &mut elsewhere));
+            let mut before = Vec::new();
+            r.body[..k].iter().for_each(|x| pos_binds(x, &mut before));
+            // only where the threshold binds nothing the rest needs
+            if inner.iter().all(|v| !elsewhere.contains(v) || before.contains(v)) {
+                let mut v = r.clone();
+                v.body[k] = RB::Op("<=".into(), a.result.clone(), T::Const(val::int(0)));
+                self.add_rule(&v)?;
+            }
+        }
         let head = self.atom(&r.head)?;
         let mut body = Vec::new();
+        let nvars = r.nvars;
         for (k, b) in r.body.iter().enumerate() {
             match b {
                 RB::Pos(l) => body.push(B::Pos(self.atom(l)?)),
@@ -477,6 +516,32 @@ impl Program {
                         }
                     }
                     let by: Vec<T> = corr.iter().chain(group.iter()).map(|v| T::Var(*v)).collect();
+                    if a.op == "atleast" {
+                        // a threshold: its members by group, each group's count raised by each new one, read as
+                        // `count >= N`; monotone, so it may recurse
+                        let tk = self.thrs.len();
+                        let of_name = format!("$thr{tk}");
+                        let mut of_args = by.clone();
+                        of_args.extend(a.vals.iter().cloned());
+                        let mut own = Vec::new();
+                        a.body.iter().for_each(|x| pos_binds(x, &mut own));
+                        let mut of_body: Vec<RB> = Vec::new();
+                        if corr.iter().any(|v| !own.contains(v)) {
+                            of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
+                        }
+                        of_body.extend(a.body.iter().cloned());
+                        let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
+                        self.add_rule(&of_rule)?;
+                        let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
+                        let cnt = self.rel(&format!("$thrc{tk}"), by.len() + 1);
+                        self.rels[of].own = Some(by.len());
+                        self.rels[of].thr = Some(cnt);
+                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least") });
+                        let mut args = by;
+                        args.push(a.result.clone());
+                        body.push(B::Pos(Atom { rel: cnt, args }));
+                        continue;
+                    }
                     let n = self.aggs.len();
                     let of_name = format!("$agg{n}");
                     let into_name = format!("$aggv{n}");
@@ -495,7 +560,7 @@ impl Program {
                         of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
                     }
                     of_body.extend(a.body.iter().cloned());
-                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars };
+                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
                     self.add_rule(&of_rule)?;
                     let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
                     let into = self.rel(&into_name, by.len() + 1);
@@ -509,7 +574,7 @@ impl Program {
                 }
             }
         }
-        self.rules.push(Rule { head, body, nvars: r.nvars, stratum: 0, text: r.text.clone() });
+        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), stratum: 0, text: r.text.clone() });
         Ok(())
     }
 
@@ -536,12 +601,17 @@ impl Program {
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
             }
+            for t in &self.thrs {
+                if t.cnt == r {
+                    todo.push(t.of);
+                }
+            }
         }
         self.rules.retain(|r| need[r.head.rel]);
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], ask: &[String]) -> Result<Program, String> {
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], ask: &[String]) -> Result<Program, String> {
         let mut p = Program::default();
         for (name, ar) in facts {
             p.rel(name, *ar);
@@ -561,6 +631,7 @@ impl Program {
         if !refused.is_empty() {
             return Err(refused.join("\n"));
         }
+        p.lattices(lattices);
         if !ask.is_empty() {
             let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
             if ask.is_empty() {
@@ -593,6 +664,60 @@ impl Program {
         d.ix.get_or_init(|| crate::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm))
     }
 
+    /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
+    fn lattices(&mut self, lattices: &[(String, usize, String)]) {
+        let n = self.rels.len();
+        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => reads[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => reads[r.head.rel].push(self.aggs[*i].into),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            reads[a.into].push(a.of);
+        }
+        for t in &self.trees {
+            reads[t.rel].push(t.of);
+        }
+        for t in &self.thrs {
+            reads[t.cnt].push(t.of);
+        }
+        for (name, ar, op) in lattices {
+            let l = self.rel(name, *ar);
+            let mut inside = vec![false; n];
+            let mut todo = vec![l];
+            while let Some(x) = todo.pop() {
+                for &y in reads.get(x).into_iter().flatten() {
+                    if !std::mem::replace(&mut inside[y], true) {
+                        todo.push(y);
+                    }
+                }
+            }
+            let fin = self.rel(&format!("$lat{}", self.aggs.len()), *ar);
+            self.rels[l].lat = Some(op.clone());
+            self.rels[l].fin = Some(fin);
+            self.rels[l].own = Some(ar - 1);
+            let arr = self.arr(l, (0..ar - 1).collect());
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new() });
+            for r in &mut self.rules {
+                if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
+                    continue;
+                }
+                for b in &mut r.body {
+                    if let B::Pos(a) | B::Neg(a) = b {
+                        if a.rel == l {
+                            a.rel = fin;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn stratify(&mut self) -> Result<(), String> {
         let n = self.rels.len();
         let mut s = vec![0u32; n];
@@ -612,6 +737,9 @@ impl Program {
         }
         for t in &self.trees {
             edges.push((t.rel, t.of, 1));
+        }
+        for t in &self.thrs {
+            edges.push((t.cnt, t.of, 0));
         }
         for round in 0..=n {
             let mut moved = false;

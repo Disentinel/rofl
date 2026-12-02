@@ -4,7 +4,7 @@
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
 use crate::plan::{Program, Step, Ver, M, T};
-use crate::store::{Arrangement, Set};
+use crate::store::{Arrangement, Ins, Order, Set};
 use crate::val::{self, Val};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -74,6 +74,8 @@ pub struct Cx {
     /// The premises of the solution at hand, by their place in the rule's body.
     prem: Vec<Prem>,
     wbuf: Vec<u64>,
+    /// Each threshold group's members so far.
+    counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
 }
 
 /// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
@@ -96,6 +98,8 @@ pub const AXIOM: u64 = u32::MAX as u64;
 pub const FOLDED: u64 = u32::MAX as u64 - 1;
 /// In a witness, a pair of tree `t`'s closure: `PAIR | t`, then the ancestor and the descendant.
 pub const PAIR: u64 = 1 << 63;
+/// In a witness, a premise of no fact: an aggregate's empty group.
+pub const NONE: u64 = PAIR | 0xffff_ffff;
 
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
@@ -282,7 +286,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
 }
 
 /// The value `is` gives its right side: a string function, else arithmetic.
-fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
+pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     match strop(t, slots) {
         Str::Refused => None,
         Str::Value(v) => Some(v),
@@ -290,7 +294,7 @@ fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     }
 }
 
-fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
+pub fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
     match op {
         "=" => build(l, slots) == build(r, slots),
         "!=" => build(l, slots) != build(r, slots),
@@ -350,7 +354,12 @@ impl Cx {
         Cx {
             me,
             peers,
-            sets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            sets: prog.rels.iter().map(|r| match r.lat.as_deref() {
+                None => Set::new(r.arity),
+                Some("min") => Set::lattice(r.arity, Order::Min),
+                Some("max") => Set::lattice(r.arity, Order::Max),
+                Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
+            }).collect(),
             gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
             inserts: BTreeMap::new(),
@@ -359,6 +368,7 @@ impl Cx {
             stats: Stats { by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() }, ..Stats::default() },
             row: Vec::new(),
             wbuf: Vec::new(),
+            counts: std::collections::HashMap::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
         }
     }
@@ -373,7 +383,7 @@ impl Cx {
                 continue;
             }
             match self.prem[i] {
-                Prem::None => continue,
+                Prem::None => out.push(NONE),
                 Prem::Row(p, st, rel) => {
                     let w = prog.rels[rel as usize].arity;
                     // the row lives in its store, which the plan holds for as long as the solution
@@ -396,13 +406,14 @@ impl Cx {
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
         let i = match self.sets[rel].insert(row) {
-            Ok(i) => i,
-            Err(i) => {
+            Ins::New(i) => i,
+            Ins::Held(i) => {
                 if prog.wit {
                     self.sets[rel].witness(i, wit);
                 }
                 return;
             }
+            Ins::Worse => return,
         };
         if prog.wit {
             self.sets[rel].witness(i, wit);
@@ -418,10 +429,20 @@ impl Cx {
             buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
         }
+        // a threshold's member raises its group's count
+        if let Some(c) = prog.rels[rel].thr {
+            let g = prog.rels[rel].own.unwrap_or(0);
+            let n = self.counts.entry((rel, row[..g].to_vec())).or_insert(0);
+            *n += 1;
+            let mut cnt = row[..g].to_vec();
+            cnt.push(val::int(*n));
+            self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
+        }
     }
 
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
-        let o = owner_fact(rel, row, self.peers);
+        // a lattice's cell is owned by its key, so one worker holds its value; a threshold's members by their group
+        let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
         if o == self.me {
             self.derive(prog, rel, row, cur, wit);
         } else {
@@ -737,6 +758,9 @@ impl Worker {
                 for (i, &c) in store.perm.iter().enumerate() {
                     at[c] = i;
                 }
+                let boolean = ag.op == "or" || ag.op == "and";
+                let d = val::dict();
+                let tru = d.atom("true");
                 let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
                 let mut bad: std::collections::HashSet<Vec<Val>> = std::collections::HashSet::new();
                 for b in &a.batches {
@@ -752,11 +776,11 @@ impl Worker {
                                     bad.insert(key);
                                 }
                             },
-                            _ => match val::as_int(row[g]) {
+                            _ => match if boolean { Some((row[g] == tru) as i64) } else { val::as_int(row[g]) } {
                                 Some(x) => {
                                     e.1 = Some(match e.1 {
                                         None => x,
-                                        Some(y) if ag.op == "min" => y.min(x),
+                                        Some(y) if ag.op == "min" || ag.op == "and" => y.min(x),
                                         Some(y) => y.max(x),
                                     })
                                 }
@@ -779,6 +803,7 @@ impl Worker {
                             val::int(n as i64)
                         }
                         _ => match m {
+                            Some(x) if boolean => d.atom(if x == 1 { "true" } else { "false" }),
                             Some(x) => val::int(x),
                             None => continue,
                         },

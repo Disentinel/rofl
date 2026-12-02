@@ -1,14 +1,14 @@
 // The new engine (rust/mesh, `rofl-mesh --world`) over every world `npm test` checks, against the golden census:
 // rows per relation as facts/goldens.rofl pins them. The engine's own bookkeeping ([$kernel], witnesses, cells) is
 // not the new engine's and is left out. Writes a table to stdout: world, verdict, seconds, what moved.
-//   node --experimental-strip-types scripts/mesh_goldens.ts [--jobs N] [--only W...]
+//   node --experimental-strip-types scripts/mesh_goldens.ts [--jobs N] [--bin PATH] [--only W...]
 import { spawn } from 'node:child_process';
 import * as path from 'node:path';
 import { worlds, declared, placed, parse, type World } from './goldens.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const BIN = path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl-mesh');
 const args = process.argv.slice(2);
+const BIN = args.includes('--bin') ? path.resolve(args[args.indexOf('--bin') + 1]) : path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl-mesh');
 const jobs = Number(args.includes('--jobs') ? args[args.indexOf('--jobs') + 1] : 3);
 const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
 const golden = parse();

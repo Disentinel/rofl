@@ -15,11 +15,58 @@ pub struct Set {
     heads: Vec<u64>,
     /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
     wits: Vec<u64>,
+    /// An order lattice: its order, and per key (every column but the last) the row of its value now.
+    lat: Option<Order>,
+    cells: HashTable<u32>,
+}
+
+#[derive(Clone, Copy)]
+pub enum Order {
+    Min,
+    Max,
+    /// A boolean whose better value is this one: `true` for or, `false` for and.
+    Bool(Val),
+}
+
+impl Order {
+    fn better(self, a: Val, b: Val) -> bool {
+        match self {
+            Order::Bool(top) => a == top && b != top,
+            Order::Min | Order::Max => {
+                let (x, y) = match (crate::val::as_int(a), crate::val::as_int(b)) {
+                    (Some(x), Some(y)) => (x as i128, y as i128),
+                    _ => (a as i128, b as i128),
+                };
+                if matches!(self, Order::Min) { x < y } else { x > y }
+            }
+        }
+    }
+}
+
+/// What an insert did: a new row, one held already (the same row, or the same value of a lattice's key), or a
+/// lattice value worse than the one held.
+pub enum Ins {
+    New(usize),
+    Held(usize),
+    Worse,
 }
 
 impl Set {
     pub fn new(w: usize) -> Set {
         Set { w, ..Default::default() }
+    }
+
+    pub fn lattice(w: usize, order: Order) -> Set {
+        Set { w, lat: Some(order), ..Default::default() }
+    }
+
+    /// Whether row `i` is a lattice value since improved on.
+    pub fn superseded(&self, i: usize) -> bool {
+        let Some(_) = self.lat else { return false };
+        let w = self.w;
+        let key = &self.rows[i * w..i * w + w - 1];
+        let rows = &self.rows;
+        self.cells.find(crate::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).is_some_and(|&j| j as usize != i)
     }
 
     /// Bytes held: (rows, table).
@@ -56,20 +103,39 @@ impl Set {
         &self.rows[i * self.w..(i + 1) * self.w]
     }
 
-    /// The row's index: `Ok` if it is new, `Err` if it is held already.
-    pub fn insert(&mut self, row: &[Val]) -> Result<usize, usize> {
+    pub fn insert(&mut self, row: &[Val]) -> Ins {
         let w = self.w;
         let h = crate::val::hash_row(0, row);
         let rows = &self.rows;
         if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
-            return Err(i as usize);
+            return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
+        }
+        let mut cell = None;
+        if let Some(order) = self.lat {
+            let key = &row[..w - 1];
+            let hk = crate::val::hash_row(2, key);
+            if let Some(&j) = self.cells.find(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
+                    return Ins::Worse;
+                }
+            }
+            cell = Some(hk);
         }
         let i = self.n;
         self.rows.extend_from_slice(row);
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-        Ok(i)
+        if let Some(hk) = cell {
+            let key = &rows[i * w..i * w + w - 1];
+            match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+                Some(j) => *j = i as u32,
+                None => {
+                    self.cells.insert_unique(hk, i as u32, |&j| crate::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                }
+            }
+        }
+        Ins::New(i)
     }
 }
 

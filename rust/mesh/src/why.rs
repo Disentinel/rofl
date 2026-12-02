@@ -1,6 +1,7 @@
 //! `--why FACT` and `--why-all FACT`: how a fact was derived, in the text of the current engine's `rofl why`.
 
-use crate::eval::{AXIOM, FOLDED, PAIR};
+use crate::eval::{AXIOM, FOLDED, NONE, PAIR};
+use crate::plan::{B, T};
 use crate::plan::Program;
 use crate::store::Set;
 use crate::val;
@@ -13,6 +14,7 @@ pub struct Why<'a> {
     at: HashMap<u64, (u32, u32, u32)>,
     seen: HashSet<u64>,
     out: String,
+    heights: HashMap<u64, u32>,
 }
 
 /// The fact's text as the current engine writes it: `name[book](a,b)`.
@@ -55,16 +57,16 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::new(), out: String::new() }
+        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new() }
     }
 
     /// The answer, and whether the fact holds.
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
         let want = normal(ask);
         let name = want.split('(').next().unwrap();
-        let found = self.at.iter().map(|(&f, &(_, rel, _))| (f, rel)).find(|&(f, rel)| {
-            self.prog.rels[rel as usize].name == name && self.show(f) == want
-        });
+        let found = self.at.iter().map(|(&f, &(w, rel, i))| (f, w, rel, i)).find(|&(f, w, rel, i)| {
+            self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
+        }).map(|(f, _, rel, _)| (f, rel));
         match found {
             Some((f, _)) => {
                 self.tell(f, 0, all);
@@ -83,6 +85,9 @@ impl<'a> Why<'a> {
 
     fn rule_id(&self, wit: &[u64]) -> &str {
         let r = (wit[0] & 0xffff_ffff) as usize;
+        if r >= self.prog.rules.len() {
+            return "";
+        }
         self.prog.rules[r].text.split_whitespace().next().unwrap_or("?")
     }
 
@@ -123,26 +128,270 @@ impl<'a> Why<'a> {
         val::dict().show(v, &mut vs);
         self.line(depth, &format!("{} = {vs} [aggregate: {} members]", ag.text, members.len()));
         for (k, (m, f)) in members.into_iter().enumerate() {
-            self.line(depth + 1, &format!("#{} {m}", k + 1));
+            let h = self.height(f);
+            self.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
             let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
             let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
-            if !wit.is_empty() {
-                self.premises(&wit[1..], depth + 2, all);
+            if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
+                self.body(&wit, depth + 2, all);
             }
         }
     }
 
-    fn premises(&mut self, ps: &[u64], depth: usize, all: bool) {
+    /// The premises of a derivation by rule `wit[0]`, in the body's order: each fact read, each builtin with its
+    /// values, each negation.
+    fn body(&mut self, wit: &[u64], depth: usize, all: bool) {
+        let prog = self.prog;
+        let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
+        let ps = &wit[1..];
+        let mut slots = vec![0u64; rule.nvars.max(1)];
+        let mut bound = vec![false; rule.nvars.max(1)];
         let mut i = 0;
-        while i < ps.len() {
-            if ps[i] & PAIR != 0 {
-                self.pair((ps[i] & !PAIR) as usize, ps[i + 1], ps[i + 2], depth, all);
+        for b in &rule.body {
+            match b {
+                B::Pos(a) if prog.thrs.iter().any(|t| t.cnt == a.rel) => {
+                    let Some(&p) = ps.get(i) else { continue };
+                    i += 1;
+                    if let Some(row) = self.row(p) {
+                        unify(&a.args, &row, &mut slots, &mut bound);
+                        let t = prog.thrs.iter().position(|t| t.cnt == a.rel).unwrap();
+                        self.quorum(t, &row, &rule.names, &slots, &bound, depth, all);
+                    }
+                }
+                B::Pos(_) | B::Agg(..) => {
+                    let args = match b {
+                        B::Pos(a) => &a.args,
+                        B::Agg(_, args) => args,
+                        _ => unreachable!(),
+                    };
+                    let Some(&p) = ps.get(i) else { continue };
+                    if p == NONE {
+                        i += 1;
+                    } else if p & PAIR != 0 {
+                        let (t, x, y) = ((p & !PAIR) as usize, ps[i + 1], ps[i + 2]);
+                        unify(args, &[x, y], &mut slots, &mut bound);
+                        self.pair(t, x, y, depth, all);
+                        i += 3;
+                    } else {
+                        if let Some(row) = self.row(p) {
+                            unify(args, &row, &mut slots, &mut bound);
+                        }
+                        self.tell(p, depth, all);
+                        i += 1;
+                    }
+                }
+                B::Neg(a) => {
+                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                    let s = format!("not {} [finite failure]", text(prog, a.rel, &row));
+                    self.line(depth, &s);
+                }
+                B::Op(op, l, r) => {
+                    if op == "is" || op == "=" {
+                        if let T::Var(v) = l {
+                            if !bound[*v as usize] {
+                                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                                if let Some(x) = x {
+                                    slots[*v as usize] = x;
+                                    bound[*v as usize] = true;
+                                }
+                            }
+                        }
+                    }
+                    let mut s = String::new();
+                    render(l, &slots, &mut s);
+                    s.push_str(&format!(" {op} "));
+                    render(r, &slots, &mut s);
+                    s.push_str(" [builtin]");
+                    self.line(depth, &s);
+                }
+            }
+        }
+    }
+
+    /// The members of a threshold's group, each with its height, lowest first.
+    fn thr_members(&mut self, t: usize, g: &[val::Val]) -> Vec<(u32, Vec<val::Val>, u64)> {
+        let def = &self.prog.thrs[t];
+        let (of, n) = (def.of, def.group);
+        let mut ms = Vec::new();
+        for sh in self.sets {
+            let set = &sh[of];
+            for j in 0..set.n {
+                let row = set.row(j);
+                if &row[..n] == g {
+                    ms.push((0, row[n..].to_vec(), crate::eval::fid(of, row)));
+                }
+            }
+        }
+        for m in &mut ms {
+            m.0 = self.height(m.2);
+        }
+        let show = |vs: &[val::Val]| vs.iter().map(|v| {
+            let mut s = String::new();
+            val::dict().show(*v, &mut s);
+            s
+        }).collect::<Vec<_>>();
+        ms.sort_by_cached_key(|m| (m.0, show(&m.1)));
+        ms
+    }
+
+    /// `at_least(N, ...)` held: the first N of its members.
+    #[allow(clippy::too_many_arguments)]
+    fn quorum(&mut self, t: usize, row: &[val::Val], names: &[String], slots: &[val::Val], bound: &[bool], depth: usize, all: bool) {
+        let g = row[..row.len() - 1].to_vec();
+        let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(0) as usize;
+        let text = subst(&self.prog.thrs[t].text, names, slots, bound);
+        self.line(depth, &format!("{text} [quorum: the first {n} member{}]", if n == 1 { "" } else { "s" }));
+        let ms = self.thr_members(t, &g);
+        for (k, (h, vals, f)) in ms.into_iter().take(n).enumerate() {
+            let mut s = String::from("(");
+            for (j, v) in vals.iter().enumerate() {
+                if j > 0 {
+                    s.push(',');
+                }
+                val::dict().show(*v, &mut s);
+            }
+            s.push(')');
+            self.line(depth + 1, &format!("#{} {s} h={h}", k + 1));
+            if let Some(&(w, rel, i)) = self.at.get(&f) {
+                let wit = self.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+                if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
+                    self.body(&wit, depth + 2, all);
+                }
+            }
+        }
+    }
+
+    /// How far a fact is from the given ones: 0 given, else one more than its premises, the least of its
+    /// derivations.
+    fn height(&mut self, f: u64) -> u32 {
+        if let Some(&h) = self.heights.get(&f) {
+            return h;
+        }
+        let Some(&(w, rel, i)) = self.at.get(&f) else { return 0 };
+        self.heights.insert(f, u32::MAX);
+        if let Some(t) = self.prog.thrs.iter().position(|t| t.cnt == rel as usize) {
+            let row = self.sets[w as usize][rel as usize].row(i as usize).to_vec();
+            let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(1) as usize;
+            let ms = self.thr_members(t, &row[..row.len() - 1]);
+            let h = ms.get(n - 1).map(|m| m.0).unwrap_or(0);
+            self.heights.insert(f, h);
+            return h;
+        }
+        let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        let h = wits.iter().map(|wt| self.wit_height(wt)).min().unwrap_or(0);
+        self.heights.insert(f, h);
+        h
+    }
+
+    fn wit_height(&mut self, wt: &[u64]) -> u32 {
+        if (wt[0] & 0xffff_ffff) >= FOLDED {
+            return 0;
+        }
+        let mut h = 0u32;
+        let mut i = 1;
+        while i < wt.len() {
+            let p = wt[i];
+            if p == NONE {
+                i += 1;
+            } else if p & PAIR != 0 {
+                h = h.max(self.pair_height((p & !PAIR) as usize, wt[i + 1], wt[i + 2]));
                 i += 3;
             } else {
-                self.tell(ps[i], depth, all);
+                h = h.max(self.height(p));
                 i += 1;
             }
         }
+        h.saturating_add(1)
+    }
+
+    fn pair_height(&mut self, t: usize, p: val::Val, d: val::Val) -> u32 {
+        let def = &self.prog.trees[t];
+        let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else { return 0 };
+        let e = self.height(crate::eval::fid(def.of, &[q, d]));
+        let up = if q == p { 0 } else { self.pair_height(t, p, q) };
+        e.max(up).saturating_add(1)
+    }
+
+    /// The fact ids a witness reads (a tree's pairs left out).
+    fn prems(wt: &[u64]) -> Vec<u64> {
+        let mut out = Vec::new();
+        let mut i = 1;
+        while i < wt.len() {
+            if wt[i] == NONE {
+                i += 1;
+            } else if wt[i] & PAIR != 0 {
+                i += 3;
+            } else {
+                out.push(wt[i]);
+                i += 1;
+            }
+        }
+        out
+    }
+
+    fn superseded(&self, f: u64) -> bool {
+        self.at.get(&f).is_some_and(|&(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+    }
+
+    /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
+    /// a fact every derivation of which reads the cell itself.
+    fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
+        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
+        let any_fin = fin.contains(&true);
+        let hf = self.height(f);
+        let mut out = Vec::new();
+        for (wt, ok) in wits.into_iter().zip(fin) {
+            if any_fin && !ok {
+                continue;
+            }
+            // a premise lower than the cell is founded without it
+            let high: Vec<u64> = Self::prems(&wt).into_iter().filter(|&p| p == f || self.height(p) >= hf).collect();
+            if high.iter().all(|&p| self.founded_without(p, f)) {
+                out.push(wt);
+            }
+        }
+        out
+    }
+
+    /// Whether fact `p` has a derivation that does not read `f`: the least fixpoint over the facts it reaches.
+    fn founded_without(&self, p: u64, f: u64) -> bool {
+        if p == f {
+            return false;
+        }
+        let mut seen: HashMap<u64, Vec<Vec<u64>>> = HashMap::new();
+        let mut todo = vec![p];
+        while let Some(x) = todo.pop() {
+            if x == f || seen.contains_key(&x) {
+                continue;
+            }
+            let Some(&(w, rel, i)) = self.at.get(&x) else { continue };
+            let ws: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(wt) }).collect();
+            for wt in &ws {
+                todo.extend(wt.iter().copied());
+            }
+            seen.insert(x, ws);
+        }
+        let mut ok: HashSet<u64> = HashSet::new();
+        loop {
+            let before = ok.len();
+            for (x, ws) in &seen {
+                if !ok.contains(x) && ws.iter().any(|wt| wt.iter().all(|q| *q != f && (ok.contains(q) || !seen.contains_key(q) && self.at.contains_key(q)))) {
+                    ok.insert(*x);
+                }
+            }
+            if ok.contains(&p) {
+                return true;
+            }
+            if ok.len() == before {
+                return false;
+            }
+        }
+    }
+
+    fn row(&self, f: u64) -> Option<Vec<val::Val>> {
+        let &(w, rel, i) = self.at.get(&f)?;
+        let set = &self.sets[w as usize][rel as usize];
+        Some(if set.w == 0 { Vec::new() } else { set.row(i as usize).to_vec() })
     }
 
     /// A pair of a tree's closure, by the edges up from the descendant to the ancestor.
@@ -169,8 +418,35 @@ impl<'a> Why<'a> {
             self.line(depth, "[a fact no worker holds]");
             return;
         };
+        // a lattice's closed value is its cell
+        if let Some(l) = self.prog.rels.iter().position(|r| r.fin == Some(rel as usize)) {
+            let row = self.row(f).unwrap_or_default();
+            return self.tell(crate::eval::fid(l, &row), depth, all);
+        }
         let head = self.show(f);
         let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        if let Some(op) = self.prog.rels[rel as usize].lat.clone() {
+            if !self.seen.insert(f) {
+                return self.line(depth, &format!("{head} [above]"));
+            }
+            let wits = self.members(f, wits);
+            let mut ms: Vec<(u32, String, Vec<u64>)> = wits.iter().map(|wt| (self.wit_height(wt), self.rule_id(wt).to_string(), wt.clone())).collect();
+            ms.sort();
+            let n = ms.len();
+            self.line(depth, &format!("{head} [lattice {op}: {n} member{}]", if n == 1 { "" } else { "s" }));
+            for (k, (h, id, wt)) in ms.into_iter().enumerate() {
+                if k > 0 && depth > 0 {
+                    break;
+                }
+                if (wt[0] & 0xffff_ffff) == AXIOM {
+                    self.line(depth + 1, &format!("#{} h=0 [axiom]", k + 1));
+                    continue;
+                }
+                self.line(depth + 1, &format!("#{} h={h} <= {id} @tick 0", k + 1));
+                self.body(&wt, depth + 2, all);
+            }
+            return;
+        }
         let Some(first) = wits.first() else {
             self.line(depth, &format!("{head} [no witness kept]"));
             return;
@@ -185,7 +461,7 @@ impl<'a> Why<'a> {
         }
         let id = self.rule_id(first).to_string();
         self.line(depth, &format!("{head}  <= {id} @tick 0"));
-        self.premises(&first[1..], depth + 1, all);
+        self.body(first, depth + 1, all);
         if wits.len() > 1 && !all && depth == 0 {
             let n = wits.len() - 1;
             self.line(depth + 1, &format!("[{n} more derivation{}: why all {head}]", if n == 1 { "" } else { "s" }));
@@ -197,8 +473,68 @@ impl<'a> Why<'a> {
                     _ => self.rule_id(wit).to_string(),
                 };
                 self.line(depth + 1, &format!("#{} <= {id} @tick 0 [another derivation]", k + 1));
-                self.premises(&wit[1..], depth + 2, all);
+                self.body(wit, depth + 2, all);
             }
         }
     }
+}
+
+/// Bind the variables of `args` from `row`, a compound term taken apart where the argument is one.
+fn unify(args: &[T], row: &[val::Val], slots: &mut [val::Val], bound: &mut [bool]) {
+    for (t, &v) in args.iter().zip(row) {
+        match t {
+            T::Var(x) => {
+                slots[*x as usize] = v;
+                bound[*x as usize] = true;
+            }
+            T::Const(_) => {}
+            T::Func(_, a) => {
+                if let Some(val::Entry::Func(_, vs)) = val::dict().get(v) {
+                    unify(a, &vs, slots, bound);
+                }
+            }
+        }
+    }
+}
+
+/// A term with its variables' values, as the current engine writes a builtin: `+(3,4)`.
+fn render(t: &T, slots: &[val::Val], out: &mut String) {
+    match t {
+        T::Var(v) => val::dict().show(slots[*v as usize], out),
+        T::Const(c) => val::dict().show(*c, out),
+        T::Func(name, args) => {
+            val::dict().show(*name, out);
+            out.push('(');
+            for (i, a) in args.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                render(a, slots, out);
+            }
+            out.push(')');
+        }
+    }
+}
+
+/// The text with each bound `?Name` replaced by its value, `@now` left out.
+fn subst(text: &str, names: &[String], slots: &[val::Val], bound: &[bool]) -> String {
+    let text = text.replace("@now", "");
+    let mut out = String::new();
+    let mut rest = text.as_str();
+    while let Some(q) = rest.find('?') {
+        out.push_str(&rest[..q]);
+        let tail = &rest[q + 1..];
+        let end = tail.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).unwrap_or(tail.len());
+        let name = &tail[..end];
+        match names.iter().position(|n| n == name || n.trim_start_matches('?') == name) {
+            Some(v) if bound.get(v).copied().unwrap_or(false) => val::dict().show(slots[v], &mut out),
+            _ => {
+                out.push('?');
+                out.push_str(name);
+            }
+        }
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
 }
