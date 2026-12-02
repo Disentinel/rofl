@@ -1277,14 +1277,12 @@ impl<'a> Columns<'a> {
                     let mut args = vec![Term::atom(rel); rows * arity];
                     for j in 0..arity {
                         let Some((n, col)) = self.lines.next() else { return Some(Err(bad(n, "the block ends early"))) };
-                        let mut got = 0;
-                        for (k, x) in col.split(' ').enumerate().take(rows) {
-                            let Ok(x) = usize::from_str_radix(x, 36) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
+                        let Some(xs) = base36(col, rows) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
+                        for (k, &x) in xs.iter().enumerate() {
                             let Some(t) = self.table.get(x) else { return Some(Err(bad(n, "a number past the table"))) };
                             args[k * arity + j] = *t;
-                            got += 1;
                         }
-                        if got != rows { return Some(Err(bad(n, "a column of another length than its block"))); }
+                        if xs.len() != rows { return Some(Err(bad(n, "a column of another length than its block"))); }
                     }
                     if !self.text.is_empty() {
                         match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
@@ -1306,6 +1304,25 @@ impl<'a> Columns<'a> {
         }
         (!out.is_empty()).then_some(Ok((None, out)))
     }
+}
+
+/// The first `most` words of a column line, each a number in base 36, a space between; None at a word that is none.
+pub fn base36(line: &str, most: usize) -> Option<Vec<usize>> {
+    let mut out = Vec::new();
+    let mut words = line.as_bytes().split(|&c| c == b' ');
+    while out.len() < most {
+        let Some(w) = words.next() else { break };
+        let mut n: usize = 0;
+        for &c in w {
+            let d = (c as char).to_digit(36)?;
+            n = n.checked_mul(36)?.checked_add(d as usize)?;
+        }
+        if w.is_empty() {
+            return None;
+        }
+        out.push(n);
+    }
+    Some(out)
 }
 
 /// A block of rows of the column form: `n` facts of `rel` in `book`, their arguments one row after another.

@@ -339,13 +339,13 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
     let mut table: Vec<&str> = Vec::new();
     let mut table_text = String::new();
     // per file of this table: its blocks so far
-    let mut out: FxMap<String, String> = FxMap::default();
-    let flush = |out: &mut FxMap<String, String>, table_text: &str, files: &mut Files| -> std::io::Result<()> {
-        let mut keys: Vec<String> = out.keys().cloned().collect();
+    let mut out: FxMap<&str, String> = FxMap::default();
+    let flush = |out: &mut FxMap<&str, String>, table_text: &str, files: &mut Files| -> std::io::Result<()> {
+        let mut keys: Vec<&str> = out.keys().copied().collect();
         keys.sort();
         for f in keys {
-            let blocks = out.remove(&f).unwrap_or_default();
-            let n = files.place(&f);
+            let blocks = out.remove(f).unwrap_or_default();
+            let n = files.place(f);
             if !files.started(n) {
                 files.push(n, crate::rofl_parse::COLUMNS)?;
                 files.push(n, "\n")?;
@@ -383,9 +383,9 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
         };
         let w: Vec<&str> = head.split(' ').collect();
         let (rel, book, arity, rows) = (w[0], w[1], w[2].parse::<usize>().unwrap_or(0), w[3].parse::<usize>().unwrap_or(0));
-        let cols: Vec<Vec<usize>> = (0..arity).map(|_| lines.next().unwrap_or("").split(' ').filter_map(|x| usize::from_str_radix(x, 36).ok()).collect()).collect();
+        let cols: Vec<Vec<usize>> = (0..arity).map(|_| crate::rofl_parse::base36(lines.next().unwrap_or(""), usize::MAX).unwrap_or_default()).collect();
         let file = |k: usize| table.get(k).and_then(|e| node_file(&e[2..]));
-        let mut by: Vec<(Option<String>, Vec<usize>)> = Vec::new();
+        let mut by: Vec<(Option<&str>, Vec<usize>)> = Vec::new();
         for r in 0..rows {
             let mut found: Option<&str> = None;
             let mut two = false;
@@ -394,7 +394,7 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
                     match found { Some(g) if g != f => two = true, _ => found = Some(f) }
                 }
             }
-            let key = if two { None } else { found.map(str::to_string) };
+            let key = if two { None } else { found };
             match by.iter_mut().find(|(k, _)| *k == key) { Some((_, v)) => v.push(r), None => by.push((key, vec![r])) }
         }
         for (key, rs) in by {
@@ -403,8 +403,12 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
                     let b = out.entry(f).or_default();
                     b.push_str(&format!("R {rel} {book} {arity} {}\n", rs.len()));
                     for c in &cols {
-                        let line: Vec<String> = rs.iter().map(|&r| radix36(c[r])).collect();
-                        b.push_str(&line.join(" "));
+                        for (j, &r) in rs.iter().enumerate() {
+                            if j > 0 {
+                                b.push(' ');
+                            }
+                            radix36(b, c[r]);
+                        }
                         b.push('\n');
                     }
                 }
@@ -420,13 +424,20 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
     Ok(())
 }
 
-fn radix36(mut n: usize) -> String {
+/// `n` written in base 36 at the end of `out`.
+fn radix36(out: &mut String, mut n: usize) {
     const D: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
-    if n == 0 { return "0".into(); }
-    let mut s = Vec::new();
-    while n > 0 { s.push(D[n % 36]); n /= 36; }
-    s.reverse();
-    String::from_utf8(s).unwrap_or_default()
+    let mut s = [0u8; 13];
+    let mut i = s.len();
+    loop {
+        i -= 1;
+        s[i] = D[n % 36];
+        n /= 36;
+        if n == 0 {
+            break;
+        }
+    }
+    out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
 
 /// A term of `src` named again in `dst`: what the two share below `syms` and `funcs` is the core's and the same in
