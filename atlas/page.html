@@ -44,20 +44,36 @@
   #legend { justify-self: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font: 11.5px var(--mono); color: var(--mute); } #legend i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
   #tip b { color: var(--accent); font-weight: 600; }
   .ask-open { margin-top: 8px; width: 100%; color: var(--accent); }
-  dialog#ask { background: var(--panel); color: var(--fg); border: 1px solid var(--accent); border-radius: 12px; width: min(560px, calc(100% - 32px)); padding: 16px 18px; }
-  dialog#ask::backdrop { background: #0008; }
-  dialog#ask h2 { margin: 0 0 4px; font: 600 16px var(--sans); } dialog#ask p { margin: 0 0 10px; font-size: 12.5px; } dialog#ask b { color: var(--accent); font-family: var(--mono); }
-  dialog#ask textarea { width: 100%; font: 14px var(--sans); background: #0d1016; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
-  .ask-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; } .ask-row span { flex: 1; font-size: 12px; }
+  #chat { position: fixed; top: 14px; right: 14px; bottom: 14px; width: 400px; z-index: 4; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; backdrop-filter: blur(6px); }
+  #chat[hidden], #board[hidden] { display: none; }
+  #chat header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #chat header b { flex: 1; font: 600 13px var(--mono); color: var(--accent); }
+  #talk { flex: 1; overflow: auto; padding: 10px 12px; display: grid; gap: 10px; align-content: start; }
+  .msg { border-radius: 10px; padding: 8px 10px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .msg p { margin: 0 0 6px; } .msg p:last-child { margin: 0; }
+  .msg.me { background: #ffd16622; justify-self: end; max-width: 85%; }
+  .msg.it { background: #ffffff0d; border: 1px solid var(--line); }
+  .msg .about { display: block; color: var(--mute); font: 11px var(--mono); margin-bottom: 2px; }
+  .msg .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .msg.wait { color: var(--mute); font-style: italic; }
+  #chat form { border-top: 1px solid var(--line); padding: 10px 12px; display: grid; gap: 6px; }
+  #chat form .about { font: 11.5px var(--mono); color: var(--mute); } #chat form .about b { color: var(--accent); font-weight: 600; }
+  #chat textarea { width: 100%; font: 14px var(--sans); background: #0d1016; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: none; }
+  #chat .row { display: flex; gap: 8px; align-items: center; } #chat .row span { flex: 1; font-size: 12px; color: var(--mute); }
   #ask-go { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-  @media (max-width: 900px) { #right { top: auto; bottom: 150px; width: calc(100% - 28px); max-height: 30%; } #left { width: calc(100% - 28px); } #left .panel { display: none; } }
+  body.chatting #right { right: 428px; } body.chatting #bottom { width: min(820px, calc(100% - 470px)); left: calc((100% - 428px) / 2); }
+  #board { position: fixed; z-index: 3; top: 14px; left: 318px; right: 428px; bottom: 150px; background: #fbfaf7; color: #1b1b1b; border-radius: 12px; border: 1px solid var(--accent); display: flex; flex-direction: column; overflow: hidden; }
+  #board header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #e3e0d8; }
+  #board header b { flex: 1; font: 600 14px var(--sans); } #board header button { background: #f0ede6; color: #1b1b1b; border-color: #d4d1c8; }
+  #board-body { flex: 1; overflow: auto; padding: 10px; }
+  @media (max-width: 900px) { #chat { left: 14px; width: auto; top: 40%; } #board { left: 14px; right: 14px; bottom: 62%; } #right { top: auto; bottom: 150px; width: calc(100% - 28px); max-height: 30%; } #left { width: calc(100% - 28px); } #left .panel { display: none; } }
 </style>
 <div id="tip" hidden></div>
 <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="left" class="hud">
   <div class="brand"><h1>ROFL ATLAS</h1><p>This tree as a map, drawn from the facts of a notebook run in this page. Pick a file, or take a tour.</p>
     <input id="find" placeholder="find a file by name, then Enter" spellcheck="false">
-    <button id="ask-open" class="ask-open" title="or click the ground of a region">? Ask a question</button></div>
+    <button id="ask-open" class="ask-open" title="or click the ground of a region">? Ask anything</button></div>
   <section class="panel"><h3>tours</h3><ul id="tours"></ul></section>
   <div id="left-panels"></div>
 </div>
@@ -67,11 +83,15 @@
   <div id="legend" hidden></div>
   <div id="narrative"></div>
 </div>
-<dialog id="ask"><form id="ask-form">
-  <h2>What is your question?</h2>
-  <p class="mute">About <b id="ask-about"></b>. It becomes a fact the notebook reads: its words give its intent, and what the notebook's facts do not answer goes to the agent, whose tour the notebook's checks hold.</p>
-  <textarea id="ask-text" rows="3" placeholder="What breaks if I change it? · How does this part work? · Кто это использует?"></textarea>
-  <div class="ask-row"><span id="ask-status" class="mute"></span><button type="button" id="ask-cancel">Cancel</button><button id="ask-go">Ask</button></div>
-</form></dialog>
+<section id="board" hidden><header><b id="board-title"></b><button id="board-close" title="close">✕</button></header><div id="board-body"></div></section>
+<aside id="chat" hidden>
+  <header><b>Ask about this tree</b><button id="chat-close" title="close">✕</button></header>
+  <div id="talk"></div>
+  <form id="ask-form">
+    <span class="about">about <b id="ask-about"></b></span>
+    <textarea id="ask-text" rows="3" placeholder="What am I looking at? · How does this part work? · Что сломается, если это поменять?"></textarea>
+    <div class="row"><span id="ask-status"></span><button id="ask-go">Ask</button></div>
+  </form>
+</aside>
 <div id="status"><span id="busy" hidden>running… </span><span id="ms"></span><div id="checks"></div><div id="errors"></div></div>
 <script type="module" src="lib/page.js"></script>

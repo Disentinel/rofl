@@ -181,9 +181,15 @@ export function moveStep(tours: Tour[], step: [string, number] | undefined, d: n
 
 /** A question asked of a picture (domains/visual/ask): Q its name, `about` the mark it was asked at (`all` for none), its text. */
 export type Asked = { q: string; about: string; text: string };
-/** Who answers a question the notebook does not: given the question, its intents and the facts around its mark, it answers in facts,
- *  a tour named Q; `failed` is what the notebook's checks said of its last answer. */
-export type AskHook = (a: { q: string; question: string; intents: string[]; about: string; context: string; failed?: string }) => Promise<string>;
+/** A diagram an answer draws beside its text: boxes, arrows, groups, and steps that light boxes, as a presentation walked through. */
+export type Diagram = { title?: string; nodes: { id: string; label?: string; group?: string }[]; links?: { from: string; to: string }[];
+  steps?: { title?: string; text?: string; lights?: string[] }[] };
+/** What an agent answers: `say`, the answer in words, first; a diagram beside it if a picture helps; facts the host's notebook reads if it
+ *  is about the host's own marks (a tour named Q over the map). */
+export type Reply = { say: string; diagram?: Diagram; facts?: string };
+/** Who answers a question the notebook does not: given the question, its intents, what the page is and the facts around its mark, and the
+ *  talk so far; `failed` is what the notebook's checks said of its last answer. */
+export type AskHook = (a: { q: string; question: string; intents: string[]; about: string; context: string; history: { q: string; a: string }[]; failed?: string }) => Promise<Reply>;
 const quoted = (s: string) => JSON.stringify(s.replace(/\s+/g, ' '));
 /** The facts a question is: what it is about, its text and its words in lower case. */
 export const askFacts = (a: Asked) => [`asked(${a.q}, ${a.about}).`, `asked_text(${a.q}, ${quoted(a.text)}).`,
@@ -193,35 +199,61 @@ export const ASK_CELL = '? needs_agent(Q)\n? ask_intent(Q, K)\n? intent_named(K,
 /** The failing never lines of a run, each said by its answers. */
 export type Failing = { answers: { sentence: string; literal: string }[] }[];
 
-/** A question answered: the notebook's own tour if its rules answer it; else the agent's, held by the notebook's checks, sent back once with
- *  what failed. The step to show first, or undefined and why not. `answers` keeps each agent's facts by question for the page's runs. */
-export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agent?: AskHook; context(about: string): string; say(s: string): void; answers: Map<string, string> }): Promise<number | undefined> {
+/** A diagram as a notebook in the words of @graph and @tour, its own checks under `never`: a link or a step names a box there is not. */
+export function diagramNotebook(d: Diagram): string {
+  const t = (x: string) => quoted(x);
+  const groups = [...new Set(d.nodes.flatMap((n) => n.group ? [n.group] : []))];
+  const facts = [
+    ...d.nodes.flatMap((n) => [`box(${t(n.id)}).`, `label(${t(n.id)}, ${quoted(n.label ?? n.id)}).`, ...(n.group ? [`inside(${t(n.id)}, ${t('group:' + n.group)}).`] : [])]),
+    ...groups.flatMap((g) => [`node(${t('group:' + g)}).`, `label(${t('group:' + g)}, ${quoted(g)}).`]),
+    ...(d.links ?? []).map((l) => `arrow(${t(l.from)}, ${t(l.to)}).`),
+    ...(d.steps?.length ? [`tour(show, ${quoted(d.title ?? 'The answer')}).`, `tour_captions(show).`] : []),
+    ...(d.steps ?? []).flatMap((s, i) => [`tour_step(show, ${i + 1}, ${quoted(s.title ?? '')}, ${quoted(s.text ?? '')}).`, ...(s.lights ?? []).map((m) => `step_lights(show, ${i + 1}, ${t(m)}).`)]),
+    'node(M) :- box(M).', 'link(A, B) :- arrow(A, B).', 'labelled(M, S) :- label(M, S).',
+    'tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).', 'tag_colour(lit, orange).',
+    'no_box(A) :- arrow(A, _), not box(A).', 'no_box(B) :- arrow(_, B), not box(B).', 'lights_no_box(N, M) :- step_lights(show, N, M), not node(M).',
+  ];
+  return `---\nreads:\n  - "@graph"\n  - "@tour"\n---\n\n# ${(d.title ?? 'The answer').replace(/\n/g, ' ')}\n\n\`\`\`datalog\n${facts.join('\n')}\n\`\`\`\n\n\`\`\`rofl\nnever no_box(M)\nnever lights_no_box(N, M)\ndraw graph\n\`\`\`\n`;
+}
+
+/** What a question came to: the answer in words, a diagram's notebook beside it, the first step of a tour over the host's own marks. */
+export type Answered = { say: string; picture?: string; first?: number };
+
+/** A question answered: the notebook's own tour if its rules answer it; else the agent's words, its diagram and its facts, the facts held by the
+ *  notebook's checks and the diagram by its own (`checkPicture`, the failing sentences of its notebook), sent back once with what failed; what
+ *  still fails then is left out, not the answer. `answers` keeps each agent's facts by question for the page's runs. */
+export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agent?: AskHook; context(about: string): string; say(s: string): void;
+  answers: Map<string, string>; history: { q: string; a: string }[]; checkPicture?(text: string): Promise<string[]> }): Promise<Answered> {
   await io.run();
-  if (io.q(`needs_agent(${a.q})`).length) {
-    if (!io.agent) { io.say('The notebook does not answer this from its facts, and there is no agent to ask.'); return undefined; }
-    const intents = io.q(`ask_intent(${a.q}, K)`).map((r) => unq(io.q(`intent_named(${r.K}, S)`)[0]?.S ?? r.K));
-    let failed: string | undefined, fails: Failing = [];
-    for (const attempt of [1, 2]) {
-      io.say(attempt === 1 ? `Asking the agent: ${intents.join(', ')}…` : 'The answer failed the notebook\'s checks; asking again with what failed…');
-      try { io.answers.set(a.q, await io.agent({ q: a.q, question: a.text, intents, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), failed })); }
-      catch (e) { io.answers.delete(a.q); await io.run(); io.say(`The agent did not answer: ${(e as { message?: string }).message ?? String(e)}`); return undefined; }
-      fails = (await io.run()).filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
-      if (!fails.length && io.q(`tour_step(${a.q}, N, S, X)`).length) break;
-      failed = fails.map((l) => l.answers.map((x) => x.sentence).join('; ')).join('\n') || 'no step came back';
-    }
-    if (fails.length) {
-      const bad = fails.flatMap((l) => l.answers.map((x) => new Set(argsOf(x.literal)))).filter((b) => b.has(a.q));
-      const lines = io.answers.get(a.q)!.split('\n'), kept = lines.filter((f) => !bad.some((b) => argsOf(f).every((x) => b.has(x))));
-      io.answers.set(a.q, kept.join('\n'));
-      if ((await io.run()).some((l) => l.answers.some((x) => x.sentence.includes(a.q))) || !io.q(`tour_step(${a.q}, N, S, X)`).length) {
-        io.answers.delete(a.q); await io.run(); io.say(`The answer still fails the notebook's checks: ${failed}`); return undefined;
-      }
-      io.say(`${lines.length - kept.length} of what the agent said failed the notebook's checks and is left out.`);
-    }
+  const firstStep = () => io.q(`tour_step(${a.q}, N, S, X)`).map((r) => Number(r.N)).sort((x, y) => x - y)[0];
+  if (!io.q(`needs_agent(${a.q})`).length) {
+    const title = unq(io.q(`tour(${a.q}, S)`)[0]?.S ?? '');
+    return { say: title ? `The notebook answers this itself, as a tour on the map: ${title}.` : 'The notebook answers this itself.', first: firstStep() };
   }
-  const first = io.q(`tour_step(${a.q}, N, S, X)`).map((r) => Number(r.N)).sort((x, y) => x - y)[0];
-  if (first === undefined) io.say('Nothing came of it.');
-  return first;
+  if (!io.agent) return { say: 'The notebook does not answer this from its facts, and there is no agent to ask.' };
+  const intents = io.q(`ask_intent(${a.q}, K)`).map((r) => unq(io.q(`intent_named(${r.K}, S)`)[0]?.S ?? r.K));
+  const own = (fs: Failing) => fs.filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
+  let failed: string | undefined, fails: Failing = [], reply: Reply | undefined, picture: string | undefined, pictureFails: string[] = [];
+  for (const attempt of [1, 2]) {
+    io.say(attempt === 1 ? `Asking the agent: ${intents.join(', ')}…` : 'The answer failed the checks; asking again with what failed…');
+    try { reply = await io.agent({ q: a.q, question: a.text, intents, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), history: io.history, failed }); }
+    catch (e) { io.answers.delete(a.q); await io.run(); return { say: `The agent did not answer: ${(e as { message?: string }).message ?? String(e)}` }; }
+    if (reply.facts) io.answers.set(a.q, reply.facts); else io.answers.delete(a.q);
+    fails = own(await io.run());
+    picture = reply.diagram?.nodes?.length ? diagramNotebook(reply.diagram) : undefined;
+    pictureFails = picture && io.checkPicture ? await io.checkPicture(picture) : [];
+    if (!fails.length && !pictureFails.length) break;
+    failed = [...fails.map((l) => l.answers.map((x) => x.sentence).join('; ')), ...pictureFails].join('\n');
+  }
+  let said = reply!.say;
+  if (fails.length) {
+    const bad = fails.flatMap((l) => l.answers.map((x) => new Set(argsOf(x.literal)))).filter((b) => b.has(a.q));
+    const lines = io.answers.get(a.q)!.split('\n'), kept = lines.filter((f) => !bad.some((b) => argsOf(f).every((x) => b.has(x))));
+    io.answers.set(a.q, kept.join('\n'));
+    if (own(await io.run()).length) { io.answers.delete(a.q); await io.run(); }
+  }
+  if (pictureFails.length) { picture = undefined; said += '\n\n(The diagram failed its checks and is not shown.)'; }
+  return { say: said, picture, first: io.answers.has(a.q) ? firstStep() : undefined };
 }
 
 /** The arguments of a fact or a literal, as written: `r(a, "b, c").` gives a and "b, c". */
@@ -230,20 +262,36 @@ function argsOf(f: string): string[] {
   return [...m[1].matchAll(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g)].map((x) => x[0].trim());
 }
 
-/** The agent of a page that is a claude.ai artifact allowed to ask Claude: it writes the tour as JSON and the page turns it into facts. */
-/** `term` writes a mark the answer names as the notebook's term: an atom where it is one, else a string. */
+/** The agent of a page that is a claude.ai artifact allowed to ask Claude. It answers in words first, draws a diagram where one helps, and
+ *  walks the host's own marks only where the answer is about them; `term` writes such a mark as the notebook's term. */
 export async function claudeAgent(term = (m: string) => /^[a-z]\w*$/.test(m) ? m : quoted(m)): Promise<AskHook | undefined> {
   const use = (globalThis as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude?.use;
   const sample = use && await use('sample').catch(() => null) as null | { json(input: string, o?: object): Promise<unknown> };
   if (!sample) return undefined;
   return async (a) => {
-    const prompt = `You answer a question by writing a short guided tour over a picture of a system. The question: "${a.question}", asked about ${a.about}; it reads as asking ${a.intents.join(' and ')}.
-What the picture knows around it:
+    const prompt = `You are the guide of a page a person opened. What the page is, and what it knows:
 ${a.context}
-${a.failed ? `Your last answer failed these checks; every mark you light must be one listed above, exactly as written:\n${a.failed}\n` : ''}Reply with only JSON: {"title": string, "steps": [{"title": string, "text": string, "lights": [mark, ...]}]}, 3 to 6 steps, each text one to three plain sentences in the language of the question, each "lights" the exact marks (as listed above) the step is about.`;
-    const r = await sample.json(prompt, { cache: false }) as { title?: unknown; steps?: { title?: unknown; text?: unknown; lights?: unknown }[] };
-    if (!Array.isArray(r?.steps) || !r.steps.length) throw new Error('no steps in the answer');
-    return [`tour(${a.q}, ${quoted(String(r.title ?? a.question))}).`, `tour_captions(${a.q}).`, ...r.steps.flatMap((s, i) => [`tour_step(${a.q}, ${i + 1}, ${quoted(String(s.title ?? ''))}, ${quoted(String(s.text ?? ''))}).`,
+
+The talk so far:
+${a.history.map((h) => `Q: ${h.q}\nA: ${h.a}`).join('\n') || '(none)'}
+
+The question now: "${a.question}", asked about ${a.about}; its words read as asking ${a.intents.join(' and ')}.
+Answer as a good colleague would to someone who may not yet know what they are looking at: first what it is and why it matters to them, in
+plain words and in the language of the question, then the detail asked for. Do not just list files. Add a diagram when a picture of the idea
+helps (a flow, the parts and how they connect, a before and after), with steps that walk through it like slides. Add a tour of the map only
+when the answer is about particular places on it, lighting only marks named in what the page knows.
+${a.failed ? `Your last answer failed these checks; fix what they name:\n${a.failed}\n` : ''}Reply with only JSON:
+{"answer": string (a few short paragraphs),
+ "diagram": optional {"title": string, "nodes": [{"id": string, "label": string, "group": optional string}], "links": [{"from": id, "to": id}],
+   "steps": [{"title": string, "text": string, "lights": [id, ...]}]},
+ "map": optional {"title": string, "steps": [{"title": string, "text": string, "lights": [mark, ...]}]}}`;
+    type Steps = { title?: unknown; text?: unknown; lights?: unknown }[];
+    const r = await sample.json(prompt, { cache: false }) as { answer?: unknown; diagram?: Diagram; map?: { title?: unknown; steps?: Steps } };
+    if (typeof r?.answer !== 'string' || !r.answer.trim()) throw new Error('no answer in the reply');
+    const m = Array.isArray(r.map?.steps) && r.map!.steps!.length ? r.map! : undefined;
+    const facts = m && [`tour(${a.q}, ${quoted(String(m.title ?? a.question))}).`, `tour_captions(${a.q}).`, ...m.steps!.flatMap((s, i) => [`tour_step(${a.q}, ${i + 1}, ${quoted(String(s.title ?? ''))}, ${quoted(String(s.text ?? ''))}).`,
       ...(Array.isArray(s.lights) ? s.lights : []).map((l) => `step_lights(${a.q}, ${i + 1}, ${term(String(l))}).`)])].join('\n');
+    const d = r.diagram && Array.isArray(r.diagram.nodes) && r.diagram.nodes.length ? r.diagram : undefined;
+    return { say: r.answer.trim(), ...(d && { diagram: d }), ...(facts && { facts }) };
   };
 }

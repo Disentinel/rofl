@@ -127,10 +127,15 @@ mark; themes `paper`, `night`, `blueprint`, `print` as classes; a mark wins over
 of a region of the atlas, as "What is your question?": the text becomes `asked(Q, M)`, `asked_text(Q, S)` and one
 `asked_word(Q, W)` per word, and the library's rules derive `ask_intent(Q, K)` (how, breaks, users, needs, why, start, from
 English and Russian cues) and `needs_agent(Q)` where the notebook does not say `answered_here(Q)`. What the notebook
-answers itself it answers as a tour of its own rules (atlas/atlas.rofl.md, *Questions*); the rest goes to an agent, the
-`ask` option of `mount(el, text, { ask })` or `atlas.agent` (workbench/kit.ts `AskHook`: the question, its intents, what it
-is about, the context; it returns facts in the words of `@tour`). The notebook's `never` checks hold the agent's tour: a
-check that fails over it is sent back once with what failed, and a tour still failing is not shown. In a claude.ai
+answers itself it answers as a tour of its own rules
+(atlas/atlas.rofl.md, *Questions*); the rest goes to an agent, the `ask` option of `mount(el, text, { ask })` or
+`atlas.agent` (workbench/kit.ts `AskHook`, given the question, its intents, what the page is, the facts around its mark and
+the talk so far). It answers in words first (`say`), then, where a picture helps, a diagram (boxes, arrows, groups and steps
+walked like slides, drawn as a notebook of its own in the words of `@graph` and `@tour`, kit `diagramNotebook`), and, only
+where the answer is about the notebook's own marks, facts in the words of `@tour`. The notebook's `never` checks hold those
+facts and the diagram's own checks hold the diagram: what fails is sent back once with what failed, and what still fails is
+left out, not the answer. The atlas shows the talk on the right, the diagram on a board beside it and a tour on the map; an
+embed shows them in its question dialog. In a claude.ai
 Artifact the agent is Claude itself (`claudeAgent`, the `sample` capability).
 
 - **Geometry**: computed, committed or given. See *Layout stability*.

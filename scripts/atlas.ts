@@ -20,11 +20,18 @@ copyFileSync(`${ROOT}atlas/atlas.rofl.md`, `${OUT}/atlas.rofl.md`);
 // the code the tours show, under code/, each text a step starts at found, or the build refused
 mkdirSync(`${OUT}/code`, { recursive: true });
 copyFileSync(`${ROOT}vscode/rofl.tmLanguage.json`, `${OUT}/code/rofl.tmLanguage.json`);
+mkdirSync(`${OUT}/vscode`, { recursive: true }); copyFileSync(`${ROOT}vscode/rofl.tmLanguage.json`, `${OUT}/vscode/rofl.tmLanguage.json`);
 for (const m of readFileSync(`${ROOT}atlas/atlas.rofl.md`, 'utf8').matchAll(/^step_code\((\w+), (\d+), ("[^"]*"), ("(?:[^"\\]|\\.)*"), \d+\)\./gm)) {
   const f = JSON.parse(m[3]) as string, text = readFileSync(`${ROOT}${f}`, 'utf8');
   if (!find(text, JSON.parse(m[4]))) throw new Error(`atlas/atlas.rofl.md: the tour ${m[1]} at its step ${m[2]} shows ${f} at ${m[4]}, and no line of it begins so`);
   mkdirSync(path.dirname(`${OUT}/code/${f}`), { recursive: true }); copyFileSync(`${ROOT}${f}`, `${OUT}/code/${f}`);
 }
+// what the page tells an agent of the project it maps, cut from the tree's own documents, so that an answer can say what this is and why
+const doc = (f: string) => readFileSync(`${ROOT}${f}`, 'utf8'), between = (t: string, a: string, b: string) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a) + a.length));
+const readme = doc('README.md');
+writeFileSync(`${OUT}/about.md`, ['# This page', 'An atlas of the repository of ROFL: every tracked file a hexagon, a region a top directory, what a pick lights and the tours said in a notebook run in this page (atlas/atlas.rofl.md).',
+  between(readme, '# ROFL v1', '## Using it'), between(doc('CLAUDE.md'), '## The goal', '## Briefs'), doc('guide/WHAT.md'),
+  between(readme, '## What is in the tree', '### Documents')].join('\n\n'));
 const facts = scan();
 writeFileSync(`${OUT}/repo.rofl`, facts.join('\n') + '\n');
 // `--pin`: the map laid out anew, ignoring the old pins, and its seeds written to atlas/pinned.rofl so that the next build keeps them

@@ -8,7 +8,7 @@ import { Bench, esc, said, split, type Cell, type Ran } from './bench.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
-import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type AskHook, type Asked, type PaneSpec, type Tour } from './kit.ts';
+import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type Answered, type AskHook, type Asked, type PaneSpec, type Tour } from './kit.ts';
 import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
@@ -25,9 +25,9 @@ export type Embed = {
   go(step?: [string, number]): Promise<Ran>;
   /** the proof of one fact of the last run */
   why(literal: string): string;
-  /** a question asked about a mark (`all` for the whole), as a click on a picture's ground does where the notebook reads "@ask"; the step
-   *  its tour opens at, or undefined */
-  ask(text: string, about?: string): Promise<number | undefined>;
+  /** a question asked about a mark (`all` for the whole), as a click on a picture's ground does where the notebook reads "@ask": the answer
+   *  in words, a diagram's notebook if the agent drew one, and the step its tour over this notebook's marks opens at */
+  ask(text: string, about?: string): Promise<Answered>;
   /** the last run */
   readonly ran: Ran | undefined;
 };
@@ -40,8 +40,9 @@ const CSS = `.rofl-embed { display: grid; gap: 10px; font: 14px/1.45 system-ui, 
 .rofl-embed .rows { list-style: none; margin: 0; padding: 0; } .rofl-embed .rows li { display: flex; gap: 8px; align-items: baseline; }
 .rofl-embed .rows .s { flex: 1; } .rofl-embed .why-tree { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 2px 0 6px; }
 .rofl-embed .verdict { font: 600 12px ui-monospace, monospace; margin-left: 8px; } .rofl-embed .verdict.pass { color: #1f8a5a; } .rofl-embed .verdict.fail { color: #b3261e; }
-.rofl-embed dialog.rofl-ask { border: 1px solid #d4d1c8; border-radius: 10px; padding: 14px 16px; width: min(520px, calc(100% - 32px)); font: 14px/1.45 system-ui, sans-serif; }
+.rofl-embed dialog.rofl-ask { border: 1px solid #d4d1c8; border-radius: 10px; padding: 14px 16px; width: min(760px, calc(100% - 32px)); font: 14px/1.45 system-ui, sans-serif; }
 .rofl-embed dialog.rofl-ask h3 { margin: 0 0 6px; font-size: 16px; } .rofl-embed dialog.rofl-ask textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
+.rofl-embed dialog.rofl-ask .said p { margin: 0 0 8px; } .rofl-embed dialog.rofl-ask .board:not(:empty) { margin: 6px 0 10px; border: 1px solid #e3e0d8; border-radius: 8px; padding: 6px; max-height: 60vh; overflow: auto; }
 .rofl-embed dialog.rofl-ask .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rofl-embed dialog.rofl-ask .row span { flex: 1; color: #6b6b6b; font-size: 12.5px; }
 .rofl-embed .picked { outline: 2px solid #2b5fd9; outline-offset: 2px; }
 .rofl-embed .tour { display: grid; gap: 8px; } .rofl-embed .tour button { font: 12.5px ui-monospace, monospace; padding: 3px 9px; }
@@ -148,22 +149,35 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
   // a question: a click on a picture's ground, where nothing is a mark, asks one, about the picked mark if there is one
   const marks = () => (ran ? [...ran.byCell.values()].flatMap((c) => c.lines.flatMap((l) => l.view ? Object.entries(l.view.marks) : [])) : []);
   const context = () => ['the marks of the pictures, each as its term and its label:', ...[...new Map(marks()).entries()].slice(0, 300).map(([id, m]) => `${id}  ${m.label}`)].join('\n');
-  function ask(text: string, about = 'all', say: (s: string) => void = () => {}): Promise<number | undefined> {
+  const history: { q: string; a: string }[] = [];
+  async function ask(text: string, about = 'all', say: (s: string) => void = () => {}): Promise<Answered> {
     const a: Asked = { q: `q${asks.length + 1}`, about, text }; asks.push(a);
     const fails = async () => [...(await run()).byCell.values()].flatMap((c) => c.lines).filter((l) => l.verdict === 'fails');
-    return answer(a, { run: fails, q: (l) => bench.query(l) ?? [], agent, context, say, answers }).then(async (n) => { if (n !== undefined) await go([a.q, n]); return n; });
+    const checkPicture = async (t: string) => { const m = await mount(doc.createElement('div'), t, opts.ask ? { base, ask: opts.ask } : { base });
+      return [...m.ran!.byCell.values()].flatMap((c) => c.lines.filter((l) => l.verdict === 'fails').flatMap((l) => l.answers.map((x) => x.sentence))); };
+    const r = await answer(a, { run: fails, q: (l) => bench.query(l) ?? [], agent, context, say, answers, history, checkPicture });
+    history.push({ q: text, a: r.say });
+    if (r.first !== undefined) await go([a.q, r.first]);
+    return r;
   }
   el.addEventListener('click', (e) => {
     const t = e.target as Element;
-    if (!askable || !t.closest('.pic') || t.closest('[data-mark], [data-group], button, input, a, .pbar, .kit-pane')) return;
+    if (!askable || !t.closest('.pic') || t.closest('[data-mark], [data-group], button, input, a, .pbar, .kit-pane, dialog')) return;
     const d = dialog ??= Object.assign(doc.createElement('dialog'), { className: 'rofl-ask',
-      innerHTML: '<form><h3>What is your question?</h3><textarea rows="3" required></textarea><div class="row"><span></span><button type="button" value="cancel">Cancel</button><button>Ask</button></div></form>' });
+      innerHTML: '<div class="said"></div><div class="board"></div><form><h3>What is your question?</h3><textarea rows="3" required></textarea><div class="row"><span></span><button type="button" value="cancel">Close</button><button>Ask</button></div></form>' });
     el.append(d);
     const about = events.find((x) => PICKED.test(x))?.slice(7, -2) ?? 'all', say = (x: string) => { d.querySelector('span')!.textContent = x; };
     say(agent ? '' : 'No agent here: only what the notebook answers itself.');
     d.querySelector('textarea')!.value = '';
     d.querySelector<HTMLButtonElement>('button[value=cancel]')!.onclick = () => d.close();
-    d.querySelector('form')!.onsubmit = async (ev) => { ev.preventDefault(); const n = await ask(d.querySelector('textarea')!.value.trim(), about, say); if (n !== undefined) d.close(); };
+    d.querySelector('form')!.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const r = await ask(d.querySelector('textarea')!.value.trim(), about, say); say('');
+      d.querySelector('.said')!.innerHTML = r.say.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('');
+      const b = d.querySelector<HTMLElement>('.board')!; b.replaceChildren();
+      if (r.picture) { const host = doc.createElement('div'); b.append(host); const m = await mount(host, r.picture, { base }); if (/^tour_step\(show, 1,/m.test(r.picture)) await m.go(['show', 1]); }
+      d.querySelector('textarea')!.value = '';
+    };
     d.showModal();
   });
   load(text);

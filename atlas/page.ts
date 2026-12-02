@@ -5,6 +5,7 @@ import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
 import type { Ground } from './layout.ts';
 import type { Grammar } from '../workbench/code.ts';
 import { answer, ASK_CELL, askFacts, claudeAgent, codePane, notePane, Panes, stepOf, type AskHook, type Asked } from '../workbench/kit.ts';
+import { mount } from '../workbench/embed.ts';
 
 type Row = Record<string, string>;
 type Place = { m: string; r: string; d: string; x: number; y: number };
@@ -18,7 +19,7 @@ const unq = (v: string) => /^"(?:[^"\\]|\\.)*"$/.test(v) ? JSON.parse(v) as stri
 const num = (v: string) => Number.isFinite(Number(v)) ? Number(v) : NaN;
 
 const bench = new Bench((p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
-const [model, facts, plates] = await Promise.all(['atlas.rofl.md', 'repo.rofl', 'ground.json'].map((p) => fetch(p).then((r) => r.text())));
+const [model, facts, plates, about] = await Promise.all(['atlas.rofl.md', 'repo.rofl', 'ground.json', 'about.md'].map((p) => fetch(p).then((r) => r.ok ? r.text() : '')));
 const ground = JSON.parse(plates) as Ground;
 const roflGrammar = await fetch('code/rofl.tmLanguage.json').then((r) => r.json()) as Grammar;
 const code = new Map<string, Promise<string>>();
@@ -207,7 +208,7 @@ function regionAt(e: MouseEvent): string {
   return i === undefined ? 'all' : JSON.stringify(`${ground.regions[i]}/`);
 }
 const at = (e: MouseEvent) => { const svg = $<SVGSVGElement>('map'), pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()); return under(pt.x, pt.y); };
-$('map').addEventListener('click', (e) => { if (moved > 3) return; const m = at(e); if (m) pick(m); else openAsk(regionAt(e)); });
+$('map').addEventListener('click', (e) => { if (moved > 3) return; const m = at(e); if (m) { pick(m); if (!$('chat').hidden) setAbout(picked ?? 'all'); } else openAsk(regionAt(e)); });
 $('map').addEventListener('mousemove', (e) => {
   const m = at(e), tip = $('tip');
   tip.hidden = !m; $('map').style.cursor = m ? 'pointer' : '';
@@ -227,7 +228,7 @@ $('next').addEventListener('click', () => move(1));
 $('leave').addEventListener('click', () => { step = undefined; void run(); });
 function move(d: number) { const t = tours.find((x) => x.t === step?.[0]); if (!t) return; const k = t.steps.findIndex((s) => s.n === step![1]) + d; if (t.steps[k]) go(t.t, t.steps[k].n); }
 document.addEventListener('keydown', (e) => {
-  if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || $<HTMLDialogElement>('ask').open) return;
+  if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) return;
   if (e.key === 'Escape') { picked = undefined; step = undefined; void run(); }
   if (e.key === 'ArrowRight' && step) move(1);
   if (e.key === 'ArrowLeft' && step) move(-1);
@@ -254,38 +255,75 @@ addEventListener('pointermove', (e) => {
 });
 
 // ------------------------------------------------------------ a question: a fact the notebook reads; one it does not answer goes to the agent
+// The talk stands on the right; an answer is words first, a diagram on the board beside them if it drew one, and a tour of the map if it
+// is about places on it.
 const name = (m: string) => m === 'all' ? 'the whole tree' : unq(m);
-function openAsk(about = picked ?? 'all') {
-  const d = $<HTMLDialogElement>('ask');
-  d.dataset.about = about; $('ask-about').textContent = name(about); $('ask-status').textContent = agent ? '' : 'No agent here: only questions the notebook answers from its own facts (what a change touches, what uses it, what it uses).';
-  $<HTMLTextAreaElement>('ask-text').value = ''; d.showModal(); $('ask-text').focus();
+const history: { q: string; a: string }[] = [];
+let asking = 'all';
+function setAbout(m: string) { asking = m; $('ask-about').textContent = name(m); }
+function openAsk(m = picked ?? 'all') {
+  $('chat').hidden = false; document.body.classList.add('chatting'); setAbout(m);
+  if (!$('talk').childElementCount) say('it', agent ? 'Ask me anything about what you see: what this is, how a part works, what a change would touch.'
+    : 'No agent here: I answer only what the notebook answers from its own facts (what a change touches, what uses it, what it uses).');
+  $('ask-text').focus();
 }
-async function ask(about: string, text: string) {
+function say(who: 'me' | 'it' | 'wait', text: string, about?: string): HTMLElement {
+  const el = document.createElement('div'); el.className = `msg ${who}`;
+  el.innerHTML = (about ? `<span class="about">about ${esc(name(about))}</span>` : '') + text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+  $('talk').append(el); el.scrollIntoView({ block: 'end' }); return el;
+}
+/** A diagram on the board, its tour at its first step if it has one. */
+async function showBoard(picture: string, title: string) {
+  $('board').hidden = false; $('board-title').textContent = title;
+  const host = document.createElement('div'); $('board-body').replaceChildren(host);
+  const e = await mount(host, picture, { base: new URL('./', location.href).href });
+  if (/^tour_step\(show, 1,/m.test(picture)) await e.go(['show', 1]);
+  return e;
+}
+const titleOf = (picture: string) => picture.match(/^# (.*)$/m)?.[1] ?? 'The diagram';
+/** The failing checks of a diagram, said in sentences: it is mounted where it will be shown, so a diagram that holds is already there. */
+async function checkPicture(text: string): Promise<string[]> {
+  const e = await showBoard(text, '');
+  return [...e.ran!.byCell.values()].flatMap((c) => c.lines.filter((l) => l.verdict === 'fails').flatMap((l) => l.answers.map((x) => x.sentence)));
+}
+async function ask(about: string, text: string): Promise<boolean> {
   const a: Asked = { q: `q${asks.length + 1}`, about, text }; asks.push(a);
-  const first = await answer(a, { run, q, agent, context, say: (x) => { $('ask-status').textContent = x; }, answers });
-  if (first === undefined) return false;
-  go(a.q, first); return true;
+  say('me', text, about); const wait = say('wait', '…');
+  const r = await answer(a, { run, q, agent, context, say: (x) => { wait.textContent = x; }, answers, history, checkPicture });
+  wait.remove(); history.push({ q: text, a: r.say });
+  const el = say('it', r.say), acts = document.createElement('div'); acts.className = 'acts';
+  if (r.picture) {
+    const pic = r.picture, title = titleOf(pic), b = document.createElement('button'); b.textContent = `▦ ${title}`; b.onclick = () => void showBoard(pic, title); acts.append(b);
+    await showBoard(pic, title);
+  } else $('board').hidden = true;
+  if (r.first !== undefined) { const b = document.createElement('button'); b.textContent = '⬡ show on the map'; b.onclick = () => go(a.q, r.first!); acts.append(b); go(a.q, r.first); }
+  if (acts.childElementCount) el.append(acts);
+  return true;
 }
-/** What the agent is told of the mark: its region, what it uses and what uses it, or the files of a region, or the regions of the tree. */
-function context(about: string): string {
+/** What the agent is told: what this page is and the project it maps (about.md, made at the build from the tree's own documents), then the
+ *  facts around the mark: a file's uses, a region's files, or the regions of the tree with their most used files. */
+function context(m: string): string {
   const lines = (rs: Row[], f: (r: Row) => string, n: number) => rs.slice(0, n).map(f).join('\n');
-  if (places.has(about)) return [`file ${unq(about)}`, 'it uses:', lines(q(`uses(${about}, G, H)`), (r) => unq(r.G), 60), 'used by:', lines(q(`uses(F, ${about}, H)`), (r) => unq(r.F), 60)].join('\n');
-  if (about !== 'all') { const pre = unq(about), files = [...places.keys()].filter((m) => unq(m).startsWith(pre)); return [`region ${unq(about).replace(/\/$/, '')}, which lights all its files; its ${files.length} files:`, lines(files.map((m) => ({ m })), (r) => unq(r.m), 250)].join('\n'); }
+  const head = `${about}\n\n# What the map shows now\n\nEach hexagon is a tracked file of this repository, grouped into regions by its top directory; ${places.size} files. A mark the map can light is a region's name (all its files) or a file's path.`;
+  if (places.has(m)) return [head, `The question is about the file ${unq(m)}.`, 'It uses:', lines(q(`uses(${m}, G, H)`), (r) => unq(r.G), 60), 'It is used by:', lines(q(`uses(F, ${m}, H)`), (r) => unq(r.F), 60)].join('\n');
+  if (m !== 'all') { const pre = unq(m), files = [...places.keys()].filter((x) => unq(x).startsWith(pre)); return [head, `The question is about the region ${pre.replace(/\/$/, '')}; its ${files.length} files:`, lines(files.map((x) => ({ x })), (r) => unq(r.x), 250)].join('\n'); }
   const used = new Map<string, number>(); for (const r of q('uses(F, G, H)')) used.set(r.G, (used.get(r.G) ?? 0) + 1);
   const by = new Map<string, string[]>(); for (const p of places.values()) by.set(p.r, [...by.get(p.r) ?? [], p.m]);
-  return ['The marks are the regions, each lighting all its files, and the files, each written as its path. The regions, with how many files each holds and the files most used in it:',
+  return [head, 'The regions, with how many files each holds and the files most used in it:',
     ...[...by].map(([r, ms]) => `${unq(r)} (${ms.length}): ${ms.sort((x, y) => (used.get(y) ?? 0) - (used.get(x) ?? 0)).slice(0, 8).map(unq).join(', ')}`),
     'Tours there are already:', ...q('tour(T, S)').map((r) => unq(r.S))].join('\n');
 }
 $('ask-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const d = $<HTMLDialogElement>('ask'), text = $<HTMLTextAreaElement>('ask-text').value.trim(); if (!text) return;
-  const btn = $<HTMLButtonElement>('ask-go'); btn.disabled = true;
-  try { if (await ask(d.dataset.about!, text)) d.close(); } finally { btn.disabled = false; }
+  const t = $<HTMLTextAreaElement>('ask-text'), text = t.value.trim(); if (!text) return;
+  const btn = $<HTMLButtonElement>('ask-go'); btn.disabled = true; t.value = '';
+  try { await ask(asking, text); } finally { btn.disabled = false; }
 });
-$('ask-cancel').addEventListener('click', () => $<HTMLDialogElement>('ask').close());
+$('ask-text').addEventListener('keydown', (e) => { const k = e as KeyboardEvent; if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); $<HTMLFormElement>('ask-form').requestSubmit(); } });
+$('chat-close').addEventListener('click', () => { $('chat').hidden = true; $('board').hidden = true; document.body.classList.remove('chatting'); });
+$('board-close').addEventListener('click', () => { $('board').hidden = true; });
 $('ask-open').addEventListener('click', () => openAsk());
 
 await run();
-(window as unknown as { atlas: unknown }).atlas = { pick, go, ask, query: q, ready: true, set agent(h: AskHook | undefined) { agent = h; } };
+(window as unknown as { atlas: unknown }).atlas = { pick, go, ask: (m: string, t: string) => { openAsk(m); return ask(m, t); }, query: q, ready: true, set agent(h: AskHook | undefined) { agent = h; } };
 void claudeAgent((m) => JSON.stringify(m)).then((h) => { agent ??= h; });
