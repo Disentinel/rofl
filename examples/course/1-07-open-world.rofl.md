@@ -20,6 +20,8 @@ reads:
 
 Declared as facts:
 
+- A thing X is named by the agent
+- A question Q was put to the agent
 - A service S runs in production
 - A team T owns a service S
 - A runbook R covers a service S
@@ -54,6 +56,17 @@ A service S lacks a runbook if a team T owns S and the catalogue of T is complet
 
 A service S is unknown on runbooks if S runs in production, unless S has a runbook, unless S lacks a runbook.
 
+<!-- agent: У каких сервисов нет runbook? Назови их. -->
+```rofl
+% the agent has not been asked yet
+```
+
+> Агент видит только то, что ему показали. Если он назвал сервис, про
+> который полного каталога нет, фиолетовым загорится обвинение без
+> основания: «не нашёл» он превратил в «нет».
+
+A thing X is accused without ground if X is named by the agent, unless X lacks a runbook.
+
 > Справа сервисы. Красный — у сервиса точно нет runbook'а, серый —
 > неизвестно, зелёный — runbook есть.
 
@@ -74,6 +87,12 @@ A mark S is tagged `ok` if S has a runbook.
 `unsure` is coloured `lightgrey`.
 
 `ok` is coloured `limegreen`.
+
+A mark X is subtitled "агент: нет" if X is named by the agent.
+
+A mark X is tagged `accused` if X is accused without ground.
+
+`accused` is coloured `violet`.
 
 The tour:
 
@@ -105,5 +124,6 @@ The catalogue of `team_cart` is complete.
 draw graph
 ? S lacks a runbook
 ? S fails the closed reading
+? X is accused without ground
 never S is unknown on runbooks
 ```

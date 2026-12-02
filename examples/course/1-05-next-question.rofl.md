@@ -20,6 +20,8 @@ reads:
 
 Declared as facts:
 
+- A thing X is named by the agent
+- A question Q was put to the agent
 - A cause C predicts an observation O
 - An observation O was seen
 - An observation O was not seen
@@ -67,6 +69,17 @@ An observation O is the next question if O tells causes apart and O takes N minu
 
 A mark O is tagged `next` if O is the next question.
 
+<!-- agent: Какую одну проверку сделать первой, чтобы понять причину? Назови одно наблюдение. -->
+```rofl
+% the agent has not been asked yet
+```
+
+> Агент может выбрать и верно. Модель проверяет его выбор: фиолетовой
+> рамкой загорится проверка, которая не различает открытые причины. Такая
+> проверка тратит минуты и ничего не говорит.
+
+A thing X is a useless check if X is named by the agent, unless X tells causes apart.
+
 > Пока у открытой причины есть открытый соперник, который предсказывает
 > что-то своё, вопрос не решён.
 
@@ -87,6 +100,10 @@ A mark O is tagged `seen` if O was seen.
 
 `next` is coloured `dodgerblue`.
 
+A mark X is subtitled "агент: проверить" if X is named by the agent.
+
+A mark X is tagged `useless` if X is a useless check.
+
 The tour:
 
 - `ask` is titled "Какой вопрос задать".
@@ -101,6 +118,7 @@ The tour:
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
 style(lit, edge, "gold").
+style(useless, edge, "violet").
 ```
 
 ## Попробуй сам
@@ -118,5 +136,6 @@ style(lit, edge, "gold").
 draw graph
 ? O is the next question
 ? C is open
+? X is a useless check
 never C is rivalled
 ```

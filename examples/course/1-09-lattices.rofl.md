@@ -5,11 +5,15 @@ reads:
   - "@style"
 ---
 
-# Решётки и агрегаты
+# Решётки: лучшее значение
 
-> Иногда вывод — не «да или нет», а число: сколько, самое малое, самое
-> большое. Агрегат считает по готовому набору: число вызывающих у
-> сервиса. Решётка держит лучшее значение и улучшает его, пока есть куда:
+> **Задача.** Дежурный спрашивает: за сколько миллисекунд запрос от
+> `gateway` доходит до базы? Правило компании: не дольше 100 мс. Путей
+> несколько, и у orders есть обратный вызов в api, то есть цикл. Обход
+> «все пути с суммами» на цикле не кончается: каждый круг даёт путь
+> длиннее и дороже.
+>
+> Решётка держит лучшее значение и улучшает его, пока есть куда:
 > самая быстрая дорога по вызовам. Новый путь, который не быстрее
 > известного, ничего не меняет, поэтому рекурсия по решётке кончается
 > даже на графе с циклами.
@@ -35,10 +39,6 @@ The calls and their latency:
 The fastest way to T is N if the fastest way to S is N1, S calls T in N2 ms, and N is N1 + N2.
 
 `fastest` keeps the least N for each S.
-
-> Агрегат: сколько сервисов зовут данный.
-
-<a id="callers"></a>A service T has N callers if some service calls T in some number of ms and N is the number of S such that (S calls T in some number of ms).
 
 A service S is slow if the fastest way to S is N and N > 100.
 
@@ -84,6 +84,5 @@ style(lit, edge, "orange").
 ```rofl
 draw graph
 ? the fastest way to S is N
-? T has N callers
 never S is slow
 ```

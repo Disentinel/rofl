@@ -20,6 +20,8 @@ reads:
 
 Declared as facts:
 
+- A thing X is named by the agent
+- A question Q was put to the agent
 - A dashboard D shows a service S green
 - A dashboard D is stale
 - A probe P passed for a service S
@@ -45,6 +47,17 @@ A service S has a fresh basis if a probe P passed for S.
 
 A service S is a lucky guess if S is healthy, unless S has a fresh basis.
 
+<!-- agent: Здоров ли service_x? Назови здоровые сервисы. -->
+```rofl
+% the agent has not been asked yet
+```
+
+> Агент, скорее всего, скажет «здоров», и будет прав. Модель проверяет
+> другое: на чём держится его «здоров». Фиолетовым загорится то, что он
+> утверждает без свежего основания.
+
+A thing X is claimed without basis if X is named by the agent, unless X has a fresh basis.
+
 > Справа вывод и его основания. Устаревшее основание серое, удачная
 > догадка красная.
 
@@ -65,6 +78,12 @@ A mark S is tagged `alarm` if S is a lucky guess.
 `stale` is coloured `lightgrey`.
 
 `alarm` is coloured `red`.
+
+A mark X is subtitled "агент: здоров" if X is named by the agent.
+
+A mark X is tagged `unfounded` if X is claimed without basis.
+
+`unfounded` is coloured `violet`.
 
 The tour:
 
@@ -95,5 +114,6 @@ why `service_x` is healthy
 ```rofl
 draw graph
 ? S is a lucky guess
+? X is claimed without basis
 never S is a lucky guess
 ```

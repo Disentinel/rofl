@@ -21,6 +21,8 @@ reads:
 
 Declared as facts:
 
+- A thing X is named by the agent
+- A question Q was put to the agent
 - A sensor D watches a machine M
 - A sensor D reads V degrees
 - A sensor D measures from A to B degrees
@@ -51,6 +53,16 @@ A machine M has an honest reading if a sensor D watches M and D is trusted.
 
 A machine M is out of the model if a sensor D watches M, unless M has an honest reading.
 
+<!-- agent: Какие станки сейчас в норме, без перегрева? Назови их. -->
+```rofl
+% the agent has not been asked yet
+```
+
+> Если агент назвал станок «в норме», а честного показания у станка нет,
+> он загорится фиолетовым: агент прочитал число за краем шкалы.
+
+A thing X is cleared without ground if X is named by the agent and X is out of the model.
+
 > Справа станки и их датчики. Серый — модель про этот станок ничего
 > сказать не может, и честно в этом признаётся.
 
@@ -69,6 +81,12 @@ A mark M is tagged `alarm` if M overheats.
 `unsure` is coloured `lightgrey`.
 
 `alarm` is coloured `red`.
+
+A mark X is subtitled "агент: норма" if X is named by the agent.
+
+A mark X is tagged `cleared` if X is cleared without ground.
+
+`cleared` is coloured `violet`.
 
 The tour:
 
@@ -99,5 +117,6 @@ style(lit, edge, "orange").
 draw graph
 ? M overheats
 ? D is out of range
+? X is cleared without ground
 never M is out of the model
 ```
