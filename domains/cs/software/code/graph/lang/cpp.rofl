@@ -18,6 +18,10 @@ ts_body(cpp, function_definition, body).
 ts_scope(cpp, compound_statement).
 
 ts_call(cpp, call_expression, function).
+-- `int(x)`, `unsigned(x)` and the `void (*f)(void*)` the grammar reads as a call have a type for callee; `static_cast<T>(x)` a template named so
+ts_cast(cpp, primitive_type, "").  ts_cast(cpp, sized_type_specifier, "").
+ts_cast(cpp, template_function, "static_cast").      ts_cast(cpp, template_function, "reinterpret_cast").
+ts_cast(cpp, template_function, "const_cast").       ts_cast(cpp, template_function, "dynamic_cast").
 ts_member(cpp, field_expression, argument, field).
 
 ts_binder(cpp, parameter_declaration, declarator).  ts_binder(cpp, init_declarator, declarator).

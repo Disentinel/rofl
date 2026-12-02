@@ -21,6 +21,7 @@ class Server : public Base {
     std::min<int>(1, 2);
     static_cast<int>(3);
     char* buf = new char[4];
+    start(static_cast<int>(2.5) + int(3.5));
   }
   void start(int n) { log(n); }
 };

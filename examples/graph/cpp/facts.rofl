@@ -292,7 +292,7 @@ attr[ast_ts]("n89345ee57bd8ab6f_c3672d3fbecb", text, "()").
 file[ast_ts]("nb66a358b249ec5c6_root", "server.cpp", cpp).
 node[ast_ts]("nb66a358b249ec5c6_root", cpp, translation_unit, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_root", 1).
-last[ast_ts]("nb66a358b249ec5c6_root", 27).
+last[ast_ts]("nb66a358b249ec5c6_root", 28).
 child[ast_ts]("nb66a358b249ec5c6_root", c, 0, "nb66a358b249ec5c6_f825d4b739b5").
 node[ast_ts]("nb66a358b249ec5c6_f825d4b739b5", cpp, preproc_include, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_f825d4b739b5", 1).
@@ -318,7 +318,7 @@ attr[ast_ts]("nb66a358b249ec5c6_b5de3df6e07d", text, "checker.hpp").
 child[ast_ts]("nb66a358b249ec5c6_root", c, 2, "nb66a358b249ec5c6_215ee5d6f3ab").
 node[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", cpp, namespace_definition, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", 3).
-last[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", 27).
+last[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", 28).
 child[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", name, 0, "nb66a358b249ec5c6_e764e61c80d7").
 node[ast_ts]("nb66a358b249ec5c6_e764e61c80d7", cpp, namespace_identifier, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_e764e61c80d7", 3).
@@ -326,7 +326,7 @@ attr[ast_ts]("nb66a358b249ec5c6_e764e61c80d7", text, "app").
 child[ast_ts]("nb66a358b249ec5c6_215ee5d6f3ab", body, 0, "nb66a358b249ec5c6_b47997b1678f").
 node[ast_ts]("nb66a358b249ec5c6_b47997b1678f", cpp, declaration_list, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_b47997b1678f", 3).
-last[ast_ts]("nb66a358b249ec5c6_b47997b1678f", 27).
+last[ast_ts]("nb66a358b249ec5c6_b47997b1678f", 28).
 child[ast_ts]("nb66a358b249ec5c6_b47997b1678f", c, 0, "nb66a358b249ec5c6_64d7a26b2fb0").
 node[ast_ts]("nb66a358b249ec5c6_64d7a26b2fb0", cpp, function_definition, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_64d7a26b2fb0", 4).
@@ -536,7 +536,7 @@ attr[ast_ts]("nb66a358b249ec5c6_1afa30c34521", text, "v").
 child[ast_ts]("nb66a358b249ec5c6_b47997b1678f", c, 4, "nb66a358b249ec5c6_6323146106ab").
 node[ast_ts]("nb66a358b249ec5c6_6323146106ab", cpp, class_specifier, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_6323146106ab", 8).
-last[ast_ts]("nb66a358b249ec5c6_6323146106ab", 26).
+last[ast_ts]("nb66a358b249ec5c6_6323146106ab", 27).
 child[ast_ts]("nb66a358b249ec5c6_6323146106ab", name, 0, "nb66a358b249ec5c6_d97fddfd0d69").
 node[ast_ts]("nb66a358b249ec5c6_d97fddfd0d69", cpp, type_identifier, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_d97fddfd0d69", 8).
@@ -556,7 +556,7 @@ attr[ast_ts]("nb66a358b249ec5c6_63afebd31f10", text, "Base").
 child[ast_ts]("nb66a358b249ec5c6_6323146106ab", body, 0, "nb66a358b249ec5c6_b219aeddf142").
 node[ast_ts]("nb66a358b249ec5c6_b219aeddf142", cpp, field_declaration_list, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_b219aeddf142", 8).
-last[ast_ts]("nb66a358b249ec5c6_b219aeddf142", 26).
+last[ast_ts]("nb66a358b249ec5c6_b219aeddf142", 27).
 child[ast_ts]("nb66a358b249ec5c6_b219aeddf142", c, 0, "nb66a358b249ec5c6_33ab4ea7e25c").
 node[ast_ts]("nb66a358b249ec5c6_33ab4ea7e25c", cpp, field_declaration, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_33ab4ea7e25c", 9).
@@ -583,7 +583,7 @@ attr[ast_ts]("nb66a358b249ec5c6_b7fdc39aa444", token, "public").
 child[ast_ts]("nb66a358b249ec5c6_b219aeddf142", c, 2, "nb66a358b249ec5c6_8dae3beca609").
 node[ast_ts]("nb66a358b249ec5c6_8dae3beca609", cpp, function_definition, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_8dae3beca609", 11).
-last[ast_ts]("nb66a358b249ec5c6_8dae3beca609", 24).
+last[ast_ts]("nb66a358b249ec5c6_8dae3beca609", 25).
 child[ast_ts]("nb66a358b249ec5c6_8dae3beca609", type, 0, "nb66a358b249ec5c6_592690a6bae5").
 node[ast_ts]("nb66a358b249ec5c6_592690a6bae5", cpp, primitive_type, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_592690a6bae5", 11).
@@ -602,7 +602,7 @@ attr[ast_ts]("nb66a358b249ec5c6_d9d4c470747e", text, "()").
 child[ast_ts]("nb66a358b249ec5c6_8dae3beca609", body, 0, "nb66a358b249ec5c6_075bda307859").
 node[ast_ts]("nb66a358b249ec5c6_075bda307859", cpp, compound_statement, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_075bda307859", 11).
-last[ast_ts]("nb66a358b249ec5c6_075bda307859", 24).
+last[ast_ts]("nb66a358b249ec5c6_075bda307859", 25).
 child[ast_ts]("nb66a358b249ec5c6_075bda307859", c, 0, "nb66a358b249ec5c6_080e4518ba6f").
 node[ast_ts]("nb66a358b249ec5c6_080e4518ba6f", cpp, expression_statement, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_080e4518ba6f", 12).
@@ -982,53 +982,113 @@ child[ast_ts]("nb66a358b249ec5c6_5a176dce233f", length, 0, "nb66a358b249ec5c6_96
 node[ast_ts]("nb66a358b249ec5c6_964460a438ba", cpp, number_literal, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_964460a438ba", 23).
 attr[ast_ts]("nb66a358b249ec5c6_964460a438ba", text, "4").
+child[ast_ts]("nb66a358b249ec5c6_075bda307859", c, 12, "nb66a358b249ec5c6_3053a059ba05").
+node[ast_ts]("nb66a358b249ec5c6_3053a059ba05", cpp, expression_statement, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_3053a059ba05", 24).
+child[ast_ts]("nb66a358b249ec5c6_3053a059ba05", c, 0, "nb66a358b249ec5c6_8693f7b8f8d4").
+node[ast_ts]("nb66a358b249ec5c6_8693f7b8f8d4", cpp, call_expression, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_8693f7b8f8d4", 24).
+child[ast_ts]("nb66a358b249ec5c6_8693f7b8f8d4", function, 0, "nb66a358b249ec5c6_43f7d636cf0c").
+node[ast_ts]("nb66a358b249ec5c6_43f7d636cf0c", cpp, identifier, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_43f7d636cf0c", 24).
+attr[ast_ts]("nb66a358b249ec5c6_43f7d636cf0c", text, "start").
+child[ast_ts]("nb66a358b249ec5c6_8693f7b8f8d4", arguments, 0, "nb66a358b249ec5c6_8d669959039a").
+node[ast_ts]("nb66a358b249ec5c6_8d669959039a", cpp, argument_list, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_8d669959039a", 24).
+child[ast_ts]("nb66a358b249ec5c6_8d669959039a", c, 0, "nb66a358b249ec5c6_6e9c00c4d1b2").
+node[ast_ts]("nb66a358b249ec5c6_6e9c00c4d1b2", cpp, binary_expression, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_6e9c00c4d1b2", 24).
+child[ast_ts]("nb66a358b249ec5c6_6e9c00c4d1b2", left, 0, "nb66a358b249ec5c6_2749288bd925").
+node[ast_ts]("nb66a358b249ec5c6_2749288bd925", cpp, call_expression, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_2749288bd925", 24).
+child[ast_ts]("nb66a358b249ec5c6_2749288bd925", function, 0, "nb66a358b249ec5c6_40ca1b16e909").
+node[ast_ts]("nb66a358b249ec5c6_40ca1b16e909", cpp, template_function, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_40ca1b16e909", 24).
+child[ast_ts]("nb66a358b249ec5c6_40ca1b16e909", name, 0, "nb66a358b249ec5c6_ddd6541271d9").
+node[ast_ts]("nb66a358b249ec5c6_ddd6541271d9", cpp, identifier, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_ddd6541271d9", 24).
+attr[ast_ts]("nb66a358b249ec5c6_ddd6541271d9", text, "static_cast").
+child[ast_ts]("nb66a358b249ec5c6_40ca1b16e909", arguments, 0, "nb66a358b249ec5c6_4ca30a243839").
+node[ast_ts]("nb66a358b249ec5c6_4ca30a243839", cpp, template_argument_list, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_4ca30a243839", 24).
+attr[ast_ts]("nb66a358b249ec5c6_4ca30a243839", token, "<").
+child[ast_ts]("nb66a358b249ec5c6_4ca30a243839", c, 0, "nb66a358b249ec5c6_7903c14c7ac9").
+node[ast_ts]("nb66a358b249ec5c6_7903c14c7ac9", cpp, type_descriptor, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_7903c14c7ac9", 24).
+child[ast_ts]("nb66a358b249ec5c6_7903c14c7ac9", type, 0, "nb66a358b249ec5c6_576cbba91747").
+node[ast_ts]("nb66a358b249ec5c6_576cbba91747", cpp, primitive_type, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_576cbba91747", 24).
+attr[ast_ts]("nb66a358b249ec5c6_576cbba91747", text, "int").
+attr[ast_ts]("nb66a358b249ec5c6_4ca30a243839", token, ">").
+child[ast_ts]("nb66a358b249ec5c6_2749288bd925", arguments, 0, "nb66a358b249ec5c6_bda9d3d7f2a6").
+node[ast_ts]("nb66a358b249ec5c6_bda9d3d7f2a6", cpp, argument_list, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_bda9d3d7f2a6", 24).
+child[ast_ts]("nb66a358b249ec5c6_bda9d3d7f2a6", c, 0, "nb66a358b249ec5c6_b20e6ab643c2").
+node[ast_ts]("nb66a358b249ec5c6_b20e6ab643c2", cpp, number_literal, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_b20e6ab643c2", 24).
+attr[ast_ts]("nb66a358b249ec5c6_b20e6ab643c2", text, "2.5").
+attr[ast_ts]("nb66a358b249ec5c6_6e9c00c4d1b2", operator, "+").
+child[ast_ts]("nb66a358b249ec5c6_6e9c00c4d1b2", right, 0, "nb66a358b249ec5c6_e33584389b35").
+node[ast_ts]("nb66a358b249ec5c6_e33584389b35", cpp, call_expression, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_e33584389b35", 24).
+child[ast_ts]("nb66a358b249ec5c6_e33584389b35", function, 0, "nb66a358b249ec5c6_aa75e4930a7f").
+node[ast_ts]("nb66a358b249ec5c6_aa75e4930a7f", cpp, primitive_type, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_aa75e4930a7f", 24).
+attr[ast_ts]("nb66a358b249ec5c6_aa75e4930a7f", text, "int").
+child[ast_ts]("nb66a358b249ec5c6_e33584389b35", arguments, 0, "nb66a358b249ec5c6_ccab56e92639").
+node[ast_ts]("nb66a358b249ec5c6_ccab56e92639", cpp, argument_list, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_ccab56e92639", 24).
+child[ast_ts]("nb66a358b249ec5c6_ccab56e92639", c, 0, "nb66a358b249ec5c6_85ba0f4f3dec").
+node[ast_ts]("nb66a358b249ec5c6_85ba0f4f3dec", cpp, number_literal, "server.cpp").
+line[ast_ts]("nb66a358b249ec5c6_85ba0f4f3dec", 24).
+attr[ast_ts]("nb66a358b249ec5c6_85ba0f4f3dec", text, "3.5").
 child[ast_ts]("nb66a358b249ec5c6_b219aeddf142", c, 3, "nb66a358b249ec5c6_cd631d907e7f").
 node[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", cpp, function_definition, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", 25).
+line[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", 26).
 child[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", type, 0, "nb66a358b249ec5c6_949c56710f43").
 node[ast_ts]("nb66a358b249ec5c6_949c56710f43", cpp, primitive_type, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_949c56710f43", 25).
+line[ast_ts]("nb66a358b249ec5c6_949c56710f43", 26).
 attr[ast_ts]("nb66a358b249ec5c6_949c56710f43", text, "void").
 child[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", declarator, 0, "nb66a358b249ec5c6_b1863978a13d").
 node[ast_ts]("nb66a358b249ec5c6_b1863978a13d", cpp, function_declarator, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_b1863978a13d", 25).
+line[ast_ts]("nb66a358b249ec5c6_b1863978a13d", 26).
 child[ast_ts]("nb66a358b249ec5c6_b1863978a13d", declarator, 0, "nb66a358b249ec5c6_52a8cc08b6a8").
 node[ast_ts]("nb66a358b249ec5c6_52a8cc08b6a8", cpp, field_identifier, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_52a8cc08b6a8", 25).
+line[ast_ts]("nb66a358b249ec5c6_52a8cc08b6a8", 26).
 attr[ast_ts]("nb66a358b249ec5c6_52a8cc08b6a8", text, "start").
 child[ast_ts]("nb66a358b249ec5c6_b1863978a13d", parameters, 0, "nb66a358b249ec5c6_aaac527278b8").
 node[ast_ts]("nb66a358b249ec5c6_aaac527278b8", cpp, parameter_list, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_aaac527278b8", 25).
+line[ast_ts]("nb66a358b249ec5c6_aaac527278b8", 26).
 child[ast_ts]("nb66a358b249ec5c6_aaac527278b8", c, 0, "nb66a358b249ec5c6_66bbf6770ad9").
 node[ast_ts]("nb66a358b249ec5c6_66bbf6770ad9", cpp, parameter_declaration, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_66bbf6770ad9", 25).
+line[ast_ts]("nb66a358b249ec5c6_66bbf6770ad9", 26).
 child[ast_ts]("nb66a358b249ec5c6_66bbf6770ad9", type, 0, "nb66a358b249ec5c6_353ef369c3c1").
 node[ast_ts]("nb66a358b249ec5c6_353ef369c3c1", cpp, primitive_type, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_353ef369c3c1", 25).
+line[ast_ts]("nb66a358b249ec5c6_353ef369c3c1", 26).
 attr[ast_ts]("nb66a358b249ec5c6_353ef369c3c1", text, "int").
 child[ast_ts]("nb66a358b249ec5c6_66bbf6770ad9", declarator, 0, "nb66a358b249ec5c6_8a54528b0a05").
 node[ast_ts]("nb66a358b249ec5c6_8a54528b0a05", cpp, identifier, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_8a54528b0a05", 25).
+line[ast_ts]("nb66a358b249ec5c6_8a54528b0a05", 26).
 attr[ast_ts]("nb66a358b249ec5c6_8a54528b0a05", text, "n").
 child[ast_ts]("nb66a358b249ec5c6_cd631d907e7f", body, 0, "nb66a358b249ec5c6_07ff01e37b0f").
 node[ast_ts]("nb66a358b249ec5c6_07ff01e37b0f", cpp, compound_statement, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_07ff01e37b0f", 25).
+line[ast_ts]("nb66a358b249ec5c6_07ff01e37b0f", 26).
 child[ast_ts]("nb66a358b249ec5c6_07ff01e37b0f", c, 0, "nb66a358b249ec5c6_75490fd94b2b").
 node[ast_ts]("nb66a358b249ec5c6_75490fd94b2b", cpp, expression_statement, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_75490fd94b2b", 25).
+line[ast_ts]("nb66a358b249ec5c6_75490fd94b2b", 26).
 child[ast_ts]("nb66a358b249ec5c6_75490fd94b2b", c, 0, "nb66a358b249ec5c6_1cbe4a8fae5d").
 node[ast_ts]("nb66a358b249ec5c6_1cbe4a8fae5d", cpp, call_expression, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_1cbe4a8fae5d", 25).
+line[ast_ts]("nb66a358b249ec5c6_1cbe4a8fae5d", 26).
 child[ast_ts]("nb66a358b249ec5c6_1cbe4a8fae5d", function, 0, "nb66a358b249ec5c6_4de6f6cafbe0").
 node[ast_ts]("nb66a358b249ec5c6_4de6f6cafbe0", cpp, identifier, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_4de6f6cafbe0", 25).
+line[ast_ts]("nb66a358b249ec5c6_4de6f6cafbe0", 26).
 attr[ast_ts]("nb66a358b249ec5c6_4de6f6cafbe0", text, "log").
 child[ast_ts]("nb66a358b249ec5c6_1cbe4a8fae5d", arguments, 0, "nb66a358b249ec5c6_8bd4fdfce731").
 node[ast_ts]("nb66a358b249ec5c6_8bd4fdfce731", cpp, argument_list, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_8bd4fdfce731", 25).
+line[ast_ts]("nb66a358b249ec5c6_8bd4fdfce731", 26).
 child[ast_ts]("nb66a358b249ec5c6_8bd4fdfce731", c, 0, "nb66a358b249ec5c6_30802e06d848").
 node[ast_ts]("nb66a358b249ec5c6_30802e06d848", cpp, identifier, "server.cpp").
-line[ast_ts]("nb66a358b249ec5c6_30802e06d848", 25).
+line[ast_ts]("nb66a358b249ec5c6_30802e06d848", 26).
 attr[ast_ts]("nb66a358b249ec5c6_30802e06d848", text, "n").
 file[ast_ts]("n5a404ea881c89b40_root", "slice.h", cpp).
 node[ast_ts]("n5a404ea881c89b40_root", cpp, translation_unit, "slice.h").

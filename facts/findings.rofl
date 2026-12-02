@@ -15043,6 +15043,10 @@ finding(f_cpp_template_calls_are_mostly_casts, measure).
 recorded(f_cpp_template_calls_are_mostly_casts, "2026-12-02").
 finding_note(f_cpp_template_calls_are_mostly_casts,
   "lang/cpp.rofl: `f<T>(x)` reads through its name, `a::f<T>` as the member f of a (std:: left open, its names would fall on corpus functions by name), `x.B::m()` as B's m, and `new char[n]` is no construct; the tagged-class rule took explain's rewrite (15.8 M -> 8.5 M steps on leveldb). google/leveldb: open 291 -> 273, placed +2; its verifier found symbol[graph] and every callee unchanged. The audit's 238 template_function calls were 237 casts (static_cast 151, reinterpret_cast 84, const_cast 2) and one call: a cast is no call, yet ts_call makes it a site, and a language file cannot unmake one; with `int(x)` (14) it is the next item, a table of the call shapes that are casts, in ts-roles.rofl. OPEN too: `(*fn)(x)` (16) has no honest callee; `icmp.InternalKeyComparator::Compare` also reaches block.cc's Compare, inherited from main.").
+finding(f_a_cast_is_no_call, measure).
+recorded(f_a_cast_is_no_call, "2026-12-02").
+finding_note(f_a_cast_is_no_call,
+  "ts-roles.rofl: a description table ts_cast(L, K, Name) says that a node of kind K at the callee of a ts_call (with Name, a template of that name) is a cast, and ts_cast_call[ast_ts] keeps it from being a call site: no mark and no callee. lang/cpp.rofl: static_cast, reinterpret_cast, const_cast, dynamic_cast, and primitive and sized types (`int(x)`). google/leveldb: open 247 -> 35 alone, 291 -> 20 with the C++ item before it; 196 template casts, 14 `int(x)` and two function-pointer declarations the grammar reads as calls; the verifier read all 212 and found 16 of 17 repositories unchanged, explain +0.1%. OPEN, left: a cast through a named type (`long(x)`, `uint64_t(x)`) has an identifier callee and is a call by its shape.").
 finding(f_a_header_reads_by_the_vote_of_its_tree, measure).
 recorded(f_a_header_reads_by_the_vote_of_its_tree, "2026-12-02").
 finding_note(f_a_header_reads_by_the_vote_of_its_tree,

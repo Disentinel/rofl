@@ -38,6 +38,7 @@ edb(ts_lambda).   -- ts_lambda(L, K, Field): a function with no name, and its bo
 edb(ts_scope).    -- ts_scope(L, K): K opens a scope of names besides functions, types and files
 edb(ts_call).     -- ts_call(L, K, Field): K calls what is at its Field
 edb(ts_call_on).  -- ts_call_on(L, K, ObjField, NameField): K calls the member NameField of ObjField, or the name alone
+edb(ts_cast).     -- ts_cast(L, K, Name): a K at the callee of a ts_call is a cast, not a call: a type (Name ""), or a template named Name
 edb(ts_new).      -- ts_new(L, K, Field): K constructs the class at its Field
 edb(ts_member).   -- ts_member(L, K, ObjField, KeyField): K reads the member KeyField of ObjField
 edb(ts_self).     -- ts_self(L, K, Text): a node of kind K, of text Text where Text is not "", is the receiver
@@ -130,8 +131,12 @@ returns[value](R, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_c[ast_ts](R, 
 
 -- CALLS, MEMBERS, THE RECEIVER ---------------------------------------------------------------------------------------
 
-mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K).
-callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F).
+-- a call whose callee is a type (`int(x)`) or a named cast (`static_cast<T>(x)`) converts and calls nothing
+ts_cast_call[ast_ts](C) :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), ts_k[ast_ts](F, L, FK), ts_cast(L, FK, "").
+ts_cast_call[ast_ts](C) :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), ts_k[ast_ts](F, L, FK), ts_cast(L, FK, Name),
+                           Name != "", child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K), not ts_cast_call[ast_ts](C).
+callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), not ts_cast_call[ast_ts](C).
 mark[value](C, call)  :- ts_call_on(L, K, _, _), ts_k[ast_ts](C, L, K).
 callee[value](C, N)   :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
 member[value](N, O, Key) :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), ts_c[ast_ts](C, OF, 0, O),
