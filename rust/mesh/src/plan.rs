@@ -460,6 +460,38 @@ pub(crate) fn rb_vars(b: &RB, out: &mut Vec<u16>) {
     }
 }
 
+/// The premises before an aggregate that its members may read: the positive ones, and each test or let whose
+/// variables they bind (not one that reads an aggregate's value).
+fn bound_prefix(body: &[RB]) -> Vec<RB> {
+    let mut have = Vec::new();
+    body.iter().filter(|x| matches!(x, RB::Pos(_))).for_each(|x| pos_binds(x, &mut have));
+    let mut out: Vec<RB> = Vec::new();
+    for x in body {
+        match x {
+            RB::Pos(_) => out.push(x.clone()),
+            RB::Op(op, l, e) => {
+                let mut need = Vec::new();
+                if op == "is" || op == "in" {
+                    e.vars(&mut need);
+                } else {
+                    rb_vars(x, &mut need);
+                }
+                let all = |t: &T| {
+                    let mut vs = Vec::new();
+                    t.vars(&mut vs);
+                    vs.iter().all(|v| have.contains(v))
+                };
+                if need.iter().all(|v| have.contains(v)) || (op == "=" && (all(l) || all(e))) {
+                    pos_binds(x, &mut have);
+                    out.push(x.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
     match b {
         RB::Pos(l) => l.args.iter().for_each(|t| t.vars(out)),
@@ -730,7 +762,7 @@ impl Program {
                         a.body.iter().for_each(|x| pos_binds(x, &mut own));
                         let mut of_body: Vec<RB> = Vec::new();
                         if corr.iter().any(|v| !own.contains(v)) {
-                            of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
+                            of_body.extend(bound_prefix(&r.body[..k]));
                         }
                         of_body.extend(a.body.iter().cloned());
                         let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
@@ -770,7 +802,7 @@ impl Program {
                     a.body.iter().for_each(|x| pos_binds(x, &mut own));
                     let mut of_body: Vec<RB> = Vec::new();
                     if corr.iter().any(|v| !own.contains(v)) || (self.reads_holes && !corr.is_empty()) {
-                        of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
+                        of_body.extend(bound_prefix(&r.body[..k]));
                     }
                     let skip = of_body.len();
                     of_body.extend(a.body.iter().cloned());
@@ -1411,12 +1443,21 @@ impl Program {
                         let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
                         steps.push(Step::Tree { tree: self.rels[a.rel].tree.unwrap(), args: a.args.clone(), known, acts: Vec::new(), neg: true, at: j });
                     }
-                    B::Neg(a) if a.args.iter().all(|t| t.bound(&bound) || matches!(t, T::Var(v) if count[*v as usize] == 1)) => {
+                    // a variable only the negation names is any value there: it binds nothing outside it
+                    B::Neg(a) if a.args.iter().all(|t| {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        vs.iter().all(|v| bound[*v as usize] || count[*v as usize] == 1)
+                    }) => {
                         let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
                         let arr = self.arr(a.rel, keycols);
                         let nk = self.arrs[arr].key.len();
-                        let key = self.perm(arr)[..nk].iter().map(|&c| a.args[c].clone()).collect();
-                        steps.push(Step::Look { arr, key, acts: Vec::new(), ver: Ver::All, neg: true, at: j });
+                        let perm = self.perm(arr);
+                        let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
+                        // a column partly bound is matched in the rows its key finds
+                        let rest: Vec<usize> = perm[nk..].to_vec();
+                        let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
+                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j });
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];

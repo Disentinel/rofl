@@ -1137,7 +1137,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         shard[st].look(0, &[], Ver::All, 0, |row| held |= open_key(row));
                     }
                 }
-                if !held && !a.any(ki, &kb[..n]) {
+                if !held && !acts.is_empty() {
+                    // the rows of the key, each matched where a column is partly bound
+                    let mut s2 = slots.to_vec();
+                    a.look(ki, &kb[..n], Ver::All, 0, |row| {
+                        if !held {
+                            s2.copy_from_slice(slots);
+                            held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], &mut s2));
+                        }
+                    });
+                }
+                if !held && (!acts.is_empty() || !a.any(ki, &kb[..n])) {
                     // a negation that an unknown could match is undecided: what it gives is unknown
                     let mut maybe = false;
                     let mut from = Vec::new();
