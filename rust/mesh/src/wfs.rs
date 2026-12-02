@@ -127,8 +127,12 @@ pub fn read(f: &str) -> Vec<(String, usize, Vec<Val>)> {
 }
 
 fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
+    round_by("--wfs-round", lower, given, n)
+}
+
+fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
     let dir = std::env::temp_dir();
-    let (a, o) = (dir.join(format!("mesh-wfs-{}-{n}-in", std::process::id())), dir.join(format!("mesh-wfs-{}-{n}-out", std::process::id())));
+    let (a, o) = (dir.join(format!("mesh{flag}-{}-{n}-in", std::process::id())), dir.join(format!("mesh{flag}-{}-{n}-out", std::process::id())));
     std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
     let mut cmd = std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
     // a world below is fed with the rest of what a round is given, not evaluated again
@@ -147,7 +151,7 @@ fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
             }
         }
     }
-    cmd.arg("--wfs-round").arg(&a).arg(&o);
+    cmd.arg(flag).arg(&a).arg(&o);
     if lower {
         cmd.arg("--wfs-lower");
     }
@@ -156,7 +160,7 @@ fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
     let _ = std::fs::remove_file(&a);
     let _ = std::fs::remove_file(&o);
     if !st.success() {
-        return Err(format!("a round of the alternating fixpoint failed ({st})"));
+        return Err(format!("a round {flag} failed ({st})"));
     }
     Ok(rows_of(&out))
 }
@@ -299,4 +303,30 @@ pub fn below(files: &[String], f: &str, ours: &[crate::plan::RRule]) -> Result<V
     let mut facts = facts_of(&rows);
     facts.push(("edb[main]".to_string(), 1, names.into_iter().map(|n| val::dict().atom(n)).collect()));
     Ok(facts)
+}
+
+/// An aggregate stratified by its data: each round is given the cells (`$aggv`, read as `$dsv`) the last one sealed
+/// and seals them again over what that gave, until they settle. Cells the data layers settle a layer a round; a cell
+/// that reads itself in the data never does, and is refused in the program's own words.
+pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    let mut fed: Rows = pairs.iter().flat_map(|(_, d, a)| [(d.clone(), (*a, BTreeSet::new())), (format!("?{d}"), (*a, BTreeSet::new()))]).collect();
+    // cells the data layers settle within one round more than there are cells; past that one reads itself
+    let mut most = 0;
+    for k in 1..=MAX_ALTERNATIONS {
+        if k > most + 2 {
+            break;
+        }
+        let out = round_by("--ds-round", false, &fed, k)?;
+        let next: Rows = pairs
+            .iter()
+            .flat_map(|(i, d, a)| [(d.clone(), (*a, out.get(i).map(|x| x.1.clone()).unwrap_or_default())), (format!("?{d}"), (*a, out.get(&format!("?{i}")).map(|x| x.1.clone()).unwrap_or_default()))])
+            .collect();
+        if next == fed {
+            eprintln!("cells stratified by their data settled after {k} round(s)");
+            return Ok(facts_of(&fed));
+        }
+        most = most.max(next.values().map(|x| x.1.len()).sum());
+        fed = next;
+    }
+    Err(refusal.to_string())
 }

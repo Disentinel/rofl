@@ -62,6 +62,9 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
     }
 }
 
+/// Marks a relation of the facts given whose rows are unknown.
+pub const UNKNOWN_FACT: usize = 1 << 40;
+
 /// The store of a relation's unknowns: after every arrangement, one per relation, all of it with one worker.
 pub fn ustore(prog: &Program, rel: usize) -> usize {
     prog.stores.len() + rel
@@ -127,8 +130,6 @@ pub struct Cx {
     wd: u32,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
     fault: Option<&'static str>,
-    /// The variables bound where the solution at hand became unknown: what is bound after is unknown in its conclusion.
-    frozen: Option<Vec<bool>>,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
@@ -676,7 +677,6 @@ impl Cx {
             unk: 0,
             wd: 0,
             fault: None,
-            frozen: None,
             counts: std::collections::HashMap::new(),
             fronts: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
@@ -840,14 +840,6 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let rule = &prog.rules[plan.rule];
         let mut row = [0u64; 32];
         let n = rule.head.args.len();
-        let fz;
-        let slots: &[Val] = match &cx.frozen {
-            Some(b) if cx.unk > 0 => {
-                fz = slots.iter().zip(b).map(|(v, b)| if *b { *v } else { unk() }).collect::<Vec<_>>();
-                &fz
-            }
-            _ => slots,
-        };
         for (i, a) in rule.head.args.iter().enumerate() {
             row[i] = if has_unk(a, slots) { unk() } else { build(a, slots) };
         }
@@ -933,6 +925,26 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.unk -= 1;
                 });
             }
+            // a key an unknown binds reads every row it could be: each what it gives, unknown
+            if kb[..n].contains(&unk()) {
+                for shard in arrs.iter() {
+                    shard[st].look(0, &[], ver, cur, |row| {
+                        if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
+                            return;
+                        }
+                        for (i, m) in acts.iter().enumerate() {
+                            if !matches_unk(m, row[n + i], slots) {
+                                return;
+                            }
+                        }
+                        cx.prem[*at] = Prem::None;
+                        cx.unk += 1;
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        cx.unk -= 1;
+                    });
+                }
+                return;
+            }
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
                 for (i, m) in acts.iter().enumerate() {
@@ -967,17 +979,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         Step::Test { op, l, r } => {
             // a builtin reading an unknown passes, unknown
             if has_unk(l, slots) || has_unk(r, slots) {
-                // what is bound after it is bound under an unknown: the conclusion holds it unknown
-                let first = cx.frozen.is_none();
-                if first {
-                    cx.frozen = Some(bound_at(prog, p, k));
-                }
+                // a test binds nothing: what is read after it is read as it is, under the unknown
                 cx.unk += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
                 cx.unk -= 1;
-                if first {
-                    cx.frozen = None;
-                }
             } else if test(op, l, r, slots) {
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             } else if op == "is" {
@@ -1124,25 +1129,19 @@ fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
 /// A builtin of step `k` could not compute: the head under the solution so far is unknown, what is not bound yet
 /// the unknown value.
 fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &[Val], cur: u64, why: &'static str) {
-    let bound = bound_at(prog, p, k);
+    // what the step would have bound is unknown; the rest of the body still has to hold and binds as it reads, and
+    // what it concludes is unknown, the hole said there
+    let (before, after) = (bound_at(prog, p, k), bound_at(prog, p, k + 1));
     let mut s2 = slots.to_vec();
-    for (i, b) in bound.iter().enumerate() {
-        if !b {
+    for i in 0..before.len() {
+        if after[i] && !before[i] {
             s2[i] = unk();
         }
     }
-    // the rest of the body still has to hold: what it concludes is unknown, and the hole is said there
     let was = cx.fault.replace(why);
-    let fz = cx.frozen.is_none();
-    if fz {
-        cx.frozen = Some(bound);
-    }
     cx.unk += 1;
     exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
     cx.unk -= 1;
-    if fz {
-        cx.frozen = None;
-    }
     cx.fault = was;
 }
 
@@ -1156,6 +1155,14 @@ impl Worker {
     pub fn load(&mut self, facts: &[(usize, Vec<Val>)]) {
         let prog = Arc::clone(&self.prog);
         for (rel, rows) in facts {
+            // a fact given as unknown (what a round left a cell): read as a hole leaves it
+            if rel & UNKNOWN_FACT != 0 {
+                let rel = rel & !UNKNOWN_FACT;
+                for row in rows.chunks(prog.rels[rel].arity.max(1)) {
+                    self.cx.emit_unknown(&prog, rel, row, 0);
+                }
+                continue;
+            }
             let w = prog.rels[*rel].arity;
             if w == 0 {
                 self.cx.emit(&prog, *rel, &[], 0, &[AXIOM]);

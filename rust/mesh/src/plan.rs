@@ -183,6 +183,8 @@ pub struct AggDef {
     pub params: usize,
     /// A rank over a tuple: each key's direction, true for `desc(..)`; empty for any other aggregate.
     pub desc: Vec<bool>,
+    /// Where a rule reads its cells: `into`, or the cells a round gives (`$dsv`) where it is stratified by data.
+    pub read: usize,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -210,6 +212,11 @@ pub struct Program {
     pub doms: HashMap<usize, Vec<Dom>>,
     /// What a dominance body reads, by the subsumptive relation: done before it, read whole where it compares.
     pub dom_reads: Vec<(usize, usize)>,
+    /// An aggregate read inside its own recursion, stratified by its data: the rule reads its cells as given
+    /// (`$dsv`), and rounds feed each round the cells (`$aggv`) the last one sealed, until they settle.
+    pub ds: Vec<(usize, usize)>,
+    /// What the program would be refused with were its data to close a cycle.
+    pub ds_refusal: String,
     pub rels: Vec<Rel>,
     /// Relations by name and arity: one name may stand for several.
     pub rel_ix: HashMap<(String, usize), usize>,
@@ -670,7 +677,7 @@ impl Program {
                     rb_rels(&a.body, &mut reads);
                     let desc: Vec<bool> = if a.op == "rank" { a.keys.iter().map(|k| key_dir(k).0).collect() } else { Vec::new() };
                     let params = if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc });
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -761,10 +768,10 @@ impl Program {
                 return Err("no relation asked".into());
             }
             // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
-            p.stratify()?;
+            p.stratify_cut()?;
             p.cone(&ask);
         }
-        p.stratify()?;
+        p.stratify_cut()?;
         // once to learn the keys every rule reads by, then again over the stores made for them
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
@@ -829,7 +836,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new() });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;
@@ -845,6 +852,80 @@ impl Program {
         }
     }
 
+    /// Layered as the rules are, or, where only aggregates close a recursion, with those reads cut to cells given by
+    /// rounds; a recursion still closed is refused in the first words.
+    fn stratify_cut(&mut self) -> Result<(), String> {
+        let e = match self.stratify() {
+            Ok(()) => return Ok(()),
+            Err(e) => e,
+        };
+        let n = self.rels.len();
+        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => reads[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => reads[r.head.rel].push(self.aggs[*i].into),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            reads[a.into].push(a.of);
+        }
+        for t in &self.thrs {
+            reads[t.cnt].push(t.of);
+        }
+        let reaches = |from: usize, to: usize| {
+            let mut seen = vec![false; n];
+            let mut todo = vec![from];
+            while let Some(x) = todo.pop() {
+                if x == to {
+                    return true;
+                }
+                if !std::mem::replace(&mut seen[x], true) {
+                    todo.extend(reads[x].iter().copied());
+                }
+            }
+            false
+        };
+        let mut cut = Vec::new();
+        for (ri, r) in self.rules.iter().enumerate() {
+            for (bi, b) in r.body.iter().enumerate() {
+                let B::Agg(i, args) = b else { continue };
+                if self.aggs[*i].op == "dom" || !reaches(self.aggs[*i].of, r.head.rel) {
+                    continue;
+                }
+                // a component with a lattice or a threshold in it is no sheet the data can order
+                let comp: Vec<usize> = (0..n).filter(|&x| reaches(r.head.rel, x) && reaches(x, r.head.rel)).collect();
+                if comp.iter().any(|&x| self.rels[x].lat.is_some() || self.rels[x].fin.is_some() || self.rels[x].thr.is_some() || self.doms.contains_key(&x)) {
+                    return Err(e);
+                }
+                // a cell keyed by a value of the component cannot be named before the data is known
+                let mut keyed = Vec::new();
+                args[..args.len() - 1].iter().for_each(|t| t.vars(&mut keyed));
+                if r.body[..bi].iter().any(|x| matches!(x, B::Pos(a) if comp.contains(&a.rel) && a.args.iter().any(|t| { let mut v = Vec::new(); t.vars(&mut v); v.iter().any(|v| keyed.contains(v)) }))) {
+                    return Err(e);
+                }
+                cut.push((ri, bi, *i));
+            }
+        }
+        if cut.is_empty() {
+            return Err(e);
+        }
+        self.ds_refusal = format!("{e}; in the data a cell reads itself");
+        for (ri, bi, i) in cut {
+            let into = self.aggs[i].into;
+            let dsv = self.rel(&format!("$dsv{i}"), self.rels[into].arity);
+            if !self.ds.contains(&(into, dsv)) {
+                self.ds.push((into, dsv));
+            }
+            let _ = (ri, bi);
+            self.aggs[i].read = dsv;
+        }
+        self.stratify().map_err(|_| e)
+    }
+
     fn stratify(&mut self) -> Result<(), String> {
         let n = self.rels.len();
         let mut s = vec![0u32; n];
@@ -854,7 +935,7 @@ impl Program {
                 match b {
                     B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
                     B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
-                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].into, 1)),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, 1)),
                     B::Op(..) => {}
                 }
             }
@@ -1174,7 +1255,7 @@ impl Program {
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
-                        let (into, group, empty) = (ag.into, ag.group, ag.empty);
+                        let (into, group, empty) = (ag.read, ag.group, ag.empty);
                         let arr = self.arr(into, (0..group).collect());
                         let key = self.perm(arr)[..group].iter().map(|&c| args[c].clone()).collect();
                         let result = Self::matches(args, &[group], &mut bound).pop().unwrap();
@@ -1209,7 +1290,7 @@ impl Program {
                 match b {
                     B::Pos(a) => Some(a.clone()),
                     // only once no premise is left that could bind its groups: read in place, an empty group counts 0
-                    B::Agg(i, args) if !pos_left => Some(Atom { rel: self.aggs[*i].into, args: args.clone() }),
+                    B::Agg(i, args) if !pos_left => Some(Atom { rel: self.aggs[*i].read, args: args.clone() }),
                     _ => None,
                 }
             };

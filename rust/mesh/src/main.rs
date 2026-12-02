@@ -46,6 +46,7 @@ fn main() {
     // concludes written to another, and whether the level that reads `unknown` is left out
     let mut wfs_child: Option<(String, String)> = None;
     let mut wfs_lower = false;
+    let mut ds_child: Option<(String, String)> = None;
     // `--below F`: a world of its own (boot and F) evaluated first, what its own rules conclude and what it leaves
     // undefined fed to this one as base facts, as `rofl load --below`; `--below-of RULES OUT` is that evaluation
     let mut below: Vec<String> = Vec::new();
@@ -74,6 +75,7 @@ fn main() {
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
             "--wfs-lower" => wfs_lower = true,
+            "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
             "--below-of" => below_of = Some((args.next().expect("--below-of RULES OUT"), args.next().expect("--below-of RULES OUT"))),
             "--survey" => {
@@ -208,6 +210,20 @@ fn main() {
             std::process::exit(2);
         }
     };
+    // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
+    if !prog.ds.is_empty() {
+        let pairs: Vec<(String, String, usize)> = prog.ds.iter().map(|&(i, d)| (prog.rels[i].name.clone(), prog.rels[d].name.clone(), prog.rels[d].arity)).collect();
+        match &ds_child {
+            Some((given, _)) => facts.extend(wfs::read(given)),
+            None => match wfs::ds_drive(&pairs, &prog.ds_refusal) {
+                Ok(more) => facts.extend(more),
+                Err(e) => {
+                    eprintln!("refused: {e}");
+                    std::process::exit(2);
+                }
+            },
+        }
+    }
     if std::env::var("MESH_ARRS").is_ok() {
         for a in &prog.arrs {
             eprintln!("arr\t{}\t{:?}\t{:?}", prog.rels[a.rel].name, a.key, prog.stores[a.store].perm);
@@ -245,7 +261,10 @@ fn main() {
     // each worker emits a share of every relation's rows
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     for (name, ar, rows) in facts {
-        let rel = prog.rel_ix[&(name, ar)];
+        let rel = match name.strip_prefix('?') {
+            Some(n) => prog.rel_ix[&(n.to_string(), ar)] | eval::UNKNOWN_FACT,
+            None => prog.rel_ix[&(name, ar)],
+        };
         let n = if ar == 0 { 1 } else { rows.len() / ar };
         let per = n.div_ceil(workers).max(1);
         for (i, w) in by_worker.iter_mut().enumerate() {
@@ -269,6 +288,11 @@ fn main() {
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
     }
+    if ds_child.is_some() {
+        for &(i, _) in &prog.ds {
+            shown[i] = true;
+        }
+    }
     if let (Some(w), Some(_)) = (&wfs, &wfs_child) {
         for (i, r) in prog.rels.iter().enumerate() {
             shown[i] |= w.derived.contains(&r.name);
@@ -276,6 +300,9 @@ fn main() {
     }
     let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
+    // what a round of cells stratified by data left unknown, for the next round
+    let unk_rows: Arc<Mutex<Vec<(usize, Vec<u64>)>>> = Arc::new(Mutex::new(Vec::new()));
+    let unk_rows2 = Arc::clone(&unk_rows);
     let sets_bytes: Arc<Mutex<Vec<(usize, usize, usize)>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes2 = Arc::clone(&sets_bytes);
     let wit_bytes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -309,6 +336,7 @@ fn main() {
         let wit_bytes = Arc::clone(&wit_bytes2);
         let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
+        let unk_rows = Arc::clone(&unk_rows2);
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
@@ -417,6 +445,10 @@ fn main() {
                                             if shown[r] {
                                                 e.2.extend_from_slice(&set.rows);
                                             }
+                                        }
+                                        for &(i, _) in &wk.prog.ds {
+                                            let u = &wk.cx.usets[i];
+                                            unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
@@ -550,6 +582,13 @@ fn main() {
     }
     if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        std::process::exit(0);
+    }
+    if let Some((_, out)) = &ds_child {
+        let into: std::collections::HashSet<usize> = prog.ds.iter().map(|d| d.0).collect();
+        let unk = unk_rows.lock().unwrap();
+        let unk: Vec<(String, usize, Vec<u64>)> = prog.ds.iter().map(|&(i, _)| (format!("?{}", prog.rels[i].name), prog.rels[i].arity, unk.iter().filter(|x| x.0 == i).flat_map(|x| x.1.iter().copied()).collect())).collect();
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))));
         std::process::exit(0);
     }
     if let Some((_, out)) = &below_of {
