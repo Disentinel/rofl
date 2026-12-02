@@ -178,3 +178,58 @@ export function moveStep(tours: Tour[], step: [string, number] | undefined, d: n
   const k = t.steps.findIndex((s) => s.n === step![1]) + d;
   return t.steps[k] ? [t.t, t.steps[k].n] : step;
 }
+
+/** A question asked of a picture (domains/visual/ask): Q its name, `about` the mark it was asked at (`all` for none), its text. */
+export type Asked = { q: string; about: string; text: string };
+/** Who answers a question the notebook does not: given the question, its intents and the facts around its mark, it answers in facts,
+ *  a tour named Q; `failed` is what the notebook's checks said of its last answer. */
+export type AskHook = (a: { q: string; question: string; intents: string[]; about: string; context: string; failed?: string }) => Promise<string>;
+const quoted = (s: string) => JSON.stringify(s.replace(/\s+/g, ' '));
+/** The facts a question is: what it is about, its text and its words in lower case. */
+export const askFacts = (a: Asked) => [`asked(${a.q}, ${a.about}).`, `asked_text(${a.q}, ${quoted(a.text)}).`,
+  ...[...new Set(a.text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [])].map((w) => `asked_word(${a.q}, ${quoted(w)}).`)];
+/** What a page that takes questions asks of the run besides its cells: a notebook asks none of these itself, so the run would not conclude them. */
+export const ASK_CELL = '? needs_agent(Q)\n? ask_intent(Q, K)\n? intent_named(K, S)';
+/** The failing never lines of a run, each said by its answers. */
+export type Failing = { answers: { sentence: string }[] }[];
+
+/** A question answered: the notebook's own tour if its rules answer it; else the agent's, held by the notebook's checks, sent back once with
+ *  what failed. The step to show first, or undefined and why not. `answers` keeps each agent's facts by question for the page's runs. */
+export async function answer(a: Asked, io: { run(): Promise<Failing>; q: Q; agent?: AskHook; context(about: string): string; say(s: string): void; answers: Map<string, string> }): Promise<number | undefined> {
+  await io.run();
+  if (io.q(`needs_agent(${a.q})`).length) {
+    if (!io.agent) { io.say('The notebook does not answer this from its facts, and there is no agent to ask.'); return undefined; }
+    const intents = io.q(`ask_intent(${a.q}, K)`).map((r) => unq(io.q(`intent_named(${r.K}, S)`)[0]?.S ?? r.K));
+    let failed: string | undefined;
+    for (const attempt of [1, 2]) {
+      io.say(attempt === 1 ? `Asking the agent: ${intents.join(', ')}…` : 'The answer failed the notebook\'s checks; asking again with what failed…');
+      try { io.answers.set(a.q, await io.agent({ q: a.q, question: a.text, intents, about: a.about === 'all' ? 'the whole' : unq(a.about), context: io.context(a.about), failed })); }
+      catch (e) { io.answers.delete(a.q); await io.run(); io.say(`The agent did not answer: ${(e as { message?: string }).message ?? String(e)}`); return undefined; }
+      const fails = (await io.run()).filter((l) => l.answers.some((x) => x.sentence.includes(a.q)));
+      if (!fails.length && io.q(`tour_step(${a.q}, N, S, X)`).length) break;
+      failed = fails.map((l) => l.answers.map((x) => x.sentence).join('; ')).join('\n') || 'no step came back';
+      if (attempt === 2) { io.answers.delete(a.q); await io.run(); io.say(`The answer still fails the notebook's checks: ${failed}`); return undefined; }
+    }
+  }
+  const first = io.q(`tour_step(${a.q}, N, S, X)`).map((r) => Number(r.N)).sort((x, y) => x - y)[0];
+  if (first === undefined) io.say('Nothing came of it.');
+  return first;
+}
+
+/** The agent of a page that is a claude.ai artifact allowed to ask Claude: it writes the tour as JSON and the page turns it into facts. */
+/** `term` writes a mark the answer names as the notebook's term: an atom where it is one, else a string. */
+export async function claudeAgent(term = (m: string) => /^[a-z]\w*$/.test(m) ? m : quoted(m)): Promise<AskHook | undefined> {
+  const use = (globalThis as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude?.use;
+  const sample = use && await use('sample').catch(() => null) as null | { json(input: string, o?: object): Promise<unknown> };
+  if (!sample) return undefined;
+  return async (a) => {
+    const prompt = `You answer a question by writing a short guided tour over a picture of a system. The question: "${a.question}", asked about ${a.about}; it reads as asking ${a.intents.join(' and ')}.
+What the picture knows around it:
+${a.context}
+${a.failed ? `Your last answer failed these checks; every mark you light must be one listed above, exactly as written:\n${a.failed}\n` : ''}Reply with only JSON: {"title": string, "steps": [{"title": string, "text": string, "lights": [mark, ...]}]}, 3 to 6 steps, each text one to three plain sentences in the language of the question, each "lights" the exact marks (as listed above) the step is about.`;
+    const r = await sample.json(prompt, { cache: false }) as { title?: unknown; steps?: { title?: unknown; text?: unknown; lights?: unknown }[] };
+    if (!Array.isArray(r?.steps) || !r.steps.length) throw new Error('no steps in the answer');
+    return [`tour(${a.q}, ${quoted(String(r.title ?? a.question))}).`, `tour_captions(${a.q}).`, ...r.steps.flatMap((s, i) => [`tour_step(${a.q}, ${i + 1}, ${quoted(String(s.title ?? ''))}, ${quoted(String(s.text ?? ''))}).`,
+      ...(Array.isArray(s.lights) ? s.lights : []).map((l) => `step_lights(${a.q}, ${i + 1}, ${term(String(l))}).`)])].join('\n');
+  };
+}

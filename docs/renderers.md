@@ -123,6 +123,16 @@ libraries are no kind and apply to any: `@style` (ground, ink, mute, edge, face,
 mark; themes `paper`, `night`, `blueprint`, `print` as classes; a mark wins over its tag and a tag over `all`, as CSS) and
 `@motion` (duration, delay, easing, stagger of what moves between tour steps, the same cascade, presets).
 
+**A question is a fact.** A notebook that reads `"@ask"` (domains/visual/ask) takes a click on the ground of a picture, or
+of a region of the atlas, as "What is your question?": the text becomes `asked(Q, M)`, `asked_text(Q, S)` and one
+`asked_word(Q, W)` per word, and the library's rules derive `ask_intent(Q, K)` (how, breaks, users, needs, why, start, from
+English and Russian cues) and `needs_agent(Q)` where the notebook does not say `answered_here(Q)`. What the notebook
+answers itself it answers as a tour of its own rules (atlas/atlas.rofl.md, *Questions*); the rest goes to an agent, the
+`ask` option of `mount(el, text, { ask })` or `atlas.agent` (workbench/kit.ts `AskHook`: the question, its intents, what it
+is about, the context; it returns facts in the words of `@tour`). The notebook's `never` checks hold the agent's tour: a
+check that fails over it is sent back once with what failed, and a tour still failing is not shown. In a claude.ai
+Artifact the agent is Claude itself (`claudeAgent`, the `sample` capability).
+
 - **Geometry**: computed, committed or given. See *Layout stability*.
 - **Status**, a mandatory channel: known, unknown or out of sight, never
   merely absent (Mackinlay's expressiveness as a gate; Song and Szafir

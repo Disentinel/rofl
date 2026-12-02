@@ -4,7 +4,7 @@
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
 import type { Ground } from './layout.ts';
 import type { Grammar } from '../workbench/code.ts';
-import { codePane, notePane, Panes, stepOf } from '../workbench/kit.ts';
+import { answer, ASK_CELL, askFacts, claudeAgent, codePane, notePane, Panes, stepOf, type AskHook, type Asked } from '../workbench/kit.ts';
 
 type Row = Record<string, string>;
 type Place = { m: string; r: string; d: string; x: number; y: number };
@@ -23,15 +23,20 @@ const ground = JSON.parse(plates) as Ground;
 const roflGrammar = await fetch('code/rofl.tmLanguage.json').then((r) => r.json()) as Grammar;
 const code = new Map<string, Promise<string>>();
 const source = (f: string) => code.get(f) ?? code.set(f, fetch(`code/${f}`).then((r) => r.ok ? r.text() : '')).get(f)!;
-const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts }];
+// what the page reads that no cell of the notebook asks for: the questions' intents and who answers them
+const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts },
+  { id: 'page asks', kind: 'rofl', text: ASK_CELL }];
 let picked: string | undefined, step: [string, number] | undefined;
+/** The questions asked so far, each a fact the notebook reads (domains/visual/ask), the facts an agent answered with, and the agent. */
+const asks: Asked[] = [], answers = new Map<string, string>();
+let agent: AskHook | undefined;
 let places = new Map<string, Place>(), view = [0, 0, 1, 1], tours: { t: string; title: string; steps: { n: number; title: string }[] }[] = [];
 
 const q = (lit: string): Row[] => bench.query(lit) ?? [];
 
 async function run() {
   $('busy').hidden = false;
-  const state = [picked && `picked(${picked}).`, step && `at_step(${step[0]}, ${step[1]}).`].filter(Boolean).join('\n');
+  const state = [picked && `picked(${picked}).`, step && `at_step(${step[0]}, ${step[1]}).`, ...asks.flatMap(askFacts), ...answers.values()].filter(Boolean).join('\n');
   const t = performance.now();
   const r = await bench.run(state ? [...cells, { id: 'state', kind: 'datalog', text: state }] : cells);
   $('busy').hidden = true;
@@ -41,7 +46,9 @@ async function run() {
   $('checks').innerHTML = fails.map((l) => `<div class="fail">✗ ${esc(l.text)}: ${l.answers.slice(0, 3).map((a) => esc(a.sentence)).join('; ')}</div>`).join('');
   if (!places.size) layout();
   paint();
+  return fails;
 }
+
 
 // ------------------------------------------------------------ the map's ground, computed when the page was built (atlas/layout.rofl, atlas/layout.ts)
 function layout() {
@@ -94,6 +101,7 @@ function under(px: number, py: number): string | undefined {
 }
 /** The view set, its labels kept one size on the screen however far it zooms. */
 function show() {
+  if (!(view[2] > 0 && view[3] > 0)) return;
   const svg = $<SVGSVGElement>('map'), k = Math.min(1, view[2] / home[2]);
   svg.setAttribute('viewBox', view.join(' '));
   for (const t of svg.querySelectorAll<SVGTextElement>('#labels text')) t.style.fontSize = `${Number(t.dataset.s) * Math.max(k, 0.12)}px`;
@@ -143,7 +151,7 @@ function paint() {
 }
 
 function paintTours() {
-  if (!tours.length) tours = q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: num(s.N), title: unq(s.S) })).sort((a, b) => a.n - b.n) }));
+  tours = q('tour(T, S)').map((r) => ({ t: r.T, title: unq(r.S), steps: q(`tour_step(${r.T}, N, S, X)`).map((s) => ({ n: num(s.N), title: unq(s.S) })).sort((a, b) => a.n - b.n) }));
   $('tours').innerHTML = tours.map((t) => `<li class="${step?.[0] === t.t ? 'on' : ''}" data-tour="${esc(t.t)}">${esc(t.title)} <span class="mute">${t.steps.length} steps</span></li>`).join('');
   const t = tours.find((x) => x.t === step?.[0]), k = t ? t.steps.findIndex((s) => s.n === step![1]) : -1;
   $('tourbar').hidden = !t;
@@ -193,8 +201,13 @@ function fly(to: number[]) {
 const pick = (m: string | undefined) => { picked = m === picked ? undefined : m; void run(); };
 const go = (t: string, n: number) => { step = [t, n]; picked = undefined; void run(); };
 
+/** The region under a point of the map, as the mark a question is asked about: `"notebook/"`, or `all` off the plates. */
+function regionAt(e: MouseEvent): string {
+  const svg = $<SVGSVGElement>('map'), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()), y = Math.round(p.y / (S * 1.5)), x = Math.round(p.x / W - (y % 2) * 0.5), i = region.get(`${x},${y}`);
+  return i === undefined ? 'all' : JSON.stringify(`${ground.regions[i]}/`);
+}
 const at = (e: MouseEvent) => { const svg = $<SVGSVGElement>('map'), pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()); return under(pt.x, pt.y); };
-$('map').addEventListener('click', (e) => { if (moved > 3) return; pick(at(e)); });
+$('map').addEventListener('click', (e) => { if (moved > 3) return; const m = at(e); if (m) pick(m); else openAsk(regionAt(e)); });
 $('map').addEventListener('mousemove', (e) => {
   const m = at(e), tip = $('tip');
   tip.hidden = !m; $('map').style.cursor = m ? 'pointer' : '';
@@ -214,7 +227,7 @@ $('next').addEventListener('click', () => move(1));
 $('leave').addEventListener('click', () => { step = undefined; void run(); });
 function move(d: number) { const t = tours.find((x) => x.t === step?.[0]); if (!t) return; const k = t.steps.findIndex((s) => s.n === step![1]) + d; if (t.steps[k]) go(t.t, t.steps[k].n); }
 document.addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).tagName === 'INPUT') return;
+  if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || $<HTMLDialogElement>('ask').open) return;
   if (e.key === 'Escape') { picked = undefined; step = undefined; void run(); }
   if (e.key === 'ArrowRight' && step) move(1);
   if (e.key === 'ArrowLeft' && step) move(-1);
@@ -240,5 +253,36 @@ addEventListener('pointermove', (e) => {
   const r = map.getBoundingClientRect(); view = [view[0] - e.movementX / r.width * view[2], view[1] - e.movementY / r.height * view[3], view[2], view[3]]; show();
 });
 
+// ------------------------------------------------------------ a question: a fact the notebook reads; one it does not answer goes to the agent
+const name = (m: string) => m === 'all' ? 'the whole tree' : unq(m);
+function openAsk(about = picked ?? 'all') {
+  const d = $<HTMLDialogElement>('ask');
+  d.dataset.about = about; $('ask-about').textContent = name(about); $('ask-status').textContent = agent ? '' : 'No agent here: only questions the notebook answers from its own facts (what a change touches, what uses it, what it uses).';
+  $<HTMLTextAreaElement>('ask-text').value = ''; d.showModal(); $('ask-text').focus();
+}
+async function ask(about: string, text: string) {
+  const a: Asked = { q: `q${asks.length + 1}`, about, text }; asks.push(a);
+  const first = await answer(a, { run, q, agent, context, say: (x) => { $('ask-status').textContent = x; }, answers });
+  if (first === undefined) return false;
+  go(a.q, first); return true;
+}
+/** What the agent is told of the mark: its region, what it uses and what uses it, or the files of a region, or the regions of the tree. */
+function context(about: string): string {
+  const lines = (rs: Row[], f: (r: Row) => string, n: number) => rs.slice(0, n).map(f).join('\n');
+  if (places.has(about)) return [`file ${unq(about)}`, 'it uses:', lines(q(`uses(${about}, G, H)`), (r) => unq(r.G), 60), 'used by:', lines(q(`uses(F, ${about}, H)`), (r) => unq(r.F), 60)].join('\n');
+  if (about !== 'all') { const pre = unq(about), files = [...places.keys()].filter((m) => unq(m).startsWith(pre)); return [`region ${pre}: ${files.length} files`, lines(files.map((m) => ({ m })), (r) => unq(r.m), 250)].join('\n'); }
+  const by = new Map<string, number>(); for (const p of places.values()) by.set(p.r, (by.get(p.r) ?? 0) + 1);
+  return ['regions of the tree, with their files:', ...[...by].map(([r, n]) => `${r}/ ${n}`), 'tours:', ...q('tour(T, S)').map((r) => unq(r.S))].join('\n');
+}
+$('ask-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = $<HTMLDialogElement>('ask'), text = $<HTMLTextAreaElement>('ask-text').value.trim(); if (!text) return;
+  const btn = $<HTMLButtonElement>('ask-go'); btn.disabled = true;
+  try { if (await ask(d.dataset.about!, text)) d.close(); } finally { btn.disabled = false; }
+});
+$('ask-cancel').addEventListener('click', () => $<HTMLDialogElement>('ask').close());
+$('ask-open').addEventListener('click', () => openAsk());
+
 await run();
-(window as unknown as { atlas: unknown }).atlas = { pick, go, ready: true };
+(window as unknown as { atlas: unknown }).atlas = { pick, go, ask, query: q, ready: true, set agent(h: AskHook | undefined) { agent = h; } };
+void claudeAgent((m) => JSON.stringify(m)).then((h) => { agent ??= h; });

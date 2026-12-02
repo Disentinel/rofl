@@ -43,13 +43,21 @@
   #busy { color: var(--accent); }
   #legend { justify-self: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font: 11.5px var(--mono); color: var(--mute); } #legend i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
   #tip b { color: var(--accent); font-weight: 600; }
+  .ask-open { margin-top: 8px; width: 100%; color: var(--accent); }
+  dialog#ask { background: var(--panel); color: var(--fg); border: 1px solid var(--accent); border-radius: 12px; width: min(560px, calc(100% - 32px)); padding: 16px 18px; }
+  dialog#ask::backdrop { background: #0008; }
+  dialog#ask h2 { margin: 0 0 4px; font: 600 16px var(--sans); } dialog#ask p { margin: 0 0 10px; font-size: 12.5px; } dialog#ask b { color: var(--accent); font-family: var(--mono); }
+  dialog#ask textarea { width: 100%; font: 14px var(--sans); background: #0d1016; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
+  .ask-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; } .ask-row span { flex: 1; font-size: 12px; }
+  #ask-go { color: var(--bg); background: var(--accent); border-color: var(--accent); }
   @media (max-width: 900px) { #right { top: auto; bottom: 150px; width: calc(100% - 28px); max-height: 30%; } #left { width: calc(100% - 28px); } #left .panel { display: none; } }
 </style>
 <div id="tip" hidden></div>
 <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="left" class="hud">
   <div class="brand"><h1>ROFL ATLAS</h1><p>This tree as a map, drawn from the facts of a notebook run in this page. Pick a file, or take a tour.</p>
-    <input id="find" placeholder="find a file by name, then Enter" spellcheck="false"></div>
+    <input id="find" placeholder="find a file by name, then Enter" spellcheck="false">
+    <button id="ask-open" class="ask-open" title="or click the ground of a region">? Ask a question</button></div>
   <section class="panel"><h3>tours</h3><ul id="tours"></ul></section>
   <div id="left-panels"></div>
 </div>
@@ -59,5 +67,11 @@
   <div id="legend" hidden></div>
   <div id="narrative"></div>
 </div>
+<dialog id="ask"><form id="ask-form">
+  <h2>What is your question?</h2>
+  <p class="mute">About <b id="ask-about"></b>. It becomes a fact the notebook reads: its words give its intent, and what the notebook's facts do not answer goes to the agent, whose tour the notebook's checks hold.</p>
+  <textarea id="ask-text" rows="3" placeholder="What breaks if I change it? · How does this part work? · Кто это использует?"></textarea>
+  <div class="ask-row"><span id="ask-status" class="mute"></span><button type="button" id="ask-cancel">Cancel</button><button id="ask-go">Ask</button></div>
+</form></dialog>
 <div id="status"><span id="busy" hidden>running… </span><span id="ms"></span><div id="checks"></div><div id="errors"></div></div>
 <script type="module" src="lib/page.js"></script>

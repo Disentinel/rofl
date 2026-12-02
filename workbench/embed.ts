@@ -8,10 +8,12 @@ import { Bench, esc, said, split, type Cell, type Ran } from './bench.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
-import { caption, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type PaneSpec, type Tour } from './kit.ts';
+import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, type AskHook, type Asked, type PaneSpec, type Tour } from './kit.ts';
+import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
-export type Options = { base?: string; answers?: boolean };
+/** `ask`: who answers a question the notebook's rules do not (domains/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
+export type Options = { base?: string; answers?: boolean; ask?: AskHook };
 export type Embed = {
   /** the notebook replaced, what was done on it kept */
   update(text: string): Promise<Ran>;
@@ -23,6 +25,9 @@ export type Embed = {
   go(step?: [string, number]): Promise<Ran>;
   /** the proof of one fact of the last run */
   why(literal: string): string;
+  /** a question asked about a mark (`all` for the whole), as a click on a picture's ground does where the notebook reads "@ask"; the step
+   *  its tour opens at, or undefined */
+  ask(text: string, about?: string): Promise<number | undefined>;
   /** the last run */
   readonly ran: Ran | undefined;
 };
@@ -35,6 +40,9 @@ const CSS = `.rofl-embed { display: grid; gap: 10px; font: 14px/1.45 system-ui, 
 .rofl-embed .rows { list-style: none; margin: 0; padding: 0; } .rofl-embed .rows li { display: flex; gap: 8px; align-items: baseline; }
 .rofl-embed .rows .s { flex: 1; } .rofl-embed .why-tree { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 2px 0 6px; }
 .rofl-embed .verdict { font: 600 12px ui-monospace, monospace; margin-left: 8px; } .rofl-embed .verdict.pass { color: #1f8a5a; } .rofl-embed .verdict.fail { color: #b3261e; }
+.rofl-embed dialog.rofl-ask { border: 1px solid #d4d1c8; border-radius: 10px; padding: 14px 16px; width: min(520px, calc(100% - 32px)); font: 14px/1.45 system-ui, sans-serif; }
+.rofl-embed dialog.rofl-ask h3 { margin: 0 0 6px; font-size: 16px; } .rofl-embed dialog.rofl-ask textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
+.rofl-embed dialog.rofl-ask .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rofl-embed dialog.rofl-ask .row span { flex: 1; color: #6b6b6b; font-size: 12.5px; }
 .rofl-embed .picked { outline: 2px solid #2b5fd9; outline-offset: 2px; }
 .rofl-embed .tour { display: grid; gap: 8px; } .rofl-embed .tour button { font: 12.5px ui-monospace, monospace; padding: 3px 9px; }
 .rofl-embed .kit-narrative { border-left: 3px solid #d9a400; padding: 4px 10px; } .rofl-embed .kit-tours button.on { border-color: #c08a00; color: #c08a00; }`;
@@ -50,9 +58,12 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
   el.classList.add('rofl-embed');
   let cells: Cell[] = [], events: string[] = [], given = '', ran: Ran | undefined, typed = new Map<string, string>();
   let step: [string, number] | undefined, tours: Tour[] = [], panes: Panes | undefined, grammar: Promise<Grammar> | undefined;
+  const asks: Asked[] = [], answers = new Map<string, string>();
+  let agent = opts.ask, askable = false;
+  if (!agent) void claudeAgent().then((h) => { agent ??= h; });
   const fetched = new Map<string, Promise<string>>();
   const source = (f: string) => fetched.get(f) ?? fetched.set(f, fetch(new URL(f, base)).then((r) => r.ok ? r.text() : '')).get(f)!;
-  const load = (t: string) => { cells = split(t).map((c, i) => ({ id: `c${i}`, ...c })); };
+  const load = (t: string) => { cells = split(t).map((c, i) => ({ id: `c${i}`, ...c })); askable = parseFront(t).reads.some((r) => /^@ask\b/.test(r)); };
   const hooks = {
     libs: () => graphLibs(doc),
     why: (literal: string, into: HTMLElement) => { into.textContent = bench.why(literal); },
@@ -60,18 +71,21 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
     showAs: ['Full screen', 'the picture over the whole page'] as [string, string],
   };
   async function run(): Promise<Ran> {
-    const state = [given, step ? `at_step(${step[0]}, ${step[1]}).` : ''].join('\n');
-    const extra: Cell[] = state.trim() ? [{ id: 'given', kind: 'datalog', text: state }] : [];
+    const state = [given, step ? `at_step(${step[0]}, ${step[1]}).` : '', ...asks.flatMap(askFacts), ...answers.values()].join('\n');
+    const extra: Cell[] = [...state.trim() ? [{ id: 'given', kind: 'datalog' as const, text: state }] : [], ...asks.length ? [{ id: 'asks', kind: 'rofl' as const, text: ASK_CELL }] : []];
     ran = await bench.run([...cells, ...extra], undefined, events);
     await paint(ran);
     return ran;
   }
+  let dialog: HTMLDialogElement | undefined;
   async function paint(r: Ran) {
+    const open = dialog?.open;
     const views: View[] = [];
     const parts = [...r.byCell.values()].map((s) => opts.answers ? said(s, views) : picturesOf(s, views)).join('');
     const q = (lit: string) => bench.query(lit) ?? [];
     tours = toursOf(q);
     el.innerHTML = [...r.head.errors.map((e) => `<div class="err">${esc(e)}</div>`), tours.length ? `<div class="tour">${tourBar(tours, step)}</div>` : '', screen(r.screen), parts].join('');
+    if (dialog) { el.append(dialog); if (open && !dialog.open) dialog.showModal(); }
     for (const b of el.querySelectorAll<HTMLButtonElement>('.tour button')) b.onclick = () => {
       const t = tours.find((x) => x.t === b.dataset.tour);
       void go(t ? [t.t, t.steps[0].n] : moveStep(tours, step, Number(b.dataset.step)));
@@ -131,6 +145,27 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
     const to = moveStep(tours, step, e.key === 'ArrowRight' ? 1 : -1);
     if (to && to[1] !== step![1]) { e.preventDefault(); void go(to); }
   });
+  // a question: a click on a picture's ground, where nothing is a mark, asks one, about the picked mark if there is one
+  const marks = () => (ran ? [...ran.byCell.values()].flatMap((c) => c.lines.flatMap((l) => l.view ? Object.entries(l.view.marks) : [])) : []);
+  const context = () => ['the marks of the pictures, each as its term and its label:', ...[...new Map(marks()).entries()].slice(0, 300).map(([id, m]) => `${id}  ${m.label}`)].join('\n');
+  function ask(text: string, about = 'all', say: (s: string) => void = () => {}): Promise<number | undefined> {
+    const a: Asked = { q: `q${asks.length + 1}`, about, text }; asks.push(a);
+    const fails = async () => [...(await run()).byCell.values()].flatMap((c) => c.lines).filter((l) => l.verdict === 'fails');
+    return answer(a, { run: fails, q: (l) => bench.query(l) ?? [], agent, context, say, answers }).then(async (n) => { if (n !== undefined) await go([a.q, n]); return n; });
+  }
+  el.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (!askable || !t.closest('.pic') || t.closest('[data-mark], [data-group], button, input, a, .pbar, .kit-pane')) return;
+    const d = dialog ??= Object.assign(doc.createElement('dialog'), { className: 'rofl-ask',
+      innerHTML: '<form><h3>What is your question?</h3><textarea rows="3" required></textarea><div class="row"><span></span><button type="button" value="cancel">Cancel</button><button>Ask</button></div></form>' });
+    el.append(d);
+    const about = events.find((x) => PICKED.test(x))?.slice(7, -2) ?? 'all', say = (x: string) => { d.querySelector('span')!.textContent = x; };
+    say(agent ? '' : 'No agent here: only what the notebook answers itself.');
+    d.querySelector('textarea')!.value = '';
+    d.querySelector<HTMLButtonElement>('button[value=cancel]')!.onclick = () => d.close();
+    d.querySelector('form')!.onsubmit = async (ev) => { ev.preventDefault(); const n = await ask(d.querySelector('textarea')!.value.trim(), about, say); if (n !== undefined) d.close(); };
+    d.showModal();
+  });
   load(text);
   await run();
   return {
@@ -139,6 +174,7 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
     pick,
     go,
     why: (literal) => bench.why(literal),
+    ask: (text, about) => ask(text, about),
     get ran() { return ran; },
   };
 }
