@@ -567,17 +567,76 @@ fn version_key(v: &str) -> Vec<u64> {
 /// library and of what it needs, each file once, dependencies first.
 pub fn libraries(asks: &[String]) -> Result<Vec<PathBuf>, String> {
     let asks: Vec<(String, libs::Req)> = asks.iter().map(|a| libs::parse_ask(a)).collect::<Result<_, _>>()?;
+    let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+    libs::files_of(&chosen)
+}
+
+/// The trees libraries are looked for in: the one above the current directory, then the one this command came with.
+fn tree_roots() -> Vec<PathBuf> {
     let here = std::env::current_dir().ok().and_then(|d| tree_above(&d));
     let mut roots: Vec<PathBuf> = Vec::new();
     for t in here.into_iter().chain(installed_tree()) {
         let c = t.canonicalize().unwrap_or(t);
         if !roots.contains(&c) { roots.push(c); }
     }
-    let chosen = libs::resolve(&asks, &roots, engine_version())?;
-    libs::files_of(&chosen)
+    roots
 }
 
 /// One library alone: `libraries(&[name])`.
 pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
     libraries(&[name.to_string()])
+}
+
+/// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
+/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
+/// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
+/// the scan the world asks for its own input with. The files to load in order: the libraries, the files loaded, the
+/// world file itself and, where it scans, the requests written beside the kept worlds. None for a file that is no
+/// world file.
+pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
+    let text = read_file(path)?;
+    if !["uses(", "loads(", "scan_root("].iter().any(|w| text.contains(w)) { return Ok(None); }
+    let mut h = crate::term::Heap::default();
+    let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
+    let facts = |rel: &str| -> Vec<Vec<String>> {
+        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
+            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
+        }).collect()
+    };
+    let (uses, loads, roots) = (facts("uses"), facts("loads"), facts("scan_root"));
+    if uses.is_empty() && loads.is_empty() && roots.is_empty() { return Ok(None); }
+    let dir = absolute(path.parent().unwrap_or(Path::new("")));
+    let mut out = Vec::new();
+    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
+    if !uses.is_empty() {
+        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
+        let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+        out.extend(libs::files_of(&chosen)?);
+        for l in &chosen {
+            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
+        }
+    }
+    out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    out.push(absolute(path));
+    if !roots.is_empty() {
+        let mut req = String::from("-- the scans of a world file, written by the engine\n");
+        for r in roots.iter().filter(|r| r.len() == 2) {
+            let cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            let root = normal(&dir.join(&r[1]));
+            req += &format!("scanner({}, {:?}).\nscan_request({}, {:?}).\n", r[0], cmd, r[0], root.display().to_string());
+        }
+        let at = cache_home().join("rofl/worlds").join(format!("{}.scan.rofl", crate::store::fnv64(&format!("{}", absolute(path).display()))));
+        std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
+        if std::fs::read_to_string(&at).ok().as_deref() != Some(req.as_str()) {
+            std::fs::write(&at, &req).map_err(|e| format!("{}: {e}", at.display()))?;
+        }
+        out.push(at);
+    }
+    Ok(Some(out))
+}
+
+fn cache_home() -> PathBuf {
+    std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
+        .unwrap_or_else(std::env::temp_dir)
 }

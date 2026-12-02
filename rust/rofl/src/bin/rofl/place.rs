@@ -9,16 +9,16 @@ pub struct Place {
     pub text: Option<String>,
 }
 
-/// The files the world's scans read, each named by a `-- reads: PATH` line at the head of a file of facts, and the
-/// lines of each source read so far.
+/// The files the world's scans read, each named by a `-- reads: PATH` line at the head of a file of facts or by a scan
+/// the world asked for, and the lines of each source read so far.
 pub struct Sources {
     reads: Vec<String>,
     lines: HashMap<String, Option<Vec<String>>>,
 }
 
 impl Sources {
-    pub fn of(files: &[String]) -> Sources {
-        let mut reads = Vec::new();
+    pub fn of(files: &[String], scanned: &[String]) -> Sources {
+        let mut reads = scanned.to_vec();
         for f in files.iter().filter(|f| !f.ends_with(".md")) {
             let Ok(h) = std::fs::File::open(f) else { continue };
             for l in std::io::BufReader::new(h).lines().map_while(Result::ok) {

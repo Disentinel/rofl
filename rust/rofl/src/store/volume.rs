@@ -85,19 +85,31 @@ impl Tuples {
         }
         let at = b.args.len() as u32;
         w.arena_parts(&b.ends, &[&t.ends.iter().map(|e| e + at).collect::<Vec<u32>>()]);
-        w.arena_parts(&b.sks, &[&t.sks]);
+        // (a sort key a tuple has none of is 0, and the base's keys go up to its last that has one)
+        let pad = vec![0u64; if t.sks.is_empty() { 0 } else { b.len() - b.sks.len() }];
+        w.arena_parts(&b.sks, &[&pad, &t.sks]);
         w.arena_parts(&b.args, &[&t.args]);
-        let mut cap = b.cons.len();
+        let (mut cap, mut grew) = (b.cons.len(), 0);
         for len in b.len()..self.len() {
             if (len + 1) * 4 >= cap * 3 {
-                cap = ((len + 1) * 2).next_power_of_two().max(64);
+                (cap, grew) = (((len + 1) * 2).next_power_of_two().max(64), len);
             }
         }
         if cap == b.cons.len() {
             let put = placed(&b.cons, TUP_EMPTY, (0..t.len() as TupId).map(|k| (tup_hash(t.args(k)), self.t0 + k)));
             w.arena_placed(&b.cons, &put, &[]);
         } else {
-            w.arena(&crate::arena::table(cap, TUP_EMPTY, (0..self.len() as TupId).map(|k| (tup_hash(self.args(k)), k))));
+            // (as freezing makes it: the tuples before its last growth placed at once, the rest one by one after them)
+            let (mut cons, mut tags) = (vec![TUP_EMPTY; cap], vec![0u8; cap]);
+            super::rehash(grew, &mut cons, &mut tags, TUP_EMPTY, |k| (k as u32, tup_hash(self.args(k as TupId))));
+            for k in grew..self.len() {
+                let mut i = tup_hash(self.args(k as TupId)) as usize & (cap - 1);
+                while cons[i] != TUP_EMPTY {
+                    i = (i + 1) & (cap - 1);
+                }
+                cons[i] = k as u32;
+            }
+            w.arena(&cons);
         }
     }
 }
@@ -110,7 +122,7 @@ impl TupSeg {
         w.arena(&self.cons);
     }
     fn read(r: &mut VolR) -> Result<TupSeg, String> {
-        Ok(TupSeg { ends: r.arena()?, sks: r.arena()?, args: r.arena()?, cons: r.arena()? })
+        Ok(TupSeg { ends: r.arena()?, sks: r.arena()?, args: r.arena()?, cons: r.arena()?, tags: Vec::new() })
     }
 }
 
@@ -217,9 +229,10 @@ impl Fired {
         if ((b.n + own.len()) * 2).next_power_of_two().max(64) <= b.slots.len() {
             w.arena_placed(&b.slots, &placed(&b.slots, 0, own.iter().filter(|h| **h != 0).map(|&h| (h, h))), &[]);
         } else {
-            let mut all = self.clone();
-            all.freeze();
-            w.arena(&all.base.slots);
+            // (a table of them all, made once: a copy of the base grown would hold it three times at the wall)
+            let cap = ((b.n + own.len()) * 2).next_power_of_two().max(64);
+            let all = b.slots.iter().copied().filter(|&h| h != 0).chain(own.iter().copied().filter(|&h| h != 0));
+            w.arena(&crate::arena::table(cap, 0u64, all.map(|h| (h, h))));
         }
         w.arena::<u64>(&[]);
     }
@@ -257,7 +270,8 @@ impl Store {
         col(w, &f.recs);
         w.arena_parts(&f.bflags, &[&f.recs.own.iter().map(|r| r.flags()).collect::<Vec<u8>>()]);
         f.tups.write(w);
-        self.write_keys(w);
+        col(w, &f.by_tup);
+        col(w, &f.next);
         let mut rels: Vec<(&Sym, &Vec<(Sym, KeyRun)>)> = self.idx.iter().collect();
         rels.sort_unstable_by_key(|(r, _)| **r);
         w.u32(rels.len() as u32);
@@ -320,25 +334,6 @@ impl Store {
         }
     }
 
-    /// The key table: the layer's facts put in the base's table while it has room for them as `key_insert` leaves
-    /// room, else a table of them all made.
-    fn write_keys(&self, w: &mut VolW) {
-        let (n, mark) = (self.facts.len(), self.facts.recs.mark);
-        if mark == 0 {
-            w.arena(&self.keys);
-        } else if self.keys.is_empty() {
-            w.arena(&self.keys_base);
-        } else if (n + 1) * 4 < self.keys_base.len() * 3 {
-            let put = placed(&self.keys_base, EMPTY, (mark as FactId..n as FactId).map(|id| {
-                let r = self.facts.recs[id as usize];
-                (hash_key(r.rel, r.persp, self.args(id)), id)
-            }));
-            w.arena_placed(&self.keys_base, &put, &[]);
-        } else {
-            w.arena(&self.key_table(0));
-        }
-    }
-
     /// The store a volume holds, its columns mapped.
     pub fn read_volume(r: &mut VolR) -> Result<Store, String> {
         let mut s = Store::new();
@@ -371,7 +366,13 @@ impl Store {
         if s.facts.bflags.len() != n {
             return Err("a volume's flags do not match its facts".into());
         }
-        s.keys_base = Rc::new(r.arena()?);
+        let by_tup: Arena<u32> = r.arena()?;
+        s.facts.by_tup = Col { mark: by_tup.len(), base: Rc::new(by_tup), ..Col::default() };
+        let next: Arena<u32> = r.arena()?;
+        if next.len() != n {
+            return Err("a volume's chains do not match its facts".into());
+        }
+        s.facts.next = Col { mark: n, base: Rc::new(next), ..Col::default() };
         let mut groups = Groups::default();
         for _ in 0..r.u32()? {
             let rel = r.u32()?;
@@ -434,7 +435,7 @@ impl Store {
             s.vciters = Some(Rc::new(m));
         }
         let vrows: Arena<u64> = r.arena()?;
-        if !vrows.len().is_multiple_of(5) {
+        if !vrows.len().is_multiple_of(4) {
             return Err("a volume's rows of a tree are not rows".into());
         }
         s.vrow_of.kept = vrows;
@@ -471,8 +472,8 @@ mod tests {
         let many: String = (0..more).map(|i| format!("plan_file(\"m{i}.ts\", {i}).\n")).collect();
         o.load_delta(&(read("facts/stage-plan.rofl") + &many), None).unwrap();
         let (st, h) = (&o.eval.store, &o.eval.h);
-        let layered = [!st.facts.recs.own.is_empty(), st.facts.tups.top.len() > 0, !st.keys.is_empty(), !st.wits.own.is_empty(), !st.fired.own.is_empty(), h.layered().0, h.layered().1];
-        assert_eq!(layered, [true; 7], "facts, tuples, keys, witnesses, firings, names, functors");
+        let layered = [!st.facts.recs.own.is_empty(), st.facts.tups.top.len() > 0, !st.facts.next.own.is_empty(), !st.wits.own.is_empty(), h.layered().0, h.layered().1];
+        assert_eq!(layered, [true; 6], "facts, tuples, keys, witnesses, names, functors");
         o.keep_volume(&at("b.vol")).unwrap();
         o.eval.store.freeze_as_is();
         o.eval.h.freeze();

@@ -131,6 +131,8 @@ verdict in docs/knobs.md.
 | `ROFL_NO_BROWSER` | env | `1` lets `test:workbench` go without Chrome; without it a missing Chrome is a red |
 | `--kept` | rofl load | `--kept F [--anew]`, with any verb: the world evaluated once and kept at F; later runs answer from F without evaluating, with or without the files, and refuse it (exit 2) naming what changed since; `--anew` evaluates it again (docs/cli.md) |
 | `ROFL_CACHE_GB` | env | the hard cap in GB (default 50) on the worlds `rofl ask\|why\|whynot\|excise` keep by themselves under ~/.cache/rofl/worlds; a world over it is answered and not kept, said on stderr |
+| `ROFL_STORE` | env | a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`; `tcp://HOST:PORT,...` only for the engines of `ROFL_NODE`, which then meet over Timely's channels |
+| `ROFL_NODE` | env | `i/n/run`: this run is engine `i` of `n` evaluating one world together, meeting through `ROFL_STORE` (docs/cli.md, *One world on several engines*) |
 
 <!-- END knobs -->
 
@@ -195,11 +197,11 @@ Decided by the owner; each is a finding, read it before arguing with it.
   only where a rule reads it (owner, 2026-11-07: the `[surface]` book is
   replaced, never route or add to it; f_surface_is_replaced_by_lemmas_by_keys).
   It is to be the engine's default behaviour, not a command
-  of its own (owner, 2026-10-25): `rofl ask` and `rofl why` evaluate a
-  corpus by volumes by themselves: each file settled alone into a frozen unit,
-  the units met level by level, one reader over them all, an edit settling
-  again only the units it moved, and the units done cooled to disk past a
-  quarter of the memory the process may use; before a
+  of its own (owner, 2026-10-25). The levels path that did it (a file a
+  frozen unit, units met level by level) was deleted for the pages core
+  (2026-11-27): a corpus is evaluated whole on one heap, a kept world takes an
+  edited file by delta, and volumes cooled to disk are still to be built on
+  pages; before a
   run over more files than one heap holds, read docs/cli.md, *A corpus larger
   than one heap*, for the parts that exist and how to run them, and say which
   one the run uses.
@@ -219,6 +221,13 @@ design decisions; README.md, *What is in the tree*, maps the rest.
 it**: its command, or one line saying it has none yet and which harness drives
 it. A capability that lives only in a script's header, a design note or a
 finding is not findable, and the next agent builds around it.
+
+## A rule changed is explained at once
+
+Decided by the owner, 2026-12-02. After changing the rules of a model, and before a world is first evaluated, run
+`rofl explain` over it (`--ask L` for a question's cone; docs/cli.md, *Why a world is slow*) and fix at once what it
+names: a rule that spends far more steps on a new fact than the world does, a premise asked often and met seldom, a
+premise read wide with little bound. Take its rewrite or say why not; never leave a costly rule for later.
 
 ## Testing has a hard limit
 

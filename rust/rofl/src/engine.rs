@@ -16,11 +16,15 @@ use crate::reflect::*;
 use crate::store::{
     Member,
     fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, Dominators, FactId, FactRec, FxMap, FxSet, LatReg, NewCell,
-    NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK,
+    NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
 
 mod datastrat;
+mod pages;
+mod idset;
+pub use idset::IdSet;
+pub mod dist;
 mod addition;
 pub mod meter;
 mod delta;
@@ -34,19 +38,19 @@ mod resume;
 mod cost;
 pub use cost::HEAP_PEAK;
 pub use cost::heap_said_over;
-mod par;
+pub(crate) mod par;
 mod latkept;
 mod want;
 mod layer;
 mod algebra;
 mod books;
 mod stages;
-pub mod levels;
+
 pub mod volumes;
 pub use books::Books;
 pub use algebra::RelAlgebra;
 pub use latkept::Tok;
-pub use cost::{CostState, Hot, PremCost};
+pub use cost::{CostState, Hot, PremCost, PremSaid, RuleCost};
 use resume::{Cut, CutAt, InFlight, Tail};
 pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
@@ -340,8 +344,8 @@ pub struct ScanRec {
 #[derive(Default)]
 #[derive(Clone)]
 pub struct Front {
-    pub keys: FxSet<FactId>,
-    pub by_rel: FxMap<Sym, FxSet<FactId>>,
+    pub keys: IdSet,
+    pub by_rel: FxMap<Sym, IdSet>,
 }
 
 impl Front {
@@ -685,9 +689,40 @@ pub struct TickOutcome {
 /// The heap's live bytes, told by the binary's counting allocator (bin/rofl/seed.rs); 0 where nothing counts.
 pub static HEAP_LIVE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// THE DATA ON DISK. Where the binary's allocator can put a large block in a file of the temporary directory mapped
+/// shared (`LARGE_TO_DISK`, bin/rofl/seed.rs), the memory wall met the first time moves the columns there and sets
+/// `DATA_ON_DISK` instead of stopping: from then on every column (a block written at its end and only read after,
+/// `arena::appended`) lies on disk, its pages the system's to write back and read again; the tables, written
+/// anywhere, stay in the heap.
+pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
+pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The bytes of columns the wall moved to disk.
+pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// THE PAGES SEALED. With the data on disk, the wall met asks the pages core to seal its indexes (`SEAL_PAGES`): what
+/// they hold is copied once into a layer written only then, so a column that lies on disk, and the index goes on
+/// in a new layer above it. It is asked again while what a seal would move (`PAGES_SEALABLE`, said at each round)
+/// is a sixteenth of the memory it may use; else the world is cooled.
+pub static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// How often the watcher looks at the memory, in milliseconds.
+pub const WATCH_EVERY_MS: u64 = 20;
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
+pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// In a child forked from this process: the threads kept for `spread` stayed in the parent.
+pub fn forked() {
+    par::forget_threads();
+}
+
+/// Whether `dirty` bytes written and not yet on disk would take half the room left before the edge: a cgroup counts
+/// its page cache against its limit. Without a measure, the system's own writeback bounds them.
+pub fn no_room_for(dirty: usize) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let edge = MEMORY_EDGE.load(Relaxed);
+    edge > 0 && dirty as i64 * 2 > edge - MEMORY_USED.load(Relaxed)
+}
 /// The steps every evaluation of the process has taken, told a thousand at a time: what a run's progress line says moved.
 pub static STEPS_DONE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
@@ -709,6 +744,8 @@ pub struct Eval {
     disk_held: i64,
     /// Set from outside while an evaluation runs (the clock or the heap of a caller's limit): the evaluation stops as at its step budget.
     pub halt: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// The nodes this evaluation is one of (`dist.rs`).
+    pub dist: Option<dist::Dist>,
     /// WHICH RULE IS FIRING, and how many index probes each one has asked for.
     ///
     /// `argm_calls` on the store is the aggregate, and it is what showed that
@@ -736,7 +773,7 @@ pub struct Eval {
     /// SEMI-NAIVE EXCLUSION while a rule fires on the news at one plan position: at each earlier plan position whose
     /// relation is news too, the rows that are this round's news there, which that position's own firing reads (a
     /// solution with news at two places is found once, from the first). None at a position: nothing excluded.
-    sn: Option<Rc<Vec<Option<Rc<FxSet<FactId>>>>>>,
+    sn: Option<Rc<Vec<Option<Rc<IdSet>>>>>,
     /// The plan position of each body position of the delta plan solving now (`fire_planned`); None: the body is the plan.
     sn_perm: Option<Rc<Vec<usize>>>,
     pub add: AddState,
@@ -828,33 +865,34 @@ pub struct Eval {
     kept_carry: Option<Rc<layer::Carried>>,
     /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
     stage_pass: StagePass,
-    /// The lower stage's rules, where the world was given its lemmas (`Eval::take_lemmas`): its first pass fires the rest.
-    pub stage_given: Option<Rc<FxSet<Sym>>>,
-    /// the rules of the stage under way that the pass above it fires too (`Stage::free`)
-    stage_both: Rc<FxSet<Sym>>,
+    /// The component of relations a pages pass is in, and the one a resumed pass starts from.
+    pages_at: usize,
+    /// The news of the pages round in flight, as every fact from this id on: a resumed component meets it again
+    /// instead of firing whole; None while the component fires whole.
+    pages_mark: Option<FactId>,
+    pages_mark_from: Option<FactId>,
+    pages_from: usize,
     /// What the last staged evaluation took away: the cut books, and the relations concluded below that nothing above reads.
     pub staged_away: Option<(Vec<Sym>, FxSet<Sym>)>,
-    /// In a group of a world by levels: which child each fact below lies under.
-    pub meeting: Option<Rc<levels::Meeting>>,
-    /// In a unit of a world by levels: no rule is fired whole, each on the facts it is given as news.
-    by_seed: bool,
-    /// The round of the facts at home in a unit: a rule takes them at its first premise of these relations alone.
-    homing: Option<Rc<(FxSet<Sym>, FxSet<Sym>)>>,
-    /// The round of the facts through which facts of a unit's layer may meet: the rules that take them as news.
-    bridging: Option<Rc<FxSet<Sym>>>,
-    /// The round of a group's seeds: the rules each is news to (`levels::Seeded`).
-    seeded: Option<Rc<levels::Seeded>>,
-    /// In a unit on several threads, a round's firings are gathered (`presolving`), solved together (`presolved`,
-    /// `Eval::presolve`) and then concluded each in its turn (`pre_now`: the one firing now).
-    presolving: Option<Vec<par::RoundJob>>,
-    presolved: FxMap<(Sym, usize), (par::RoundJob, par::Made)>,
-    pre_now: Option<par::Made>,
-    /// Before them, the premises the round has news at are listed (`news_listing`) and the news of each taken on the
-    /// threads (`news_taken`, `Eval::news_ahead`).
-    news_listing: Option<Vec<(Rc<ERule>, usize)>>,
-    news_taken: FxMap<(Sym, usize), Option<par::News>>,
-    /// the units a world settled by levels reads (`engine/levels.rs`): what is kept of it
-    pub levels: Option<Rc<levels::Levels>>,
+    /// the pages core handed this pass back: it is evaluated again from the start by the levels
+    pages_declined: bool,
+    /// what the pages of the pass being evaluated hold (`mem_parts`)
+    pages_bytes: usize,
+    /// the widest read of the firing the pages core is in, and the body element that read it
+    /// what a pages firing read at each premise: the rows, the widest read and the binding there, the partial rows
+    /// that asked and those a row met
+    pages_reads: Vec<(u64, usize, Option<Subst>, u64, u64)>,
+    /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
+    news_tag: dist::Tag,
+    /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for
+    news_pending: Vec<dist::Tag>,
+    /// the news the firing being solved reads, sent with it from the node that met them
+    news_ship: Option<std::sync::Arc<FxMap<u64, Vec<FactId>>>>,
+    news_sieves: pages::Sieves,
+    /// a firing sent to every node at a step (`pages::HERE`): that step, read here
+    news_here: Option<u16>,
+    /// ON SEVERAL NODES: the slots of the firings the others sent, which this round goes on with (`dist::Carry`)
+    carry_slots: Vec<Option<Term>>,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
     /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
@@ -862,10 +900,11 @@ pub struct Eval {
     pub lower_texts: Option<Rc<HashMap<String, String>>>,
     /// The files those texts are cut from when one is first needed: each a path, or the text it was read into.
     pub lower_sources: Option<Rc<Vec<(String, Option<String>)>>>,
-    /// The texts kept beside the units a world is read from, where a file's text is read alone.
-    pub lower_kept: Option<Rc<volumes::KeptTexts>>,
-    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut.
-    thawed: bool,
+    /// a delta takes out lemmas of files whose lower stage it proved again (`Session::as_staged`)
+    pub retaking: bool,
+    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut; the
+    /// records before it read the file.
+    thawed: Option<FactId>,
     /// The heads of the whole program's lower stage, where asks prunes it (`Eval::lemma_stage`).
     lower_full: Option<HashSet<(Sym, Option<Sym>)>>,
     /// What a delta under way leaves to the full pass after it: the relations a hole or a shrug may move that the
@@ -892,6 +931,10 @@ pub struct Eval {
     shrug: ShrugRun,
     /// Heights an addition found of facts below the level it had reached, which nothing later in it moves.
     heights_kept: Heights,
+    /// THE HEIGHT OF EACH FACT AS RECORDED (the page toy's): a fact holds a firing whose fact premises are all recorded
+    /// lower, so a fact that keeps one stands when a retraction reaches it and sends nothing on (`overdelete`). Made
+    /// when a world is kept and read with it; a fact put alive since has none (`Store::born`).
+    pub heights_rec: Heights,
     /// The news of the premise the written path is matching, by the set they are and the relation (`par::NewsIx`).
     news_ix: Option<(usize, Sym, Rc<par::NewsIx>)>,
     /// The round each relation closes in, for a cell's seals; 0 for input.
@@ -1102,11 +1145,6 @@ pub struct WallState {
     cutting: Option<Box<Cut>>,
     cut_tail: Option<Tail>,
     resume_at: Option<Box<Cut>>,
-    /// the last level an evaluation runs to (`run_on` goes on), and the levels left with the phase of the first
-    pub level_wall: Option<i64>,
-    /// the evaluation stops after its last level too, before the closes that end it, so facts may still be admitted
-    pub hold_end: bool,
-    level_rest: Option<(Levels, usize)>,
     round_resume: Option<(Front, usize, usize, Front, Option<InFlight>)>,
     /// What the wall that fell measured: the count, what it counted, and the
     /// limit it passed (a `budget` shrug's `spent(Kind, Spent, Limit)`).
@@ -1132,16 +1170,12 @@ impl Spent {
     }
 }
 
-impl WallState {
-    /// The level an evaluation stopped before, at its level wall.
-    pub fn next_level(&self) -> Option<i64> {
-        self.level_rest.as_ref().and_then(|(l, _)| l.first()).map(|(lv, _)| *lv)
-    }
-}
-
 /// The closures answered from their trees (engine/vclosure.rs) and the rules that read them. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct VClosureState {
+    /// ON SEVERAL NODES: the facts of a closure's edges or condition made here and held by others, which its trees
+    /// here leave out
+    pub(super) foreign: FxSet<FactId>,
     /// The closures of declared trees answered from their trees, not stored (engine/vclosure.rs): by relation, the
     /// lowered rules they stand for, the rules that read them, and the edge rows each reader last fired over.
     vclosures: Vec<vclosure::VClosure>,
@@ -1156,6 +1190,8 @@ pub struct VClosureState {
     prov_ids: Vec<FactId>,
     prov_stamp: Option<(u32, u64)>,
     row_done: HashSet<Sym>,
+    /// The row a `why` asked, on the path of every line below it.
+    asked_row: Option<Sym>,
     /// Why a declared closure is not answered from its tree, as the program stands.
     pub vclosure_reason: Vec<String>,
     /// Forests built, and rows read from them, by this engine.
@@ -1220,7 +1256,7 @@ impl DsState {
     /// THE DECLARED STRUCTURES' PROMISES (docs/data-structures.md), judged over
     /// what the evaluation left: a refusal names the place and leaves the world
     /// dirty, never answered.
-    pub fn check_promises(&mut self, h: &Heap, store: &Store) -> Result<(), Halt> {
+    pub fn check_promises(&mut self, h: &Heap, store: &Store, threads: usize) -> Result<(), Halt> {
         self.promise_broken = None;
         self.unjudged.clear();
         self.unjudged_trees.clear();
@@ -1231,7 +1267,7 @@ impl DsState {
             if brk!("tree_check_off" => true; false) || brk!("tree_tick_unchecked" => store.tick > 0; false) {
                 return Ok(());
             }
-            crate::structure::check_trees(h, store, &self.trees)
+            crate::structure::check_trees(h, store, &self.trees, threads)
         }).map_err(|m| {
             self.promise_broken = Some(m.clone());
             Halt::Strat(m, String::new())
@@ -2218,7 +2254,7 @@ struct ReachMemo {
 /// one the positive literals do not bind, and `wild` a correlation they do
 /// not: both are solved in full.
 struct ThrFocus {
-    news: Vec<(usize, FxSet<FactId>)>,
+    news: Vec<(usize, IdSet)>,
     by_corr: HashMap<Vec<Term>, Vec<Option<Vec<Term>>>>,
     wild: bool,
 }
@@ -2308,6 +2344,7 @@ impl Eval {
             store,
             budget,
             halt: None,
+            dist: None,
             space: BREAK_ROWS,
             disk: i64::MAX,
             disk_hit: false,
@@ -2375,25 +2412,25 @@ impl Eval {
             whole: None,
             kept_carry: None,
             stage_pass: StagePass::Whole,
-            stage_given: None,
-            stage_both: Rc::default(),
+            pages_at: 0,
+            pages_mark: None,
+            pages_mark_from: None,
+            pages_from: 0,
             staged_away: None,
-            meeting: None,
-            by_seed: false,
-            homing: None,
-            bridging: None,
-            seeded: None,
-            presolving: None,
-            news_listing: None,
-            news_taken: FxMap::default(),
-            presolved: FxMap::default(),
-            pre_now: None,
-            levels: None,
+            pages_declined: false,
+            pages_bytes: 0,
+            pages_reads: Vec::new(),
+            news_tag: dist::Tag::default(),
+            news_pending: Vec::new(),
+            news_ship: None,
+            news_sieves: Vec::new(),
+            news_here: None,
+            carry_slots: Vec::new(),
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,
-            lower_kept: None,
-            thawed: false,
+            retaking: false,
+            thawed: None,
             lower_full: None,
             aside: HashSet::new(),
             firing: false,
@@ -2408,6 +2445,7 @@ impl Eval {
             memo: DerivedMemo::default(),
             shrug: ShrugRun::default(),
             heights_kept: Heights::default(),
+            heights_rec: Heights::default(),
             news_ix: None,
             round_of: HashMap::new(),
             books: Books::default(),
@@ -2819,6 +2857,10 @@ impl Eval {
         self.clo.closures = find_closures(&self.rules, &refused);
         self.clo.closures_engage(&self.store);
         self.rule_at = self.rules.iter().enumerate().map(|(i, r)| (r.id, i)).collect();
+        let plain = |rel: Sym| !self.lat.is_cell(rel) && self.lat.algebra(rel).tag.is_none() && self.lat.algebra(rel).sub.is_none();
+        let plain: Vec<Rc<ERule>> = self.rules.iter().filter(|r| plain(r.clause.head.rel)).cloned().collect();
+        let demanded: HashSet<Sym> = demand.iter().map(|(r, _)| *r).collect();
+        self.store.lazy = Some(Rc::new(lazy_negs(&mut self.h, &plain, &demanded)));
         self.lat.widen_rec = self.widen_back_edges();
         self.lat.widen_th = self.widen_thresholds();
         let rels = demand.into_iter().map(|(rel, is)| (rel, is.into_iter().map(|i| self.rules[i].clone()).collect())).collect();
@@ -3566,13 +3608,9 @@ impl Eval {
         self.store.kept_layer = kept;
         self.stage_pass = StagePass::Whole;
         self.staged_away = None;
-        let out = match (self.stage_given.clone(), self.cut_stage()) {
-            (Some(given), _) => {
-                self.stage_pass = StagePass::Upper(given);
-                self.run_whole()
-            }
-            (None, Some(st)) => self.run_staged(st),
-            (None, None) => self.run_whole(),
+        let out = match self.cut_stage() {
+            Some(st) => self.run_staged(st),
+            None => self.run_whole(),
         };
         if !self.store.kept_rules.is_empty() {
             let rules = std::mem::take(&mut self.store.kept_rules);
@@ -3582,7 +3620,7 @@ impl Eval {
         self.store.kept_rows.clear();
         self.store.kept_rules.clear();
         self.kept_carry = None;
-        if out.as_ref().is_ok_and(|o| !o.partial) && self.wall.level_rest.is_none() {
+        if out.as_ref().is_ok_and(|o| !o.partial) {
             self.note_whole();
         }
         out
@@ -3623,7 +3661,11 @@ impl Eval {
     }
 
     fn run_pass(&mut self) -> Result<Outcome, Halt> {
-        self.clear_derived();
+        // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
+        // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
+        if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
+            self.clear_derived();
+        }
         self.store.vlisted = false;
         self.vclosure_engage();
         self.clo.closures_engage(&self.store);
@@ -3653,7 +3695,7 @@ impl Eval {
                 Err(e) => return Err(e),
             };
             self.write_shrugs(partial)?;
-            self.ds.check_promises(&self.h, &self.store)?;
+            self.ds.check_promises(&self.h, &self.store, self.par.threads)?;
             self.store.dirty = false;
             self.store.partial_eval = partial;
             self.store.note_eval(self.budget, self.steps, partial);
@@ -3723,8 +3765,16 @@ impl Eval {
         let mono: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| !stratified(r)).cloned().collect();
         let strat_rules: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| stratified(r)).cloned().collect();
 
-        let mut walled = false;
-        self.wall.level_rest = None;
+        if from.is_none() && !self.pages_declined {
+            if let Some(out) = self.run_pages(&safe_rules, &mono, &strat_rules)? {
+                return self.end_pass(out, &strat_rules);
+            }
+            if self.pages_declined {
+                let out = self.run_pass();
+                self.pages_declined = false;
+                return out;
+            }
+        }
         let outcome = (|| -> Result<(), Halt> {
             // THE ROUNDS ARE PEELED BEFORE ANYTHING FIRES; THE STOCK
             // EVALUATOR'S TABLE IS READ AFTER PHASE A, which derives it. Read
@@ -3766,15 +3816,8 @@ impl Eval {
                 Some(l) => l,
                 None => self.strata_levels(&mono, &strat_rules)?,
             };
-            walled = self.run_levels(levels, 2, from)?;
-            Ok(())
+            self.run_levels(levels, 2, from)
         })();
-
-        if walled && outcome.is_ok() {
-            self.wall.cutting = None;
-            self.store.dirty = false;
-            return Ok(Outcome { partial: false, staged: 0 });
-        }
         self.end_pass(outcome, &strat_rules)
     }
 
@@ -3899,41 +3942,6 @@ impl Eval {
         }))
     }
 
-    /// What an evaluation that stopped at `level_wall` left, run on to the wall now set.
-    pub fn run_on(&mut self) -> Result<Outcome, Halt> {
-        let Some((rest, ph0)) = self.wall.level_rest.take() else { return self.run() };
-        self.wall.cutting = Some(Box::default());
-        let mut walled = false;
-        let outcome = self.run_levels(rest, ph0, None).map(|w| walled = w);
-        if walled && outcome.is_ok() {
-            self.wall.cutting = None;
-            self.store.dirty = false;
-            return Ok(Outcome { partial: false, staged: 0 });
-        }
-        let strat: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe && r.has_agg).cloned().collect();
-        self.end_pass(outcome, &strat)
-    }
-
-    /// Facts `ids` admitted into a world stopped at a level wall: news to every rule active so far. Facts of the wall's
-    /// own level only, which no rule run yet negates or counts.
-    pub fn admit(&mut self, ids: &[FactId]) -> Result<(), Halt> {
-        if self.wall.level_rest.is_none() || self.lat.has_cells() {
-            return Err(Halt::Strat("admit takes a world stopped at a level wall, with no lattice".into(), String::new()));
-        }
-        let mut front = Front::default();
-        for &id in ids {
-            front.note(self.store.rec(id).rel, id);
-        }
-        // a closure already walked takes what follows as its two rules fire, written
-        let next = self.wall.next_level().unwrap_or(i64::MAX);
-        let walked: Vec<bool> = self.clo.closures.iter().map(|c| self.rel_level(c.rel) < next).collect();
-        self.clo.closure_of.retain(|_, (i, _)| !walked[*i]);
-        self.wall.cutting = Some(Box::default());
-        let r = self.propagate(front);
-        self.wall.cutting = None;
-        r
-    }
-
     #[cfg_attr(not(feature = "breaks"), allow(unused_variables))]
     fn end_pass(&mut self, outcome: Result<(), Halt>, strat_rules: &[Rc<ERule>]) -> Result<Outcome, Halt> {
         let mut partial = false;
@@ -3976,7 +3984,11 @@ impl Eval {
         brk!("function_dirty_cleared_first" => self.store.dirty = false; ());
         self.vc.vpublish(&mut self.store);
         self.vsettle_forests();
-        self.ds.check_promises(&self.h, &self.store)?;
+        // a thawed file's fork held its promises before it read the file and took nothing in since but the file
+        match self.thawed.map(|from| (from..self.store.len_ids()).collect::<Vec<_>>()) {
+            Some(new) if !cfg!(feature = "breaks") && self.promises_hold_at(&new) => self.ds.promise_broken = None,
+            _ => self.ds.check_promises(&self.h, &self.store, self.par.threads)?,
+        }
         self.store.dirty = false;
         self.store.partial_eval = partial;
         // EVERY EXIT NOTES, including this one, because the record is what a
@@ -3996,14 +4008,10 @@ impl Eval {
         })
     }
 
-    /// The levels from phase `ph0` on, each closing what is below it; true when the level wall stopped them.
-    fn run_levels(&mut self, levels: Levels, ph0: usize, from: Option<usize>) -> Result<bool, Halt> {
+    /// The levels from phase `ph0` on, each closing what is below it.
+    fn run_levels(&mut self, levels: Levels, ph0: usize, from: Option<usize>) -> Result<(), Halt> {
         for (n, (lv, rs)) in levels.iter().cloned().enumerate() {
             let ph = n + ph0;
-            if self.wall.level_wall.is_some_and(|w| lv > w) {
-                self.wall.level_rest = Some((levels[n..].to_vec(), ph));
-                return Ok(true);
-            }
             if from.is_some_and(|p| p > ph) {
                 continue;
             }
@@ -4033,10 +4041,6 @@ impl Eval {
             self.poison_readers(&rs)?;
             self.run_data_levels(lv, &ds)?;
         }
-        if self.wall.hold_end {
-            self.wall.level_rest = Some((Vec::new(), levels.len() + ph0));
-            return Ok(true);
-        }
         self.vopen_below(i64::MAX)?;
         self.close_plain_rules(i64::MAX)?;
         self.plain_flush(i64::MAX)?;
@@ -4049,7 +4053,7 @@ impl Eval {
                 break;
             }
         }
-        Ok(false)
+        Ok(())
     }
 
     /// The promises checked after an addition: on the facts it made new where it knows them (a key a new row shares
@@ -4057,7 +4061,7 @@ impl Eval {
     /// broken or it does not know them, which names the break.
     pub fn check_promises_added(&mut self) -> Result<(), Halt> {
         let (new, trees) = (std::mem::take(&mut self.ds.unjudged), std::mem::take(&mut self.ds.unjudged_trees));
-        if let Err(m) = crate::structure::check_functions(&self.h, &self.store, &new).and_then(|_| crate::structure::check_trees(&self.h, &self.store, &trees)) {
+        if let Err(m) = crate::structure::check_functions(&self.h, &self.store, &new).and_then(|_| crate::structure::check_trees(&self.h, &self.store, &trees, self.par.threads)) {
             self.add.fresh = None;
             self.ds.promise_broken = Some(m.clone());
             return Err(Halt::Strat(m, String::new()));
@@ -4067,7 +4071,7 @@ impl Eval {
                 self.ds.promise_broken = None;
                 Ok(())
             }
-            _ => self.ds.check_promises(&self.h, &self.store),
+            _ => self.ds.check_promises(&self.h, &self.store, self.par.threads),
         }
     }
 
@@ -4904,8 +4908,7 @@ impl Eval {
     pub fn staged_text(&self) -> String {
         let mut out = String::new();
         for (k, f) in self.staged_sorted() {
-            let mut prems: Vec<String> = f.prems.iter().map(|p| self.store.prem_text(&self.h, *p)).collect();
-            prems.sort_by(|a, b| cmp_js(a, b));
+            let prems = self.store.sorted_firing_prems(&self.h, f.rule, &f.prems);
             out.push_str(&format!("{k} <- {} [{}]\n", self.h.name(f.rule), prems.join("; ")));
         }
         out
@@ -5506,22 +5509,6 @@ impl Eval {
                 }
             };
             let active = self.active.clone();
-            self.presolved.clear();
-            self.news_taken.clear();
-            if self.meeting.is_some() && par::free(self.par.threads) > 1 && at.is_none() && j0 == 0 {
-                self.news_listing = Some(Vec::new());
-                let listed = active.iter().try_for_each(|r| self.fire_in_round(r, &cur));
-                let list = self.news_listing.take().unwrap_or_default();
-                listed?;
-                self.news_ahead(list, &cur);
-                self.presolving = Some(Vec::new());
-                let gathered = active.iter().try_for_each(|r| self.fire_in_round(r, &cur));
-                let jobs = self.presolving.take().unwrap_or_default();
-                gathered?;
-                if jobs.len() > 1 {
-                    self.presolved = self.presolve(jobs);
-                }
-            }
             let (mut sum, mut mx) = (0u64, 0u64);
             for (j, r) in active.iter().enumerate().skip(j0) {
                 let t = std::time::Instant::now();
@@ -5543,9 +5530,6 @@ impl Eval {
                 }
             }
             self.rounds.push((sum, mx));
-            self.homing = None;
-            self.bridging = None;
-            self.seeded = None;
             front = std::mem::take(&mut self.cur_front);
         }
         self.live_front = outer;
@@ -5561,14 +5545,7 @@ impl Eval {
     fn fire_in_round_from(&mut self, r: &Rc<ERule>, cur: &Front, at0: usize, mut fl: Option<InFlight>) -> Result<(), Halt> {
         {
             {
-                if self.bridging.as_ref().is_some_and(|b| !b.contains(&r.id)) {
-                    return Ok(());
-                }
-                let gathering = self.presolving.is_some() || self.news_listing.is_some();
                 if self.naive {
-                    if gathering {
-                        return Ok(());
-                    }
                     let f = self.fire_rule(r, None)?;
                     merge_front(&mut self.cur_front, f);
                     return Ok(());
@@ -5578,7 +5555,7 @@ impl Eval {
                         return Ok(());
                     }
                     // a closure answered from its tree has no news of its own: news of its edges fires a reader whole
-                    if !gathering && at0 == 0 && (fl.is_some() || self.vc.vreader_due(&self.store, r, cur)) {
+                    if at0 == 0 && (fl.is_some() || self.vc.vreader_due(&self.store, r, cur)) {
                         // (an addition fires it on the rows the new edges make)
                         let f = if fl.is_none() && self.add.adding && !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict {
                             let f = self.vfire_news(r, cur)?;
@@ -5598,93 +5575,32 @@ impl Eval {
                     return Ok(());
                 }
                 if r.has_demand_prem {
-                    if gathering {
-                        return Ok(());
-                    }
                     let f = self.fire_at(r, 1, fl.take(), |e| e.fire_rule(r, None))?;
                     merge_front(&mut self.cur_front, f);
                     return Ok(());
                 }
                 // a firing whose premises are news at two places is found once from each
                 let twice = r.plan.iter().filter(|b| matches!(b, BodyElem::Pos(l) if cur.by_rel.contains_key(&l.rel))).count() > 1;
-                let window = twice && !gathering && self.store.open_dup_window();
+                let window = twice && self.store.open_dup_window();
                 let fired = (|| -> Result<(), Halt> {
                     for (i, b) in r.plan.iter().enumerate().skip(at0.saturating_sub(1)) {
                         let BodyElem::Pos(l) = b else { continue };
                         let Some(keys) = cur.by_rel.get(&l.rel) else {
                             continue;
                         };
-                        if self.homing.as_ref().is_some_and(|a| levels::first_at(r, a) != Some(i)) {
-                            continue;
-                        }
-                        // (a fact of a layer below through which others meet is no news to a premise after a builtin that walls the order)
-                        if self.bridging.is_some() && (0..i).any(|k| self.wall(&r.plan, k)) {
-                            continue;
-                        }
-                        // (in a unit: a premise of a relation it sees no fact of has no answer yet, and a fact of it
-                        // come later is news that reads these)
-                        if let Some(m) = self.meeting.as_ref() {
-                            let none = r.plan.iter().enumerate().find_map(|(j, b)| match b {
-                                BodyElem::Pos(lj) if j != i && lj.temporal == Temporal::Now && m.of_facts(lj.rel) && !self.store.holds_any(lj.rel) => Some(lj.rel),
-                                _ => None,
-                            });
-                            if let Some(rel) = none {
-                                if brk!("levels_guard_unasked" => false; true) {
-                                    levels::asked_any(rel);
-                                }
-                                continue;
-                            }
-                        }
-                        // (solved with the round's others: the news and the rows excluded are those it was solved with)
-                        if let Some(list) = self.news_listing.as_mut() {
-                            let before = (0..i).filter(|_| twice).filter(|&j| matches!(&r.plan[j], BodyElem::Pos(lj) if cur.by_rel.contains_key(&lj.rel)));
-                            list.extend(before.chain([i]).map(|j| (r.clone(), j)));
-                            continue;
-                        }
-                        let (pre, made) = self.presolved.remove(&(r.id, i)).map_or((None, None), |(j, m)| (Some(j), Some(m)));
-                        let news = match &pre {
-                            Some(_) => None,
-                            None => match self.news_of(r, i, l.rel, keys) {
-                                Some(k) => Some(k),
-                                None => continue,
-                            },
-                        };
-                        let keys = match (&pre, &news) {
-                            (Some(p), _) => &p.keys,
-                            (None, Some(par::News::Kept(k))) => &**k,
-                            (None, _) => keys,
-                        };
-                        if let Some(p) = &pre {
-                            self.sn = p.sn.clone();
-                        } else if twice {
-                            let mut excl: Vec<Option<Rc<FxSet<FactId>>>> = vec![None; i];
+                        let Some(news) = self.news_since(r, l.rel, keys) else { continue };
+                        let keys = &*news;
+                        if twice {
+                            let mut excl: Vec<Option<Rc<IdSet>>> = vec![None; i];
                             for (j, e) in excl.iter_mut().enumerate() {
                                 let BodyElem::Pos(lj) = &r.plan[j] else { continue };
                                 let Some(kj) = cur.by_rel.get(&lj.rel) else { continue };
-                                *e = self.news_of(r, j, lj.rel, kj).map(|k| match k {
-                                    par::News::All => Rc::new(kj.clone()),
-                                    par::News::Kept(k) => k,
-                                });
+                                *e = self.news_since(r, lj.rel, kj).map(|k| Rc::new(k.into_owned()));
                             }
                             self.sn = excl.iter().any(Option::is_some).then(|| Rc::new(excl));
                         }
-                        if gathering {
-                            let sn = self.sn.take();
-                            if let Some(plan) = self.delta_pick(r, Some(i), keys.len()) {
-                                let job = par::RoundJob { rule: r.clone(), at: i, keys: keys.clone(), sn, plan };
-                                self.presolving.as_mut().unwrap().push(job);
-                            }
-                            continue;
-                        }
-                        let plan = pre.as_ref().map(|p| p.plan.clone());
-                        let fire = |e: &mut Eval| match plan.or_else(|| e.delta_pick(r, Some(i), keys.len())) {
-                            Some(p) => {
-                                e.pre_now = made;
-                                let f = e.fire_planned(r, &p, Some(keys));
-                                e.pre_now = None;
-                                f
-                            }
-                            None if e.by_seed && !e.store.reads_wide() && r.plan.iter().filter(|b| matches!(b, BodyElem::Pos(_))).count() > 1 => Err(Halt::Bug(format!("rule {} has no order from its news, and a unit reads by key alone", e.h.name(r.id)))),
+                        let fire = |e: &mut Eval| match e.delta_pick(r, Some(i), keys.len()) {
+                            Some(p) => e.fire_planned(r, &p, Some(keys)),
                             None => e.fire_rule(r, Some((i, keys))),
                         };
                         let f = self.fire_at(r, i + 1, fl.take(), fire);
@@ -5697,9 +5613,6 @@ impl Eval {
                     self.store.close_dup_window();
                 }
                 fired?;
-                if gathering {
-                    return Ok(());
-                }
                 // NEWS READ INSIDE A THRESHOLD: the rule fires again, and its
                 // thresholds solve only the groups the news reaches.
                 if brk!("thr_no_refire" => false; r.thr_rels.iter().any(|rel| cur.by_rel.contains_key(rel))) {
@@ -5715,29 +5628,10 @@ impl Eval {
     }
 
     /// The rows excluded at body position `i` of the body solving now (`sn`), by its plan position.
-    pub(super) fn sn_except(&self, i: usize) -> Option<Rc<FxSet<FactId>>> {
+    pub(super) fn sn_except(&self, i: usize) -> Option<Rc<IdSet>> {
         let sn = self.sn.as_ref()?;
         let at = self.sn_perm.as_ref().map_or(i, |p| p[i]);
         sn.get(at)?.clone()
-    }
-
-    /// The news of a round that fire `r` from its premise `i`: in a unit, less the seeds that met no premise the rule
-    /// joins this one with.
-    fn news_of(&self, r: &ERule, i: usize, rel: Sym, keys: &FxSet<FactId>) -> Option<par::News> {
-        if let Some(n) = self.news_taken.get(&(r.id, i)) {
-            return n.clone();
-        }
-        self.news_at(r, i, rel, keys).map(|k| match k {
-            std::borrow::Cow::Borrowed(_) => par::News::All,
-            std::borrow::Cow::Owned(k) => par::News::Kept(Rc::new(k)),
-        })
-    }
-
-    fn news_at<'a>(&self, r: &ERule, i: usize, rel: Sym, keys: &'a FxSet<FactId>) -> Option<std::borrow::Cow<'a, FxSet<FactId>>> {
-        let keys = self.news_since(r, rel, keys)?;
-        let Some(sd) = self.seeded.as_ref() else { return Some(keys) };
-        let kept: FxSet<FactId> = keys.iter().copied().filter(|&f| sd.lets(r.id, i, f)).collect();
-        (!kept.is_empty()).then_some(std::borrow::Cow::Owned(kept))
     }
 
     /// THE NEWS OF A ROUND THAT ARE NEWS FOR `r`: the facts the rule's whole firing in `fire_all` did not see, those
@@ -5745,23 +5639,20 @@ impl Eval {
     /// firings, and a rule activated after its producers joined them already: fired again on them in written order it
     /// read the whole body once more per premise (`ref` at 250 files of vscode: five firings of 372 062 for one). A
     /// relation with a revived fact (an id older than the firing, alive again) keeps every key. None: nothing is news.
-    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a FxSet<FactId>) -> Option<std::borrow::Cow<'a, FxSet<FactId>>> {
+    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a IdSet) -> Option<std::borrow::Cow<'a, IdSet>> {
         let Some(&w) = self.seen_at.get(&r.id) else { return Some(std::borrow::Cow::Borrowed(keys)) };
-        if self.store.revived.contains_key(&rel) || keys.iter().all(|&k| k >= w) {
+        if self.store.revived.contains_key(&rel) || keys.iter().all(|k| k >= w) {
             return Some(std::borrow::Cow::Borrowed(keys));
         }
-        let fresh: FxSet<FactId> = keys.iter().copied().filter(|&k| k >= w).collect();
+        let fresh: IdSet = keys.iter().filter(|&k| k >= w).collect();
         if fresh.is_empty() { None } else { Some(std::borrow::Cow::Owned(fresh)) }
     }
 
     fn fire_rule(
         &mut self,
         r: &Rc<ERule>,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<Front, Halt> {
-        if self.by_seed && front_at.is_none() {
-            return Ok(Front::default());
-        }
         // the rules a declared closure lowers to are not fired where the closure is answered from its tree
         if self.vc.any {
             if self.vc.skip.get(&r.id).is_some_and(|&ci| self.vc.vclosures[ci].active) {
@@ -5789,17 +5680,15 @@ impl Eval {
         &mut self,
         r: &Rc<ERule>,
         s0: Subst,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<Front, Halt> {
         *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
         let outer = self.cur_rule.replace(r.id);
-        let seam_was = crate::store::SEAM_RULE.with(|c| c.replace(r.id));
         let was_firing = std::mem::replace(&mut self.firing, true);
         let before = self.steps;
         let sols = self.solve_body(&r.plan, s0, 0, front_at, Some(r.id));
         self.firing = was_firing;
         self.cur_rule = outer;
-        crate::store::SEAM_RULE.with(|c| c.set(seam_was));
         let sols = self.solved(r, sols, before)?;
         *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
         self.conclude_all(r, sols, Front::default(), true)
@@ -5820,7 +5709,6 @@ impl Eval {
             }
         });
         books.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        brk!("closure_one_book" => books.truncate(1); ());
         let mut out = Front::default();
         for b in books {
             if is_kernel_ledger(&self.h, b) {
@@ -5953,6 +5841,12 @@ impl Eval {
     }
 
     fn conclude(&mut self, r: &Rc<ERule>, sol: Sol, out: &mut Front) -> Result<(), Halt> {
+        self.conclude_put(r, sol, out, None)
+    }
+
+    /// `conclude`, the fact put already where `put` says what `Store::put` gave.
+    fn conclude_put(&mut self, r: &Rc<ERule>, mut sol: Sol, out: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Halt> {
+        self.settle_negs(r, &mut sol.prems, &sol.s);
         let head = &r.clause.head;
         let persp_t = walk(&self.h, head.persp, &sol.s);
         let args: Vec<Term> = if persp_t.is_atom() {
@@ -5985,9 +5879,6 @@ impl Eval {
             self.diag_once(msg);
             return Ok(());
         }
-        if self.meeting.as_ref().is_some_and(|m| !m.crosses(r, &sol.prems, self.bridging.is_some())) {
-            return Ok(());
-        }
         if head.temporal == Temporal::Next {
             return self.stage(r.id, head.rel, persp, args, &sol.prems);
         }
@@ -6013,7 +5904,14 @@ impl Eval {
             },
             _ => None,
         };
-        let (id, is_new) = self.store.put(&self.h, head.rel, persp, &args, F_TICK);
+        let (id, is_new) = put.unwrap_or_else(|| self.store.put(&self.h, head.rel, persp, &args, F_TICK));
+        self.concluded(r, persp, cell, sol.prems, id, is_new, out)
+    }
+
+    /// What follows a conclusion's fact found or put: its firing kept, the walls, the counts and the news.
+    #[allow(clippy::too_many_arguments)]
+    fn concluded(&mut self, r: &ERule, persp: Sym, cell: Option<LatKey>, prems: Vec<PremRef>, id: FactId, is_new: bool, out: &mut Front) -> Result<(), Halt> {
+        let head = &r.clause.head;
         if is_new {
             *self.cost.new_by_rule.entry(r.id).or_insert(0) += 1;
         }
@@ -6039,7 +5937,7 @@ impl Eval {
                 Witness {
                     rule: r.id,
                     tick,
-                    prems: sol.prems,
+                    prems,
                 },
             )
         };
@@ -6055,11 +5953,16 @@ impl Eval {
                 )));
             }
             if let Err(e) = self.bump_steps() {
-                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel: head.rel, persp, args, id, is_new });
+                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel: head.rel, persp, args: self.store.args(id).to_vec(), id, is_new });
                 return Err(e);
             }
             self.charge_row(Some(r.id), true)?;
-            self.write_derived_by(r.id, head.rel, persp, &args, id, out);
+            if !self.defers(head.rel) {
+                let args = self.store.args(id).to_vec();
+                self.write_derived_by(r.id, head.rel, persp, &args, id, out);
+            } else {
+                self.prov.defer_derived_by(&self.store, id, r.id);
+            }
         } else {
             *self.cost.again_by_rule.entry(r.id).or_insert(0) += 1;
             if self.ds.charge {
@@ -6202,35 +6105,37 @@ impl Eval {
         self.store.eval_holes.iter().any(|&id| self.store.alive(id) && self.store.args(id).get(1).and_then(|t| t.as_atom()) == Some(reason))
     }
 
-    /// (an oracle of the measure, under ROFL_CENSUS: the relations this evaluation and the units below it hold most
-    /// rows of, said on stderr when the memory wall stops it)
-    fn census_at_wall(&self) {
-        let mut rows: FxMap<(Sym, Sym), (usize, usize)> = FxMap::default();
-        for (rel, book, n, _, _) in self.store.live_census() {
-            rows.entry((rel, book)).or_default().0 += n;
-        }
-        if let Some(lv) = &self.levels {
-            for (k, n) in lv.rel_rows() {
-                rows.entry(k).or_default().1 += n;
-            }
-        }
-        let mut v: Vec<_> = rows.into_iter().collect();
-        v.sort_by_key(|(_, (a, b))| std::cmp::Reverse(a + b));
-        let top: Vec<String> = v.iter().take(25).map(|((r, b), (a, u))| format!("{}[{}] {a}+{u}", self.h.name(*r), self.h.name(*b))).collect();
-        eprintln!("census at the memory wall, rows here+below: {}", top.join(", "));
-    }
-
     /// The memory wall, met at every step and at every premise matched: a firing can take gigabytes between two
     /// steps, which the kernel would take back by killing the process before the next one.
-    fn memory_met(&mut self) -> Result<(), Halt> {
+    pub(crate) fn memory_met(&mut self) -> Result<(), Halt> {
         use std::sync::atomic::Ordering::Relaxed;
-        if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps & 0x3ff != 0; false) {
+        if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps == 0 || self.steps & 0x3ff != 0; false) {
             return Ok(());
         }
-        self.memory_hit = true;
-        if !MEMORY_STOPPED.swap(true, Relaxed) && std::env::var_os("ROFL_CENSUS").is_some() {
-            self.census_at_wall();
+        // (the data goes to disk first, where the binary gives large blocks there; the watcher looks again before
+        // the wall is met again, so that what left the heap is counted gone)
+        if let Some(to_disk) = LARGE_TO_DISK.get() {
+            if !DATA_ON_DISK.swap(true, Relaxed) {
+                LARGE_MOVED.store(to_disk(), Relaxed);
+                SEAL_PAGES.store(true, Relaxed);
+                MEMORY_FULL.store(false, Relaxed);
+                std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
+                return Ok(());
+            }
+            // (a seal asked is made where the round files its news: until then the wall gives an eighth more)
+            let may = MEMORY_LIMIT.load(Relaxed).max(0);
+            if SEAL_PAGES.load(Relaxed) && MEMORY_USED.load(Relaxed) < may + may / 8 {
+                return Ok(());
+            }
+            if !SEAL_PAGES.load(Relaxed) && PAGES_SEALABLE.load(Relaxed) >= may as usize / 16 {
+                SEAL_PAGES.store(true, Relaxed);
+                MEMORY_FULL.store(false, Relaxed);
+                return Ok(());
+            }
+            SEAL_PAGES.store(false, Relaxed);
         }
+        self.memory_hit = true;
+        MEMORY_STOPPED.store(true, Relaxed);
         self.wall.spent.set(Some(("bytes", MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed))));
         Err(Halt::Budget("budget_exhausted", None))
     }
@@ -6277,7 +6182,7 @@ impl Eval {
         body: &[BodyElem],
         s0: Subst,
         depth: usize,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         rule_id: Option<Sym>,
     ) -> Result<Vec<Sol>, Halt> {
         self.solve_body_seeds(body, vec![s0], depth, front_at, rule_id)
@@ -6289,7 +6194,7 @@ impl Eval {
         body: &[BodyElem],
         seeds: Vec<Subst>,
         depth: usize,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         rule_id: Option<Sym>,
     ) -> Result<Vec<Sol>, Halt> {
         let mut acc: Vec<Sol> = seeds.into_iter().map(|s| Sol { s, prems: Vec::new() }).collect();
@@ -6541,6 +6446,39 @@ impl Eval {
             next.push(Sol { s: s2, prems });
         }
         Ok(())
+    }
+
+    /// A firing's negations as its rule keeps them: lazy where its positive premises say them again
+    /// (`store::Lazy`), spelled where not.
+    pub(crate) fn settle_negs(&mut self, r: &ERule, prems: &mut [PremRef], s: &Subst) {
+        if prems.len() != r.plan.len() {
+            return;
+        }
+        for i in 0..prems.len() {
+            let lazy = match (&r.plan[i], prems[i].kind()) {
+                (BodyElem::Neg(_), Prem::Neg(_)) => PremRef::Neg(LAZY),
+                (BodyElem::Bi { .. }, Prem::Bi(_)) => PremRef::Bi(LAZY),
+                _ => continue,
+            };
+            if self.store.lazy.as_ref().is_some_and(|z| z.sayable(r.id, prems, i)) {
+                prems[i] = lazy;
+            } else if prems[i] == PremRef::Neg(0) || prems[i] == PremRef::Bi(0) {
+                prems[i] = self.record_prem(&r.plan[i], prems[i], s);
+            }
+        }
+    }
+
+    /// A firing's lazy negations spelled, for a reader that quotes them.
+    pub(crate) fn unlazy(&mut self, rule: Sym, prems: &mut [PremRef]) {
+        for i in 0..prems.len() {
+            let k = match prems[i].kind() {
+                Prem::Neg(LAZY) => PremRef::Neg,
+                Prem::Bi(LAZY) => PremRef::Bi,
+                _ => continue,
+            };
+            let t = self.store.prem_name(&self.h, rule, prems, i);
+            prems[i] = k(self.h.key(&t));
+        }
     }
 
     #[inline(never)]
@@ -7136,7 +7074,7 @@ impl Eval {
         s: &Subst,
         depth: usize,
         keep: bool,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
     ) -> Result<(Vec<(Vec<Term>, Vec<ThrMember>)>, Option<Sym>), Halt> {
         let (cands, dropped) = self.inner_cands(rid, a, plan, s, depth, keep, front_at, false)?;
         let mut groups: Vec<(Vec<Term>, Vec<ThrMember>)> = Vec::with_capacity(cands.len());
@@ -7185,7 +7123,7 @@ impl Eval {
         s: &Subst,
         depth: usize,
         keep: bool,
-        front_at: Option<(usize, &FxSet<FactId>)>,
+        front_at: Option<(usize, &IdSet)>,
         hole: bool,
     ) -> Result<(Vec<(Vec<Term>, Vec<Cand>)>, Option<Sym>), Halt> {
         let inner: Vec<BodyElem> = plan.inner_order.iter().map(|i| a.body[*i].clone()).collect();
@@ -11068,7 +11006,13 @@ impl Eval {
             .map(|(sig, rule, tick, prems)| (self.firing_height(&prems), self.h.name(rule).to_string(), sig, rule, tick, prems))
             .collect();
         ms.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| cmp_js(&a.1, &b.1)).then_with(|| cmp_js(&a.2, &b.2)));
-        Ok(ms.into_iter().map(|(h, _, _, r, t, p)| (h, r, t, p)).collect())
+        Ok(ms
+            .into_iter()
+            .map(|(h, _, _, r, t, mut p)| {
+                self.unlazy(r, &mut p);
+                (h, r, t, p)
+            })
+            .collect())
     }
 
     /// The dominators of the derivation graph of `p`'s recursion: the facts
@@ -12249,14 +12193,13 @@ impl Eval {
     }
 
     /// The stored facts that match a premise, `only` among them when given.
-    fn store_answers(&mut self, l: &Lit, s: &Subst, only: Option<&FxSet<FactId>>) -> Vec<(Subst, PremRef)> {
+    fn store_answers(&mut self, l: &Lit, s: &Subst, only: Option<&IdSet>) -> Vec<(Subst, PremRef)> {
         let persp_t = walk(&self.h, l.persp, s);
         let persp = persp_t.as_atom();
         let cands: Vec<FactId> = match only {
             Some(keys) => {
-                // (the index read only as far as it is narrower than the news; a store that reads stretches would ask
-                // them all for what the news already holds)
-                let narrow = if self.store.reads_near() { None } else { self.index_probe(l, s, persp, keys.len().saturating_sub(1)) };
+                // (the index read only as far as it is narrower than the news)
+                let narrow = self.index_probe(l, s, persp, keys.len().saturating_sub(1));
                 match narrow {
                     Some(n) => n.into_iter().filter(|f| keys.contains(f)).collect(),
                     _ => {
@@ -12270,14 +12213,14 @@ impl Eval {
                                 r.rel == l.rel && (persp.is_none() || Some(r.persp) == persp)
                             }
                         };
-                        match ix.as_ref().and_then(|ix| ix.rows(store, keys.iter().copied(), l.args.len(), pos, vals)) {
+                        match ix.as_ref().and_then(|ix| ix.rows(store, keys.iter(), l.args.len(), pos, vals)) {
                             Some(rows) => rows.iter().copied().filter(kept).collect(),
-                            None => keys.iter().copied().filter(kept).collect(),
+                            None => keys.iter().filter(kept).collect(),
                         }
                     }
                 }
             }
-            None if (self.demand.asking || self.demand.refinding) && !self.firing && !self.store.unordered && !self.store.reads_near() => self.question_cands(l, s, persp),
+            None if (self.demand.asking || self.demand.refinding) && !self.firing && !self.store.unordered => self.question_cands(l, s, persp),
             None => match self.index_probe(l, s, persp, usize::MAX) {
                 Some(c) => c,
                 None => match persp {
@@ -12317,7 +12260,7 @@ impl Eval {
         l: &Lit,
         s: &Subst,
         depth: usize,
-        only: Option<&FxSet<FactId>>,
+        only: Option<&IdSet>,
     ) -> Result<Vec<(Subst, PremRef)>, Halt> {
         if l.temporal == Temporal::Init && self.store.tick != 0 {
             return Ok(Vec::new());
@@ -12328,7 +12271,7 @@ impl Eval {
         if let Some(ci) = self.vc.vclosure_for(l.rel) {
             // (news at a closure whose rows are facts too: the rows of those facts, not every row of the tree)
             if let Some(o) = only {
-                let mut news: Vec<FactId> = o.iter().copied().collect();
+                let mut news: Vec<FactId> = o.iter().collect();
                 news.sort_unstable();
                 let mut out = Vec::new();
                 for f in news {
@@ -12449,7 +12392,7 @@ impl Eval {
     /// thread (rvsc ch600).
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
-    fn unfold(&mut self, l: &Lit, s: &Subst, depth: usize, only: Option<&FxSet<FactId>>, drs: Vec<Rc<ERule>>, call: Option<String>, tabled: bool, out: &[(Subst, PremRef)], seen_keys: &mut HashSet<String>, open: &mut Vec<(Subst, PremRef, String)>) -> Result<(), Halt> {
+    fn unfold(&mut self, l: &Lit, s: &Subst, depth: usize, only: Option<&IdSet>, drs: Vec<Rc<ERule>>, call: Option<String>, tabled: bool, out: &[(Subst, PremRef)], seen_keys: &mut HashSet<String>, open: &mut Vec<(Subst, PremRef, String)>) -> Result<(), Halt> {
         let mut u = self.open_unfold(l, s, only, call, out);
         let r = self.unfold_passes(&mut u, l, s, depth, &drs, seen_keys, open);
         self.close_unfold(u, r.is_ok(), tabled, drs, depth);
@@ -12482,7 +12425,7 @@ impl Eval {
     /// matched back to the caller (`lr`): no solution carries the bindings of every
     /// call around it.
     #[inline(never)]
-    fn open_unfold(&mut self, l: &Lit, s: &Subst, only: Option<&FxSet<FactId>>, call: Option<String>, out: &[(Subst, PremRef)]) -> Unfolding {
+    fn open_unfold(&mut self, l: &Lit, s: &Subst, only: Option<&IdSet>, call: Option<String>, out: &[(Subst, PremRef)]) -> Unfolding {
         let p = self.demand.calls.len();
         let scc_from = self.demand.scc.len();
         let mut u = Unfolding { pushed: call.is_some(), p, scc_from, lr: None, pass: 0, scc: false, full: false, old: false, marks: Vec::new() };
@@ -13919,6 +13862,87 @@ pub fn plan_body(h: &Heap, c: &Clause) -> (Vec<BodyElem>, Option<usize>, bool, V
         h.vars_of(*t, &mut outside);
     }
     plan_elems(h, &must, &c.body, &[], &outside)
+}
+
+/// Each rule's negations that its positive premises bind, so a firing need not spell them (`store::Lazy`): for each
+/// variable of the negation, the first positive premise of the plan that holds it. A variable none holds is left
+/// open, named as a firing names it (`canon_vars`: by its place among the open ones); not in a rule answered on
+/// demand, whose firings name the same negation now lazily and now by its text.
+fn lazy_negs(h: &mut Heap, rules: &[Rc<ERule>], demanded: &HashSet<Sym>) -> crate::store::Lazy {
+    let mut out = crate::store::Lazy::default();
+    for r in rules {
+        let mut lr = crate::store::LazyRule::default();
+        let pos_vars: Vec<(usize, Vec<Sym>)> = r.plan.iter().enumerate().filter_map(|(j, b)| match b {
+            BodyElem::Pos(l) => {
+                let mut vs = Vec::new();
+                for t in std::iter::once(&l.persp).chain(&l.args) {
+                    h.vars_of(*t, &mut vs);
+                }
+                Some((j, vs))
+            }
+            _ => None,
+        }).collect();
+        // (what a builtin or an aggregate may bind is no open variable: a rule with an aggregate leaves none open)
+        let mut bound: Vec<Sym> = pos_vars.iter().flat_map(|(_, vs)| vs.iter().copied()).collect();
+        for b in &r.plan {
+            if let BodyElem::Bi { l, r, .. } = b {
+                h.vars_of(*l, &mut bound);
+                h.vars_of(*r, &mut bound);
+            }
+        }
+        let shut = r.has_demand_prem || demanded.contains(&r.clause.head.rel) || r.plan.iter().any(|b| matches!(b, BodyElem::Agg(_)));
+        for (i, b) in r.plan.iter().enumerate() {
+            let mut vs = Vec::new();
+            let said = match b {
+                BodyElem::Neg(l) => {
+                    for t in std::iter::once(&l.persp).chain(&l.args) {
+                        h.vars_of(*t, &mut vs);
+                    }
+                    let open: Vec<Sym> = vs.iter().copied().filter(|v| !shut && !bound.contains(v)).collect();
+                    vs.retain(|v| !open.contains(v));
+                    let mut sb: Subst = Vec::new();
+                    for (k, v) in open.iter().enumerate() {
+                        let c = h.var(&k.to_string());
+                        sb.push((*v, c));
+                    }
+                    let persp = resolve(h, l.persp, &sb);
+                    let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, &sb)).collect();
+                    crate::store::Said::Neg(l.rel, persp, args.into())
+                }
+                BodyElem::Bi { op, l, r } => {
+                    h.vars_of(*l, &mut vs);
+                    h.vars_of(*r, &mut vs);
+                    crate::store::Said::Bi(*op, *l, *r)
+                }
+                _ => continue,
+            };
+            let mut by: Vec<usize> = Vec::new();
+            let whole = vs.iter().all(|v| match pos_vars.iter().find(|(_, pv)| pv.contains(v)) {
+                Some((j, _)) => {
+                    let BodyElem::Pos(p) = &r.plan[*j] else { unreachable!() };
+                    let k = match lr.pos.iter().position(|x| x.0 == *j) {
+                        Some(k) => k,
+                        None => {
+                            lr.pos.push((*j, p.persp, p.args.clone().into()));
+                            lr.pos.len() - 1
+                        }
+                    };
+                    if !by.contains(&k) {
+                        by.push(k);
+                    }
+                    true
+                }
+                None => false,
+            });
+            if whole {
+                lr.said.push((i, said, by.into()));
+            }
+        }
+        if !lr.said.is_empty() {
+            out.rules.insert(r.id, lr);
+        }
+    }
+    out
 }
 
 /// `plan_order`, with the elements rather than their positions.
@@ -15533,8 +15557,7 @@ impl Eval {
     /// the evaluation renamed, and the engine's own counter is put back.
     pub fn why_text_with(&mut self, lit: &Lit, o: &WhyOpts, shown: Option<&str>) -> Result<String, String> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
-        let h: *mut crate::term::Heap = &mut self.h;
-        let r = levels::far_names(h, || self.questioned(|e| e.why_at(lit, o, shown)));
+        let r = self.questioned(|e| e.why_at(lit, o, shown));
         self.rename_counter = saved;
         r
     }
@@ -15637,6 +15660,7 @@ impl Eval {
         self.why.scans = 0;
         self.why.done.clear();
         self.vc.row_done.clear();
+        self.vc.asked_row = None;
         self.why.heights.clear();
         self.why.heads.clear();
         self.why.unk = if self.plain { self.unknown_ctx() } else { None };
@@ -15749,7 +15773,6 @@ impl Eval {
     }
 
     fn render_why(&mut self, id: FactId, indent: usize, seen: &mut HashSet<FactId>, o: &WhyOpts, next: &mut Vec<WhyTask>) {
-        let id = self.store.current(id);
         let r = self.store.rec(id);
         let key = fact_key(&self.h, r.rel, r.persp, self.store.args(id));
         let pad = "  ".repeat(indent);
@@ -15836,7 +15859,8 @@ impl Eval {
     }
 
     /// The premises of one firing of `id`, each at `indent`.
-    fn push_firing(&mut self, id: FactId, rule: Sym, tick: u32, prems: Vec<PremRef>, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
+    fn push_firing(&mut self, id: FactId, rule: Sym, tick: u32, mut prems: Vec<PremRef>, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
+        self.unlazy(rule, &mut prems);
         // a staged firing is stamped with the tick it arrived in and
         // read the tick before it: one that concludes a carried
         // lattice value, or cites a cell sealed before its tick
@@ -15926,6 +15950,7 @@ impl Eval {
                     for (k, i) in order.iter().enumerate() {
                         prems[*i] = sol.prems[k];
                     }
+                    self.settle_negs(&r, &mut prems, &sol.s);
                     out.push((r.id, tick, prems));
                 }
             }
@@ -16219,7 +16244,7 @@ impl Eval {
                 }
             }
             Prem::Bi(d) => next.line(format!("{}{} [builtin]", "  ".repeat(indent), self.h.name(d))),
-            Prem::VRow(k) => self.render_vrow(k, indent, next),
+            Prem::VRow(k) => self.render_vrow(k, indent, o, next),
             // AN AGGREGATE PREMISE IS ITS CELL: what it folded, what it
             // sealed, and its members, each explained in turn. A digest of
             // `WHY_MEMBERS` by default; `why all` prints every one.
@@ -16539,8 +16564,7 @@ impl Eval {
     pub fn whynot_text(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Halt> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let asking = std::mem::replace(&mut self.demand.asking, true);
-        let h: *mut crate::term::Heap = &mut self.h;
-        let r = levels::far_names(h, || self.questioned(|e| e.whynot_at(lit, b, shown)));
+        let r = self.questioned(|e| e.whynot_at(lit, b, shown));
         self.demand.asking = asking;
         self.demand.asked.clear();
         self.demand.trail.clear();
@@ -16605,13 +16629,25 @@ impl Eval {
     /// AN OPEN QUESTION THAT HOLDS, OVER A CORPUS, IS A TABLE OF FILES: how many answers each file holds, read off
     /// the units, and the files that hold none. Why a file holds none is not walked here: a row opens when the
     /// question is asked in that file (`whynot_files`), which thaws it alone. An answer is of the file its first
-    /// node names. None for a ground question and for a world that is not read from units.
+    /// node names. None for a ground question and for a world whose facts name no file.
     fn held_by_file(&mut self, lit: &Lit, k: &str, found: &[(Subst, PremRef)]) -> Option<String> {
-        let mut files: Vec<String> = self.levels.as_ref()?.files().into_iter().map(|f| format!("n{f:016x}")).collect();
-        files.sort_unstable();
         if self.h.is_ground(lit.persp) && lit.args.iter().all(|a| self.h.is_ground(*a)) {
             return None;
         }
+        let mut key = String::new();
+        let mut files: FxSet<String> = FxSet::default();
+        for id in self.store.all_facts() {
+            key.clear();
+            self.store.write_key(&self.h, id, &mut key);
+            if let Some(f) = volumes::first_file(&key) {
+                files.insert(format!("n{f}"));
+            }
+        }
+        if files.is_empty() {
+            return None;
+        }
+        let mut files: Vec<String> = files.into_iter().collect();
+        files.sort_unstable();
         let mut held: HashMap<String, usize> = HashMap::new();
         for (s, _) in found {
             let key = self.lit_key(lit, s);
@@ -17016,7 +17052,7 @@ impl Eval {
                         Prem::Fact(f) => Some(self.store.key(&self.h, f)),
                         Prem::Bi(d) => Some(self.h.name(d).to_string()),
                         Prem::Neg(k) => Some(format!("not {}", self.h.name(k))),
-                        Prem::VRow(k) => Some(self.h.name(k).to_string()),
+                        Prem::VRow(k) => Some(self.store.vrow_of.spelled(&self.h, k)),
                         Prem::Cell(_) => None,
                     })
                     .collect();
@@ -17105,11 +17141,11 @@ impl Eval {
     /// fork over the core alone (`thaw`), and the walk goes on there: the lower stage reads no other file. One that
     /// names no file, or whose text this world was not given, is said, not walked.
     fn explain_thawed(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx) -> Result<Option<Vec<WnLine>>, Halt> {
-        if self.thawed {
+        if self.thawed.is_some() {
             return Ok(None);
         }
         if ctx.stage.is_none() {
-            ctx.stage = Some(self.lemma_stage().map(Rc::new));
+            ctx.stage = Some(self.cut_stage().map(Rc::new));
         }
         let Some(st) = ctx.stage.clone().flatten() else { return Ok(None) };
         if !st.heads.contains(&lit.rel) {
@@ -17127,7 +17163,7 @@ impl Eval {
         }
         let Some((f, mut low)) = file.as_ref().and_then(|f| ctx.thawed.remove_entry(f)) else {
             // (a rule that reads no file is fired above the stage too: what it reads is here)
-            let below = self.rules.iter().any(|r| r.clause.head.rel == lit.rel && st.rules.contains(&r.id) && !st.free.contains(&r.id));
+            let below = self.rules.iter().any(|r| r.clause.head.rel == lit.rel && st.rules.contains(&r.id));
             if !below {
                 return Ok(None);
             }
@@ -17163,9 +17199,6 @@ impl Eval {
     /// are cut from (`lower_sources`, read once).
     fn lower_text(&mut self, file: &str) -> Option<String> {
         if self.lower_texts.is_none() {
-            if let Some(k) = &self.lower_kept {
-                return k.get(file).map(str::to_string);
-            }
             let sources = self.lower_sources.clone()?;
             let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
             let cut = volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
@@ -17178,19 +17211,47 @@ impl Eval {
     /// lower stage whole, keeping the books the world cut. What `why --all` unfolds a lemma in and a `whynot` walks
     /// below the cut in.
     pub fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
+        Ok(self.thawed(text, st, None)?.0)
+    }
+
+    /// The lemmas the lower stage of a file's `text` proves (`thaw`), named in this world; `held`, the lemmas it gave
+    /// before, are taken out of the fork first.
+    pub fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
+        let (low, stood) = self.thawed(text, st, Some(held))?;
+        Ok(self.lemmas_in(&low, &stood, st))
+    }
+
+    /// The lemmas `low`, a fork of this world, proved beyond the records that `stood`, named in this world.
+    pub fn lemmas_in(&mut self, low: &Eval, stood: &[bool], st: &stages::Stage) -> Vec<(Sym, Sym, Vec<Term>)> {
+        let ids: Vec<FactId> = (0..low.store.len_ids())
+            .filter(|&id| !stood.get(id as usize).copied().unwrap_or(false) && low.store.alive(id) && st.given.contains(&low.store.rec(id).rel) && !st.cut.contains(&low.store.rec(id).persp))
+            .collect();
+        ids.into_iter()
+            .map(|id| {
+                let r = low.store.rec(id);
+                let args = low.store.args(id).iter().map(|a| port_term(*a, &low.h, &mut self.h)).collect();
+                (self.h.intern(low.h.name(r.rel)), self.h.intern(low.h.name(r.persp)), args)
+            })
+            .collect()
+    }
+
+    /// `thaw`, with the lemmas the world held (or of them, `held`) taken out of the fork before it reads the file,
+    /// and which records stood then: what else the fork holds it proved anew.
+    fn thawed(&self, text: &str, st: &stages::Stage, held: Option<&[FactId]>) -> Result<(Eval, Vec<bool>), Halt> {
         let mut low = self.fork();
         low.lower_texts = None;
         low.lower_sources = None;
-        low.lower_kept = None;
-        low.thawed = true;
-        // (a reader of units: the file's lower stage is evaluated over the core alone)
-        if low.levels.take().is_some() {
-            low.store.reads_none();
-        }
+        low.thawed = Some(low.store.len_ids());
+        let held: Vec<FactId> = match held {
+            Some(h) => h.to_vec(),
+            None => low.store.all_facts().into_iter().filter(|&id| { let r = low.store.rec(id); r.base() && st.heads.contains(&r.rel) && !st.cut.contains(&r.persp) }).collect(),
+        };
+        low.store.remove_many(&held);
+        let stood: Vec<bool> = (0..low.store.len_ids()).map(|id| low.store.alive(id)).collect();
         volumes::load_text(&mut low, text)?;
         low.lower_stage(st)?;
         low.demand.asking = true;
-        Ok(low)
+        Ok((low, stood))
     }
 
     /// One rule that could conclude `lit`: its failing premise instances, each
@@ -17332,10 +17393,10 @@ impl Eval {
     /// A question of one file whose rules are of the lower stage a world cut: the file thawed, and the question there.
     fn thawed_for(&mut self, lit: &Lit, vols: &[(String, String)]) -> Result<Option<(Eval, Lit)>, Halt> {
         let [(prefix, _)] = vols else { return Ok(None) };
-        if self.thawed {
+        if self.thawed.is_some() {
             return Ok(None);
         }
-        let Some(st) = self.lemma_stage() else { return Ok(None) };
+        let Some(st) = self.cut_stage() else { return Ok(None) };
         if !st.heads.contains(&lit.rel) {
             return Ok(None);
         }
@@ -17909,8 +17970,10 @@ fn reaches_in(deps: &HashMap<Sym, HashSet<Sym>>, from: Sym, to: Sym) -> bool {
     false
 }
 
+
 #[allow(dead_code)]
 fn eval_is_send() {
     fn send<T: Send>() {}
     send::<Eval>();
 }
+

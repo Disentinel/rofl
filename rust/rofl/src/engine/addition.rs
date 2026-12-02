@@ -446,6 +446,9 @@ impl Eval {
         if added.iter().any(|f| self.clo.closures.iter().any(|c| c.rel == self.store.rec(*f).rel)) {
             self.clo.closures_engage(&self.store);
         }
+        if new_rules.is_empty() && called.is_empty() && self.pages_edits(&grown) {
+            return self.pages_delta(added, &[]);
+        }
         let moved = if new_rules.is_empty() { HashSet::new() } else { self.rerank()? };
         self.vc.near_moved = false;
         self.vc.near_out.clear();
@@ -515,17 +518,20 @@ impl Eval {
         if from.iter().any(|r| self.demand.on(*r)) {
             why.push("read on demand");
         }
-        if self.prov.no_witness {
+        // (where no witness is kept, the pages find what loses its support by firing the rules again; a base fact a rule
+        // concludes too would have to be found derived again where it was taken out)
+        let grown = self.grow(&from, &HashSet::new());
+        let paged = self.prov.no_witness && self.pages_edits(&grown);
+        if self.prov.no_witness && (!paged || from.iter().any(|r| self.rules.iter().any(|x| x.clause.head.rel == *r))) {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
         if !why.is_empty() {
             why.dedup();
             return Err(why.join("; "));
         }
-        let grown = self.grow(&from, &HashSet::new());
         let grown = self.lattices_untouched(facts, &from, grown);
         // A REFUSAL TOUCHES NOTHING: the delta is decided before a fact is taken out
-        if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[])) {
+        if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged)) {
             return Err(why);
         }
         let mut all: Vec<FactId> = facts.to_vec();
@@ -540,6 +546,10 @@ impl Eval {
         // where a rule still makes it)
         self.vsnapshot();
         let fired: Vec<FactId> = facts.iter().copied().filter(|f| !self.store.firings(*f).is_empty()).collect();
+        if fired.is_empty() && self.pages_edits(&grown) {
+            self.store.remove_many(&all);
+            return self.pages_delta(&[], &all);
+        }
         self.withdraw_unswept(&fired, |_, _| true);
         self.store.remove_many(&all);
         self.vc.near_moved = false;
@@ -576,7 +586,7 @@ impl Eval {
         if self.prov.no_witness {
             why.push("the world keeps no witness, so nothing says which facts lose their last support");
         }
-        if rules.len() != gone.len() {
+        if rules.len() != gone.len() && !self.never_ran(gone, &rules) {
             why.push("a rule taken out is not run as written (lowered by a declaration, or outside the cone of asks)");
         }
         for r in &rules {
@@ -614,10 +624,28 @@ impl Eval {
         } else {
             lost.clear();
         }
+        let before = self.rules.clone();
         self.store.remove_many(rows);
         if brk!("rule_out_unprepared" => false; true) && !self.reprepare_keeping_trees() {
             self.store.dirty = true;
             return Err("a closure answered from its tree is declared, dropped or answered another way".into());
+        }
+        // a rule the cone of asks no longer reaches goes as a rule taken out goes: a fresh evaluation runs it not
+        let left: Vec<Rc<ERule>> = before.into_iter().filter(|r| mark.rules.contains_key(&r.id) && !self.rule_at.contains_key(&r.id) && self.pruned.contains(&r.clause.head.rel)).collect();
+        if !left.is_empty() {
+            let ids: HashSet<Sym> = left.iter().map(|r| r.id).collect();
+            let mut more: Vec<FactId> = Vec::new();
+            for r in &left {
+                let fired = self.store.rel_all(&self.h, r.clause.head.rel).into_iter().filter(|f| self.store.alive(*f) && self.store.fired_by(*f, r.id));
+                more.extend(fired);
+            }
+            more.sort_unstable();
+            more.dedup();
+            self.withdraw_unswept(&more, |r, _| ids.contains(&r));
+            lost.extend(more);
+            lost.sort_unstable();
+            lost.dedup();
+            mark.rules.retain(|id, _| !ids.contains(id));
         }
         let (added, called, moves) = self.prep_moves(&mark);
         let mut why: Vec<String> = moves.into_iter().map(String::from).collect();
@@ -634,7 +662,7 @@ impl Eval {
             return Err(why.join("; "));
         }
         let mut from: HashSet<Sym> = rows.iter().map(|f| self.store.rec(*f).rel).collect();
-        from.extend(rules.iter().map(|r| r.clause.head.rel));
+        from.extend(rules.iter().chain(&left).map(|r| r.clause.head.rel));
         let grown = self.grow(&from, &HashSet::new());
         self.add.lost = lost;
         self.vc.near_moved = false;
@@ -651,6 +679,19 @@ impl Eval {
         }
         self.vsettle_forests();
         Ok(d)
+    }
+
+    /// Whether each of `gone` not among the rules run (`rules`) is outside the cone of asks and made nothing: taking it
+    /// out is taking its rows out.
+    fn never_ran(&mut self, gone: &[Sym], rules: &[Rc<ERule>]) -> bool {
+        let unrun: Vec<Sym> = gone.iter().copied().filter(|id| !rules.iter().any(|r| r.id == *id)).collect();
+        let (stored, _) = crate::reflect::decode_rules(&mut self.h, &self.v, &mut self.store);
+        unrun.iter().all(|id| {
+            stored.iter().find(|d| d.id == *id).is_some_and(|d| {
+                let head = d.clause.head.rel;
+                self.pruned.contains(&head) && self.store.rel_all(&self.h, head).into_iter().all(|f| !self.store.alive(f) || !self.store.fired_by(f, *id))
+            })
+        })
     }
 
     /// The addition worked out over the program without the rules of what a hole or a shrug may move that it reaches
@@ -679,12 +720,10 @@ impl Eval {
     /// `plan` solved as rule `r` solves its body, from each of `seeds`, the solutions in the order of the seeds.
     pub(super) fn solve_seeds_as(&mut self, r: &ERule, plan: &[BodyElem], seeds: Vec<Subst>) -> Result<Vec<Sol>, Halt> {
         let outer = self.cur_rule.replace(r.id);
-        let seam_was = crate::store::SEAM_RULE.with(|c| c.replace(r.id));
         let was = std::mem::replace(&mut self.firing, true);
         let sols = self.solve_body_seeds(plan, seeds, 0, None, Some(r.id));
         self.firing = was;
         self.cur_rule = outer;
-        crate::store::SEAM_RULE.with(|c| c.set(seam_was));
         sols
     }
 
@@ -807,6 +846,9 @@ impl Eval {
         if !seeds.is_empty() && !self.store.has_citers() {
             self.store.index_citers();
         }
+        if self.overdelete_by_height(&seeds, over, over_base, d) {
+            return;
+        }
         let lost: FxSet<FactId> = seeds.iter().copied().collect();
         let mut reach: FxSet<FactId> = FxSet::default();
         let mut stack = seeds;
@@ -883,6 +925,135 @@ impl Eval {
         self.store.sweep();
     }
 
+    /// The recorded heights of facts put alive since they were made are forgotten, and found again from their
+    /// firings (`Store::heights_of_ids`).
+    pub fn heights_settle(&mut self) {
+        let born = self.store.born.as_mut().map(std::mem::take).unwrap_or_default();
+        for f in &born {
+            self.heights_rec.remove(f);
+        }
+        let mut live: Vec<FactId> = born.into_iter().filter(|f| self.store.alive(*f)).collect();
+        live.sort_unstable();
+        live.dedup();
+        self.store.heights_of_ids(live.iter().copied(), &mut self.heights_rec);
+    }
+
+    /// Every live fact given its recorded height where it has none (`Store::heights_by_id`); from then on what is
+    /// put alive is noted, to forget its height.
+    pub fn record_heights(&mut self) {
+        self.heights_settle();
+        self.store.heights_by_id(&mut self.heights_rec);
+        self.store.born.get_or_insert_with(Vec::new);
+    }
+
+    /// `overdelete` BY THE RECORDED HEIGHTS: the seeds and what cites what goes, lowest first; a fact that holds a
+    /// firing whose fact premises stand and are recorded lower than it stands, and sends nothing on (that firing cannot
+    /// rest on it); the rest goes, and its citers are looked at. Of what goes, what a firing still proves from what
+    /// stands, through each other, stands after all (the least such set, as `overdelete` finds it over all it
+    /// reaches), and is recorded again; the rest goes whole. A fact with no recorded height goes. False, and nothing
+    /// touched, where a seed has none: the world was not kept with its heights.
+    fn overdelete_by_height(&mut self, seeds: &[FactId], over: &mut HashSet<FactId>, over_base: &mut HashSet<FactId>, d: &mut AddDelta) -> bool {
+        use std::cmp::Reverse;
+        if seeds.is_empty() || self.heights_rec.is_empty() {
+            return false;
+        }
+        self.heights_settle();
+        if self.heights_rec.is_empty() || seeds.iter().any(|&x| self.store.alive(x) && !self.store.rec(x).base() && !self.heights_rec.contains_key(&x)) {
+            return false;
+        }
+        let none = u32::MAX;
+        let lost: FxSet<FactId> = seeds.iter().copied().collect();
+        // (a fact with no recorded height goes first: it never stands, and nothing stands on it)
+        let first = |rec: &Heights, x: FactId| Reverse((rec.get(&x).map_or(0, |h| h + 1), x));
+        let mut heap: std::collections::BinaryHeap<Reverse<(u32, FactId)>> = seeds.iter().map(|&x| first(&self.heights_rec, x)).collect();
+        let (mut seen, mut stood, mut going): (FxSet<FactId>, Vec<FactId>, FxSet<FactId>) = (FxSet::default(), Vec::new(), FxSet::default());
+        while let Some(Reverse((_, x))) = heap.pop() {
+            if over.contains(&x) || over_base.contains(&x) || !seen.insert(x) {
+                continue;
+            }
+            if self.store.rec(x).base() {
+                self.withdraw_unswept(&[x], |_, _| true);
+                over_base.insert(x);
+                continue;
+            }
+            if !self.store.alive(x) && !lost.contains(&x) {
+                continue;
+            }
+            let (store, rec, hx) = (&self.store, &self.heights_rec, self.heights_rec.get(&x).copied().unwrap_or(none));
+            let stands = hx != none && store.alive(x) && store.firings(x).iter().any(|(_, _, ps)| ps.iter().all(|p| match p.kind() {
+                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && !going.contains(&g) && rec.get(&g).is_some_and(|hg| *hg < hx),
+                Prem::Neg(_) | Prem::Bi(_) => true,
+                Prem::Cell(_) | Prem::VRow(_) => false,
+            }));
+            if stands {
+                stood.push(x);
+                continue;
+            }
+            going.insert(x);
+            for y in self.store.citers_one(x) {
+                if self.store.alive(y) && !over.contains(&y) && !seen.contains(&y) && self.store.cites(y, PremRef::Fact(x)) {
+                    heap.push(first(&self.heights_rec, y));
+                }
+            }
+        }
+        // what goes and is still proved from what stands, through each other
+        let mut back: FxSet<FactId> = FxSet::default();
+        let mut queue: Vec<FactId> = going.iter().copied().collect();
+        while let Some(x) = queue.pop() {
+            if back.contains(&x) || !self.store.alive(x) {
+                continue;
+            }
+            let (store, seed) = (&self.store, lost.contains(&x));
+            let proved = store.firings(x).iter().any(|(_, _, ps)| ps.iter().all(|p| match p.kind() {
+                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && (!going.contains(&g) || back.contains(&g)),
+                Prem::Neg(_) | Prem::Bi(_) => true,
+                Prem::Cell(_) | Prem::VRow(_) => !seed,
+            }));
+            if proved {
+                back.insert(x);
+                queue.extend(store.citers_one(x).into_iter().filter(|y| going.contains(y) && !back.contains(y)));
+            }
+        }
+        let mut out: Vec<FactId> = going.iter().copied().filter(|x| !back.contains(x)).collect();
+        out.sort_unstable();
+        for x in out {
+            if lost.contains(&x) && self.store.firings(x).iter().any(|(_, _, ps)| ps.iter().any(|p| matches!(p.kind(), Prem::Cell(_) | Prem::VRow(_)))) {
+                self.add.retry.insert(x);
+            }
+            self.withdraw_unswept(&[x], |_, _| true);
+            if self.store.alive(x) {
+                self.store.retire(x);
+            }
+            over.insert(x);
+            self.heights_rec.remove(&x);
+            d.overdeleted += 1;
+            self.meter_rel(x, Count::Out);
+        }
+        let mut back: Vec<FactId> = back.into_iter().collect();
+        back.sort_unstable();
+        for &x in &back {
+            self.heights_rec.remove(&x);
+        }
+        for x in stood.into_iter().chain(back.iter().copied()) {
+            let store = &self.store;
+            let dead: HashSet<FactId> = store.firings(x).iter().flat_map(|(_, _, ps)| ps.iter()).filter_map(|p| match p.kind() {
+                Prem::Fact(g) if !store.alive(g) || over.contains(&g) => Some(g),
+                _ => None,
+            }).collect();
+            if dead.is_empty() {
+                continue;
+            }
+            self.withdraw_unswept(&[x], |_, ps| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if dead.contains(&g))));
+            self.add.refired.push(x);
+            d.kept += 1;
+            self.meter_rel(x, Count::Kept);
+        }
+        self.store.sweep();
+        // (what stood after all is recorded again from the firings it kept)
+        self.store.heights_of_ids(back.iter().copied(), &mut self.heights_rec);
+        true
+    }
+
     fn meter_rel(&self, x: FactId, c: Count) {
         if meter::on() {
             meter::rel(self.h.name(self.store.rec(x).rel), c);
@@ -950,7 +1121,7 @@ impl Eval {
                 for e in &r.plan[..i] {
                     let facts: Vec<FactId> = match e {
                         BodyElem::Pos(l) => by.get(&l.rel).cloned().unwrap_or_default(),
-                        BodyElem::Neg(l) => came.get(&l.rel).map(|s| s.iter().copied().collect()).unwrap_or_default(),
+                        BodyElem::Neg(l) => came.get(&l.rel).map(|s| s.iter().collect()).unwrap_or_default(),
                         _ => continue,
                     };
                     let l = e.lit().unwrap();
@@ -1124,7 +1295,7 @@ impl Eval {
                 let starts = match vrows.get(&n.lit.rel) {
                     Some(rows) => self.neg_row_seeds(n, rows),
                     None => {
-                        let mut blockers: Vec<FactId> = st.news.by_rel[&n.lit.rel].iter().copied().collect();
+                        let mut blockers: Vec<FactId> = st.news.by_rel[&n.lit.rel].iter().collect();
                         blockers.sort_unstable();
                         self.neg_seeds(n, blockers)
                     }
@@ -1136,6 +1307,7 @@ impl Eval {
                         let k = self.anon_lit_key(l, &sol.s);
                         prems.insert(*j, PremRef::Neg(self.h.key(&k)));
                     }
+                    self.settle_negs(r, &mut prems, &sol.s);
                     let head = &r.clause.head;
                     let persp = walk(&self.h, head.persp, &sol.s);
                     let args: Vec<Term> = head.args.iter().map(|a| resolve(&mut self.h, *a, &sol.s)).collect();
@@ -1390,7 +1562,7 @@ impl Eval {
     /// The thresholds left open after the levels close, and the news that closing makes is what the window carries on.
     fn settle_thresholds(&mut self, news: &Front) -> Result<(), Halt> {
         // (a threshold closed after the levels makes facts the news does not hold)
-        self.add.fresh = self.memo.thr_open.is_empty().then(|| news.keys.iter().copied().collect());
+        self.add.fresh = self.memo.thr_open.is_empty().then(|| news.keys.iter().collect());
         while !self.memo.thr_open.is_empty() {
             let open = self.memo.thr_open.len();
             self.close_thresholds_below(i64::MAX, true)?;
@@ -1474,7 +1646,7 @@ impl Eval {
         if lits.iter().any(|l| l.temporal != Temporal::Now || self.lat.is_cell(l.rel)) || key.iter().any(|v| !r.clause.head.args.contains(&Term::var(*v))) || self.vc.vclosures.iter().any(|c| rels.contains(&c.rel)) {
             return None;
         }
-        let mut facts: Vec<FactId> = news.by_rel.iter().filter(|(rel, _)| rels.contains(rel)).flat_map(|(_, ids)| ids.iter().copied()).collect();
+        let mut facts: Vec<FactId> = news.by_rel.iter().filter(|(rel, _)| rels.contains(rel)).flat_map(|(_, ids)| ids.iter()).collect();
         facts.extend(changed.iter().copied().filter(|f| rels.contains(&self.store.rec(*f).rel)));
         if !lower.is_empty() && brk!("add_lower_unfollowed" => false; true) {
             facts.extend(self.resting_on(r, lower).into_iter().filter(|f| rels.contains(&self.store.rec(*f).rel)));
@@ -1651,7 +1823,7 @@ impl Eval {
     /// An addition's own work: the lattices and calls it reaches, every rule sorted by how it fires again, what it
     /// refuses, what goes, and the window the fine path runs in.
     fn add_worked_out(&mut self, added: &[FactId], removed: &[FactId], fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<AddDelta, String> {
-        let plan = self.plan_of(fresh, grown, moved, called)?;
+        let plan = self.plan_of(fresh, grown, moved, called, false)?;
         // (what is forced goes is read before the joins and the based facts are retired)
         let forced = self.forced_facts(&plan);
         self.retire_joins(&plan);
@@ -1700,7 +1872,8 @@ impl Eval {
 
     /// THE PLAN OF A DELTA, and every refusal of it the store can tell before anything is taken out: the lattices and
     /// calls it reaches, every rule sorted by how it fires again, what goes. Reads the store; writes nothing to it.
-    fn plan_of(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<Plan, &'static str> {
+    /// `paged`: the pages work it out, finding by the rules what a negation withdraws.
+    fn plan_of(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Result<Plan, &'static str> {
         let call_rels = self.call_relations(called, fresh, grown);
         let (lats, joins) = self.lattices_reached(grown)?;
         let mut plan = Plan { lats, joins, call_rels, ..Plan::default() };
@@ -1711,13 +1884,13 @@ impl Eval {
         self.split_again(&mut plan);
         let changed: HashSet<Sym> = grown.union(&plan.dirty).copied().chain(plan.recompute.iter().map(|r| r.clause.head.rel)).collect();
         self.stage_changed(&mut plan, fresh, &changed);
-        self.refuse_changed(&plan, &changed)?;
+        self.refuse_changed(&plan, &changed, paged)?;
         Ok(plan)
     }
 
     /// Whether the delta `worked_out_beside_holes` would work out is refused, decided before the store is touched: what
     /// a hole, a shrug or a component stratified by its data may move set apart, and the plan of the rest.
-    fn delta_refused(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Option<String> {
+    fn delta_refused(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Option<String> {
         let reached: HashSet<Sym> = grown.iter().copied().chain(self.call_relations(called, fresh, grown)).collect();
         let aside = match self.hole_world(&reached, fresh) {
             Ok(a) => a,
@@ -1728,7 +1901,7 @@ impl Eval {
         let (rules, at) = (std::mem::replace(&mut self.rules, rules), std::mem::replace(&mut self.rule_at, at));
         let fresh: HashSet<Sym> = fresh.iter().copied().filter(|r| self.rule_at.contains_key(r)).collect();
         let grown: HashSet<Sym> = grown.difference(&aside).copied().collect();
-        let r = self.plan_of(&fresh, &grown, moved, called).err().map(str::to_string);
+        let r = self.plan_of(&fresh, &grown, moved, called, paged).err().map(str::to_string);
         (self.rules, self.rule_at) = (rules, at);
         r
     }
@@ -1974,7 +2147,7 @@ impl Eval {
     /// The refusals of what the addition would meet, each before anything is written: a lattice, a tag or a ledger
     /// concluded from what changed, a reader of the shrugs or a late rule reached, a hole, a dominance rule, and a world
     /// that keeps no witness beyond the monotone part.
-    fn refuse_changed(&mut self, plan: &Plan, changed: &HashSet<Sym>) -> Result<(), &'static str> {
+    fn refuse_changed(&mut self, plan: &Plan, changed: &HashSet<Sym>, paged: bool) -> Result<(), &'static str> {
         if !plan.staged.is_empty() && self.lat.has_cells() {
             return Err("a rule staged from what changed in a world with a lattice");
         }
@@ -1996,7 +2169,7 @@ impl Eval {
             return Err("a dominance rule reads what changed");
         }
         // a world that keeps no witness has no firing to name what a fact rests on: only the monotone part is kept
-        if self.prov.no_witness && (!plan.reset.is_empty() || !plan.negs.is_empty() || !plan.call_rels.is_empty()) {
+        if self.prov.no_witness && !paged && (!plan.reset.is_empty() || !plan.negs.is_empty() || !plan.call_rels.is_empty()) {
             return Err("the world keeps no witness, and what a negation or an aggregate withdraws is found through the firings");
         }
         Ok(())
@@ -2148,4 +2321,5 @@ impl LatticeState {
         true
     }
 }
+
 

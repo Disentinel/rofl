@@ -1,0 +1,34 @@
+# A world kept in a shared store (docs/cli.md, *A world kept in a shared store*): MinIO holds the pages, toxiproxy
+# sets the latency between it and the engines, three engines each with a cache of its own. bench.sh times them.
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: rofl
+      MINIO_ROOT_PASSWORD: rofl-rofl
+    volumes: [store:/data]
+  bucket:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: ["/bin/sh", "-c", "until mc alias set s http://minio:9000 rofl rofl-rofl; do sleep 1; done; mc mb -p s/rofl"]
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/toxiproxy.json"]
+    volumes: [./toxiproxy.json:/toxiproxy.json:ro]
+    depends_on: [minio]
+  a: &engine
+    build: {context: ../.., dockerfile: examples/store/Dockerfile}
+    environment:
+      ROFL_STORE: s3://toxiproxy:9101/rofl/worlds
+      AWS_ACCESS_KEY_ID: rofl
+      AWS_SECRET_ACCESS_KEY: rofl-rofl
+    volumes: ["${CORPUS:-./corpus}:/corpus", "cache-a:/cache"]
+    depends_on: [toxiproxy, bucket]
+  b:
+    <<: *engine
+    volumes: ["${CORPUS:-./corpus}:/corpus", "cache-b:/cache"]
+  c:
+    <<: *engine
+    volumes: ["${CORPUS:-./corpus}:/corpus", "cache-c:/cache"]
+volumes: {store: {}, cache-a: {}, cache-b: {}, cache-c: {}}
