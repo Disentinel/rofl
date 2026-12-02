@@ -188,7 +188,7 @@ In the audit:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `execution` | `value` |
 | `execution` | `tree` |

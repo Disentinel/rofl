@@ -1020,7 +1020,7 @@ A node
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `code` | `main` |
 | `code` | `flow` |
@@ -1067,7 +1067,7 @@ In the audit:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `flow` | `main` |
 | `audit` | `code` |
@@ -1078,7 +1078,7 @@ In the audit:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `execution` | `value` |
 | `execution` | `tree` |

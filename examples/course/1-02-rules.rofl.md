@@ -20,23 +20,23 @@ reads:
 
 Declared as facts:
 
-- A file F imports a file G
+- A file F uses a file G
 
-The imports:
+What uses what:
 
-- "app.js" imports "cart.js".
-- "app.js" imports "pay.js".
-- "cart.js" imports "price.js".
-- "pay.js" imports "price.js".
-- "price.js" imports "util.js".
-- "util.js" imports "cart.js".
-- "admin.js" imports "log.js".
+- "app.js" uses "cart.js".
+- "app.js" uses "pay.js".
+- "cart.js" uses "price.js".
+- "pay.js" uses "price.js".
+- "price.js" uses "util.js".
+- "util.js" uses "cart.js".
+- "admin.js" uses "log.js".
 
-A mark F is a node if F imports a file G.
+A mark F is a node if F uses a file G.
 
-A mark G is a node if a file F imports G.
+A mark G is a node if a file F uses G.
 
-A mark F links to a mark G if F imports G.
+A mark F links to a mark G if F uses G.
 
 The tour:
 
@@ -56,8 +56,8 @@ The tour:
 
 ```datalog
 lattice round(G, min R).
-round(G, 1) :- imports("app.js", G).
-round(H, R) :- round(G, R0), imports(G, H), R is R0 + 1.
+round(G, 1) :- uses("app.js", G).
+round(H, R) :- round(G, R0), uses(G, H), R is R0 + 1.
 step_lights(rounds, N, G) :- tour_step(rounds, N, _, _), round(G, R), N >= R.
 step_lights(rounds, N, "app.js") :- tour_step(rounds, N, _, _).
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
@@ -72,7 +72,7 @@ tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
 
 <!-- try -->
 ```rofl
-A file F reaches a file G if F imports G.
+A file F reaches a file G if F uses G.
 ```
 
 ```rofl
@@ -95,7 +95,7 @@ Declared as facts:
 
 > В ячейке выше подойдут два разных правила, и оба рекурсивные.
 >
-> **Линейное:** `A file F reaches a file H if F reaches a file G and G imports H.`
+> **Линейное:** `A file F reaches a file H if F reaches a file G and G uses H.`
 > В теле один `reaches`: путь растёт на одну стрелку за круг, глубина 4 —
 > это 4 круга.
 >

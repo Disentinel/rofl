@@ -37,3 +37,6 @@ Declared as facts:
 
 - <a id="phrase"></a>`phrase` — rows in this file
 
+> Books: a perspective is a book with a writer (boot.rofl). Every notebook can say which book sees which,
+> and read the audit of a flow no import licenses (docs/choosing-perspectives.md).
+

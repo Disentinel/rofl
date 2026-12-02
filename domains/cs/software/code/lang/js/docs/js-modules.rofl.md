@@ -79,7 +79,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `code` | `fs` |
 

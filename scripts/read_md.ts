@@ -572,7 +572,7 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
       if (!early) trace(headText, head);
       if (tm) head.tense = tm[1] === 'initially' ? 'init' : 'next';
       // a head that is a relation defined outside the text writes where that relation lives, unless a block says otherwise
-      const rule: Rule = { head, body: [], guards: new Map(), where, book: blockSet ? curBook : opts.homeBooks?.[head.rel] ?? curBook };
+      const rule: Rule = { head, body: [], guards: new Map(), where, book: head.book ?? (blockSet ? curBook : opts.homeBooks?.[head.rel] ?? curBook) };
       let whole = true;
       for (const c of conds) whole = condition(c, intros, rule) && whole;
       for (const it of intros) if (!known.has(it.v)) known.set(it.v, it.noun);
@@ -686,6 +686,8 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
     // a condition takes `but is not` apart (condition), so a rule could never say the sentence
     if (/\bbut is not\b/.test(head)) { const u = `HEAD "${head}": a declared sentence cannot say "but is not", which a condition reads as a negation; declare it without the negation and write that in the rule that uses it, with unless`; unparsed.push(u); if (!(u in lineOf)) lineOf[u] = at; return; }
     head = head.charAt(0).toLowerCase() + head.slice(1);
+    const tail = bookTail(head);
+    if (tail && slug(tail[0]) === rel.replace(/^nb__/, '')) head = tail[0];
     const parts: Part[] = []; let buf = ''; let n = 0; let last = 0; let m;
     const flush = () => { const t = buf.trim(); if (t) parts.push({ t: 'text', s: t }); buf = ''; };
     const re = /(?:\b(an?) ([a-z][\w-]*(?: [a-z][\w-]*){0,2}) )?\b([A-Z][A-Za-z0-9]*)\b/g;
@@ -1282,7 +1284,7 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
     return { ...c, args, dom, body: c.body.map(lit) };
   }
   const declaredFacts = new Set(declared);
-  const factLine = (l: Lit) => `${l.rel}${declaredFacts.has(l.rel) ? '' : bk(l.rel)}(${l.args.map(tstr).join(', ')})${l.tense ? ' @' + l.tense : ''}.`;
+  const factLine = (l: Lit) => `${l.rel}${l.book ? bk(l.rel, l.book) : declaredFacts.has(l.rel) ? '' : bk(l.rel)}(${l.args.map(tstr).join(', ')})${l.tense ? ' @' + l.tense : ''}.`;
   // one sentence as the literal it names, read against this file's vocabulary: how a question in the file's words is asked
   const literal = (text: string): string | null => {
     known = new Map(); subjectVar = null;
@@ -1600,6 +1602,9 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
 
 /** The lines of `md` the reader reads as sentences, whatever the words: which blocks it reads does not hang on the vocabulary, only what they say. */
 /** A sentence's relation named from its words, `A call C is unawaited` -> `unawaited`: a head the reader knew no sentence for (notebook/book.ts), a declaration with no anchor. */
+/** A head that ends `in the X` names the book X it writes, when its relation's name was made without those words (`slug`). */
+export const bookTail = (head: string): [string, string] | null => { const m = / in the (\$?\w+)$/.exec(head); return m ? [head.slice(0, m.index), m[1]] : null; };
+
 export const slug = (head: string): string => head.replace(/\b(?:[Aa]n?|[Tt]he) [a-z][\w-]*(?: [a-z][\w-]*){0,2} [A-Z][A-Za-z0-9]*\b/g, ' ').replace(/`[^`]*`|"[^"]*"|\b[A-Z][A-Za-z0-9]*\b/g, ' ')
   .toLowerCase().replace(/\b(a|an|the|is|are)\b/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 

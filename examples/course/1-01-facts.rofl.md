@@ -18,34 +18,34 @@ reads:
 
 Declared as facts:
 
-- A file F imports a file G
+- A file F uses a file G
 
-The imports:
+What uses what:
 
-- "app.js" imports "cart.js".
-- "app.js" imports "pay.js".
-- "cart.js" imports "price.js".
-- "pay.js" imports "price.js".
-- "price.js" imports "util.js".
+- "app.js" uses "cart.js".
+- "app.js" uses "pay.js".
+- "cart.js" uses "price.js".
+- "pay.js" uses "price.js".
+- "price.js" uses "util.js".
 
 > Справа те же факты нарисованы. Картинка — не отдельный рисунок, а те же
-> факты, сказанные словами графа: каждый файл стал узлом, каждый import —
+> факты, сказанные словами графа: каждый файл стал узлом, каждая связь uses —
 > стрелкой. Пролистай тур: он показывает, откуда берётся каждая часть.
 
-A mark F is a node if F imports some file.
+A mark F is a node if F uses some file.
 
-A mark G is a node if some file imports G.
+A mark G is a node if some file uses G.
 
-A mark F links to a mark G if F imports G.
+A mark F links to a mark G if F uses G.
 
 The tour:
 
 - `facts` is titled "Как факты становятся картинкой".
 - The tour `facts` is told in captions.
-- The tour `facts` at its step 1 is titled "Одна строчка" and says "app.js подключает cart.js. Это одна строка таблицы imports.".
+- The tour `facts` at its step 1 is titled "Одна строчка" and says "app.js подключает cart.js. Это одна строка таблицы uses.".
 - The tour `facts` at its step 1 lights "app.js".
 - The tour `facts` at its step 1 lights "cart.js".
-- The tour `facts` at its step 2 is titled "Вся таблица" and says "Пять строк imports. Других знаний о мире у движка нет.".
+- The tour `facts` at its step 2 is titled "Вся таблица" and says "Пять строк uses. Других знаний о мире у движка нет.".
 - The tour `facts` at its step 3 is titled "Тупик" and says "util.js никого не подключает: в таблице нет строки, где он стоит первым.".
 - The tour `facts` at its step 3 lights "util.js".
 
@@ -65,12 +65,12 @@ tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
 
 <!-- try -->
 ```rofl
-"pay.js" imports "bank.js".
+"pay.js" uses "bank.js".
 ```
 
 ```rofl
 draw graph
-? F imports G
+? F uses G
 never T is open
 ```
 
@@ -78,4 +78,4 @@ Declared as facts:
 
 - A task T is open
 
-`add_log` is open unless "util.js" imports "log.js".
+`add_log` is open unless "util.js" uses "log.js".

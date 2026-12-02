@@ -1386,7 +1386,7 @@ Declared as facts:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `code` | `assume` |
 
@@ -6119,7 +6119,7 @@ In the flow:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `flow` | `code` |
 | `flow` | `main` |
@@ -6550,7 +6550,7 @@ In the flow:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `execution` | `value` |
 | `execution` | `tree` |

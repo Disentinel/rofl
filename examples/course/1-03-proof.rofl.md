@@ -16,20 +16,20 @@
 
 Declared as facts:
 
-- A file F imports a file G
+- A file F uses a file G
 
-The imports:
+What uses what:
 
-- "app.js" imports "cart.js".
-- "app.js" imports "pay.js".
-- "cart.js" imports "price.js".
-- "pay.js" imports "price.js".
-- "price.js" imports "util.js".
-- "admin.js" imports "log.js".
+- "app.js" uses "cart.js".
+- "app.js" uses "pay.js".
+- "cart.js" uses "price.js".
+- "pay.js" uses "price.js".
+- "price.js" uses "util.js".
+- "admin.js" uses "log.js".
 
-A file F reaches a file G if F imports G.
+A file F reaches a file G if F uses G.
 
-A file F reaches a file H if F reaches a file G and G imports H.
+A file F reaches a file H if F reaches a file G and G uses H.
 
 ```rofl
 why "app.js" reaches "util.js"
@@ -39,13 +39,13 @@ draw proof
 ## Попробуй сам
 
 > Сделай так, чтобы admin.js доставал до cart.js, добавив один факт.
-> Прямой импорт `"admin.js" imports "cart.js".` не в счёт: путь должен идти
+> Прямой импорт `"admin.js" uses "cart.js".` не в счёт: путь должен идти
 > через log.js, до которого admin.js уже достаёт. Спроси `whynot` про
 > log.js: он покажет, какого факта не хватает. Затем допиши его в ячейку.
 
 <!-- try -->
 ```rofl
-"log.js" imports "format.js".
+"log.js" uses "format.js".
 ```
 
 ```rofl
@@ -61,4 +61,4 @@ Declared as facts:
 
 `reach` is open unless "admin.js" reaches "cart.js".
 
-`direct` is a shortcut if "admin.js" imports "cart.js".
+`direct` is a shortcut if "admin.js" uses "cart.js".

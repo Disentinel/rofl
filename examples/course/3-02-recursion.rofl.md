@@ -10,7 +10,7 @@ reads:
 > правилами.
 >
 > **Линейное** продлевает найденный путь на одну стрелку: `F reaches H if
-> F reaches G and G imports H`. За круг путь растёт на 1.
+> F reaches G and G uses H`. За круг путь растёт на 1.
 >
 > **Композиционное** склеивает два найденных пути: `F reaches H if F
 > reaches G and G reaches H`. За круг длина удваивается: 1, 2, 4, 8, 16.
@@ -24,14 +24,14 @@ reads:
 
 Declared as facts:
 
-- A file F imports a file G
+- A file F uses a file G
 
 > Цепочка из 100 файлов, каждый подключает следующий, сгенерирована кодом:
 
 ```datalog
 chain(0, 1).
 chain(M, N) :- chain(_, M), M < 99, N is M + 1.
-imports(F, G) :- chain(F, G).
+uses(F, G) :- chain(F, G).
 ```
 
 
@@ -69,14 +69,14 @@ The tours:
 ## Попробуй сам
 
 > В ячейке линейное правило. Запусти, запомни счётчик работы. Затем замени
-> `G imports H` на `G reaches H` и запусти снова. Ответ тот же (проверка
+> `G uses H` на `G reaches H` и запусти снова. Ответ тот же (проверка
 > держится в обоих случаях), а работы больше. Во сколько раз?
 
 <!-- try -->
 ```rofl
-A file F reaches a file G if F imports G.
+A file F reaches a file G if F uses G.
 
-A file F reaches a file H if F reaches a file G and G imports H.
+A file F reaches a file H if F reaches a file G and G uses H.
 ```
 
 ```rofl
