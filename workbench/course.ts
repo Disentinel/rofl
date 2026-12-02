@@ -43,9 +43,9 @@ function navigation(at: string) {
 
 /** A small Markdown: headings, quotes and paragraphs, lists, inline code, bold, italics and links. A quote is the lesson talking; a paragraph
  *  or a list outside a quote is the model itself, sentences the engine reads, and is set apart as such. */
+const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>')
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => /^(https?:|#)/.test(u) ? `<a href="${u}">${t}</a>` : t);
 function md(text: string, sink?: string[]): string {
-  const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => /^(https?:|#)/.test(u) ? `<a href="${u}">${t}</a>` : t);
   return text.replace(/^>\s*$/gm, '').replace(/^(\s*[-*] )?<a id="[^"]*"><\/a>/gm, '$1').split(/\n{2,}/).map((raw) => {
     const said = /^>/.test(raw.trim()), b = raw.replace(/^> ?/gm, ''), cls = said ? '' : ' class="model"';
     const h = /^(#{1,3}) (.*)$/.exec(b.trim()); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
@@ -57,12 +57,15 @@ function md(text: string, sink?: string[]): string {
 }
 
 /** A chapter of the book as it is written: headings, paragraphs, lists, indented passages and the book's own code, nothing run. */
-function chapter(text: string): string {
-  const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+function chapter(text: string, dir: string): string {
+  // a picture is a paragraph of its own, `![caption](img/x.png)`, its path relative to the chapter and never leaving it
+  const figure = (b: string) => { const m = /^!\[([^\]]*)\]\(((?!.*\.\.)[\w-][\w./-]*)\)$/.exec(b.trim());
+    return m && `<figure class="book"><img src="${esc(dir + m[2])}" alt="${esc(m[1])}" loading="lazy">${m[1] ? `<figcaption>${inline(m[1])}</figcaption>` : ''}</figure>`; };
   return text.replace(/^---\n[\s\S]*?\n---\n/, '').trim().split(/(```\n[\s\S]*?\n```)/).flatMap((part) => /^```\n/.test(part) ? [`<pre class="book">${esc(part.slice(4, -4))}</pre>`]
       : part.split(/\n{2,}/).filter((b) => b.trim()).map((b) => {
         const h = /^(#{1,2}) (.*)$/.exec(b.trim()); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
         if (/^- /.test(b)) return `<ul>${b.split(/\n(?=- )/).map((li) => `<li>${inline(li.slice(2))}</li>`).join('')}</ul>`;
+        const f = figure(b); if (f) return f;
         if (/^> /.test(b)) return `<blockquote>${b.split('\n').map((x) => inline(x.replace(/^> ?/, ''))).join('<br>')}</blockquote>`;
         return `<p>${b.split('\n').map(inline).join('<br>')}</p>`;
       })).join('');
@@ -75,7 +78,7 @@ async function open(file: string) {
   $('shell').classList.toggle('book', !!l.chapter);
   if (l.chapter) {
     embed = undefined; $('shell').append($('stage')); $('stage').replaceChildren();
-    $('lesson').innerHTML = `<p class="kicker">Executable Knowledge · глава ${esc(l.chapter)}</p>` + chapter(await fetch(`lessons/${l.file}`).then((r) => r.text())) + after();
+    $('lesson').innerHTML = `<p class="kicker">Executable Knowledge · глава ${esc(l.chapter)}</p>` + chapter(await fetch(`lessons/${l.file}`).then((r) => r.text()), `lessons/${l.file.replace(/[^/]*$/, '')}`) + after();
     $('lesson').scrollTop = 0; window.scrollTo(0, 0); return;
   }
   const text = await fetch(`lessons/${l.file}`).then((r) => r.text()), dressed = dress(text);
@@ -108,12 +111,13 @@ async function open(file: string) {
   embed = await mount(host, dressed, { base: new URL('./', location.href).href, near });
   const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);
+  let took = '';
   const verdict = async () => {
     const ran = embed!.ran!, fails = [...ran.byCell.values()].flatMap((c) => c.lines.filter((x) => x.verdict === 'fails'));
     const errors = [...ran.byCell.values()].flatMap((c) => c.errors);
     said(ran);
     const c = ran.result.cost, m = document.getElementById('cost');
-    if (m) m.textContent = c ? `Работа движка: ${c.steps.toLocaleString('ru')} шагов, в пике ${c.peakRows.toLocaleString('ru')} строк` : '';
+    if (m) m.textContent = c ? `Работа движка: ${c.steps.toLocaleString('ru')} шагов, в пике ${c.peakRows.toLocaleString('ru')} строк${took}` : '';
     const v = document.getElementById('verdict'); if (!v) return;
     if (errors.length) { v.className = 'no'; v.textContent = errors[0]; return; }
     if (fails.length) { v.className = 'no'; v.textContent = `Ещё не всё: ${fails.flatMap((x) => x.answers.map((a) => a.sentence)).slice(0, 3).join('; ')}`; return; }
@@ -122,8 +126,17 @@ async function open(file: string) {
   const box = document.getElementById('try') as HTMLTextAreaElement | null;
   if (box) {
     const first = box.value;
-    $('run').onclick = async () => { await embed!.update(withTry(box.value)); await verdict(); };
-    $('reset').onclick = async () => { box.value = first; await embed!.update(withTry(first)); await verdict(); };
+    // the engine runs on the page's own thread: say so and let it paint before the run takes the thread
+    const run = async (t: string) => {
+      const b = $('run') as HTMLButtonElement, v = document.getElementById('verdict');
+      b.disabled = true; if (v) { v.className = ''; v.textContent = 'Считаю…'; }
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      const t0 = performance.now();
+      try { await embed!.update(withTry(t)); } catch (e) { if (v) { v.className = 'no'; v.textContent = String(e); } return; } finally { b.disabled = false; }
+      took = ` · ${Math.round(performance.now() - t0).toLocaleString('ru')} мс`; await verdict();
+    };
+    $('run').onclick = () => run(box.value);
+    $('reset').onclick = () => { box.value = first; return run(first); };
     box.onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('run').click(); } };
     await verdict();
   }
