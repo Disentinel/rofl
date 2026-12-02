@@ -14562,3 +14562,8 @@ finding(f_a_layout_is_kept_by_pins_and_held_by_words, insight).
 recorded(f_a_layout_is_kept_by_pins_and_held_by_words, "2026-12-02").
 finding_note(f_a_layout_is_kept_by_pins_and_held_by_words, "The atlas layout is said in the words of visual/atlas.rofl.md (axis, lang_axis, axis_opposite, above, left_of, pinned_at) and atlas/layout.rofl reads exactly those relations. A hard word is checked by a rule over where the seeds landed (misplaced(R, S, K) over seed_at), and the build refuses while it has a row. Pins (atlas/pinned.rofl, `npm run atlas -- --pin`) keep a region's seed in thousandths of the map: adding a 60-file region moved 0 of 27 seeds with pins against 12 of 27 without (2026-12-02).").
 addressed_by(f_a_layout_is_kept_by_pins_and_held_by_words, "atlas/pinned.rofl").
+
+finding(f_blocks_stack_in_rofl, insight).
+recorded(f_blocks_stack_in_rofl, "2026-12-02").
+finding_note(f_blocks_stack_in_rofl, "A fifth picture kind, blocks (visual/blocks.rofl.md): boxes in 3D, drawn isometric with quarter-turn buttons (vscode/visual/pic-blocks.ts) and as text (notebook/draw-blocks.ts). The renderer places nothing: a block's height is the vocabulary's `max` lattice over what it stands on, its ground position is inherited from the block under it, and `never M rests on itself` names a cycle. Each block is a data-mark, so tours and lighting of workbench/kit.ts work over it unchanged (examples/visual/blocks-release.rofl.md).").
+addressed_by(f_blocks_stack_in_rofl, "visual/blocks.rofl.md").

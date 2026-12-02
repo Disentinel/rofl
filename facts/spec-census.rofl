@@ -460,6 +460,7 @@ check[checks]("facts/goldens.rofl", "visual", world).
 check[checks]("facts/goldens.rofl", "visual_access-upset", world).
 check[checks]("facts/goldens.rofl", "visual_atlas-tour", world).
 check[checks]("facts/goldens.rofl", "visual_blast-pick", world).
+check[checks]("facts/goldens.rofl", "visual_blocks-release", world).
 check[checks]("facts/goldens.rofl", "visual_breaker-timing", world).
 check[checks]("facts/goldens.rofl", "visual_burnout-loop", world).
 check[checks]("facts/goldens.rofl", "visual_checkout-sequence", world).

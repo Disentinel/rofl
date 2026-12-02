@@ -102,7 +102,7 @@ Penrose's Substance/Style split.
 
 ## The typology, updated
 
-**Four kinds, each a view vocabulary, plus one escape hatch:**
+**Five kinds, each a view vocabulary, plus one escape hatch:**
 
 | kind | covers | dialects (a dialect is a required tag set + a standard notation) |
 |---|---|---|
@@ -110,6 +110,7 @@ Penrose's Substance/Style split.
 | **time** | intervals, point events and messages on lanes, over integer time (ticks, minutes) | Gantt, sequence, timeline, timing (WaveDrom) |
 | **table** | rows × columns × values in Grammar-of-Graphics encodings | bar/line/point charts, heatmap, DSM, crosstab, UpSet, decision table |
 | **space** | marks at a *given* geometry | map (GeoJSON), plan, tile grid, semantic axes (Wardley, 2×2) |
+| **blocks** | boxes stacked in 3D, drawn isometric and turned by quarter turns; a block's height on its stack is computed by the vocabulary (`visual/blocks.rofl.md`, a `max` lattice), never given | release stacks, layered builds, capacity piles |
 | *notation* | the domain's own format, handed to its engine | SBGN-ML, MusicXML, SMILES, GEDCOM |
 
 **Modifiers apply to every kind.**

@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { NB_MODEL_FILES, PHRASE_FILES, SHIPPED } from '../notebook/front.ts';
 import { buildRenderer } from './renderer.ts';
-import { wasmScanner } from './emit.ts';
+import { emitAll, wasmScanner } from './emit.ts';
+import { FILES } from '../workbench/bench.ts';
 import { PLATFORMS } from '../npm/platform.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = path.join(ROOT, 'dist');
@@ -114,6 +115,11 @@ writeFileSync(path.join(PKG, 'package.json'), JSON.stringify({
 cpSync(PKG, path.join(VSIX, 'rofl-nb'), { recursive: true });
 // the editor's modules ship in the VSIX alone: no command of the npm package reaches them
 rmSync(path.join(PKG, 'vscode'), { recursive: true });
+// a notebook drawn in any page from a CDN, one line: `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl@<v>/embed/lib/embed.js'`;
+// it fetches the vocabularies and ROFL's grammar from embed/, one level above itself (workbench/embed.ts)
+mkdirSync(path.join(PKG, 'embed/lib'), { recursive: true });
+emitAll(ROOT.endsWith('/') ? ROOT : `${ROOT}/`, path.join(PKG, 'embed/lib'), ['workbench/embed.ts']);
+for (const f of [...FILES, 'vscode/rofl.tmLanguage.json']) { mkdirSync(path.dirname(path.join(PKG, 'embed', f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(PKG, 'embed', f)); }
 
 // the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: models/lang/js/js.files names the model from models/lang/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });
