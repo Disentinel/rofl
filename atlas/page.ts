@@ -1,4 +1,4 @@
-// The atlas page: a notebook's map drawn as hexagons, its panels, its narrative and its tours, in the words of visual/atlas.rofl.md. The page keeps
+// The atlas page: a notebook's map drawn as hexagons, its panels, its narrative and its tours, in the words of domains/visual/atlas/atlas.rofl.md. The page keeps
 // two facts of its own, what is picked and which step of which tour is shown; it gives them to the notebook, runs it in the page and draws
 // whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';

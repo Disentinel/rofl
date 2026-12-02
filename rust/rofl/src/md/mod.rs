@@ -20,13 +20,12 @@ use rx::g;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-const VISUAL: [&str; 6] = ["graph", "notation", "space", "table", "time", "viewpoints"];
 const INQUIRY: [&str; 6] = ["epistemic", "intents", "obligations", "ontology", "perspectives", "terminology"];
 
 /// A `reads:` name's file from the root of the tree: None for a path; Some(None) for a `rofl:` name ROFL does not ship.
 fn builtin(name: &str) -> Option<Option<String>> {
     let rest = name.strip_prefix("rofl:")?;
-    let shipped = VISUAL.iter().map(|v| format!("visual/{v}.rofl.md")).chain(INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl")));
+    let shipped = INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl"));
     Some(shipped.into_iter().find(|v| v == rest))
 }
 
@@ -371,6 +370,15 @@ fn home_of(model: &str) -> HashMap<String, String> {
     home
 }
 
+/// A library a front matter reads as `@NAME` (a library of pictures, domains/visual/NAME): its notebook. What it reads in
+/// turn its own front matter says.
+fn library_notebook(root: &Path, ask: &str) -> Result<PathBuf, String> {
+    let (name, req) = libs::parse_ask(ask)?;
+    let chosen = libs::resolve(&[(name.clone(), req)], &[root.to_path_buf()], engine_version())?;
+    let lib = chosen.into_iter().find(|l| l.name == name || l.domain == name || l.domain.ends_with(&format!("/{name}"))).ok_or_else(|| format!("@{ask}: no such library"))?;
+    libs::files_of(std::slice::from_ref(&lib))?.into_iter().find(|f| f.to_string_lossy().ends_with(".rofl.md")).ok_or_else(|| format!("@{ask}: the library holds no notebook"))
+}
+
 /// `a/b/../c` -> `a/c`, as `path.resolve` writes it.
 fn normal(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
@@ -468,7 +476,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
         let k = read_key(from, &r);
         if !seen.insert(k.clone()) { continue; }
         let t = read_file(&reads_path(root, md, &k)?)?;
-        if k.ends_with(".rofl.md") {
+        if k.ends_with(".rofl.md") || k.starts_with('@') {
             read_before(root, md, &k, &t, home, seen, parts, phrases, errors)?;
             let (rofl, learned, _, problems, left_out) = world_of(&t, phrases, home);
             errors.extend(problems.iter().map(|p| format!("{k}: {p}")));
@@ -486,7 +494,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
 
 /// A `reads:` name of the file read as `from` as a path from the notebook's folder (notebook/front.ts `readKey`).
 fn read_key(from: &str, name: &str) -> String {
-    if name.starts_with("rofl:") || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
+    if name.starts_with("rofl:") || name.starts_with('@') || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
     let dir = &from[..from.rfind('/').map_or(0, |i| i + 1)];
     match dir.strip_prefix("rofl:") { Some(d) => format!("rofl:{}", normal_str(&format!("{d}{name}"))), None => normal_str(&format!("{dir}{name}")) }
 }
@@ -501,6 +509,7 @@ fn normal_str(p: &str) -> String {
 }
 
 fn reads_path(root: &Path, md: &Path, r: &str) -> Result<PathBuf, String> {
+    if let Some(ask) = r.strip_prefix('@') { return library_notebook(root, ask); }
     match builtin(r) {
         Some(Some(b)) => Ok(root.join(b)),
         Some(None) => Err(format!("{r}: not a file shipped with ROFL")),
@@ -526,7 +535,7 @@ pub fn world_files(md: &Path) -> Result<Vec<Source>, String> {
     let mut out = Vec::new();
     for r in parse_front(&read_file(&path)?).reads {
         let p = reads_path(&root, &path, &r)?;
-        if r.ends_with(".rofl.md") { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
+        if r.ends_with(".rofl.md") || r.starts_with('@') { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
     }
     out.push(Source::Md(path));
     let mut seen = HashSet::new();

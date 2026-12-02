@@ -1,4 +1,4 @@
-// A stage (visual/stage.rofl.md): the same pieces shown in the view a step names, lines of text read flat or blocks on a floor seen from
+// A stage (domains/visual/stage/stage.rofl.md): the same pieces shown in the view a step names, lines of text read flat or blocks on a floor seen from
 // above, in CSS 3D. Between two runs of one stage each piece moves from where it stood to where it stands now: what was drawn is kept
 // by the stage's pieces, and every element is animated from it. Everything else is the rules'; this only draws.
 import { lineOf, linesOf, stage, type Stage } from '../../notebook/draw-stage.ts';
@@ -42,28 +42,28 @@ function layout(s: Stage, colour: (m: string) => string | undefined) {
   return { looks, cells, mid: [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0], scheme };
 }
 
-const CSS = `.rofl-pic .stage3 { position: relative; height: 540px; overflow: hidden; background: #f7f3ea; border: 1px solid #d9d0bf; border-radius: 10px; perspective: 1600px; font: 600 16px ui-monospace, 'JetBrains Mono', monospace; color: #2b2b2b; }
+const CSS = `.rofl-pic .stage3 { position: relative; height: 540px; overflow: hidden; background: var(--rofl-ground, #f7f3ea); border: 1px solid var(--rofl-edge, #d9d0bf); border-radius: 10px; perspective: 1600px; font: 600 var(--rofl-size, 16px) var(--rofl-font, ui-monospace, 'JetBrains Mono', monospace); color: var(--rofl-ink, #2b2b2b); }
 .rofl-pic .stage3 .world { position: absolute; left: 0; top: 0; transform-style: preserve-3d; transform-origin: 0 0; }
 .rofl-pic .stage3 .sp, .rofl-pic .stage3 .cl { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 .rofl-pic .stage3 .in { position: absolute; inset: 0; transform-style: preserve-3d; }
 .rofl-pic .stage3 .f { position: absolute; box-sizing: border-box; }
 .rofl-pic .stage3 .top { inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; white-space: pre; }
-.rofl-pic .stage3 .top i { position: absolute; inset: 0; border-radius: 4px; background: var(--c, #fffdf8); border: 1.6px solid #2b2b2b; z-index: -1; }
-.rofl-pic .stage3 .top span { position: relative; }
-.rofl-pic .stage3 .sp.boxed .top { outline: 2px solid #d98a3a; outline-offset: 2px; }
-.rofl-pic .stage3 .s, .rofl-pic .stage3 .n { left: 0; width: 100%; transform-origin: 0 0; transform: rotateX(-90deg); background: color-mix(in srgb, var(--c, #e8dfcc) 70%, #5b4e3a); border: 1.2px solid #2b2b2b; }
+.rofl-pic .stage3 .top i { position: absolute; inset: 0; border-radius: 4px; background: var(--rofl-mark-face, var(--c, var(--rofl-face, #fffdf8))); border: 1.6px solid var(--rofl-mark-ink, var(--rofl-ink, #2b2b2b)); z-index: -1; }
+.rofl-pic .stage3 .top span { position: relative; color: var(--rofl-mark-ink, inherit); }
+.rofl-pic .stage3 .sp.boxed .top { outline: 2px solid var(--rofl-accent, #d98a3a); outline-offset: 2px; }
+.rofl-pic .stage3 .s, .rofl-pic .stage3 .n { left: 0; width: 100%; transform-origin: 0 0; transform: rotateX(-90deg); background: color-mix(in srgb, var(--rofl-mark-face, var(--c, var(--rofl-face, #e8dfcc))) 70%, #5b4e3a); border: 1.2px solid var(--rofl-mark-ink, var(--rofl-ink, #2b2b2b)); }
 .rofl-pic .stage3 .s { top: 100%; } .rofl-pic .stage3 .n { top: 0; }
-.rofl-pic .stage3 .e, .rofl-pic .stage3 .w { top: 0; height: 100%; transform-origin: 0 0; transform: rotateY(90deg); background: color-mix(in srgb, var(--c, #e8dfcc) 55%, #5b4e3a); border: 1.2px solid #2b2b2b; }
+.rofl-pic .stage3 .e, .rofl-pic .stage3 .w { top: 0; height: 100%; transform-origin: 0 0; transform: rotateY(90deg); background: color-mix(in srgb, var(--rofl-mark-face, var(--c, var(--rofl-face, #e8dfcc))) 55%, #5b4e3a); border: 1.2px solid var(--rofl-mark-ink, var(--rofl-ink, #2b2b2b)); }
 .rofl-pic .stage3 .e { left: 100%; } .rofl-pic .stage3 .w { left: 0; }
-.rofl-pic .stage3 .cl { color: #8a8070; font-weight: 400; display: flex; align-items: center; justify-content: center; white-space: pre; }
+.rofl-pic .stage3 .cl { color: var(--rofl-mute, #8a8070); font-weight: 400; display: flex; align-items: center; justify-content: center; white-space: pre; }
 .rofl-pic .stage3 svg.arrows { position: absolute; left: 0; top: 0; overflow: visible; transform: translateZ(1px); }
 .rofl-pic .stage3 svg.arrows path { fill: none; stroke-width: 4; stroke-linecap: round; }
 .rofl-pic .stage3 svg.arrows path.flowing { stroke-dasharray: 10 8; animation: stage-flow 1s linear infinite; }
 @keyframes stage-flow { to { stroke-dashoffset: -18; } }
 .rofl-pic .stage3 .say { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 .rofl-pic .stage3 .say b { display: block; transform: translate(-50%, -100%); white-space: nowrap; font-size: 13px; background: #fde8e6; color: #b3261e; border: 1.6px solid #d6453d; border-radius: 12px; padding: 3px 10px; }
-.rofl-pic .stage3 .sp { cursor: pointer; } .rofl-pic .stage3 .sp.kit-lit, .rofl-pic .stage3 .sp.kit-dim { opacity: 1; filter: none; } .rofl-pic .stage3 .sp.kit-lit .top i { box-shadow: 0 0 0 3px #ffd166; } .rofl-pic .stage3 .sp.kit-dim .f { opacity: .35; } .rofl-pic .stage3 .sp.kit-dim .top span { color: #b5ab99; }
-.rofl-pic .stage3 .vname { position: absolute; right: 12px; top: 10px; font: 11px ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: #8a8070; }`;
+.rofl-pic .stage3 .sp { cursor: pointer; } .rofl-pic .stage3 .sp.kit-lit, .rofl-pic .stage3 .sp.kit-dim { opacity: 1; filter: none; } .rofl-pic .stage3 .sp.kit-lit .top i { box-shadow: 0 0 0 3px var(--rofl-accent, #ffd166); } .rofl-pic .stage3 .sp.kit-dim .f { opacity: .35; } .rofl-pic .stage3 .sp.kit-dim .top span { color: #b5ab99; }
+.rofl-pic .stage3 .vname { position: absolute; right: 12px; top: 10px; font: 11px ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--rofl-mute, #8a8070); }`;
 
 type Timing = { duration: number; delay: number; easing: string };
 const EASE = 'cubic-bezier(.65,0,.35,1)';

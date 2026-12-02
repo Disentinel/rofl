@@ -1,7 +1,7 @@
 ---
 reads:
-  - rofl:visual/blocks.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@blocks"
+  - "@tour"
 ---
 
 # A release, as a stack of blocks

@@ -24,7 +24,10 @@ export type Fact = { rel: string; args: string[]; literal: string; from: string[
 export type Mark = { label: string; tags: string[]; from: string[]; on: string[]; at?: string[]; icon?: string };
 /** `cells`: a table's cells a row of a failing never names by both its row and its column, with that tag. `icons`: the SVG text of each icon a mark
  *  is drawn as, the notebook's own or the renderer's; `colours`: each coloured tag's colour, checked. */
-export type View = { kind: DrawKind; facts: Fact[]; marks: Record<string, Mark>; notes: string[]; cells?: { row: string; column: string; tags: string[] }[]; icons?: Record<string, string>; colours?: Record<string, string> };
+export type View = { kind: DrawKind; facts: Fact[]; marks: Record<string, Mark>; notes: string[]; cells?: { row: string; column: string; tags: string[] }[]; icons?: Record<string, string>; colours?: Record<string, string>; styles?: Styled[] };
+/** What a target looks like, as @style resolved it: `all`, a tag or a mark, a property of STYLE_PROPS and a CSS value. */
+export type Styled = { target: string; prop: string; value: string };
+export const STYLE_PROPS = ['ground', 'ink', 'mute', 'edge', 'face', 'accent', 'font', 'size'];
 
 const RELS: Record<Family, [string, number][]> = {
   graph: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['level', 2], ['placed', 3], ['above', 2], ['left_of', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2],
@@ -40,7 +43,7 @@ const RELS: Record<Family, [string, number][]> = {
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
 };
 /** Every relation a picture reads: the renderer's words, which a notebook writes into by name. */
-export const VIEW_RELS = new Set(Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)));
+export const VIEW_RELS = new Set([...Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)), 'style_of']);
 const VARS = ['A', 'B', 'C', 'D', 'E'];
 
 /** How the host answers: the rows of a literal, null when nothing can put a row there; a fact's premises said, null when it was given. */
@@ -48,7 +51,7 @@ export type World = { rows(lit: string): Record<string, string>[] | null; from(l
 
 export function collect(kind: DrawKind, w: World): View {
   const fam = FAMILY[kind], facts: Fact[] = [], notes: string[] = [], on = new Map<string, string[]>();
-  for (const [rel, n] of RELS[fam]) {
+  for (const [rel, n] of [...RELS[fam], ['style_of', 3] as [string, number]]) {
     const vars = VARS.slice(0, n), rows = w.rows(`${rel}(${vars.join(', ')})`);
     if (!rows) continue;
     for (const b of rows) {
@@ -58,8 +61,8 @@ export function collect(kind: DrawKind, w: World): View {
     }
   }
   const first = RELS[fam][0][0];
-  if (!facts.length && !w.rows(`${first}(${VARS.slice(0, RELS[fam][0][1]).join(', ')})`)) notes.push(`nothing to draw: no sentence here writes ${first}; a notebook reads the words of visual/${fam === 'argument' ? 'graph' : fam}.rofl.md and says in rules what is a mark`);
-  const given = facts.filter((f) => f.given && !['placed', 'above', 'left_of', 'projection', 'axis', 'tag_colour', 'icon_drawing', 'block_whd', 'meter_unit', 'meter_order', 'view_kind', 'view_gap'].includes(f.rel));
+  if (!facts.length && !w.rows(`${first}(${VARS.slice(0, RELS[fam][0][1]).join(', ')})`)) notes.push(`nothing to draw: no sentence here writes ${first}; a notebook reads the words of @${fam === 'argument' ? 'graph' : fam} and says in rules what is a mark`);
+  const given = facts.filter((f) => f.given && !['placed', 'above', 'left_of', 'projection', 'axis', 'tag_colour', 'icon_drawing', 'block_whd', 'meter_unit', 'meter_order', 'view_kind', 'view_gap', 'style_of'].includes(f.rel));
   if (given.length) notes.push(`${given.length} view ${given.length === 1 ? 'fact is' : 'facts are'} given, not derived from the domain, so ${given.length === 1 ? 'it has' : 'they have'} no provenance: ${given.slice(0, 5).map((f) => f.literal).join(', ')}`);
   const marks: Record<string, Mark> = {};
   const mark = (id: string, f?: Fact) => {
@@ -87,7 +90,20 @@ export function collect(kind: DrawKind, w: World): View {
   for (const f of is('tagged')) { mark(f.args[0], f); tag(marks[f.args[0]], unquote(f.args[1])); }
   const own = is('tagged').filter((f) => RESERVED.includes(unquote(f.args[1])));
   if (own.length) notes.push(`${own.map((f) => f.literal).join(', ')}: ${RESERVED.join(', ')} are the renderer's tags, not an adapter's`);
-  return { kind, facts, marks, notes, ...looks(is, marks, notes) };
+  return { kind, facts, marks, notes, ...looks(is, marks, notes), ...styled(is, marks, notes) };
+}
+
+/** The styles a picture is drawn in, checked: a property no renderer reads, a value that is no plain CSS value or a target that is no mark, tag or `all` is said and left out. */
+function styled(is: (rel: string) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'styles'> {
+  const tags = new Set(Object.values(marks).flatMap((m) => m.tags)), styles: Styled[] = [];
+  for (const f of is('style_of')) {
+    const [target, prop, value] = f.args.map(unquote);
+    if (!STYLE_PROPS.includes(prop)) notes.push(`${f.literal}: no picture reads the property ${prop}; the properties are ${STYLE_PROPS.join(', ')}`);
+    else if (!/^[#\w\s.,%()'"\/+-]{1,120}$/.test(value)) notes.push(`${f.literal}: ${JSON.stringify(value).slice(0, 60)} is no plain CSS value`);
+    else if (target !== 'all' && !marks[target] && !tags.has(target)) continue;
+    else styles.push({ target, prop, value });
+  }
+  return styles.length ? { styles } : {};
 }
 
 /** Each mark's icon and each tag's colour, checked, and a note for each one refused: a mark whose icon is not drawn keeps its shape. */
@@ -148,7 +164,7 @@ export function diff(before: View, after: View): View {
   // a mark changes with the facts about it: one only before is gone, one only after is new, and a mark in both can be either or both
   for (const f of facts) if (f.change && marks[f.args[0]]) tag(marks[f.args[0]], f.change);
   const n = (c: string) => facts.filter((f) => f.change === c).length;
-  return { kind: after.kind, facts, marks, notes: [...after.notes, `what-if: ${n('gone')} view facts gone, ${n('new')} new`], icons: { ...before.icons, ...after.icons }, colours: { ...before.colours, ...after.colours } };
+  return { kind: after.kind, facts, marks, notes: [...after.notes, `what-if: ${n('gone')} view facts gone, ${n('new')} new`], icons: { ...before.icons, ...after.icons }, colours: { ...before.colours, ...after.colours }, ...(after.styles && { styles: after.styles }) };
 }
 
 /** A link's own tags: its link_tagged rows, a dangling end, and a change a what-if made. */

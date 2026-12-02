@@ -1,7 +1,7 @@
 ---
 reads:
-  - rofl:visual/lesson.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@lesson"
+  - "@tour"
 ---
 
 # How ROFL finds that line 4 changes cart

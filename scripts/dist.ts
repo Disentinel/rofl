@@ -83,8 +83,9 @@ writeFileSync(path.join(PKG, 'THIRD_PARTY_NOTICES'), OXC_NOTICE);
 for (const f of [...NB_MODEL_FILES, ...PHRASE_FILES, 'facts/kernel-phrases.rofl', 'facts/ring1-phrases.rofl', 'LICENSE']) cpSync(path.join(ROOT, f), path.join(PKG, f));
 const tutorial = (readdirSync(path.join(ROOT, 'examples/tutorial'), { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).map((f) => `examples/tutorial/${f}`);
 const start = readdirSync(path.join(ROOT, 'examples/start')).map((f) => `examples/start/${f}`);
-// the pictures a notebook draws: what `reads: [rofl:visual/graph.rofl.md]` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
-const visual = readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`);
+// the pictures a notebook draws: what `reads: ['"@graph"']` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
+const visual = [...readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`),
+  ...readdirSync(path.join(ROOT, 'domains/visual')).flatMap((l) => readdirSync(path.join(ROOT, 'domains/visual', l)).map((f) => `domains/visual/${l}/${f}`))];
 const drawn = readdirSync(path.join(ROOT, 'examples/visual')).map((f) => `examples/visual/${f}`);
 const spat = ['examples/spat/spat.rofl', 'examples/spat/week.example.rofl'];
 for (const f of BREAK === 'vocab' ? [] : new Set([...SHIPPED, ...visual])) cpSync(path.join(ROOT, f), path.join(PKG, f));

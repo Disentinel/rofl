@@ -1,0 +1,4 @@
+-- THE NOTATION VIEW: the words a notebook says `draw notation` in
+library(notation, "1.0.0").
+needs_engine(notation, "1.8.1").
+files(notation, "notation.files").

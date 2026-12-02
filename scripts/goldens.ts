@@ -50,7 +50,7 @@ import { runPool, jobs, type Task } from './pool.ts';
 import { parseSelector, select, NotAWorld, belowFiles, inputs } from './agg_select.ts';
 import { own } from './own.ts';
 import { closure, fileHash, filesHash, forget, KEEP, keyOf, keptOr, planted, sha, tallied } from './keep.ts';
-import { MODEL_FILES } from '../notebook/front.ts';
+import { MODEL_FILES, VIEW_LIBRARIES } from '../notebook/front.ts';
 
 // an error in its first lines, past what the engine says on the side of any run (`hot:`, `cost:`)
 const said = (err: string): string => err.split('\n').filter((l) => l.trim() && !/^(hot|cost): /.test(l)).slice(0, 3).join(' / ');
@@ -1197,6 +1197,13 @@ if (isMain) {
   const list = (lib: string, f: string): string[] => fs.readFileSync(path.join(ROOT, lib, f), 'utf8').split('\n').filter(Boolean).map((x) => path.relative(ROOT, path.join(ROOT, lib, x)));
   const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/lang/js', 'js.files')])];
   if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
+  // the picture libraries a notebook reads as '@NAME' are notebook/front.ts VIEW_LIBRARIES: each folder's manifest at that version, and its one file
+  const views = fs.readdirSync(path.join(ROOT, 'domains/visual')).sort().map((l) => {
+    const m = fs.readFileSync(path.join(ROOT, 'domains/visual', l, 'library.rofl'), 'utf8'), v = new RegExp(`^library\\(${l}, "([^"]+)"\\)`, 'm').exec(m)?.[1];
+    return `${l} ${v} ${list(`domains/visual/${l}`, `${l}.files`).join(' ')}`;
+  });
+  const wantViews = Object.entries(VIEW_LIBRARIES).sort().map(([l, v]) => `${l} ${v} domains/visual/${l}/${l}.rofl.md`);
+  if (views.join('\n') !== wantViews.join('\n')) { console.error(`domains/visual is not notebook/front.ts VIEW_LIBRARIES:\n${views.join('\n')}`); process.exit(1); }
   const { sel, rest } = parseSelector(process.argv.slice(2));
   const blessing = rest.includes('--bless'), hosts = rest.includes('--hosts');
   let engine: EngineChoice = 'both', engineWhy = '';

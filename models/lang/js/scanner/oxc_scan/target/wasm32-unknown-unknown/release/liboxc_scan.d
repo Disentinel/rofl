@@ -1,0 +1,1 @@
+/home/user/rofl/models/lang/js/scanner/oxc_scan/target/wasm32-unknown-unknown/release/liboxc_scan.rlib: /home/user/rofl/models/lang/js/scanner/oxc_scan/src/lib.rs /home/user/rofl/models/lang/js/scanner/oxc_scan/src/wasm.rs

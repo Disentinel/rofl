@@ -2,7 +2,7 @@
 // wherever it is shown: what it holds counted, the picture, the mark picked, and the view as text in each backend it has.
 import { counted, FAMILY, framesOf, GRAPHS, shutOf, unquote, zoom, type View } from '../../notebook/draw.ts';
 import { backendOf, backendsOf } from '../../notebook/draw-text.ts';
-import { detail, drawnTags, esc, features, layouts, looks, spills, style, type Hooks, type Picture } from './picture.ts';
+import { detail, dress, drawnTags, esc, features, layouts, looks, spills, style, type Hooks, type Picture } from './picture.ts';
 import { pictures as graph } from './pic-graph.ts';
 import { pictures as space } from './pic-space.ts';
 import { pictures as notation } from './pic-notation.ts';
@@ -37,6 +37,7 @@ export async function draw(el: HTMLElement, v: View, h: Hooks): Promise<Drawn> {
       + `${v.notes.map((n) => `<div class="note">${esc(n)}</div>`).join('')}<div class="stage"></div><div class="detail" hidden></div>`
       + as.map(([f, t]) => `<details class="as"><summary>as ${esc(f)}</summary><pre>${esc(t)}</pre></details>`).join('');
     const stage = el.querySelector<HTMLElement>('.stage')!, box = el.querySelector<HTMLElement>('.detail')!;
+    dress(el, z);
     // over the whole page, not the Fullscreen API, which a page in a frame is often not allowed
     el.querySelector('[data-full]')?.addEventListener('click', () => { el.classList.toggle('full'); void paint(); });
     stage.addEventListener('click', (e) => { const t = (e.target as Element).closest<HTMLElement>('[data-mark], [data-group]'); if (t?.dataset.group) void toggle(t.dataset.group); else if (t) { detail(box, z, h, t.dataset.mark!); h.pick?.(t.dataset.mark!); } });

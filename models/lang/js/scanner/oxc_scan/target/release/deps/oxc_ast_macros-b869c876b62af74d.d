@@ -1,0 +1,10 @@
+/home/user/rofl/models/lang/js/scanner/oxc_scan/target/release/deps/oxc_ast_macros-b869c876b62af74d.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/ast.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/variant.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/derived_traits.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/enums.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/structs.rs
+
+/home/user/rofl/models/lang/js/scanner/oxc_scan/target/release/deps/liboxc_ast_macros-b869c876b62af74d.so: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/ast.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/variant.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/derived_traits.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/enums.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/structs.rs
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/ast.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/variant.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/derived_traits.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/enums.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_ast_macros-0.156.0/src/generated/structs.rs:

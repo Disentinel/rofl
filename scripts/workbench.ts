@@ -20,7 +20,7 @@ for (const f of FILES) copy(f, f);
 // tour.html: a notebook's tour over a flowchart, the code each step shows and ROFL's grammar to colour it
 copy('vscode/rofl.tmLanguage.json', 'vscode/rofl.tmLanguage.json');
 const TOUR = 'examples/visual/tour-flowchart.rofl.md';
-copy(TOUR, TOUR);
+copy(TOUR, 'tour/tour-flowchart.rofl.md');
 for (const [, f] of readFileSync(`${ROOT}${TOUR}`, 'utf8').matchAll(/^step_code\([^,]+, \d+, "([^"]+)"/gm)) copy(f, f);
 writeFileSync(`${OUT}/tour.html`, readFileSync(`${ROOT}workbench/tour.html`, 'utf8'));
 const read = (f: string) => readFileSync(`${ROOT}${f}`, 'utf8');

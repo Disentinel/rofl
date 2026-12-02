@@ -7,7 +7,7 @@ description: Make an interactive step-by-step lesson picture of how a system wor
 
 A lesson is a small system on an isometric floor, walked in steps. Each step changes a few facts: a part appears, a
 link starts carrying requests, a cost goes up. Everything the reader sees is derived from those facts by the rules of
-visual/lesson.rofl.md, as of the step shown:
+domains/visual/lesson/lesson.rofl.md, as of the step shown:
 - which parts and links are drawn;
 - what each meter reads;
 - the meters that sum others;
@@ -56,7 +56,7 @@ on `now`, as in the example's `badge(database, ...) :- now(S), scanning_from(F),
 
 ## 4. The steps as a tour
 
-The steps are a tour (visual/tour.rofl.md):
+The steps are a tour (domains/visual/tour/tour.rofl.md):
 - `tour(T, Title)`;
 - `tour_step(T, N, Short, Text)`;
 - `step_lights(T, N, M)` for each part the step is about;
@@ -91,4 +91,4 @@ Before showing it, check it in a browser (Playwright), at step 1 and at the step
 - It must not type a derived number (a total, a share, a "was") or a "what changed" line by hand. The point of
   the form is that those are rules.
 - It must not place anything the renderer could compute. If a lesson needs a new body, a new meter shape or a
-  layout by rule, add it to visual/lesson.rofl.md and pic-lesson.ts for every lesson, not to one lesson.
+  layout by rule, add it to domains/visual/lesson/lesson.rofl.md and pic-lesson.ts for every lesson, not to one lesson.

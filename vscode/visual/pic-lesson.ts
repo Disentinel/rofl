@@ -1,4 +1,4 @@
-// A lesson (visual/lesson.rofl.md): the parts of a small system as bodies on an isometric floor, requests running along the links, the meters
+// A lesson (domains/visual/lesson/lesson.rofl.md): the parts of a small system as bodies on an isometric floor, requests running along the links, the meters
 // over the picture and what changed since the step before under it. Everything comes from the rules as of the step shown; this only draws.
 // Each part is a g[data-mark], so a page lights, picks and points panes at it as at any mark.
 import { unquote, type View } from '../../notebook/draw.ts';

@@ -1,12 +1,12 @@
 ---
 reads:
-  - rofl:visual/atlas.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@atlas"
+  - "@tour"
 ---
 
 # The atlas of this tree
 
-> ROFL's own repository as a map, in the words of visual/atlas.rofl.md.
+> ROFL's own repository as a map, in the words of domains/visual/atlas/atlas.rofl.md.
 > The facts come from scanners/repo_map.ts: every tracked file
 > (`file(P, R, D, L, N)`: its path, first and second directory, language,
 > lines), what it uses (`uses(F, G, How)`: an import, a Rust module, a
@@ -124,8 +124,8 @@ step_lights(engine, 4, "src/store.ts").
 
 tour(pictures, "How a picture is drawn").
 tour_step(pictures, 1, "The words", "visual/ holds the vocabularies a notebook draws with: graph, time, table, space, notation, and this atlas.").
-step_lights(pictures, 1, "visual/graph.rofl.md").
-step_lights(pictures, 1, "visual/atlas.rofl.md").
+step_lights(pictures, 1, "domains/visual/graph/graph.rofl.md").
+step_lights(pictures, 1, "domains/visual/atlas/atlas.rofl.md").
 tour_step(pictures, 2, "From facts to a view", "notebook/draw.ts collects the view facts a run concluded, and writes them as mermaid, DOT and the rest.").
 step_lights(pictures, 2, "notebook/draw.ts").
 tour_step(pictures, 3, "Drawn in a page", "vscode/visual/ draws a view in VS Code, the workbench and the guide's site, the same modules everywhere.").

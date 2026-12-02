@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
   - code.rofl
   - parts.rofl
   - blast.rofl

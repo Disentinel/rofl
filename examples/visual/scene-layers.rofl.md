@@ -1,7 +1,7 @@
 ---
 reads:
-  - rofl:visual/scene.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@scene"
+  - "@tour"
 ---
 
 # A shop, in three layers

@@ -1,12 +1,12 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@graph"
+  - "@tour"
 ---
 
 # How `rofl ask` answers, as a flowchart with a tour
 
-> A tour outside the atlas: the same words (visual/tour.rofl.md) over a
+> A tour outside the atlas: the same words (domains/visual/tour/tour.rofl.md) over a
 > graph. Each step lights the boxes it is about, opens the code it names in
 > a pane with its lines marked, and draws a dashed line from the pane to
 > its box; a note is a pane of text. In a page (`workbench/embed.ts`) the

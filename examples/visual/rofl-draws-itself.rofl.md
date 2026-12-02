@@ -1,7 +1,7 @@
 ---
 model: js
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 code:
   - ../../vscode/visual/renderer.ts
   - ../../vscode/visual/panel.ts

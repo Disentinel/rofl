@@ -1,7 +1,7 @@
 // A notebook as a world: what the reader reads in it and the model and worlds it stands on. The goldens load this, the kernel runs over it.
 import { readBook, homeOf, type Cell } from './book.ts';
 import type { ReadOptions } from '../scripts/read_md.ts';
-import { cellsOf, libFiles, parseFront, readKey, type NbCell } from './front.ts';
+import { cellsOf, libFiles, parseFront, readAsNotebook, readKey, type NbCell } from './front.ts';
 
 /** The texts a run needs: `lib` by their path from the root of the tree (libFiles), `reads` and `code` by their name in the notebook; `data`, the files a
  *  relative specifier in the code names that exist and are not code (`../package.json`), which it reaches rather than loses sight of. */
@@ -31,7 +31,7 @@ export function assemble(path: string, text: string, input: Inputs): { model: st
       if (seen.has(k)) continue;
       seen.add(k);
       if (t === undefined) { errors.push(`${k}: not given`); continue; }
-      if (!k.endsWith('.rofl.md')) { parts.push([k, t]); phrases += `\n-- read: ${k}\n` + t; continue; }
+      if (!readAsNotebook(k)) { parts.push([k, t]); phrases += `\n-- read: ${k}\n` + t; continue; }
       read(k, t);
       // a vocabulary the notebook reads is marked, so a head about other things than its sentences say is not read as one of them (book.ts misbound)
       const w = worldOf(t, phrases, home);

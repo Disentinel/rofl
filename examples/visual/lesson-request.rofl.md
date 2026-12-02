@@ -1,7 +1,7 @@
 ---
 reads:
-  - rofl:visual/lesson.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@lesson"
+  - "@tour"
 ---
 
 # How a request travels
@@ -9,7 +9,7 @@ reads:
 > A lesson in the manner of an interactive system-design course, said as
 > facts: one page load followed hop by hop. Each step adds a part or
 > changes a cost; the meters over the picture, the total and what changed
-> since the step before are the rules' (visual/lesson.rofl.md), and so is
+> since the step before are the rules' (domains/visual/lesson/lesson.rofl.md), and so is
 > what is drawn at each step. The tour is the lesson's steps.
 
 ```datalog

@@ -1,7 +1,8 @@
 ---
 reads:
-  - rofl:visual/stage.rofl.md
-  - rofl:visual/tour.rofl.md
+  - "@stage"
+  - "@tour"
+  - "@style"
 ---
 
 # Как РОФЛ видит, что строка 4 меняет cart
@@ -10,7 +11,7 @@ reads:
 > потом как куски, потом как факты, потом как схема из блоков, и в конце
 > снова как код. Это одни и те же куски (марки): от шага к шагу меняется
 > только вид, и каждый кусок переезжает с места, где стоял, на новое место
-> (visual/stage.rofl.md). Здесь руками записаны только код и то, что делает
+> (domains/visual/stage/stage.rofl.md). Здесь руками записаны только код и то, что делает
 > каждая строка. Факты, схема, раунды, ответ и его цепочка выведены
 > правилами ниже.
 
@@ -100,6 +101,18 @@ motion(pieces, duration, 900).
 motion_order(P, I) :- piece(P, L, N, _, _), I is L * 2 + N.
 motion(camera, delay, 150). motion(camera, duration, 1300).
 moves_like(changed, calm).
+```
+
+## Вид
+
+> Тоже как в CSS, из библиотеки `@style`: тема на всю картинку, свойство
+> у тега или у куска поверх неё. Тема зависит от шага: код на бумаге,
+> схема как чертёж.
+
+```datalog
+looks_like(all, paper) :- not stage_view(scheme).
+looks_like(all, blueprint) :- stage_view(scheme).
+style(knows, ink, "#0b3d1f").
 ```
 
 ## Тур

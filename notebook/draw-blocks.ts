@@ -1,4 +1,4 @@
-// Blocks: boxes in three dimensions, read from block_xyz and block_whd (visual/blocks.rofl.md), and written as text, one block a line.
+// Blocks: boxes in three dimensions, read from block_xyz and block_whd (domains/visual/blocks/blocks.rofl.md), and written as text, one block a line.
 import { unquote, type Backend, type View } from './draw.ts';
 
 export type Block = { m: string; x: number; y: number; z: number; w: number; d: number; h: number };

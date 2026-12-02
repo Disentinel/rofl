@@ -6,7 +6,7 @@
 //   panes   windows over the page, several at once, each moved by its header and closed by its ✕, stacked in a corner, a dashed line from
 //           each to the mark it is about (`Panes`)
 //   tours   the list of tours, the bar that walks one (Previous, Next, leave) and the narrative of its step (`tourBar`), in the words of
-//           visual/tour.rofl.md
+//           domains/visual/tour/tour.rofl.md
 //   code    a window of code, its lines named by the tour marked (workbench/code.ts)
 import { find, grammarOf, window as codeWindow, type Grammar } from './code.ts';
 

@@ -15,7 +15,7 @@
 <script type="module">
   import { mount } from './lib/embed.js';
   // the notebook gives a step as a fact so that it answers alone; here the page walks the tour
-  const text = (await fetch('examples/visual/tour-flowchart.rofl.md').then((r) => r.text())).replace(/^at_step\(.*\n/m, '');
+  const text = (await fetch('tour/tour-flowchart.rofl.md').then((r) => r.text())).replace(/^at_step\(.*\n/m, '');
   const nb = await mount(document.getElementById('nb'), text);
   await nb.go(['ask', 1]);
   window.tour = nb;
