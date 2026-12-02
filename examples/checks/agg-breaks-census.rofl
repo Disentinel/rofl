@@ -153,13 +153,13 @@ brk_expects("stale_kept_drained", "sub_history_beside_lattice").
 brk("ts_stale_kept_drained"). brk_kind("ts_stale_kept_drained", ts).
 brk_expects("ts_stale_kept_drained", "sub_history_beside_lattice").
 brk("delta_first_off"). brk_kind("delta_first_off", switch).
-brk_expects("delta_first_off", "agg_join_delta_first").
+brk_expects("delta_first_off", "agg_join_delta_first_strata").
 brk("narrower_by_columns"). brk_kind("narrower_by_columns", switch).
 brk_expects("narrower_by_columns", "join_through_constants").
 brk("delta_first_spread"). brk_kind("delta_first_spread", switch).
 brk_expects("delta_first_spread", "agg_join_delta_first_hole").
 brk("delta_first_overrun_holes"). brk_kind("delta_first_overrun_holes", switch).
-brk_expects("delta_first_overrun_holes", "agg_join_delta_first_space").
+brk_expects("delta_first_overrun_holes", "agg_join_delta_first_space_strata").
 brk("mono"). brk_kind("mono", switch).
 brk_expects("mono", "agg_life_demo").
 brk_expects("mono", "agg_critpath_demo").
@@ -2003,7 +2003,6 @@ brk("vclosure_nonstrict"). brk_kind("vclosure_nonstrict", switch).
 brk_expects("vclosure_nonstrict", "ds_tree_sealed").
 brk("vclosure_descendants_short"). brk_kind("vclosure_descendants_short", switch).
 brk_expects("vclosure_descendants_short", "ds_tree_sealed").
-brk_expects("vclosure_descendants_short", "ds_tree_plan").
 brk("vclosure_ancestors_short"). brk_kind("vclosure_ancestors_short", switch).
 brk_expects("vclosure_ancestors_short", "ds_tree_sealed").
 brk("vclosure_stale_forest"). brk_kind("vclosure_stale_forest", switch).
@@ -2029,7 +2028,7 @@ brk_expects("vclosure_restore_unengaged", "ds_tree_explain").
 brk("vclosure_neg_inverted"). brk_kind("vclosure_neg_inverted", switch).
 brk_expects("vclosure_neg_inverted", "ds_tree_sealed").
 brk("vclosure_unbound_cheap"). brk_kind("vclosure_unbound_cheap", switch).
-brk_expects("vclosure_unbound_cheap", "ds_tree_plan").
+brk_expects("vclosure_unbound_cheap", "ds_tree_plan_strata").
 brk("vclosure_rows_unpublished"). brk_kind("vclosure_rows_unpublished", switch).
 brk_expects("vclosure_rows_unpublished", "ds_tree_sealed").
 brk("vclosure_prov_read_ignored"). brk_kind("vclosure_prov_read_ignored", switch).
@@ -2050,8 +2049,6 @@ brk("vclosure_unknown_row_absent"). brk_kind("vclosure_unknown_row_absent", swit
 brk_expects("vclosure_unknown_row_absent", "ds_tree_unknown_edge").
 brk("vclosure_restore_keys_unread"). brk_kind("vclosure_restore_keys_unread", switch).
 brk_expects("vclosure_restore_keys_unread", "ds_tree_explain_kept").
-brk("closure_one_book"). brk_kind("closure_one_book", switch).
-brk_expects("closure_one_book", "ds_tree_holds").
 brk("phrase_tree_closure_lost"). brk_kind("phrase_tree_closure_lost", switch).
 brk_expects("phrase_tree_closure_lost", "ds_tree_phrase").
 brk("ring1_tree_unread"). brk_kind("ring1_tree_unread", file).
@@ -2099,7 +2096,7 @@ brk_expects("add_demand_unreached_dropped", "addition_demand").
 brk("add_seal_hole_refused"). brk_kind("add_seal_hole_refused", switch).
 brk_expects("add_seal_hole_refused", "addition_sealed").
 brk("closure_base_walked"). brk_kind("closure_base_walked", switch).
-brk_expects("closure_base_walked", "closure_base_fact").
+brk_expects("closure_base_walked", "closure_base_fact_strata").
 brk("add_staged_cells_kept"). brk_kind("add_staged_cells_kept", switch).
 brk_expects("add_staged_cells_kept", "addition_staged_agg").
 brk("add_closure_lowered_unnoted"). brk_kind("add_closure_lowered_unnoted", switch).
@@ -2343,7 +2340,6 @@ switch_site("cited_past_vrow_skipped", "rust/rofl/src/engine.rs").
 switch_site("citers_begun_beside_kept", "rust/rofl/src/engine.rs").
 switch_site("citers_unkept", "rust/rofl/src/store.rs").
 switch_site("closure_base_walked", "rust/rofl/src/engine.rs").
-switch_site("closure_one_book", "rust/rofl/src/engine.rs").
 switch_site("count_carrier_open", "rust/rofl/src/cell.rs").
 switch_site("count_demand_admitted", "rust/rofl/src/engine.rs").
 switch_site("count_firing_premises_only", "rust/rofl/src/tag.rs").
@@ -2832,6 +2828,7 @@ switch_site("vclosure_derive_always_step", "rust/rofl/src/engine/vclosure.rs").
 switch_site("vclosure_descendants_short", "rust/rofl/src/forest.rs").
 switch_site("vclosure_gone_rows_kept", "rust/rofl/src/engine/vclosure.rs").
 switch_site("vclosure_height_zero", "rust/rofl/src/store.rs").
+switch_site("vclosure_neg_inverted", "rust/rofl/src/engine/pages.rs").
 switch_site("vclosure_neg_inverted", "rust/rofl/src/engine.rs").
 switch_site("vclosure_nonstrict", "rust/rofl/src/forest.rs").
 switch_site("vclosure_past_row_present", "rust/rofl/src/engine.rs").

@@ -385,7 +385,7 @@ pub fn fits(kept: &str, least: u64) -> Result<(), String> {
     // (the disk of the nearest directory there is: the cache's own may not be made yet)
     let (cap, room) = (cap(), Path::new(kept).ancestors().skip(1).find_map(free).map(|f| f.saturating_sub(FLOOR)));
     let most = cap.min(room.unwrap_or(u64::MAX));
-    if least <= most || rofl::brk!("kept_cap_ignored" => true; false) {
+    if least <= most || rofl::brk!("kept_cap_ignored" => true, "kept_write_unbounded" => true; false) {
         return Ok(());
     }
     Err(format!("the world is larger than {}, the most it may take: the cap is {} (ROFL_CACHE_GB){}", size(most), size(cap), room.filter(|r| *r < cap).map_or(String::new(), |r| format!(" and the disk gives {} above its {} floor", size(r), size(FLOOR)))))

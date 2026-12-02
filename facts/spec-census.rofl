@@ -665,7 +665,9 @@ check[checks]("facts/goldens.rofl", "agg_join_delta_first", world).
 check[checks]("facts/goldens.rofl", "agg_join_delta_first_hole", world).
 check[checks]("facts/goldens.rofl", "agg_join_delta_first_persp", world).
 check[checks]("facts/goldens.rofl", "agg_join_delta_first_space", world).
+check[checks]("facts/goldens.rofl", "agg_join_delta_first_space_strata", world).
 check[checks]("facts/goldens.rofl", "agg_join_delta_first_steps", world).
+check[checks]("facts/goldens.rofl", "agg_join_delta_first_strata", world).
 check[checks]("facts/goldens.rofl", "agg_join_eval", world).
 check[checks]("facts/goldens.rofl", "agg_join_holes", world).
 check[checks]("facts/goldens.rofl", "agg_join_phrase", world).
@@ -874,6 +876,7 @@ check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).
 check[checks]("facts/goldens.rofl", "closure_base_fact", world).
+check[checks]("facts/goldens.rofl", "closure_base_fact_strata", world).
 check[checks]("facts/goldens.rofl", "concat_builtin", world).
 check[checks]("facts/goldens.rofl", "concat_recursion", world).
 check[checks]("facts/goldens.rofl", "concat_value", world).
@@ -927,6 +930,7 @@ check[checks]("facts/goldens.rofl", "ds_tree_explain_kept", world).
 check[checks]("facts/goldens.rofl", "ds_tree_holds", world).
 check[checks]("facts/goldens.rofl", "ds_tree_phrase", world).
 check[checks]("facts/goldens.rofl", "ds_tree_plan", world).
+check[checks]("facts/goldens.rofl", "ds_tree_plan_strata", world).
 check[checks]("facts/goldens.rofl", "ds_tree_prov_read", world).
 check[checks]("facts/goldens.rofl", "ds_tree_retract", world).
 check[checks]("facts/goldens.rofl", "ds_tree_retract_edge", world).

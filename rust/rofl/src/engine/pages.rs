@@ -2198,7 +2198,8 @@ impl Eval {
             }
             BodyElem::Neg(l) if f.closure[i].is_some() => {
                 let ci = f.closure[i].unwrap();
-                if !self.vmatch(ci, l, &f.subst(b)).is_empty() {
+                let held = !self.vmatch(ci, l, &f.subst(b)).is_empty();
+                if brk!("vclosure_neg_inverted" => !held; held) {
                     return Ok(());
                 }
                 prems[i] = PremRef::Neg(0);
@@ -3028,7 +3029,7 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
                 undo(b, trail, mark);
                 ok
             });
-            if !held {
+            if brk!("vclosure_neg_inverted" => held; !held) {
                 prems[i] = PremRef::Neg(0);
                 solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
             }

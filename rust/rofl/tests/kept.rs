@@ -774,7 +774,9 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
         let mut child = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         let t0 = std::time::Instant::now();
         loop {
-            if let Some(n) = temps().into_iter().find(|n| n.ends_with(".part")) {
+            // a writer still alive: one killed before is what the next writer is to sweep, not to be killed again
+            // SAFETY: signal 0 only asks whether the process is there
+            if let Some(n) = temps().into_iter().find(|n| n.ends_with(".part") && writer(n).is_some_and(|p| unsafe { libc::kill(p, 0) } == 0)) {
                 kill(&n);
                 let _ = child.kill();
                 let _ = child.wait();

@@ -3081,6 +3081,15 @@ check_file("agg_join_delta_first", "examples/checks/agg-join-delta-first.rofl").
 check_file("agg_join_delta_first", "examples/checks/agg-join-delta-first-check.rofl").
 check_opt("agg_join_delta_first", together, 1).
 check_opt("agg_join_delta_first", space, 250).
+-- THE SAME, ON THE PATH THE PAGES DECLINE (`check_opt(W, evaluator, strata)`): a world the pages core evaluates never
+-- reaches the delta-first plan (engine/joinplan.rs), which every world the pages decline still goes; the faults planted there are proved here.
+check_world("agg_join_delta_first_strata").
+check_file("agg_join_delta_first_strata", "examples/checks/agg-join-delta-first.rofl").
+check_file("agg_join_delta_first_strata", "examples/checks/agg-join-delta-first-check.rofl").
+check_opt("agg_join_delta_first_strata", together, 1).
+check_opt("agg_join_delta_first_strata", space, 250).
+check_opt("agg_join_delta_first_strata", evaluator, strata).
+check_opt("agg_join_delta_first_strata", one_engine, rust).
 -- THE PLAN IS NEVER OBSERVED (the review of w_cmp_delta_first): each world below but the steps one is answered by both
 -- engines, the Rust engine with its plans on, and holds the written order's state. A hole a negation meets while an
 -- unknown spreads; a perspective variable read unbound; a space wall a plan outgrows (the overrun is solved again as
@@ -3098,6 +3107,12 @@ check_world("agg_join_delta_first_space").
 check_file("agg_join_delta_first_space", "examples/checks/agg-join-delta-first-space.rofl").
 check_opt("agg_join_delta_first_space", together, 1).
 check_opt("agg_join_delta_first_space", space, 700).
+check_world("agg_join_delta_first_space_strata").
+check_file("agg_join_delta_first_space_strata", "examples/checks/agg-join-delta-first-space.rofl").
+check_opt("agg_join_delta_first_space_strata", together, 1).
+check_opt("agg_join_delta_first_space_strata", space, 700).
+check_opt("agg_join_delta_first_space_strata", evaluator, strata).
+check_opt("agg_join_delta_first_space_strata", one_engine, rust).
 proves_work("agg_join_delta_first", w_cmp_delta_first).
 proves_work("agg_join_delta_first_hole", w_cmp_delta_first).
 proves_work("agg_join_delta_first_persp", w_cmp_delta_first).
@@ -3440,6 +3455,12 @@ check_opt("ds_tree_unknown_edge_sealed", together, 1).
 -- A CLOSURE WHOSE RELATION HOLDS A BASE FACT is fired as written: the walk from the edges never extended the base fact.
 check_world("closure_base_fact").
 check_file("closure_base_fact", "examples/checks/closure-base-fact.rofl").
+-- THE SAME, ON THE PATH THE PAGES DECLINE (`check_opt(W, evaluator, strata)`): a world the pages core evaluates never
+-- reaches the closure kernel (`Eval::closures_engage`), which every world the pages decline still goes; the faults planted there are proved here.
+check_world("closure_base_fact_strata").
+check_file("closure_base_fact_strata", "examples/checks/closure-base-fact.rofl").
+check_opt("closure_base_fact_strata", evaluator, strata).
+check_opt("closure_base_fact_strata", one_engine, rust).
 
 check_world("ds_tree_tick_staged").
 check_file("ds_tree_tick_staged", "examples/checks/ds-tree-tick-3-staged.rofl").
@@ -3505,6 +3526,16 @@ check_file("ds_tree_plan", "examples/checks/ds-tree-plan-check.rofl").
 check_opt("ds_tree_plan", together, 1).
 check_opt("ds_tree_plan", one_engine, rust).
 check_opt("ds_tree_plan", space, 3000).
+-- THE SAME, ON THE PATH THE PAGES DECLINE (`check_opt(W, evaluator, strata)`): a world the pages core evaluates never
+-- reaches the planner's cost of a closure (engine/vclosure.rs), which every world the pages decline still goes; the faults planted there are proved here.
+check_world("ds_tree_plan_strata").
+check_file("ds_tree_plan_strata", "examples/checks/ds-tree-sealed.rofl").
+check_file("ds_tree_plan_strata", "examples/checks/ds-tree-plan.rofl").
+check_file("ds_tree_plan_strata", "examples/checks/ds-tree-plan-check.rofl").
+check_opt("ds_tree_plan_strata", together, 1).
+check_opt("ds_tree_plan_strata", one_engine, rust).
+check_opt("ds_tree_plan_strata", space, 3000).
+check_opt("ds_tree_plan_strata", evaluator, strata).
 
 check_world("ds_tree_retract_edge").
 check_file("ds_tree_retract_edge", "examples/checks/ds-tree-retract-3-edge.rofl").

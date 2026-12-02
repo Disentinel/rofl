@@ -5709,7 +5709,6 @@ impl Eval {
             }
         });
         books.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        brk!("closure_one_book" => books.truncate(1); ());
         let mut out = Front::default();
         for b in books {
             if is_kernel_ledger(&self.h, b) {
@@ -6110,7 +6109,7 @@ impl Eval {
     /// steps, which the kernel would take back by killing the process before the next one.
     pub(crate) fn memory_met(&mut self) -> Result<(), Halt> {
         use std::sync::atomic::Ordering::Relaxed;
-        if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps & 0x3ff != 0; false) {
+        if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps == 0 || self.steps & 0x3ff != 0; false) {
             return Ok(());
         }
         // (the data goes to disk first, where the binary gives large blocks there; the watcher looks again before

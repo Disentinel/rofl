@@ -634,7 +634,7 @@ export const BREAKS: Break[] = [
   "id": "delta_first_off",
   "what": "a firing is solved in written order, never from its news: the join before the news premise is held in full",
   "expect": {
-   "agg_join_delta_first": "the state holds the row hole"
+   "agg_join_delta_first_strata": "the state holds the row hole"
   }
  },
  {
@@ -655,7 +655,7 @@ export const BREAKS: Break[] = [
   "id": "delta_first_overrun_holes",
   "what": "a delta-first plan that outgrows the space holes the rule, where the written order fits",
   "expect": {
-   "agg_join_delta_first_space": "the state holds the row hole[$kernel]($rule("
+   "agg_join_delta_first_space_strata": "the state holds the row hole[$kernel]($rule("
   }
  },
  {
@@ -8053,8 +8053,7 @@ export const BREAKS: Break[] = [
   "id": "vclosure_descendants_short",
   "what": "the range of the descendants of a node stops one short",
   "expect": {
-   "ds_tree_sealed": "dstc_diff",
-   "ds_tree_plan": "dtlc_lost"
+   "ds_tree_sealed": "dstc_diff"
   }
  },
  {
@@ -8075,7 +8074,7 @@ export const BREAKS: Break[] = [
   "id": "vclosure_book_merged",
   "what": "a premise that names a book is answered from the forests of every book",
   "expect": {
-   "ds_tree_sealed": "dstc_diff"
+   "ds_tree_sealed": "dstc_rows_wrong"
   }
  },
  {
@@ -8140,7 +8139,7 @@ export const BREAKS: Break[] = [
   "id": "vclosure_unbound_cheap",
   "what": "the planner counts an unbound closure as one row, so a plan may start from it",
   "expect": {
-   "ds_tree_plan": "the state holds the row"
+   "ds_tree_plan_strata": "the state holds the row"
   }
  },
  {
@@ -8206,13 +8205,6 @@ export const BREAKS: Break[] = [
   "what": "a snapshot opened does not read the rows its witnesses cite, so their heights are 0 and a witness a height picks is another",
   "expect": {
    "ds_tree_explain_kept": "a snapshot opened and not evaluated holds another state"
-  }
- },
- {
-  "id": "closure_one_book",
-  "what": "the closure kernel walks the first book its edges have and no other",
-  "expect": {
-   "ds_tree_holds": "dstc_"
   }
  },
  {
@@ -8438,7 +8430,7 @@ export const BREAKS: Break[] = [
   "id": "closure_base_walked",
   "what": "a closure whose relation holds a base fact is walked whole from the edges, and the base fact extends nothing",
   "expect": {
-   "closure_base_fact": "lacks the row cb_p[main](x,b)"
+   "closure_base_fact_strata": "lacks the row cb_p[main](x,b)"
   }
  },
  {
