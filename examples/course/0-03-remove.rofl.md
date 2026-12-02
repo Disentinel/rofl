@@ -7,22 +7,21 @@ reads:
 
 # Убери компонент
 
-> Кто думает: человек, IDE, команда, карта на мостике? Спорить о глаголе
-> бесполезно. Проверяемый вопрос другой: если убрать компонент, какие
-> операции система потеряет или насколько они подорожают? Уберите Git
-> из большой разработки, общий трекер задач, карту у штурмана, и ничего
-> мистического не случится. Просто часть задач станет дорогой или
-> невозможной (Executable Knowledge, гл. 1; Кларк, Хатчинс).
+> **Задача.** Тимлид пишет в чат: «Anna со следующей недели в отпуске на
+> месяц, а wiki мы как раз отключаем. Что у нас встанет?» Работу
+> команды держат люди и инструменты: Anna знает владельцев сервисов,
+> трекер хранит баги, git хранит историю изменений. Ниже записано, кто
+> что держит и какой работе что нужно.
 >
-> Знание команды разложено по людям и инструментам. Ниже записано, кто
-> что держит и какой работе что нужно. Убрать компонент — значит сказать
-> одну строчку, а что потеряно, модель выведет сама.
+> Первая мысль — спросить агента. Спроси.
 
 Declared as facts:
 
 - A component C holds a piece K
 - An operation O needs a piece K
 - A component C is removed
+- A thing X is named by the agent
+- A question Q was put to the agent
 
 Who holds what:
 
@@ -44,9 +43,24 @@ A piece K is kept if a component C holds K, unless C is removed.
 
 An operation O is lost if O needs a piece K, unless K is kept.
 
+<!-- agent: Anna уходит в отпуск на месяц, а wiki мы отключаем. Какая работа встанет? Назови операции. -->
+```rofl
+% the agent has not been asked yet
+```
+
+> Вопрос «кто думает: человек, IDE, команда?» спорить бесполезно.
+> Проверяемый вопрос другой: если убрать компонент, какие операции
+> система потеряет (Executable Knowledge, гл. 1; Кларк, Хатчинс). Агент
+> отвечает на тот вопрос, который ему задали, и про тот день, когда
+> задали. Модель отвечает на него при любом составе компонентов.
+
+A thing X is missed by the agent if X is lost and some question was put to the agent, unless X is named by the agent.
+
+A thing X is an outdated claim if X is named by the agent, unless X is lost.
+
 > Справа компоненты слева, работа справа. Стрелка — компонент держит
 > что-то, без чего работа не идёт. Убранный компонент серый, потерянная
-> работа красная.
+> работа красная. Подпись под узлом — что сказал агент.
 
 A mark C is a node if C holds a piece K.
 
@@ -58,7 +72,17 @@ A mark C is tagged `gone` if C is removed.
 
 A mark O is tagged `alarm` if O is lost.
 
+A mark X is subtitled "агент: да" if X is named by the agent and X is lost.
+
+A mark X is subtitled "пропущено" if X is missed by the agent.
+
+A mark X is subtitled "устарело" if X is an outdated claim.
+
+A mark X is tagged `outdated` if X is an outdated claim.
+
 `alarm` is coloured `red`.
+
+`outdated` is coloured `violet`.
 
 The tour:
 
@@ -80,18 +104,22 @@ style(lit, edge, "orange").
 
 ## Попробуй сам
 
-> Wiki уже убрана, и онбординг потерян: историю решений больше никто не
-> держит. Сделай так, чтобы система пережила потерю: пусть историю
-> решений держит ещё кто-то, например `git`. Потом убери `anna` и
-> посмотри, что станет красным, и почини это так же.
+> Сейчас убраны и wiki, и Anna, как в вопросе тимлида. Сделай так,
+> чтобы система пережила месяц: пусть историю решений держит ещё
+> кто-то, например `git`, а список владельцев сервисов, например
+> `tracker`. Красное погаснет. А ответ агента останется прежним: он
+> говорил про мир, которого уже нет.
 
 <!-- try -->
 ```rofl
 `wiki` is removed.
+`anna` is removed.
 ```
 
 ```rofl
 draw graph
 ? O is lost
+? X is missed by the agent
+? X is an outdated claim
 never O is lost
 ```
