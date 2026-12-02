@@ -14567,3 +14567,8 @@ finding(f_blocks_stack_in_rofl, insight).
 recorded(f_blocks_stack_in_rofl, "2026-12-02").
 finding_note(f_blocks_stack_in_rofl, "A fifth picture kind, blocks (visual/blocks.rofl.md): boxes in 3D, drawn isometric with quarter-turn buttons (vscode/visual/pic-blocks.ts) and as text (notebook/draw-blocks.ts). The renderer places nothing: a block's height is the vocabulary's `max` lattice over what it stands on, its ground position is inherited from the block under it, and `never M rests on itself` names a cycle. Each block is a data-mark, so tours and lighting of workbench/kit.ts work over it unchanged (examples/visual/blocks-release.rofl.md).").
 addressed_by(f_blocks_stack_in_rofl, "visual/blocks.rofl.md").
+
+finding(f_a_scene_is_layers_stacked_in_rofl, insight).
+recorded(f_a_scene_is_layers_stacked_in_rofl, "2026-12-02").
+finding_note(f_a_scene_is_layers_stacked_in_rofl, "A sixth picture kind, scene (visual/scene.rofl.md): a flowchart in three dimensions, drawn with three.js (vscode/visual/pic-scene.ts) and turned by the mouse. ROFL computes where things stand: a layer's height is a `max` lattice over `layer_above`, a node's rank along the links inside its layer another (links that close a cycle left out), `never L lies above itself` names a stack that cannot stand. The slot across the flow is the renderer's, by name, because `<` compares numbers only and atoms have no order a rule can read. Labels are data-mark elements over the canvas, so workbench/kit.ts lights, picks and points panes at a box in 3D as at any mark, and tours walk it (examples/visual/scene-layers.rofl.md).").
+addressed_by(f_a_scene_is_layers_stacked_in_rofl, "visual/scene.rofl.md").

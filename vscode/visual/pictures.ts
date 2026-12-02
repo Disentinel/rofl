@@ -12,8 +12,9 @@ import { pictures as table } from './pic-table.ts';
 import { pictures as moments } from './pic-moments.ts';
 import { pictures as charts } from './pic-charts.ts';
 import { pictures as blocks } from './pic-blocks.ts';
+import { pictures as scene3d } from './pic-scene.ts';
 
-export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks];
+export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks, ...scene3d];
 /** The picture a view is drawn with: its kind's, else its family's. */
 export const pictureOf = (v: View) => PICTURES.find((x) => x.kind === v.kind) ?? PICTURES.find((x) => x.kind === FAMILY[v.kind]);
 

@@ -3,12 +3,12 @@
 import { ICON_MAX, ICONS, isColour } from './icons.ts';
 
 export type DrawKind = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'timeline' | 'timing' | 'chart' | 'heatmap' | 'upset' | 'euler' | 'decision'
-  | 'architecture' | 'state' | 'process' | 'causal' | 'proof' | 'blocks';
-type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'blocks';
+  | 'architecture' | 'state' | 'process' | 'causal' | 'proof' | 'blocks' | 'scene';
+type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'blocks' | 'scene';
 /** A kind's family: the relations it reads, and the picture and text it falls back to when it has none of its own. */
 export const FAMILY: Record<DrawKind, Family> = { graph: 'graph', time: 'time', table: 'table', argument: 'argument', space: 'space', notation: 'notation',
   timeline: 'time', timing: 'time', chart: 'table', heatmap: 'table', upset: 'table', euler: 'table', decision: 'table',
-  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph', blocks: 'blocks' };
+  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph', blocks: 'blocks', scene: 'scene' };
 export const KINDS = Object.keys(FAMILY) as DrawKind[];
 /** The graph and its dialects: the graph's words, a dialect's tags, its own layout and notation. */
 export const GRAPHS = KINDS.filter((k) => FAMILY[k] === 'graph' || FAMILY[k] === 'argument');
@@ -33,6 +33,7 @@ const RELS: Record<Family, [string, number][]> = {
   time: [['lane', 2], ['during', 3], ['happens', 2], ['message', 4], ['in_state', 2], ['tagged', 2], ['labelled', 2], ['frame', 2], ['lane_group', 2], ['collapsed', 1]],
   table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2]],
   notation: [['named', 2], ['born', 2], ['partner', 2], ['child', 2], ['frame', 2], ['collapsed', 1]],
+  scene: [['scene_node', 3], ['scene_layer', 3], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   blocks: [['block_xyz', 4], ['block_whd', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
 };
@@ -73,6 +74,7 @@ export function collect(kind: DrawKind, w: World): View {
   if (fam === 'table') for (const f of is('value')) mark(f.args[0], f);
   if (fam === 'notation') for (const f of facts) { mark(f.args[0], f); if (f.rel === 'partner' || f.rel === 'child') mark(f.args[1], f); }
   if (fam === 'blocks') for (const f of is('block_xyz')) mark(f.args[0], f);
+  if (fam === 'scene') { for (const f of is('scene_layer')) mark(f.args[0], f); for (const f of is('scene_node')) mark(f.args[0], f); for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling'); }
   if (fam === 'space') {
     for (const f of facts) if (['at', 'box', 'corner'].includes(f.rel)) mark(f.args[0], f);
     for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling');

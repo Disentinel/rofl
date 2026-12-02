@@ -10,8 +10,9 @@ import { backends as forms } from './draw-forms.ts';
 import { backends as dialects } from './draw-dialects.ts';
 import { backends as proof } from './draw-proof.ts';
 import { backends as blocks } from './draw-blocks.ts';
+import { backends as scene } from './draw-scene.ts';
 
-export const BACKENDS: Backend[] = [...graph, ...argument, ...time, ...table, ...space, ...notation, ...forms, ...dialects, ...proof, ...blocks];
+export const BACKENDS: Backend[] = [...graph, ...argument, ...time, ...table, ...space, ...notation, ...forms, ...dialects, ...proof, ...blocks, ...scene];
 
 /** The backends that fit a view: its kind's own, then its family's. */
 export const backendsOf = (v: View) => [...BACKENDS.filter((b) => b.kind === v.kind), ...BACKENDS.filter((b) => b.kind !== v.kind && b.kind === FAMILY[v.kind])].filter((b) => b.when?.(v) ?? true);

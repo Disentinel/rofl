@@ -480,6 +480,7 @@ check[checks]("facts/goldens.rofl", "visual_platform-whatif", world).
 check[checks]("facts/goldens.rofl", "visual_rail-map", world).
 check[checks]("facts/goldens.rofl", "visual_release-week", world).
 check[checks]("facts/goldens.rofl", "visual_rofl-draws-itself", world).
+check[checks]("facts/goldens.rofl", "visual_scene-layers", world).
 check[checks]("facts/goldens.rofl", "visual_service-contracts", world).
 check[checks]("facts/goldens.rofl", "visual_shipping-decision", world).
 check[checks]("facts/goldens.rofl", "visual_shop-architecture", world).
