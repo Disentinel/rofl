@@ -34,7 +34,7 @@ function build() {
     copyFileSync(readWorldMd(`${SRC}${file}`).rofl, `${OUT}/lessons/${file.replace(/\.rofl\.md$/, '.code.rofl')}`);
     return { file, title: /^# (.*)$/m.exec(text)?.[1] ?? file, part: PARTS[file.split('-')[0]] ?? file.split('-')[0] };
   });
-  // the chapters of the book, word for word, each before the lesson its front matter names (`before:`); kept out of the repository
+  // the chapters of the book Executable Knowledge, word for word, each before the lesson its front matter names (`before:`)
   const BOOK = `${SRC}book/`, chapters = existsSync(BOOK) ? readdirSync(BOOK).filter((f) => f.endsWith('.md')).sort() : [];
   if (chapters.length) mkdirSync(`${OUT}/lessons/book`, { recursive: true });
   const items: { file: string; title: string; part: string; chapter?: string }[] = [...lessons];
