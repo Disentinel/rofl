@@ -18,6 +18,11 @@ impl Set {
         Set { w, ..Default::default() }
     }
 
+    /// Bytes held: (rows, table).
+    pub fn bytes(&self) -> (usize, usize) {
+        (self.rows.capacity() * 8, self.table.capacity() * 5)
+    }
+
     pub fn row(&self, i: usize) -> &[Val] {
         &self.rows[i * self.w..(i + 1) * self.w]
     }
@@ -42,48 +47,54 @@ impl Set {
 pub struct Batch {
     pub tag: u64,
     pub rows: Vec<Val>,
-    /// Where each key's rows begin, by the hash of the key.
-    index: HashTable<u32>,
+    /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key.
+    index: Vec<HashTable<u32>>,
 }
 
 impl Batch {
-    fn new(tag: u64, rows: Vec<Val>, w: usize, k: usize) -> Batch {
-        let mut index = HashTable::new();
-        if k > 0 && w > 0 {
-            let n = rows.len() / w;
-            index.reserve(n / 2 + 1, |_| 0);
-            let mut i = 0;
-            while i < n {
-                let key = &rows[i * w..i * w + k];
-                index.insert_unique(crate::val::hash_row(1, key), i as u32, |&j| crate::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
-                let mut j = i + 1;
-                while j < n && &rows[j * w..j * w + k] == key {
-                    j += 1;
-                }
-                i = j;
-            }
-        }
+    fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
+        let index = ks.iter().map(|&k| Self::index(&rows, w, k)).collect();
         Batch { tag, rows, index }
+    }
+
+    fn index(rows: &[Val], w: usize, k: usize) -> HashTable<u32> {
+        let mut index = HashTable::new();
+        if k == 0 || w == 0 {
+            return index;
+        }
+        let n = rows.len() / w;
+        let mut i = 0;
+        while i < n {
+            let key = &rows[i * w..i * w + k];
+            index.insert_unique(crate::val::hash_row(1, key), i as u32, |&j| crate::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
+            let mut j = i + 1;
+            while j < n && &rows[j * w..j * w + k] == key {
+                j += 1;
+            }
+            i = j;
+        }
+        index
     }
 }
 
+/// The rows of a relation in one order of its columns, sorted, read by each prefix of that order it is asked by.
 pub struct Arrangement {
     pub w: usize,
-    pub k: usize,
+    /// The key lengths it is read by, shortest first; the shortest cuts it among workers.
+    pub ks: Vec<usize>,
     pub batches: Vec<Batch>,
     pub pending: Vec<Val>,
 }
 
 impl Arrangement {
-    pub fn new(w: usize, k: usize) -> Arrangement {
-        Arrangement { w, k, batches: Vec::new(), pending: Vec::new() }
+    pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
+        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new() }
     }
 
-    pub fn len(&self) -> usize {
-        if self.w == 0 {
-            return self.batches.iter().map(|b| b.rows.len()).sum();
-        }
-        self.batches.iter().map(|b| b.rows.len() / self.w).sum()
+    /// Bytes held: (rows, indexes).
+    pub fn bytes(&self) -> (usize, usize) {
+        let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
+        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum())
     }
 
     /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
@@ -105,13 +116,14 @@ impl Arrangement {
             let a = self.batches.pop().unwrap();
             let tag = a.tag.max(b.tag);
             let rows = if w == 0 { [a.rows, b.rows].concat() } else { merge(&a.rows, &b.rows, w) };
-            self.batches.push(Batch::new(tag, rows, w, self.k));
+            self.batches.push(Batch::new(tag, rows, w, &self.ks));
         }
-        self.batches.push(Batch::new(tag, rows, w, self.k));
+        self.batches.push(Batch::new(tag, rows, w, &self.ks));
     }
 
     #[inline]
-    pub fn look(&self, key: &[Val], ver: Ver, cur: u64, mut f: impl FnMut(&[Val])) {
+    /// The rows whose first `key.len()` columns are `key`; `ki` is the place of that length in `ks`.
+    pub fn look(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, mut f: impl FnMut(&[Val])) {
         let w = self.w;
         if w == 0 {
             for b in &self.batches {
@@ -138,7 +150,7 @@ impl Arrangement {
                 continue;
             }
             let rows = &b.rows;
-            let Some(&start) = b.index.find(h, |&i| &rows[i as usize * w..i as usize * w + k] == key) else { continue };
+            let Some(&start) = b.index[ki].find(h, |&i| &rows[i as usize * w..i as usize * w + k] == key) else { continue };
             let n = rows.len() / w;
             let mut i = start as usize;
             while i < n && &rows[i * w..i * w + k] == key {
@@ -148,9 +160,9 @@ impl Arrangement {
         }
     }
 
-    pub fn any(&self, key: &[Val]) -> bool {
+    pub fn any(&self, ki: usize, key: &[Val]) -> bool {
         let mut found = false;
-        self.look(key, Ver::All, 0, |_| found = true);
+        self.look(ki, key, Ver::All, 0, |_| found = true);
         found
     }
 }

@@ -13,7 +13,9 @@ const INT: u64 = 4;
 
 #[inline]
 pub fn mix(h: u64, v: u64) -> u64 {
-    (h.rotate_left(5) ^ v).wrapping_mul(0x517c_c1b7_2722_0a95)
+    // the shift carries the high bits a multiply leaves alone down, so the next word cannot cancel them
+    let x = (h.rotate_left(5) ^ v).wrapping_mul(0x517c_c1b7_2722_0a95);
+    x ^ (x >> 29)
 }
 
 #[inline]
@@ -34,7 +36,7 @@ fn hash_bytes(tag: u64, s: &str) -> u64 {
     for c in s.as_bytes().chunks(8) {
         let mut w = [0u8; 8];
         w[..c.len()].copy_from_slice(c);
-        h = mix(h, u64::from_le_bytes(w));
+        h = fin(mix(h, u64::from_le_bytes(w)));
     }
     fin(mix(h, s.len() as u64))
 }

@@ -3,7 +3,10 @@
 mod eval;
 mod plan;
 mod store;
+mod survey;
+mod tree;
 mod val;
+mod world;
 
 use eval::{round_of, stratum_of, time, Msg, Worker};
 use plan::{Piece, Program};
@@ -21,85 +24,137 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 fn main() {
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
+    let mut use_world = false;
+    let mut ask: Vec<String> = Vec::new();
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "-w" => workers = args.next().and_then(|n| n.parse().ok()).expect("-w N"),
             "--print" => print.push(args.next().expect("--print REL")),
+            "--world" => use_world = true,
+            "--ask" => ask.push(args.next().expect("--ask REL")),
+            "--survey" => {
+                let rest: Vec<String> = args.collect();
+                survey::survey(&rest);
+                return;
+            }
+            _ if a.starts_with('@') => match rofl::md::libraries(&[a[1..].to_string()]) {
+                Ok(fs) => files.extend(fs.into_iter().map(|f| f.to_string_lossy().into_owned())),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(2);
+                }
+            },
             _ => files.push(a),
         }
     }
     let t0 = Instant::now();
-    let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"))).collect();
-    let mut chunks: Vec<&str> = Vec::new();
-    for t in &texts {
-        chunks.extend(rofl::rofl_parse::pieces(t, 1 << 18));
-    }
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let pieces: Vec<Mutex<Option<Piece>>> = chunks.iter().map(|_| Mutex::new(None)).collect();
-    let threads = workers.max(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)).min(chunks.len().max(1));
-    let failed: Mutex<Option<String>> = Mutex::new(None);
-    std::thread::scope(|sc| {
-        for _ in 0..threads {
-            sc.spawn(|| loop {
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if i >= chunks.len() {
-                    break;
+    let mut trees: Vec<(String, String)> = Vec::new();
+    let (facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
+        match world::load(&files) {
+            Ok(w) => {
+                if w.skipped > 0 {
+                    eprintln!("left out: {} rules that are unsafe or conclude in the next tick, as the current engine leaves them", w.skipped);
                 }
-                let mut h = rofl::term::Heap::default();
-                let mut piece = Piece::default();
-                let r = rofl::rofl_parse::parse(&mut h, chunks[i]).and_then(|cs| plan::read(&h, &cs, &mut piece));
-                if let Err(e) = r {
-                    *failed.lock().unwrap() = Some(e);
-                }
-                *pieces[i].lock().unwrap() = Some(piece);
-            });
+                trees = w.trees;
+                (w.facts, w.rules)
+            }
+            Err(e) => {
+                eprintln!("refused: {e}");
+                std::process::exit(2);
+            }
         }
-    });
-    if let Some(e) = failed.into_inner().unwrap() {
-        eprintln!("refused: {e}");
-        std::process::exit(2);
-    }
-    let pieces: Vec<Piece> = pieces.into_iter().map(|p| p.into_inner().unwrap().unwrap()).collect();
-    let prog = match Program::build(&pieces) {
+    } else {
+        read_texts(&files, workers)
+    };
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &ask) {
         Ok(p) => Arc::new(p),
         Err(e) => {
             eprintln!("refused: {e}");
             std::process::exit(2);
         }
     };
+    if std::env::var("MESH_ARRS").is_ok() {
+        for a in &prog.arrs {
+            eprintln!("arr\t{}\t{:?}\t{:?}", prog.rels[a.rel].name, a.key, prog.stores[a.store].perm);
+        }
+    }
+    if let Ok(f) = std::env::var("MESH_RULES") {
+        let mut out = String::new();
+        for r in &prog.rules {
+            out.push_str(&prog.rels[r.head.rel].name);
+            for b in &r.body {
+                match b {
+                    plan::B::Pos(a) => out.push_str(&format!("\t+{}", prog.rels[a.rel].name)),
+                    plan::B::Neg(a) => out.push_str(&format!("\t-{}", prog.rels[a.rel].name)),
+                    plan::B::Agg(i, _) => out.push_str(&format!("\t+{}", prog.rels[prog.aggs[*i].into].name)),
+                    plan::B::Op(..) => {}
+                }
+            }
+            out.push_str(&format!("\t#{}\n", r.text));
+        }
+        std::fs::write(f, out).unwrap();
+    }
+    if eval::trace() {
+        eprintln!("rss after reading: {} MB", rss_mb());
+    }
     eprintln!(
         "read: {:.2} s, {} relations, {} rules, {} plans, {} arrangements, {} layers",
         t0.elapsed().as_secs_f64(),
         prog.rels.len(),
         prog.rules.len(),
         prog.plans.len(),
-        prog.arrs.len(),
+        prog.stores.len(),
         prog.strata
     );
-    // the facts of each piece go to the worker that reads it
+    // each worker emits a share of every relation's rows
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
-    for (i, p) in pieces.into_iter().enumerate() {
-        for (name, (_, rows)) in p.facts {
-            by_worker[i % workers].push((prog.rel_ix[&name], rows));
+    for (name, ar, rows) in facts {
+        let rel = prog.rel_ix[&(name, ar)];
+        let n = if ar == 0 { 1 } else { rows.len() / ar };
+        let per = n.div_ceil(workers).max(1);
+        for (i, w) in by_worker.iter_mut().enumerate() {
+            let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
+            if a < b {
+                w.push((rel, if ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
+            }
         }
     }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
     let by_worker = Arc::new(by_worker);
-    let results: Arc<Mutex<Vec<Vec<u64>>>> = Arc::new(Mutex::new(vec![Vec::new(); prog.rels.len()]));
+    // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
+    let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
+    let shown: Arc<Vec<bool>> = Arc::new(prog.rels.iter().map(|r| print.contains(&r.name)).collect());
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
+    let sets_bytes: Arc<Mutex<Vec<(usize, usize, usize)>>> = Arc::new(Mutex::new(Vec::new()));
+    let sets_bytes2 = Arc::clone(&sets_bytes);
     let t1 = Instant::now();
-    let (prog2, results2, stats2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats));
+    let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
+    let shards_end = Arc::clone(&shards2);
+    let debug: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(vec![String::new(); workers]));
+    if std::env::var("MESH_DEBUG").is_ok() {
+        let d = Arc::clone(&debug);
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            for l in d.lock().unwrap().iter() {
+                eprintln!("{l}");
+            }
+        });
+    }
+    let debug2 = Arc::clone(&debug);
     timely::execute(timely::Config::process(workers), move |w| {
         let me = w.index();
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
         let facts = std::mem::take(&mut *by_worker[me].lock().unwrap());
         let results = Arc::clone(&results2);
+        let shown = Arc::clone(&shown2);
+        let sets_bytes = Arc::clone(&sets_bytes2);
         let stats = Arc::clone(&stats2);
         let shards = Arc::clone(&shards2);
+        let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
             stream
@@ -187,23 +242,35 @@ fn main() {
                             // a layer starts when every worker is past the one below
                             if let Some(c) = &mut layer {
                                 let s = stratum_of(*c.time());
-                                if f >= *c.time() && news_caps.is_empty() && seal_caps.is_empty() {
+                                if f >= *c.time() {
                                     if s == wk.prog.strata as u64 {
                                         let mut res = results.lock().unwrap();
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
-                                            res[r].extend_from_slice(&set.rows);
-                                            if set.w == 0 && set.n > 0 {
-                                                res[r].push(u64::MAX);
+                                            let e = &mut res[r];
+                                            if let Some((n, h)) = wk.cx.gone[r] {
+                                                e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
+                                                e.1 = e.1.wrapping_add(h);
+                                                continue;
+                                            }
+                                            if set.w == 0 {
+                                                e.0 |= (set.n > 0) as usize;
+                                                continue;
+                                            }
+                                            e.0 += set.n;
+                                            e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
+                                            if shown[r] {
+                                                e.2.extend_from_slice(&set.rows);
                                             }
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
+                                        sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         layer = None;
                                         break;
                                     }
                                     if let Some(fs) = facts.take() {
                                         wk.load(&fs);
                                     }
-                                    wk.start(s);
+                                    wk.start(s, &shown);
                                     let c2 = c.clone();
                                     flush(&mut wk, &c2, &mut news_caps, output);
                                     c.downgrade(&time(s + 1, 0, 0));
@@ -211,6 +278,18 @@ fn main() {
                                 }
                             }
                             break;
+                        }
+                        if eval::trace() {
+                            let f = frontier.frontier().first().copied().unwrap_or(u64::MAX);
+                            debug.lock().unwrap()[me] = format!(
+                                "w{me} f={f:x} layer={:?} held={:?} seal_caps={:x?} news_caps={:x?} news={:x?} inserts={:x?}",
+                                layer.as_ref().map(|c| format!("{:x}", c.time())),
+                                held.keys().map(|k| format!("{k:x}")).collect::<Vec<_>>(),
+                                seal_caps.keys().collect::<Vec<_>>(),
+                                news_caps.keys().collect::<Vec<_>>(),
+                                wk.cx.news.iter().map(|(k, v)| (*k, v.len())).collect::<Vec<_>>(),
+                                wk.cx.inserts.iter().map(|(k, v)| (*k, v.len())).collect::<Vec<_>>()
+                            );
                         }
                     }
                 })
@@ -233,22 +312,84 @@ fn main() {
         sum(|s| s.reads),
         sum(|s| s.seal_ns) as f64 / 1e9
     );
-    let results = results.lock().unwrap();
-    let d = val::dict();
-    for (i, r) in prog.rels.iter().enumerate() {
-        let rows = &results[i];
-        let n = if r.arity == 0 { rows.len() } else { rows.len() / r.arity };
-        let mut lines: Vec<String> = Vec::new();
-        if r.arity == 0 {
-            if n > 0 {
-                lines.push(r.name.clone());
+    if eval::trace() {
+        let mut by = vec![0u64; prog.plans.len()];
+        for st in stats.iter() {
+            for (i, c) in st.by_plan.iter().enumerate() {
+                by[i] += c;
             }
-        } else {
-            for row in rows.chunks(r.arity) {
-                let mut s = String::new();
-                s.push_str(&r.name);
-                s.push('(');
-                for (j, v) in row.iter().enumerate() {
+        }
+        let mut top: Vec<usize> = (0..by.len()).collect();
+        top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+        for &i in top.iter().take(12) {
+            let pl = &prog.plans[i];
+            eprintln!("{} reads, plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|s| &prog.rels[s.0].name), prog.rules[pl.rule].text);
+            for st in &pl.steps {
+                match st {
+                    plan::Step::Look { arr, key, neg, .. } => eprintln!("    {}{} key {:?} cols {:?}", if *neg { "not " } else { "" }, prog.rels[prog.arrs[*arr].rel].name, key, prog.arrs[*arr].key),
+                    s => eprintln!("    {s:?}"),
+                }
+            }
+        }
+    }
+    if eval::trace() {
+        let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
+        let mut by: Vec<(usize, usize, usize)> = vec![(0, 0, 0); prog.rels.len()];
+        let (mut ar, mut ai) = (0, 0);
+        for sh in &g {
+            for (i, a) in sh.iter().enumerate() {
+                let (r, x) = a.bytes();
+                ar += r;
+                ai += x;
+                by[prog.stores[i].rel].1 += r + x;
+            }
+        }
+        let st = sets_bytes.lock().unwrap();
+        let (sr, si) = st.iter().fold((0, 0), |a, (_, r, i)| (a.0 + r, a.1 + i));
+        for (rel, r, i) in st.iter() {
+            by[*rel].0 += r + i;
+        }
+        for (i, b) in by.iter_mut().enumerate() {
+            b.2 = i;
+        }
+        by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
+        eprintln!("bytes: sets rows {} MB table {} MB; arrangements rows {} MB index {} MB", sr >> 20, si >> 20, ar >> 20, ai >> 20);
+        for b in by.iter().take(12) {
+            eprintln!("    {} MB set {} MB arrangements {} ({} of them): {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, prog.rels[b.2].stores.len(), prog.rels[b.2].name);
+        }
+    }
+    if eval::trace() {
+        eprintln!("rss at the end: {} MB", rss_mb());
+    }
+    let mut results = results.lock().unwrap();
+    // a closure walked holds no rows: its census is read off its tree
+    {
+        let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
+        let sh: Vec<&Vec<store::Arrangement>> = g.iter().map(|x| &**x).collect();
+        for (t, def) in prog.trees.iter().enumerate() {
+            let ix = prog.tree(t, &sh);
+            let e = &mut results[def.rel];
+            ix.each(None, None, |p, d| {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, &[p, d]));
+                if shown[def.rel] {
+                    e.2.extend_from_slice(&[p, d]);
+                }
+            });
+        }
+    }
+    let d = val::dict();
+    let mut by_name: Vec<usize> = (0..prog.rels.len()).collect();
+    by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
+    for i in by_name {
+        let r = &prog.rels[i];
+        let (n, h, rows) = &results[i];
+        println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
+        if shown[i] {
+            let mut lines: Vec<String> = Vec::new();
+            for row in rows.chunks(r.arity.max(1)) {
+                let mut s = format!("{}(", r.name);
+                for (j, v) in row.iter().enumerate().take(r.arity) {
                     if j > 0 {
                         s.push_str(", ");
                     }
@@ -257,14 +398,65 @@ fn main() {
                 s.push(')');
                 lines.push(s);
             }
-        }
-        lines.sort();
-        let h = lines.iter().fold(0u64, |h, l| val::mix(h, val::hash_row(0, &l.bytes().map(|b| b as u64).collect::<Vec<_>>())));
-        println!("{}\t{}\t{:016x}", r.name, lines.len(), val::fin(h));
-        if print.contains(&r.name) {
+            lines.sort();
             for l in &lines {
                 println!("{l}.");
             }
         }
     }
+}
+
+fn rss_mb() -> u64 {
+    std::fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10
+}
+
+fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) {
+    let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"))).collect();
+    let mut chunks: Vec<&str> = Vec::new();
+    for t in &texts {
+        chunks.extend(rofl::rofl_parse::pieces(t, 1 << 18));
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let pieces: Vec<Mutex<Option<Piece>>> = chunks.iter().map(|_| Mutex::new(None)).collect();
+    let threads = workers.max(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)).min(chunks.len().max(1));
+    let failed: Mutex<Option<String>> = Mutex::new(None);
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= chunks.len() {
+                    break;
+                }
+                let mut h = rofl::term::Heap::default();
+                let mut piece = Piece::default();
+                let r = rofl::rofl_parse::parse(&mut h, chunks[i]).and_then(|cs| plan::read(&h, &cs, &mut piece));
+                if let Err(e) = r {
+                    *failed.lock().unwrap() = Some(e);
+                }
+                *pieces[i].lock().unwrap() = Some(piece);
+            });
+        }
+    });
+    if let Some(e) = failed.into_inner().unwrap() {
+        eprintln!("refused: {e}");
+        std::process::exit(2);
+    }
+    let pieces: Vec<Piece> = pieces.into_iter().map(|p| p.into_inner().unwrap().unwrap()).collect();
+    let refused: Vec<&String> = pieces.iter().flat_map(|p| p.refused.iter()).collect();
+    if !refused.is_empty() {
+        for r in &refused {
+            eprintln!("refused: {r}");
+        }
+        eprintln!("refused: {} clauses", refused.len());
+        std::process::exit(2);
+    }
+    let mut facts: std::collections::BTreeMap<String, (usize, Vec<u64>)> = std::collections::BTreeMap::new();
+    let mut rules = Vec::new();
+    for p in pieces {
+        for (n, (a, rows)) in p.facts {
+            facts.entry(n).or_insert((a, Vec::new())).1.extend(rows);
+        }
+        rules.extend(p.rules);
+    }
+    (facts.into_iter().map(|(n, (a, r))| (n, a, r)).collect(), rules)
 }

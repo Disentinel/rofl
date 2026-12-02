@@ -3,7 +3,7 @@
 //! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
-use crate::plan::{Act, Program, Src, Step, T};
+use crate::plan::{Program, Step, Ver, M, T};
 use crate::store::{Arrangement, Set};
 use crate::val::{self, Val};
 use serde::{Deserialize, Serialize};
@@ -20,6 +20,16 @@ const DER: u64 = 1 << 60;
 const INS: u64 = 2 << 60;
 const PRB: u64 = 3 << 60;
 const KIND: u64 = 15 << 60;
+
+pub fn trace() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
+}
+
+pub fn trace_start() -> &'static std::time::Instant {
+    static T: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    T.get_or_init(std::time::Instant::now)
+}
 
 pub fn time(s: u64, r: u64, h: u64) -> u64 {
     (s << 40) | (r << 8) | h
@@ -43,12 +53,16 @@ pub struct Stats {
     pub probes: u64,
     pub reads: u64,
     pub seal_ns: u64,
+    /// Rows read by each plan, under MESH_TRACE.
+    pub by_plan: Vec<u64>,
 }
 
 pub struct Cx {
     pub me: usize,
     pub peers: usize,
     pub sets: Vec<Set>,
+    /// The census (rows, hash) of a relation whose rows were let go once no layer above read it.
+    pub gone: Vec<Option<(usize, u64)>>,
     /// New facts by the round they start in.
     pub news: BTreeMap<u64, Vec<(u32, u32)>>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
@@ -70,7 +84,7 @@ pub struct Worker {
 }
 
 pub fn shards(prog: &Program, peers: usize) -> Shards {
-    Arc::new((0..peers).map(|_| RwLock::new(prog.arrs.iter().map(|a| Arrangement::new(prog.rels[a.rel].arity, a.key.len())).collect())).collect())
+    Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).collect())).collect())
 }
 
 macro_rules! read_all {
@@ -81,46 +95,183 @@ macro_rules! read_all {
 }
 
 #[inline]
-fn owner_key(arr: usize, key: &[Val], peers: usize) -> usize {
-    (val::hash_row(arr as u64 + 1, key) % peers as u64) as usize
+/// The worker a store's rows of `key` are kept by: cut by its shortest key.
+fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
+    (val::hash_row(store as u64 + 1, &key[..prog.stores[store].ks[0]]) % peers as u64) as usize
 }
 #[inline]
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
     (val::hash_row((rel as u64) << 32 | 7, row) % peers as u64) as usize
 }
 
-fn eval(t: &T, slots: &[Val]) -> Option<Val> {
+struct Ops {
+    add: Val,
+    sub: Val,
+    mul: Val,
+    div: Val,
+    modulo: Val,
+    min: Val,
+    max: Val,
+}
+
+fn ops() -> &'static Ops {
+    static O: std::sync::OnceLock<Ops> = std::sync::OnceLock::new();
+    O.get_or_init(|| {
+        let d = val::dict();
+        Ops { add: d.atom("+"), sub: d.atom("-"), mul: d.atom("*"), div: d.atom("/"), modulo: d.atom("mod"), min: d.atom("min"), max: d.atom("max") }
+    })
+}
+
+/// A term's value: a compound term is built, never computed.
+pub fn build(t: &T, slots: &[Val]) -> Val {
     match t {
-        T::Var(v) => Some(slots[*v as usize]),
-        T::Const(c) => Some(*c),
+        T::Var(v) => slots[*v as usize],
+        T::Const(c) => *c,
         T::Func(name, args) => {
-            let vs: Option<Vec<Val>> = args.iter().map(|a| eval(a, slots)).collect();
-            let vs = vs?;
-            let d = val::dict();
-            if vs.len() == 2 {
-                if let (Some(a), Some(b)) = (val::as_int(vs[0]), val::as_int(vs[1])) {
-                    let op = d.text(*name);
-                    let r = match op.as_deref() {
-                        Some("+") => a.checked_add(b),
-                        Some("-") => a.checked_sub(b),
-                        Some("*") => a.checked_mul(b),
-                        Some("/") => if b == 0 { None } else { Some(a.div_euclid(b)) },
-                        Some("mod") => if b == 0 { None } else { Some(a.rem_euclid(b)) },
-                        _ => return Some(d.func(*name, &vs)),
-                    };
-                    return r.map(val::int);
-                }
-            }
-            Some(d.func(*name, &vs))
+            let vs: Vec<Val> = args.iter().map(|a| build(a, slots)).collect();
+            val::dict().func(*name, &vs)
         }
     }
 }
 
-fn test(op: &str, a: Val, b: Val) -> bool {
+fn arith(t: &T, slots: &[Val]) -> Option<i64> {
+    match t {
+        T::Var(v) => val::as_int(slots[*v as usize]),
+        T::Const(c) => val::as_int(*c),
+        T::Func(name, args) if args.len() == 2 => {
+            let o = ops();
+            let l = arith(&args[0], slots)?;
+            let r = arith(&args[1], slots)?;
+            let v = if *name == o.add {
+                l.checked_add(r)
+            } else if *name == o.sub {
+                l.checked_sub(r)
+            } else if *name == o.mul {
+                l.checked_mul(r)
+            } else if *name == o.div {
+                if r == 0 {
+                    return None;
+                }
+                l.checked_div(r)
+            } else if *name == o.modulo {
+                if r == 0 {
+                    return None;
+                }
+                l.checked_div(r).and_then(|q| r.checked_mul(q)).and_then(|m| l.checked_sub(m))
+            } else if *name == o.min {
+                Some(l.min(r))
+            } else if *name == o.max {
+                Some(l.max(r))
+            } else {
+                None
+            };
+            v.filter(|x| (-(1i64 << 60)..(1i64 << 60)).contains(x))
+        }
+        _ => None,
+    }
+}
+
+enum Str {
+    NotOne,
+    Refused,
+    Value(Val),
+}
+
+fn str_text(t: &T, slots: &[Val]) -> Option<String> {
+    let v = match strop(t, slots) {
+        Str::Refused => return None,
+        Str::Value(v) => v,
+        Str::NotOne => build(t, slots),
+    };
+    if val::is_str(v) { val::dict().text(v) } else { None }
+}
+
+fn int_of(t: &T, slots: &[Val]) -> Option<i64> {
+    match strop(t, slots) {
+        Str::Refused => None,
+        Str::Value(v) => val::as_int(v),
+        Str::NotOne => arith(t, slots),
+    }
+}
+
+/// The string functions of `is`, as the current engine reads them (engine.rs, `eval_str_op`).
+fn strop(t: &T, slots: &[Val]) -> Str {
+    let T::Func(name, args) = t else { return Str::NotOne };
+    let d = val::dict();
+    let Some(n) = d.text(*name) else { return Str::NotOne };
+    let want = match n.as_str() {
+        "str_len" | "type_of" => 1,
+        "concat" | "str_char" | "str_pre" | "str_segs" => 2,
+        "str_sub" | "str_seg" => 3,
+        _ => return Str::NotOne,
+    };
+    if args.len() != want {
+        return Str::Refused;
+    }
+    if n == "type_of" {
+        let v = build(&args[0], slots);
+        let name = if val::is_str(v) {
+            "string"
+        } else if val::as_int(v).is_some() {
+            "int"
+        } else if val::is_atom(v) {
+            "atom"
+        } else {
+            "term"
+        };
+        return Str::Value(d.atom(name));
+    }
+    let Some(st) = str_text(&args[0], slots) else { return Str::Refused };
+    let cp: Vec<char> = st.chars().collect();
+    let r = match n.as_str() {
+        "str_len" => Some(val::int(cp.len() as i64)),
+        "concat" => str_text(&args[1], slots).map(|b| d.str(&(st.clone() + &b))),
+        "str_char" => int_of(&args[1], slots).filter(|k| *k >= 0 && (*k as usize) < cp.len()).map(|k| d.str(&cp[k as usize].to_string())),
+        "str_sub" => match (int_of(&args[1], slots), int_of(&args[2], slots)) {
+            (Some(a), Some(l)) if a >= 0 && l >= 0 && ((a + l) as usize) <= cp.len() => Some(d.str(&cp[a as usize..(a + l) as usize].iter().collect::<String>())),
+            _ => None,
+        },
+        _ => {
+            let Some(sep) = str_text(&args[1], slots) else { return Str::Refused };
+            if sep.is_empty() {
+                return Str::Refused;
+            }
+            if n == "str_pre" {
+                Some(d.str(match st.find(&sep) {
+                    Some(at) => &st[..at],
+                    None => "",
+                }))
+            } else {
+                let parts: Vec<&str> = st.split(sep.as_str()).collect();
+                if n == "str_segs" {
+                    Some(val::int(parts.len() as i64))
+                } else {
+                    int_of(&args[2], slots).filter(|k| *k >= 0 && (*k as usize) < parts.len()).map(|k| d.str(parts[k as usize]))
+                }
+            }
+        }
+    };
+    match r {
+        Some(v) => Str::Value(v),
+        None => Str::Refused,
+    }
+}
+
+/// The value `is` gives its right side: a string function, else arithmetic.
+fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
+    match strop(t, slots) {
+        Str::Refused => None,
+        Str::Value(v) => Some(v),
+        Str::NotOne => arith(t, slots).map(val::int),
+    }
+}
+
+fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
     match op {
-        "=" | "is" | "==" => a == b,
-        "!=" | "\\=" => a != b,
-        _ => match (val::as_int(a), val::as_int(b)) {
+        "=" => build(l, slots) == build(r, slots),
+        "!=" => build(l, slots) != build(r, slots),
+        "is" => is_value(r, slots) == Some(build(l, slots)),
+        _ => match (int_of(l, slots), int_of(r, slots)) {
             (Some(x), Some(y)) => match op {
                 "<" => x < y,
                 ">" => x > y,
@@ -133,17 +284,55 @@ fn test(op: &str, a: Val, b: Val) -> bool {
     }
 }
 
+/// A value against a pattern: the variables in `fresh` are bound where first met, the others compared.
+fn pattern(t: &T, v: Val, fresh: &[u16], set: &mut u64, slots: &mut [Val]) -> bool {
+    match t {
+        T::Const(c) => *c == v,
+        T::Var(x) => match fresh.iter().position(|f| f == x) {
+            Some(i) if *set & (1 << i) == 0 => {
+                *set |= 1 << i;
+                slots[*x as usize] = v;
+                true
+            }
+            _ => slots[*x as usize] == v,
+        },
+        T::Func(name, args) => {
+            if !val::is_func(v) {
+                return false;
+            }
+            match val::dict().get(v) {
+                Some(val::Entry::Func(n, vs)) if n == *name && vs.len() == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
+                _ => false,
+            }
+        }
+    }
+}
+
+#[inline]
+fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => slots[*s as usize] == v,
+        M::Is(c) => *c == v,
+        M::Pat(t, fresh) => pattern(t, v, fresh, &mut 0, slots),
+    }
+}
+
 impl Cx {
     pub fn new(me: usize, peers: usize, prog: &Program) -> Cx {
         Cx {
             me,
             peers,
             sets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
             inserts: BTreeMap::new(),
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
-            stats: Stats::default(),
+            stats: Stats { by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() }, ..Stats::default() },
             row: Vec::new(),
         }
     }
@@ -154,13 +343,12 @@ impl Cx {
         self.stats.derived += 1;
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32, i as u32));
-        for &a in &prog.rels[rel].arrs {
-            let arr = &prog.arrs[a];
+        for &st in &prog.rels[rel].stores {
             self.row.clear();
-            self.row.extend(arr.perm.iter().map(|&c| row[c]));
-            let o = owner_key(a, &self.row[..arr.key.len()], self.peers);
+            self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
+            let o = owner_key(prog, st, &self.row, self.peers);
             let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
-            buf.push(INS | a as u64);
+            buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
         }
     }
@@ -179,23 +367,8 @@ impl Cx {
 
 /// Bind the premise a plan starts at from one of its rows; false if the row does not match.
 #[inline]
-fn bind(src: &[Src], row: &[Val], slots: &mut [Val]) -> bool {
-    for (i, s) in src.iter().enumerate() {
-        match s {
-            Src::Bind(v) => slots[*v as usize] = row[i],
-            Src::Eq(v) => {
-                if slots[*v as usize] != row[i] {
-                    return false;
-                }
-            }
-            Src::Is(c) => {
-                if *c != row[i] {
-                    return false;
-                }
-            }
-        }
-    }
-    true
+fn bind(src: &[M], row: &[Val], slots: &mut [Val]) -> bool {
+    src.iter().zip(row).all(|(m, v)| matches(m, *v, slots))
 }
 
 pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64) {
@@ -205,10 +378,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let mut row = [0u64; 32];
         let n = rule.head.args.len();
         for (i, a) in rule.head.args.iter().enumerate() {
-            match eval(a, slots) {
-                Some(v) => row[i] = v,
-                None => return,
-            }
+            row[i] = build(a, slots);
         }
         cx.stats.firings += 1;
         cx.emit(prog, rule.head.rel, &row[..n], cur);
@@ -219,12 +389,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut kb = [0u64; 32];
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
-                match eval(t, slots) {
-                    Some(v) => kb[i] = v,
-                    None => return,
-                }
+                kb[i] = build(t, slots);
             }
-            let o = owner_key(*arr, &kb[..n], cx.peers);
+            let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
+            let o = owner_key(prog, st, &kb[..n], cx.peers);
             if o >= arrs.len() {
                 cx.stats.probes += 1;
                 let buf = &mut cx.out_hop[o];
@@ -232,41 +400,80 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 buf.extend_from_slice(&slots[..prog.rules[plan.rule].nvars]);
                 return;
             }
-            let a = &arrs[o][*arr];
+            if let Some(c) = cx.stats.by_plan.get_mut(p) {
+                *c += 1;
+            }
+            let a = &arrs[o][st];
             if *neg {
-                if !a.any(&kb[..n]) {
+                if !a.any(ki, &kb[..n]) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
                 return;
             }
             let ver = *ver;
-            a.look(&kb[..n], ver, cur, |row| {
+            a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
-                for (i, act) in acts.iter().enumerate() {
-                    let v = row[n + i];
-                    match act {
-                        Act::Bind(s) => slots[*s as usize] = v,
-                        Act::Eq(s) => {
-                            if slots[*s as usize] != v {
-                                return;
-                            }
-                        }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches(m, row[n + i], slots) {
+                        return;
                     }
                 }
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             });
         }
+        Step::Tree { tree, args, known, acts, neg } => {
+            let ix = prog.tree(*tree, arrs);
+            let up = known[0].then(|| build(&args[0], slots));
+            let down = known[1].then(|| build(&args[1], slots));
+            if *neg {
+                let mut any = false;
+                ix.each(up, down, |_, _| any = true);
+                if !any {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+                return;
+            }
+            ix.each(up, down, |pv, dv| {
+                cx.stats.reads += 1;
+                if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+            });
+        }
         Step::Test { op, l, r } => {
-            if let (Some(a), Some(b)) = (eval(l, slots), eval(r, slots)) {
-                if test(op, a, b) {
+            if test(op, l, r, slots) {
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+            }
+        }
+        Step::Let { op, l, e } => {
+            let v = if op == "is" { is_value(e, slots) } else { Some(build(e, slots)) };
+            if let Some(v) = v {
+                if matches(l, v, slots) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             }
         }
-        Step::Let { var, e } => {
-            if let Some(v) = eval(e, slots) {
-                slots[*var as usize] = v;
-                exec(prog, arrs, cx, p, k + 1, slots, cur);
+        Step::Agg { arr, key, result, empty } => {
+            let mut kb = [0u64; 32];
+            let n = key.len();
+            for (i, t) in key.iter().enumerate() {
+                kb[i] = build(t, slots);
+            }
+            let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
+            let o = owner_key(prog, st, &kb[..n], cx.peers);
+            if o >= arrs.len() {
+                cx.stats.probes += 1;
+                let buf = &mut cx.out_hop[o];
+                buf.push(PRB | (p as u64) << 16 | k as u64);
+                buf.extend_from_slice(&slots[..prog.rules[plan.rule].nvars]);
+                return;
+            }
+            let mut found = None;
+            arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |row| found = Some(row[n]));
+            if let Some(v) = found.or(*empty) {
+                if matches(result, v, slots) {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
             }
         }
     }
@@ -321,6 +528,16 @@ impl Worker {
         self.cx.stats.rounds += 1;
         let Some(news) = self.cx.news.remove(&r) else { return };
         let prog = Arc::clone(&self.prog);
+        if trace() && self.cx.me == 0 {
+            let mut by: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+            for (rel, _) in &news {
+                *by.entry(&prog.rels[*rel as usize].name).or_default() += 1;
+            }
+            let mut v: Vec<_> = by.into_iter().collect();
+            v.sort_by_key(|x| std::cmp::Reverse(x.1));
+            v.truncate(4);
+            eprintln!("{:?} layer {} round {}: {} news {:?} firings {} reads {}", trace_start().elapsed(), stratum_of(r), (r >> 8) & 0xffffffff, news.len(), v, self.cx.stats.firings, self.cx.stats.reads);
+        }
         read_all!(self.shards, g, sh);
         let s = stratum_of(r) as u32;
         let mut slots = vec![0u64; 64];
@@ -346,10 +563,21 @@ impl Worker {
     }
 
     /// Layer `s` starts: its rules run over every fact there is.
-    pub fn start(&mut self, s: u64) {
+    pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
+        self.let_go(s, keep);
+        if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
+            let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
+            let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+            top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+            for &i in top.iter().take(5) {
+                let pl = &self.prog.plans[i];
+                eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
+            }
+        }
         let prog = Arc::clone(&self.prog);
+        self.fold(s, t);
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
@@ -372,6 +600,100 @@ impl Worker {
                     }
                 }
             }
+        }
+    }
+
+    /// The rows of every relation no layer from `s` on reads, but for those `keep` names: their census is kept.
+    fn let_go(&mut self, s: u64, keep: &[bool]) {
+        let prog = Arc::clone(&self.prog);
+        let mut mine = None;
+        for (r, rel) in prog.rels.iter().enumerate() {
+            if (rel.last_read as u64) >= s || keep[r] || self.cx.gone[r].is_some() || rel.tree.is_some() {
+                continue;
+            }
+            let set = std::mem::replace(&mut self.cx.sets[r], Set::new(rel.arity));
+            let h = if set.w == 0 { 0 } else { set.rows.chunks(set.w).fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
+            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { set.n }, h));
+            let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+            for &st in &rel.stores {
+                mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+            }
+        }
+    }
+
+    /// The aggregates whose value is of layer `s`: each worker folds the groups its share of the members holds.
+    fn fold(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
+        {
+            let mine = self.shards[self.cx.me].read().unwrap();
+            for ag in &prog.aggs {
+                if prog.rels[ag.into].stratum as u64 != s {
+                    continue;
+                }
+                let store = &prog.stores[prog.arrs[ag.arr].store];
+                let a = &mine[prog.arrs[ag.arr].store];
+                let w = a.w;
+                let g = ag.group;
+                // where each column of `of` is in the store's order
+                let mut at = vec![0; w];
+                for (i, &c) in store.perm.iter().enumerate() {
+                    at[c] = i;
+                }
+                let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
+                let mut bad: std::collections::HashSet<Vec<Val>> = std::collections::HashSet::new();
+                for b in &a.batches {
+                    for row in b.rows.chunks_exact(w.max(1)) {
+                        let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
+                        let key = row[..g].to_vec();
+                        let e = acc.entry(key.clone()).or_insert((0, None));
+                        match ag.op.as_str() {
+                            "count" => e.0 += 1,
+                            "sum" => match val::as_int(row[g]) {
+                                Some(x) => e.0 += x as i128,
+                                None => {
+                                    bad.insert(key);
+                                }
+                            },
+                            _ => match val::as_int(row[g]) {
+                                Some(x) => {
+                                    e.1 = Some(match e.1 {
+                                        None => x,
+                                        Some(y) if ag.op == "min" => y.min(x),
+                                        Some(y) => y.max(x),
+                                    })
+                                }
+                                None => {
+                                    bad.insert(key);
+                                }
+                            },
+                        }
+                    }
+                }
+                for (key, (n, m)) in acc {
+                    if bad.contains(&key) {
+                        continue;
+                    }
+                    let v = match ag.op.as_str() {
+                        "count" | "sum" => {
+                            if n < -(1i128 << 60) || n >= (1i128 << 60) {
+                                continue;
+                            }
+                            val::int(n as i64)
+                        }
+                        _ => match m {
+                            Some(x) => val::int(x),
+                            None => continue,
+                        },
+                    };
+                    let mut row = key;
+                    row.push(v);
+                    out.push((ag.into, row));
+                }
+            }
+        }
+        for (rel, row) in out {
+            self.cx.emit(&prog, rel, &row, t);
         }
     }
 
