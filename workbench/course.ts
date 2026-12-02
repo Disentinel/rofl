@@ -5,7 +5,7 @@ import { esc, split } from './bench.ts';
 import { mount, type Embed } from './embed.ts';
 import { loadWasm } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
 
-type Lesson = { file: string; title: string; part: string; chapter?: string };
+type Lesson = { file: string; path: string; title: string; part: string; label?: string; chapter?: string };
 const $ = (id: string) => document.getElementById(id)!;
 const lessons = await fetch('lessons/index.json').then((r) => r.json()) as Lesson[];
 const done = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('rofl-course-done') ?? '[]') as string[]; } catch { return []; } })());
@@ -30,14 +30,14 @@ function place() {
 narrow.addEventListener('change', place);
 
 // a lesson is numbered by its part and place in it; a chapter of the book keeps its own number
-const number = new Map<string, string>();
-lessons.filter((l) => !l.chapter).reduce((n, l, i, ls) => { n = i && ls[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
-for (const l of lessons) if (l.chapter) number.set(l.file, `гл. ${l.chapter}`);
+const number = new Map<string, string>(), heading = $('nav').querySelector('h1')!.outerHTML;
+lessons.filter((l) => !l.chapter && !l.label).reduce((n, l, i, ls) => { n = i && ls[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
+for (const l of lessons) if (l.chapter || l.label) number.set(l.file, l.label ?? `гл. ${l.chapter}`);
 const save = () => { try { localStorage.setItem('rofl-course-done', JSON.stringify([...done])); } catch { /* a private window keeps nothing */ } };
 
 function navigation(at: string) {
   let part = '';
-  $('nav').innerHTML = '<h1>ROFL · курс</h1>' + lessons.map((l) => (l.part !== part ? `<h2>${esc(part = l.part)}</h2>` : '')
+  $('nav').innerHTML = heading + lessons.map((l) => (l.part !== part ? `<h2>${esc(part = l.part)}</h2>` : '')
     + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''} ${l.chapter ? 'chapter' : ''}"><b>${number.get(l.file)}</b> ${esc(l.title)}</a>`).join('');
 }
 
@@ -75,13 +75,13 @@ async function open(file: string) {
   $('shell').classList.toggle('book', !!l.chapter);
   if (l.chapter) {
     embed = undefined; $('shell').append($('stage')); $('stage').replaceChildren();
-    $('lesson').innerHTML = `<p class="kicker">Executable Knowledge · глава ${esc(l.chapter)}</p>` + chapter(await fetch(`lessons/${l.file}`).then((r) => r.text())) + after();
+    $('lesson').innerHTML = `<p class="kicker">Executable Knowledge · глава ${esc(l.chapter)}</p>` + chapter(await fetch(`lessons/${l.path}`).then((r) => r.text())) + after();
     $('lesson').scrollTop = 0; window.scrollTo(0, 0); return;
   }
-  const text = await fetch(`lessons/${l.file}`).then((r) => r.text()), dressed = dress(text);
+  const text = await fetch(`lessons/${l.path}`).then((r) => r.text()), dressed = dress(text);
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   const fences = [...body.matchAll(/(<!-- (?:try|agent: ([^\n]*?)) -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
-  const code = await fetch(`lessons/${l.file.replace(/\.rofl\.md$/, '.code.rofl')}`).then((r) => r.ok ? r.text() : '');
+  const code = await fetch(`lessons/${l.path.replace(/\.rofl\.md$/, '.code.rofl')}`).then((r) => r.ok ? r.text() : '');
   const asCode = `<details class="code"><summary>Как это выглядит в коде</summary><pre>${esc(code.trim())}</pre></details>`;
   const parts = split(body), model: string[] = []; let fence = 0, html = '';
   for (const c of parts) {
@@ -102,9 +102,9 @@ async function open(file: string) {
   const cell = (f: RegExpMatchArray | undefined, t: string, s: string) => f ? s.replace(f[0], `${f[1]}\`\`\`${f[3]}\n${t}\n\`\`\``) : s;
   const withTry = (t: string) => { tried = t; return cell(agentCell, answer, cell(tryCell, t, dressed)); };
   const read = (p: string) => fetch(p).then((r) => r.ok ? r.text() : undefined, () => undefined);
-  // a lesson over code (`code:` in its front matter) reads its files from beside it, as the command line does
-  const near = /^---\n[\s\S]*?^code:/m.test(text) ? { path: `lessons/${l.file}`, read, list: async (g: string) => await read(g) === undefined ? [] : [g] } : undefined;
-  if (near) await (scanner ??= fetch('oxc_scan.wasm').then((r) => r.arrayBuffer()).then(loadWasm));
+  // a notebook reads the files beside it (`reads:`, `code:`) as the command line does; one over code needs the scanner first
+  const near = { path: `lessons/${l.path}`, read, list: async (g: string) => await read(g) === undefined ? [] : [g] };
+  if (/^---\n[\s\S]*?^code:/m.test(text)) await (scanner ??= fetch('oxc_scan.wasm').then((r) => r.arrayBuffer()).then(loadWasm));
   embed = await mount(host, dressed, { base: new URL('./', location.href).href, near });
   const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);

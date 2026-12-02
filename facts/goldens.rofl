@@ -6,7 +6,7 @@
 -- this replaced regenerated its expectation before every run, so no change
 -- to any `.rofl` could turn it red.
 --
--- 721 worlds.
+-- 722 worlds.
 
 edb(golden_state).
 edb(golden_rel).
@@ -162,6 +162,7 @@ golden_state("visual_coverage-heatmap", "7baf0e66093f1ad5", 1035).
 golden_state("visual_coverage", "6bbe4b16034cc4ee", 961).
 golden_state("visual_deploy-argument", "38fe88999c8e70c4", 1549).
 golden_state("visual_family-tree", "54c018669f6019b1", 829).
+golden_state("visual_genui", "4da868969d02a2e3", 2297).
 golden_state("visual_layout-words", "0b0706d655d95fa1", 989).
 golden_state("visual_lesson-fixpoint", "70027209123e6acb", 2484).
 golden_state("visual_lesson-request", "c435736ddac185fe", 1705).
@@ -692,7 +693,7 @@ golden_state("parity_rs_strings", "25ddb0d03c769f86", 34429).
 golden_state("plan_dp", "3b138d2e02963ba2", 68201).
 golden_state("plan_given", "c10a947242aaf713", 12543).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
-golden_state("product_rofl", "0c4eac33437a97ed", 8159).
+golden_state("product_rofl", "1d534d2eb06b8a69", 8173).
 golden_state("profile_model", "9237fcdf718cda0e", 31058).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
@@ -713,7 +714,7 @@ golden_state("sealed_provenance", "09cfc3daf0e67184", 682).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
 golden_state("services", "cb73b00f3375fdba", 180959).
 golden_state("set_spelling", "2c0e27df434362a2", 808).
-golden_state("spec_coverage", "a87718efa562b9ff", 5570).
+golden_state("spec_coverage", "aeb0b14be6ddbde7", 5572).
 golden_state("staged_neg_why", "4b078fc21a5145e7", 999).
 golden_state("staged_neg_why_agg", "f74ef870dae0ff12", 1023).
 golden_state("staged_neg_why_nocarry", "968a1e46a549c8ca", 1023).
@@ -906,6 +907,7 @@ golden_cost("visual_coverage-heatmap", 208, 237).
 golden_cost("visual_coverage", 178, 222).
 golden_cost("visual_deploy-argument", 331, 386).
 golden_cost("visual_family-tree", 158, 198).
+golden_cost("visual_genui", 650, 957).
 golden_cost("visual_layout-words", 186, 222).
 golden_cost("visual_lesson-fixpoint", 532, 629).
 golden_cost("visual_lesson-request", 325, 343).
@@ -1434,7 +1436,7 @@ golden_cost("parity_rs_strings", 8691, 9754).
 golden_cost("plan_dp", 29930, 3161).
 golden_cost("plan_given", 1153, 2156).
 golden_cost("premise_arity", 126, 167).
-golden_cost("product_rofl", 1989, 2995).
+golden_cost("product_rofl", 1996, 3007).
 golden_cost("profile_model", 10587, 13755).
 golden_cost("prov_lazy", 454, 13).
 golden_cost("prov_lazy_lattice", 151, 20).
@@ -8187,6 +8189,55 @@ golden_rel("visual_family-tree", "stratum[main]", 10).
 golden_rel("visual_family-tree", "too_early[main]", 1).
 golden_rel("visual_family-tree", "uses_builtin[$kernel]", 5).
 golden_rel("visual_family-tree", "writes_to[$kernel]", 39).
+golden_rel("visual_genui", "@other", 1).
+golden_rel("visual_genui", "@wit", 457).
+golden_rel("visual_genui", "ability[main]", 7).
+golden_rel("visual_genui", "asserted_by[$kernel]", 274).
+golden_rel("visual_genui", "authority[main]", 5).
+golden_rel("visual_genui", "bad[main]", 7).
+golden_rel("visual_genui", "boot_rank[main]", 10).
+golden_rel("visual_genui", "concludes[$kernel]", 58).
+golden_rel("visual_genui", "conclusion_lit[$kernel]", 58).
+golden_rel("visual_genui", "conclusion_tense[$kernel]", 58).
+golden_rel("visual_genui", "derived_by[$kernel]", 464).
+golden_rel("visual_genui", "edb[main]", 58).
+golden_rel("visual_genui", "ex_breaks[main]", 1).
+golden_rel("visual_genui", "ex_broken[main]", 1).
+golden_rel("visual_genui", "ex_checks[main]", 32).
+golden_rel("visual_genui", "ex_draws[main]", 36).
+golden_rel("visual_genui", "ex_empty[main]", 7).
+golden_rel("visual_genui", "ex_fills[main]", 36).
+golden_rel("visual_genui", "ex_lights[main]", 36).
+golden_rel("visual_genui", "ex_tours[main]", 6).
+golden_rel("visual_genui", "ex_unchecked[main]", 4).
+golden_rel("visual_genui", "ex_writes[main]", 57).
+golden_rel("visual_genui", "flow[main]", 4).
+golden_rel("visual_genui", "flows_to[main]", 4).
+golden_rel("visual_genui", "has[main]", 136).
+golden_rel("visual_genui", "has_conclusion[$kernel]", 58).
+golden_rel("visual_genui", "has_premise[$kernel]", 106).
+golden_rel("visual_genui", "imports[main]", 3).
+golden_rel("visual_genui", "k_lit[main]", 22).
+golden_rel("visual_genui", "k_shown[main]", 22).
+golden_rel("visual_genui", "k_toured[main]", 5).
+golden_rel("visual_genui", "kind_family[main]", 22).
+golden_rel("visual_genui", "mode[main]", 19).
+golden_rel("visual_genui", "negated_under[main]", 14).
+golden_rel("visual_genui", "perspective[main]", 3).
+golden_rel("visual_genui", "premise_lit[$kernel]", 106).
+golden_rel("visual_genui", "premise_neg[$kernel]", 18).
+golden_rel("visual_genui", "premise_pos[$kernel]", 81).
+golden_rel("visual_genui", "reads_from[$kernel]", 63).
+golden_rel("visual_genui", "reserved[main]", 37).
+golden_rel("visual_genui", "reserved_tag[main]", 6).
+golden_rel("visual_genui", "rule[$kernel]", 58).
+golden_rel("visual_genui", "rule_known[main]", 58).
+golden_rel("visual_genui", "sees[main]", 6).
+golden_rel("visual_genui", "stratum[main]", 10).
+golden_rel("visual_genui", "tag_colour[main]", 3).
+golden_rel("visual_genui", "uses_builtin[$kernel]", 6).
+golden_rel("visual_genui", "value[main]", 154).
+golden_rel("visual_genui", "writes_to[$kernel]", 58).
 golden_rel("visual_layout-words", "@other", 1).
 golden_rel("visual_layout-words", "@wit", 104).
 golden_rel("visual_layout-words", "above[main]", 4).
@@ -41139,11 +41190,11 @@ golden_rel("premise_arity", "stratum[main]", 10).
 golden_rel("premise_arity", "uses_builtin[$kernel]", 3).
 golden_rel("premise_arity", "writes_to[$kernel]", 32).
 golden_rel("product_rofl", "@other", 1).
-golden_rel("product_rofl", "@wit", 1458).
+golden_rel("product_rofl", "@wit", 1463).
 golden_rel("product_rofl", "agg_tail[main]", 2).
 golden_rel("product_rofl", "aims[main]", 2).
 golden_rel("product_rofl", "aims_explode[main]", 1).
-golden_rel("product_rofl", "asserted_by[$kernel]", 1899).
+golden_rel("product_rofl", "asserted_by[$kernel]", 1901).
 golden_rel("product_rofl", "at_least[main]", 12).
 golden_rel("product_rofl", "at_scale[main]", 6).
 golden_rel("product_rofl", "authority[main]", 5).
@@ -41155,20 +41206,20 @@ golden_rel("product_rofl", "channel[main]", 5).
 golden_rel("product_rofl", "cli_kind[main]", 3).
 golden_rel("product_rofl", "closes_invariant[main]", 2).
 golden_rel("product_rofl", "codepath_effect[main]", 20).
-golden_rel("product_rofl", "command_note[main]", 34).
-golden_rel("product_rofl", "command_shown[main]", 34).
+golden_rel("product_rofl", "command_note[main]", 35).
+golden_rel("product_rofl", "command_shown[main]", 35).
 golden_rel("product_rofl", "concludes[$kernel]", 96).
 golden_rel("product_rofl", "conclusion_lit[$kernel]", 96).
 golden_rel("product_rofl", "conclusion_tense[$kernel]", 96).
 golden_rel("product_rofl", "contract[main]", 3).
 golden_rel("product_rofl", "corpus[main]", 7).
 golden_rel("product_rofl", "delivers[main]", 8).
-golden_rel("product_rofl", "derived_by[$kernel]", 1494).
+golden_rel("product_rofl", "derived_by[$kernel]", 1499).
 golden_rel("product_rofl", "edb[main]", 92).
 golden_rel("product_rofl", "engine_entry[main]", 237).
 golden_rel("product_rofl", "engine_explodes[main]", 1).
 golden_rel("product_rofl", "entered[main]", 9).
-golden_rel("product_rofl", "entry[main]", 208).
+golden_rel("product_rofl", "entry[main]", 209).
 golden_rel("product_rofl", "explode[main]", 18).
 golden_rel("product_rofl", "extension_entry[main]", 11).
 golden_rel("product_rofl", "facts[main]", 7).
@@ -41200,11 +41251,11 @@ golden_rel("product_rofl", "negated_under[main]", 26).
 golden_rel("product_rofl", "no_target[main]", 2).
 golden_rel("product_rofl", "not_for[main]", 5).
 golden_rel("product_rofl", "notebooks[main]", 3).
-golden_rel("product_rofl", "offers[main]", 137).
+golden_rel("product_rofl", "offers[main]", 138).
 golden_rel("product_rofl", "order[main]", 6).
 golden_rel("product_rofl", "perspective[main]", 3).
 golden_rel("product_rofl", "piece[main]", 12).
-golden_rel("product_rofl", "placed[main]", 169).
+golden_rel("product_rofl", "placed[main]", 170).
 golden_rel("product_rofl", "premise_agg[$kernel]", 1).
 golden_rel("product_rofl", "premise_lit[$kernel]", 208).
 golden_rel("product_rofl", "premise_neg[$kernel]", 31).
@@ -41230,7 +41281,7 @@ golden_rel("product_rofl", "stratum[main]", 10).
 golden_rel("product_rofl", "took[main]", 18).
 golden_rel("product_rofl", "unbacked[main]", 3).
 golden_rel("product_rofl", "undefined_premise[audit]", 8).
-golden_rel("product_rofl", "unfound[main]", 33).
+golden_rel("product_rofl", "unfound[main]", 34).
 golden_rel("product_rofl", "unknown[main]", 4).
 golden_rel("product_rofl", "unplaced[main]", 39).
 golden_rel("product_rofl", "unsourced_gate[main]", 27).
@@ -41239,7 +41290,7 @@ golden_rel("product_rofl", "user[main]", 3).
 golden_rel("product_rofl", "uses_builtin[$kernel]", 28).
 golden_rel("product_rofl", "witness_absent[main]", 4).
 golden_rel("product_rofl", "witness_in_atleast[main]", 8).
-golden_rel("product_rofl", "word_of[main]", 199).
+golden_rel("product_rofl", "word_of[main]", 200).
 golden_rel("product_rofl", "work[main]", 264).
 golden_rel("product_rofl", "work_needs[main]", 104).
 golden_rel("product_rofl", "work_scale[main]", 3).
@@ -43514,10 +43565,10 @@ golden_rel("spec_coverage", "accepted_shortcut[coverage]", 1).
 golden_rel("spec_coverage", "alarm[main]", 1).
 golden_rel("spec_coverage", "amends[map]", 17).
 golden_rel("spec_coverage", "artifact_present[checks]", 3).
-golden_rel("spec_coverage", "asserted_by[$kernel]", 1596).
+golden_rel("spec_coverage", "asserted_by[$kernel]", 1597).
 golden_rel("spec_coverage", "authority[main]", 35).
 golden_rel("spec_coverage", "boot_rank[main]", 10).
-golden_rel("spec_coverage", "check[checks]", 1102).
+golden_rel("spec_coverage", "check[checks]", 1103).
 golden_rel("spec_coverage", "check_stands[coverage]", 29).
 golden_rel("spec_coverage", "citation_ok[checks]", 142).
 golden_rel("spec_coverage", "cited_check[map]", 29).
