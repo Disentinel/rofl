@@ -11,6 +11,10 @@ class Server extends BaseServer implements Runner {
         $this->checker->check("x");
         Checker::make();
         helper();
+        \count([1]);
+        \App\helper();
+        \legacy_fn();
     }
+    public function count(): int { return 0; }
     private function start(int $n): void { $this->log($n); }
 }

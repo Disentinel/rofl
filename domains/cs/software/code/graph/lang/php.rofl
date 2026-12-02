@@ -64,3 +64,13 @@ module_ref[value](NN, S)  :- php_use[ast_ts](_, Q, _), child[ast_ts](Q, prefix, 
 assign[value](U, U, NN)   :- php_use[ast_ts](U, Q, _), child[ast_ts](Q, prefix, 0, NN).
 pattern_prop[value](U, Key, B) :- php_use[ast_ts](U, _, N), ts_text[ast_ts](N, Key), php_use_as[ast_ts](U, B).
 binds[value](B, Name)     :- php_use_as[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+-- A QUALIFIED CALLEE. `\f()` is the global function f. A builtin reads the name `\f`, which no scope or symbol carries,
+-- so it is outside and never a method of the corpus that shares its name; one the corpus declares in a file of no
+-- namespace stays open. `A\f()` stays open: it is f of the namespace A relative to the file's, which is not read yet.
+-- `new class {..}` has no name to read: it stays open.
+php_qcall[ast_ts](Q) :- ts_k[ast_ts](C, php, function_call_expression), child[ast_ts](C, function, 0, Q), ts_k[ast_ts](Q, php, qualified_name).
+php_global_fn[ast_ts](S) :- file[ast_ts](P, _, php), not php_has_ns[ast_ts](P), child[ast_ts](P, c, _, D),
+                            ts_k[ast_ts](D, php, function_definition), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, S).
+ref[value](Q, S) :- php_qcall[ast_ts](Q), not child[ast_ts](Q, prefix, _, _), child[ast_ts](Q, c, 0, N), ts_text[ast_ts](N, T),
+                    not php_global_fn[ast_ts](T), S is concat("\\", T).
