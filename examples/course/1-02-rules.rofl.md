@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Правила и неподвижная точка
@@ -47,8 +48,6 @@ The tour:
 - The tour `rounds` at its step 3 is titled "Круг 3" and says "util.js. Его импорт cart.js уже известен, нового он не даёт.".
 - The tour `rounds` at its step 4 is titled "Неподвижная точка" and says "Круг 4 не нашёл ничего нового: ответ полный. admin.js и log.js не достижимы, и это тоже точный ответ.".
 
-`lit` is coloured `orange`.
-
 > Номер круга тоже вычислен правилами: `round` хранит наименьший круг, на
 > котором файл найден. Это решётка с минимумом и арифметика, их язык
 > предложений пока не говорит, поэтому они записаны кодом. Код разберём в
@@ -61,6 +60,7 @@ round(H, R) :- round(G, R0), uses(G, H), R is R0 + 1.
 step_lights(rounds, N, G) :- tour_step(rounds, N, _, _), round(G, R), N >= R.
 step_lights(rounds, N, "app.js") :- tour_step(rounds, N, _, _).
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам

@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Факты: мир как таблица того, что известно
@@ -51,10 +52,9 @@ The tour:
 
 The tour `facts` at its step 2 lights a mark M if M is a node.
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам

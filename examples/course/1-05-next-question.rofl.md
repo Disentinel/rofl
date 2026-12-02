@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Хороший следующий вопрос
@@ -55,15 +56,16 @@ An observation O is checked if O was not seen.
 
 <a id="tells"></a>An observation O tells causes apart if a cause C predicts O and C is open and a cause D is open, unless D predicts O, unless O is checked.
 
-> Самый дешёвый различающий вопрос — минимум по цене. Это решётка, она
-> записана кодом.
+> Самый дешёвый различающий вопрос — минимум по цене: решётка `min`,
+> она держит наименьшее значение.
 
-```datalog
-lattice cheapest(min N).
-cheapest(N) :- tells(O), takes_minutes_to_check(O, N).
-next_question(O) :- tells(O), takes_minutes_to_check(O, N), cheapest(N).
-tagged(O, next) :- next_question(O).
-```
+<a id="cheapest"></a>The cheapest check is N if an observation O tells causes apart and O takes N minutes to check.
+
+`cheapest` keeps the least N.
+
+An observation O is the next question if O tells causes apart and O takes N minutes to check and the cheapest check is N.
+
+A mark O is tagged `next` if O is the next question.
 
 > Пока у открытой причины есть открытый соперник, который предсказывает
 > что-то своё, вопрос не решён.
@@ -98,13 +100,12 @@ The tour:
 
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "gold").
 ```
-
-`lit` is coloured `gold`.
 
 ## Попробуй сам
 
-> Модель уже ответила, что проверить дальше (`next_question` ниже). Ответь на её вопрос: задержка
+> Модель уже ответила, что проверить дальше (вопрос ниже). Ответь на её вопрос: задержка
 > базы оказалась нормальной. Запиши это фактом. Одна причина отпадёт, и
 > проверка загорится зелёным.
 
@@ -113,12 +114,9 @@ tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
 `errors_after_deploy` was seen.
 ```
 
-```datalog
-? next_question(O)
-```
-
 ```rofl
 draw graph
+? O is the next question
 ? C is open
 never C is rivalled
 ```

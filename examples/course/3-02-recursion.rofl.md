@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Рекурсия: линейная и композиционная
@@ -34,13 +35,12 @@ chain(M, N) :- chain(_, M), M < 99, N is M + 1.
 uses(F, G) :- chain(F, G).
 ```
 
-
-
 ```datalog
 node(N) :- chain(_, N), N < 17.
 node(0) :- chain(0, _).
 link(F, G) :- chain(F, G), G < 17.
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 step_lights(linear, K, N) :- tour_step(linear, K, _, _), node(N), K >= N.
 step_lights(doubling, K, N) :- tour_step(doubling, K, _, _), reach_at(K, R), node(N), R >= N.
 reach_at(1, 1).
@@ -63,8 +63,6 @@ The tours:
 - The tour `doubling` at its step 3 is titled "Круг 3" and says "2 + 2: длина 4.".
 - The tour `doubling` at its step 4 is titled "Круг 4" and says "4 + 4: длина 8.".
 - The tour `doubling` at its step 5 is titled "Круг 5" and says "8 + 8: длина 16. До конца цепочки из 100 файлов — 8 кругов, но каждый соединяет все найденные пути со всеми.".
-
-`lit` is coloured `orange`.
 
 ## Попробуй сам
 

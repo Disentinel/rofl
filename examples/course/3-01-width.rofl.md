@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Ширина соединения: единственное, что взрывается
@@ -81,10 +82,9 @@ The tour:
 - The tour `shape` at its step 2 lights `narrow`.
 - The tour `shape` at its step 2 lights "T".
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, R), reads(R, M).
 ```
 

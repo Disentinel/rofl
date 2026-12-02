@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Много перспектив, одна задача
@@ -102,10 +103,9 @@ The tour:
 - The tour `books` at its step 3 lights `incidents`.
 - The tour `books` at its step 3 lights `review`.
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам

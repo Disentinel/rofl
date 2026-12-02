@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Убери компонент
@@ -72,10 +73,9 @@ The tour:
 - The tour `remove` at its step 2 lights `triage`.
 - The tour `remove` at its step 2 lights `release`.
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам

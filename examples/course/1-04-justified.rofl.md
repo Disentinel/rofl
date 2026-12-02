@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Знать — значит иметь основание
@@ -74,10 +75,9 @@ The tour:
 - The tour `basis` at its step 2 is titled "Основание" and says "Держится вывод на дашборде, который два часа не обновлялся. Правильный ответ, неправильная причина.".
 - The tour `basis` at its step 2 lights `main_board`.
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам

@@ -2,6 +2,7 @@
 reads:
   - "@graph"
   - "@tour"
+  - "@style"
 ---
 
 # Знание, которое ничего не делает
@@ -88,10 +89,9 @@ The tour:
 - The tour `inert` at its step 2 lights `keep_cache`.
 - The tour `inert` at its step 2 lights `high_load`.
 
-`lit` is coloured `orange`.
-
 ```datalog
 tagged(M, lit) :- at_step(T, N), step_lights(T, N, M).
+style(lit, edge, "orange").
 ```
 
 ## Попробуй сам
