@@ -457,7 +457,15 @@ impl Program {
                         "min" | "max" => of_args.extend(a.vals.iter().cloned()),
                         op => return Err(format!("not built yet, the aggregate {op}: {}", r.text)),
                     }
-                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: a.body.clone(), nvars: r.nvars };
+                    // a correlation the members do not bind themselves (`?AX is ?X + ?DX`) comes from the premises before
+                    let mut own = Vec::new();
+                    a.body.iter().for_each(|x| pos_binds(x, &mut own));
+                    let mut of_body: Vec<RB> = Vec::new();
+                    if corr.iter().any(|v| !own.contains(v)) {
+                        of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
+                    }
+                    of_body.extend(a.body.iter().cloned());
+                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars };
                     self.add_rule(&of_rule)?;
                     let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
                     let into = self.rel(&into_name, by.len() + 1);

@@ -512,7 +512,12 @@ impl Worker {
             while i < recs.len() {
                 let a = (recs[i] & !KIND) as usize;
                 let w = mine[a].w;
-                mine[a].pending.extend_from_slice(&recs[i + 1..i + 1 + w]);
+                if w == 0 {
+                    // a fact of no columns: one mark that it holds
+                    mine[a].pending.push(0);
+                } else {
+                    mine[a].pending.extend_from_slice(&recs[i + 1..i + 1 + w]);
+                }
                 i += 1 + w;
             }
             let t0 = std::time::Instant::now();

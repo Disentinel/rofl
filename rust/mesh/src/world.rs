@@ -153,6 +153,10 @@ pub fn load(files: &[String]) -> Result<World, String> {
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
+        if r.has_thr || r.lat_close.is_some() || !r.lattice_outer.is_empty() {
+            refused.push(format!("not built yet, a {}: rule {} {}", if r.has_thr { "threshold" } else { "lattice" }, h.name(r.id), r.canon));
+            continue;
+        }
         if c.head.temporal == Temporal::Next || !r.safe {
             if std::env::var("MESH_DEBUG").is_ok() {
                 eprintln!("left out ({}): {}", if r.safe { "next" } else { "unsafe" }, r.canon);
