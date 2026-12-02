@@ -112,6 +112,13 @@ impl Set {
         out
     }
 
+    /// A lattice cell's value now.
+    pub fn cell(&self, key: &[Val]) -> Option<Val> {
+        let w = self.w;
+        let rows = &self.rows;
+        self.cells.find(crate::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).map(|&j| rows[j as usize * w + w - 1])
+    }
+
     pub fn row(&self, i: usize) -> &[Val] {
         &self.rows[i * self.w..(i + 1) * self.w]
     }

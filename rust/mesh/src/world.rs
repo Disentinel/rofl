@@ -25,6 +25,8 @@ pub struct World {
     pub wfs: Option<Wfs>,
     /// The dominance rules of the subsumptive relations.
     pub doms: Vec<crate::plan::Dom>,
+    /// The hulls declared `widen N`: relation, N.
+    pub widens: Vec<(String, u64)>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -311,8 +313,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
+    let mut widen_decl: Vec<(String, u64)> = Vec::new();
+    let mut widens: Vec<(String, u64)> = Vec::new();
     for r in kernel("lattice_widen[") {
-        refused.push(format!("not built yet, the widening of {}", text(&r[0])));
+        widen_decl.push((text(&r[0]), val::as_int(r[1]).unwrap_or(0) as u64));
     }
     for r in kernel("lattice_decl[") {
         let (n, a, op) = (text(&r[0]), val::as_int(r[1]).unwrap_or(0) as usize, text(&r[2]));
@@ -325,6 +329,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
         for b in books.get(&n).into_iter().flatten() {
             lattices.push((rel_name(&n, b), a, op.clone()));
+            if let Some((_, w)) = widen_decl.iter().find(|x| x.0 == n) {
+                widens.push((rel_name(&n, b), *w));
+            }
         }
     }
     for r in &e.rules {
@@ -439,7 +446,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             ent.extend(row);
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms, widens })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

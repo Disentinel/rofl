@@ -121,6 +121,11 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let mut todo = vec![n];
         let mut sinks = Vec::new();
         while let Some(x) = todo.pop() {
+            // a hole of a reason of its own is a root, whatever it rests on in turn
+            if x != n && roots.contains(&x) {
+                sinks.push(x);
+                continue;
+            }
             match by.get(&x) {
                 Some(next) => {
                     for y in next {
@@ -140,6 +145,11 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             "inherited" => from_of(*t),
             "budget" => d.func(d.atom("spent"), &[d.atom("steps"), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
+            // a widened cell: the value it closed on
+            "widened" => match prog.frozen.iter().find(|((r, k), _)| crate::eval::lattice_term(&prog.rels[*r].name, k) == *t) {
+                Some((_, v)) => d.func(d.atom("within"), &[*v]),
+                None => d.atom(c),
+            },
             // what lives elsewhere: the address it lives at
             "federation" => d.func(d.atom("at"), &[match d.get(*t) {
                 Some(val::Entry::Func(_, a)) if !a.is_empty() => a[0],

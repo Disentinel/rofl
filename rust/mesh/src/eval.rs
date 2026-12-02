@@ -116,6 +116,13 @@ pub struct Cx {
     /// The open answer a plan started from, and the variable each of its open places bound: a key it meets one at
     /// asks the instances its rows name.
     open_src: Option<(usize, Vec<Val>, Vec<(u16, usize)>)>,
+    /// Per widened hull's cell: the improvements its recursion made, the ends the widening raised, and in a
+    /// descent the join of what the rules contribute to it from its held value.
+    pub wsteps: std::collections::HashMap<(usize, Vec<Val>), u64>,
+    pub widened: std::collections::HashMap<(usize, Vec<Val>), (bool, bool)>,
+    pub fresh: std::collections::HashMap<(usize, Vec<Val>), Val>,
+    /// In a descent, the relations whose rules faulted: what they would have given is unknown.
+    pub faulted: std::collections::HashSet<usize>,
     pub me: usize,
     pub peers: usize,
     pub sets: Vec<Set>,
@@ -761,6 +768,10 @@ impl Cx {
             dom_rows: DomRows::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
             open_src: None,
+            wsteps: Default::default(),
+            widened: Default::default(),
+            fresh: Default::default(),
+            faulted: Default::default(),
         }
     }
 
@@ -812,6 +823,18 @@ impl Cx {
                 front.push(row.to_vec());
             }
         }
+        let wrow;
+        let row = match prog.widen.get(&rel) {
+            Some(wd) => match self.widen(prog, rel, row, wit, wd) {
+                None => return,
+                Some(Some(r)) => {
+                    wrow = r;
+                    &wrow[..]
+                }
+                Some(None) => row,
+            },
+            None => row,
+        };
         let i = match self.sets[rel].insert(row) {
             Ins::New(i) => i,
             Ins::Held(i) => {
@@ -859,8 +882,60 @@ impl Cx {
         }
     }
 
+    /// A contribution to a widened hull: None when its cell is held, the widened row once the cell improved N times
+    /// along its recursion and an end moved, else as it is.
+    fn widen(&mut self, prog: &Program, rel: usize, row: &[Val], wit: &[u64], (n, th): &(u64, Vec<i64>)) -> Option<Option<Vec<Val>>> {
+        use crate::join::{interval, iv, join, widen_iv, Join};
+        let w = row.len();
+        let rid = wit.first().map(|&x| x & 0xffff_ffff).unwrap_or(AXIOM);
+        let ck = (rel, row[..w - 1].to_vec());
+        if prog.frozen.contains_key(&ck) {
+            // a descent seeds the cell at its value and gathers what the rules give it; once closed it takes nothing
+            if prog.narrowing && rid == AXIOM {
+                return Some(None);
+            }
+            if prog.narrowing {
+                let f = self.fresh.entry(ck).or_insert(row[w - 1]);
+                if let Some(j) = join(Join::Hull, *f, row[w - 1]) {
+                    *f = j;
+                }
+            }
+            return None;
+        }
+        if rid >= FOLDED || !prog.widen_rec.contains(&(rid as usize)) {
+            return Some(None);
+        }
+        let Some(o) = self.sets[rel].cell(&ck.1) else { return Some(None) };
+        let Some(j) = join(Join::Hull, o, row[w - 1]).filter(|&j| j != o) else { return Some(None) };
+        let s = self.wsteps.entry(ck.clone()).or_default();
+        let due = *s >= *n;
+        *s += 1;
+        let (Some(oi), Some(ji)) = (interval(o), interval(j)) else { return Some(None) };
+        if !due {
+            return Some(None);
+        }
+        let wi = widen_iv(oi, ji, th);
+        if wi == ji {
+            return Some(None);
+        }
+        let r = self.widened.entry(ck.clone()).or_default();
+        *r = (r.0 || wi.0 != ji.0, r.1 || wi.1 != ji.1);
+        let mut out = ck.1;
+        out.push(iv(wi.0, wi.1));
+        Some(Some(out))
+    }
+
     /// A tuple a hole left unknown: kept apart, unless it holds; new ones start the plans as facts do.
     fn derive_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        // an unknown contribution to a lattice leaves its cell's value unknown, whatever it would have been
+        let cell;
+        let row = match (&prog.rels[rel].lat, prog.rels[rel].own) {
+            (Some(_), Some(k)) if k < row.len() && row[k..].iter().any(|&v| v != unk()) => {
+                cell = row[..k].iter().copied().chain(std::iter::repeat_n(unk(), row.len() - k)).collect::<Vec<_>>();
+                &cell[..]
+            }
+            _ => row,
+        };
         if self.sets[rel].contains(row) {
             return;
         }
@@ -958,6 +1033,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         cx.stats.firings += 1;
         if cx.unk > 0 {
+            if prog.narrowing && cx.fault.is_some() {
+                cx.faulted.insert(rule.head.rel);
+            }
             if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with("literal") {
                 eprintln!("  unknown by {} unk {} wd {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.fault);
             }
@@ -1266,8 +1344,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             if op == "in" {
-                // each element of the set, bound in turn
-                for x in elements(build(e, slots)).unwrap_or_default() {
+                // each element of the set, bound in turn; an interval without an end has more than any rule reads
+                let s = build(e, slots);
+                if crate::join::interval(s).is_some_and(|(lo, hi)| lo == i128::MIN || hi == i128::MAX) {
+                    return hole(prog, arrs, cx, p, k, slots, cur, "unbounded_members");
+                }
+                for x in elements(s).unwrap_or_default() {
                     if matches(l, x, slots) {
                         exec(prog, arrs, cx, p, k + 1, slots, cur);
                     }

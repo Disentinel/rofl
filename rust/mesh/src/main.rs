@@ -51,6 +51,9 @@ fn main() {
     // `--shrug-round IN OUT`: the evaluation whose holes and unknowns the shrug rows are written from, for the
     // evaluation whose rules read them
     let mut shrug_child: Option<(String, String)> = None;
+    // `--widen-round GIVEN OUT`: an evaluation that widens the hulls declared `widen N`, or under a descent holds
+    // the widened cells GIVEN names and gathers what the rules give them; OUT says which and what
+    let mut widen_child: Option<(String, String)> = None;
     // `--below F`: a world of its own (boot and F) evaluated first, what its own rules conclude and what it leaves
     // undefined fed to this one as base facts, as `rofl load --below`; `--below-of RULES OUT` is that evaluation
     let mut below: Vec<String> = Vec::new();
@@ -80,6 +83,7 @@ fn main() {
             "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
             "--wfs-lower" => wfs_lower = true,
             "--shrug-round" => shrug_child = Some((args.next().expect("--shrug-round IN OUT"), args.next().expect("--shrug-round IN OUT"))),
+            "--widen-round" => widen_child = Some((args.next().expect("--widen-round GIVEN OUT"), args.next().expect("--widen-round GIVEN OUT"))),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
             "--below-of" => below_of = Some((args.next().expect("--below-of RULES OUT"), args.next().expect("--below-of RULES OUT"))),
@@ -103,6 +107,7 @@ fn main() {
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
+    let mut widens: Vec<(String, u64)> = Vec::new();
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
@@ -124,6 +129,7 @@ fn main() {
                 trees = w.trees;
                 lattices = w.lattices;
                 doms = w.doms;
+                widens = w.widens;
                 let_go = w.let_go;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
@@ -203,7 +209,7 @@ fn main() {
     let reads_shrug = asks_why || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
-        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() {
+        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
             match wfs::shrug_round() {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
@@ -248,13 +254,61 @@ fn main() {
             let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;
             p.wit = std::env::var("MESH_NOWIT").is_err() && !facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
-            Arc::new(p)
+            p.set_widen(&widens);
+            // a widening counts the improvements of its recursion's rules, which the witness names
+            p.wit |= !p.widen.is_empty();
+            p
         }
         Err(e) => {
             eprintln!("refused: {e}");
             std::process::exit(2);
         }
     };
+    let mut prog = prog;
+    if !prog.widen.is_empty() {
+        match &widen_child {
+            Some((given, _)) => {
+                let (frozen, narrowing) = wfs::widen_given(given);
+                // what a world below fed this one comes with the round
+                facts.extend(wfs::read(given).into_iter().filter(|f| !f.0.starts_with('$') && prog.rel_ix.contains_key(&(f.0.clone(), f.1))));
+                // the held cells stand at their values, as facts the rules read
+                for (r, k, v) in &frozen {
+                    if let Some((&(_, ar), _)) = prog.rel_ix.iter().find(|x| &x.0 .0 == r) {
+                        facts.push((r.clone(), ar, k.iter().copied().chain([*v]).collect()));
+                    }
+                }
+                prog.frozen = frozen.into_iter().filter_map(|(r, k, v)| Some(((*prog.rel_ix.iter().find(|x| x.0 .0 == r)?.1, k), v))).collect();
+                prog.narrowing = narrowing;
+            }
+            None => match wfs::widen_drive(&fed_below) {
+                Ok((cells, faults)) => {
+                    if let (Some(h), false) = (prog.hole, faults.is_empty()) {
+                        facts.push((prog.rels[h].name.clone(), 2, faults));
+                    }
+                    // the widened cells are holes: withdrawn, unknown, with what rested on them
+                    let d = val::dict();
+                    for (r, k, v) in cells {
+                        let Some((&(_, ar), &i)) = prog.rel_ix.iter().find(|x| x.0 .0 == r) else { continue };
+                        let mut row = k.clone();
+                        row.push(eval::unk());
+                        if prog.edges_on {
+                            prog.edges.lock().unwrap().push((shrug::target(&r, &row), eval::lattice_term(&r, &k)));
+                        }
+                        facts.push((format!("?{r}"), ar, row));
+                        if let Some(h) = prog.hole {
+                            facts.push((prog.rels[h].name.clone(), 2, vec![eval::lattice_term(&r, &k), d.atom("widening_forced")]));
+                        }
+                        prog.frozen.insert((i, k), v);
+                    }
+                }
+                Err(e) => {
+                    eprintln!("refused: {e}");
+                    std::process::exit(2);
+                }
+            },
+        }
+    }
+    let prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
     if !prog.ds.is_empty() {
         let pairs: Vec<(String, String, usize)> = prog.ds.iter().map(|&(i, d)| (prog.rels[i].name.clone(), prog.rels[d].name.clone(), prog.rels[d].arity)).collect();
@@ -336,6 +390,7 @@ fn main() {
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
         shown[i] |= (shrug_child.is_some() || judge_shrug) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
+        shown[i] |= widen_child.is_some() && prog.hole == Some(i);
     }
     if ds_child.is_some() {
         for &(i, _) in &prog.ds {
@@ -359,6 +414,10 @@ fn main() {
     let wit_bytes2 = Arc::clone(&wit_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
+    // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
+    type Cells = Vec<(usize, Vec<u64>, u64, u64)>;
+    let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>)>> = Arc::new(Mutex::new(Default::default()));
+    let wide2 = Arc::clone(&wide);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
     let t1 = Instant::now();
@@ -388,6 +447,7 @@ fn main() {
         let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
         let unk_rows = Arc::clone(&unk_rows2);
+        let wide = Arc::clone(&wide2);
         let all_unk = shrug_writes;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
@@ -513,6 +573,23 @@ fn main() {
                                                 if u.w == 0 || !rows.is_empty() {
                                                     unk_rows.lock().unwrap().push((i | 1 << 40, rows));
                                                 }
+                                            }
+                                        }
+                                        if !wk.prog.widen.is_empty() {
+                                            let mut w = wide.lock().unwrap();
+                                            for ((r, k), f) in &wk.cx.widened {
+                                                let v = wk.cx.sets[*r].cell(k).unwrap_or(0);
+                                                w.0.push((*r, k.clone(), v, f.0 as u64 | (f.1 as u64) << 1));
+                                            }
+                                            // a cell whose recursion faulted in a descent is left as it was
+                                            let held: std::collections::HashSet<usize> = wk.prog.frozen.keys().map(|x| x.0).collect();
+                                            for &p in &held {
+                                                if wk.cx.faulted.iter().any(|&c| c == p || wk.prog.reaches(p, c)) {
+                                                    w.2.insert(p);
+                                                }
+                                            }
+                                            for ((r, k), v) in &wk.cx.fresh {
+                                                w.1.push((*r, k.clone(), *v, 0));
                                             }
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
@@ -665,6 +742,22 @@ fn main() {
     }
     if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        std::process::exit(0);
+    }
+    if let Some((_, out)) = &widen_child {
+        let w = wide.lock().unwrap();
+        let fresh: Vec<_> = w.1.iter().filter(|x| !w.2.contains(&x.0)).cloned().collect();
+        // the faults of the rules met on the way to the widened values, which the world then reads unknown
+        let d = val::dict();
+        // only a rule of a widened hull's recursion reads its cell before it closes
+        let inside: std::collections::HashSet<u64> = prog
+            .rules
+            .iter()
+            .filter(|r| prog.widen.keys().any(|&w| r.head.rel == w || (prog.reaches(w, r.head.rel) && prog.reaches(r.head.rel, w))))
+            .map(|r| d.func(d.atom("$rule"), &[r.rid]))
+            .collect();
+        let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
+        wfs::widen_write(out, &prog, &w.0, &fresh, &faults);
         std::process::exit(0);
     }
     if let Some((_, out)) = &shrug_child {

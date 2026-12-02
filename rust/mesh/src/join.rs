@@ -180,3 +180,15 @@ pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static 
     })();
     Some(r.map(|x| x.map(|(lo, hi)| iv(lo, hi))))
 }
+
+/// A widening step: each end the join moved goes to the next threshold past it, or to its infinity.
+pub fn widen_iv(old: (i128, i128), joined: (i128, i128), th: &[i64]) -> (i128, i128) {
+    let up = |x: i128| th.iter().map(|&t| t as i128).find(|&t| t >= x).unwrap_or(INF);
+    let down = |x: i128| th.iter().rev().map(|&t| t as i128).find(|&t| t <= x).unwrap_or(NINF);
+    (if joined.0 < old.0 { down(joined.0) } else { old.0 }, if joined.1 > old.1 { up(joined.1) } else { old.1 })
+}
+
+/// A descending step: an end the widening raised comes down to what the rules contribute, where that is inside it.
+pub fn narrow_iv(x: (i128, i128), fresh: (i128, i128), raised: (bool, bool)) -> (i128, i128) {
+    (if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 }, if raised.1 && fresh.1 < x.1 { fresh.1 } else { x.1 })
+}

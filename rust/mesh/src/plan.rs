@@ -244,6 +244,16 @@ pub struct Program {
     pub meta_unk: Vec<Option<usize>>,
     /// Where the shrug rows are written: each unknown and hole with what it was reached from, for their roots.
     pub edges_on: bool,
+    /// The hulls declared `widen N`: N, and the integers written in the rules of each one's recursion, ascending.
+    pub widen: HashMap<usize, (u64, Vec<i64>)>,
+    /// The rules whose contributions to a widened hull count: they read its recursion.
+    pub widen_rec: std::collections::HashSet<usize>,
+    /// The widened cells, each held at its value: taking no contribution while the descent gathers what the rules
+    /// contribute from it (`narrowing`), or withdrawn, unknown, once it closed.
+    pub frozen: HashMap<(usize, Vec<Val>), Val>,
+    pub narrowing: bool,
+    /// What each relation's rules read, where a hull is widened.
+    pub wdeps: Vec<Vec<usize>>,
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
@@ -463,7 +473,109 @@ pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
     }
 }
 
+fn const_ints(c: Val, out: &mut std::collections::BTreeSet<i64>) {
+    match val::as_int(c) {
+        Some(i) => {
+            out.insert(i);
+        }
+        None => {
+            if let Some(val::Entry::Func(_, a)) = val::dict().get(c) {
+                a.into_iter().for_each(|x| const_ints(x, out));
+            }
+        }
+    }
+}
+
+fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
+    match t {
+        T::Const(c) => const_ints(*c, out),
+        T::Func(_, a) => a.iter().for_each(|x| ints(x, out)),
+        T::Var(_) => {}
+    }
+}
+
 impl Program {
+    /// The widenings: each hull's N, its thresholds and the rules that count toward it.
+    pub fn set_widen(&mut self, widens: &[(String, u64)]) {
+        if widens.is_empty() {
+            return;
+        }
+        let n = self.rels.len();
+        let mut deps: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => deps[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => deps[r.head.rel].extend([self.aggs[*i].read, self.aggs[*i].of]),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            deps[a.into].push(a.of);
+        }
+        let reach = |from: usize| {
+            let mut seen = vec![false; n];
+            let mut todo = vec![from];
+            while let Some(x) = todo.pop() {
+                for &y in &deps[x] {
+                    if !seen[y] {
+                        seen[y] = true;
+                        todo.push(y);
+                    }
+                }
+            }
+            seen
+        };
+        let all: Vec<Vec<bool>> = (0..n).map(reach).collect();
+        for (name, w) in widens {
+            let Some(h) = self.rels.iter().position(|r| &r.name == name) else { continue };
+            let mut th = std::collections::BTreeSet::new();
+            for (i, r) in self.rules.iter().enumerate() {
+                let g = r.head.rel;
+                if g == h && r.body.iter().any(|b| match b {
+                    B::Pos(a) | B::Neg(a) => a.rel == h || all[a.rel][h],
+                    B::Agg(i, _) => all[self.aggs[*i].read][h],
+                    B::Op(..) => false,
+                }) {
+                    self.widen_rec.insert(i);
+                }
+                if !(g == h || (all[g][h] && all[h][g])) {
+                    continue;
+                }
+                for b in &r.body {
+                    match b {
+                        B::Pos(a) | B::Neg(a) => a.args.iter().for_each(|t| ints(t, &mut th)),
+                        B::Op(_, l, e) => {
+                            ints(l, &mut th);
+                            ints(e, &mut th);
+                        }
+                        B::Agg(_, args) => args.iter().for_each(|t| ints(t, &mut th)),
+                    }
+                }
+            }
+            self.widen.insert(h, (*w, th.into_iter().collect()));
+        }
+        self.wdeps = deps;
+    }
+
+    /// Whether `from`'s rules read `to`, at any remove.
+    pub fn reaches(&self, from: usize, to: usize) -> bool {
+        let mut seen = vec![false; self.rels.len()];
+        let mut todo = vec![from];
+        while let Some(x) = todo.pop() {
+            for &y in self.wdeps.get(x).into_iter().flatten() {
+                if y == to {
+                    return true;
+                }
+                if !std::mem::replace(&mut seen[y], true) {
+                    todo.push(y);
+                }
+            }
+        }
+        false
+    }
+
     pub fn rel(&mut self, name: &str, arity: usize) -> usize {
         let k = (name.to_string(), arity);
         if let Some(&i) = self.rel_ix.get(&k) {

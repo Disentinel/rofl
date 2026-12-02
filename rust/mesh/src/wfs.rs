@@ -338,3 +338,89 @@ pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     // an evaluation that is refused or walled writes none: the world itself says why
     Ok(round_by("--shrug-round", false, &Rows::new(), 0).map(|r| facts_of(&r)).unwrap_or_default())
 }
+
+const NARROW_PASSES: usize = 4;
+
+fn key_val(k: &[Val]) -> Val {
+    let d = val::dict();
+    if k.is_empty() { d.atom("k") } else { d.func(d.atom("k"), k) }
+}
+
+fn key_of(v: Val) -> Vec<Val> {
+    match val::dict().get(v) {
+        Some(val::Entry::Func(_, a)) => a,
+        _ => Vec::new(),
+    }
+}
+
+/// What a widening round writes: the cells it widened, with their values and the ends raised, and in a descent the
+/// join of what the rules gave each held cell.
+pub fn widen_write(out: &str, prog: &crate::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val]) {
+    let d = val::dict();
+    let w: Vec<Val> = widened.iter().flat_map(|(r, k, v, f)| [d.atom(&prog.rels[*r].name), key_val(k), *v, val::int(*f as i64)]).collect();
+    let f: Vec<Val> = fresh.iter().flat_map(|(r, k, v, _)| [d.atom(&prog.rels[*r].name), key_val(k), *v]).collect();
+    let faults = faults.to_vec();
+    write(out, [("$widened", 4, w.len() / 4, &w), ("$fresh", 3, f.len() / 3, &f), ("$faults", 2, faults.len() / 2, &faults)].into_iter());
+}
+
+/// The cells a widening round is given to hold, and whether it is a descent.
+pub fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
+    let rows = rows_of(&std::fs::read_to_string(f).unwrap_or_default());
+    let d = val::dict();
+    let cells = rows.get("$frozen").into_iter().flat_map(|x| x.1.iter()).filter_map(|r| Some((d.text(r[0])?, key_of(r[1]), r[2]))).collect();
+    (cells, rows.get("$narrowing").is_some_and(|x| !x.1.is_empty()))
+}
+
+/// THE DECLARED WIDENING (docs/aggregates.md, "Widening, as built"): a round widens each hull `widen N` after N
+/// improvements along its recursion; then descents, each a round holding the widened cells at their values, bring
+/// an end the widening raised down to what the rules give from them, until nothing moves. The cells and the
+/// values they closed on, which the world then holds unknown.
+pub type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>);
+
+pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String> {
+    use crate::join::{interval, iv, narrow_iv};
+    let d = val::dict();
+    let below = rows_from(fed);
+    let out = round_by("--widen-round", false, &below, 0)?;
+    let faults: Vec<Val> = out.get("$faults").into_iter().flat_map(|x| x.1.iter().flatten().copied()).collect();
+    let mut cells: Vec<(String, Vec<Val>, (i128, i128), (bool, bool))> = Vec::new();
+    for r in out.get("$widened").into_iter().flat_map(|x| x.1.iter()) {
+        let (Some(n), Some(x), Some(f)) = (d.text(r[0]), interval(r[2]), val::as_int(r[3])) else { continue };
+        cells.push((n, key_of(r[1]), x, (f & 1 != 0, f & 2 != 0)));
+    }
+    for pass in 1..=NARROW_PASSES {
+        if cells.is_empty() {
+            break;
+        }
+        let mut given = below.clone();
+        given.insert("$frozen".into(), (3, cells.iter().map(|(n, k, x, _)| vec![d.atom(n), key_val(k), iv(x.0, x.1)]).collect()));
+        given.insert("$narrowing".into(), (1, BTreeSet::from([vec![val::int(1)]])));
+        let out = round_by("--widen-round", false, &given, pass)?;
+        let fresh: std::collections::HashMap<(String, Vec<Val>), (i128, i128)> =
+            out.get("$fresh").into_iter().flat_map(|x| x.1.iter()).filter_map(|r| Some(((d.text(r[0])?, key_of(r[1])), interval(r[2])?))).collect();
+        let mut moved = false;
+        for (n, k, x, raised) in cells.iter_mut() {
+            let Some(f) = fresh.get(&(n.clone(), k.clone())) else { continue };
+            let next = narrow_iv(*x, *f, *raised);
+            moved |= next != *x;
+            *x = next;
+        }
+        if !moved {
+            break;
+        }
+    }
+    Ok((cells.into_iter().map(|(n, k, x, _)| (n, k, iv(x.0, x.1))).collect(), faults))
+}
+
+fn rows_from(facts: &[(String, usize, Vec<Val>)]) -> Rows {
+    let mut out = Rows::new();
+    for (name, a, rows) in facts {
+        let e = out.entry(name.clone()).or_insert((*a, BTreeSet::new()));
+        if *a == 0 {
+            e.1.insert(Vec::new());
+        } else {
+            e.1.extend(rows.chunks(*a).map(|r| r.to_vec()));
+        }
+    }
+    out
+}
