@@ -469,6 +469,7 @@ check[checks]("facts/goldens.rofl", "visual_coverage-heatmap", world).
 check[checks]("facts/goldens.rofl", "visual_coverage", world).
 check[checks]("facts/goldens.rofl", "visual_deploy-argument", world).
 check[checks]("facts/goldens.rofl", "visual_family-tree", world).
+check[checks]("facts/goldens.rofl", "visual_layout-words", world).
 check[checks]("facts/goldens.rofl", "visual_office-plan", world).
 check[checks]("facts/goldens.rofl", "visual_oncall-euler", world).
 check[checks]("facts/goldens.rofl", "visual_order-states", world).
