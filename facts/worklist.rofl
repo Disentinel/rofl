@@ -4356,4 +4356,4 @@ work_state(w_libraries_by_domain_with_versions, done).
 
 work(w_drop_the_train_scanner_link,
   "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/lang/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
-work_state(w_drop_the_train_scanner_link, open).
+work_state(w_drop_the_train_scanner_link, done).
