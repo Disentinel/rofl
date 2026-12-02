@@ -62,7 +62,7 @@ no example shows **none**.
 
 | `draw` kind | reads | drawn in | guide |
 |---|---|---|---|
-| `graph` | `"@graph"` | [0-01-why](../../examples/course/0-01-why.rofl.md), [1-01-facts](../../examples/course/1-01-facts.rofl.md), [1-02-rules](../../examples/course/1-02-rules.rofl.md) and 22 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
+| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-03-remove](../../examples/course/0-03-remove.rofl.md) and 25 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
 | `time` | `"@time"` | [checkout-sequence](../../examples/visual/checkout-sequence.rofl.md), [spat-thursday](../../examples/visual/spat-thursday.rofl.md), [spat-week](../../examples/visual/spat-week.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#time) |
 | `table` | `"@table"` | [coverage](../../examples/visual/coverage.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#table) |
 | `argument` | `"@graph"` | [deploy-argument](../../examples/visual/deploy-argument.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#argument) |
@@ -136,7 +136,7 @@ no example shows **none**.
 
 ### `"@graph"`: The graph view
 
-[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 30 notebooks of examples/.
+[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 33 notebooks of examples/.
 
 - `node`: A mark M is a node
 - `link`: A mark M links to a mark N
@@ -312,7 +312,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 12 notebooks of examples/.
+[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 15 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X
