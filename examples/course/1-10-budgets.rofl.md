@@ -14,17 +14,17 @@ reads:
 > в субботу падает ночной биллинг. Третий вызов жил в `nightly.js`, до
 > которого агент не дочитал: кончилось окно контекста.
 >
-> Ответ был не ложным. Он был **неполным** и не сказал об этом. Неполный
-> ответ, который выглядит как полный, хуже, чем «не знаю».
+> Ответ был верным, но неполным и не сказал об этом. Неполный ответ,
+> который выглядит полным, хуже, чем «не знаю».
 >
 > У движка ROFL тоже есть предел: бюджет шагов и память. Разница в том,
 > что, упёршись в предел, он говорит об этом в самом ответе. Вот
 > настоящий вывод `rofl ask` с бюджетом в 1000 шагов на модели магазина:
 >
 > `[partial answer: the rows below may be short of the whole answer]` …
-> `[partial: the step budget of 1000 steps was spent; --budget sets it, a larger one goes further]`,
-> и код выхода 5 вместо 0. Это пример для запуска у себя: в странице
-> бюджет не задаётся.
+> `[partial: the step budget of 1000 steps was spent; --budget sets it,
+> a larger one goes further]`, и код выхода 5 вместо 0. Это пример для
+> запуска у себя: в странице бюджет не задаётся.
 >
 > Здесь то же самое в малом. Модель знает, какие файлы прочитаны, и
 > поэтому знает, где её ответ может быть короче правды.
@@ -47,12 +47,12 @@ What was read before the budget ran out:
 - "checkout.js" was read.
 - "refund.js" was read.
 
-> Вызов виден, только если файл прочитан. Это и есть ответ агента: всё,
+> Вызов виден, только если файл прочитан. Ответ агента состоит из того,
 > что нашлось в прочитанном.
 
 A file F calls the charge if F was read and `charge` is called in F.
 
-> А вот что модель добавляет к ответу: непрочитанный файл может
+> Модель добавляет к ответу ещё одно правило: непрочитанный файл может
 > скрывать вызов. Пока такие файлы есть, ответ «два места» помечен как
 > возможно неполный.
 
@@ -60,7 +60,8 @@ A file F is unread if F is in the repository, unless F was read.
 
 A file F might hide a call if F is unread.
 
-> Справа файлы. Зелёные прочитаны, серые нет. Красный — найденный вызов.
+> Справа файлы. Зелёные прочитаны, серые нет. Красным отмечен найденный
+> вызов.
 
 A mark F is a node if F is in the repository.
 
@@ -83,7 +84,7 @@ The tour:
 - The tour `budget` at its step 1 is titled "Что нашлось" and says "В прочитанном два вызова: checkout.js и refund.js. Агент на этом и остановился.".
 - The tour `budget` at its step 1 lights "checkout.js".
 - The tour `budget` at its step 1 lights "refund.js".
-- The tour `budget` at its step 2 is titled "Чего не видно" and says "nightly.js и admin.js не прочитаны. Модель не говорит «там вызовов нет»: она говорит «туда я не смотрела».".
+- The tour `budget` at its step 2 is titled "Чего не видно" and says "nightly.js и admin.js не прочитаны. Модель не говорит «там вызовов нет». Она говорит «туда я не смотрела».".
 - The tour `budget` at its step 2 lights "nightly.js".
 - The tour `budget` at its step 2 lights "admin.js".
 
