@@ -6,3 +6,10 @@ pub fn main() void {
     _ = c.check("x");
     _ = util.helper();
 }
+pub fn shapes() void {
+    const k = util.Checker{};
+    const a = [_]u8{ 1, 2 };
+    const p: util.Checker = .{};
+    const n = @intCast(a.len);
+    _ = k; _ = p; _ = n;
+}

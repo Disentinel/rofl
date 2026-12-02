@@ -12,4 +12,11 @@ class Server extends Base {
     this.start(2);
   }
   void start(int n) { log(n); }
+  void gen() {
+    pick<int>(1);
+    util.helper<int>();
+    checker?.check("y");
+  }
 }
+
+T pick<T>(T a) => a;

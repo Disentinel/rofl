@@ -16,6 +16,7 @@ ts_lambda(dart, function_expression, body).
 ts_scope(dart, block).
 ts_call(dart, call_expression, function).
 ts_member(dart, member_expression, object, property).
+ts_member(dart, null_aware_member_expression, object, property).
 
 ts_extends(dart, class_declaration, superclass, extends).  ts_extends(dart, class_declaration, interfaces, implements).
 ts_list(dart, superclass).  ts_list(dart, interfaces).
@@ -47,3 +48,6 @@ module_ref[value](U, S) :- dart_path[ast_ts](U, T), LT is str_len(T), B is LT - 
 assign[value](I, B, U)  :- dart_uri[ast_ts](I, U, _), child[ast_ts](I, alias, 0, B).
 binds[value](B, Name)   :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, alias, 0, B), ts_text[ast_ts](B, Name).
 spread_props[value](I, 0, U) :- dart_uri[ast_ts](I, U, _), not child[ast_ts](I, alias, _, _).
+
+-- `f<int>(x)`, `util.helper<int>()`: the call is of what the instantiation's `function` names; its type arguments are not the callee
+passes[value](I, F) :- ts_k[ast_ts](I, dart, instantiation_expression), ts_c[ast_ts](I, function, 0, F).
