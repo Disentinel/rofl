@@ -71,7 +71,7 @@ no example shows **none**.
 | `timeline` | `"@time"` | [outage-timeline](../../examples/visual/outage-timeline.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#timeline) |
 | `timing` | `"@time"` | [breaker-timing](../../examples/visual/breaker-timing.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#timing) |
 | `chart` | `"@table"` | [4-01-semi-naive](../../examples/course/4-01-semi-naive.rofl.md), [4-04-volumes](../../examples/course/4-04-volumes.rofl.md), [4-05-threads](../../examples/course/4-05-threads.rofl.md) and 2 more | [DRAWING.md](../../guide/DRAWING.md#chart) |
-| `heatmap` | `"@table"` | [coverage-heatmap](../../examples/visual/coverage-heatmap.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#heatmap) |
+| `heatmap` | `"@table"` | [coverage-heatmap](../../examples/visual/coverage-heatmap.rofl.md), [genui](../../examples/visual/genui.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#heatmap) |
 | `upset` | `"@table"` | [access-upset](../../examples/visual/access-upset.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#upset) |
 | `euler` | `"@table"` | [oncall-euler](../../examples/visual/oncall-euler.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#euler) |
 | `decision` | `"@table"` | [shipping-decision](../../examples/visual/shipping-decision.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#decision) |
@@ -285,7 +285,7 @@ no example shows **none**.
 
 ### `"@table"`: The table view
 
-[domains/visual/table/table.rofl.md](../../domains/visual/table/table.rofl.md), drawn by `draw table`, `draw chart`, `draw heatmap`, `draw upset`, `draw euler`, `draw decision`; read by 13 notebooks of examples/.
+[domains/visual/table/table.rofl.md](../../domains/visual/table/table.rofl.md), drawn by `draw table`, `draw chart`, `draw heatmap`, `draw upset`, `draw euler`, `draw decision`; read by 14 notebooks of examples/.
 
 - `value`: A row R in a column C has the value V
 - `draws`: The chart draws a mark K
