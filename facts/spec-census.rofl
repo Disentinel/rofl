@@ -396,6 +396,14 @@ check[checks]("facts/goldens.rofl", "course_1-06-negation", world).
 check[checks]("facts/goldens.rofl", "course_1-07-open-world", world).
 check[checks]("facts/goldens.rofl", "course_1-08-boundary", world).
 check[checks]("facts/goldens.rofl", "course_1-09-lattices", world).
+check[checks]("facts/goldens.rofl", "course_1-10-budgets", world).
+check[checks]("facts/goldens.rofl", "course_2-00-translator", world).
+check[checks]("facts/goldens.rofl", "course_2-01-sentences", world).
+check[checks]("facts/goldens.rofl", "course_2-02-to-code", world).
+check[checks]("facts/goldens.rofl", "course_2-03-questions", world).
+check[checks]("facts/goldens.rofl", "course_2-04-libraries", world).
+check[checks]("facts/goldens.rofl", "course_2-05-tours", world).
+check[checks]("facts/goldens.rofl", "course_2-06-promises", world).
 check[checks]("facts/goldens.rofl", "course_3-01-width", world).
 check[checks]("facts/goldens.rofl", "course_3-02-recursion", world).
 check[checks]("facts/goldens.rofl", "cram", world).
