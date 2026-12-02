@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';
 import { watch } from 'node:fs';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { emitAll, wasmScanner } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
@@ -34,10 +34,20 @@ function build() {
     copyFileSync(readWorldMd(`${SRC}${file}`).rofl, `${OUT}/lessons/${file.replace(/\.rofl\.md$/, '.code.rofl')}`);
     return { file, title: /^# (.*)$/m.exec(text)?.[1] ?? file, part: PARTS[file.split('-')[0]] ?? file.split('-')[0] };
   });
-  writeFileSync(`${OUT}/lessons/index.json`, JSON.stringify(lessons));
+  // the chapters of the book, word for word, each before the lesson its front matter names (`before:`); kept out of the repository
+  const BOOK = `${SRC}book/`, chapters = existsSync(BOOK) ? readdirSync(BOOK).filter((f) => f.endsWith('.md')).sort() : [];
+  if (chapters.length) mkdirSync(`${OUT}/lessons/book`, { recursive: true });
+  const items: { file: string; title: string; part: string; chapter?: string }[] = [...lessons];
+  for (const f of chapters) {
+    const text = readFileSync(`${BOOK}${f}`, 'utf8'), at = items.findIndex((l) => l.file === /^before: (.*)$/m.exec(text)?.[1]);
+    const [, n, title] = /^# (\d+)\. (.*)$/m.exec(text) ?? ['', f, f];
+    copyFileSync(`${BOOK}${f}`, `${OUT}/lessons/book/${f}`);
+    items.splice(at < 0 ? items.length : at, 0, { file: `book/${f}`, title, part: at < 0 ? items[items.length - 1].part : items[at].part, chapter: n });
+  }
+  writeFileSync(`${OUT}/lessons/index.json`, JSON.stringify(items));
   const page = readFileSync(`${ROOT}workbench/course.html`, 'utf8');
   writeFileSync(`${OUT}/index.html`, argv.includes('--standalone') ? `<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n${page}` : page);
-  console.log(`${OUT}: ${lessons.length} lessons`);
+  console.log(`${OUT}: ${lessons.length} lessons, ${chapters.length} chapters of the book`);
 }
 
 function serve(port: number) {

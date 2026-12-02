@@ -65,6 +65,14 @@
   aside .rofl-pic { border-radius: 0; } aside .rofl-pic .cy { height: min(62vh, 50rem); } aside .rofl-pic .stage > svg:not(.sch svg) { width: 100%; height: auto; max-height: 70vh; } aside .rofl-embed .note { color: var(--fg2); } aside .rofl-embed .err { color: var(--fail); }
   .next { margin-top: 2rem; } .next a { font: 500 0.875rem var(--mono); color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--cyan-dim); }
   main table { border-collapse: collapse; margin: 6px 0 0.875rem; font-size: 0.875rem; color: var(--fg1); } main th, main td { border-bottom: 1px solid var(--fg4); padding: 5px 0.875rem 5px 0; text-align: left; } main th { color: var(--fg2); font: 500 0.75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  /* a chapter of the book: the text alone, no picture beside it */
+  #shell.book { grid-template-columns: clamp(240px, 15vw, 22rem) minmax(0, 1fr); } #shell.book aside { display: none; }
+  nav a.chapter { font-style: italic; color: var(--fg2); } nav a.chapter b { color: var(--deps); font-style: normal; } nav a.chapter.on b { color: var(--deps); }
+  #shell.book main > * { max-width: 42rem; } #shell.book main p { color: var(--fg0); opacity: .9; }
+  main .kicker { font: 500 0.75rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--deps); margin-bottom: 0.75rem; }
+  main blockquote { margin: 0 0 0.8125rem; padding: 4px 0 4px 1rem; border-left: 2px solid var(--deps); color: var(--fg1); }
+  main ul:not(.model) { margin: 0 0 0.8125rem; padding-left: 1.25rem; color: var(--fg1); } main ul:not(.model) li { margin: 3px 0; }
+  main pre.book { margin: 0.25rem 0 1rem; }
   ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--fg4); } ::-webkit-scrollbar-track { background: transparent; }
   @media (max-width: 1000px) { #shell { display: block; height: auto; } nav { max-height: 38vh; border-right: 0; border-bottom: 1px solid var(--fg4); } main { overflow: visible; padding: 1.5rem 1rem 4rem; }
     main aside { border: 1px solid var(--fg4); padding: .75rem; margin: 1rem 0 1.5rem; max-width: none; } main aside .rofl-pic:has(.cy) .stage { min-height: 0; flex: none; } main aside .rofl-pic .stage > .cy { height: min(65vh, 28rem); } }

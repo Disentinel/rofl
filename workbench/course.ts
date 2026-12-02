@@ -5,7 +5,7 @@ import { esc, split } from './bench.ts';
 import { mount, type Embed } from './embed.ts';
 import { loadWasm } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
 
-type Lesson = { file: string; title: string; part: string };
+type Lesson = { file: string; title: string; part: string; chapter?: string };
 const $ = (id: string) => document.getElementById(id)!;
 const lessons = await fetch('lessons/index.json').then((r) => r.json()) as Lesson[];
 const done = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('rofl-course-done') ?? '[]') as string[]; } catch { return []; } })());
@@ -29,14 +29,16 @@ function place() {
 }
 narrow.addEventListener('change', place);
 
+// a lesson is numbered by its part and place in it; a chapter of the book keeps its own number
 const number = new Map<string, string>();
-lessons.reduce((n, l, i) => { n = i && lessons[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
+lessons.filter((l) => !l.chapter).reduce((n, l, i, ls) => { n = i && ls[i - 1].part === l.part ? n + 1 : 1; number.set(l.file, `${l.file.split('-')[0]}.${n}`); return n; }, 0);
+for (const l of lessons) if (l.chapter) number.set(l.file, `гл. ${l.chapter}`);
 const save = () => { try { localStorage.setItem('rofl-course-done', JSON.stringify([...done])); } catch { /* a private window keeps nothing */ } };
 
 function navigation(at: string) {
   let part = '';
   $('nav').innerHTML = '<h1>ROFL · курс</h1>' + lessons.map((l) => (l.part !== part ? `<h2>${esc(part = l.part)}</h2>` : '')
-    + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''}"><b>${number.get(l.file)}</b> ${esc(l.title)}</a>`).join('');
+    + `<a href="#${esc(l.file)}" class="${l.file === at ? 'on' : ''} ${done.has(l.file) ? 'done' : ''} ${l.chapter ? 'chapter' : ''}"><b>${number.get(l.file)}</b> ${esc(l.title)}</a>`).join('');
 }
 
 /** A small Markdown: headings, quotes and paragraphs, lists, inline code, bold, italics and links. A quote is the lesson talking; a paragraph
@@ -54,9 +56,28 @@ function md(text: string, sink?: string[]): string {
   }).join('');
 }
 
+/** A chapter of the book as it is written: headings, paragraphs, lists, indented passages and the book's own code, nothing run. */
+function chapter(text: string): string {
+  const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  return text.replace(/^---\n[\s\S]*?\n---\n/, '').trim().split(/(```\n[\s\S]*?\n```)/).flatMap((part) => /^```\n/.test(part) ? [`<pre class="book">${esc(part.slice(4, -4))}</pre>`]
+      : part.split(/\n{2,}/).filter((b) => b.trim()).map((b) => {
+        const h = /^(#{1,2}) (.*)$/.exec(b.trim()); if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
+        if (/^- /.test(b)) return `<ul>${b.split(/\n(?=- )/).map((li) => `<li>${inline(li.slice(2))}</li>`).join('')}</ul>`;
+        if (/^> /.test(b)) return `<blockquote>${b.split('\n').map((x) => inline(x.replace(/^> ?/, ''))).join('<br>')}</blockquote>`;
+        return `<p>${b.split('\n').map(inline).join('<br>')}</p>`;
+      })).join('');
+}
+
 let embed: Embed | undefined, scanner: Promise<void> | undefined;   // the JS scanner, oxc in wasm, loaded by the first lesson over code
 async function open(file: string) {
   const l = lessons.find((x) => x.file === file) ?? lessons[0]; navigation(l.file);
+  const after = () => { const next = lessons[lessons.indexOf(l) + 1]; return next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : ''; };
+  $('shell').classList.toggle('book', !!l.chapter);
+  if (l.chapter) {
+    embed = undefined; $('shell').append($('stage')); $('stage').replaceChildren();
+    $('lesson').innerHTML = `<p class="kicker">Executable Knowledge · глава ${esc(l.chapter)}</p>` + chapter(await fetch(`lessons/${l.file}`).then((r) => r.text())) + after();
+    $('lesson').scrollTop = 0; window.scrollTo(0, 0); return;
+  }
   const text = await fetch(`lessons/${l.file}`).then((r) => r.text()), dressed = dress(text);
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   const fences = [...body.matchAll(/(<!-- (?:try|agent: ([^\n]*?)) -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
@@ -71,9 +92,8 @@ async function open(file: string) {
       : (model.push(`<details class="code"><summary>${c.kind === 'rofl' ? 'вопросы и картинки' : 'факты и правила'} · ${c.text.split('\n').length} строк</summary><pre>${esc(c.text)}</pre></details>`), '');
   }
   html += `<details class="whole"><summary>Модель урока целиком: ${model.length} блоков, предложениями и кодом</summary>${model.join('')}${code.trim() ? asCode : ''}</details>`;
-  const k = lessons.indexOf(l), next = lessons[k + 1];
   $('shell').append($('stage'));
-  $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : '');
+  $('lesson').innerHTML = html + after();
   $('lesson').scrollTop = 0; window.scrollTo(0, 0);
   place();
   const host = document.createElement('div'); host.dataset.grow = ''; $('stage').replaceChildren(host);

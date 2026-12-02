@@ -50,3 +50,7 @@ vscode/visual/out/
 
 # answers and readings kept under the hash of what they are a function of (scripts/keep.ts)
 .cache/
+
+# the chapters of the book Executable Knowledge, unpublished: the course shows them when they are here (npm run course), the repository
+# does not carry them
+examples/course/book/
