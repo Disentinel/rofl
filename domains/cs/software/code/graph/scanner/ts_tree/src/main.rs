@@ -6,6 +6,9 @@
 //                                                     PREFIX + its path under DIR; facts on stdout, the same bytes for
 //                                                     the same tree, files in parallel on every core
 //   ts_tree --langs                                   the languages and the extensions each reads
+//   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
+//                                                     Kind), the words of each kind's name, as kind_word(Kind, W),
+//                                                     and the last, as kind_head(Kind, W)
 //
 //   file[ast_ts](RootId, File, Lang)               one per parsed file
 //   node[ast_ts](Id, Lang, Kind, File)             one per named node of the grammar; comments are left out
@@ -325,8 +328,38 @@ fn main() {
         }
         return;
     }
+    if args.first().map(|a| a.as_str()) == Some("--kinds") {
+        let mut kinds = std::collections::BTreeSet::new();
+        let mut words = std::collections::BTreeSet::new();
+        let mut heads = std::collections::BTreeSet::new();
+        for (l, _) in EXTS {
+            let g = language(l).unwrap();
+            for id in 0..g.node_kind_count() as u16 {
+                let k = g.node_kind_for_id(id).unwrap_or("");
+                if g.node_kind_is_named(id) && g.node_kind_is_visible(id) && !k.is_empty() && k != "ERROR" && !k.contains("comment") {
+                    kinds.insert((l.to_string(), kind(k)));
+                    for w in k.split('_').filter(|w| !w.is_empty()) {
+                        words.insert((kind(k), q(w)));
+                    }
+                    if let Some(h) = k.rsplit('_').find(|w| !w.is_empty()) {
+                        heads.insert((kind(k), q(h)));
+                    }
+                }
+            }
+        }
+        for (l, k) in kinds {
+            println!("grammar_kind({l}, {k}).");
+        }
+        for (k, w) in words {
+            println!("kind_word({k}, {w}).");
+        }
+        for (k, w) in heads {
+            println!("kind_head({k}, {w}).");
+        }
+        return;
+    }
     if args.is_empty() {
-        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   |   ts_tree --langs");
+        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   |   ts_tree --langs   |   ts_tree --kinds");
         std::process::exit(1);
     }
     if let Some(l) = langs.iter().find(|l| language(l).is_none()) {

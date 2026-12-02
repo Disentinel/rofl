@@ -14,7 +14,7 @@ ts_self(kotlin, this_expression, "").
 ts_extends(kotlin, class_declaration, c, extends).  ts_extends(kotlin, object_declaration, c, extends).
 ts_list(kotlin, delegation_specifiers).  ts_list(kotlin, delegation_specifier).  ts_list(kotlin, constructor_invocation).
 ts_name_via(kotlin, user_type, c).  ts_name_via(kotlin, nullable_type, c).
-ts_return(kotlin, jump_expression).
+ts_return(kotlin, return_expression).
 ts_wrapper(kotlin, parenthesized_expression).  ts_wrapper(kotlin, value_argument).
 ts_string(kotlin, string_literal).
 ts_implicit_this(kotlin).

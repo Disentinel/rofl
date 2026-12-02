@@ -6,7 +6,7 @@ ts_root(haskell, haskell).
 ts_ident(haskell, variable). ts_ident(haskell, name). ts_ident(haskell, constructor).
 ts_type_ident(haskell, name).
 ts_def(haskell, function, function, name).  ts_def(haskell, bind, function, name).
-ts_def(haskell, data_type, type, name).  ts_def(haskell, newtype, type, name).  ts_def(haskell, type_synomym, type, name).
+ts_def(haskell, data_type, type, name).  ts_def(haskell, newtype, type, name).  ts_def(haskell, type_synonym, type, name).
 ts_def(haskell, class, interface, name).
 ts_lambda(haskell, lambda, expression).
 ts_binder(haskell, patterns, c).  ts_binder(haskell, lambda, patterns).

@@ -8,7 +8,7 @@ ts_type_ident(dart, type_identifier).
 ts_unit(dart, file).
 ts_def(dart, class_declaration, class, name).  ts_def(dart, mixin_declaration, class, name).  ts_def(dart, enum_declaration, enum, name).
 ts_def(dart, method_declaration, function, signature).  ts_def(dart, function_declaration, function, signature).
-ts_def(dart, initialized_identifier, var, name).  ts_def(dart, initialized_variable_definition, var, name).
+ts_def(dart, initialized_identifier, var, name).
 ts_name_via(dart, method_signature, c).  ts_name_via(dart, function_signature, name).  ts_name_via(dart, getter_signature, name).
 ts_name_via(dart, type, c).
 ts_body(dart, method_declaration, body).  ts_body(dart, function_declaration, body).
@@ -16,12 +16,12 @@ ts_lambda(dart, function_expression, body).
 ts_scope(dart, block).
 ts_call(dart, call_expression, function).
 ts_member(dart, member_expression, object, property).
-ts_self(dart, this, "").
+
 ts_extends(dart, class_declaration, superclass, extends).  ts_extends(dart, class_declaration, interfaces, implements).
 ts_list(dart, superclass).  ts_list(dart, interfaces).
 ts_binder(dart, formal_parameter, name).
 ts_typed(dart, formal_parameter, name, c).
-ts_assign(dart, initialized_identifier, name, value).  ts_assign(dart, initialized_variable_definition, name, value).
+ts_assign(dart, initialized_identifier, name, value).
 ts_assign(dart, assignment_expression, left, right).
 ts_return(dart, return_statement).
 ts_wrapper(dart, parenthesized_expression).

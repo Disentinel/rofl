@@ -950,6 +950,7 @@ check[checks]("facts/goldens.rofl", "ds_tree_unknown_edge_sealed", world).
 check[checks]("facts/goldens.rofl", "ds_tree_wall", world).
 check[checks]("facts/goldens.rofl", "feature_behaviour", world).
 check[checks]("facts/goldens.rofl", "gates_rust", world).
+check[checks]("facts/goldens.rofl", "graph_audit", world).
 check[checks]("facts/goldens.rofl", "graph_c", world).
 check[checks]("facts/goldens.rofl", "graph_cpp", world).
 check[checks]("facts/goldens.rofl", "graph_cs", world).

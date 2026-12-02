@@ -20,7 +20,7 @@ ts_scope(csharp, block).
 ts_call(csharp, invocation_expression, function).
 ts_new(csharp, object_creation_expression, type).
 ts_member(csharp, member_access_expression, expression, name).
-ts_self(csharp, this_expression, "").
+
 ts_extends(csharp, class_declaration, c, extends).  ts_extends(csharp, interface_declaration, c, extends).
 ts_extends(csharp, struct_declaration, c, extends). ts_extends(csharp, record_declaration, c, extends).
 ts_list(csharp, base_list).  ts_list(csharp, primary_constructor_base_type).
@@ -29,7 +29,7 @@ ts_name_via(csharp, variable_declarator, name).
 
 ts_binder(csharp, parameter, name).  ts_binder(csharp, foreach_statement, left).  ts_binder(csharp, catch_declaration, name).
 ts_binder(csharp, implicit_parameter, c).
-ts_label(csharp, argument, name).  ts_label(csharp, name_colon, c).
+ts_label(csharp, argument, name).
 ts_typed(csharp, parameter, name, type).  ts_typed(csharp, variable_declaration, c, type).
 ts_typed(csharp, foreach_statement, left, type).  ts_typed(csharp, property_declaration, name, type).
 ts_assign(csharp, variable_declarator, name, c).  ts_assign(csharp, assignment_expression, left, right).

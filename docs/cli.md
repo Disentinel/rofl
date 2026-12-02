@@ -817,6 +817,24 @@ another file uses. A new language is a file in `lang/` and a line in
 `graph.files`. Checked by `npm test` as `graph_<lang>` over
 `examples/graph/<lang>/`.
 
+What the descriptions do not yet read is said, not dropped:
+`domains/cs/software/code/graph/audit.rofl`, loaded beside the model with
+`grammar.rofl` (every named kind each grammar can write, from `ts_tree
+--kinds`), puts every kind of every described grammar in one class,
+`kind_class(L, K, told|plain|open)`, with its reason (`kind_plain`,
+`kind_open`), and every call site in one class, `call_class(C,
+placed|by_name|local|outside|ambiguous|open)`; `class_nodes(L, Class, N)`,
+`calls_in(Class, N)` and `open_kind_nodes(L, K, N)` measure a corpus, and
+`told_unknown[audit](L, K)` names a kind a description reads that its grammar
+cannot write. Open is the share to lower:
+
+```sh
+rofl load --ask 'class_nodes(L,C,N)' --ask 'calls_in(C,N)' @graph \
+  domains/cs/software/code/graph/grammar.rofl domains/cs/software/code/graph/audit.rofl code.rofl
+```
+
+Checked by `npm test` as `graph_audit`.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

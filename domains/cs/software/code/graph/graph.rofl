@@ -161,7 +161,8 @@ how[graph](C, member)    :- mark[value](C, call), callee[value](C, F), member[va
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, F), found[graph](F, _, H).
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, E), passes[value](E, F), found[graph](F, _, H).
 how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
-how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), assign[value](I, I, _), pattern_prop[value](I, _, B).
+how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), imported_place[graph](B).
+imported_place[graph](B) :- assign[value](I, I, _), pattern_prop[value](I, _, B).
 placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
                                not weaker[graph](C, How).
 weaker[graph](C, scope) :- how[graph](C, import).
