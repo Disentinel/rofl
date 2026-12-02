@@ -1,0 +1,56 @@
+-- go.rofl — GO, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-go's grammar do what.
+-- Every file of a directory is one package and shares its top-level names. A method is declared outside its type, on
+-- the type its receiver has (`func (s *Server) Start()`). A composite literal (`Server{...}`, `&Server{}`) constructs.
+
+ts_root(go, source_file).
+ts_ident(go, identifier). ts_ident(go, field_identifier). ts_ident(go, type_identifier). ts_ident(go, package_identifier).
+ts_type_ident(go, type_identifier).
+ts_unit(go, dir).
+
+ts_def(go, function_declaration, function, name).
+ts_def(go, method_declaration, function, name).
+ts_def(go, type_spec, type, name).          ts_def(go, type_alias, type, name).
+ts_def(go, field_declaration, var, name).   ts_def(go, method_elem, function, name).
+ts_def(go, const_spec, const, name).        ts_def(go, var_spec, var, name).
+ts_receiver(go, method_declaration, receiver, type).
+ts_body(go, function_declaration, body).    ts_body(go, method_declaration, body).
+ts_lambda(go, func_literal, body).
+ts_scope(go, block).
+
+ts_call(go, call_expression, function).
+ts_new(go, composite_literal, type).
+ts_member(go, selector_expression, operand, field).
+ts_name_via(go, pointer_type, c).           ts_name_via(go, generic_type, type).
+ts_wrapper(go, parenthesized_expression).   ts_wrapper(go, unary_expression).
+ts_wrapper(go, struct_type).                ts_wrapper(go, interface_type).
+
+ts_binder(go, parameter_declaration, name). ts_binder(go, variadic_parameter_declaration, name).
+ts_binder(go, range_clause, left).
+ts_label(go, keyed_element, key).           ts_label(go, literal_element, c).
+ts_typed(go, parameter_declaration, name, type). ts_typed(go, var_spec, name, type).
+ts_assign(go, var_spec, name, value).
+ts_return(go, return_statement).
+ts_string(go, interpreted_string_literal).  ts_string(go, raw_string_literal).
+
+-- the struct and the interface: a type that holds members
+decl[type](T, struct)    :- ts_named[ast_ts](T, type, _, _), child[ast_ts](T, type, 0, S), ts_k[ast_ts](S, go, struct_type).
+decl[type](T, interface) :- ts_named[ast_ts](T, type, _, _), child[ast_ts](T, type, 0, S), ts_k[ast_ts](S, go, interface_type).
+
+-- `a, err := f()` and `x = y`: each name on the left introduces (:=) or takes the value at the same place on the right
+go_pair[ast_ts](A, X, V) :- ts_k[ast_ts](A, go, K), go_assigns(K), child[ast_ts](A, left, 0, Ls), child[ast_ts](A, right, 0, Rs),
+                            child[ast_ts](Ls, c, I, X0), ts_leaf[ast_ts](X0, X), ts_c[ast_ts](Rs, c, I, V).
+edb(go_assigns).
+go_assigns(short_var_declaration). go_assigns(assignment_statement).
+assign[value](A, X, V) :- go_pair[ast_ts](A, X, V).
+-- only := introduces; an expression list elsewhere is read
+ts_bound[ast_ts](X) :- ts_k[ast_ts](A, go, short_var_declaration), child[ast_ts](A, left, 0, Ls), child[ast_ts](Ls, c, _, X0), ts_leaf[ast_ts](X0, X).
+
+-- IMPORTS: `import u "a/b/util"` binds u, `import "a/b/util"` binds util, to the package of that path
+ts_import(go, import_declaration).
+go_spec[ast_ts](S, P, Path) :- ts_k[ast_ts](S, go, import_spec), child[ast_ts](S, path, 0, P), child[ast_ts](P, c, 0, X), ts_text[ast_ts](X, Path).
+module_ref[value](P, Path) :- go_spec[ast_ts](_, P, Path).
+assign[value](S, S, P)     :- go_spec[ast_ts](S, P, _).
+binds[value](S, N)         :- go_spec[ast_ts](S, _, _), child[ast_ts](S, name, 0, X), ts_text[ast_ts](X, N), N != "_", N != ".".
+binds[value](S, N)         :- go_spec[ast_ts](S, _, Path), not child[ast_ts](S, name, 0, _), C is str_segs(Path, "/"), K is C - 1,
+                              N is str_seg(Path, "/", K).
+spread_props[value](S, 0, P) :- go_spec[ast_ts](S, P, _), child[ast_ts](S, name, 0, X), ts_k[ast_ts](X, go, dot).

@@ -1,0 +1,59 @@
+-- java.rofl — JAVA, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-java's grammar do what.
+-- The files of a directory are one package and see each other's top-level types without an import.
+
+ts_root(java, program).
+ts_ident(java, identifier). ts_ident(java, type_identifier).
+ts_type_ident(java, type_identifier).
+ts_unit(java, dir).
+
+ts_def(java, class_declaration, class, name).        ts_def(java, interface_declaration, interface, name).
+ts_def(java, enum_declaration, enum, name).          ts_def(java, record_declaration, record, name).
+ts_def(java, annotation_type_declaration, interface, name).
+ts_def(java, method_declaration, function, name).    ts_def(java, constructor_declaration, function, name).
+ts_def(java, compact_constructor_declaration, function, name).
+ts_def(java, variable_declarator, var, name).        ts_def(java, enum_constant, const, name).
+ts_body(java, method_declaration, body).             ts_body(java, constructor_declaration, body).
+ts_body(java, compact_constructor_declaration, body).
+ts_lambda(java, lambda_expression, body).
+ts_scope(java, block).
+
+ts_call_on(java, method_invocation, object, name).
+ts_new(java, object_creation_expression, type).
+ts_member(java, field_access, object, field).
+ts_self(java, this, "").
+ts_extends(java, class_declaration, superclass, extends).    ts_extends(java, class_declaration, interfaces, implements).
+ts_extends(java, interface_declaration, c, extends).          ts_extends(java, enum_declaration, interfaces, implements).
+ts_extends(java, record_declaration, interfaces, implements).
+ts_list(java, superclass). ts_list(java, super_interfaces). ts_list(java, type_list). ts_list(java, extends_interfaces).
+ts_name_via(java, generic_type, c). ts_name_via(java, scoped_type_identifier, c).
+
+ts_binder(java, formal_parameter, name).  ts_binder(java, spread_parameter, c).  ts_binder(java, catch_formal_parameter, name).
+ts_binder(java, enhanced_for_statement, name). ts_binder(java, lambda_expression, parameters). ts_binder(java, inferred_parameters, c).
+ts_binder(java, resource, name).
+ts_typed(java, formal_parameter, name, type). ts_typed(java, local_variable_declaration, declarator, type).
+ts_typed(java, field_declaration, declarator, type). ts_typed(java, enhanced_for_statement, name, type).
+ts_typed(java, catch_formal_parameter, name, c).
+ts_name_via(java, variable_declarator, name).
+ts_assign(java, variable_declarator, name, value). ts_assign(java, assignment_expression, left, right).
+ts_return(java, return_statement).
+ts_wrapper(java, parenthesized_expression). ts_wrapper(java, cast_expression).
+ts_string(java, string_literal).
+
+-- IMPORTS: `import a.b.C` binds C to the member C of the package a/b; `import a.b.*` opens the package a/b whole.
+-- The package a file declares is no name it reads.
+ts_import(java, import_declaration).
+ts_import(java, package_declaration).
+tree java_up(Inner, Outer).
+java_up[ast_ts](I, O) :- ts_k[ast_ts](O, java, scoped_identifier), child[ast_ts](O, scope, 0, I).
+java_path[ast_ts](X, S)  :- ts_k[ast_ts](X, java, identifier), java_up[ast_ts](X, _), ts_text[ast_ts](X, S).
+java_path[ast_ts](O, S2) :- java_path[ast_ts](I, S), java_up[ast_ts](I, O), child[ast_ts](O, name, 0, N), ts_text[ast_ts](N, T),
+                            S2 is concat(S, concat("/", T)).
+java_named[ast_ts](I, Q) :- ts_k[ast_ts](I, java, import_declaration), child[ast_ts](I, c, 0, Q), not java_star[ast_ts](I).
+java_star[ast_ts](I)     :- ts_k[ast_ts](I, java, import_declaration), child[ast_ts](I, c, _, A), ts_k[ast_ts](A, java, asterisk).
+module_ref[value](Sc, S) :- java_named[ast_ts](_, Q), child[ast_ts](Q, scope, 0, Sc), java_path[ast_ts](Sc, S).
+assign[value](I, I, Sc)  :- java_named[ast_ts](I, Q), child[ast_ts](Q, scope, 0, Sc).
+pattern_prop[value](I, Key, N) :- java_named[ast_ts](I, Q), child[ast_ts](Q, name, 0, N), ts_text[ast_ts](N, Key).
+binds[value](N, Key)     :- java_named[ast_ts](_, Q), child[ast_ts](Q, name, 0, N), ts_text[ast_ts](N, Key).
+module_ref[value](Q, S)  :- java_star[ast_ts](I), child[ast_ts](I, c, 0, Q), java_path[ast_ts](Q, S).
+spread_props[value](I, 0, Q) :- java_star[ast_ts](I), child[ast_ts](I, c, 0, Q).
+ts_implicit_this(java).

@@ -1,0 +1,363 @@
+// ts_tree — source of many languages through tree-sitter, each tree as facts in the [ast_ts] perspective, without
+// judgement. What a kind of node means is said by the language's description (domains/cs/software/code/lang/<lang>/
+// desc.rofl), read by domains/cs/software/code/roles/ts-roles.rofl; this program knows grammars, not languages.
+//
+//   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR whose extension a grammar here reads, named
+//                                                     PREFIX + its path under DIR; facts on stdout, the same bytes for
+//                                                     the same tree, files in parallel on every core
+//   ts_tree --langs                                   the languages and the extensions each reads
+//
+//   file[ast_ts](RootId, File, Lang)               one per parsed file
+//   node[ast_ts](Id, Lang, Kind, File)             one per named node of the grammar; comments are left out
+//   line[ast_ts](Id, Line)                         the line it starts on
+//   last[ast_ts](Id, Line)                         the line it ends on, when that is another line
+//   child[ast_ts](Parent, Field, Index, Child)     the tree; Field is the grammar's field, `c` where it names none;
+//                                                  Index counts the children of that field
+//   attr[ast_ts](Id, Key, Value)                   `text` of a leaf; an unnamed token the grammar keeps beside its
+//                                                  children (an operator, a modifier), keyed by its field or `token`
+//   parse_error[ast_ts](Id, Line)                  a node the grammar could not read: ERROR or MISSING
+//
+// A kind is an atom where it is a lower-case word (`call`, `function_definition`), a string otherwise (`"ERROR"`).
+//
+// Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and
+// the child's step (its field, its kind and its name when it has one, else its text outside the bodies it holds), so
+// a node keeps its id when code is added beside it or inside a body under it.
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use tree_sitter::{Language, Node, Parser};
+
+fn language(name: &str) -> Option<Language> {
+    Some(match name {
+        "python" => tree_sitter_python::LANGUAGE.into(),
+        "go" => tree_sitter_go::LANGUAGE.into(),
+        "java" => tree_sitter_java::LANGUAGE.into(),
+        "c" => tree_sitter_c::LANGUAGE.into(),
+        "cpp" => tree_sitter_cpp::LANGUAGE.into(),
+        "csharp" => tree_sitter_c_sharp::LANGUAGE.into(),
+        "ruby" => tree_sitter_ruby::LANGUAGE.into(),
+        "php" => tree_sitter_php::LANGUAGE_PHP.into(),
+        "javascript" => tree_sitter_javascript::LANGUAGE.into(),
+        "typescript" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+        "tsx" => tree_sitter_typescript::LANGUAGE_TSX.into(),
+        "rust" => tree_sitter_rust::LANGUAGE.into(),
+        "kotlin" => tree_sitter_kotlin_ng::LANGUAGE.into(),
+        "scala" => tree_sitter_scala::LANGUAGE.into(),
+        "bash" => tree_sitter_bash::LANGUAGE.into(),
+        "lua" => tree_sitter_lua::LANGUAGE.into(),
+        _ => return None,
+    })
+}
+
+const EXTS: &[(&str, &[&str])] = &[
+    ("python", &["py", "pyi"]),
+    ("go", &["go"]),
+    ("java", &["java"]),
+    ("c", &["c", "h"]),
+    ("cpp", &["cc", "cpp", "cxx", "hpp", "hh", "hxx"]),
+    ("csharp", &["cs"]),
+    ("ruby", &["rb"]),
+    ("php", &["php"]),
+    ("javascript", &["js", "mjs", "cjs", "jsx"]),
+    ("typescript", &["ts", "mts", "cts"]),
+    ("tsx", &["tsx"]),
+    ("rust", &["rs"]),
+    ("kotlin", &["kt", "kts"]),
+    ("scala", &["scala", "sc"]),
+    ("bash", &["sh", "bash"]),
+    ("lua", &["lua"]),
+];
+
+fn lang_of(path: &str) -> Option<&'static str> {
+    let ext = path.rsplit_once('.')?.1;
+    if path.ends_with(".d.ts") {
+        return None;
+    }
+    EXTS.iter().find(|(_, es)| es.contains(&ext)).map(|(l, _)| *l)
+}
+
+/// tokens the grammar keeps unnamed that say nothing a child does not: punctuation
+const DELIMS: &[&str] = &["(", ")", "{", "}", "[", "]", ",", ";", ":", "::", ".", "=>", "->", "\"", "'", "`", "#", "@", "\n", "$", "${", "#{", "\\"];
+/// unnamed words that change what a node is: modifiers and word operators
+const WORDS: &[&str] = &[
+    "async", "await", "static", "const", "final", "abstract", "public", "private", "protected", "internal", "export",
+    "default", "yield", "new", "not", "and", "or", "in", "is", "let", "var", "mut", "ref", "override", "virtual",
+    "readonly", "sealed", "open", "suspend", "go", "defer", "from", "import", "as", "global", "nonlocal", "self",
+    "this", "super", "nil", "null", "none", "true", "false", "lambda", "fn", "func", "def",
+];
+
+fn fnv(parts: &[&[u8]]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for p in parts {
+        for b in *p {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        h ^= 0xff;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+fn q(s: &str) -> String {
+    let mut o = String::with_capacity(s.len() + 2);
+    o.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            '\n' => o.push_str("\\n"),
+            c if c.is_control() => {}
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
+/// a kind as the facts write it: a lower-case word bare, anything else quoted
+fn kind(k: &str) -> String {
+    let word = k.starts_with(|c: char| c.is_ascii_lowercase()) && k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if word { k.to_string() } else { q(k) }
+}
+
+fn is_body(n: Node) -> bool {
+    let k = n.kind();
+    k.contains("block") || k.ends_with("body") || k == "declaration_list" || k == "field_declaration_list" || k == "compound_statement"
+}
+
+/// The text of a node outside the bodies under it, hashed: what an edit inside a body leaves as it was.
+fn shape(n: Node, src: &[u8]) -> u64 {
+    fn cut<'a>(n: Node, src: &'a [u8], from: &mut usize, out: &mut Vec<&'a [u8]>) {
+        let mut c = n.walk();
+        for ch in n.children(&mut c) {
+            if is_body(ch) {
+                out.push(&src[*from..ch.start_byte().max(*from)]);
+                *from = ch.end_byte();
+            } else {
+                cut(ch, src, from, out);
+            }
+        }
+    }
+    if is_body(n) {
+        return 0;
+    }
+    let (mut from, mut out) = (n.start_byte(), Vec::new());
+    cut(n, src, &mut from, &mut out);
+    out.push(&src[from..n.end_byte().max(from)]);
+    fnv(&out)
+}
+
+fn bump(counts: &mut Vec<(String, usize)>, key: &str) -> usize {
+    match counts.iter_mut().find(|(k, _)| k == key) {
+        Some((_, k)) => {
+            *k += 1;
+            *k - 1
+        }
+        None => {
+            counts.push((key.to_string(), 1));
+            0
+        }
+    }
+}
+
+struct Scan<'a> {
+    out: String,
+    file: String,
+    lang: &'a str,
+    prefix: String,
+    src: &'a [u8],
+    starts: Vec<usize>,
+}
+
+impl Scan<'_> {
+    fn line_of(&self, byte: usize) -> usize {
+        self.starts.partition_point(|&s| s <= byte)
+    }
+
+    fn fact(&mut self, rel: &str, args: &[&str]) {
+        writeln!(self.out, "{rel}[ast_ts]({}).", args.join(", ")).unwrap();
+    }
+
+    fn node(&mut self, n: Node, id: &str) {
+        let (a, b) = (n.start_byte(), n.end_byte());
+        let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
+        let (qid, file, lang) = (q(id), q(&self.file), self.lang);
+        self.fact("node", &[&qid, lang, &kind(n.kind()), &file]);
+        self.fact("line", &[&qid, &l1.to_string()]);
+        if l2 != l1 {
+            self.fact("last", &[&qid, &l2.to_string()]);
+        }
+        if n.is_error() || n.is_missing() {
+            self.fact("parse_error", &[&qid, &l1.to_string()]);
+        }
+        let text = std::str::from_utf8(&self.src[a..b]).unwrap_or("");
+        if n.named_child_count() == 0 && text.len() <= 120 {
+            self.fact("attr", &[&qid, "text", &q(text)]);
+        }
+        let mut counts: Vec<(String, usize)> = Vec::new();
+        let mut like: Vec<(String, usize)> = Vec::new();
+        let mut c = n.walk();
+        for (i, ch) in n.children(&mut c).enumerate() {
+            let f = n.field_name_for_child(i as u32);
+            if !ch.is_named() {
+                if ch.is_missing() {
+                    self.fact("parse_error", &[&qid, &self.line_of(ch.start_byte()).to_string()]);
+                    continue;
+                }
+                let t = std::str::from_utf8(&self.src[ch.start_byte()..ch.end_byte()]).unwrap_or("");
+                let word = t.chars().all(|c| c.is_alphanumeric() || c == '_');
+                if t.is_empty() || DELIMS.contains(&t) && f.is_none() {
+                    continue;
+                }
+                if f.is_some() || !word || WORDS.contains(&t) {
+                    self.fact("attr", &[&qid, f.unwrap_or("token"), &q(t)]);
+                }
+                continue;
+            }
+            if ch.is_extra() && ch.kind().contains("comment") || ch.kind().ends_with("comment") {
+                continue;
+            }
+            let f = f.unwrap_or("c");
+            let at = bump(&mut counts, f);
+            let cid = self.child_id(id, f, ch, &mut like);
+            self.fact("child", &[&qid, f, &at.to_string(), &q(&cid)]);
+            self.node(ch, &cid);
+        }
+    }
+
+    fn child_id(&self, parent: &str, field: &str, ch: Node, like: &mut Vec<(String, usize)>) -> String {
+        let name = ch.child_by_field_name("name").filter(|x| x.named_child_count() == 0).map(|x| &self.src[x.start_byte()..x.end_byte()]);
+        let step = match name {
+            Some(nm) => format!("{field}/{}/{}", ch.kind(), String::from_utf8_lossy(nm)),
+            None => format!("{field}/{}~{:x}", ch.kind(), shape(ch, self.src)),
+        };
+        let step = match bump(like, &step) {
+            0 => step,
+            nth => format!("{step}#{nth}"),
+        };
+        format!("{}{:012x}", self.prefix, fnv(&[parent.as_bytes(), step.as_bytes()]) & 0xffff_ffff_ffff)
+    }
+}
+
+/// One file's facts, and the lines of what its grammar could not read.
+fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str) -> (String, Vec<usize>) {
+    let file = format!("{prefix}{rel}");
+    let bytes = match std::fs::read(dir.join(rel)) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("ts_tree: {file}: {e}");
+            return (String::new(), vec![]);
+        }
+    };
+    let mut parser = Parser::new();
+    parser.set_language(&language(lang).unwrap()).unwrap();
+    let Some(tree) = parser.parse(&bytes, None) else { return (String::new(), vec![]) };
+    let mut starts = vec![0];
+    starts.extend(bytes.iter().enumerate().filter(|(_, b)| **b == b'\n').map(|(i, _)| i + 1));
+    let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
+    let mut s = Scan { out: String::new(), file: file.clone(), lang, prefix: p.clone(), src: &bytes, starts };
+    let root = format!("{p}root");
+    s.fact("file", &[&q(&root), &q(&file), lang]);
+    s.node(tree.root_node(), &root);
+    let mut errs = Vec::new();
+    if tree.root_node().has_error() {
+        let mut st = vec![tree.root_node()];
+        while let Some(x) = st.pop() {
+            if x.is_error() || x.is_missing() {
+                errs.push(x.start_position().row + 1);
+                continue;
+            }
+            let mut w = x.walk();
+            st.extend(x.children(&mut w).filter(|c| c.has_error()));
+        }
+    }
+    (s.out, errs)
+}
+
+fn walk(dir: &Path, rel: &str, langs: &[String], files: &mut Vec<(String, &'static str)>) {
+    let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
+    let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
+    es.sort_by_key(|e| e.file_name());
+    for e in es {
+        let name = e.file_name().to_string_lossy().to_string();
+        let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_dir() {
+            if name != "target" && name != "node_modules" && !name.starts_with('.') {
+                walk(dir, &r, langs, files);
+            }
+        } else if t.is_file() {
+            if let Some(l) = lang_of(&name) {
+                if langs.is_empty() || langs.iter().any(|x| x == l) {
+                    files.push((r, l));
+                }
+            }
+        }
+    }
+}
+
+fn main() {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut opt = |flag: &str| args.iter().position(|a| a == flag).map(|i| {
+        args.remove(i);
+        args.remove(i)
+    });
+    let out = opt("--out");
+    let langs: Vec<String> = opt("--lang").map(|l| l.split(',').map(String::from).collect()).unwrap_or_default();
+    if args.first().map(|a| a.as_str()) == Some("--langs") {
+        for (l, es) in EXTS {
+            println!("{l}\t{}", es.join(" "));
+        }
+        return;
+    }
+    if args.is_empty() {
+        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   |   ts_tree --langs");
+        std::process::exit(1);
+    }
+    if let Some(l) = langs.iter().find(|l| language(l).is_none()) {
+        eprintln!("ts_tree: no grammar for {l}; `ts_tree --langs` lists them");
+        std::process::exit(1);
+    }
+    let dir = Path::new(&args[0]);
+    let prefix = args.get(1).cloned().unwrap_or_default();
+    let mut files = Vec::new();
+    walk(dir, "", &langs, &mut files);
+    let next = AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(files.len().max(1));
+    let mut done: Vec<(usize, String, Vec<usize>)> = std::thread::scope(|sc| {
+        let hs: Vec<_> = (0..workers)
+            .map(|_| {
+                sc.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some((rel, lang)) = files.get(i) else { break };
+                        let (text, errs) = scan(dir, rel, &prefix, lang);
+                        mine.push((i, text, errs));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    done.sort_by_key(|d| d.0);
+    let mut unread = 0;
+    for (i, _, errs) in &done {
+        if let Some(l) = errs.first() {
+            unread += 1;
+            eprintln!("ts_tree: {prefix}{}:{l}: the grammar could not read this; the tree holds an ERROR node here ({} in the file)", files[*i].0, errs.len());
+        }
+    }
+    eprintln!("ts_tree: {} files, {} with a part the grammar could not read", files.len(), unread);
+    let write = |w: &mut dyn std::io::Write| {
+        for (_, text, _) in &done {
+            w.write_all(text.as_bytes()).unwrap();
+        }
+    };
+    match out {
+        Some(o) => write(&mut std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
+        None => write(&mut std::io::BufWriter::new(std::io::stdout().lock())),
+    }
+}

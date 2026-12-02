@@ -968,6 +968,12 @@ check[checks]("facts/goldens.rofl", "ds_tree_unknown_edge_sealed", world).
 check[checks]("facts/goldens.rofl", "ds_tree_wall", world).
 check[checks]("facts/goldens.rofl", "feature_behaviour", world).
 check[checks]("facts/goldens.rofl", "gates_rust", world).
+check[checks]("facts/goldens.rofl", "graph_cs", world).
+check[checks]("facts/goldens.rofl", "graph_go", world).
+check[checks]("facts/goldens.rofl", "graph_java", world).
+check[checks]("facts/goldens.rofl", "graph_php", world).
+check[checks]("facts/goldens.rofl", "graph_py", world).
+check[checks]("facts/goldens.rofl", "graph_rb", world).
 check[checks]("facts/goldens.rofl", "holes_negation", world).
 check[checks]("facts/goldens.rofl", "holes_negation_scale", world).
 check[checks]("facts/goldens.rofl", "holes_negation_ticks", world).

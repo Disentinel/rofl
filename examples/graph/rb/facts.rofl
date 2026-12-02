@@ -1,0 +1,326 @@
+file[ast_ts]("n5b953d4045bae577_root", "lib/base.rb", ruby).
+node[ast_ts]("n5b953d4045bae577_root", ruby, program, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_root", 1).
+last[ast_ts]("n5b953d4045bae577_root", 9).
+child[ast_ts]("n5b953d4045bae577_root", c, 0, "n5b953d4045bae577_7fbca0a5592e").
+node[ast_ts]("n5b953d4045bae577_7fbca0a5592e", ruby, class, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_7fbca0a5592e", 1).
+last[ast_ts]("n5b953d4045bae577_7fbca0a5592e", 5).
+child[ast_ts]("n5b953d4045bae577_7fbca0a5592e", name, 0, "n5b953d4045bae577_45aaf7774535").
+node[ast_ts]("n5b953d4045bae577_45aaf7774535", ruby, constant, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_45aaf7774535", 1).
+attr[ast_ts]("n5b953d4045bae577_45aaf7774535", text, "Base").
+child[ast_ts]("n5b953d4045bae577_7fbca0a5592e", body, 0, "n5b953d4045bae577_b89beb23139d").
+node[ast_ts]("n5b953d4045bae577_b89beb23139d", ruby, body_statement, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_b89beb23139d", 2).
+last[ast_ts]("n5b953d4045bae577_b89beb23139d", 4).
+child[ast_ts]("n5b953d4045bae577_b89beb23139d", c, 0, "n5b953d4045bae577_ef7c3838ed02").
+node[ast_ts]("n5b953d4045bae577_ef7c3838ed02", ruby, method, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_ef7c3838ed02", 2).
+last[ast_ts]("n5b953d4045bae577_ef7c3838ed02", 4).
+attr[ast_ts]("n5b953d4045bae577_ef7c3838ed02", token, "def").
+child[ast_ts]("n5b953d4045bae577_ef7c3838ed02", name, 0, "n5b953d4045bae577_01a805c9e3f2").
+node[ast_ts]("n5b953d4045bae577_01a805c9e3f2", ruby, identifier, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_01a805c9e3f2", 2).
+attr[ast_ts]("n5b953d4045bae577_01a805c9e3f2", text, "log").
+child[ast_ts]("n5b953d4045bae577_ef7c3838ed02", parameters, 0, "n5b953d4045bae577_f43a8cf792fc").
+node[ast_ts]("n5b953d4045bae577_f43a8cf792fc", ruby, method_parameters, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_f43a8cf792fc", 2).
+child[ast_ts]("n5b953d4045bae577_f43a8cf792fc", c, 0, "n5b953d4045bae577_8296c097e1d1").
+node[ast_ts]("n5b953d4045bae577_8296c097e1d1", ruby, identifier, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_8296c097e1d1", 2).
+attr[ast_ts]("n5b953d4045bae577_8296c097e1d1", text, "m").
+child[ast_ts]("n5b953d4045bae577_ef7c3838ed02", body, 0, "n5b953d4045bae577_71bbd0360562").
+node[ast_ts]("n5b953d4045bae577_71bbd0360562", ruby, body_statement, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_71bbd0360562", 3).
+child[ast_ts]("n5b953d4045bae577_71bbd0360562", c, 0, "n5b953d4045bae577_aeb22172b98d").
+node[ast_ts]("n5b953d4045bae577_aeb22172b98d", ruby, call, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_aeb22172b98d", 3).
+child[ast_ts]("n5b953d4045bae577_aeb22172b98d", method, 0, "n5b953d4045bae577_e10d8a9224e7").
+node[ast_ts]("n5b953d4045bae577_e10d8a9224e7", ruby, identifier, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_e10d8a9224e7", 3).
+attr[ast_ts]("n5b953d4045bae577_e10d8a9224e7", text, "puts").
+child[ast_ts]("n5b953d4045bae577_aeb22172b98d", arguments, 0, "n5b953d4045bae577_0f7055e2b128").
+node[ast_ts]("n5b953d4045bae577_0f7055e2b128", ruby, argument_list, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_0f7055e2b128", 3).
+child[ast_ts]("n5b953d4045bae577_0f7055e2b128", c, 0, "n5b953d4045bae577_037235e6259a").
+node[ast_ts]("n5b953d4045bae577_037235e6259a", ruby, identifier, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_037235e6259a", 3).
+attr[ast_ts]("n5b953d4045bae577_037235e6259a", text, "m").
+child[ast_ts]("n5b953d4045bae577_root", c, 1, "n5b953d4045bae577_e49e693c7b0e").
+node[ast_ts]("n5b953d4045bae577_e49e693c7b0e", ruby, method, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_e49e693c7b0e", 7).
+last[ast_ts]("n5b953d4045bae577_e49e693c7b0e", 9).
+attr[ast_ts]("n5b953d4045bae577_e49e693c7b0e", token, "def").
+child[ast_ts]("n5b953d4045bae577_e49e693c7b0e", name, 0, "n5b953d4045bae577_ddffabe0928b").
+node[ast_ts]("n5b953d4045bae577_ddffabe0928b", ruby, identifier, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_ddffabe0928b", 7).
+attr[ast_ts]("n5b953d4045bae577_ddffabe0928b", text, "helper").
+child[ast_ts]("n5b953d4045bae577_e49e693c7b0e", body, 0, "n5b953d4045bae577_d40b5f1da149").
+node[ast_ts]("n5b953d4045bae577_d40b5f1da149", ruby, body_statement, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_d40b5f1da149", 8).
+child[ast_ts]("n5b953d4045bae577_d40b5f1da149", c, 0, "n5b953d4045bae577_a3053a6fc019").
+node[ast_ts]("n5b953d4045bae577_a3053a6fc019", ruby, integer, "lib/base.rb").
+line[ast_ts]("n5b953d4045bae577_a3053a6fc019", 8).
+attr[ast_ts]("n5b953d4045bae577_a3053a6fc019", text, "1").
+file[ast_ts]("n3db59a1d95702ac9_root", "lib/server.rb", ruby).
+node[ast_ts]("n3db59a1d95702ac9_root", ruby, program, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_root", 1).
+last[ast_ts]("n3db59a1d95702ac9_root", 16).
+child[ast_ts]("n3db59a1d95702ac9_root", c, 0, "n3db59a1d95702ac9_86036214a6c3").
+node[ast_ts]("n3db59a1d95702ac9_86036214a6c3", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_86036214a6c3", 1).
+child[ast_ts]("n3db59a1d95702ac9_86036214a6c3", method, 0, "n3db59a1d95702ac9_1fd63d847d93").
+node[ast_ts]("n3db59a1d95702ac9_1fd63d847d93", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_1fd63d847d93", 1).
+attr[ast_ts]("n3db59a1d95702ac9_1fd63d847d93", text, "require_relative").
+child[ast_ts]("n3db59a1d95702ac9_86036214a6c3", arguments, 0, "n3db59a1d95702ac9_60f6d9f3d726").
+node[ast_ts]("n3db59a1d95702ac9_60f6d9f3d726", ruby, argument_list, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_60f6d9f3d726", 1).
+child[ast_ts]("n3db59a1d95702ac9_60f6d9f3d726", c, 0, "n3db59a1d95702ac9_004086111dfc").
+node[ast_ts]("n3db59a1d95702ac9_004086111dfc", ruby, string, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_004086111dfc", 1).
+child[ast_ts]("n3db59a1d95702ac9_004086111dfc", c, 0, "n3db59a1d95702ac9_c498d2fb84ec").
+node[ast_ts]("n3db59a1d95702ac9_c498d2fb84ec", ruby, string_content, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_c498d2fb84ec", 1).
+attr[ast_ts]("n3db59a1d95702ac9_c498d2fb84ec", text, "base").
+child[ast_ts]("n3db59a1d95702ac9_root", c, 1, "n3db59a1d95702ac9_938d0538420e").
+node[ast_ts]("n3db59a1d95702ac9_938d0538420e", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_938d0538420e", 2).
+child[ast_ts]("n3db59a1d95702ac9_938d0538420e", method, 0, "n3db59a1d95702ac9_bf813158dced").
+node[ast_ts]("n3db59a1d95702ac9_bf813158dced", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_bf813158dced", 2).
+attr[ast_ts]("n3db59a1d95702ac9_bf813158dced", text, "require_relative").
+child[ast_ts]("n3db59a1d95702ac9_938d0538420e", arguments, 0, "n3db59a1d95702ac9_ae8bf1c23b9d").
+node[ast_ts]("n3db59a1d95702ac9_ae8bf1c23b9d", ruby, argument_list, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ae8bf1c23b9d", 2).
+child[ast_ts]("n3db59a1d95702ac9_ae8bf1c23b9d", c, 0, "n3db59a1d95702ac9_5caf281fafd0").
+node[ast_ts]("n3db59a1d95702ac9_5caf281fafd0", ruby, string, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_5caf281fafd0", 2).
+child[ast_ts]("n3db59a1d95702ac9_5caf281fafd0", c, 0, "n3db59a1d95702ac9_92916a0b0e4d").
+node[ast_ts]("n3db59a1d95702ac9_92916a0b0e4d", ruby, string_content, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_92916a0b0e4d", 2).
+attr[ast_ts]("n3db59a1d95702ac9_92916a0b0e4d", text, "util/checker").
+child[ast_ts]("n3db59a1d95702ac9_root", c, 2, "n3db59a1d95702ac9_8d5f0dc1bf33").
+node[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", ruby, class, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", 4).
+last[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", 16).
+child[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", name, 0, "n3db59a1d95702ac9_d34c543af276").
+node[ast_ts]("n3db59a1d95702ac9_d34c543af276", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_d34c543af276", 4).
+attr[ast_ts]("n3db59a1d95702ac9_d34c543af276", text, "Server").
+child[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", superclass, 0, "n3db59a1d95702ac9_9f9c5a28166b").
+node[ast_ts]("n3db59a1d95702ac9_9f9c5a28166b", ruby, superclass, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_9f9c5a28166b", 4).
+attr[ast_ts]("n3db59a1d95702ac9_9f9c5a28166b", token, "<").
+child[ast_ts]("n3db59a1d95702ac9_9f9c5a28166b", c, 0, "n3db59a1d95702ac9_ff027eb86962").
+node[ast_ts]("n3db59a1d95702ac9_ff027eb86962", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ff027eb86962", 4).
+attr[ast_ts]("n3db59a1d95702ac9_ff027eb86962", text, "Base").
+child[ast_ts]("n3db59a1d95702ac9_8d5f0dc1bf33", body, 0, "n3db59a1d95702ac9_fddfa8bf0088").
+node[ast_ts]("n3db59a1d95702ac9_fddfa8bf0088", ruby, body_statement, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_fddfa8bf0088", 5).
+last[ast_ts]("n3db59a1d95702ac9_fddfa8bf0088", 15).
+child[ast_ts]("n3db59a1d95702ac9_fddfa8bf0088", c, 0, "n3db59a1d95702ac9_1877386a6ed9").
+node[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", ruby, method, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", 5).
+last[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", 11).
+attr[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", token, "def").
+child[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", name, 0, "n3db59a1d95702ac9_5dc20f183a92").
+node[ast_ts]("n3db59a1d95702ac9_5dc20f183a92", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_5dc20f183a92", 5).
+attr[ast_ts]("n3db59a1d95702ac9_5dc20f183a92", text, "run").
+child[ast_ts]("n3db59a1d95702ac9_1877386a6ed9", body, 0, "n3db59a1d95702ac9_619f80c1ce97").
+node[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", ruby, body_statement, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", 6).
+last[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", 10).
+child[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", c, 0, "n3db59a1d95702ac9_ee192dd66d05").
+node[ast_ts]("n3db59a1d95702ac9_ee192dd66d05", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ee192dd66d05", 6).
+child[ast_ts]("n3db59a1d95702ac9_ee192dd66d05", method, 0, "n3db59a1d95702ac9_675dced169e6").
+node[ast_ts]("n3db59a1d95702ac9_675dced169e6", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_675dced169e6", 6).
+attr[ast_ts]("n3db59a1d95702ac9_675dced169e6", text, "start").
+child[ast_ts]("n3db59a1d95702ac9_ee192dd66d05", arguments, 0, "n3db59a1d95702ac9_68afb5e2b25f").
+node[ast_ts]("n3db59a1d95702ac9_68afb5e2b25f", ruby, argument_list, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_68afb5e2b25f", 6).
+child[ast_ts]("n3db59a1d95702ac9_68afb5e2b25f", c, 0, "n3db59a1d95702ac9_feaf6fc6baeb").
+node[ast_ts]("n3db59a1d95702ac9_feaf6fc6baeb", ruby, integer, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_feaf6fc6baeb", 6).
+attr[ast_ts]("n3db59a1d95702ac9_feaf6fc6baeb", text, "1").
+child[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", c, 1, "n3db59a1d95702ac9_2b7d000b57d1").
+node[ast_ts]("n3db59a1d95702ac9_2b7d000b57d1", ruby, assignment, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_2b7d000b57d1", 7).
+child[ast_ts]("n3db59a1d95702ac9_2b7d000b57d1", left, 0, "n3db59a1d95702ac9_70ddfebfcfa5").
+node[ast_ts]("n3db59a1d95702ac9_70ddfebfcfa5", ruby, instance_variable, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_70ddfebfcfa5", 7).
+attr[ast_ts]("n3db59a1d95702ac9_70ddfebfcfa5", text, "@checker").
+attr[ast_ts]("n3db59a1d95702ac9_2b7d000b57d1", token, "=").
+child[ast_ts]("n3db59a1d95702ac9_2b7d000b57d1", right, 0, "n3db59a1d95702ac9_357f69248769").
+node[ast_ts]("n3db59a1d95702ac9_357f69248769", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_357f69248769", 7).
+child[ast_ts]("n3db59a1d95702ac9_357f69248769", receiver, 0, "n3db59a1d95702ac9_1f062f223bea").
+node[ast_ts]("n3db59a1d95702ac9_1f062f223bea", ruby, scope_resolution, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_1f062f223bea", 7).
+child[ast_ts]("n3db59a1d95702ac9_1f062f223bea", scope, 0, "n3db59a1d95702ac9_bd7dbf2cd6d5").
+node[ast_ts]("n3db59a1d95702ac9_bd7dbf2cd6d5", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_bd7dbf2cd6d5", 7).
+attr[ast_ts]("n3db59a1d95702ac9_bd7dbf2cd6d5", text, "Util").
+child[ast_ts]("n3db59a1d95702ac9_1f062f223bea", name, 0, "n3db59a1d95702ac9_2d20859a7172").
+node[ast_ts]("n3db59a1d95702ac9_2d20859a7172", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_2d20859a7172", 7).
+attr[ast_ts]("n3db59a1d95702ac9_2d20859a7172", text, "Checker").
+attr[ast_ts]("n3db59a1d95702ac9_357f69248769", operator, ".").
+child[ast_ts]("n3db59a1d95702ac9_357f69248769", method, 0, "n3db59a1d95702ac9_71f67b5756db").
+node[ast_ts]("n3db59a1d95702ac9_71f67b5756db", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_71f67b5756db", 7).
+attr[ast_ts]("n3db59a1d95702ac9_71f67b5756db", text, "new").
+child[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", c, 2, "n3db59a1d95702ac9_61840b3ec4e4").
+node[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", 8).
+child[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", receiver, 0, "n3db59a1d95702ac9_b748288f0f56").
+node[ast_ts]("n3db59a1d95702ac9_b748288f0f56", ruby, instance_variable, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_b748288f0f56", 8).
+attr[ast_ts]("n3db59a1d95702ac9_b748288f0f56", text, "@checker").
+attr[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", operator, ".").
+child[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", method, 0, "n3db59a1d95702ac9_aa3abde3442e").
+node[ast_ts]("n3db59a1d95702ac9_aa3abde3442e", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_aa3abde3442e", 8).
+attr[ast_ts]("n3db59a1d95702ac9_aa3abde3442e", text, "check").
+child[ast_ts]("n3db59a1d95702ac9_61840b3ec4e4", arguments, 0, "n3db59a1d95702ac9_b9f8c72faa23").
+node[ast_ts]("n3db59a1d95702ac9_b9f8c72faa23", ruby, argument_list, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_b9f8c72faa23", 8).
+child[ast_ts]("n3db59a1d95702ac9_b9f8c72faa23", c, 0, "n3db59a1d95702ac9_d086d6ceb8da").
+node[ast_ts]("n3db59a1d95702ac9_d086d6ceb8da", ruby, string, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_d086d6ceb8da", 8).
+child[ast_ts]("n3db59a1d95702ac9_d086d6ceb8da", c, 0, "n3db59a1d95702ac9_ba00fb225728").
+node[ast_ts]("n3db59a1d95702ac9_ba00fb225728", ruby, string_content, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ba00fb225728", 8).
+attr[ast_ts]("n3db59a1d95702ac9_ba00fb225728", text, "x").
+child[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", c, 3, "n3db59a1d95702ac9_236121a6c925").
+node[ast_ts]("n3db59a1d95702ac9_236121a6c925", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_236121a6c925", 9).
+child[ast_ts]("n3db59a1d95702ac9_236121a6c925", receiver, 0, "n3db59a1d95702ac9_8f7ef6d645db").
+node[ast_ts]("n3db59a1d95702ac9_8f7ef6d645db", ruby, scope_resolution, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_8f7ef6d645db", 9).
+child[ast_ts]("n3db59a1d95702ac9_8f7ef6d645db", scope, 0, "n3db59a1d95702ac9_70a445646134").
+node[ast_ts]("n3db59a1d95702ac9_70a445646134", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_70a445646134", 9).
+attr[ast_ts]("n3db59a1d95702ac9_70a445646134", text, "Util").
+child[ast_ts]("n3db59a1d95702ac9_8f7ef6d645db", name, 0, "n3db59a1d95702ac9_af173a69fbbd").
+node[ast_ts]("n3db59a1d95702ac9_af173a69fbbd", ruby, constant, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_af173a69fbbd", 9).
+attr[ast_ts]("n3db59a1d95702ac9_af173a69fbbd", text, "Checker").
+attr[ast_ts]("n3db59a1d95702ac9_236121a6c925", operator, ".").
+child[ast_ts]("n3db59a1d95702ac9_236121a6c925", method, 0, "n3db59a1d95702ac9_d93980f0c6bd").
+node[ast_ts]("n3db59a1d95702ac9_d93980f0c6bd", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_d93980f0c6bd", 9).
+attr[ast_ts]("n3db59a1d95702ac9_d93980f0c6bd", text, "make").
+child[ast_ts]("n3db59a1d95702ac9_619f80c1ce97", c, 4, "n3db59a1d95702ac9_940d2ebe3ffa").
+node[ast_ts]("n3db59a1d95702ac9_940d2ebe3ffa", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_940d2ebe3ffa", 10).
+attr[ast_ts]("n3db59a1d95702ac9_940d2ebe3ffa", text, "helper").
+child[ast_ts]("n3db59a1d95702ac9_fddfa8bf0088", c, 1, "n3db59a1d95702ac9_ef6be88fd4f2").
+node[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", ruby, method, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", 13).
+last[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", 15).
+attr[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", token, "def").
+child[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", name, 0, "n3db59a1d95702ac9_1e779db7cb85").
+node[ast_ts]("n3db59a1d95702ac9_1e779db7cb85", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_1e779db7cb85", 13).
+attr[ast_ts]("n3db59a1d95702ac9_1e779db7cb85", text, "start").
+child[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", parameters, 0, "n3db59a1d95702ac9_b7ed9f47978d").
+node[ast_ts]("n3db59a1d95702ac9_b7ed9f47978d", ruby, method_parameters, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_b7ed9f47978d", 13).
+child[ast_ts]("n3db59a1d95702ac9_b7ed9f47978d", c, 0, "n3db59a1d95702ac9_d5bd47df1d6e").
+node[ast_ts]("n3db59a1d95702ac9_d5bd47df1d6e", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_d5bd47df1d6e", 13).
+attr[ast_ts]("n3db59a1d95702ac9_d5bd47df1d6e", text, "n").
+child[ast_ts]("n3db59a1d95702ac9_ef6be88fd4f2", body, 0, "n3db59a1d95702ac9_aafb3e3589fa").
+node[ast_ts]("n3db59a1d95702ac9_aafb3e3589fa", ruby, body_statement, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_aafb3e3589fa", 14).
+child[ast_ts]("n3db59a1d95702ac9_aafb3e3589fa", c, 0, "n3db59a1d95702ac9_99a054611f93").
+node[ast_ts]("n3db59a1d95702ac9_99a054611f93", ruby, call, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_99a054611f93", 14).
+child[ast_ts]("n3db59a1d95702ac9_99a054611f93", method, 0, "n3db59a1d95702ac9_ad1608e91169").
+node[ast_ts]("n3db59a1d95702ac9_ad1608e91169", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_ad1608e91169", 14).
+attr[ast_ts]("n3db59a1d95702ac9_ad1608e91169", text, "log").
+child[ast_ts]("n3db59a1d95702ac9_99a054611f93", arguments, 0, "n3db59a1d95702ac9_4093cf34b9af").
+node[ast_ts]("n3db59a1d95702ac9_4093cf34b9af", ruby, argument_list, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_4093cf34b9af", 14).
+child[ast_ts]("n3db59a1d95702ac9_4093cf34b9af", c, 0, "n3db59a1d95702ac9_f359ef12549e").
+node[ast_ts]("n3db59a1d95702ac9_f359ef12549e", ruby, identifier, "lib/server.rb").
+line[ast_ts]("n3db59a1d95702ac9_f359ef12549e", 14).
+attr[ast_ts]("n3db59a1d95702ac9_f359ef12549e", text, "n").
+file[ast_ts]("n955c38491945fb1e_root", "lib/util/checker.rb", ruby).
+node[ast_ts]("n955c38491945fb1e_root", ruby, program, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_root", 1).
+last[ast_ts]("n955c38491945fb1e_root", 11).
+child[ast_ts]("n955c38491945fb1e_root", c, 0, "n955c38491945fb1e_e63712895996").
+node[ast_ts]("n955c38491945fb1e_e63712895996", ruby, module, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_e63712895996", 1).
+last[ast_ts]("n955c38491945fb1e_e63712895996", 11).
+child[ast_ts]("n955c38491945fb1e_e63712895996", name, 0, "n955c38491945fb1e_1ad01243a16e").
+node[ast_ts]("n955c38491945fb1e_1ad01243a16e", ruby, constant, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_1ad01243a16e", 1).
+attr[ast_ts]("n955c38491945fb1e_1ad01243a16e", text, "Util").
+child[ast_ts]("n955c38491945fb1e_e63712895996", body, 0, "n955c38491945fb1e_a553354cd141").
+node[ast_ts]("n955c38491945fb1e_a553354cd141", ruby, body_statement, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_a553354cd141", 2).
+last[ast_ts]("n955c38491945fb1e_a553354cd141", 10).
+child[ast_ts]("n955c38491945fb1e_a553354cd141", c, 0, "n955c38491945fb1e_cc0c7f45988c").
+node[ast_ts]("n955c38491945fb1e_cc0c7f45988c", ruby, class, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_cc0c7f45988c", 2).
+last[ast_ts]("n955c38491945fb1e_cc0c7f45988c", 10).
+child[ast_ts]("n955c38491945fb1e_cc0c7f45988c", name, 0, "n955c38491945fb1e_c8b00b15704d").
+node[ast_ts]("n955c38491945fb1e_c8b00b15704d", ruby, constant, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_c8b00b15704d", 2).
+attr[ast_ts]("n955c38491945fb1e_c8b00b15704d", text, "Checker").
+child[ast_ts]("n955c38491945fb1e_cc0c7f45988c", body, 0, "n955c38491945fb1e_45a3d86b19f6").
+node[ast_ts]("n955c38491945fb1e_45a3d86b19f6", ruby, body_statement, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_45a3d86b19f6", 3).
+last[ast_ts]("n955c38491945fb1e_45a3d86b19f6", 9).
+child[ast_ts]("n955c38491945fb1e_45a3d86b19f6", c, 0, "n955c38491945fb1e_0d50a0793214").
+node[ast_ts]("n955c38491945fb1e_0d50a0793214", ruby, singleton_method, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_0d50a0793214", 3).
+last[ast_ts]("n955c38491945fb1e_0d50a0793214", 5).
+attr[ast_ts]("n955c38491945fb1e_0d50a0793214", token, "def").
+child[ast_ts]("n955c38491945fb1e_0d50a0793214", object, 0, "n955c38491945fb1e_3584b0bde09f").
+node[ast_ts]("n955c38491945fb1e_3584b0bde09f", ruby, self, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_3584b0bde09f", 3).
+attr[ast_ts]("n955c38491945fb1e_3584b0bde09f", text, "self").
+child[ast_ts]("n955c38491945fb1e_0d50a0793214", name, 0, "n955c38491945fb1e_0d5c484c077a").
+node[ast_ts]("n955c38491945fb1e_0d5c484c077a", ruby, identifier, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_0d5c484c077a", 3).
+attr[ast_ts]("n955c38491945fb1e_0d5c484c077a", text, "make").
+child[ast_ts]("n955c38491945fb1e_0d50a0793214", body, 0, "n955c38491945fb1e_075b8f41af4b").
+node[ast_ts]("n955c38491945fb1e_075b8f41af4b", ruby, body_statement, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_075b8f41af4b", 4).
+child[ast_ts]("n955c38491945fb1e_075b8f41af4b", c, 0, "n955c38491945fb1e_04a2b1146ddb").
+node[ast_ts]("n955c38491945fb1e_04a2b1146ddb", ruby, identifier, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_04a2b1146ddb", 4).
+attr[ast_ts]("n955c38491945fb1e_04a2b1146ddb", text, "new").
+child[ast_ts]("n955c38491945fb1e_45a3d86b19f6", c, 1, "n955c38491945fb1e_deaf193278de").
+node[ast_ts]("n955c38491945fb1e_deaf193278de", ruby, method, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_deaf193278de", 7).
+last[ast_ts]("n955c38491945fb1e_deaf193278de", 9).
+attr[ast_ts]("n955c38491945fb1e_deaf193278de", token, "def").
+child[ast_ts]("n955c38491945fb1e_deaf193278de", name, 0, "n955c38491945fb1e_13a74b9df136").
+node[ast_ts]("n955c38491945fb1e_13a74b9df136", ruby, identifier, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_13a74b9df136", 7).
+attr[ast_ts]("n955c38491945fb1e_13a74b9df136", text, "check").
+child[ast_ts]("n955c38491945fb1e_deaf193278de", parameters, 0, "n955c38491945fb1e_18a5c99323a3").
+node[ast_ts]("n955c38491945fb1e_18a5c99323a3", ruby, method_parameters, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_18a5c99323a3", 7).
+child[ast_ts]("n955c38491945fb1e_18a5c99323a3", c, 0, "n955c38491945fb1e_2236ec4d88d2").
+node[ast_ts]("n955c38491945fb1e_2236ec4d88d2", ruby, identifier, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_2236ec4d88d2", 7).
+attr[ast_ts]("n955c38491945fb1e_2236ec4d88d2", text, "s").
+child[ast_ts]("n955c38491945fb1e_deaf193278de", body, 0, "n955c38491945fb1e_9fa9e89544ff").
+node[ast_ts]("n955c38491945fb1e_9fa9e89544ff", ruby, body_statement, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_9fa9e89544ff", 8).
+child[ast_ts]("n955c38491945fb1e_9fa9e89544ff", c, 0, "n955c38491945fb1e_e978213c0213").
+node[ast_ts]("n955c38491945fb1e_e978213c0213", ruby, true, "lib/util/checker.rb").
+line[ast_ts]("n955c38491945fb1e_e978213c0213", 8).
+attr[ast_ts]("n955c38491945fb1e_e978213c0213", text, "true").

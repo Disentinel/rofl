@@ -1,0 +1,221 @@
+-- ts-roles.rofl — ANY TREE TREE-SITTER READS (domains/cs/software/code/graph/scanner/ts_tree, [ast_ts]) INTO THE ROLES OF
+-- domains/cs/software/code/roles/roles.rofl, AS THE LANGUAGE'S DESCRIPTION SAYS.
+--
+-- A language is described by facts, not by code: lang/<lang>.rofl beside this file says which kinds of its grammar
+-- declare, call, read a member, inherit, import, in the tables below, each keyed by the language. Where a language
+-- does something no table says (an import, a relative path), its description adds a rule or two of its own. Every
+-- rule reads one node and its neighbours, so a file's roles come from that file's facts alone.
+--
+-- Beside the roles, the facts of code that no role says, each of one file: where a node stands in it
+-- (file_of, scope_of, scope_up, fn_of, decl_up below), and implicit_this[code](P), the file of root P is in a
+-- language where a method reads the members of its type by their bare names; unit[code](P, U), the module the file of root P belongs to
+-- as other files name it (a path of `/` segments without the extension: the file, or its directory where the
+-- language shares top-level names across a directory), and receiver[code](M, TypeName), a method declared outside
+-- its type (Go's `func (s *T) m()`).
+
+cut[fixpointplan](ast_ts).
+site[fixpointplan](at, tree).
+own[fixpointplan](node, 0). own[fixpointplan](line, 0). own[fixpointplan](last, 0). own[fixpointplan](file, 0).
+own[fixpointplan](attr, 0). own[fixpointplan](child, 0). own[fixpointplan](child, 3). own[fixpointplan](parse_error, 0).
+
+edb(node). edb(line). edb(last). edb(child). edb(attr). edb(file). edb(parse_error).
+imports(ast_ts, main). imports(ast_ts, value). imports(ast_ts, type). imports(ast_ts, tree). imports(ast_ts, code).
+imports(value, ast_ts). imports(type, ast_ts). imports(tree, ast_ts). imports(code, ast_ts). imports(value, tree).
+imports(value, main). imports(type, main). imports(tree, main). imports(code, main). imports(code, tree).
+imports(main, value). imports(main, type). imports(main, tree). imports(main, code).
+
+alias ts_k(N, L, K) is node(N, L, K, _).
+alias ts_text(N, V) is attr(N, text, V).
+
+-- THE DESCRIPTION OF A LANGUAGE: its tables, each keyed by the language L
+edb(ts_root).     -- ts_root(L, K): the root of a file
+edb(ts_ident).    -- ts_ident(L, K): a leaf that is a name
+edb(ts_type_ident). -- ts_type_ident(L, K): a name leaf that names a type
+edb(ts_def).      -- ts_def(L, K, What, NameField): K declares a What (ts_what below) named at NameField
+edb(ts_name_via). -- ts_name_via(L, K, Field): a name written as K is the name at its Field (a declarator, a generic)
+edb(ts_body).     -- ts_body(L, K, Field): what executes when the function K is called
+edb(ts_lambda).   -- ts_lambda(L, K, Field): a function with no name, and its body
+edb(ts_scope).    -- ts_scope(L, K): K opens a scope of names besides functions, types and files
+edb(ts_call).     -- ts_call(L, K, Field): K calls what is at its Field
+edb(ts_call_on).  -- ts_call_on(L, K, ObjField, NameField): K calls the member NameField of ObjField, or the name alone
+edb(ts_new).      -- ts_new(L, K, Field): K constructs the class at its Field
+edb(ts_member).   -- ts_member(L, K, ObjField, KeyField): K reads the member KeyField of ObjField
+edb(ts_self).     -- ts_self(L, K, Text): a node of kind K, of text Text where Text is not "", is the receiver
+edb(ts_extends).  -- ts_extends(L, K, Field, How): the type K inherits (extends) or answers (implements) what is at Field
+edb(ts_list).     -- ts_list(L, K): a list the grammar wraps names in: its members stand for it
+edb(ts_binder).   -- ts_binder(L, K, Field): the name at Field of K introduces a place (a parameter, a local)
+edb(ts_label).    -- ts_label(L, K, Field): the name at Field of K reads nothing (a keyword argument, a field key)
+edb(ts_typed).    -- ts_typed(L, K, NameField, TypeField): the place named at NameField has the type at TypeField
+edb(ts_assign).   -- ts_assign(L, K, Left, Right): the value at Right goes into the place at Left
+edb(ts_return).   -- ts_return(L, K): K returns the value of its child
+edb(ts_string).   -- ts_string(L, K): a string literal
+edb(ts_unit).     -- ts_unit(L, How): who shares top-level names: `file` alone, or every file of its `dir`
+edb(ts_receiver). -- ts_receiver(L, K, ListField, TypeField): K is a method of the type its receiver has
+edb(ts_wrapper).  -- ts_wrapper(L, K): syntax around one child that every rule sees through
+edb(ts_implicit_this). -- ts_implicit_this(L): a name a method reads may be a member of its own type (Java, C#)
+edb(ts_import).   -- ts_import(L, K): K imports; the names in it are written, not read, and its rules say what they mean
+
+-- what each declared What is in the roles: its book, its decl kind, and whether it holds members
+edb(ts_what).
+ts_what(function, value, function). ts_what(class, value, class).    ts_what(var, value, var).
+ts_what(const, value, const).       ts_what(module, value, namespace). ts_what(interface, type, interface).
+ts_what(struct, type, struct).      ts_what(enum, type, enum).        ts_what(trait, type, trait).
+ts_what(type, type, alias).         ts_what(record, type, record).
+edb(ts_holder).
+ts_holder(class). ts_holder(interface). ts_holder(struct). ts_holder(enum). ts_holder(trait). ts_holder(record).
+ts_holder(module). ts_holder(type).
+
+-- syntax around one child: every rule sees through it
+ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, C), ts_k[ast_ts](C, L, K), not ts_wrapper(L, K).
+ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, X), ts_k[ast_ts](X, L, K), ts_wrapper(L, K), ts_c[ast_ts](X, _, 0, C).
+
+-- TREE ---------------------------------------------------------------------------------------------------------------
+
+at[tree](N, File, Line) :- node[ast_ts](N, _, _, File), line[ast_ts](N, Line).
+program[tree](P, File)  :- node[ast_ts](P, L, K, File), ts_root(L, K).
+edge[tree](P, C)        :- child[ast_ts](P, _, _, C).
+
+-- NAMES ---------------------------------------------------------------------------------------------------------------
+
+-- the leaf a name is written by: the name itself, or the name inside what the description sees through
+ts_leaf[ast_ts](X, X) :- ts_ident(L, K), ts_k[ast_ts](X, L, K).
+ts_leaf[ast_ts](X, N) :- ts_name_via(L, K, F), ts_k[ast_ts](X, L, K), ts_c[ast_ts](X, F, 0, Y), ts_leaf[ast_ts](Y, N).
+
+-- DECLARATIONS: D declares What, written by the leaf N, of the name Name
+ts_named[ast_ts](D, W, N, Name) :- ts_def(L, K, W, F), ts_k[ast_ts](D, L, K), ts_c[ast_ts](D, F, 0, X),
+                                   ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+ts_decl[ast_ts](D) :- ts_named[ast_ts](D, _, _, _).
+-- the declaration a node is written in, at any depth
+nearest ts_up[ast_ts](O, D) of edge[tree](O, D) where ts_decl[ast_ts](O).
+-- D is a member of the type O; a method declared outside its type is a member by its receiver
+ts_owner[ast_ts](O, D) :- ts_decl[ast_ts](D), ts_up[ast_ts](O, D), ts_named[ast_ts](O, W, _, _), ts_holder(W).
+ts_recv[ast_ts](M, P)  :- ts_receiver(L, K, F, _), ts_k[ast_ts](M, L, K), child[ast_ts](M, F, 0, PL), child[ast_ts](PL, _, 0, P).
+receiver[code](M, Name) :- ts_recv[ast_ts](M, P), ts_receiver(L, K, _, TF), ts_k[ast_ts](M, L, K), ts_c[ast_ts](P, TF, 0, T),
+                           ts_leaf[ast_ts](T, TN), ts_text[ast_ts](TN, Name).
+ts_owned[ast_ts](D) :- ts_owner[ast_ts](_, D).
+ts_owned[ast_ts](D) :- ts_recv[ast_ts](D, _).
+
+decl[value](D, Kind) :- ts_named[ast_ts](D, W, _, _), ts_what(W, value, Kind).
+decl[type](D, Kind)  :- ts_named[ast_ts](D, W, _, _), ts_what(W, type, Kind).
+mark[value](D, class) :- ts_named[ast_ts](D, class, _, _).
+-- a member's name is its key, and its leaf is still the place its value and its type are written at
+target[value](D, N)   :- ts_named[ast_ts](D, W, N, _), ts_what(W, value, _).
+binds[value](N, Name) :- ts_named[ast_ts](D, W, N, Name), not ts_owned[ast_ts](D), ts_what(W, value, _).
+target[type](D, N)    :- ts_named[ast_ts](D, W, N, _), not ts_owned[ast_ts](D), ts_what(W, type, _).
+binds[type](N, Name)  :- ts_named[ast_ts](D, W, N, Name), not ts_owned[ast_ts](D), ts_what(W, type, _).
+has[value](O, D)      :- ts_owner[ast_ts](O, D).
+key[value](D, Name)   :- ts_owned[ast_ts](D), ts_named[ast_ts](D, _, _, Name).
+
+-- FUNCTIONS AND SCOPES -----------------------------------------------------------------------------------------------
+
+body[value](F, B) :- ts_named[ast_ts](F, function, _, _), ts_body(L, K, Fd), ts_k[ast_ts](F, L, K), ts_c[ast_ts](F, Fd, 0, B).
+body[value](F, B) :- ts_lambda(L, K, Fd), ts_k[ast_ts](F, L, K), ts_c[ast_ts](F, Fd, 0, B).
+ts_scope_node[ast_ts](S) :- ts_root(L, K), ts_k[ast_ts](S, L, K).
+ts_scope_node[ast_ts](S) :- ts_named[ast_ts](S, W, _, _), W != var, W != const.
+ts_scope_node[ast_ts](S) :- ts_lambda(L, K, _), ts_k[ast_ts](S, L, K).
+ts_scope_node[ast_ts](S) :- ts_scope(L, K), ts_k[ast_ts](S, L, K).
+mark[value](S, scope) :- ts_scope_node[ast_ts](S).
+
+-- the names a function's parameters and locals introduce, the receiver of a method among them
+ts_bound[ast_ts](N) :- ts_binder(L, K, F), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, F, _, X), ts_leaf[ast_ts](X, N).
+binds[value](N, Name) :- ts_bound[ast_ts](N), ts_text[ast_ts](N, Name).
+declared[value](N, T) :- ts_typed(L, K, NF, TF), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, NF, _, X), ts_leaf[ast_ts](X, N),
+                         ts_c[ast_ts](P, TF, 0, T0), ts_leaf[ast_ts](T0, T).
+assign[value](A, X, V) :- ts_assign(L, K, LF, RF), ts_k[ast_ts](A, L, K), ts_c[ast_ts](A, LF, 0, X0), ts_place_of[ast_ts](X0, X),
+                          ts_c[ast_ts](A, RF, 0, V).
+ts_place_of[ast_ts](X, N) :- ts_leaf[ast_ts](X, N).
+ts_place_of[ast_ts](X, X) :- ts_member(L, K, _, _), ts_k[ast_ts](X, L, K).
+returns[value](R, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_c[ast_ts](R, _, 0, E).
+
+-- CALLS, MEMBERS, THE RECEIVER ---------------------------------------------------------------------------------------
+
+mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K).
+callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F).
+mark[value](C, call)  :- ts_call_on(L, K, _, _), ts_k[ast_ts](C, L, K).
+callee[value](C, N)   :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+member[value](N, O, Key) :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), ts_c[ast_ts](C, OF, 0, O),
+                            ts_text[ast_ts](N, Key).
+ref[value](N, Key)    :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), not child[ast_ts](C, OF, _, _),
+                         ts_text[ast_ts](N, Key).
+mark[value](C, construct) :- ts_new(L, K, _), ts_k[ast_ts](C, L, K).
+callee[value](C, T)   :- ts_new(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, T0), ts_type_at[ast_ts](T0, T).
+ts_type_at[ast_ts](T, N) :- ts_leaf[ast_ts](T, N).
+ts_type_at[ast_ts](T, T) :- ts_member(L, K, _, _), ts_k[ast_ts](T, L, K).
+member[value](N, O, Key) :- ts_member(L, K, OF, KF), ts_k[ast_ts](N, L, K), ts_c[ast_ts](N, OF, 0, O), child[ast_ts](N, KF, 0, KN),
+                            ts_text[ast_ts](KN, Key).
+mark[value](N, this)  :- ts_self(L, K, ""), ts_k[ast_ts](N, L, K).
+mark[value](N, this)  :- ts_self(L, K, T), ts_k[ast_ts](N, L, K), T != "", ts_text[ast_ts](N, T).
+
+-- INHERITANCE --------------------------------------------------------------------------------------------------------
+
+-- what is written where a type names what it inherits: the names in it, through the lists the grammar wraps them in
+ts_ext_at[ast_ts](C, How, X) :- ts_extends(L, K, F, How), ts_k[ast_ts](C, L, K), ts_decl[ast_ts](C), ts_c[ast_ts](C, F, _, X).
+ts_ext_at[ast_ts](C, How, Y) :- ts_ext_at[ast_ts](C, How, X), ts_k[ast_ts](X, L, K), ts_list(L, K), ts_c[ast_ts](X, _, _, Y).
+ts_base[ast_ts](C, How, N)   :- ts_ext_at[ast_ts](C, How, X), ts_leaf[ast_ts](X, N).
+ts_base[ast_ts](C, How, X)   :- ts_ext_at[ast_ts](C, How, X), ts_k[ast_ts](X, L, K), ts_member(L, K, _, _).
+extends[value](C, B)    :- ts_base[ast_ts](C, extends, B).
+implements[value](C, B) :- ts_base[ast_ts](C, implements, B).
+
+-- READING A NAME -----------------------------------------------------------------------------------------------------
+
+-- a name leaf reads its name unless it stands where a name is written, not read
+ts_place[ast_ts](N) :- ts_named[ast_ts](_, _, N, _).
+ts_place[ast_ts](N) :- ts_bound[ast_ts](N).
+ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+ts_place[ast_ts](N) :- ts_member(L, K, _, KF), ts_k[ast_ts](M, L, K), child[ast_ts](M, KF, 0, N).
+ts_place[ast_ts](N) :- ts_label(L, K, F), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, F, _, X), ts_leaf[ast_ts](X, N).
+ts_place[ast_ts](N) :- mark[value](N, this).
+ts_place[ast_ts](N) :- ts_import_leaf[ast_ts](N).
+ref[value](N, Name) :- ts_ident(L, K), ts_k[ast_ts](N, L, K), not ts_type_ident(L, K), ts_text[ast_ts](N, Name), not ts_place[ast_ts](N).
+ref[type](N, Name)  :- ts_type_ident(L, K), ts_k[ast_ts](N, L, K), ts_text[ast_ts](N, Name), not ts_place[ast_ts](N).
+
+-- LITERALS -----------------------------------------------------------------------------------------------------------
+
+literal[value](S, T) :- ts_string(L, K), ts_k[ast_ts](S, L, K), child[ast_ts](S, _, 0, X), not child[ast_ts](S, _, 1, _), ts_text[ast_ts](X, T).
+literal[value](S, "") :- ts_string(L, K), ts_k[ast_ts](S, L, K), not child[ast_ts](S, _, 0, _).
+
+-- MODULES ------------------------------------------------------------------------------------------------------------
+
+-- an import writes the names in it, it reads none of them; what it means is the description's own rules
+ts_in_import[ast_ts](I, X) :- ts_import(L, K), ts_k[ast_ts](I, L, K), child[ast_ts](I, _, _, X).
+ts_in_import[ast_ts](I, Y) :- ts_in_import[ast_ts](I, X), child[ast_ts](X, _, _, Y).
+ts_import_leaf[ast_ts](N) :- ts_in_import[ast_ts](_, N), ts_ident(L, K), ts_k[ast_ts](N, L, K).
+decl[value](I, import) :- ts_import(L, K), ts_k[ast_ts](I, L, K).
+-- the file's path cut into its directory and its name without the extension
+ts_path[ast_ts](P, F, L, N) :- file[ast_ts](P, F, L), N is str_segs(F, "/").
+ts_dir[ast_ts](P, "", B)  :- ts_path[ast_ts](P, F, _, 1), B is str_pre(F, ".").
+ts_dir[ast_ts](P, D, B)   :- ts_path[ast_ts](P, F, _, N), N > 1, K is N - 1, Last is str_seg(F, "/", K), B is str_pre(Last, "."),
+                             LF is str_len(F), LL is str_len(Last), Len is LF - LL - 1,
+                             D is str_sub(F, 0, Len).
+ts_joined[ast_ts](P, B)   :- ts_dir[ast_ts](P, "", B).
+ts_joined[ast_ts](P, J)   :- ts_dir[ast_ts](P, D, B), D != "", J is concat(D, concat("/", B)).
+unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, dir), ts_dir[ast_ts](P, D, _).
+unit[code](P, U) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_joined[ast_ts](P, U), not ts_dir[ast_ts](P, _, "__init__").
+unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_dir[ast_ts](P, D, "__init__").
+implicit_this[code](P) :- file[ast_ts](P, _, L), ts_implicit_this(L).
+
+-- WHERE A NODE STANDS: the nearest scope, function and declaration around it, worked out here, one file at a time,
+-- for the nodes a model over the roles asks about (names, declarations, calls, members, modules, the receiver)
+nearest ts_sc[ast_ts](S, N) of edge[tree](S, N) where ts_scope_node[ast_ts](S).
+ts_fn_node[ast_ts](F) :- ts_named[ast_ts](F, function, _, _).
+nearest ts_fn[ast_ts](F, N) of edge[tree](F, N) where ts_fn_node[ast_ts](F).
+ts_wanted[ast_ts](N) :- ref[value](N, _).
+ts_wanted[ast_ts](N) :- ref[type](N, _).
+ts_wanted[ast_ts](N) :- binds[value](N, _).
+ts_wanted[ast_ts](N) :- binds[type](N, _).
+ts_wanted[ast_ts](N) :- ts_decl[ast_ts](N).
+ts_wanted[ast_ts](N) :- mark[value](N, call).
+ts_wanted[ast_ts](N) :- mark[value](N, construct).
+ts_wanted[ast_ts](N) :- mark[value](N, this).
+ts_wanted[ast_ts](N) :- member[value](N, _, _).
+ts_wanted[ast_ts](N) :- module_ref[value](N, _).
+ts_wanted[ast_ts](N) :- decl[value](N, import).
+--   file_of[code](N, P)    N is written in the file of root P
+--   scope_of[code](N, S)   S is the nearest scope above N; scope_up[code](S, S2) for a scope
+--   fn_of[code](N, F)      F is the nearest named function above N
+--   decl_up[code](D, O)    O is the nearest declaration above the declaration D
+file_of[code](N, P)   :- ts_wanted[ast_ts](N), node[ast_ts](N, _, _, F), file[ast_ts](P, F, _).
+scope_of[code](N, S)  :- ts_wanted[ast_ts](N), ts_sc[ast_ts](S, N).
+scope_up[code](S, S2) :- ts_scope_node[ast_ts](S), ts_sc[ast_ts](S2, S).
+fn_of[code](N, F)     :- ts_wanted[ast_ts](N), ts_fn[ast_ts](F, N).
+decl_up[code](D, O)   :- ts_decl[ast_ts](D), ts_up[ast_ts](O, D).
