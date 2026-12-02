@@ -610,3 +610,126 @@ child[ast_ts]("nb66a358b249ec5c6_8bd4fdfce731", c, 0, "nb66a358b249ec5c6_30802e0
 node[ast_ts]("nb66a358b249ec5c6_30802e06d848", cpp, identifier, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_30802e06d848", 17).
 attr[ast_ts]("nb66a358b249ec5c6_30802e06d848", text, "n").
+file[ast_ts]("n5a404ea881c89b40_root", "slice.h", cpp).
+node[ast_ts]("n5a404ea881c89b40_root", cpp, translation_unit, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_root", 1).
+last[ast_ts]("n5a404ea881c89b40_root", 8).
+child[ast_ts]("n5a404ea881c89b40_root", c, 0, "n5a404ea881c89b40_800c9a995499").
+node[ast_ts]("n5a404ea881c89b40_800c9a995499", cpp, class_specifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_800c9a995499", 2).
+last[ast_ts]("n5a404ea881c89b40_800c9a995499", 8).
+child[ast_ts]("n5a404ea881c89b40_800c9a995499", name, 0, "n5a404ea881c89b40_83dcc4263de8").
+node[ast_ts]("n5a404ea881c89b40_83dcc4263de8", cpp, type_identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_83dcc4263de8", 2).
+attr[ast_ts]("n5a404ea881c89b40_83dcc4263de8", text, "Slice").
+child[ast_ts]("n5a404ea881c89b40_800c9a995499", body, 0, "n5a404ea881c89b40_50daa91897fa").
+node[ast_ts]("n5a404ea881c89b40_50daa91897fa", cpp, field_declaration_list, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_50daa91897fa", 2).
+last[ast_ts]("n5a404ea881c89b40_50daa91897fa", 8).
+child[ast_ts]("n5a404ea881c89b40_50daa91897fa", c, 0, "n5a404ea881c89b40_d5e7aea342e0").
+node[ast_ts]("n5a404ea881c89b40_d5e7aea342e0", cpp, access_specifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_d5e7aea342e0", 3).
+attr[ast_ts]("n5a404ea881c89b40_d5e7aea342e0", text, "public").
+attr[ast_ts]("n5a404ea881c89b40_d5e7aea342e0", token, "public").
+child[ast_ts]("n5a404ea881c89b40_50daa91897fa", c, 1, "n5a404ea881c89b40_d0849b42cea2").
+node[ast_ts]("n5a404ea881c89b40_d0849b42cea2", cpp, function_definition, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_d0849b42cea2", 4).
+child[ast_ts]("n5a404ea881c89b40_d0849b42cea2", type, 0, "n5a404ea881c89b40_6f5db5ba6126").
+node[ast_ts]("n5a404ea881c89b40_6f5db5ba6126", cpp, primitive_type, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_6f5db5ba6126", 4).
+attr[ast_ts]("n5a404ea881c89b40_6f5db5ba6126", text, "int").
+child[ast_ts]("n5a404ea881c89b40_d0849b42cea2", declarator, 0, "n5a404ea881c89b40_9df47d56fa4f").
+node[ast_ts]("n5a404ea881c89b40_9df47d56fa4f", cpp, function_declarator, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_9df47d56fa4f", 4).
+child[ast_ts]("n5a404ea881c89b40_9df47d56fa4f", declarator, 0, "n5a404ea881c89b40_2ae650afcb92").
+node[ast_ts]("n5a404ea881c89b40_2ae650afcb92", cpp, field_identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_2ae650afcb92", 4).
+attr[ast_ts]("n5a404ea881c89b40_2ae650afcb92", text, "size").
+child[ast_ts]("n5a404ea881c89b40_9df47d56fa4f", parameters, 0, "n5a404ea881c89b40_c017a47b9121").
+node[ast_ts]("n5a404ea881c89b40_c017a47b9121", cpp, parameter_list, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_c017a47b9121", 4).
+attr[ast_ts]("n5a404ea881c89b40_c017a47b9121", text, "()").
+child[ast_ts]("n5a404ea881c89b40_9df47d56fa4f", c, 0, "n5a404ea881c89b40_9f40cb321dca").
+node[ast_ts]("n5a404ea881c89b40_9f40cb321dca", cpp, type_qualifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_9f40cb321dca", 4).
+attr[ast_ts]("n5a404ea881c89b40_9f40cb321dca", text, "const").
+attr[ast_ts]("n5a404ea881c89b40_9f40cb321dca", token, "const").
+child[ast_ts]("n5a404ea881c89b40_d0849b42cea2", body, 0, "n5a404ea881c89b40_7f3dc8917e93").
+node[ast_ts]("n5a404ea881c89b40_7f3dc8917e93", cpp, compound_statement, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_7f3dc8917e93", 4).
+child[ast_ts]("n5a404ea881c89b40_7f3dc8917e93", c, 0, "n5a404ea881c89b40_fde99f7dc97f").
+node[ast_ts]("n5a404ea881c89b40_fde99f7dc97f", cpp, return_statement, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_fde99f7dc97f", 4).
+child[ast_ts]("n5a404ea881c89b40_fde99f7dc97f", c, 0, "n5a404ea881c89b40_e54b71299681").
+node[ast_ts]("n5a404ea881c89b40_e54b71299681", cpp, identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_e54b71299681", 4).
+attr[ast_ts]("n5a404ea881c89b40_e54b71299681", text, "n_").
+child[ast_ts]("n5a404ea881c89b40_50daa91897fa", c, 2, "n5a404ea881c89b40_5f2082aad4cc").
+node[ast_ts]("n5a404ea881c89b40_5f2082aad4cc", cpp, function_definition, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_5f2082aad4cc", 5).
+child[ast_ts]("n5a404ea881c89b40_5f2082aad4cc", type, 0, "n5a404ea881c89b40_81ad9f55220d").
+node[ast_ts]("n5a404ea881c89b40_81ad9f55220d", cpp, primitive_type, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_81ad9f55220d", 5).
+attr[ast_ts]("n5a404ea881c89b40_81ad9f55220d", text, "bool").
+child[ast_ts]("n5a404ea881c89b40_5f2082aad4cc", declarator, 0, "n5a404ea881c89b40_83481d1a80b0").
+node[ast_ts]("n5a404ea881c89b40_83481d1a80b0", cpp, function_declarator, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_83481d1a80b0", 5).
+child[ast_ts]("n5a404ea881c89b40_83481d1a80b0", declarator, 0, "n5a404ea881c89b40_9683ec77dd74").
+node[ast_ts]("n5a404ea881c89b40_9683ec77dd74", cpp, field_identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_9683ec77dd74", 5).
+attr[ast_ts]("n5a404ea881c89b40_9683ec77dd74", text, "empty").
+child[ast_ts]("n5a404ea881c89b40_83481d1a80b0", parameters, 0, "n5a404ea881c89b40_2022f2930c39").
+node[ast_ts]("n5a404ea881c89b40_2022f2930c39", cpp, parameter_list, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_2022f2930c39", 5).
+attr[ast_ts]("n5a404ea881c89b40_2022f2930c39", text, "()").
+child[ast_ts]("n5a404ea881c89b40_83481d1a80b0", c, 0, "n5a404ea881c89b40_c2a3a6b87162").
+node[ast_ts]("n5a404ea881c89b40_c2a3a6b87162", cpp, type_qualifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_c2a3a6b87162", 5).
+attr[ast_ts]("n5a404ea881c89b40_c2a3a6b87162", text, "const").
+attr[ast_ts]("n5a404ea881c89b40_c2a3a6b87162", token, "const").
+child[ast_ts]("n5a404ea881c89b40_5f2082aad4cc", body, 0, "n5a404ea881c89b40_a453793d0a94").
+node[ast_ts]("n5a404ea881c89b40_a453793d0a94", cpp, compound_statement, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_a453793d0a94", 5).
+child[ast_ts]("n5a404ea881c89b40_a453793d0a94", c, 0, "n5a404ea881c89b40_2fe445339bf0").
+node[ast_ts]("n5a404ea881c89b40_2fe445339bf0", cpp, return_statement, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_2fe445339bf0", 5).
+child[ast_ts]("n5a404ea881c89b40_2fe445339bf0", c, 0, "n5a404ea881c89b40_5697f0151812").
+node[ast_ts]("n5a404ea881c89b40_5697f0151812", cpp, binary_expression, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_5697f0151812", 5).
+child[ast_ts]("n5a404ea881c89b40_5697f0151812", left, 0, "n5a404ea881c89b40_7d82ea41f722").
+node[ast_ts]("n5a404ea881c89b40_7d82ea41f722", cpp, call_expression, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_7d82ea41f722", 5).
+child[ast_ts]("n5a404ea881c89b40_7d82ea41f722", function, 0, "n5a404ea881c89b40_135ff2c8c11d").
+node[ast_ts]("n5a404ea881c89b40_135ff2c8c11d", cpp, identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_135ff2c8c11d", 5).
+attr[ast_ts]("n5a404ea881c89b40_135ff2c8c11d", text, "size").
+child[ast_ts]("n5a404ea881c89b40_7d82ea41f722", arguments, 0, "n5a404ea881c89b40_1070d952f6fe").
+node[ast_ts]("n5a404ea881c89b40_1070d952f6fe", cpp, argument_list, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_1070d952f6fe", 5).
+attr[ast_ts]("n5a404ea881c89b40_1070d952f6fe", text, "()").
+attr[ast_ts]("n5a404ea881c89b40_5697f0151812", operator, "==").
+child[ast_ts]("n5a404ea881c89b40_5697f0151812", right, 0, "n5a404ea881c89b40_5e8be99edd88").
+node[ast_ts]("n5a404ea881c89b40_5e8be99edd88", cpp, number_literal, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_5e8be99edd88", 5).
+attr[ast_ts]("n5a404ea881c89b40_5e8be99edd88", text, "0").
+child[ast_ts]("n5a404ea881c89b40_50daa91897fa", c, 3, "n5a404ea881c89b40_871eeb7e2c8d").
+node[ast_ts]("n5a404ea881c89b40_871eeb7e2c8d", cpp, access_specifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_871eeb7e2c8d", 6).
+attr[ast_ts]("n5a404ea881c89b40_871eeb7e2c8d", text, "private").
+attr[ast_ts]("n5a404ea881c89b40_871eeb7e2c8d", token, "private").
+child[ast_ts]("n5a404ea881c89b40_50daa91897fa", c, 4, "n5a404ea881c89b40_c1e5aac8d995").
+node[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", cpp, field_declaration, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", 7).
+child[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", type, 0, "n5a404ea881c89b40_7ba7c9c0b96a").
+node[ast_ts]("n5a404ea881c89b40_7ba7c9c0b96a", cpp, primitive_type, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_7ba7c9c0b96a", 7).
+attr[ast_ts]("n5a404ea881c89b40_7ba7c9c0b96a", text, "int").
+child[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", declarator, 0, "n5a404ea881c89b40_e3011dae9cb7").
+node[ast_ts]("n5a404ea881c89b40_e3011dae9cb7", cpp, field_identifier, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_e3011dae9cb7", 7).
+attr[ast_ts]("n5a404ea881c89b40_e3011dae9cb7", text, "n_").
+attr[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", token, "=").
+child[ast_ts]("n5a404ea881c89b40_c1e5aac8d995", default_value, 0, "n5a404ea881c89b40_26525435bde2").
+node[ast_ts]("n5a404ea881c89b40_26525435bde2", cpp, number_literal, "slice.h").
+line[ast_ts]("n5a404ea881c89b40_26525435bde2", 7).
+attr[ast_ts]("n5a404ea881c89b40_26525435bde2", text, "0").

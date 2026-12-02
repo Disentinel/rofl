@@ -5,7 +5,14 @@
 //   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR whose extension a grammar here reads, named
 //                                                     PREFIX + its path under DIR; facts on stdout, the same bytes for
 //                                                     the same tree, files in parallel on every core
-//   ts_tree --langs                                   the languages and the extensions each reads
+//                                                     a `.h` is read as the language of most of the scanned
+//                                                     tree's C (c), C++ (cc cpp cxx hpp hh hxx) and Objective-C
+//                                                     (m mm) sources: c on a tie with either, cpp on a tie with
+//                                                     objc. `.mm` is Objective-C++, which no grammar here reads: it
+//                                                     is read as objc and counts for objc. The vote is taken before
+//                                                     `--lang`, so `--lang c` over a C++ tree drops its headers
+//   ts_tree --langs                                   the languages and the extensions each reads; `h` is listed
+//                                                     under c, its reading when C sources win the vote
 //   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
 //                                                     Kind), the words of each kind's name, as kind_word(Kind, W),
 //                                                     and the last, as kind_head(Kind, W)
@@ -292,7 +299,21 @@ fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str) -> (String, Vec
     (s.out, errs)
 }
 
-fn walk(dir: &Path, rel: &str, langs: &[String], files: &mut Vec<(String, &'static str)>) {
+/// where a tree's `.h` goes: to the language of most of the tree's C, C++ and Objective-C sources (C on a tie with
+/// either, C++ on a tie with Objective-C), so one C++ file beside a C library leaves its headers C
+fn header_lang(files: &[(String, &'static str)]) -> &'static str {
+    let n = |l: &str| files.iter().filter(|(r, x)| *x == l && !r.ends_with(".h")).count();
+    let (c, p, o) = (n("c"), n("cpp"), n("objc"));
+    if c >= p && c >= o {
+        "c"
+    } else if p >= o {
+        "cpp"
+    } else {
+        "objc"
+    }
+}
+
+fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>) {
     let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
@@ -302,13 +323,11 @@ fn walk(dir: &Path, rel: &str, langs: &[String], files: &mut Vec<(String, &'stat
         let Ok(t) = e.file_type() else { continue };
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, langs, files);
+                walk(dir, &r, files);
             }
         } else if t.is_file() {
             if let Some(l) = lang_of(&name) {
-                if langs.is_empty() || langs.iter().any(|x| x == l) {
-                    files.push((r, l));
-                }
+                files.push((r, l));
             }
         }
     }
@@ -369,7 +388,14 @@ fn main() {
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
     let mut files = Vec::new();
-    walk(dir, "", &langs, &mut files);
+    walk(dir, "", &mut files);
+    let heads = header_lang(&files);
+    for (r, l) in files.iter_mut() {
+        if r.ends_with(".h") {
+            *l = heads;
+        }
+    }
+    files.retain(|(_, l)| langs.is_empty() || langs.iter().any(|x| x == l));
     let next = AtomicUsize::new(0);
     let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(files.len().max(1));
     let mut done: Vec<(usize, String, Vec<usize>)> = std::thread::scope(|sc| {
