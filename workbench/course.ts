@@ -34,7 +34,7 @@ async function open(file: string) {
   const l = lessons.find((x) => x.file === file) ?? lessons[0]; navigation(l.file);
   const text = await fetch(`lessons/${l.file}`).then((r) => r.text());
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
-  const fences = [...body.matchAll(/(<!-- try -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
+  const fences = [...body.matchAll(/(<!-- (?:try|agent: ([^\n]*?)) -->\n)?```(\w+)\n([\s\S]*?)\n```/g)];
   const code = await fetch(`lessons/${l.file.replace(/\.rofl\.md$/, '.code.rofl')}`).then((r) => r.ok ? r.text() : '');
   const asCode = `<details class="code"><summary>Как это выглядит в коде</summary><pre>${esc(code.trim())}</pre></details>`;
   const parts = split(body); let fence = 0, html = '', shown = !code.trim();
@@ -46,7 +46,8 @@ async function open(file: string) {
       continue;
     }
     const f = fences[fence++];
-    html += f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="cost"></div><div id="said"></div></div>`
+    html += f?.[2] ? `<div class="agent"><p><b>Спросить агента:</b> «${esc(f[2])}»</p><div class="row"><span id="agent-said">Агент получит этот вопрос и всё, что видишь ты.</span><button class="go" id="ask" disabled>Спросить агента</button></div></div>`
+      : f?.[1] ? `<div class="try"><textarea id="try" spellcheck="false">${esc(c.text)}</textarea><div class="row"><span id="verdict"></span><button id="reset">Сначала</button><button class="go" id="run">Запустить</button></div><div id="cost"></div><div id="said"></div></div>`
       : `<details class="code"><summary>${c.kind === 'rofl' ? 'вопросы и картинки' : 'факты и правила'} · ${c.text.split('\n').length} строк</summary><pre>${esc(c.text)}</pre></details>`;
   }
   if (!shown) html += asCode;
@@ -54,7 +55,10 @@ async function open(file: string) {
   $('lesson').innerHTML = html + (next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${esc(next.title)} →</a></p>` : '');
   $('lesson').scrollTop = 0;
   const host = document.createElement('div'); $('stage').replaceChildren(host);
-  const withTry = (t: string) => { const f = fences.find((x) => x[1]); return f ? text.replace(f[0], `${f[1]}\`\`\`${f[2]}\n${t}\n\`\`\``) : text; };
+  const tryCell = fences.find((x) => x[1] && !x[2]), agentCell = fences.find((x) => x[2]);
+  let tried = tryCell?.[4] ?? '', answer = agentCell?.[4] ?? '';
+  const cell = (f: RegExpMatchArray | undefined, t: string, s: string) => f ? s.replace(f[0], `${f[1]}\`\`\`${f[3]}\n${t}\n\`\`\``) : s;
+  const withTry = (t: string) => { tried = t; return cell(agentCell, answer, cell(tryCell, t, text)); };
   embed = await mount(host, text, { base: new URL('./', location.href).href });
   const tour = /^tour\((\w+),/m.exec(code);
   if (tour) await embed.go([tour[1], 1]);
@@ -77,6 +81,7 @@ async function open(file: string) {
     box.onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('run').click(); } };
     await verdict();
   }
+  if (agentCell) void agent(agentCell[2], body, () => tried, async (a) => { answer = a; await embed!.update(withTry(tried)); await verdict(); });
 }
 addEventListener('hashchange', () => void open(decodeURIComponent(location.hash.slice(1))));
 await open(decodeURIComponent(location.hash.slice(1)) || lessons[0].file);
@@ -93,4 +98,30 @@ function said(ran: NonNullable<Embed['ran']>): void {
     b.textContent = x.why ?? (x.answers.length ? x.answers.map((a) => a.sentence).join('\n') : 'нет ответов');
     d.append(h, b); return d;
   }));
+}
+
+/** The reader's first idea, run for real: the lesson's question and everything the reader sees go to Claude, its answer comes back as
+ *  facts `X is named by the agent`, and the lesson's own rules say what it missed and what it claims without ground. */
+async function agent(question: string, body: string, tried: () => string, apply: (facts: string) => Promise<void>): Promise<void> {
+  const button = document.getElementById('ask') as HTMLButtonElement | null, out = document.getElementById('agent-said');
+  if (!button || !out) return;
+  const use = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude?.use;
+  type Sample = (input: string) => Promise<{ text: string }>;
+  const sample = use ? await use('sample').catch(() => null) as Sample | null : null;
+  if (!sample) { out.textContent = 'Агент недоступен на этой странице: открой курс на claude.ai.'; return; }
+  button.disabled = false;
+  const names = new Set([...body.matchAll(/`([a-z_][a-z0-9_]*)`/g)].map((m) => m[1]));
+  const known = body.replace(/```\w*\n[\s\S]*?\n```/g, '').split('\n')
+    .filter((l) => l.trim() && !/^\s*>|^#|^---|^\s+- "|^reads:|agent|^A mark|^- The tour|^- `\w+` is titled|^`\w+` is coloured|^<!--/.test(l)).join('\n');
+  button.onclick = async () => {
+    button.disabled = true; out.textContent = 'Агент думает…';
+    const prompt = `Ты ассистент инженера в компании Shopline. Вот всё, что известно о системе, на языке модели (английские предложения, имена в обратных кавычках):\n\n${known}\n\nТекущее состояние:\n${tried()}\n\nВопрос: ${question}\n\nОтветь только JSON без пояснений вокруг: {"names": [имена из текста выше, которые и есть ответ], "reason": "одно-два предложения по-русски"}`;
+    try {
+      const r = await sample(prompt), m = /\{[\s\S]*\}/.exec(r.text), v = m ? JSON.parse(m[0]) as { names?: unknown; reason?: unknown } : {};
+      const said = (Array.isArray(v.names) ? v.names : []).map(String).map((x) => x.replace(/`/g, '').trim()).filter((x) => names.has(x));
+      out.textContent = `Агент: ${said.length ? said.join(', ') : 'ничего'}. ${typeof v.reason === 'string' ? v.reason : ''}`;
+      await apply(['`asked` was put to the agent.', ...said.map((x) => `\`${x}\` is named by the agent.`)].join('\n'));
+    } catch (e) { out.textContent = `Агент не ответил: ${(e as { message?: string }).message ?? e}`; }
+    button.disabled = false;
+  };
 }
