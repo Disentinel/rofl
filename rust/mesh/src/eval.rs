@@ -71,7 +71,31 @@ pub struct Cx {
     pub out_round: Vec<Vec<u64>>,
     pub stats: Stats,
     row: Vec<Val>,
+    /// The premises of the solution at hand, by their place in the rule's body.
+    prem: Vec<Prem>,
+    wbuf: Vec<u64>,
 }
+
+/// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
+/// of tree `t`'s closure.
+#[derive(Clone, Copy)]
+enum Prem {
+    None,
+    Row(*const Val, u32, u32),
+    Pair(u32, Val, Val),
+}
+
+/// The id of a fact in a witness: its hash, the top bit clear for the marks below.
+#[inline]
+pub fn fid(rel: usize, row: &[Val]) -> u64 {
+    val::hash_row((rel as u64) << 32 | 7, row) >> 1
+}
+
+/// The rule of a fact that was given, and of one an aggregate folded.
+pub const AXIOM: u64 = u32::MAX as u64;
+pub const FOLDED: u64 = u32::MAX as u64 - 1;
+/// In a witness, a pair of tree `t`'s closure: `PAIR | t`, then the ancestor and the descendant.
+pub const PAIR: u64 = 1 << 63;
 
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
@@ -334,12 +358,55 @@ impl Cx {
             out_round: vec![Vec::new(); peers],
             stats: Stats { by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() }, ..Stats::default() },
             row: Vec::new(),
+            wbuf: Vec::new(),
+            prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
         }
     }
 
+    /// How the solution at hand was derived: the rule, then the id of each premise in the body's order.
+    fn witness(&self, prog: &Program, rule: usize, out: &mut Vec<u64>) {
+        out.clear();
+        out.push(rule as u64);
+        let mut row = [0u64; 32];
+        for (i, b) in prog.rules[rule].body.iter().enumerate() {
+            if !matches!(b, crate::plan::B::Pos(_) | crate::plan::B::Agg(..)) {
+                continue;
+            }
+            match self.prem[i] {
+                Prem::None => continue,
+                Prem::Row(p, st, rel) => {
+                    let w = prog.rels[rel as usize].arity;
+                    // the row lives in its store, which the plan holds for as long as the solution
+                    let r = unsafe { std::slice::from_raw_parts(p, w) };
+                    if st == u32::MAX {
+                        out.push(fid(rel as usize, r));
+                    } else {
+                        for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                            row[c] = r[j];
+                        }
+                        out.push(fid(rel as usize, &row[..w]));
+                    }
+                }
+                Prem::Pair(t, a, b) => out.extend_from_slice(&[PAIR | t as u64, a, b]),
+            }
+        }
+        out[0] |= ((out.len() - 1) as u64) << 32;
+    }
+
     /// A fact this worker owns: held already, or new for the next round.
-    pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
-        let Some(i) = self.sets[rel].insert(row) else { return };
+    pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        let i = match self.sets[rel].insert(row) {
+            Ok(i) => i,
+            Err(i) => {
+                if prog.wit {
+                    self.sets[rel].witness(i, wit);
+                }
+                return;
+            }
+        };
+        if prog.wit {
+            self.sets[rel].witness(i, wit);
+        }
         self.stats.derived += 1;
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32, i as u32));
@@ -353,14 +420,17 @@ impl Cx {
         }
     }
 
-    fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+    fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
         let o = owner_fact(rel, row, self.peers);
         if o == self.me {
-            self.derive(prog, rel, row, cur);
+            self.derive(prog, rel, row, cur, wit);
         } else {
             self.stats.sent += 1;
             self.out_hop[o].push(DER | rel as u64);
             self.out_hop[o].extend_from_slice(row);
+            if prog.wit {
+                self.out_hop[o].extend_from_slice(wit);
+            }
         }
     }
 }
@@ -381,11 +451,16 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             row[i] = build(a, slots);
         }
         cx.stats.firings += 1;
-        cx.emit(prog, rule.head.rel, &row[..n], cur);
+        let mut wit = std::mem::take(&mut cx.wbuf);
+        if prog.wit {
+            cx.witness(prog, plan.rule, &mut wit);
+        }
+        cx.emit(prog, rule.head.rel, &row[..n], cur, &wit);
+        cx.wbuf = wit;
         return;
     }
     match &plan.steps[k] {
-        Step::Look { arr, key, acts, ver, neg } => {
+        Step::Look { arr, key, acts, ver, neg, at } => {
             let mut kb = [0u64; 32];
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
@@ -411,6 +486,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             let ver = *ver;
+            let rel = prog.arrs[*arr].rel as u32;
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
                 for (i, m) in acts.iter().enumerate() {
@@ -418,10 +494,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         return;
                     }
                 }
+                cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             });
         }
-        Step::Tree { tree, args, known, acts, neg } => {
+        Step::Tree { tree, args, known, acts, neg, at } => {
             let ix = prog.tree(*tree, arrs);
             let up = known[0].then(|| build(&args[0], slots));
             let down = known[1].then(|| build(&args[1], slots));
@@ -436,6 +513,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             ix.each(up, down, |pv, dv| {
                 cx.stats.reads += 1;
                 if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
+                    cx.prem[*at] = Prem::Pair(*tree as u32, pv, dv);
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             });
@@ -453,7 +531,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
             }
         }
-        Step::Agg { arr, key, result, empty } => {
+        Step::Agg { arr, key, result, empty, at } => {
             let mut kb = [0u64; 32];
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
@@ -469,8 +547,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             let mut found = None;
-            arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |row| found = Some(row[n]));
-            if let Some(v) = found.or(*empty) {
+            arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |row| found = Some((row[n], row.as_ptr())));
+            cx.prem[*at] = match found {
+                Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
+                None => Prem::None,
+            };
+            if let Some(v) = found.map(|f| f.0).or(*empty) {
                 if matches(result, v, slots) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
@@ -491,11 +573,11 @@ impl Worker {
         for (rel, rows) in facts {
             let w = prog.rels[*rel].arity;
             if w == 0 {
-                self.cx.emit(&prog, *rel, &[], 0);
+                self.cx.emit(&prog, *rel, &[], 0, &[AXIOM]);
                 continue;
             }
             for row in rows.chunks(w) {
-                self.cx.emit(&prog, *rel, row, 0);
+                self.cx.emit(&prog, *rel, row, 0, &[AXIOM]);
             }
         }
     }
@@ -561,6 +643,7 @@ impl Worker {
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
                 if bind(src, &row, &mut slots) {
+                    self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
                 }
             }
@@ -588,6 +671,10 @@ impl Worker {
         let mut row = Vec::new();
         for &p in &prog.naive[s as usize] {
             let plan = &prog.plans[p];
+            // what layer 0 starts from comes in as new in its first round
+            if s == 0 && plan.src.is_some() {
+                continue;
+            }
             match &plan.src {
                 None => {
                     if self.cx.me == 0 {
@@ -600,6 +687,7 @@ impl Worker {
                         row.clear();
                         row.extend_from_slice(self.cx.sets[*rel].row(i));
                         if bind(src, &row, &mut slots) {
+                            self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
                         }
                     }
@@ -616,12 +704,16 @@ impl Worker {
             if (rel.last_read as u64) >= s || keep[r] || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
-            let set = std::mem::replace(&mut self.cx.sets[r], Set::new(rel.arity));
-            let h = if set.w == 0 { 0 } else { set.rows.chunks(set.w).fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
-            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { set.n }, h));
             let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
             for &st in &rel.stores {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+            }
+            let set = &self.cx.sets[r];
+            let h = if set.w == 0 { 0 } else { set.rows.chunks(set.w).fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
+            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { set.n }, h));
+            // a witnessed world keeps every fact a why may name
+            if !prog.wit {
+                self.cx.sets[r] = Set::new(rel.arity);
             }
         }
     }
@@ -698,7 +790,7 @@ impl Worker {
             }
         }
         for (rel, row) in out {
-            self.cx.emit(&prog, rel, &row, t);
+            self.cx.emit(&prog, rel, &row, t, &[FOLDED]);
         }
     }
 
@@ -715,8 +807,9 @@ impl Worker {
                 DER => {
                     let rel = (h & !KIND) as usize;
                     let w = prog.rels[rel].arity;
-                    self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur);
-                    i += 1 + w;
+                    let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
+                    self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw]);
+                    i += 1 + w + nw;
                 }
                 PRB => {
                     let p = ((h & !KIND) >> 16) as usize;

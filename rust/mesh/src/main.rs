@@ -6,6 +6,7 @@ mod store;
 mod survey;
 mod tree;
 mod val;
+mod why;
 mod world;
 
 use eval::{round_of, stratum_of, time, Msg, Worker};
@@ -26,6 +27,7 @@ fn main() {
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;
     let mut ask: Vec<String> = Vec::new();
+    let mut whys: Vec<(String, bool)> = Vec::new();
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -34,6 +36,8 @@ fn main() {
             "--print" => print.push(args.next().expect("--print REL")),
             "--world" => use_world = true,
             "--ask" => ask.push(args.next().expect("--ask REL")),
+            "--why" => whys.push((args.next().expect("--why FACT"), false)),
+            "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--survey" => {
                 let rest: Vec<String> = args.collect();
                 survey::survey(&rest);
@@ -50,7 +54,7 @@ fn main() {
         }
     }
     let t0 = Instant::now();
-    let mut trees: Vec<(String, String)> = Vec::new();
+    let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let (facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         match world::load(&files) {
             Ok(w) => {
@@ -78,7 +82,12 @@ fn main() {
         }
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).collect::<Vec<_>>(), &rules, &trees, &ask) {
-        Ok(p) => Arc::new(p),
+        Ok(mut p) => {
+            // provenance is kept unless the world seals it away
+            let d = val::dict();
+            p.wit = std::env::var("MESH_NOWIT").is_err() && !facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
+            Arc::new(p)
+        }
         Err(e) => {
             eprintln!("refused: {e}");
             std::process::exit(2);
@@ -138,6 +147,9 @@ fn main() {
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes: Arc<Mutex<Vec<(usize, usize, usize)>>> = Arc::new(Mutex::new(Vec::new()));
     let sets_bytes2 = Arc::clone(&sets_bytes);
+    let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
+    let kept_sets2 = Arc::clone(&kept_sets);
+    let keep_sets = !whys.is_empty();
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -161,6 +173,7 @@ fn main() {
         let results = Arc::clone(&results2);
         let shown = Arc::clone(&shown2);
         let sets_bytes = Arc::clone(&sets_bytes2);
+        let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
@@ -273,6 +286,9 @@ fn main() {
                                         }
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
+                                        if keep_sets {
+                                            kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
+                                        }
                                         layer = None;
                                         break;
                                     }
@@ -413,6 +429,22 @@ fn main() {
             }
         }
     }
+    let mut code = 0;
+    if !whys.is_empty() {
+        let sets = kept_sets.lock().unwrap();
+        if !prog.wit {
+            eprintln!("refused: the world seals its provenance away, so no derivation is kept to tell");
+            std::process::exit(4);
+        }
+        for (f, all) in &whys {
+            let (text, holds) = why::Why::new(&prog, &sets).ask(f, *all);
+            print!("{text}");
+            if !holds {
+                code = 4;
+            }
+        }
+    }
+    std::process::exit(code);
 }
 
 fn rss_mb() -> u64 {

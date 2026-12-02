@@ -11,6 +11,10 @@ pub struct Set {
     pub rows: Vec<Val>,
     pub n: usize,
     table: HashTable<u32>,
+    /// Per row, where its last derivation is in `wits` (1 more than the place; 0 for none).
+    heads: Vec<u64>,
+    /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
+    wits: Vec<u64>,
 }
 
 impl Set {
@@ -20,27 +24,52 @@ impl Set {
 
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
-        (self.rows.capacity() * 8, self.table.capacity() * 5)
+        (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8, self.table.capacity() * 5)
+    }
+
+    /// Row `i` was derived so (`w`: the rule and premise ids). Each derivation is found once: a layer's first
+    /// pass reads only what no round of it brings as new.
+    pub fn witness(&mut self, i: usize, w: &[u64]) {
+        if self.heads.len() <= i {
+            self.heads.resize(i + 1, 0);
+        }
+        let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
+        self.wits.push(next);
+        self.wits.extend_from_slice(w);
+    }
+
+    /// Each derivation of row `i`: the rule and premise ids.
+    pub fn witnesses(&self, i: usize) -> Vec<&[u64]> {
+        let mut out = Vec::new();
+        let mut at = self.heads.get(i).copied().unwrap_or(0);
+        while at > 0 {
+            let a = at as usize - 1;
+            let n = (self.wits[a + 1] >> 32) as usize;
+            out.push(&self.wits[a + 1..a + 2 + n]);
+            at = self.wits[a];
+        }
+        out.reverse();
+        out
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
         &self.rows[i * self.w..(i + 1) * self.w]
     }
 
-    /// The row's index if it is new.
-    pub fn insert(&mut self, row: &[Val]) -> Option<usize> {
+    /// The row's index: `Ok` if it is new, `Err` if it is held already.
+    pub fn insert(&mut self, row: &[Val]) -> Result<usize, usize> {
         let w = self.w;
         let h = crate::val::hash_row(0, row);
         let rows = &self.rows;
-        if self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some() {
-            return None;
+        if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
+            return Err(i as usize);
         }
         let i = self.n;
         self.rows.extend_from_slice(row);
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-        Some(i)
+        Ok(i)
     }
 }
 

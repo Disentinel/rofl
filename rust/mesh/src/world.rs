@@ -13,7 +13,7 @@ pub struct World {
     pub facts: Vec<(String, usize, Vec<Val>)>,
     pub skipped: usize,
     /// The closures of declared trees, each (closure, tree) by relation name: walked, not evaluated.
-    pub trees: Vec<(String, String)>,
+    pub trees: Vec<(String, String, String, String)>,
 }
 
 fn book_var(l: &Lit) -> Option<u32> {
@@ -153,10 +153,20 @@ pub fn load(files: &[String]) -> Result<World, String> {
     let kernel = |n: &'static str| by.iter().filter(move |((x, _), _)| x.starts_with(n) && x.ends_with("[$kernel]")).flat_map(|((_, a), rows)| rows.chunks(*a));
     let trees_of: BTreeSet<String> = kernel("structure_decl[").filter(|r| text(&r[2]) == "tree").map(|r| text(&r[0])).collect();
     let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
+    // the closure's two rules by their ids, which a why names: the edge and the step
+    let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();
+    for r in &e.rules {
+        let c = &r.clause;
+        if let Some(e) = walked.get_key_value(h.name(c.head.rel)).map(|x| ids.entry(x.0.as_str()).or_default()) {
+            let id = h.name(r.id).to_string();
+            if c.body.len() == 1 { e.0 = id } else { e.1 = id }
+        }
+    }
     let mut trees = Vec::new();
     for (c, t) in &walked {
+        let (edge, step) = ids.get(c.as_str()).cloned().unwrap_or_default();
         for b in books.get(c).into_iter().flatten() {
-            trees.push((rel_name(c, b), rel_name(t, b)));
+            trees.push((rel_name(c, b), rel_name(t, b), edge.clone(), step.clone()));
         }
     }
     let mut rules = Vec::new();

@@ -66,12 +66,13 @@ pub enum M {
 
 #[derive(Clone, Debug)]
 pub enum Step {
-    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool },
+    /// `at`: the premise of the rule's body it reads, for the witness.
+    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize },
     /// The value of an aggregate's group, or its empty value where the group has none.
-    Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val> },
+    Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize },
     Test { op: String, l: T, r: T },
     /// A declared tree's closure, walked: (ancestor, descendant), with what is known of each.
-    Tree { tree: usize, args: Vec<T>, known: [bool; 2], acts: Vec<M>, neg: bool },
+    Tree { tree: usize, args: Vec<T>, known: [bool; 2], acts: Vec<M>, neg: bool, at: usize },
     /// `L = R` or `L is R` where R is known: L matched against its value.
     Let { op: String, l: M, e: T },
 }
@@ -81,6 +82,8 @@ pub struct Plan {
     pub rule: usize,
     /// The premise the plan starts at, with what each of its columns does.
     pub src: Option<(usize, Vec<M>)>,
+    /// Its place in the rule's body.
+    pub src_at: usize,
     pub steps: Vec<Step>,
 }
 
@@ -122,6 +125,9 @@ pub struct TreeDef {
     pub of: usize,
     pub arr: usize,
     pub ix: std::sync::OnceLock<crate::tree::Tree>,
+    /// The ids of the closure's rules, the edge and the step, for a why.
+    pub edge: String,
+    pub step: String,
 }
 
 /// A relation read by a set of its columns: served by a store whose order begins with them.
@@ -151,6 +157,8 @@ pub struct AggDef {
     pub arr: usize,
     /// a group's value where it has no member: count and sum asked per correlation
     pub empty: Option<Val>,
+    /// `count(...)` as the rule writes it, for a why.
+    pub text: String,
 }
 
 #[derive(Default)]
@@ -168,6 +176,8 @@ pub struct Program {
     pub aggs: Vec<AggDef>,
     pub trees: Vec<TreeDef>,
     pub strata: u32,
+    /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
+    pub wit: bool,
 }
 
 /// A rule as a front end gives it: relations by name.
@@ -208,6 +218,26 @@ pub struct Piece {
     pub rules: Vec<RRule>,
     pub facts: HashMap<String, (usize, Vec<Val>)>,
     pub refused: Vec<String>,
+}
+
+/// The first `op(...)` the rule's text holds, its parentheses balanced.
+fn agg_text(rule: &str, op: &str) -> String {
+    let rule = &rule.replace("@now", "");
+    let Some(a) = rule.find(&format!("{op}(")) else { return format!("{op}(...)") };
+    let mut depth = 0;
+    for (i, c) in rule[a..].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return rule[a..a + i + 1].to_string();
+                }
+            }
+            _ => {}
+        }
+    }
+    format!("{op}(...)")
 }
 
 pub fn rel_name(name: &str, book: &str) -> String {
@@ -471,7 +501,8 @@ impl Program {
                     let into = self.rel(&into_name, by.len() + 1);
                     let arr = self.arr(of, (0..by.len()).collect());
                     let empty = (group.is_empty() && (a.op == "count" || a.op == "sum")).then_some(val::int(0));
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty });
+                    let text = agg_text(&r.text, &a.op);
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -510,16 +541,16 @@ impl Program {
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String)], ask: &[String]) -> Result<Program, String> {
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], ask: &[String]) -> Result<Program, String> {
         let mut p = Program::default();
         for (name, ar) in facts {
             p.rel(name, *ar);
         }
-        for (c, t) in trees {
+        for (c, t, edge, step) in trees {
             let (rel, of) = (p.rel(c, 2), p.rel(t, 2));
             let arr = p.arr(of, vec![1]);
             p.rels[rel].tree = Some(p.trees.len());
-            p.trees.push(TreeDef { rel, of, arr, ix: std::sync::OnceLock::new() });
+            p.trees.push(TreeDef { rel, of, arr, ix: std::sync::OnceLock::new(), edge: edge.clone(), step: step.clone() });
         }
         let mut refused = Vec::new();
         for r in rules {
@@ -706,14 +737,14 @@ impl Program {
                 match &body[j] {
                     B::Neg(a) if a.args.iter().all(|t| t.bound(&bound) || matches!(t, T::Var(v) if count[*v as usize] == 1)) && self.rels[a.rel].tree.is_some() => {
                         let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
-                        steps.push(Step::Tree { tree: self.rels[a.rel].tree.unwrap(), args: a.args.clone(), known, acts: Vec::new(), neg: true });
+                        steps.push(Step::Tree { tree: self.rels[a.rel].tree.unwrap(), args: a.args.clone(), known, acts: Vec::new(), neg: true, at: j });
                     }
                     B::Neg(a) if a.args.iter().all(|t| t.bound(&bound) || matches!(t, T::Var(v) if count[*v as usize] == 1)) => {
                         let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
                         let arr = self.arr(a.rel, keycols);
                         let nk = self.arrs[arr].key.len();
                         let key = self.perm(arr)[..nk].iter().map(|&c| a.args[c].clone()).collect();
-                        steps.push(Step::Look { arr, key, acts: Vec::new(), ver: Ver::All, neg: true });
+                        steps.push(Step::Look { arr, key, acts: Vec::new(), ver: Ver::All, neg: true, at: j });
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
@@ -722,7 +753,7 @@ impl Program {
                         let key = self.perm(arr)[..group].iter().map(|&c| args[c].clone()).collect();
                         let result = Self::matches(args, &[group], &mut bound).pop().unwrap();
                         // the empty value only where every shared variable is a correlation, bound before
-                        steps.push(Step::Agg { arr, key, result, empty });
+                        steps.push(Step::Agg { arr, key, result, empty, at: j });
                     }
                     B::Op(op, l, rr) if l.bound(&bound) && rr.bound(&bound) => {
                         steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone() });
@@ -774,7 +805,7 @@ impl Program {
             if let Some(tree) = self.rels[a.rel].tree {
                 let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
                 let acts = Self::matches(&a.args, &[0, 1], &mut bound);
-                steps.push(Step::Tree { tree, args: a.args.clone(), known, acts, neg: false });
+                steps.push(Step::Tree { tree, args: a.args.clone(), known, acts, neg: false, at: j });
                 continue;
             }
             let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
@@ -783,11 +814,11 @@ impl Program {
             let perm = self.perm(arr);
             let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
             let acts = Self::matches(&a.args, &perm[nk..], &mut bound);
-            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false });
+            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j });
         }
         if !head.args.iter().all(|t| t.bound(&bound)) {
             return Err(format!("a variable of the head is never bound: {text}"));
         }
-        Ok(Plan { rule: r, src: src_acts, steps })
+        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), steps })
     }
 }

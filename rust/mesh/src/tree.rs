@@ -95,6 +95,10 @@ impl Tree {
         Tree { up, pos, order }
     }
 
+    pub fn parent(&self, n: Val) -> Option<Val> {
+        self.up.get(&n).copied()
+    }
+
     /// Each pair (ancestor, descendant) of the closure that agrees with what is known.
     pub fn each(&self, p: Option<Val>, d: Option<Val>, mut f: impl FnMut(Val, Val)) {
         match (p, d) {
