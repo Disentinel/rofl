@@ -31,6 +31,9 @@ fn main() {
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
     let mut whynots: Vec<(String, bool)> = Vec::new();
+    // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
+    let mut explain = false;
+    let mut explained: Option<String> = None;
     let mut session: Option<rofl::session::Session> = None;
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);
@@ -45,6 +48,8 @@ fn main() {
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
+            "--explain" => explain = true,
+            "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--survey" => {
                 let rest: Vec<String> = args.collect();
                 survey::survey(&rest);
@@ -63,7 +68,7 @@ fn main() {
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
-    let (facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
+    let (mut facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         match world::load(&files) {
             Ok(w) => {
                 if w.skipped > 0 {
@@ -72,7 +77,7 @@ fn main() {
                 trees = w.trees;
                 lattices = w.lattices;
                 // the current engine's world is kept only for a question that walks it
-                if !whys.is_empty() || !whynots.is_empty() {
+                if !whys.is_empty() || !whynots.is_empty() || explain {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -85,6 +90,16 @@ fn main() {
     } else {
         read_texts(&files, workers)
     };
+    if let Some(f) = &explained {
+        let d = val::dict();
+        let mut rows = Vec::new();
+        for l in std::fs::read_to_string(f).unwrap_or_default().lines() {
+            let x: Vec<&str> = l.splitn(4, '\t').collect();
+            let line = String::from_utf8((0..x[3].len() / 2).map(|i| u8::from_str_radix(&x[3][2 * i..2 * i + 2], 16).unwrap()).collect()).unwrap();
+            rows.extend([x[0].parse::<u64>().unwrap(), x[1].parse().unwrap(), val::int(x[2].parse().unwrap()), d.str(&line)]);
+        }
+        facts.push(("explained[$explain]".to_string(), 4, rows));
+    }
     // a world that asks (`asks(R).`) runs only the rules its asked relations need, as the current engine does
     if ask.is_empty() {
         let d = val::dict();
@@ -140,6 +155,7 @@ fn main() {
         prog.stores.len(),
         prog.strata
     );
+    let requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
     // each worker emits a share of every relation's rows
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     for (name, ar, rows) in facts {
@@ -170,7 +186,7 @@ fn main() {
     let sets_bytes2 = Arc::clone(&sets_bytes);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
-    let keep_sets = !whys.is_empty() || !whynots.is_empty();
+    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -427,7 +443,8 @@ fn main() {
     let d = val::dict();
     let mut by_name: Vec<usize> = (0..prog.rels.len()).collect();
     by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
-    for i in by_name {
+    // under --explain the census is the second evaluation's
+    for i in by_name.into_iter().filter(|_| !explain) {
         let r = &prog.rels[i];
         if r.name.starts_with("$lat") {
             continue;
@@ -454,7 +471,7 @@ fn main() {
         }
     }
     let mut code = 0;
-    if !whys.is_empty() || !whynots.is_empty() {
+    if !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap());
         }
@@ -489,6 +506,40 @@ fn main() {
                 code = 4;
             }
         }
+    }
+    if explain {
+        let d = val::dict();
+        let mut out = String::new();
+        let sets = kept_sets.lock().unwrap();
+        {
+            for r in requests.chunks(2) {
+                let (kind, mut q) = (d.text(r[0]).unwrap_or_default(), String::new());
+                d.show(r[1], &mut q);
+                let (text, ok) = match kind.as_str() {
+                    "why" | "why_all" => why::Why::new(&prog, &sets, session.as_mut()).ask(&q, kind == "why_all"),
+                    "whynot" => match session.as_mut() {
+                        Some(s) => {
+                            let b = rofl::engine::EXPLAIN_WHYNOT_BOUNDS;
+                            (whynot::ask(s, &q, b.all, b.max_depth).0, true)
+                        }
+                        None => ("a whynot needs --world".to_string(), false),
+                    },
+                    _ => ("the kinds of explanation are why, why_all and whynot".to_string(), false),
+                };
+                let lines: Vec<(usize, &str)> = if ok { text.trim_end_matches('\n').lines().enumerate().map(|(i, l)| (i + 1, l)).collect() } else { vec![(0, text.trim_end())] };
+                for (i, l) in lines {
+                    let l: String = l.bytes().map(|b| format!("{b:02x}")).collect();
+                    out.push_str(&format!("{}\t{}\t{i}\t{l}\n", r[0], r[1]));
+                }
+            }
+        }
+        // the world again, with the answers as facts its rules read
+        let f = std::env::temp_dir().join(format!("mesh-explained-{}", std::process::id()));
+        std::fs::write(&f, out).unwrap();
+        let args: Vec<String> = std::env::args().skip(1).filter(|a| a != "--explain").collect();
+        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--explained").arg(&f).status();
+        let _ = std::fs::remove_file(&f);
+        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     std::process::exit(code);
 }

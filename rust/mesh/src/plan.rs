@@ -69,7 +69,7 @@ pub enum Step {
     /// `at`: the premise of the rule's body it reads, for the witness.
     Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize },
     /// The value of an aggregate's group, or its empty value where the group has none.
-    Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize },
+    Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize, agg: usize },
     Test { op: String, l: T, r: T },
     /// A declared tree's closure, walked: (ancestor, descendant), with what is known of each.
     Tree { tree: usize, args: Vec<T>, known: [bool; 2], acts: Vec<M>, neg: bool, at: usize },
@@ -173,6 +173,14 @@ pub struct AggDef {
     /// A rule's aggregate: its id, its place in the body (from 1) and where each of the cell's key is in the group,
     /// which a hole names: `$cell(Id, At, 0, Key)`.
     pub cell: Option<(Val, i64, Vec<usize>)>,
+    /// A quantile's percent: one outside 0..=100 holes its group, members or none.
+    pub pct: Option<T>,
+    /// The relations its members read, each once, as a why says them sealed.
+    pub reads: Vec<String>,
+    /// How many of the members' premises come before the aggregate (a correlation they do not bind), and how many of
+    /// their values are parameters (a percent, a subject): a why leaves both out of a member.
+    pub skip: usize,
+    pub params: usize,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -206,6 +214,24 @@ pub struct Program {
     pub wit: bool,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
     pub hole: Option<usize>,
+    /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
+    /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
+    reads_holes: bool,
+}
+
+fn rb_rels(b: &[RB], out: &mut Vec<String>) {
+    for x in b {
+        match x {
+            RB::Pos(l) | RB::Neg(l) => {
+                let n = l.rel.split('[').next().unwrap_or("").to_string();
+                if !out.contains(&n) {
+                    out.push(n);
+                }
+            }
+            RB::Agg(a) => rb_rels(&a.body, out),
+            RB::Op(..) => {}
+        }
+    }
 }
 
 /// The id a rule's text begins with; an aggregate's members are their rule's.
@@ -565,16 +591,20 @@ impl Program {
                     match a.op.as_str() {
                         "count" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
                         "sum" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
-                        "min" | "max" => of_args.extend(a.vals.iter().cloned()),
+                        "min" | "max" | "or" | "and" => of_args.extend(a.vals.iter().cloned()),
+                        "median" | "quantile" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
+                        "rank" if a.keys.is_empty() && a.vals.len() == 2 => of_args.extend(a.vals.iter().cloned()),
+                        "rank" => return Err(format!("not built yet, rank over a tuple: {}", r.text)),
                         op => return Err(format!("not built yet, the aggregate {op}: {}", r.text)),
                     }
                     // a correlation the members do not bind themselves (`?AX is ?X + ?DX`) comes from the premises before
                     let mut own = Vec::new();
                     a.body.iter().for_each(|x| pos_binds(x, &mut own));
                     let mut of_body: Vec<RB> = Vec::new();
-                    if corr.iter().any(|v| !own.contains(v)) {
+                    if corr.iter().any(|v| !own.contains(v)) || (self.reads_holes && !corr.is_empty()) {
                         of_body.extend(r.body[..k].iter().filter(|x| matches!(x, RB::Pos(_) | RB::Op(..))).cloned());
                     }
+                    let skip = of_body.len();
                     of_body.extend(a.body.iter().cloned());
                     let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
                     self.add_rule(&of_rule)?;
@@ -595,7 +625,11 @@ impl Program {
                         }
                     }
                     let cell = Some((rule_id(&r.text), k as i64 + 1, key));
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell });
+                    let pct = (a.op == "quantile").then(|| a.vals[0].clone());
+                    let mut reads = Vec::new();
+                    rb_rels(&a.body, &mut reads);
+                    let params = matches!(a.op.as_str(), "quantile" | "rank") as usize;
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -650,6 +684,8 @@ impl Program {
             p.rels[rel].tree = Some(p.trees.len());
             p.trees.push(TreeDef { rel, of, arr, ix: std::sync::OnceLock::new(), edge: edge.clone(), step: step.clone() });
         }
+        let hole = rel_name("hole", "$kernel");
+        p.reads_holes = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
         let mut refused = Vec::new();
         for r in rules {
             if let Err(e) = p.add_rule(r) {
@@ -730,7 +766,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(ar - 1);
             let arr = self.arr(l, (0..ar - 1).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new(), cell: None });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: ar - 1, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0 });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;
@@ -938,7 +974,7 @@ impl Program {
                         let key = self.perm(arr)[..group].iter().map(|&c| args[c].clone()).collect();
                         let result = Self::matches(args, &[group], &mut bound).pop().unwrap();
                         // the empty value only where every shared variable is a correlation, bound before
-                        steps.push(Step::Agg { arr, key, result, empty, at: j });
+                        steps.push(Step::Agg { arr, key, result, empty, at: j, agg: *i });
                     }
                     B::Op(op, l, rr) if l.bound(&bound) && rr.bound(&bound) => {
                         steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone() });

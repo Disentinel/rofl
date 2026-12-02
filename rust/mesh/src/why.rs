@@ -17,6 +17,11 @@ pub struct Why<'a> {
     heights: HashMap<u64, u32>,
     /// The current engine's world with what was derived, which says why a negated fact does not hold.
     session: Option<&'a mut rofl::session::Session>,
+    /// The aggregate about to be told, as its rule reads it here.
+    agg_text: Option<String>,
+    rounds: Option<HashMap<String, u32>>,
+    /// The fact asked, which a digest names to ask for the rest.
+    query: String,
 }
 
 /// The fact's text as the current engine writes it: `name[book](a,b)`.
@@ -59,12 +64,13 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new(), session }
+        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new(), session, agg_text: None, rounds: None, query: String::new() }
     }
 
     /// The answer, and whether the fact holds.
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
         let want = normal(ask);
+        self.query = want.clone();
         let name = want.split('(').next().unwrap();
         let found = self.at.iter().map(|(&f, &(w, rel, i))| (f, w, rel, i)).find(|&(f, w, rel, i)| {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
@@ -114,7 +120,7 @@ impl<'a> Why<'a> {
                 let row = if set.w == 0 { &[][..] } else { set.row(j) };
                 if &row[..ag.group] == g {
                     let mut s = String::from("(");
-                    for (k, x) in row[ag.group..].iter().enumerate() {
+                    for (k, x) in row[ag.group + ag.params..].iter().enumerate() {
                         if k > 0 {
                             s.push(',');
                         }
@@ -125,31 +131,59 @@ impl<'a> Why<'a> {
                 }
             }
         }
+        let mut members: Vec<(u32, String, u64)> = members.into_iter().map(|(m, f)| (self.height(f), m, f)).collect();
         members.sort();
         let mut vs = String::new();
         val::dict().show(v, &mut vs);
-        self.line(depth, &format!("{} = {vs} [aggregate: {} members]", ag.text, members.len()));
-        for (k, (m, f)) in members.into_iter().enumerate() {
-            let h = self.height(f);
+        let n = members.len();
+        let what = if n == 0 { "empty group".to_string() } else { format!("{n} member{}", if n == 1 { "" } else { "s" }) };
+        let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
+        let text = self.agg_text.take().unwrap_or_else(|| ag.text.clone());
+        self.line(depth, &format!("{text} = {vs} [aggregate: {what}, sealed {}]", seals.join(", ")));
+        for (k, (h, m, f)) in members.into_iter().enumerate() {
+            if k == 5 && !all {
+                self.line(depth + 1, &format!("[{} more members: why all {}]", n - 5, self.query));
+                break;
+            }
             self.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
             let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
             let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
             if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                self.body(&wit, depth + 2, all);
+                self.body(ag.skip, &wit, depth + 2, all);
             }
         }
     }
 
     /// The premises of a derivation by rule `wit[0]`, in the body's order: each fact read, each builtin with its
     /// values, each negation.
-    fn body(&mut self, wit: &[u64], depth: usize, all: bool) {
+    fn body(&mut self, skip: usize, wit: &[u64], depth: usize, all: bool) {
         let prog = self.prog;
         let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
         let ps = &wit[1..];
         let mut slots = vec![0u64; rule.nvars.max(1)];
         let mut bound = vec![false; rule.nvars.max(1)];
         let mut i = 0;
-        for b in &rule.body {
+        for (bi, b) in rule.body.iter().enumerate() {
+            // the premises an aggregate's members share with the rule before it are the rule's, not the member's
+            if bi < skip {
+                match b {
+                    B::Pos(a) => {
+                        if let Some(row) = ps.get(i).and_then(|&p| self.row(p)) {
+                            unify(&a.args, &row, &mut slots, &mut bound);
+                        }
+                        i += 1;
+                    }
+                    B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
+                        let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                        if let Some(x) = x {
+                            slots[*v as usize] = x;
+                            bound[*v as usize] = true;
+                        }
+                    }
+                    _ => {}
+                }
+                continue;
+            }
             match b {
                 B::Pos(a) if prog.thrs.iter().any(|t| t.cnt == a.rel) => {
                     let Some(&p) = ps.get(i) else { continue };
@@ -175,6 +209,10 @@ impl<'a> Why<'a> {
                         self.pair(t, x, y, depth, all);
                         i += 3;
                     } else {
+                        // an aggregate is said with its correlation's values, bound before it
+                        if let B::Agg(n, _) = b {
+                            self.agg_text = Some(subst(&prog.aggs[*n].text, &rule.names, &slots, &bound));
+                        }
                         if let Some(row) = self.row(p) {
                             unify(args, &row, &mut slots, &mut bound);
                         }
@@ -242,6 +280,14 @@ impl<'a> Why<'a> {
         ms
     }
 
+    /// The round the current engine ranks a relation in, which it seals an aggregate's reads at.
+    fn stratum(&mut self, rel: &str) -> u32 {
+        if self.rounds.is_none() {
+            self.rounds = Some(self.session.as_deref_mut().map(|s| s.eval.rounds_by_name()).unwrap_or_default());
+        }
+        self.rounds.as_ref().and_then(|r| r.get(rel)).copied().unwrap_or(0)
+    }
+
     /// `at_least(N, ...)` held: the first N of its members.
     #[allow(clippy::too_many_arguments)]
     fn quorum(&mut self, t: usize, row: &[val::Val], names: &[String], slots: &[val::Val], bound: &[bool], depth: usize, all: bool) {
@@ -263,7 +309,7 @@ impl<'a> Why<'a> {
             if let Some(&(w, rel, i)) = self.at.get(&f) {
                 let wit = self.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                    self.body(&wit, depth + 2, all);
+                    self.body(0, &wit, depth + 2, all);
                 }
             }
         }
@@ -451,7 +497,7 @@ impl<'a> Why<'a> {
                     continue;
                 }
                 self.line(depth + 1, &format!("#{} h={h} <= {id} @tick 0", k + 1));
-                self.body(&wt, depth + 2, all);
+                self.body(0, &wt, depth + 2, all);
             }
             return;
         }
@@ -469,7 +515,7 @@ impl<'a> Why<'a> {
         }
         let id = self.rule_id(first).to_string();
         self.line(depth, &format!("{head}  <= {id} @tick 0"));
-        self.body(first, depth + 1, all);
+        self.body(0, first, depth + 1, all);
         if wits.len() > 1 && !all && depth == 0 {
             let n = wits.len() - 1;
             self.line(depth + 1, &format!("[{n} more derivation{}: why all {head}]", if n == 1 { "" } else { "s" }));
@@ -481,7 +527,7 @@ impl<'a> Why<'a> {
                     _ => self.rule_id(wit).to_string(),
                 };
                 self.line(depth + 1, &format!("#{} <= {id} @tick 0 [another derivation]", k + 1));
-                self.body(wit, depth + 2, all);
+                self.body(0, wit, depth + 2, all);
             }
         }
     }

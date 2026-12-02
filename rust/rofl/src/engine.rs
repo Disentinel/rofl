@@ -3821,6 +3821,17 @@ impl Eval {
         self.end_pass(outcome, &strat_rules)
     }
 
+    /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
+    /// (rust/mesh, which evaluates the world itself and says its whys as this engine does).
+    pub fn rounds_by_name(&mut self) -> HashMap<String, u32> {
+        let _ = self.peel_ahead();
+        let rounds = match &self.peeled {
+            Some(p) => p.1.clone(),
+            None => return HashMap::new(),
+        };
+        rounds.into_iter().map(|(k, v)| (self.h.name(k).to_string(), v)).collect()
+    }
+
     /// The rounds are the rules' alone unless the data ranks a component: peeled once while the rules stand, for this
     /// world and its forks (the books name relations in the heap: a fork made after shares the names). Some: the
     /// rules alone stall, with what was peeled.

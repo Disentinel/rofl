@@ -23,7 +23,7 @@ function run(w: World): Promise<string> {
   return new Promise((done) => {
     const t0 = Date.now();
     const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files];
-    const p = spawn(BIN, ['-w', '2', '--world', ...(w.budget ? ['--budget', String(w.budget)] : []), ...files], { cwd: ROOT });
+    const p = spawn(BIN, ['-w', '2', '--world', ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.explain ? ['--explain'] : []), ...files], { cwd: ROOT });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
