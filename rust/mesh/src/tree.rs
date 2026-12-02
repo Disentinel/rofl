@@ -42,7 +42,9 @@ impl Tree {
                     let (c, p) = (e[cc], e[pc]);
                     if let Some(&q) = up.get(&c) {
                         if q != p {
-                            panic!("the tree {name} is broken: {} has two parents, {} and {}", show(c), show(q), show(p));
+                            // a promise broken refuses the world, loudly
+                            eprintln!("refused: the tree {name} is broken: {} has two parents, {} and {}", show(c), show(q), show(p));
+                            std::process::exit(3);
                         }
                         continue;
                     }
@@ -90,7 +92,8 @@ impl Tree {
             pos.get_mut(n).unwrap().0 = i as u32;
         }
         if order.len() != pos.len() || up.keys().any(|c| !pos.contains_key(c)) {
-            panic!("the tree {name} is broken: a node is its own ancestor");
+            eprintln!("refused: the tree {name} is broken: a node is its own ancestor");
+            std::process::exit(3);
         }
         Tree { up, pos, order }
     }

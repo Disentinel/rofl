@@ -33,6 +33,12 @@ fn main() {
     let mut whynots: Vec<(String, bool)> = Vec::new();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
+    let mut retract: Vec<String> = Vec::new();
+    // `--ticks N`: N boundaries crossed, each tick's `@next` conclusions the next one's facts, as `rofl load --ticks`;
+    // the last is evaluated as the harness's tickAdvance leaves it
+    let mut ticks = 0u32;
+    let mut staged: Option<String> = None;
+    let mut last_evaluated = false;
     let mut explained: Option<String> = None;
     let mut session: Option<rofl::session::Session> = None;
     let mut files = Vec::new();
@@ -49,6 +55,11 @@ fn main() {
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
             "--explain" => explain = true,
+            "--retract" => retract.push(args.next().expect("--retract FACT")),
+            "--ticks" => ticks = args.next().and_then(|n| n.parse().ok()).expect("--ticks N"),
+            "--staged" => staged = Some(args.next().expect("--staged FILE")),
+            // the harness's tickAdvance leaves the last tick evaluated where rofl load prints it unevaluated
+            "--last-evaluated" => last_evaluated = true,
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--survey" => {
                 let rest: Vec<String> = args.collect();
@@ -69,7 +80,19 @@ fn main() {
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let (mut facts, rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
-        match world::load(&files) {
+        let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
+            if let Some(f) = &staged {
+                let st = world::load(&[f.clone()], &[], Some(true))?;
+                w.facts.extend(st.facts);
+                // the last tick is evaluated only to answer what it explains, as the harness leaves it
+                if ticks == 0 && !explain && explained.is_none() && !last_evaluated {
+                    w.rules.clear();
+                    w.trees.clear();
+                }
+            }
+            Ok(w)
+        });
+        match loaded {
             Ok(w) => {
                 if w.skipped > 0 {
                     eprintln!("left out: {} rules that are unsafe or conclude in the next tick, as the current engine leaves them", w.skipped);
@@ -174,7 +197,7 @@ fn main() {
     // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
     let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
     // a lattice is answered by its closed values
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name)).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && r.name.contains("@next["))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -443,8 +466,12 @@ fn main() {
     let d = val::dict();
     let mut by_name: Vec<usize> = (0..prog.rels.len()).collect();
     by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
+    // a tick that stages nothing is quiescent: the world does not advance, and this evaluation is its state
+    if ticks > 0 && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
+        ticks = 0;
+    }
     // under --explain the census is the second evaluation's
-    for i in by_name.into_iter().filter(|_| !explain) {
+    for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
         let r = &prog.rels[i];
         if r.name.starts_with("$lat") {
             continue;
@@ -506,6 +533,50 @@ fn main() {
                 code = 4;
             }
         }
+    }
+    if ticks > 0 {
+        // the next tick: the timeless facts and what this one staged
+        let d = val::dict();
+        let mut out = String::new();
+        for (i, r) in prog.rels.iter().enumerate() {
+            let Some(name) = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}")) else { continue };
+            if r.arity == 0 {
+                if results[i].0 > 0 {
+                    out.push_str(&format!("{name}.\n"));
+                }
+                continue;
+            }
+            for row in results[i].2.chunks(r.arity.max(1)) {
+                let mut t = name.clone();
+                if r.arity > 0 {
+                    t.push('(');
+                    for (j, v) in row.iter().enumerate() {
+                        if j > 0 {
+                            t.push_str(", ");
+                        }
+                        d.show(*v, &mut t);
+                    }
+                    t.push(')');
+                }
+                out.push_str(&t);
+                out.push_str(".\n");
+            }
+        }
+        let f = std::env::temp_dir().join(format!("mesh-staged-{}-{ticks}.rofl", std::process::id()));
+        std::fs::write(&f, out).unwrap();
+        let mut args: Vec<String> = Vec::new();
+        let mut it = std::env::args().skip(1);
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--ticks" | "--staged" => {
+                    it.next();
+                }
+                _ => args.push(a),
+            }
+        }
+        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--ticks").arg((ticks - 1).to_string()).arg("--staged").arg(&f).status();
+        let _ = std::fs::remove_file(&f);
+        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if explain {
         let d = val::dict();

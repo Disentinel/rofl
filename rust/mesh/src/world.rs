@@ -81,8 +81,9 @@ impl Conv<'_> {
     }
 }
 
-pub fn load(files: &[String]) -> Result<World, String> {
-    let s;
+/// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
+pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
+    let mut s;
     let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))).collect::<Result<_, _>>()?;
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     // a file refused is left out and said, the rest is the world, as `rofl load` does
@@ -100,6 +101,10 @@ pub fn load(files: &[String]) -> Result<World, String> {
             }
         }
     }
+    // a fact retracted is a world without it, as `rofl load --retract` must leave it
+    for q in retract {
+        s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+    }
     let e = &s.eval;
     let h = &e.h;
     // the base facts, by relation
@@ -107,6 +112,10 @@ pub fn load(files: &[String]) -> Result<World, String> {
     let mut vars = Vec::new();
     for f in e.store.all_facts() {
         let r = e.store.rec(f);
+        // past a tick's boundary only the timeless facts stay
+        if tick.is_some_and(|t| t != (r.flags() & rofl::store::F_TICK != 0)) {
+            continue;
+        }
         let args = e.store.args(f);
         let name = rel_name(h.name(r.rel), h.name(r.persp));
         let ent = by.entry((name, args.len())).or_default();
@@ -201,7 +210,7 @@ pub fn load(files: &[String]) -> Result<World, String> {
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
-        if c.head.temporal == Temporal::Next || !r.safe {
+        if !r.safe {
             if std::env::var("MESH_DEBUG").is_ok() {
                 eprintln!("left out ({}): {}", if r.safe { "next" } else { "unsafe" }, r.canon);
             }
@@ -231,7 +240,13 @@ pub fn load(files: &[String]) -> Result<World, String> {
             let mut cv = Conv { h, vars: Vec::new(), fixed, books: books_of };
             let text = format!("{} {}", h.name(r.id), r.canon);
             let rule = (|| -> Result<RRule, String> {
-                let head = cv.lit(&c.head)?;
+                // a conclusion of the next tick goes to a relation of its own, staged for it
+                let mut hl = c.head.clone();
+                hl.temporal = Temporal::Now;
+                let mut head = cv.lit(&hl)?;
+                if c.head.temporal == Temporal::Next {
+                    head.rel = head.rel.replacen('[', "@next[", 1);
+                }
                 let body = cv.body(&c.body)?;
                 Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() })
             })();
