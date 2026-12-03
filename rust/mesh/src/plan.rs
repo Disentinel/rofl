@@ -208,6 +208,8 @@ pub struct ThrDef {
 /// A dominance rule (`lo <= hi :- body`): its two facts' terms over one numbering of variables, and its body.
 #[derive(Clone, Debug)]
 pub struct Dom {
+    /// The dominance rule's id, which a why names.
+    pub id: String,
     pub rel: String,
     pub key: usize,
     pub lo: Vec<T>,
@@ -269,6 +271,8 @@ pub struct Program {
     /// What each relation's rules read, where a hull is widened.
     pub wdeps: Vec<Vec<usize>>,
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
+    /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
+    pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,

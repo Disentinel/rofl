@@ -307,7 +307,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             let body = cv.body(&dr.body);
             match (lo, hi, body) {
                 (Ok(lo), Ok(hi), Ok(body)) if body.iter().all(|x| !matches!(x, RB::Agg(..))) => {
-                    doms.push(crate::plan::Dom { rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
+                    doms.push(crate::plan::Dom { id: h.name(dr.id).to_string(), rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
                 }
                 _ => refused.push(format!("not built yet, a dominance whose body aggregates: {}", dr.canon)),
             }

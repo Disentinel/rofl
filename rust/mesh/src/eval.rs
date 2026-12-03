@@ -528,6 +528,11 @@ pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
 
 /// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
 pub fn dominated(doms: &[crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
+    dominator(doms, rows, x, y).is_some()
+}
+
+/// The dominance rule by which `y` dominates `x`.
+pub fn dominator<'a>(doms: &'a [crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
     'rule: for d in doms {
         let mut slots = vec![0u64; d.nvars.max(1)];
         let mut bound = vec![false; d.nvars.max(1)];
@@ -547,10 +552,10 @@ pub fn dominated(doms: &[crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]
             }
         }
         if dom_body(&d.body, rows, &mut slots, &mut bound) {
-            return true;
+            return Some(&d.id);
         }
     }
-    false
+    None
 }
 
 /// Whether a dominance body holds under the slots bound: left to right, a premise read binding what it may.
@@ -831,10 +836,22 @@ impl Cx {
         if let Some(doms) = prog.doms.get(&rel) {
             let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
             let front = self.fronts.entry((rel, key)).or_default();
-            if front.iter().any(|y| y.as_slice() != row && dominated(doms, &self.dom_rows, row, y)) {
+            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y, r))) {
+                if prog.wit {
+                    prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
+                }
                 return;
             }
-            front.retain(|y| !dominated(doms, &self.dom_rows, y, row));
+            let dom_rows = &self.dom_rows;
+            front.retain(|y| match dominator(doms, dom_rows, y, row) {
+                Some(by) => {
+                    if prog.wit {
+                        prog.beaten.lock().unwrap().push((rel, y.clone(), row.to_vec(), by.to_string()));
+                    }
+                    false
+                }
+                None => true,
+            });
             if !front.iter().any(|y| y.as_slice() == row) {
                 front.push(row.to_vec());
             }

@@ -1504,6 +1504,54 @@ impl<'a> Why<'a> {
         }
     }
 
+    /// A subsumptive fact's place: in the front of its cell, or dominated since.
+    fn place(&self, rel: usize, f: u64) -> String {
+        let prog = self.prog;
+        let row = self.row(f).unwrap_or_default();
+        let k = prog.rels[rel].own.unwrap_or(0);
+        let fin = prog.rels[rel].fin.unwrap_or(rel);
+        let mut front: Vec<String> = Vec::new();
+        for sh in self.sets {
+            let set = &sh[fin];
+            for j in 0..set.n {
+                let r = set.row(j);
+                if r[..k] == row[..k] {
+                    front.push(text(prog, rel, r));
+                }
+            }
+        }
+        front.sort();
+        front.dedup();
+        let me = text(prog, rel, &row);
+        match front.iter().position(|x| *x == me) {
+            Some(i) => format!("; {} of {} in the front of its cell", i + 1, front.len()),
+            None => match prog.beaten.lock().unwrap().iter().find(|b| b.0 == rel && b.1 == row) {
+                Some(b) => format!("; an earlier value, dominated since by {}", text(prog, rel, &b.2)),
+                None => "; an earlier value, dominated since".to_string(),
+            },
+        }
+    }
+
+    /// The values a subsumptive fact dominated, each with the rule that says so; five, the rest a digest.
+    fn dominates(&mut self, rel: usize, f: u64) {
+        let row = self.row(f).unwrap_or_default();
+        let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::new();
+        for b in self.prog.beaten.lock().unwrap().iter().filter(|b| b.0 == rel) {
+            first.entry(b.1.clone()).or_insert((b.2.clone(), b.3.clone()));
+        }
+        let mut beat: Vec<(String, String)> = first.into_iter().filter(|(_, (by, _))| *by == row).map(|(v, (_, r))| (text(self.prog, rel, &v), r)).collect();
+        beat.sort();
+        let n = beat.len();
+        for (i, (t, r)) in beat.into_iter().enumerate() {
+            if i >= 5 {
+                let q = self.query.clone();
+                self.line(1, &format!("[{} more values it dominates: why all {q}]", n - 5));
+                break;
+            }
+            self.line(1, &format!("dominates {t} by {r}"));
+        }
+    }
+
     /// A contribution to a join, `L@join`, by its least firing.
     fn contribution(&mut self, c: u64, depth: usize, all: bool) {
         let (rel, row, wits) = self.joins.as_ref().unwrap().contribs[&c].clone();
@@ -1590,11 +1638,18 @@ impl<'a> Why<'a> {
             let n = ms.len();
             let label = match TAGS.lock().unwrap().get(&self.prog.rels[rel as usize].name) {
                 Some(a) => format!("tag {a}"),
+                None if op == "dom" => "subsumption".to_string(),
                 None => format!("lattice {op}"),
             };
-            self.line(depth, &format!("{head} [{label}: {n} member{}]", if n == 1 { "" } else { "s" }));
+            let place = if op == "dom" { self.place(rel as usize, f) } else { String::new() };
+            self.line(depth, &format!("{head} [{label}: {n} member{}{place}]", if n == 1 { "" } else { "s" }));
+            let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
-                if k > 0 && depth > 0 {
+                if k >= limit {
+                    if depth == 0 {
+                        let q = self.query.clone();
+                        self.line(depth + 1, &format!("[{} more members: why all {q}]", n - limit));
+                    }
                     break;
                 }
                 if (wt[0] & 0xffff_ffff) == AXIOM {
@@ -1603,6 +1658,9 @@ impl<'a> Why<'a> {
                 }
                 self.line(depth + 1, &format!("#{} h={h} <= {id} @tick 0", k + 1));
                 self.body(0, &wt, depth + 2, all);
+            }
+            if op == "dom" && depth == 0 && !self.superseded(f) {
+                self.dominates(rel as usize, f);
             }
             return;
         }
