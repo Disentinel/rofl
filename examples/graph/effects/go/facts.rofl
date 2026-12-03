@@ -1,7 +1,7 @@
 file[ast_ts]("n29b2877b42303171_root", "app.go", go).
 node[ast_ts]("n29b2877b42303171_root", go, source_file, "app.go").
 line[ast_ts]("n29b2877b42303171_root", 1).
-last[ast_ts]("n29b2877b42303171_root", 71).
+last[ast_ts]("n29b2877b42303171_root", 76).
 child[ast_ts]("n29b2877b42303171_root", c, 0, "n29b2877b42303171_1f1374f19573").
 node[ast_ts]("n29b2877b42303171_1f1374f19573", go, package_clause, "app.go").
 line[ast_ts]("n29b2877b42303171_1f1374f19573", 1).
@@ -1066,3 +1066,100 @@ child[ast_ts]("n29b2877b42303171_71a3fde6b8ad", c, 0, "n29b2877b42303171_589be59
 node[ast_ts]("n29b2877b42303171_589be59ba620", go, interpreted_string_literal_content, "app.go").
 line[ast_ts]("n29b2877b42303171_589be59ba620", 70).
 attr[ast_ts]("n29b2877b42303171_589be59ba620", text, "a").
+child[ast_ts]("n29b2877b42303171_root", c, 16, "n29b2877b42303171_9931e8b80c99").
+node[ast_ts]("n29b2877b42303171_9931e8b80c99", go, function_declaration, "app.go").
+line[ast_ts]("n29b2877b42303171_9931e8b80c99", 73).
+last[ast_ts]("n29b2877b42303171_9931e8b80c99", 76).
+attr[ast_ts]("n29b2877b42303171_9931e8b80c99", token, "func").
+child[ast_ts]("n29b2877b42303171_9931e8b80c99", name, 0, "n29b2877b42303171_b458789d8a95").
+node[ast_ts]("n29b2877b42303171_b458789d8a95", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_b458789d8a95", 73).
+attr[ast_ts]("n29b2877b42303171_b458789d8a95", text, "Complain").
+child[ast_ts]("n29b2877b42303171_9931e8b80c99", parameters, 0, "n29b2877b42303171_d5992422229c").
+node[ast_ts]("n29b2877b42303171_d5992422229c", go, parameter_list, "app.go").
+line[ast_ts]("n29b2877b42303171_d5992422229c", 73).
+child[ast_ts]("n29b2877b42303171_d5992422229c", c, 0, "n29b2877b42303171_4e56cdc1aaa9").
+node[ast_ts]("n29b2877b42303171_4e56cdc1aaa9", go, parameter_declaration, "app.go").
+line[ast_ts]("n29b2877b42303171_4e56cdc1aaa9", 73).
+child[ast_ts]("n29b2877b42303171_4e56cdc1aaa9", name, 0, "n29b2877b42303171_e810e9669000").
+node[ast_ts]("n29b2877b42303171_e810e9669000", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_e810e9669000", 73).
+attr[ast_ts]("n29b2877b42303171_e810e9669000", text, "m").
+child[ast_ts]("n29b2877b42303171_4e56cdc1aaa9", type, 0, "n29b2877b42303171_b99d77f963ef").
+node[ast_ts]("n29b2877b42303171_b99d77f963ef", go, type_identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_b99d77f963ef", 73).
+attr[ast_ts]("n29b2877b42303171_b99d77f963ef", text, "string").
+child[ast_ts]("n29b2877b42303171_9931e8b80c99", body, 0, "n29b2877b42303171_1b935fee3caa").
+node[ast_ts]("n29b2877b42303171_1b935fee3caa", go, block, "app.go").
+line[ast_ts]("n29b2877b42303171_1b935fee3caa", 73).
+last[ast_ts]("n29b2877b42303171_1b935fee3caa", 76).
+child[ast_ts]("n29b2877b42303171_1b935fee3caa", c, 0, "n29b2877b42303171_8d408faef72a").
+node[ast_ts]("n29b2877b42303171_8d408faef72a", go, statement_list, "app.go").
+line[ast_ts]("n29b2877b42303171_8d408faef72a", 74).
+last[ast_ts]("n29b2877b42303171_8d408faef72a", 75).
+child[ast_ts]("n29b2877b42303171_8d408faef72a", c, 0, "n29b2877b42303171_17a6be64b046").
+node[ast_ts]("n29b2877b42303171_17a6be64b046", go, expression_statement, "app.go").
+line[ast_ts]("n29b2877b42303171_17a6be64b046", 74).
+child[ast_ts]("n29b2877b42303171_17a6be64b046", c, 0, "n29b2877b42303171_5be39787c57d").
+node[ast_ts]("n29b2877b42303171_5be39787c57d", go, call_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_5be39787c57d", 74).
+child[ast_ts]("n29b2877b42303171_5be39787c57d", function, 0, "n29b2877b42303171_4e3359ef182b").
+node[ast_ts]("n29b2877b42303171_4e3359ef182b", go, selector_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_4e3359ef182b", 74).
+child[ast_ts]("n29b2877b42303171_4e3359ef182b", operand, 0, "n29b2877b42303171_a939536c5feb").
+node[ast_ts]("n29b2877b42303171_a939536c5feb", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_a939536c5feb", 74).
+attr[ast_ts]("n29b2877b42303171_a939536c5feb", text, "fmt").
+child[ast_ts]("n29b2877b42303171_4e3359ef182b", field, 0, "n29b2877b42303171_cfc255eef9f6").
+node[ast_ts]("n29b2877b42303171_cfc255eef9f6", go, field_identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_cfc255eef9f6", 74).
+attr[ast_ts]("n29b2877b42303171_cfc255eef9f6", text, "Fprintln").
+child[ast_ts]("n29b2877b42303171_5be39787c57d", arguments, 0, "n29b2877b42303171_f9289189c25c").
+node[ast_ts]("n29b2877b42303171_f9289189c25c", go, argument_list, "app.go").
+line[ast_ts]("n29b2877b42303171_f9289189c25c", 74).
+child[ast_ts]("n29b2877b42303171_f9289189c25c", c, 0, "n29b2877b42303171_ea18e1b01e83").
+node[ast_ts]("n29b2877b42303171_ea18e1b01e83", go, selector_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_ea18e1b01e83", 74).
+child[ast_ts]("n29b2877b42303171_ea18e1b01e83", operand, 0, "n29b2877b42303171_f4289b71a1c5").
+node[ast_ts]("n29b2877b42303171_f4289b71a1c5", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_f4289b71a1c5", 74).
+attr[ast_ts]("n29b2877b42303171_f4289b71a1c5", text, "os").
+child[ast_ts]("n29b2877b42303171_ea18e1b01e83", field, 0, "n29b2877b42303171_352e8a7c9a19").
+node[ast_ts]("n29b2877b42303171_352e8a7c9a19", go, field_identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_352e8a7c9a19", 74).
+attr[ast_ts]("n29b2877b42303171_352e8a7c9a19", text, "Stderr").
+child[ast_ts]("n29b2877b42303171_f9289189c25c", c, 1, "n29b2877b42303171_e4a08c39d646").
+node[ast_ts]("n29b2877b42303171_e4a08c39d646", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_e4a08c39d646", 74).
+attr[ast_ts]("n29b2877b42303171_e4a08c39d646", text, "m").
+child[ast_ts]("n29b2877b42303171_8d408faef72a", c, 1, "n29b2877b42303171_379e540db3c2").
+node[ast_ts]("n29b2877b42303171_379e540db3c2", go, expression_statement, "app.go").
+line[ast_ts]("n29b2877b42303171_379e540db3c2", 75).
+child[ast_ts]("n29b2877b42303171_379e540db3c2", c, 0, "n29b2877b42303171_fd5e80bf6b1e").
+node[ast_ts]("n29b2877b42303171_fd5e80bf6b1e", go, call_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_fd5e80bf6b1e", 75).
+child[ast_ts]("n29b2877b42303171_fd5e80bf6b1e", function, 0, "n29b2877b42303171_78b3967fef97").
+node[ast_ts]("n29b2877b42303171_78b3967fef97", go, selector_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_78b3967fef97", 75).
+child[ast_ts]("n29b2877b42303171_78b3967fef97", operand, 0, "n29b2877b42303171_d5f145fe3f19").
+node[ast_ts]("n29b2877b42303171_d5f145fe3f19", go, selector_expression, "app.go").
+line[ast_ts]("n29b2877b42303171_d5f145fe3f19", 75).
+child[ast_ts]("n29b2877b42303171_d5f145fe3f19", operand, 0, "n29b2877b42303171_fafeb6e08510").
+node[ast_ts]("n29b2877b42303171_fafeb6e08510", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_fafeb6e08510", 75).
+attr[ast_ts]("n29b2877b42303171_fafeb6e08510", text, "os").
+child[ast_ts]("n29b2877b42303171_d5f145fe3f19", field, 0, "n29b2877b42303171_1094e7b81c10").
+node[ast_ts]("n29b2877b42303171_1094e7b81c10", go, field_identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_1094e7b81c10", 75).
+attr[ast_ts]("n29b2877b42303171_1094e7b81c10", text, "Stderr").
+child[ast_ts]("n29b2877b42303171_78b3967fef97", field, 0, "n29b2877b42303171_18321c32bc05").
+node[ast_ts]("n29b2877b42303171_18321c32bc05", go, field_identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_18321c32bc05", 75).
+attr[ast_ts]("n29b2877b42303171_18321c32bc05", text, "WriteString").
+child[ast_ts]("n29b2877b42303171_fd5e80bf6b1e", arguments, 0, "n29b2877b42303171_d7d0f2aa7de0").
+node[ast_ts]("n29b2877b42303171_d7d0f2aa7de0", go, argument_list, "app.go").
+line[ast_ts]("n29b2877b42303171_d7d0f2aa7de0", 75).
+child[ast_ts]("n29b2877b42303171_d7d0f2aa7de0", c, 0, "n29b2877b42303171_5c4ce7bb1ce4").
+node[ast_ts]("n29b2877b42303171_5c4ce7bb1ce4", go, identifier, "app.go").
+line[ast_ts]("n29b2877b42303171_5c4ce7bb1ce4", 75).
+attr[ast_ts]("n29b2877b42303171_5c4ce7bb1ce4", text, "m").

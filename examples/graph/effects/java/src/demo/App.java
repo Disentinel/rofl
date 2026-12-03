@@ -46,4 +46,9 @@ public class App {
         load(Paths.get("a"));
         home();
     }
+
+    static void complain(String m) {
+        System.err.println(m);
+        new Thread(() -> {}).start();
+    }
 }

@@ -18,6 +18,7 @@ api_effect(go, "net", "ListenIP", net_listen).
 api_effect(go, "net", "ListenUnix", net_listen).
 api_effect(go, "net", "ListenUnixgram", net_listen).
 api_effect(go, "net", "ListenPacket", net_listen).
+api_effect(go, "net", "ListenMulticastUDP", net_listen).
 api_effect(go, "net", "FileListener", net_listen).
 api_effect(go, "net", "FilePacketConn", net_listen).
 api_effect(go, "net", "LookupHost", dns).
@@ -43,14 +44,14 @@ api_effect(go, "net/http", "Post", net_request).
 api_effect(go, "net/http", "PostForm", net_request).
 api_effect(go, "net/http", "ListenAndServe", net_listen).
 api_effect(go, "net/http", "ListenAndServeTLS", net_listen).
+api_effect(go, "net/http", "Serve", net_listen).
+api_effect(go, "net/http", "ServeTLS", net_listen).
 api_effect(go, "net/http", "ServeFile", disk_read).
-api_effect(go, "net/http", "ServeContent", disk_read).
 api_effect(go, "net/http/httptest", "NewServer", net_listen).
 api_effect(go, "net/http/httptest", "NewTLSServer", net_listen).
 api_effect(go, "net/rpc", "Dial", net_connect).
 api_effect(go, "net/rpc", "DialHTTP", net_connect).
 api_effect(go, "net/rpc", "DialHTTPPath", net_connect).
-api_effect(go, "net/rpc", "HandleHTTP", net_listen).
 api_effect(go, "net/rpc", "Accept", net_listen).
 api_effect(go, "net/smtp", "SendMail", net_connect).
 api_effect(go, "net/smtp", "Dial", net_connect).
@@ -70,7 +71,6 @@ api_effect(go, "google.golang.org/grpc", "Dial", net_connect).
 api_effect(go, "google.golang.org/grpc", "DialContext", net_connect).
 api_effect(go, "google.golang.org/grpc", "NewClient", net_connect).
 api_effect(go, "golang.org/x/net/websocket", "Dial", net_connect).
-api_effect(go, "github.com/go-resty/resty/v2", "New", net_request).
 api_effect(go, "github.com/valyala/fasthttp", "Get", net_request).
 api_effect(go, "github.com/valyala/fasthttp", "Post", net_request).
 api_effect(go, "github.com/valyala/fasthttp", "ListenAndServe", net_listen).
@@ -99,6 +99,8 @@ api_effect(go, "os", "Link", disk_write).
 api_effect(go, "os", "Chmod", disk_write).
 api_effect(go, "os", "Chown", disk_write).
 api_effect(go, "os", "Chtimes", disk_write).
+api_effect(go, "os", "Lchown", disk_write).
+api_effect(go, "os", "CopyFS", disk_write).
 api_effect(go, "os", "Truncate", disk_write).
 api_effect(go, "os", "Remove", disk_delete).
 api_effect(go, "os", "RemoveAll", disk_delete).
@@ -106,7 +108,6 @@ api_effect(go, "os", "Stat", disk_meta).
 api_effect(go, "os", "Lstat", disk_meta).
 api_effect(go, "os", "Getwd", disk_meta).
 api_effect(go, "os", "Chdir", disk_meta).
-api_effect(go, "os", "SameFile", disk_meta).
 api_effect(go, "io/ioutil", "ReadFile", disk_read).
 api_effect(go, "io/ioutil", "ReadDir", disk_read).
 api_effect(go, "io/ioutil", "WriteFile", disk_write).
@@ -147,7 +148,6 @@ api_effect(go, "os", "Getenv", env_read).
 api_effect(go, "os", "LookupEnv", env_read).
 api_effect(go, "os", "Environ", env_read).
 api_effect(go, "os", "ExpandEnv", env_read).
-api_effect(go, "os", "Expand", env_read).
 api_effect(go, "os", "Setenv", env_write).
 api_effect(go, "os", "Unsetenv", env_write).
 api_effect(go, "os", "Clearenv", env_write).
@@ -172,6 +172,7 @@ api_effect(go, "os/exec", "CommandContext", proc_spawn).
 api_effect(go, "os/exec", "LookPath", disk_meta).
 api_effect(go, "os/signal", "Notify", proc_signal).
 api_effect(go, "os/signal", "NotifyContext", proc_signal).
+api_effect(go, "os/signal", "Ignore", proc_signal).
 api_effect(go, "syscall", "Exec", proc_spawn).
 api_effect(go, "syscall", "ForkExec", proc_spawn).
 api_effect(go, "syscall", "StartProcess", proc_spawn).
@@ -180,6 +181,10 @@ api_effect(go, "syscall", "Exit", proc_exit).
 api_effect(go, "syscall", "Getenv", env_read).
 api_effect(go, "syscall", "Setenv", env_write).
 api_effect(go, "syscall", "Unsetenv", env_write).
+api_effect(go, "syscall", "Environ", env_read).
+api_effect(go, "syscall", "Getpid", os_info).
+api_effect(go, "syscall", "Getuid", os_info).
+api_effect(go, "syscall", "Mkdir", disk_write).
 api_effect(go, "syscall", "Clearenv", env_write).
 api_effect(go, "syscall", "Socket", net_connect).
 api_effect(go, "syscall", "Connect", net_connect).
@@ -187,14 +192,13 @@ api_effect(go, "syscall", "Bind", net_listen).
 api_effect(go, "syscall", "Listen", net_listen).
 api_effect(go, "syscall", "Accept", net_listen).
 api_effect(go, "syscall", "Open", disk_read).
-api_effect(go, "syscall", "Stat", disk_read).
-api_effect(go, "syscall", "Lstat", disk_read).
+api_effect(go, "syscall", "Stat", disk_meta).
+api_effect(go, "syscall", "Lstat", disk_meta).
 api_effect(go, "syscall", "Unlink", disk_delete).
 api_effect(go, "syscall", "Rmdir", disk_delete).
 api_effect(go, "runtime", "NumCPU", os_info).
 api_effect(go, "runtime", "GOMAXPROCS", os_info).
 api_effect(go, "runtime", "Version", os_info).
-api_effect(go, "runtime", "Goexit", proc_exit).
 api_effect(go, "runtime/debug", "ReadBuildInfo", os_info).
 api_effect(go, "github.com/mattn/go-isatty", "IsTerminal", os_info).
 api_effect(go, "github.com/mattn/go-isatty", "IsCygwinTerminal", os_info).
@@ -301,12 +305,8 @@ api_effect(go, "github.com/sirupsen/logrus", "Fatal", proc_exit).
 api_effect(go, "github.com/sirupsen/logrus", "Fatalf", proc_exit).
 
 -- databases (a connection opened is the network)
-api_effect(go, "database/sql", "Open", net_connect).
-api_effect(go, "database/sql", "OpenDB", net_connect).
 api_effect(go, "github.com/jmoiron/sqlx", "Connect", net_connect).
-api_effect(go, "github.com/jmoiron/sqlx", "Open", net_connect).
 api_effect(go, "github.com/jmoiron/sqlx", "MustConnect", net_connect).
-api_effect(go, "github.com/jmoiron/sqlx", "MustOpen", net_connect).
 api_effect(go, "github.com/jackc/pgx/v5", "Connect", net_connect).
 api_effect(go, "github.com/jackc/pgx/v5/pgxpool", "New", net_connect).
 api_effect(go, "github.com/jackc/pgx/v5/pgxpool", "NewWithConfig", net_connect).
@@ -400,3 +400,8 @@ api_effect(go, "os.StartProcess", "Signal", proc_signal).
 api_effect(go, "os.FindProcess", "Kill", proc_signal).
 api_effect(go, "os.FindProcess", "Signal", proc_signal).
 api_effect(go, "time.NewTimer", "Reset", sleep).
+
+-- what effects.rofl reads besides rows: the std streams of os are values read, and the writer of fmt.Fprint* decides
+api_effect(go, "os", "Stderr", stderr).  api_effect(go, "os", "Stdout", stdout).  api_effect(go, "os", "Stdin", stdin).
+api_effect(go, "os", "Args", os_info).
+api_stream(go, "fmt", "Fprintf", 0, "").  api_stream(go, "fmt", "Fprintln", 0, "").  api_stream(go, "fmt", "Fprint", 0, "").

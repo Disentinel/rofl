@@ -129,3 +129,14 @@ void declared_streams(const char* path, char* buf) {
     std::ofstream out2;
     out2.write(buf, 4);
 }
+
+class Store {
+    std::FILE* log_;
+    std::random_device rd_;
+ public:
+    void load(const char* p) {
+        std::ifstream in(p);
+        std::thread t(nap);
+        std::fprintf(stderr, "%s", p);
+    }
+};
