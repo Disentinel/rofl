@@ -26,7 +26,7 @@ ts_assign(dart, initialized_identifier, name, value).
 ts_assign(dart, assignment_expression, left, right).
 ts_return(dart, return_statement).
 ts_wrapper(dart, parenthesized_expression).
-ts_implicit_this(dart).
+ts_implicit_this(dart). ts_member_hides(dart).
 
 -- `final T a = v, b;`: each name has the type T
 declared[value](N, T) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, T0), ts_k[ast_ts](T0, dart, type), ts_leaf[ast_ts](T0, T),

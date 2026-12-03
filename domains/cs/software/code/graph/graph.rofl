@@ -175,8 +175,16 @@ how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[va
 how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), imported_place[graph](B).
 imported_place[graph](B) :- assign[value](I, I, _), pattern_prop[value](I, _, B).
 placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
-                               not weaker[graph](C, How).
+                               not weaker[graph](C, How), not shadowed[graph](C, G).
 weaker[graph](C, scope) :- how[graph](C, import).
+-- a member of the type the call is read in, bare, hides a name of the unit's root or of a module opened whole, where the
+-- language hides by name (member_hides[code]; not Kotlin, which picks by the arguments): the far symbol is no target, and
+-- the far way no label of the near one. found does not read placed_to: no negation through a cycle
+weaker[graph](C, scope)  :- how[graph](C, this), file_of[code](C, P), member_hides[code](P).
+weaker[graph](C, import) :- how[graph](C, this), file_of[code](C, P), member_hides[code](P).
+far[graph](F, G) :- found[graph](F, _, this), found[graph](F, G, scope), not found[graph](F, G, this), file_of[code](F, P), member_hides[code](P).
+far[graph](F, G) :- found[graph](F, _, this), found[graph](F, G, import), not found[graph](F, G, this), file_of[code](F, P), member_hides[code](P).
+shadowed[graph](C, G) :- site[graph](C), callee[value](C, F), far[graph](F, G).
 placed[graph](C) :- placed_to[graph](C, _, _).
 call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
 

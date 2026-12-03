@@ -24,7 +24,7 @@ ts_assign(swift, property_declaration, name, value).  ts_assign(swift, assignmen
 ts_wrapper(swift, directly_assignable_expression).  ts_wrapper(swift, tuple_expression).
 ts_return(swift, control_transfer_statement).
 ts_string(swift, line_string_literal).
-ts_implicit_this(swift).
+ts_implicit_this(swift). ts_member_hides(swift).
 
 -- a type, unless it extends one declared elsewhere
 ts_named[ast_ts](D, class, N, Name) :- ts_k[ast_ts](D, swift, class_declaration), not attr[ast_ts](D, declaration_kind, "extension"),

@@ -28,7 +28,7 @@ ts_assign(scala, assignment_expression, left, right).
 ts_return(scala, return_expression).
 ts_wrapper(scala, parenthesized_expression).
 ts_string(scala, string).
-ts_implicit_this(scala).
+ts_implicit_this(scala). ts_member_hides(scala).
 
 -- a dotted name as a path: the identifiers of a package, the path of an import
 tree sc_next(A, B).
