@@ -271,6 +271,7 @@ ts_wanted[ast_ts](N) :- ts_decl[ast_ts](N).
 ts_wanted[ast_ts](N) :- mark[value](N, call).
 ts_wanted[ast_ts](N) :- mark[value](N, construct).
 ts_wanted[ast_ts](N) :- mark[value](N, this).
+ts_wanted[ast_ts](N) :- mark[value](N, super).
 ts_wanted[ast_ts](N) :- member[value](N, _, _).
 ts_wanted[ast_ts](N) :- module_ref[value](N, _).
 ts_wanted[ast_ts](N) :- decl[value](N, import).

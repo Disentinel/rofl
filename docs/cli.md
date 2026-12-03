@@ -845,8 +845,8 @@ Gain)` is the item of each language that moves the most calls. Checked by
 `npm test` as `graph_work` over the twenty fixtures together.
 
 What a function does outside its program is `domains/cs/software/code/graph/effects.rofl`, loaded beside the
-model with the tables of `effects/` (C, C++, C#, Dart, Go, Java, Kotlin, PHP, Python, Ruby, Swift,
-TypeScript): `effect_named[effect](Function, Effect)` (network, disk, process, environment, clock, sleep,
+model with the tables of `effects/` (C, C++, C#, Dart, Go, Java, Kotlin, Objective-C, PHP, Python, Ruby,
+Swift, TypeScript; an Objective-C message is keyed by its whole selector, libc for C and Objective-C is in `effects/c.rofl`): `effect_named[effect](Function, Effect)` (network, disk, process, environment, clock, sleep,
 random, console), each with its proof through the library call or the corpus calls that reach it;
 `api_unknown[effect](Lang, Root, Key, N)` the library calls no row covers, most called first. Checked by
 `npm test` as `graph_effects`.
