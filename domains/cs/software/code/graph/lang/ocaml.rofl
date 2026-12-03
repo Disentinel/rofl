@@ -96,7 +96,7 @@ oc_n[graph](N, R, M) :- oc_best[graph](N, R), M is count(U : oc_cand[graph](N, U
 denotes[graph](N, mod(U)) :- oc_cand[graph](N, U, R), oc_best[graph](N, R), oc_n[graph](N, R, 1).
 -- a name bound as a module before it is read, in a module that holds the place it is read at, is no file's; the nearest such binding
 -- is what it stands for where that binds it to a path, or to the functor it applies
-oc_encl[ast_ts](N, O) :- ts_up[ast_ts](O, N).
+oc_encl[ast_ts](N, O) :- oc_first[ast_ts](N), ts_up[ast_ts](O, N).
 oc_encl[ast_ts](N, O2) :- oc_encl[ast_ts](N, O), ts_up[ast_ts](O2, O).
 oc_nested[ast_ts](B) :- ts_up[ast_ts](_, B).
 oc_seen[ast_ts](N, B) :- oc_first[ast_ts](N), oc_in_file[ast_ts](N, F, S), oc_bound[ast_ts](F, S, B), line[ast_ts](N, LN), line[ast_ts](B, LB), LN > LB,
