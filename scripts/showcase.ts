@@ -56,6 +56,8 @@ async function observe(): Promise<Seen[] | undefined> {
     const errors: string[] = [], on = (e: Error) => errors.push(e.message); p.on('pageerror', on);
     await p.goto(`http://showcase.test/index.html#${file}`);
     await p.waitForFunction(() => document.querySelector('#stage .rofl-pic .stage > *, #stage .err'), null, { timeout: 30000 }).catch(() => errors.push('nothing drawn in 30 s'));
+    // a picture over code is drawn once the model has run over it, which in the page takes tens of seconds
+    await p.waitForFunction(() => document.querySelector('#stage [data-mark], #stage g.node, #stage .err'), null, { timeout: 60000 }).catch(() => {});
     await p.waitForTimeout(2500);
     const got = await p.evaluate(() => {
       const stage = document.querySelector<HTMLElement>('#stage .rofl-pic .stage'), err = document.querySelector('#stage .err')?.textContent ?? '';

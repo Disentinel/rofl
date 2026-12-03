@@ -162,6 +162,13 @@ file declares, in its own book `view`. A mark's identity is the domain term itse
 `$call(a, b)`), so nothing mints ids and marks stay stable wherever the
 names are stable.
 
+A picture's word that the model under the notebook also names (the JS model
+has `node`, `inside`, `tagged`, `placed`, `value`, `child` and `at`) is
+written as the picture's in that notebook, `pic__node`, and read back as
+`node` by the renderers, the answers and the questions: the sentences and the
+datalog cells are written as before (notebook/world.ts `clashes`, book.ts
+`pictured`; rust/rofl/src/md/mod.rs).
+
 ### Graph
 
 | relation | sentence |

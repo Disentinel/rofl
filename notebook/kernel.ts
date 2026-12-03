@@ -73,6 +73,7 @@ export class Kernel {
     }
     const cells = cellsOf(text);
     const runs = cells.filter((c) => c.kind !== 'natural');
+    this.host.pictures = world.pictures;
     const out = this.host.run(input.code, runs.map(asCell), input.data, this.wall?.());
     this.nodes = out.nodes;
     for (const [f, e] of Object.entries(out.parseErrors)) errors.push(`${f}: not parsed: ${e}`);

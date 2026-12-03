@@ -43,6 +43,15 @@ function split(text: string, md: boolean): { clauses: string; asks: Ask[] } {
 
 /** The prefix of a relation a notebook introduces: nothing outside a notebook is named with it, so what it introduces is its own. */
 export const OWN = 'nb__';
+/** The prefix of a picture's word (@graph's `node`, @table's `value`) where the model the notebook stands on names a relation so too: the
+ *  picture's words then are the picture's and the model's the model's, one level up from OWN (world.ts pictured). */
+export const PIC = 'pic__';
+/** The text with each of `names` written as the picture's: `node(` and `node[b](` are `pic__node(`, `phrase(node,` and `edb(node)` likewise. */
+export function pictured(t: string, names: readonly string[]): string {
+  if (!names.length) return t;
+  const alt = names.join('|');
+  return t.replace(new RegExp(`(?<![\\w$])(${alt})(?=[\\[(])`, 'g'), `${PIC}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${alt})([,)])`, 'g'), `$1(${PIC}$2$3`);
+}
 
 /** A head the reader knew no sentence for gets an anchor named from its words (read_md.ts slug), so the sentence declares a relation. */
 function anchored(md: string, heads: string[], prefix = ''): string {

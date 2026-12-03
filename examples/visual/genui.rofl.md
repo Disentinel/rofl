@@ -215,7 +215,6 @@ Declared as facts:
 `rofl_draws_itself` fills 0 percent of its cell.
 `rofl_draws_itself` writes its picture as "mermaid".
 `rofl_draws_itself` writes its picture as "dot".
-`rofl_draws_itself` breaks with "rule rejected: 'inside' is the closure of the tree parent and has no other conclusion: inside[main](?F,?P)@now :- nb__in".
 `scene_layers` lights 19 marks.
 `scene_layers` fills 100 percent of its cell.
 `scene_layers` writes its picture as "text".
