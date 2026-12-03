@@ -886,7 +886,7 @@ fn member(e: Val, s: Val) -> Option<bool> {
 
 /// What `E in S` enumerates: a set's elements in their order, an interval's integers from its low end (none for an
 /// infinite end), a bitset's bits from 0.
-fn elements(s: Val) -> Option<Vec<Val>> {
+pub fn elements(s: Val) -> Option<Vec<Val>> {
     if let Some(xs) = crate::join::members(s) {
         return Some(xs);
     }

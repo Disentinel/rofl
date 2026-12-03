@@ -724,15 +724,16 @@ impl<'a> Why<'a> {
                         }
                         for wt in wits.iter().filter(|_| cover.is_empty()) {
                             h = h.max(self.wit_height(wt));
-                            let slots = slots_of(prog, &*self, wt);
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
-                            let args: Vec<val::Val> = head.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
-                            let mut c = row[..key].to_vec();
-                            c.extend_from_slice(&args[key..]);
-                            let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-                            let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
-                            if !ps.contains(&p) {
-                                ps.push(p);
+                            for slots in in_bound(prog, &*self, wt) {
+                                let args: Vec<val::Val> = head.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                                let mut c = row[..key].to_vec();
+                                c.extend_from_slice(&args[key..]);
+                                let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                                let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
+                                if !ps.contains(&p) {
+                                    ps.push(p);
+                                }
                             }
                         }
                         let one = val::int(1);
@@ -1242,14 +1243,16 @@ impl<'a> Why<'a> {
                     let (key, v) = (row[..row.len() - 1].to_vec(), row[row.len() - 1]);
                     let f = crate::eval::fid(rel, &row);
                     for (k, wt) in set.witnesses(i).into_iter().enumerate() {
-                        let cv = if (wt[0] & 0xffff_ffff) >= FOLDED {
-                            v
+                        let cvs: Vec<val::Val> = if (wt[0] & 0xffff_ffff) >= FOLDED {
+                            vec![v]
                         } else {
-                            let slots = slots_of(prog, &*self, wt);
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
-                            let x = crate::eval::build(head.args.last().unwrap(), &slots);
-                            crate::join::value(op, x).unwrap_or(x)
+                            in_bound(prog, &*self, wt).iter().map(|slots| {
+                                let x = crate::eval::build(head.args.last().unwrap(), slots);
+                                crate::join::value(op, x).unwrap_or(x)
+                            }).collect()
                         };
+                        for cv in cvs {
                         let mut c = key.clone();
                         c.push(cv);
                         let cid = crate::eval::fid(rel + JOINC, &c);
@@ -1261,9 +1264,10 @@ impl<'a> Why<'a> {
                         if !ks.contains(&cid) {
                             ks.push(cid);
                         }
-                        if k == 0 {
+                        if k == 0 && !j.step.contains_key(&f) {
                             let prev = last.get(&key).copied().filter(|_| v != cv);
                             j.step.insert(f, (prev, cid));
+                        }
                         }
                     }
                     last.insert(key, f);
@@ -1899,8 +1903,8 @@ fn unify(args: &[T], row: &[val::Val], slots: &mut [val::Val], bound: &mut [bool
 /// A term with its variables' values, as the current engine writes a builtin: `+(3,4)`.
 fn render(t: &T, slots: &[val::Val], out: &mut String) {
     match t {
-        T::Var(v) => val::dict().show(slots[*v as usize], out),
-        T::Const(c) => val::dict().show(*c, out),
+        T::Var(v) => val::dict().canon(slots[*v as usize], out),
+        T::Const(c) => val::dict().canon(*c, out),
         T::Func(name, args) => {
             val::dict().show(*name, out);
             out.push('(');
@@ -2065,6 +2069,45 @@ fn premise_of(prog: &Program, ri: usize, wit: &[u64], at: impl Fn(&B) -> bool) -
 }
 
 /// The values a derivation bound: its premises unified with what they read, and each `is` and `=` it computed.
+/// The slots of a derivation, once for each element an `E in S` its witness does not keep could have bound: each
+/// that the rest of the body admits.
+fn in_bound(prog: &Program, w: &Why, wit: &[u64]) -> Vec<Vec<val::Val>> {
+    let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
+    let mut out = vec![slots_of(prog, w, wit)];
+    for (k, b) in rule.body.iter().enumerate() {
+        let B::Op(op, T::Var(v), r) = b else { continue };
+        if op != "in" {
+            continue;
+        }
+        let mut next = Vec::new();
+        for slots in out {
+            if slots[*v as usize] != 0 {
+                next.push(slots);
+                continue;
+            }
+            let Some(es) = crate::eval::elements(crate::eval::build(r, &slots)) else { continue };
+            for e in es {
+                let mut s2 = slots.clone();
+                s2[*v as usize] = e;
+                // the rest of the body after it holds under the element
+                let holds = rule.body[k + 1..].iter().all(|x| match x {
+                    B::Neg(a) => {
+                        let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &s2)).collect();
+                        !w.at.contains_key(&crate::eval::fid(a.rel, &row))
+                    }
+                    B::Op(o, l, rr) if o != "is" && o != "in" => crate::eval::test(o, l, rr, &s2),
+                    _ => true,
+                });
+                if holds {
+                    next.push(s2);
+                }
+            }
+        }
+        out = next;
+    }
+    out
+}
+
 fn slots_of(prog: &Program, w: &Why, wit: &[u64]) -> Vec<val::Val> {
     let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
     let ps = &wit[1..];
