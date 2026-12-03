@@ -59,9 +59,7 @@ api_effect(scala, "scala", "readBoolean", stdin).
 api_effect(scala, "scala", "readChar", stdin).
 -- scala.io.Source (and its fully qualified spelling)
 api_effect(scala, "scala/io.Source", "fromFile", disk_read).
-api_effect(scala, "scala/io.Source", "fromPath", disk_read).
 api_effect(scala, "Source", "fromFile", disk_read).
-api_effect(scala, "Source", "fromPath", disk_read).
 api_effect(scala, "scala/io.Source", "fromURL", net_request).
 api_effect(scala, "scala/io.Source", "fromURI", net_request).
 api_effect(scala, "Source", "fromURL", net_request).
@@ -123,11 +121,7 @@ api_effect(scala, "Random", "alphanumeric", random).
 api_effect(scala, "scala/util", "Random", random).
 api_effect(scala, "math", "random", random).
 api_effect(scala, "scala/math", "random", random).
--- scala.concurrent: Await blocks the thread until the future completes or the timeout passes
-api_effect(scala, "scala/concurrent.Await", "result", sleep).
-api_effect(scala, "scala/concurrent.Await", "ready", sleep).
-api_effect(scala, "Await", "result", sleep).
-api_effect(scala, "Await", "ready", sleep).
+-- scala.concurrent: a deadline
 api_effect(scala, "scala/concurrent/duration.Deadline", "now", clock).
 api_effect(scala, "Deadline", "now", clock).
 -- java.lang: System, Thread, Runtime, ProcessBuilder, Math
@@ -181,7 +175,6 @@ api_effect(scala, "java/io.File", "canRead", disk_meta).
 api_effect(scala, "java/io.File", "canWrite", disk_meta).
 api_effect(scala, "java/io.File", "canExecute", disk_meta).
 api_effect(scala, "java/io.File", "isHidden", disk_meta).
-api_effect(scala, "java/io.File", "isAbsolute", disk_meta).
 api_effect(scala, "java/io.File", "getCanonicalPath", disk_meta).
 api_effect(scala, "java/io.File", "getCanonicalFile", disk_meta).
 api_effect(scala, "java/io.File", "getTotalSpace", disk_meta).
@@ -196,7 +189,6 @@ api_effect(scala, "File", "canRead", disk_meta).
 api_effect(scala, "File", "canWrite", disk_meta).
 api_effect(scala, "File", "canExecute", disk_meta).
 api_effect(scala, "File", "isHidden", disk_meta).
-api_effect(scala, "File", "isAbsolute", disk_meta).
 api_effect(scala, "File", "getCanonicalPath", disk_meta).
 api_effect(scala, "File", "getCanonicalFile", disk_meta).
 api_effect(scala, "File", "getTotalSpace", disk_meta).
@@ -496,13 +488,9 @@ api_effect(scala, "DatagramSocket", "receive", net_request).
 api_effect(scala, "java/net.InetAddress", "getByName", dns).
 api_effect(scala, "java/net.InetAddress", "getAllByName", dns).
 api_effect(scala, "java/net.InetAddress", "getLocalHost", dns).
-api_effect(scala, "java/net.InetAddress", "getByAddress", dns).
-api_effect(scala, "java/net.InetAddress", "getLoopbackAddress", dns).
 api_effect(scala, "InetAddress", "getByName", dns).
 api_effect(scala, "InetAddress", "getAllByName", dns).
 api_effect(scala, "InetAddress", "getLocalHost", dns).
-api_effect(scala, "InetAddress", "getByAddress", dns).
-api_effect(scala, "InetAddress", "getLoopbackAddress", dns).
 api_effect(scala, "java/net.URL", "openConnection", net_request).
 api_effect(scala, "java/net.URL", "openStream", net_request).
 api_effect(scala, "URL", "openConnection", net_request).
@@ -554,8 +542,6 @@ api_effect(scala, "java/util.Random", "nextFloat", random).
 api_effect(scala, "java/util.Random", "nextBoolean", random).
 api_effect(scala, "java/util.Random", "nextBytes", random).
 api_effect(scala, "java/util.Random", "nextGaussian", random).
-api_effect(scala, "java/util.Random", "nextString", random).
-api_effect(scala, "java/util.Random", "nextPrintableChar", random).
 api_effect(scala, "java/util.Random", "ints", random).
 api_effect(scala, "java/util.Random", "doubles", random).
 api_effect(scala, "java/util.Random", "longs", random).
