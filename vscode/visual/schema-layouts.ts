@@ -110,10 +110,11 @@ const nd = (c: Pick<Ctx, 'node'>, id: string) => c.node(id) as Any;
 // matrix: a grid of boxes. A box with `row` and `col` (any keys) sits in that cell; a box with `head: 'row'`
 // (and `row`) or `head: 'col'` (and `col`) is the head of its row or column. Order of keys = order of the heads,
 // then of first appearance. The frame (or data) may carry `blocks: [{ from, to, label? }]`: diagonal key ranges to outline.
-// A box with `span: n` spreads over n columns from its own. Boxes without a cell (notes) stand to the right of the grid.
+// A box with `span: n` spreads over n columns from its own. Boxes without a cell (notes) stand to the right of the grid, or under it in
+// `matrix-down`.
 {
   const GAP = 6, SIDE = 40;
-  const grid = ({ ids, size, node: nodeOf, scope, data }: Ctx): Placed => {
+  const grid = (down: boolean) => ({ ids, size, node: nodeOf, scope, data }: Ctx): Placed => {
     const node = (i: string) => nodeOf(i) as Any;
     const rows: string[] = [], cols: string[] = [], at = (a: string[], k: string) => { if (!a.includes(k)) a.push(k); };
     const heads = ids.filter((i) => node(i).head), cells = ids.filter((i) => !node(i).head && node(i).row != null && node(i).col != null), rest = ids.filter((i) => !heads.includes(i) && !cells.includes(i));
@@ -130,7 +131,7 @@ const nd = (c: Pick<Ctx, 'node'>, id: string) => c.node(id) as Any;
     const W = Math.max(0, cx - GAP), H = Math.max(0, cy - GAP), pos: Record<string, At> = {};
     for (const i of cells) { const n = node(i), s = size(i); pos[i] = { x: x[n.col] + (n.span > 1 ? 0 : (cw[n.col] - s.w) / 2), y: y[n.row] + (rh[n.row] - s.h) / 2 }; }
     for (const i of heads) { const n = node(i), s = size(i); pos[i] = n.head === 'row' ? { x: hw - s.w, y: y[n.row] + (rh[n.row] - s.h) / 2 } : { x: x[n.col] + (cw[n.col] - s.w) / 2, y: hh - s.h }; }
-    let ry = 0; for (const i of rest) { pos[i] = { x: W + SIDE, y: ry }; ry += size(i).h + GAP; }
+    let ry = 0, rx = 0; for (const i of rest) { if (down) { pos[i] = { x: rx, y: H + SIDE }; rx += size(i).w + SIDE; } else { pos[i] = { x: W + SIDE, y: ry }; ry += size(i).h + GAP; } }
     const spec: Any = scope ? node(scope) : data;
     let d = '';
     rows.forEach((r, k) => { if (cols[k] != null && cols[k] === r) d += `<rect class="lane" x="${x[r] - 3}" y="${y[r] - 3}" width="${cw[r] + 6}" height="${rh[r] + 6}" rx="6"></rect>`; });
@@ -144,7 +145,8 @@ const nd = (c: Pick<Ctx, 'node'>, id: string) => c.node(id) as Any;
     }
     return { pos, decor: d };
   };
-  layout('matrix', { place: grid, keep: grid });
+  layout('matrix', { place: grid(false), keep: grid(false) });
+  layout('matrix-down', { place: grid(true), keep: grid(true) });
 }
 
 // table: rows of boxes in named columns. A box has `row` (any key) and `col` (key of a column); several boxes in

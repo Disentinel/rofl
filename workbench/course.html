@@ -62,6 +62,7 @@
   aside { display: flex; flex-direction: column; } aside > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   aside .rofl-embed { display: flex; flex-direction: column; gap: 10px; } aside .rofl-pic:has(.cy) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   aside .rofl-pic:has(.cy) .stage { flex: 1; min-height: 22rem; position: relative; } aside .rofl-pic .stage > .cy { height: 100%; }
+  @media (min-width: 900px) { aside .rofl-pic table.view { width: 100%; font-size: 1rem; } aside .rofl-pic table.view :is(th, td) { padding: .55rem .75rem; } }
   aside .rofl-pic { border-radius: 0; } aside .rofl-pic .cy { height: min(62vh, 50rem); } aside .rofl-pic .stage > svg:not(.sch svg) { width: 100%; height: auto; max-height: 70vh; } aside .rofl-embed .note { color: var(--fg2); } aside .rofl-embed .err { color: var(--fail); }
   .next { margin-top: 2rem; } .next a { font: 500 0.875rem var(--mono); color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--cyan-dim); }
   main table { border-collapse: collapse; margin: 6px 0 0.875rem; font-size: 0.875rem; color: var(--fg1); } main th, main td { border-bottom: 1px solid var(--fg4); padding: 5px 0.875rem 5px 0; text-align: left; } main th { color: var(--fg2); font: 500 0.75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }

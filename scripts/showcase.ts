@@ -63,7 +63,7 @@ async function observe(): Promise<Seen[] | undefined> {
       const texts = [...document.querySelectorAll('#stage details.as > summary')].map((s) => (s.textContent ?? '').replace(/^as /, '').replace(/ .*/, ''));
       if (!stage) return { marks, texts, err };
       const r = stage.getBoundingClientRect(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const e of stage.querySelectorAll('[data-mark], g.node, g.edge, text, rect, path, circle, canvas, td, th, li, .body')) {
+      for (const e of stage.querySelectorAll('[data-mark], g.node, g.edge, text, rect, path, circle, ellipse, polygon, line, image, canvas, td, th, li, .body')) {
         const b = e.getBoundingClientRect(); if (!b.width && !b.height) continue;
         x0 = Math.min(x0, Math.max(b.left, r.left)); y0 = Math.min(y0, Math.max(b.top, r.top)); x1 = Math.max(x1, Math.min(b.right, r.right)); y1 = Math.max(y1, Math.min(b.bottom, r.bottom));
       }

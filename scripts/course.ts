@@ -34,6 +34,8 @@ export function site(src: string, out: string, entries: Entry[], title?: string)
   };
   const lessons = entries.map(({ file, part, label }) => {
     const text = readFileSync(`${src}${file}`, 'utf8'); beside(`${src}${file}`);
+    // the files a tour step shows in a pane, read from the page's root as their path in the tree says
+    for (const [, f] of text.matchAll(/step_code\(\w+, \d+, "([^"]+)"/g)) if (existsSync(ROOT + f)) { mkdirSync(path.dirname(`${out}/${f}`), { recursive: true }); copyFileSync(ROOT + f, `${out}/${f}`); }
     // the lesson's sentences as the engine reads them, for the reader who asks what the code looks like
     copyFileSync(readWorldMd(`${src}${file}`).rofl, `${out}/lessons/${at(src + file).replace(/\.rofl\.md$/, '.code.rofl')}`);
     return { file, path: at(src + file), title: /^# (.*)$/m.exec(text)?.[1] ?? file, part, ...(label && { label }) };

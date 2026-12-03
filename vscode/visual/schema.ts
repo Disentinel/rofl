@@ -11,7 +11,9 @@ export type Box = {
 };
 export type Line = { s: string; t: string; label?: string; kind?: string; show?: boolean; tags?: string[]; paint?: string; fact?: string; contract?: [string, string][] };
 export type Note = { id: string; title?: string; body?: string; to: string[]; arrow?: string; parent?: string | null };
-export type Schema = { nodes: Box[]; links: Line[]; notes?: Note[]; layout?: string; heat?: { label: string }; [k: string]: unknown };
+/** `turns`: layouts the picture may take instead of `layout`; in a host that grows (`data-grow`) the one that draws it largest in the host's
+ *  shape is taken, and taken again when the host turns from wide to tall or back. */
+export type Schema = { nodes: Box[]; links: Line[]; notes?: Note[]; layout?: string; turns?: string[]; heat?: { label: string }; [k: string]: unknown };
 type At = { x: number; y: number };
 type Size = { w: number; h: number };
 export type Ctx = { scope: string | null; ids: string[]; pairs: [string, string][]; size(id: string): Size; node(id: string): Box; links: Line[]; data: Schema };
@@ -495,11 +497,26 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
     boxDrag = null;
   });
 
+  const tall = () => { const r = host.getBoundingClientRect(); return r.height > r.width; };
+  let laidTall = false;
+  async function layOut() {
+    const r = host.getBoundingClientRect();
+    if (!data.turns?.length || !host.closest('[data-grow]') || !r.width || !r.height) return layoutScope(null);
+    let best = data.layout, most = -1;
+    for (const t of data.turns) {
+      data.layout = t; await layoutScope(null);
+      const { x0, y0, x1, y1 } = bounds(shown()), k = Math.min(r.width / (x1 - x0 + 40), r.height / (y1 - y0 + 40));
+      if (k > most * 1.05) { most = k; best = t; }
+    }
+    laidTall = tall();
+    if (data.layout !== best) { data.layout = best; await layoutScope(null); }
+  }
+
   await Promise.race([doc.fonts?.ready, new Promise((ok) => setTimeout(ok, 1500))]);
-  await layoutScope(null);
+  await layOut();
   render(false);
   fit();
-  new ResizeObserver(() => fit()).observe(host);
+  new ResizeObserver(async () => { if (data.turns?.length && host.closest('[data-grow]') && tall() !== laidTall) { await layOut(); render(false); } fit(); }).observe(host);
   return {
     fit,
     placed: () => shown().filter((id) => !isFrame(id) && N[id].kind !== 'note').map((id) => { const a = abs(id), s = sz(id); return `placed(${id}, ${Math.round(a.x + s.w / 2)}, ${Math.round(a.y + s.h / 2)}).`; }).sort(),

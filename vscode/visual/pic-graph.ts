@@ -13,7 +13,7 @@ export type Look = { layout?: string; groups?: string; kinds?: Record<string, st
 /** The view's facts as a schema: its groups frames, its marks boxes, its links lines, its notes notes. */
 export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   const is = (rel: string) => v.facts.filter((f) => f.rel === rel);
-  const parent = new Map(is('inside').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
+  const parent = new Map(is('grouped_in').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
   const placed = new Map(is('placed').map((f) => [f.args[0], { x: Number(f.args[1]), y: Number(f.args[2]) }]));
   const laidAs = new Map(is('laid_out').map((f) => [f.args[0], unquote(f.args[1])]));
   const named = new Map(is('labelled').map((f) => [f.args[0], unquote(f.args[1])]));
@@ -48,7 +48,11 @@ export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   const notes: Note[] = [...said].map(([id, n]) => ({ id, ...n, to: is('points_at').filter((f) => f.args[0] === id).map((f) => f.args[1]), arrow: is('points_at').find((f) => f.args[0] === id)?.args[2] ?? '' }))
     .map((n) => ({ ...n, arrow: unquote(n.arrow) }));
   const top = laidAs.get('picture') ?? (placed.size ? 'placed' : look.layout ?? 'layered-right');
-  return { data: { nodes, links, notes, layout: top }, entries };
+  // a flow nobody fixed (no layout said, no place, no rank) may turn to fit the shape of its cell
+  const free = !laidAs.has('picture') && !placed.size && !is('above').length && !is('left_of').length && ['layered-right', 'layered-down'].includes(top);
+  // the shapes the picture may take to fit its cell: a free graph either way round, a matrix with its notes beside or under it
+  const turns = free ? [top, top === 'layered-right' ? 'layered-down' : 'layered-right'] : top === 'matrix' && notes.length ? ['matrix', 'matrix-down'] : undefined;
+  return { data: { nodes, links, notes, layout: top, ...(turns && { turns }) }, entries };
 }
 
 export async function mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void, look: Look = {}): Promise<void> {

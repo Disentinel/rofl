@@ -52,6 +52,15 @@ A note S is titled "Slipped" and says T if S at E says T.
 
 The note S points at a mark E saying "a day late" if S at E says T.
 
+> Two checks keep the week honest: nothing waits on an event that came
+> later, and nothing happens after the release.
+
+<a id="waits_on_later"></a>An event A waits on a later one if A waited for B, A of T happened on day D, B of U happened on day F, and D < F.
+
+<a id="after_release"></a>An event E comes after the release if E of T happened on day D, `release` of U happened on day R, and D > R.
+
 ```rofl
 draw graph
+never A waits on a later one
+never E comes after the release
 ```

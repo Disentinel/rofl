@@ -71,6 +71,7 @@ function chapter(text: string): string {
 let embed: Embed | undefined, scanner: Promise<void> | undefined;   // the JS scanner, oxc in wasm, loaded by the first lesson over code
 async function open(file: string) {
   const l = lessons.find((x) => x.file === file) ?? lessons[0]; navigation(l.file);
+  document.querySelectorAll('.kit-pane, .kit-links').forEach((e) => e.remove()); // the last lesson's tour panes
   const after = () => { const next = lessons[lessons.indexOf(l) + 1]; return next ? `<p class="next"><a href="#${esc(next.file)}">Дальше: ${number.get(next.file)} ${esc(next.title)} →</a></p>` : ''; };
   $('shell').classList.toggle('book', !!l.chapter);
   if (l.chapter) {

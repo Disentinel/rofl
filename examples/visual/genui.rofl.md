@@ -58,6 +58,7 @@ Declared as facts:
 `paint_shop` draws the kind `graph`.
 `paint_shop` checks itself.
 `release_week` draws the kind `graph`.
+`release_week` checks itself.
 `rofl_draws_itself` draws the kind `graph`.
 `rofl_draws_itself` checks itself.
 `service_contracts` draws the kind `graph`.
@@ -66,7 +67,9 @@ Declared as facts:
 `tour_flowchart` tours its picture.
 `tour_flowchart` checks itself.
 `what_to_do_first` draws the kind `graph`.
+`what_to_do_first` checks itself.
 `who_knows_what` draws the kind `graph`.
+`who_knows_what` checks itself.
 `platform_whatif` draws the kind `architecture`.
 `platform_whatif` checks itself.
 `shop_architecture` draws the kind `architecture`.
@@ -78,6 +81,7 @@ Declared as facts:
 `burnout_loop` draws the kind `causal`.
 `burnout_loop` checks itself.
 `claim_proof` draws the kind `proof`.
+`claim_proof` checks itself.
 `deploy_argument` draws the kind `argument`.
 `deploy_argument` checks itself.
 `checkout_sequence` draws the kind `time`.
@@ -129,14 +133,14 @@ Declared as facts:
 `access_upset` fills 83 percent of its cell.
 `access_upset` writes its picture as "markdown".
 `blast_pick` lights 24 marks.
-`blast_pick` fills 18 percent of its cell.
+`blast_pick` fills 84 percent of its cell.
 `blast_pick` writes its picture as "mermaid".
 `blast_pick` writes its picture as "dot".
 `blocks_release` lights 5 marks.
 `blocks_release` fills 29 percent of its cell.
 `blocks_release` writes its picture as "text".
 `breaker_timing` lights 10 marks.
-`breaker_timing` fills 89 percent of its cell.
+`breaker_timing` fills 90 percent of its cell.
 `breaker_timing` writes its picture as "wavedrom".
 `breaker_timing` writes its picture as "mermaid".
 `burnout_loop` lights 14 marks.
@@ -144,10 +148,10 @@ Declared as facts:
 `burnout_loop` writes its picture as "mermaid".
 `burnout_loop` writes its picture as "dot".
 `checkout_sequence` lights 5 marks.
-`checkout_sequence` fills 66 percent of its cell.
+`checkout_sequence` fills 76 percent of its cell.
 `checkout_sequence` writes its picture as "mermaid".
-`claim_process` lights 20 marks.
-`claim_process` fills 48 percent of its cell.
+`claim_process` lights 17 marks.
+`claim_process` fills 37 percent of its cell.
 `claim_process` writes its picture as "mermaid".
 `claim_process` writes its picture as "dot".
 `claim_proof` lights 21 marks.
@@ -159,7 +163,7 @@ Declared as facts:
 `coverage_heatmap` fills 90 percent of its cell.
 `coverage_heatmap` writes its picture as "markdown".
 `coverage` lights 3 marks.
-`coverage` fills 24 percent of its cell.
+`coverage` fills 89 percent of its cell.
 `coverage` writes its picture as "markdown".
 `deploy_argument` lights 26 marks.
 `deploy_argument` fills 66 percent of its cell.
@@ -174,37 +178,37 @@ Declared as facts:
 `layout_words` writes its picture as "mermaid".
 `layout_words` writes its picture as "dot".
 `lesson_fixpoint` lights 3 marks.
-`lesson_fixpoint` fills 28 percent of its cell.
+`lesson_fixpoint` fills 73 percent of its cell.
 `lesson_fixpoint` writes its picture as "text".
 `lesson_request` lights 1 marks.
-`lesson_request` fills 22 percent of its cell.
+`lesson_request` fills 60 percent of its cell.
 `lesson_request` writes its picture as "text".
 `office_plan` lights 6 marks.
-`office_plan` fills 53 percent of its cell.
+`office_plan` fills 74 percent of its cell.
 `office_plan` writes its picture as "geojson".
 `oncall_euler` lights 7 marks.
 `oncall_euler` fills 45 percent of its cell.
 `oncall_euler` writes its picture as "markdown".
 `order_states` lights 13 marks.
-`order_states` fills 11 percent of its cell.
+`order_states` fills 66 percent of its cell.
 `order_states` writes its picture as "mermaid".
 `order_states` writes its picture as "dot".
 `outage_timeline` lights 7 marks.
-`outage_timeline` fills 74 percent of its cell.
+`outage_timeline` fills 89 percent of its cell.
 `outage_timeline` writes its picture as "mermaid".
-`paint_shop` lights 12 marks.
-`paint_shop` fills 48 percent of its cell.
+`paint_shop` lights 11 marks.
+`paint_shop` fills 36 percent of its cell.
 `paint_shop` writes its picture as "mermaid".
 `paint_shop` writes its picture as "dot".
-`platform_whatif` lights 48 marks.
-`platform_whatif` fills 33 percent of its cell.
+`platform_whatif` lights 46 marks.
+`platform_whatif` fills 44 percent of its cell.
 `platform_whatif` writes its picture as "mermaid".
 `platform_whatif` writes its picture as "dot".
 `rail_map` lights 14 marks.
-`rail_map` fills 84 percent of its cell.
+`rail_map` fills 94 percent of its cell.
 `rail_map` writes its picture as "geojson".
 `release_week` lights 16 marks.
-`release_week` fills 49 percent of its cell.
+`release_week` fills 50 percent of its cell.
 `release_week` writes its picture as "mermaid".
 `release_week` writes its picture as "dot".
 `rofl_draws_itself` lights 0 marks.
@@ -215,19 +219,19 @@ Declared as facts:
 `scene_layers` lights 19 marks.
 `scene_layers` fills 100 percent of its cell.
 `scene_layers` writes its picture as "text".
-`service_contracts` lights 13 marks.
-`service_contracts` fills 40 percent of its cell.
+`service_contracts` lights 11 marks.
+`service_contracts` fills 55 percent of its cell.
 `service_contracts` writes its picture as "mermaid".
 `service_contracts` writes its picture as "dot".
 `shipping_decision` lights 20 marks.
-`shipping_decision` fills 49 percent of its cell.
+`shipping_decision` fills 93 percent of its cell.
 `shipping_decision` writes its picture as "markdown".
-`shop_architecture` lights 15 marks.
-`shop_architecture` fills 33 percent of its cell.
+`shop_architecture` lights 14 marks.
+`shop_architecture` fills 48 percent of its cell.
 `shop_architecture` writes its picture as "mermaid".
 `shop_architecture` writes its picture as "dot".
 `spat_thursday` lights 14 marks.
-`spat_thursday` fills 85 percent of its cell.
+`spat_thursday` fills 88 percent of its cell.
 `spat_thursday` writes its picture as "mermaid".
 `spat_week` lights 72 marks.
 `spat_week` fills 95 percent of its cell.
@@ -240,7 +244,7 @@ Declared as facts:
 `suite_chart` writes its picture as "markdown".
 `suite_chart` writes its picture as "vega-lite".
 `tour_flowchart` lights 12 marks.
-`tour_flowchart` fills 4 percent of its cell.
+`tour_flowchart` fills 40 percent of its cell.
 `tour_flowchart` writes its picture as "mermaid".
 `tour_flowchart` writes its picture as "dot".
 `wardley` lights 13 marks.
@@ -248,11 +252,11 @@ Declared as facts:
 `wardley` writes its picture as "vega-lite".
 `wardley` writes its picture as "geojson".
 `what_to_do_first` lights 9 marks.
-`what_to_do_first` fills 39 percent of its cell.
+`what_to_do_first` fills 45 percent of its cell.
 `what_to_do_first` writes its picture as "mermaid".
 `what_to_do_first` writes its picture as "dot".
 `who_knows_what` lights 19 marks.
-`who_knows_what` fills 18 percent of its cell.
+`who_knows_what` fills 46 percent of its cell.
 `who_knows_what` writes its picture as "mermaid".
 `who_knows_what` writes its picture as "dot".
 ```
