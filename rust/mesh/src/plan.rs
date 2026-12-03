@@ -1433,6 +1433,13 @@ impl Program {
                 }
             }
         }
+        // a dominance through its own relation
+        let mut subs: Vec<(String, String)> = self.dom_reads.iter().map(|(p, b)| (base(*p), base(*b))).collect();
+        subs.sort();
+        subs.dedup();
+        if let Some((p, b)) = subs.iter().find(|(p, b)| p == b || reached.get(b).is_some_and(|s| s.contains(p))) {
+            return format!("the dominance of {p} reads {b}, which depends on {p} itself: which of two values dominates is decided from relations closed below it (docs/aggregates.md, \"Subsumption, as built\")");
+        }
         // a lattice negated inside its own recursion
         for r in &self.rules {
             for b in &r.body {

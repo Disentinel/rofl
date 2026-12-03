@@ -901,7 +901,10 @@ fn main() {
         }
     }
     if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
-        withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown);
+        if let Some(m) = withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown) {
+            eprintln!("refused: {m}");
+            std::process::exit(3);
+        }
     }
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
@@ -1385,7 +1388,7 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
 
 /// THE CONSEQUENCES OF A DOMINATED VALUE ARE WITHDRAWN: a fact that a value since dominated reached stands only by a
 /// derivation that does not rest on one; what stands none is taken out of the answer, as the current engine leaves it.
-fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usize, u64, Vec<u64>)], shown: &[bool]) {
+fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usize, u64, Vec<u64>)], shown: &[bool]) -> Option<String> {
     use std::collections::{HashMap, HashSet};
     let mut at: HashMap<u64, (usize, usize, usize)> = HashMap::new();
     let mut users: HashMap<u64, Vec<u64>> = HashMap::new();
@@ -1415,8 +1418,29 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
             }
         }
     }
-    // a value of a front stands: the dominance judged it
-    let mut stands: HashSet<u64> = reach.iter().copied().filter(|f| prog.doms.contains_key(&at[f].1)).collect();
+    // the values that dominated each dominated one: what beat it, what beat that, and so on
+    let mut by: HashMap<u64, Vec<u64>> = HashMap::new();
+    for b in prog.beaten.lock().unwrap().iter() {
+        by.entry(eval::fid(b.0, &b.1)).or_default().push(eval::fid(b.0, &b.2));
+    }
+    let ups: HashMap<u64, HashSet<u64>> = seeds
+        .iter()
+        .map(|&g| {
+            let mut out = HashSet::new();
+            let mut todo = vec![g];
+            while let Some(x) = todo.pop() {
+                for &y in by.get(&x).into_iter().flatten() {
+                    if out.insert(y) {
+                        todo.push(y);
+                    }
+                }
+            }
+            (g, out)
+        })
+        .collect();
+    // a value of a front stands by any derivation, a dominated value it was reached through its history; any other
+    // fact by one that rests on no dominated value
+    let mut stands: HashSet<u64> = HashSet::new();
     loop {
         let before = stands.len();
         for &f in &reach {
@@ -1424,7 +1448,20 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
                 continue;
             }
             let (w, r, i) = at[&f];
-            if sets[w][r].witnesses(i).into_iter().any(|wt| eval::prems(wt).iter().all(|p| !seeds.contains(p) && (!reach.contains(p) || stands.contains(p)))) {
+            let front = prog.doms.contains_key(&r);
+            let wts: Vec<_> = sets[w][r].witnesses(i).into_iter().collect();
+            // a firing on a dominated value its rule fired again on what dominates it: that value is its history
+            let refired = |wt: &[u64]| {
+                let ps = eval::prems(wt);
+                wts.iter().any(|q| {
+                    let qs = eval::prems(q);
+                    q[0] & 0xffff_ffff == wt[0] & 0xffff_ffff && qs.len() == ps.len() && ps.iter().zip(&qs).all(|(p, q)| !seeds.contains(p) || ups.get(p).is_some_and(|u| u.contains(q)))
+                })
+            };
+            if wts.iter().any(|wt| {
+                let ps = eval::prems(wt);
+                (front || ps.iter().all(|p| !seeds.contains(p)) || refired(wt)) && ps.iter().all(|p| !reach.contains(p) || stands.contains(p))
+            }) {
                 stands.insert(f);
             }
         }
@@ -1432,6 +1469,45 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
             break;
         }
     }
+    let d = val::dict();
+    let key = |r: usize, row: &[u64]| {
+        let mut t = format!("{}(", prog.rels[r].name);
+        for (k, v) in row.iter().enumerate() {
+            if k > 0 {
+                t.push(',');
+            }
+            d.show(*v, &mut t);
+        }
+        t.push(')');
+        t
+    };
+    let mut fronts: Vec<u64> = reach.iter().copied().filter(|f| prog.doms.contains_key(&at[f].1)).collect();
+    fronts.sort_by_key(|f| at[f]);
+    if let Some(f) = fronts.iter().find(|f| !stands.contains(f)) {
+        let (w, r, i) = at[f];
+        return Some(format!("{} rests only on what a dominated value concluded: a consumer inside the recursion is not monotone in the dominance (docs/aggregates.md, \"Subsumption, as built\")", key(r, sets[w][r].row(i))));
+    }
+    // a value of a front concluded only from values since dominated: its rule is not monotone in the dominance
+    let beaten = prog.beaten.lock().unwrap();
+    for f in &fronts {
+        let (w, r, i) = at[f];
+        let wts: Vec<_> = sets[w][r].witnesses(i).into_iter().collect();
+        if wts.iter().any(|wt| eval::prems(wt).iter().all(|p| !seeds.contains(p))) {
+            continue;
+        }
+        let Some(wt) = wts.first() else { continue };
+        let Some(g) = eval::prems(wt).into_iter().find(|p| seeds.contains(p)) else { continue };
+        let Some(b) = beaten.iter().rev().find(|b| eval::fid(b.0, &b.1) == g) else { continue };
+        let rule = prog.rules[(wt[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?").to_string();
+        let x = key(r, sets[w][r].row(i));
+        let rel = prog.rels[b.0].name.split('[').next().unwrap_or("").to_string();
+        return Some(format!(
+            "program rejected: rule {rule} is not monotone in the dominance of {rel}: it concluded {x} from {}, which {} dominates, and nothing its rules concluded from what dominates it is {x} or dominates it (docs/aggregates.md, \"Subsumption, as built\")",
+            key(b.0, &b.1),
+            key(b.0, &b.2)
+        ));
+    }
+    drop(beaten);
     let mut gone = prog.withdrawn.lock().unwrap();
     for f in reach.into_iter().filter(|f| !stands.contains(f)) {
         let (w, r, i) = at[&f];
@@ -1452,6 +1528,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         }
         gone.insert(f);
     }
+    None
 }
 
 /// The lattice cells of this tick the holes name: `hole[$kernel]($lattice(Rel, Book, Tick, Key), _)`.
