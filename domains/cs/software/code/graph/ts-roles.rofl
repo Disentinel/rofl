@@ -27,6 +27,8 @@
 --   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
 --   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
 --                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
+--   field_fn[code](D)                the function D is written as a field of a table (Lua's `function t.f()`): its name is no top-level name
+--   lib_made[code](Root, Key)        the library's Key of the global Root makes a value of its own (Lua's io.open: a file), a library's value
 --   receiver_scope[code](P)          a method declared outside its type reads the members of that type by their bare names (C++)
 --   reexport[code](M)                the module reference M is an `export`: the module lends its names to whoever imports this one
 --   imports_private[code](P)         an import binds its names in its file alone: the other files of the unit do not see them (Scala)
