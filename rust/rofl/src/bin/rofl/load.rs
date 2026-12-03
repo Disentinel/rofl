@@ -99,6 +99,12 @@ fn cut_why(s: &Session) -> String {
         "the disk cap of the cache was reached, and the world stopped there".into()
     } else if s.eval.space_cut() {
         format!("the row wall of {} rows that --space set was met; a larger --space goes further while memory holds", s.eval.space)
+    } else if s.eval.carried_steps() > s.eval.budget / 2 {
+        // (a larger budget is no help where a hole's unknown is carried through the world: the hole is the place to look)
+        let mut why: Vec<&str> = s.eval.rule_holes().iter().map(|h| s.eval.h.name(h.1)).collect();
+        why.sort_unstable();
+        why.dedup();
+        format!("the step budget of {} steps was spent, most of it carrying what a rule's hole ({}) left unknown to what reads it; `rofl explain` names the rules holed and those the steps went to", s.eval.budget, why.join(", "))
     } else {
         format!("the step budget of {} steps was spent; --budget sets it, a larger one goes further", s.eval.budget)
     }

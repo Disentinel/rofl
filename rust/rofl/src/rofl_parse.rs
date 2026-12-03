@@ -100,11 +100,28 @@ impl Elem {
 
 /// A term as source text: a variable by its name, everything else as
 /// `canon_term` writes it.
+const ARITH: [&str; 5] = ["+", "-", "*", "/", "mod"];
+
 pub fn src_term(h: &Heap, t: Term, out: &mut String) {
     match t.kind() {
         TermK::Var(v) => {
             let n = h.name(v);
             out.push_str(if n.starts_with("_$") { "_" } else { n });
+        }
+        // (arithmetic as written, `LT - 4`, so that the text read back is the same rule)
+        TermK::Func(i) if h.fargs(i).len() == 2 && ARITH.contains(&h.name(h.fname(i))) => {
+            let (a, b) = (h.fargs(i)[0], h.fargs(i)[1]);
+            let operand = |t: Term, out: &mut String| {
+                let nested = matches!(t.kind(), TermK::Func(j) if h.fargs(j).len() == 2 && ARITH.contains(&h.name(h.fname(j))));
+                if nested { out.push('('); }
+                src_term(h, t, out);
+                if nested { out.push(')'); }
+            };
+            operand(a, out);
+            out.push(' ');
+            out.push_str(h.name(h.fname(i)));
+            out.push(' ');
+            operand(b, out);
         }
         TermK::Func(i) => {
             out.push_str(h.name(h.fname(i)));
