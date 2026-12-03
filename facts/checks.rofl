@@ -4979,6 +4979,7 @@ check_file("graph_effects", "domains/cs/software/code/graph/effects/kotlin.rofl"
 check_file("graph_effects", "domains/cs/software/code/graph/effects/php.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/python.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/ruby.rofl").
+check_file("graph_effects", "domains/cs/software/code/graph/effects/scala.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/swift.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/typescript.rofl").
 check_file("graph_effects", "examples/graph/effects/c/facts.rofl").
@@ -4989,6 +4990,7 @@ check_file("graph_effects", "examples/graph/effects/kt/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/php/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/py/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/rb/facts.rofl").
+check_file("graph_effects", "examples/graph/effects/scala/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/swift/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/ts/facts.rofl").
 check_opt("graph_effects", one_engine, rust).
