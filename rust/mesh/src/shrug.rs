@@ -153,6 +153,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             "inherited" => from_of(*t),
             "budget" => d.func(d.atom("spent"), &[d.atom("steps"), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
+            "conflict" => d.func(d.atom("parties"), &[list(&sorted(prog.conflicts.lock().unwrap().get(t).cloned().unwrap_or_default()))]),
             // a widened cell: the value it closed on
             "widened" => match prog.frozen.iter().find(|((r, k), _)| crate::eval::lattice_term(&prog.rels[*r].name, k) == *t) {
                 Some((_, v)) => d.func(d.atom("within"), &[*v]),

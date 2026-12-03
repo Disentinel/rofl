@@ -178,6 +178,11 @@ pub struct Cx {
     /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
     /// done and it does not.
     pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
+    /// The subsumptive relations whose dominance bodies' rows are read; a value that comes before is held for then.
+    dom_ready: std::collections::HashSet<usize>,
+    /// The `unknown(A)` notes held until A's layer is done.
+    pending_meta: Vec<(usize, Vec<Val>, usize)>,
+    dom_wait: Vec<(usize, Vec<Val>, u64, Vec<u64>)>,
 }
 
 pub type DomRows = std::collections::HashMap<String, std::collections::HashSet<Vec<Val>>>;
@@ -860,6 +865,9 @@ impl Cx {
             dom_seen: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
             pending_wd: Vec::new(),
+            dom_ready: Default::default(),
+            pending_meta: Vec::new(),
+            dom_wait: Vec::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
             open_src: None,
             wsteps: Default::default(),
@@ -1127,8 +1135,11 @@ impl Cx {
             return;
         }
         let Ins::New(i) = self.usets[rel].insert(row) else { return };
-        // what a hole left out is noted `unknown(A)`, itself unknown
-        if let Some(Some(u)) = prog.meta_unk.get(rel) {
+        // what a hole left out is noted `unknown(A)`, itself unknown; where it is read above, once its layer is done
+        // and only if nothing concluded it since
+        if let Some(Some(u)) = prog.meta_unk.get(rel).filter(|u| u.is_some_and(|u| prog.rels[u].stratum > prog.rels[rel].stratum) && !row.contains(&unk())) {
+            self.pending_meta.push((rel, row.to_vec(), *u));
+        } else if let Some(Some(u)) = prog.meta_unk.get(rel) {
             let d = val::dict();
             let name = prog.rels[rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
             let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
@@ -1212,6 +1223,95 @@ impl Cx {
                     self.dominated_by(prog, rel, &v, &y, by, cur);
                 }
             }
+        }
+    }
+
+    /// Each subsumptive cell of a layer just closed, checked against every value it was given: a value that
+    /// dominates itself (`dominance_cycle`), or one dominated by no member of the front, or a member dominated
+    /// (`dominance_intransitive`), is a conflict, and the cell a hole whose parties are those values.
+    fn sub_check(&mut self, prog: &Program, s: u64, cur: u64) {
+        let mut keys: Vec<(usize, Vec<Val>)> = self.fronts.keys().filter(|(r, _)| prog.rels[*r].stratum as u64 + 1 == s && prog.doms.contains_key(r)).cloned().collect();
+        keys.sort();
+        let d = val::dict();
+        for (rel, key) in keys {
+            let doms = &prog.doms[&rel];
+            let held = prog.held_holes.contains(&(rel, key.clone()));
+            let mut all: Vec<Vec<Val>> = self.fronts[&(rel, key.clone())].clone();
+            all.extend(self.dom_seen.get(&(rel, key.clone())).into_iter().flatten().cloned());
+            all.sort();
+            all.dedup();
+            let dom = |x: &[Val], y: &[Val]| dominator(doms, &self.dom_rows, x, y).is_some();
+            let mut parties: Vec<Vec<Val>> = all.iter().filter(|v| dom(v, v)).cloned().collect();
+            let mut why = "dominance_cycle";
+            if parties.is_empty() {
+                why = "dominance_intransitive";
+                // the front: as the cell holds it, or for a held cell as inserting the values in order makes it
+                let front: Vec<Vec<Val>> = if held {
+                    let mut f: Vec<Vec<Val>> = Vec::new();
+                    for v in &all {
+                        if f.iter().any(|y| dom(v, y)) {
+                            continue;
+                        }
+                        f.retain(|y| !dom(y, v));
+                        f.push(v.clone());
+                    }
+                    f
+                } else {
+                    self.fronts[&(rel, key.clone())].clone()
+                };
+                for v in all.iter().filter(|v| !front.contains(v)) {
+                    if !front.iter().any(|a| dom(v, a)) {
+                        parties.push(v.clone());
+                        parties.extend(all.iter().filter(|x| dom(v, x)).cloned());
+                    }
+                }
+                for a in &front {
+                    for x in all.iter().filter(|x| *x != a) {
+                        if dom(a, x) {
+                            parties.push(a.clone());
+                            parties.push(x.clone());
+                        }
+                    }
+                }
+            }
+            if parties.is_empty() {
+                // each value not on the front is witnessed by the first member, in canonical order, that dominates it
+                if prog.wit && !held {
+                    let mut front: Vec<(String, Vec<Val>)> = self.fronts[&(rel, key.clone())].iter().map(|y| (crate::why::text(prog, rel, y), y.clone())).collect();
+                    front.sort();
+                    let mut beaten = Vec::new();
+                    for v in all.iter().filter(|v| !front.iter().any(|(_, y)| y == *v)) {
+                        if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, v, y).map(|r| (y, r))) {
+                            beaten.push((rel, v.clone(), y.clone(), by.to_string()));
+                        }
+                    }
+                    prog.beaten.lock().unwrap().extend(beaten);
+                }
+                continue;
+            }
+            let name = &prog.rels[rel].name;
+            let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+            let fact = |row: &[Val]| {
+                let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
+            };
+            let cell = lattice_term(name, &key);
+            let mut cs = prog.conflicts.lock().unwrap();
+            let ps = cs.entry(cell).or_default();
+            for p in &parties {
+                let f = fact(p);
+                if !ps.contains(&f) {
+                    ps.push(f);
+                }
+            }
+            drop(cs);
+            self.hole_fact(prog, cell, why, cur);
+            let w = prog.rels[rel].arity;
+            let ucell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), w - key.len())).collect();
+            if prog.edges_on {
+                prog.edges.lock().unwrap().push((crate::shrug::node(prog, rel, &ucell), cell));
+            }
+            self.derive_unknown(prog, rel, &ucell, cur);
         }
     }
 
@@ -2094,11 +2194,36 @@ impl Worker {
         out
     }
 
+    /// The `unknown(A)` notes of the layers below `s`: each A not concluded since.
+    fn settle_meta(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_meta).into_iter().partition(|(r, _, _)| (prog.rels[*r].stratum as u64) < s);
+        self.cx.pending_meta = later;
+        let d = val::dict();
+        for (rel, row, u) in now {
+            if self.cx.sets[rel].contains(&row) {
+                continue;
+            }
+            let name = prog.rels[rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
+            let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), &row) };
+            self.cx.emit_unknown(&prog, u, &[a], t);
+            if prog.edges_on {
+                let n = crate::shrug::node(&prog, rel, &row);
+                prog.edges.lock().unwrap().push((crate::shrug::node(&prog, u, &[a]), n));
+            }
+        }
+    }
+
     /// Layer `s` starts: its rules run over every fact there is.
     pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
         self.settle_wd(Some(s), t);
+        self.settle_meta(s, t);
+        if !self.prog.doms.is_empty() {
+            let prog = Arc::clone(&self.prog);
+            self.cx.sub_check(&prog, s, t);
+        }
         self.let_go(s, keep);
         if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
             let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
@@ -2247,6 +2372,19 @@ impl Worker {
             }
             if !unknown.is_empty() {
                 self.cx.dom_rows.entry(format!("?{}", prog.rels[b].name)).or_default().extend(unknown);
+            }
+        }
+        for (&l, _) in prog.doms.iter() {
+            if prog.rels[l].stratum as u64 <= s {
+                self.cx.dom_ready.insert(l);
+            }
+        }
+        let waiting: Vec<_> = std::mem::take(&mut self.cx.dom_wait);
+        for (rel, row, cur, wit) in waiting {
+            if self.cx.dom_ready.contains(&rel) {
+                self.cx.derive(&prog, rel, &row, cur, &wit, false);
+            } else {
+                self.cx.dom_wait.push((rel, row, cur, wit));
             }
         }
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
@@ -2500,7 +2638,12 @@ impl Worker {
                     let rel = (h & !KIND) as usize;
                     let w = prog.rels[rel].arity;
                     let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
-                    self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw], false);
+                    if prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
+                        // a value of a subsumptive relation sent before this worker read its dominance's rows
+                        self.cx.dom_wait.push((rel, data[i + 1..i + 1 + w].to_vec(), cur, data[i + 1 + w..i + 1 + w + nw].to_vec()));
+                    } else {
+                        self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw], false);
+                    }
                     i += 1 + w + nw;
                 }
                 PRB => {

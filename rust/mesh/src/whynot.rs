@@ -84,7 +84,15 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         }
     }
     // the values of a subsumptive relation a value of its front dominated, and by which rule
+    let mut last: std::collections::HashMap<(usize, Vec<Val>), (Vec<Val>, String)> = Default::default();
+    let mut order = Vec::new();
     for (rel, beaten, by, rule) in prog.beaten.lock().unwrap().iter() {
+        if last.insert((*rel, beaten.clone()), (by.clone(), rule.clone())).is_none() {
+            order.push((*rel, beaten.clone()));
+        }
+    }
+    for (rel, beaten) in &order {
+        let (by, rule) = &last[&(*rel, beaten.clone())];
         let Some(&by) = ids.get(&crate::eval::fid(*rel, by)) else { continue };
         let Some((name, book)) = prog.rels[*rel].name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
         let (rs, ps, rule) = (s.eval.h.intern(name), s.eval.h.intern(book), s.eval.h.intern(rule));
@@ -123,6 +131,12 @@ pub fn marks(s: &mut Session, prog: &Program) {
         let steps = steps.iter().map(|x| x.map(|y| term(s, y))).collect();
         let narrowed = narrowed.iter().map(|x| x.map(|y| term(s, y))).collect();
         s.eval.widened_mark(m, v, steps, narrowed);
+    }
+    let conflicts: Vec<(u64, Vec<u64>)> = prog.conflicts.lock().unwrap().iter().map(|(c, ps)| (*c, ps.clone())).collect();
+    for (c, ps) in conflicts {
+        let m = term(s, c);
+        let ps = ps.into_iter().map(|p| term(s, p)).collect();
+        s.eval.conflict_mark(m, ps);
     }
 }
 

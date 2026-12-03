@@ -275,6 +275,8 @@ pub struct Program {
     pub held_holes: std::collections::HashSet<(usize, Vec<Val>)>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: std::collections::HashSet<usize>,
+    /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
+    pub conflicts: std::sync::Mutex<HashMap<Val, Vec<Val>>>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
     pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.

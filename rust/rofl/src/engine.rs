@@ -2507,6 +2507,11 @@ impl Eval {
 
     /// A widened cell's hole as an engine that evaluated elsewhere found it: the value it closed on, its widenings
     /// and its narrowings, for a whynot to say.
+    /// A subsumptive cell another evaluator found in conflict: its parties, for a whynot.
+    pub fn conflict_mark(&mut self, marker: Term, parties: Vec<Term>) {
+        self.lat.pass.conflict_marks.insert(marker, parties);
+    }
+
     pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
         self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
     }

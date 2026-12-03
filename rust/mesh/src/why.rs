@@ -681,6 +681,8 @@ impl<'a> Why<'a> {
         let prog = self.prog;
         let d = val::dict();
         let mut out: [Vec<val::Val>; 2] = Default::default();
+        // a subsumptive value dominated is no member: its firings are the cell's history
+        let beaten: HashSet<(usize, Vec<val::Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
         for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
             let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
             for w in 0..self.sets.len() {
@@ -690,6 +692,9 @@ impl<'a> Why<'a> {
                         continue;
                     }
                     let row = set.row(i).to_vec();
+                    if beaten.contains(&(rel, row.clone())) {
+                        continue;
+                    }
                     let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
                     let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
                     // a join's value is one member: the join of every contribution, each said as a fact of its own
@@ -1575,7 +1580,8 @@ impl<'a> Why<'a> {
         let row = self.row(f).unwrap_or_default();
         let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::new();
         for b in self.prog.beaten.lock().unwrap().iter().filter(|b| b.0 == rel) {
-            first.entry(b.1.clone()).or_insert((b.2.clone(), b.3.clone()));
+            // the last word on a value is its witness at the close
+            first.insert(b.1.clone(), (b.2.clone(), b.3.clone()));
         }
         let mut beat: Vec<(String, String)> = first.into_iter().filter(|(_, (by, _))| *by == row).map(|(v, (_, r))| (text(self.prog, rel, &v), r)).collect();
         beat.sort();
