@@ -80,7 +80,9 @@ api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member
                                 not type_decl[graph](T), not type_var[code](T), not api_call[effect](C, _, _),
                                 not api_mcall[effect](C, _, _).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
-lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file[ast_ts](P, _, L).
+-- the language of a file, carried up once: [ast_ts] read by a bound file above the cut walks the tree (Zig: the wall)
+file_lang[effect](P, L) :- file[ast_ts](P, _, L).
+lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file_lang[effect](P, L).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E).
 call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E).
 effect_of[effect](F, E) :- caller[graph](F, C), call_effect[effect](C, E).
