@@ -287,6 +287,14 @@ pub struct Program {
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
     /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
     pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
+    /// The unknowns concluded with their support withdrawn (by `fid`): what reads one is withdrawn too.
+    pub wd_rows: std::sync::Mutex<std::collections::HashSet<u64>>,
+    /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
+    /// fault on a value since improved on leaves no hole.
+    pub lat_faults: std::sync::Mutex<Vec<(Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>))>>,
+    /// The lattice cells whose overflows an evaluation before found over values since improved on: such a firing
+    /// fails here.
+    pub moot: std::collections::HashSet<(usize, Vec<Val>)>,
     /// Each lattice cell an unknown cell's contribution withdrew: (cell's relation, key, the cell it read, its key, rule).
     pub reached: std::sync::Mutex<Vec<(usize, Vec<Val>, usize, Vec<Val>, Val)>>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.

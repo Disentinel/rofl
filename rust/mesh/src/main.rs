@@ -396,6 +396,15 @@ fn main() {
     let mut prog = prog;
     if let Some(f) = &holed {
         for (name, ar, rows) in wfs::read(f) {
+            if let Some((&(_, w), &i)) = name.strip_prefix('*').and_then(|n| prog.rel_ix.iter().find(|x| x.0 .0 == n && prog.rels[*x.1].lat.is_some())) {
+                prog.held_holes.insert((i, Vec::new()));
+                facts.push((format!("?{}", &name[1..]), w, vec![eval::unk(); w]));
+                continue;
+            }
+            if let Some(&i) = name.strip_prefix('!').and_then(|n| prog.rel_ix.get(&(n.to_string(), ar + 1))) {
+                prog.moot.extend(rows.chunks(ar.max(1)).map(|k| (i, k.to_vec())));
+                continue;
+            }
             let Some(&i) = prog.rel_ix.get(&(name.clone(), ar + 1)) else { continue };
             for key in rows.chunks(ar.max(1)).filter(|_| ar > 0) {
                 prog.held_holes.insert((i, key.to_vec()));
@@ -559,6 +568,14 @@ fn main() {
         }
     }
     let printed = shown.clone();
+    // a fault over a lattice's value is judged at the end by its closed values
+    if prog.hole.is_some() {
+        for r in &prog.rels {
+            if let (Some(_), Some(f)) = (&r.lat, r.fin) {
+                shown[f] = true;
+            }
+        }
+    }
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= strata && r.name.starts_with("stratum[") || asks_out && !r.name.starts_with('$');
     }
@@ -908,14 +925,23 @@ fn main() {
             std::process::exit(3);
         }
     }
+    let moot = moot_faults(&prog, &mut results);
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
         let cells = lattice_holes(&prog, &results);
         let round: u32 = std::env::var("MESH_HOLED_ROUND").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
-        if round < 4 && prog.widen.is_empty() && cells.iter().any(|c| !prog.held_holes.contains(c)) {
+        let cells: std::collections::HashSet<(usize, Vec<u64>)> = cells.into_iter().filter(|c| !moot.contains(c)).collect();
+        if round < 4 && prog.widen.is_empty() && (cells.iter().any(|c| !prog.held_holes.contains(c)) || moot.iter().any(|c| !prog.moot.contains(c))) {
             let mut all: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
             for (r, k) in cells.iter().chain(prog.held_holes.iter()).collect::<std::collections::BTreeSet<_>>() {
+                if k.is_empty() {
+                    all.entry((format!("*{}", prog.rels[*r].name), 1)).or_default().push(0);
+                    continue;
+                }
                 all.entry((prog.rels[*r].name.clone(), k.len())).or_default().extend_from_slice(k);
+            }
+            for (r, k) in moot.iter().chain(prog.moot.iter()).collect::<std::collections::BTreeSet<_>>() {
+                all.entry((format!("!{}", prog.rels[*r].name), k.len())).or_default().extend_from_slice(k);
             }
             let f = std::env::temp_dir().join(format!("mesh-holed-{}", std::process::id()));
             wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
@@ -1535,12 +1561,58 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
 }
 
 /// The lattice cells of this tick the holes name: `hole[$kernel]($lattice(Rel, Book, Tick, Key), _)`.
+/// A lattice's contribution that faulted over a value since improved on leaves no hole: its cell's hole and its
+/// rule's go where no other fault stands for them.
+fn moot_faults(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) -> Vec<(usize, Vec<u64>)> {
+    let Some(h) = prog.hole else { return Vec::new() };
+    let faults = std::mem::take(&mut *prog.lat_faults.lock().unwrap());
+    if faults.is_empty() {
+        return Vec::new();
+    }
+    let holds = |rel: usize, row: &[u64]| results[prog.rels[rel].fin.unwrap_or(rel)].2.chunks(row.len().max(1)).any(|r| r == row);
+    // an overflow is of the value read; another fault would be the same over the better value
+    let moot: Vec<bool> = faults.iter().map(|f| f.2 == "arith_overflow" && f.3.iter().any(|(rel, row)| !holds(*rel, row))).collect();
+    let d = val::dict();
+    let mut gone: Vec<[u64; 2]> = Vec::new();
+    let mut cells = Vec::new();
+    for (f, _) in faults.iter().zip(&moot).filter(|x| *x.1) {
+        let why = d.atom(f.2);
+        if !faults.iter().zip(&moot).any(|(g, m)| !m && g.0 == f.0) {
+            gone.push([f.0, why]);
+            cells.push(f.4.clone());
+        }
+        if !faults.iter().zip(&moot).any(|(g, m)| !m && g.1 == f.1) {
+            gone.push([d.func(d.atom("$rule"), &[f.1]), why]);
+        }
+    }
+    if gone.is_empty() {
+        return cells;
+    }
+    let e = &mut results[h];
+    let rows: Vec<u64> = e.2.chunks(2).filter(|r| !gone.iter().any(|g| g[..] == **r)).flatten().copied().collect();
+    if rows.len() != e.2.len() {
+        e.0 = rows.len() / 2;
+        e.1 = rows.chunks(2).fold(0u64, |a, r| a.wrapping_add(val::hash_row(7, r)));
+        e.2 = rows;
+    }
+    cells.sort();
+    cells.dedup();
+    cells
+}
+
 fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> std::collections::HashSet<(usize, Vec<u64>)> {
     let mut out = std::collections::HashSet::new();
     let Some(h) = prog.hole else { return out };
     let d = val::dict();
     for row in results[h].2.chunks(2) {
         let Some(val::Entry::Func(f, a)) = d.get(row[0]) else { continue };
+        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 {
+            let n = d.text(a[0]).unwrap_or_default();
+            if let Some(i) = prog.rels.iter().position(|r| r.lat.is_some() && r.name.split('[').next() == Some(n.as_str())) {
+                out.insert((i, Vec::new()));
+            }
+            continue;
+        }
         if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 || val::as_int(a[2]) != Some(eval::tick()) {
             continue;
         }

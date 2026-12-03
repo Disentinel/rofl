@@ -169,8 +169,14 @@ pub struct Cx {
     wd: u32,
     /// How many unknowns not plain the solution at hand read.
     np: u32,
+    /// How many plain unknowns the solution at hand read positively: what it concludes withdraws nothing.
+    pp: u32,
+    /// How many withdrawn values the solution at hand read positively: what it concludes is withdrawn as well.
+    wdp: u32,
     /// The lattice cells read unknown by the solution at hand.
     ulat: Vec<(usize, Vec<Val>)>,
+    /// The fault at hand came before its lattice head's key was bound: it holes every cell.
+    fault_whole: bool,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
     fault: Option<&'static str>,
     /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
@@ -252,7 +258,7 @@ fn plain(prog: &Program, rel: usize, row: &[Val]) -> bool {
 /// What reading the unknown `row` of `rel` withdraws: a lattice's value always, a fold's where not only faults
 /// reached it, as the current engine carries a plain unknown with no hole on what reads it.
 fn withdraws(prog: &Program, rel: usize, row: &[Val]) -> u32 {
-    (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row)) as u32
+    (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row) || prog.wd_rows.lock().unwrap().contains(&fid(rel, row))) as u32
 }
 
 /// The lattice whose value `rel` holds, and its key's length.
@@ -372,6 +378,20 @@ fn arith(t: &T, slots: &[Val]) -> Option<i64> {
 }
 
 /// Why a builtin could not compute `t`: the cause a hole names, as the current engine names it.
+/// An arithmetic whose operand, known, is no number.
+fn typed_unk(t: &T, slots: &[Val]) -> bool {
+    let T::Func(name, args) = t else { return false };
+    let o = ops();
+    if args.len() != 2 || ![o.add, o.sub, o.mul, o.div, o.modulo, o.min, o.max].contains(name) {
+        return false;
+    }
+    args.iter().any(|a| match a {
+        T::Var(v) => !crate::label::wild(slots[*v as usize]) && val::as_int(slots[*v as usize]).is_none(),
+        T::Const(c) => val::as_int(*c).is_none(),
+        f => typed_unk(f, slots),
+    })
+}
+
 fn fault(t: &T, slots: &[Val]) -> &'static str {
     let d = val::dict();
     match t {
@@ -965,7 +985,10 @@ impl Cx {
             unk: 0,
             wd: 0,
             np: 0,
+            pp: 0,
+            wdp: 0,
             ulat: Vec::new(),
+            fault_whole: false,
             fault: None,
             usrc: Vec::new(),
             ulabs: Vec::new(),
@@ -990,6 +1013,32 @@ impl Cx {
             fault_at: usize::MAX,
             asked: Default::default(),
         }
+    }
+
+    /// The lattice values the solution at hand read.
+    fn lattice_reads(&self, prog: &Program, rule: usize) -> Vec<(usize, Vec<Val>)> {
+        let mut out = Vec::new();
+        for (i, b) in prog.rules[rule].body.iter().enumerate().take(self.fault_at) {
+            if !matches!(b, crate::plan::B::Pos(_)) {
+                continue;
+            }
+            if let Prem::Row(p, st, rel) = self.prem[i] {
+                let rel = rel as usize;
+                if prog.rels[rel].lat.is_none() {
+                    continue;
+                }
+                let w = prog.rels[rel].arity;
+                let r = unsafe { std::slice::from_raw_parts(p, w) };
+                let mut row = r.to_vec();
+                if st != u32::MAX {
+                    for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                        row[c] = r[j];
+                    }
+                }
+                out.push((rel, row));
+            }
+        }
+        out
     }
 
     /// How the solution at hand was derived: the rule, then the id of each premise in the body's order.
@@ -1050,7 +1099,7 @@ impl Cx {
         // a cell left a hole takes no known value
         if !prog.doms.contains_key(&rel) && !prog.held_holes.is_empty() {
             if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
-                if k < row.len() && prog.held_holes.contains(&(rel, row[..k].to_vec())) {
+                if k < row.len() && (prog.held_holes.contains(&(rel, row[..k].to_vec())) || prog.held_holes.contains(&(rel, Vec::new()))) {
                     return;
                 }
             }
@@ -1569,7 +1618,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
                 eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
             }
-            if cx.wd == 0 && cx.np == 0 {
+            // a lattice's fault over a value it read withdraws that value: no plain unknown
+            let read_lat = cx.fault.is_some() && prog.rels[rule.head.rel].lat.is_some() && !cx.lattice_reads(prog, plan.rule).is_empty();
+            if cx.fault.is_none() && cx.wdp > 0 && cx.pp == 0 {
+                prog.wd_rows.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+            }
+            if cx.wd == 0 && cx.np == 0 && !read_lat {
                 prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
             }
             cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
@@ -1600,8 +1654,16 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 let r = &prog.rels[rule.head.rel];
                 let mut root = at;
                 if let (Some(_), Some(k)) = (&r.lat, r.own) {
-                    if !row[..k].contains(&unk()) {
+                    // a fault before the key is bound: every cell of the lattice
+                    if cx.fault_whole || row[..k].contains(&unk()) {
+                        let cell = lattice_whole(&r.name);
+                        cx.hole_fact(prog, cell, why, cur);
+                        edges.push((at, cell));
+                        root = cell;
+                    } else {
                         let cell = lattice_term(&r.name, &row[..k]);
+                        let reads = cx.lattice_reads(prog, plan.rule);
+                        prog.lat_faults.lock().unwrap().push((cell, rule.rid, why, reads, (rule.head.rel, row[..k].to_vec())));
                         cx.hole_fact(prog, cell, why, cur);
                         edges.push((at, cell));
                         root = cell;
@@ -1613,7 +1675,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             // a rule that read an unknown: its support is withdrawn
             // (or that carries one to the next tick)
-            if cx.fault.is_none() && (cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
+            if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
                 let d = val::dict();
                 let at = d.func(d.atom("$rule"), &[rule.rid]);
                 // a conclusion that holds another way withdraws nothing: said once its layer is done
@@ -1629,7 +1691,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             // an unknown contribution to a lattice withdraws its cell's value: the cell is a hole
             let r = &prog.rels[rule.head.rel];
             if let (None, Some(_), Some(_), Some(k)) = (cx.fault, prog.hole, &r.lat, r.own) {
-                if k < n && !row[..k].contains(&unk()) && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
+                if k < n && row[..k].contains(&unk()) {
+                    // what the key is not known: every cell
+                    let cell = lattice_whole(&r.name);
+                    cx.hole_fact(prog, cell, "support_withdrawn", cur);
+                    if prog.edges_on {
+                        edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+                    }
+                } else if k < n && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
                     let cell = lattice_term(&r.name, &row[..k]);
                     cx.hole_fact(prog, cell, "support_withdrawn", cur);
                     if !cx.ulat.is_empty() {
@@ -1739,7 +1808,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     let folded = withdraws(prog, rel as usize, row);
                     let np = !plain(prog, rel as usize, row) as u32;
                     cx.wd += folded;
+                    cx.wdp += folded;
                     cx.np += np;
+                    cx.pp += 1 - np;
                     if prog.edges_on {
                         cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
                     }
@@ -1765,7 +1836,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.ulabs.truncate(depth);
                     cx.unsure -= !sure as u32;
                     cx.wd -= folded;
+                    cx.wdp -= folded;
                     cx.np -= np;
+                    cx.pp -= 1 - np;
                     cx.unk -= 1;
                 });
             }
@@ -2041,6 +2114,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             if has_unk(e, slots) {
+                // a number met with what is no number faults, whatever the unknown beside it
+                if op == "is" && typed_unk(e, slots) {
+                    return hole(prog, arrs, cx, p, k, slots, cur, "arith_type_error");
+                }
                 let mut s2 = slots.to_vec();
                 if matches_unk(l, unk(), &mut s2) {
                     slots.copy_from_slice(&s2);
@@ -2232,6 +2309,12 @@ fn cell_hole(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, why: &str, cur
 
 /// `$cell(Id, At, 0, Key)`: an aggregate's group as a hole names it.
 /// `$lattice(Rel, Book, Tick, Key)`: a lattice's cell, as a hole names it.
+/// Every cell of a lattice, as a hole names it.
+pub fn lattice_whole(rel: &str) -> Val {
+    let d = val::dict();
+    d.func(d.atom("$lattice"), &[d.atom(rel.split('[').next().unwrap_or(rel))])
+}
+
 pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
@@ -2261,7 +2344,30 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
             s2[i] = unk();
         }
     }
+    // an overflow over a value since improved on is no fault: the firing fails
+    if why == "arith_overflow" && !prog.moot.is_empty() {
+        let rule = &prog.rules[prog.plans[p].rule];
+        if let Some(own) = prog.rels[rule.head.rel].own.filter(|_| prog.rels[rule.head.rel].lat.is_some()) {
+            let key: Option<Vec<Val>> = rule.head.args[..own].iter().map(|a| {
+                let mut vs = Vec::new();
+                a.vars(&mut vs);
+                vs.iter().all(|v| before[*v as usize]).then(|| build(a, slots))
+            }).collect();
+            if key.is_some_and(|key| prog.moot.contains(&(rule.head.rel, key))) {
+                return;
+            }
+        }
+    }
     label_fault(prog, p, k, &before, slots, &mut s2, why);
+    let head = &prog.rules[prog.plans[p].rule].head;
+    let whole = prog.rels[head.rel].own.filter(|_| prog.rels[head.rel].lat.is_some()).is_some_and(|own| {
+        head.args[..own].iter().any(|a| {
+            let mut vs = Vec::new();
+            a.vars(&mut vs);
+            vs.iter().any(|v| !before[*v as usize])
+        })
+    });
+    let was_whole = std::mem::replace(&mut cx.fault_whole, whole);
     let was = cx.fault.replace(why);
     let at = match &prog.plans[p].steps[k] {
         Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
@@ -2272,6 +2378,7 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     cx.unk -= 1;
     cx.fault = was;
     cx.fault_at = was_at;
+    cx.fault_whole = was_whole;
 }
 
 /// A FAULT LEAVES A HEAD VARIABLE UNKNOWN, AND NAMES IT (docs/aggregates.md, "Labeled unknowns, as built"): each
@@ -2410,7 +2517,9 @@ impl Worker {
             row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
             self.cx.unk = unknown as u32;
             self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
+            self.cx.wdp = self.cx.wd;
             self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
+            self.cx.pp = (unknown && plain(&prog, rel, &row)) as u32;
             self.cx.ulat.clear();
             let (sure, labs) = if unknown { row_labels(&prog, rel, &row) } else { (true, Vec::new()) };
             self.cx.ulabs = labs;
@@ -2447,7 +2556,9 @@ impl Worker {
         }
         self.cx.unk = 0;
         self.cx.wd = 0;
+        self.cx.wdp = 0;
         self.cx.np = 0;
+        self.cx.pp = 0;
         self.cx.ulat.clear();
         self.cx.ulabs.clear();
         self.cx.unsure = 0;
@@ -2585,7 +2696,9 @@ impl Worker {
                         row.extend_from_slice(self.cx.usets[*rel].row(i));
                         if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                             self.cx.wd = withdraws(&prog, *rel, &row);
+                            self.cx.wdp = self.cx.wd;
                             self.cx.np = !plain(&prog, *rel, &row) as u32;
+                            self.cx.pp = 1 - self.cx.np;
                             self.cx.ulat.clear();
                             let (sure, labs) = row_labels(&prog, *rel, &row);
                             self.cx.ulabs = labs;
@@ -2603,7 +2716,9 @@ impl Worker {
                     }
                     self.cx.unk = 0;
                     self.cx.wd = 0;
+                    self.cx.wdp = 0;
                     self.cx.np = 0;
+                    self.cx.pp = 0;
                     self.cx.ulat.clear();
                     self.cx.ulabs.clear();
                     self.cx.unsure = 0;
