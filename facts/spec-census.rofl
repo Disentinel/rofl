@@ -462,6 +462,9 @@ check[checks]("facts/goldens.rofl", "notebook_typed", world).
 check[checks]("facts/goldens.rofl", "notebook_xdir", world).
 check[checks]("facts/goldens.rofl", "npc", world).
 check[checks]("facts/goldens.rofl", "oops", world).
+check[checks]("facts/goldens.rofl", "own-kind_corp", world).
+check[checks]("facts/goldens.rofl", "own-kind_funnel", world).
+check[checks]("facts/goldens.rofl", "own-kind_sales", world).
 check[checks]("facts/goldens.rofl", "profile", world).
 check[checks]("facts/goldens.rofl", "quorum", world).
 check[checks]("facts/goldens.rofl", "quorum_quorum-says", world).
