@@ -184,7 +184,7 @@ api_effect(swift, "uname", "", os_info).
 api_effect(swift, "sysctl", "", os_info).
 api_effect(swift, "sysctlbyname", "", os_info).
 api_effect(swift, "getcwd", "", os_info).
-api_effect(swift, "chdir", "", os_info).
+api_effect(swift, "chdir", "", proc_state).
 api_effect(swift, "sysconf", "", os_info).
 -- clock and sleep
 api_effect(swift, "CACurrentMediaTime", "", clock).

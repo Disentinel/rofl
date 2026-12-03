@@ -238,10 +238,10 @@ api_effect(c, "statfs", "", disk_meta).
 api_effect(objc, "statfs", "", disk_meta).
 api_effect(c, "getcwd", "", disk_meta).
 api_effect(objc, "getcwd", "", disk_meta).
-api_effect(c, "chdir", "", disk_meta).
-api_effect(objc, "chdir", "", disk_meta).
-api_effect(c, "fchdir", "", disk_meta).
-api_effect(objc, "fchdir", "", disk_meta).
+api_effect(c, "chdir", "", proc_state).
+api_effect(objc, "chdir", "", proc_state).
+api_effect(c, "fchdir", "", proc_state).
+api_effect(objc, "fchdir", "", proc_state).
 api_effect(c, "flock", "", disk_meta).
 api_effect(objc, "flock", "", disk_meta).
 api_effect(c, "lockf", "", disk_meta).

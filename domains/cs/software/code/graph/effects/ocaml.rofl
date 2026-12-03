@@ -82,7 +82,7 @@ api_effect(ocaml, "sys", "mkdir", disk_write).
 api_effect(ocaml, "sys", "readdir", disk_read).
 api_effect(ocaml, "sys", "time", clock).
 api_effect(ocaml, "sys", "getcwd", os_info).
-api_effect(ocaml, "sys", "chdir", env_write).
+api_effect(ocaml, "sys", "chdir", proc_state).
 api_effect(ocaml, "sys", "signal", proc_signal).
 api_effect(ocaml, "sys", "set_signal", proc_signal).
 api_effect(ocaml, "sys", "exit", proc_exit).
@@ -196,7 +196,7 @@ api_effect(ocaml, "unix", "getegid", os_info).
 api_effect(ocaml, "unix", "getlogin", os_info).
 api_effect(ocaml, "unix", "getcwd", os_info).
 api_effect(ocaml, "unix", "uname", os_info).
-api_effect(ocaml, "unix", "chdir", env_write).
+api_effect(ocaml, "unix", "chdir", proc_state).
 api_effect(ocaml, "unix", "_exit", proc_exit).
 -- Lwt_unix and Lwt_io (the promise-returning twins of Unix and Stdlib)
 api_effect(ocaml, "lwt_unix", "sleep", sleep).

@@ -259,8 +259,8 @@ api_effect(elixir, "Enum", "shuffle", random).
 api_effect(elixir, "Enum", "take_random", random).
 api_effect(elixir, "ExAws", "request", net_request).
 api_effect(elixir, "ExAws", "request!", net_request).
-api_effect(elixir, "File", "cd", disk_meta).
-api_effect(elixir, "File", "cd!", disk_meta).
+api_effect(elixir, "File", "cd", proc_state).
+api_effect(elixir, "File", "cd!", proc_state).
 api_effect(elixir, "File", "chgrp", disk_write).
 api_effect(elixir, "File", "chgrp!", disk_write).
 api_effect(elixir, "File", "chmod", disk_write).

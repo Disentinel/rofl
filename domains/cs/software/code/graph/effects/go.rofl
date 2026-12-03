@@ -107,7 +107,7 @@ api_effect(go, "os", "RemoveAll", disk_delete).
 api_effect(go, "os", "Stat", disk_meta).
 api_effect(go, "os", "Lstat", disk_meta).
 api_effect(go, "os", "Getwd", disk_meta).
-api_effect(go, "os", "Chdir", disk_meta).
+api_effect(go, "os", "Chdir", proc_state).
 api_effect(go, "io/ioutil", "ReadFile", disk_read).
 api_effect(go, "io/ioutil", "ReadDir", disk_read).
 api_effect(go, "io/ioutil", "WriteFile", disk_write).

@@ -222,11 +222,14 @@ asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, D), ho
 asks_member[graph](S, Name) :- look[graph](N, S), holder[graph](S), reads[graph](N, Name), not declared_in[graph](S, Name),
                                file_of[code](S, P), implicit_this[code](P).
 member_look[graph](D, Key, D) :- asks_member[graph](D, Key).
-member_look[graph](D, Key, B) :- member_look[graph](D, Key, C), not own_key[graph](C, Key), inherits[graph](C, B, _).
+member_look[graph](D, Key, B) :- member_look[graph](D, Key, C), not own_key[graph](C, Key), inherits[graph](C, B, H), H != imports.
+-- a module's import (scope_import[code]: Elixir `import M`) brings M's own functions to it alone, not to its importers
+member_look[graph](D, Key, B) :- asks_member[graph](D, Key), not own_key[graph](D, Key), inherits[graph](D, B, imports).
 method_of[graph](D, Key, G) :- member_look[graph](D, Key, C), own_member[graph](C, Key, G).
 own_key[graph](D, Key) :- own_member[graph](D, Key, _).
 
-inherits[graph](C, B, extends)    :- extends[value](C, E), denotes[graph](E, B), holder[graph](B).
+inherits[graph](C, B, extends)    :- extends[value](C, E), denotes[graph](E, B), holder[graph](B), not scope_import[code](E).
+inherits[graph](C, B, imports)    :- extends[value](C, E), scope_import[code](E), denotes[graph](E, B), holder[graph](B).
 inherits[graph](C, B, implements) :- implements[value](C, E), denotes[graph](E, B), holder[graph](B).
 
 -- CALLS -------------------------------------------------------------------------------------------------------------

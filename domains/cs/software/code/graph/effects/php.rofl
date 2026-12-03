@@ -104,8 +104,9 @@ api_effect(php, "lchown", "", disk_write).
 api_effect(php, "\\lchown", "", disk_write).
 api_effect(php, "lchgrp", "", disk_write).
 api_effect(php, "\\lchgrp", "", disk_write).
-api_effect(php, "umask", "", env_write).
-api_effect(php, "\\umask", "", env_write).
+-- umask() with no argument reads the mask, umask($m) sets it
+api_argc(php, "umask", "", 0, os_info).  api_argc(php, "umask", "", 1, proc_state).
+api_argc(php, "\\umask", "", 0, os_info).  api_argc(php, "\\umask", "", 1, proc_state).
 -- disk_delete
 api_effect(php, "unlink", "", disk_delete).
 api_effect(php, "\\unlink", "", disk_delete).
@@ -160,10 +161,10 @@ api_effect(php, "disk_total_space", "", disk_meta).
 api_effect(php, "\\disk_total_space", "", disk_meta).
 api_effect(php, "getcwd", "", disk_meta).
 api_effect(php, "\\getcwd", "", disk_meta).
-api_effect(php, "chdir", "", disk_meta).
-api_effect(php, "\\chdir", "", disk_meta).
-api_effect(php, "chroot", "", disk_meta).
-api_effect(php, "\\chroot", "", disk_meta).
+api_effect(php, "chdir", "", proc_state).
+api_effect(php, "\\chdir", "", proc_state).
+api_effect(php, "chroot", "", proc_state).
+api_effect(php, "\\chroot", "", proc_state).
 api_effect(php, "clearstatcache", "", disk_meta).
 api_effect(php, "\\clearstatcache", "", disk_meta).
 api_effect(php, "sys_get_temp_dir", "", env_read).

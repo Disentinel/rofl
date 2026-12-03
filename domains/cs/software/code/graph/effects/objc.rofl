@@ -145,7 +145,7 @@ api_effect(objc, "NSFileManager", "URLForUbiquityContainerIdentifier:", disk_met
 api_effect(objc, "NSFileManager", "URLsForDirectory:inDomains:", disk_meta).
 api_effect(objc, "NSFileManager", "attributesOfFileSystemForPath:error:", disk_meta).
 api_effect(objc, "NSFileManager", "attributesOfItemAtPath:error:", disk_meta).
-api_effect(objc, "NSFileManager", "changeCurrentDirectoryPath:", disk_meta).
+api_effect(objc, "NSFileManager", "changeCurrentDirectoryPath:", proc_state).
 api_effect(objc, "NSFileManager", "containerURLForSecurityApplicationGroupIdentifier:", disk_meta).
 api_effect(objc, "NSFileManager", "contentsAtPath:", disk_read).
 api_effect(objc, "NSFileManager", "contentsEqualAtPath:andPath:", disk_meta).

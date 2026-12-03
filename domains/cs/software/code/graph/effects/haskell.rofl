@@ -196,8 +196,8 @@ api_effect(haskell, "removeDirectoryLink", "", disk_delete).
 api_effect(haskell, "System/Directory", "removeDirectoryLink", disk_delete).
 api_effect(haskell, "getCurrentDirectory", "", os_info).
 api_effect(haskell, "System/Directory", "getCurrentDirectory", os_info).
-api_effect(haskell, "setCurrentDirectory", "", os_info).
-api_effect(haskell, "System/Directory", "setCurrentDirectory", os_info).
+api_effect(haskell, "setCurrentDirectory", "", proc_state).
+api_effect(haskell, "System/Directory", "setCurrentDirectory", proc_state).
 api_effect(haskell, "withCurrentDirectory", "", os_info).
 api_effect(haskell, "System/Directory", "withCurrentDirectory", os_info).
 api_effect(haskell, "getHomeDirectory", "", os_info).

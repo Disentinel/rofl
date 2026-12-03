@@ -64,3 +64,12 @@ fun unseeded() = Random()
 fun stampQ() = java.util.Date()
 
 fun readQ(p: java.nio.file.Path): ByteArray = java.nio.file.Files.readAllBytes(p)
+
+fun seeded() = Random(42).nextInt()
+
+fun freshDraw() = Random().nextInt()
+
+class Dice {
+    private val rnd = Random(7)
+    fun roll() = rnd.nextInt()
+}

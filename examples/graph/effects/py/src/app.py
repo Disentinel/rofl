@@ -117,3 +117,11 @@ def child_env(cmd):
     env = dict(os.environ)
     subprocess.run(cmd, env=os.environ)
     return env
+
+
+def test_env(monkeypatch):
+    monkeypatch.setenv("HOME", "/tmp")
+    monkeypatch.setitem(os.environ, "LANG", "C")
+    monkeypatch.setitem({}, "k", "v")
+    monkeypatch.chdir("/tmp")
+    os.umask(0o22)

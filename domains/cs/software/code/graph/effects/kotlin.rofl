@@ -862,3 +862,6 @@ api_effect(kotlin, "System", "err", stderr).
 
 -- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
 api_dotted_pkg(kotlin).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_seed(kotlin, "java/util", "Random", 1).

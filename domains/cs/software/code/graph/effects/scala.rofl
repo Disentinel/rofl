@@ -534,7 +534,6 @@ api_effect(scala, "YearMonth", "now", clock).
 api_effect(scala, "java/util", "Date", clock).
 api_effect(scala, "java/util.Calendar", "getInstance", clock).
 api_effect(scala, "Calendar", "getInstance", clock).
-api_effect(scala, "java/util", "Random", random).
 api_effect(scala, "java/security", "SecureRandom", random).
 api_effect(scala, "java/util.Random", "nextInt", random).
 api_effect(scala, "java/util.Random", "nextLong", random).
@@ -704,3 +703,6 @@ api_effect(scala, "File", "newTemporaryDirectory", disk_write).
 
 -- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
 api_dotted_pkg(scala).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(scala, "java/util", "Random", 0, random).  api_seed(scala, "java/util", "Random", 1).

@@ -168,7 +168,6 @@ api_effect(dart, "Stopwatch", "start", clock).
 api_effect(dart, "Future", "delayed", sleep).
 api_effect(dart, "Timer", "", sleep).
 api_effect(dart, "Timer", "periodic", sleep).
-api_effect(dart, "Random", "", random).
 api_effect(dart, "Random", "secure", random).
 api_effect(dart, "Random", "nextInt", random).
 api_effect(dart, "Random", "nextDouble", random).
@@ -229,3 +228,6 @@ dart_pplace[ast_ts](N, X, K) :- ts_k[ast_ts](P, dart, formal_parameter), child[a
 dart_lib_place[effect](N, R, K) :- dart_pplace[ast_ts](N, X, K), api_root[effect](X, R, "").
 api_obj[effect](O, R, K) :- found[graph](O, B, _), dart_lib_place[effect](B, R, K).
 api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), dart_lib_place[effect](B, R, K).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(dart, "Random", "", 0, random).  api_seed(dart, "Random", "", 1).

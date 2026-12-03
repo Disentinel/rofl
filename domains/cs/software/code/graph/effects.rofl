@@ -32,6 +32,7 @@ effect(clock, time).        effect(sleep, time).
 effect(random, random).
 effect(stdin, io).          effect(stdout, io).        effect(stderr, io).
 effect(thread_start, os).
+effect(proc_state, os).    -- the process changes its own state: its directory, umask, user, group, session, limits, priority
 
 -- WHAT A TABLE SAYS BESIDES ROWS, each keyed by the language as its table writes it
 edb(api_spec_mark). -- api_spec_mark(H): a spec written `H:name` (JS `pkg:fs`, `node:fs`) names the library the table writes name
@@ -51,6 +52,9 @@ api_lower("i"). api_lower("j"). api_lower("k"). api_lower("l"). api_lower("m"). 
 api_lower("q"). api_lower("r"). api_lower("s"). api_lower("t"). api_lower("u"). api_lower("v"). api_lower("w"). api_lower("x").
 api_lower("y"). api_lower("z").
 edb(api_arg_lit).   -- api_arg_lit(L, R, K, I, V, E): the call K of R whose I-th argument is the literal V has E (`IO.puts(:stderr, x)`)
+edb(api_arg_map).   -- api_arg_map(L, R, K, I): the call K of R writes into the mapping its I-th argument is (`monkeypatch.setitem(os.environ, k, v)`)
+edb(api_param).     -- api_param(L, Name, R): a parameter named Name is the value R (pytest gives a test its fixtures by their names)
+edb(api_seed).      -- api_seed(L, R, K, N): the call K of R given N arguments makes a generator that repeats (`Random(42)`): its methods say nothing
 mode_letter("r", disk_read). mode_letter("w", disk_write). mode_letter("a", disk_write). mode_letter("x", disk_write).
 mode_letter("+", disk_read). mode_letter("+", disk_write).
 
@@ -79,6 +83,8 @@ api_root[effect](O, R, "") :- module_ref[value](O, S), lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _),
                                   not module_ident[effect](O).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
+api_root[effect](O, R, "") :- api_param(L, Name, R), binds[value](B, Name), child[ast_ts](P, c, _, B), ts_k[ast_ts](P, L, parameters),
+                              found[graph](O, B, _).
 -- a package written out where the language names packages in lower case and types in upper: `java.util.Date()` is Date of
 -- "java/util", as after `import java.util.Date`; a name the program does not bind, the first part of a package of the table,
 -- and lower-case members after it, up to five parts
@@ -232,6 +238,15 @@ stream_said[effect](X, E) :- stream_arg[effect](C, X), api_root[effect](X, R, ""
                              lang_of_site[effect](C, L), api_effect(L, R, "", E).
 decided_effect[effect](C, E) :- stream_arg[effect](C, X), stream_said[effect](X, E).
 decided[effect](C) :- decided_effect[effect](C, _).
+-- a method of a generator made with a seed repeats what it gave before: no effect
+seeded[effect](C) :- api_call[effect](C, R, K), lang_of_site[effect](C, L), api_seed(L, R, K, N), eff_argc[effect](C, N).
+seeded[effect](O) :- passes[value](O, Y), seeded[effect](Y).
+seeded[effect](O) :- found[graph](O, B, _), assign[value](_, B, V), seeded[effect](V).
+seeded[effect](O) :- found[graph](O, D, _), target[value](D, B), assign[value](_, B, V), seeded[effect](V).
+seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).
+seeded_field[effect](H, Key) :- assign[value](_, B, V), member[value](B, _, Key), seeded[effect](V), fn_of[code](B, F), contains[graph](H, F),
+                                holder[graph](H).
+decided[effect](C) :- api_mcall[effect](C, _, _), callee[value](C, F), member[value](F, X, _), seeded[effect](X).
 -- how many arguments a call gives: as the language counts them (argc[code]: labels, trailing lambdas), else by position
 eff_argc[effect](C, N) :- argc[code](C, N), api_at[effect](C, _, _).
 eff_argc[effect](C, N) :- arg_node[code](C, _, _), api_at[effect](C, _, _), not argc[code](C, _), N is count(I : arg_node[code](C, I, _)).
@@ -239,6 +254,8 @@ eff_argc[effect](C, 0) :- api_at[effect](C, _, _), not argc[code](C, _), not arg
 -- where the number, a name or a literal of the arguments says what a call does, the table writes it so and no plain row
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, N, E), eff_argc[effect](C, N).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_label(L, R, K, Kw, E), kw_arg[code](C, Kw, _).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, I), arg_node[code](C, I, X),
+                             said_root[effect](X, T), api_effect(L, T, "[]=", E).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_lit(L, R, K, I, V, E), arg_node[code](C, I, X),
                              literal[value](X, V).
 
@@ -266,8 +283,10 @@ effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
 -- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
 api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
 api_said[effect](C) :- call_effect[effect](C, _).
+api_said[effect](C) :- decided[effect](C).
 -- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, _, _).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, _).
 -- a call Zig reads under a namespace is counted under it alone, not also under the module
 api_dup[effect](C, R, K) :- zig_ns_at[effect](C, _, _), api_at[effect](C, R, K), not zig_ns_at[effect](C, R, K).
 api_once[effect](C, R, K) :- api_at[effect](C, R, K), not api_dup[effect](C, R, K).

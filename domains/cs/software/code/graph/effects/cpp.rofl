@@ -126,8 +126,8 @@ api_effect(cpp, "statvfs", "", disk_meta).
 api_effect(cpp, "fstatvfs", "", disk_meta).
 api_effect(cpp, "statfs", "", disk_meta).
 api_effect(cpp, "getcwd", "", disk_meta).
-api_effect(cpp, "chdir", "", disk_meta).
-api_effect(cpp, "fchdir", "", disk_meta).
+api_effect(cpp, "chdir", "", proc_state).
+api_effect(cpp, "fchdir", "", proc_state).
 api_effect(cpp, "flock", "", disk_meta).
 api_effect(cpp, "lockf", "", disk_meta).
 

@@ -183,7 +183,7 @@ api_effect(python, "socket", "getprotobyname", os_info).
 api_effect(python, "os", "ctermid", os_info).
 api_effect(python, "os", "getcwd", os_info).
 api_effect(python, "os", "getcwdb", os_info).
-api_effect(python, "os", "chdir", os_info).
+api_effect(python, "os", "chdir", proc_state).
 api_effect(python, "shutil", "get_terminal_size", os_info).
 api_effect(python, "subprocess", "*", proc_spawn).
 api_effect(python, "multiprocessing", "Process", proc_spawn).
@@ -219,7 +219,7 @@ api_effect(python, "pwd", "getpwall", os_info).
 api_effect(python, "grp", "getgrnam", os_info).
 api_effect(python, "grp", "getgrgid", os_info).
 api_effect(python, "resource", "getrlimit", os_info).
-api_effect(python, "resource", "setrlimit", os_info).
+api_effect(python, "resource", "setrlimit", proc_state).
 api_effect(python, "resource", "getrusage", os_info).
 api_effect(python, "winreg", "OpenKey", os_info).
 api_effect(python, "winreg", "QueryValueEx", os_info).
@@ -698,3 +698,17 @@ api_effect(python, "os.environ", "pop", env_write).  api_effect(python, "os.envi
 api_effect(python, "sys", "stderr", stderr).  api_effect(python, "sys", "stdout", stdout).  api_effect(python, "sys", "stdin", stdin).
 api_effect(python, "sys", "argv", os_info).
 api_effect(python, "threading.Thread", "start", thread_start).  api_effect(python, "_thread", "start_new_thread", thread_start).
+
+-- pytest gives a test the fixture its parameter names: `def test_x(monkeypatch)` is a MonkeyPatch
+api_param(python, "monkeypatch", "pytest.MonkeyPatch").
+api_effect(python, "pytest.MonkeyPatch", "setenv", env_write).  api_effect(python, "pytest.MonkeyPatch", "delenv", env_write).
+api_effect(python, "pytest.MonkeyPatch", "chdir", proc_state).
+api_arg_map(python, "pytest.MonkeyPatch", "setitem", 0).  api_arg_map(python, "pytest.MonkeyPatch", "delitem", 0).
+
+-- the process changes its own state (effects.rofl, proc_state)
+api_effect(python, "os", "umask", proc_state).  api_effect(python, "os", "setuid", proc_state).  api_effect(python, "os", "setgid", proc_state).
+api_effect(python, "os", "seteuid", proc_state).  api_effect(python, "os", "setegid", proc_state).  api_effect(python, "os", "setsid", proc_state).
+api_effect(python, "os", "setpgid", proc_state).  api_effect(python, "os", "setpgrp", proc_state).  api_effect(python, "os", "nice", proc_state).
+api_effect(python, "os", "chroot", proc_state).  api_effect(python, "os", "fchdir", proc_state).  api_effect(python, "os", "setgroups", proc_state).
+api_effect(python, "os", "initgroups", proc_state).  api_effect(python, "os", "setpriority", proc_state).  api_effect(python, "os", "setreuid", proc_state).
+api_effect(python, "os", "setregid", proc_state).  api_effect(python, "os", "setresuid", proc_state).  api_effect(python, "os", "setresgid", proc_state).

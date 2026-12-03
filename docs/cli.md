@@ -867,7 +867,7 @@ rofl ask 'effect_named[effect](Fn, E)' @cs/software/code/graph $G/effects.rofl $
 
 `effect_named[effect](Fn, E)` is each function (or file, for code at its top)
 by its qualified name and an effect of the vocabulary `effect(E, Area)`
-(net, disk, os, time, random, io; stderr apart from stdout, thread_start):
+(net, disk, os, time, random, io; stderr apart from stdout, thread_start, proc_state: the process changes its own directory, umask, user or limits):
 by a library call it makes (`call_effect[effect](C, E)`), a library value it
 reads and uses (`read_effect[effect](O, E)`: `os.environ[k]`, `ENV["K"]`,
 `process.env.X`, `System.err`), a C++ declaration that constructs
@@ -893,7 +893,10 @@ whole (`dict(os.environ)`, `env=os.environ`); Lua's `io.open` reads its mode,
 and `ok, m = pcall(require, "x")` binds `m` as `require` would, also into a
 local declared before; a package written out (`java.util.Date()` in Kotlin,
 Java, Scala) roots as its import would; Haskell's `hPutStrLn stderr` writes
-where its handle says.
+where its handle says. A generator made with a seed (`Random(42)`, `api_seed`)
+and its methods say nothing. pytest's `monkeypatch` parameter is a MonkeyPatch
+(`api_param`): `setenv` is env_write, `setitem(os.environ, k, v)` writes the
+mapping its argument is (`api_arg_map`).
 `api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
 most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.

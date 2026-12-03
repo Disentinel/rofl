@@ -53,8 +53,8 @@ api_effect(zig, "std.posix", "realpath", disk_meta).
 api_effect(zig, "std.posix", "readlink", disk_meta).
 api_effect(zig, "std.posix", "readlinkat", disk_meta).
 api_effect(zig, "std.posix", "getcwd", disk_meta).
-api_effect(zig, "std.posix", "chdir", disk_meta).
-api_effect(zig, "std.posix", "fchdir", disk_meta).
+api_effect(zig, "std.posix", "chdir", proc_state).
+api_effect(zig, "std.posix", "fchdir", proc_state).
 api_effect(zig, "std.posix", "fork", proc_spawn).
 api_effect(zig, "std.posix", "execveZ", proc_spawn).
 api_effect(zig, "std.posix", "execvpeZ", proc_spawn).
@@ -117,8 +117,8 @@ api_effect(zig, "std.c", "realpath", disk_meta).
 api_effect(zig, "std.c", "readlink", disk_meta).
 api_effect(zig, "std.c", "readlinkat", disk_meta).
 api_effect(zig, "std.c", "getcwd", disk_meta).
-api_effect(zig, "std.c", "chdir", disk_meta).
-api_effect(zig, "std.c", "fchdir", disk_meta).
+api_effect(zig, "std.c", "chdir", proc_state).
+api_effect(zig, "std.c", "fchdir", proc_state).
 api_effect(zig, "std.c", "fork", proc_spawn).
 api_effect(zig, "std.c", "execve", proc_spawn).
 api_effect(zig, "std.c", "posix_spawn", proc_spawn).

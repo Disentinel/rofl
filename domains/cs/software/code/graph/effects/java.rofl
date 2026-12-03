@@ -45,7 +45,6 @@ api_effect(java, "java/net", "Socket", net_connect).
 api_effect(java, "java/net", "ServerSocket", net_listen).
 api_effect(java, "java/net", "DatagramSocket", net_listen).
 api_effect(java, "java/net", "MulticastSocket", net_listen).
-api_effect(java, "java/util", "Random", random).
 api_effect(java, "java/security", "SecureRandom", random).
 api_effect(java, "redis/clients/jedis", "Jedis", net_connect).
 api_effect(java, "redis/clients/jedis", "JedisPool", net_connect).
@@ -630,3 +629,6 @@ api_effect(java, "Thread", "start", thread_start).  api_effect(java, "java/lang.
 
 -- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
 api_dotted_pkg(java).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(java, "java/util", "Random", 0, random).  api_seed(java, "java/util", "Random", 1).

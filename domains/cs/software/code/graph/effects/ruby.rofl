@@ -268,12 +268,12 @@ api_effect(ruby, "Process", "gid", os_info).
 api_effect(ruby, "Process", "egid", os_info).
 api_effect(ruby, "Process", "getpgid", os_info).
 api_effect(ruby, "Process", "getpriority", os_info).
-api_effect(ruby, "Process", "setpriority", os_info).
+api_effect(ruby, "Process", "setpriority", proc_state).
 api_effect(ruby, "Process", "times", clock).
 api_effect(ruby, "Process", "clock_gettime", clock).
 api_effect(ruby, "Process", "clock_getres", clock).
 api_effect(ruby, "Process", "getrlimit", os_info).
-api_effect(ruby, "Process", "setrlimit", os_info).
+api_effect(ruby, "Process", "setrlimit", proc_state).
 api_effect(ruby, "Etc", "getlogin", os_info).
 api_effect(ruby, "Etc", "getpwnam", os_info).
 api_effect(ruby, "Etc", "getpwuid", os_info).

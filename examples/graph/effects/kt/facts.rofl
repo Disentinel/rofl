@@ -1,7 +1,7 @@
 file[ast_ts]("nd90b89d2cfa39a30_root", "demo/App.kt", kotlin).
 node[ast_ts]("nd90b89d2cfa39a30_root", kotlin, source_file, "demo/App.kt").
 line[ast_ts]("nd90b89d2cfa39a30_root", 1).
-last[ast_ts]("nd90b89d2cfa39a30_root", 66).
+last[ast_ts]("nd90b89d2cfa39a30_root", 75).
 child[ast_ts]("nd90b89d2cfa39a30_root", c, 0, "nd90b89d2cfa39a30_73d4b45b840d").
 node[ast_ts]("nd90b89d2cfa39a30_73d4b45b840d", kotlin, package_header, "demo/App.kt").
 line[ast_ts]("nd90b89d2cfa39a30_73d4b45b840d", 1).
@@ -1215,3 +1215,170 @@ child[ast_ts]("nd90b89d2cfa39a30_9aad80400b83", c, 0, "nd90b89d2cfa39a30_7c3bd6c
 node[ast_ts]("nd90b89d2cfa39a30_7c3bd6c82b7a", kotlin, identifier, "demo/App.kt").
 line[ast_ts]("nd90b89d2cfa39a30_7c3bd6c82b7a", 66).
 attr[ast_ts]("nd90b89d2cfa39a30_7c3bd6c82b7a", text, "p").
+child[ast_ts]("nd90b89d2cfa39a30_root", c, 30, "nd90b89d2cfa39a30_a94dd5930cc0").
+node[ast_ts]("nd90b89d2cfa39a30_a94dd5930cc0", kotlin, function_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_a94dd5930cc0", 68).
+child[ast_ts]("nd90b89d2cfa39a30_a94dd5930cc0", name, 0, "nd90b89d2cfa39a30_aef69d90f386").
+node[ast_ts]("nd90b89d2cfa39a30_aef69d90f386", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_aef69d90f386", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_aef69d90f386", text, "seeded").
+child[ast_ts]("nd90b89d2cfa39a30_a94dd5930cc0", c, 0, "nd90b89d2cfa39a30_b6d3f33054df").
+node[ast_ts]("nd90b89d2cfa39a30_b6d3f33054df", kotlin, function_value_parameters, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b6d3f33054df", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_b6d3f33054df", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_a94dd5930cc0", c, 1, "nd90b89d2cfa39a30_b14994123214").
+node[ast_ts]("nd90b89d2cfa39a30_b14994123214", kotlin, function_body, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b14994123214", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_b14994123214", token, "=").
+child[ast_ts]("nd90b89d2cfa39a30_b14994123214", c, 0, "nd90b89d2cfa39a30_3d594db8d0a4").
+node[ast_ts]("nd90b89d2cfa39a30_3d594db8d0a4", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_3d594db8d0a4", 68).
+child[ast_ts]("nd90b89d2cfa39a30_3d594db8d0a4", c, 0, "nd90b89d2cfa39a30_9d4ba8e03ce9").
+node[ast_ts]("nd90b89d2cfa39a30_9d4ba8e03ce9", kotlin, navigation_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_9d4ba8e03ce9", 68).
+child[ast_ts]("nd90b89d2cfa39a30_9d4ba8e03ce9", c, 0, "nd90b89d2cfa39a30_2526dd0cab26").
+node[ast_ts]("nd90b89d2cfa39a30_2526dd0cab26", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_2526dd0cab26", 68).
+child[ast_ts]("nd90b89d2cfa39a30_2526dd0cab26", c, 0, "nd90b89d2cfa39a30_ce3194329c59").
+node[ast_ts]("nd90b89d2cfa39a30_ce3194329c59", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_ce3194329c59", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_ce3194329c59", text, "Random").
+child[ast_ts]("nd90b89d2cfa39a30_2526dd0cab26", c, 1, "nd90b89d2cfa39a30_d78383984837").
+node[ast_ts]("nd90b89d2cfa39a30_d78383984837", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_d78383984837", 68).
+child[ast_ts]("nd90b89d2cfa39a30_d78383984837", c, 0, "nd90b89d2cfa39a30_29e45e32abb4").
+node[ast_ts]("nd90b89d2cfa39a30_29e45e32abb4", kotlin, value_argument, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_29e45e32abb4", 68).
+child[ast_ts]("nd90b89d2cfa39a30_29e45e32abb4", c, 0, "nd90b89d2cfa39a30_b96be67d3f40").
+node[ast_ts]("nd90b89d2cfa39a30_b96be67d3f40", kotlin, number_literal, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b96be67d3f40", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_b96be67d3f40", text, "42").
+child[ast_ts]("nd90b89d2cfa39a30_9d4ba8e03ce9", c, 1, "nd90b89d2cfa39a30_e9bd4b525e34").
+node[ast_ts]("nd90b89d2cfa39a30_e9bd4b525e34", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_e9bd4b525e34", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_e9bd4b525e34", text, "nextInt").
+child[ast_ts]("nd90b89d2cfa39a30_3d594db8d0a4", c, 1, "nd90b89d2cfa39a30_83f8c2967a8f").
+node[ast_ts]("nd90b89d2cfa39a30_83f8c2967a8f", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_83f8c2967a8f", 68).
+attr[ast_ts]("nd90b89d2cfa39a30_83f8c2967a8f", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_root", c, 31, "nd90b89d2cfa39a30_76430756b404").
+node[ast_ts]("nd90b89d2cfa39a30_76430756b404", kotlin, function_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_76430756b404", 70).
+child[ast_ts]("nd90b89d2cfa39a30_76430756b404", name, 0, "nd90b89d2cfa39a30_033ff1ff738c").
+node[ast_ts]("nd90b89d2cfa39a30_033ff1ff738c", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_033ff1ff738c", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_033ff1ff738c", text, "freshDraw").
+child[ast_ts]("nd90b89d2cfa39a30_76430756b404", c, 0, "nd90b89d2cfa39a30_2fa337063122").
+node[ast_ts]("nd90b89d2cfa39a30_2fa337063122", kotlin, function_value_parameters, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_2fa337063122", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_2fa337063122", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_76430756b404", c, 1, "nd90b89d2cfa39a30_379f1fca4a39").
+node[ast_ts]("nd90b89d2cfa39a30_379f1fca4a39", kotlin, function_body, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_379f1fca4a39", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_379f1fca4a39", token, "=").
+child[ast_ts]("nd90b89d2cfa39a30_379f1fca4a39", c, 0, "nd90b89d2cfa39a30_c0996d35bb45").
+node[ast_ts]("nd90b89d2cfa39a30_c0996d35bb45", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_c0996d35bb45", 70).
+child[ast_ts]("nd90b89d2cfa39a30_c0996d35bb45", c, 0, "nd90b89d2cfa39a30_1c8303040b20").
+node[ast_ts]("nd90b89d2cfa39a30_1c8303040b20", kotlin, navigation_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_1c8303040b20", 70).
+child[ast_ts]("nd90b89d2cfa39a30_1c8303040b20", c, 0, "nd90b89d2cfa39a30_da8529116754").
+node[ast_ts]("nd90b89d2cfa39a30_da8529116754", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_da8529116754", 70).
+child[ast_ts]("nd90b89d2cfa39a30_da8529116754", c, 0, "nd90b89d2cfa39a30_98f2b9429163").
+node[ast_ts]("nd90b89d2cfa39a30_98f2b9429163", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_98f2b9429163", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_98f2b9429163", text, "Random").
+child[ast_ts]("nd90b89d2cfa39a30_da8529116754", c, 1, "nd90b89d2cfa39a30_b86f70983a76").
+node[ast_ts]("nd90b89d2cfa39a30_b86f70983a76", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b86f70983a76", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_b86f70983a76", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_1c8303040b20", c, 1, "nd90b89d2cfa39a30_92b03136d72b").
+node[ast_ts]("nd90b89d2cfa39a30_92b03136d72b", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_92b03136d72b", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_92b03136d72b", text, "nextInt").
+child[ast_ts]("nd90b89d2cfa39a30_c0996d35bb45", c, 1, "nd90b89d2cfa39a30_13352739b4c9").
+node[ast_ts]("nd90b89d2cfa39a30_13352739b4c9", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_13352739b4c9", 70).
+attr[ast_ts]("nd90b89d2cfa39a30_13352739b4c9", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_root", c, 32, "nd90b89d2cfa39a30_2d984d4bdb83").
+node[ast_ts]("nd90b89d2cfa39a30_2d984d4bdb83", kotlin, class_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_2d984d4bdb83", 72).
+last[ast_ts]("nd90b89d2cfa39a30_2d984d4bdb83", 75).
+child[ast_ts]("nd90b89d2cfa39a30_2d984d4bdb83", name, 0, "nd90b89d2cfa39a30_37645022d8b4").
+node[ast_ts]("nd90b89d2cfa39a30_37645022d8b4", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_37645022d8b4", 72).
+attr[ast_ts]("nd90b89d2cfa39a30_37645022d8b4", text, "Dice").
+child[ast_ts]("nd90b89d2cfa39a30_2d984d4bdb83", c, 0, "nd90b89d2cfa39a30_52128d519b55").
+node[ast_ts]("nd90b89d2cfa39a30_52128d519b55", kotlin, class_body, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_52128d519b55", 72).
+last[ast_ts]("nd90b89d2cfa39a30_52128d519b55", 75).
+child[ast_ts]("nd90b89d2cfa39a30_52128d519b55", c, 0, "nd90b89d2cfa39a30_00e7b544c46e").
+node[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", kotlin, property_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", 73).
+child[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", c, 0, "nd90b89d2cfa39a30_a797dedab49c").
+node[ast_ts]("nd90b89d2cfa39a30_a797dedab49c", kotlin, modifiers, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_a797dedab49c", 73).
+child[ast_ts]("nd90b89d2cfa39a30_a797dedab49c", c, 0, "nd90b89d2cfa39a30_49cadec181eb").
+node[ast_ts]("nd90b89d2cfa39a30_49cadec181eb", kotlin, visibility_modifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_49cadec181eb", 73).
+attr[ast_ts]("nd90b89d2cfa39a30_49cadec181eb", text, "private").
+attr[ast_ts]("nd90b89d2cfa39a30_49cadec181eb", token, "private").
+child[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", c, 1, "nd90b89d2cfa39a30_72dd4e5d8860").
+node[ast_ts]("nd90b89d2cfa39a30_72dd4e5d8860", kotlin, variable_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_72dd4e5d8860", 73).
+child[ast_ts]("nd90b89d2cfa39a30_72dd4e5d8860", c, 0, "nd90b89d2cfa39a30_23325fa98042").
+node[ast_ts]("nd90b89d2cfa39a30_23325fa98042", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_23325fa98042", 73).
+attr[ast_ts]("nd90b89d2cfa39a30_23325fa98042", text, "rnd").
+attr[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", token, "=").
+child[ast_ts]("nd90b89d2cfa39a30_00e7b544c46e", c, 2, "nd90b89d2cfa39a30_a221b936f9d7").
+node[ast_ts]("nd90b89d2cfa39a30_a221b936f9d7", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_a221b936f9d7", 73).
+child[ast_ts]("nd90b89d2cfa39a30_a221b936f9d7", c, 0, "nd90b89d2cfa39a30_b564db5116f2").
+node[ast_ts]("nd90b89d2cfa39a30_b564db5116f2", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b564db5116f2", 73).
+attr[ast_ts]("nd90b89d2cfa39a30_b564db5116f2", text, "Random").
+child[ast_ts]("nd90b89d2cfa39a30_a221b936f9d7", c, 1, "nd90b89d2cfa39a30_355b61c0af0f").
+node[ast_ts]("nd90b89d2cfa39a30_355b61c0af0f", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_355b61c0af0f", 73).
+child[ast_ts]("nd90b89d2cfa39a30_355b61c0af0f", c, 0, "nd90b89d2cfa39a30_598cdae11d57").
+node[ast_ts]("nd90b89d2cfa39a30_598cdae11d57", kotlin, value_argument, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_598cdae11d57", 73).
+child[ast_ts]("nd90b89d2cfa39a30_598cdae11d57", c, 0, "nd90b89d2cfa39a30_3ed8c95d39c0").
+node[ast_ts]("nd90b89d2cfa39a30_3ed8c95d39c0", kotlin, number_literal, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_3ed8c95d39c0", 73).
+attr[ast_ts]("nd90b89d2cfa39a30_3ed8c95d39c0", text, "7").
+child[ast_ts]("nd90b89d2cfa39a30_52128d519b55", c, 1, "nd90b89d2cfa39a30_b2bea2d81ec4").
+node[ast_ts]("nd90b89d2cfa39a30_b2bea2d81ec4", kotlin, function_declaration, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b2bea2d81ec4", 74).
+child[ast_ts]("nd90b89d2cfa39a30_b2bea2d81ec4", name, 0, "nd90b89d2cfa39a30_b6a0a092d728").
+node[ast_ts]("nd90b89d2cfa39a30_b6a0a092d728", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_b6a0a092d728", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_b6a0a092d728", text, "roll").
+child[ast_ts]("nd90b89d2cfa39a30_b2bea2d81ec4", c, 0, "nd90b89d2cfa39a30_afef438370ab").
+node[ast_ts]("nd90b89d2cfa39a30_afef438370ab", kotlin, function_value_parameters, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_afef438370ab", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_afef438370ab", text, "()").
+child[ast_ts]("nd90b89d2cfa39a30_b2bea2d81ec4", c, 1, "nd90b89d2cfa39a30_f001b1ae8628").
+node[ast_ts]("nd90b89d2cfa39a30_f001b1ae8628", kotlin, function_body, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_f001b1ae8628", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_f001b1ae8628", token, "=").
+child[ast_ts]("nd90b89d2cfa39a30_f001b1ae8628", c, 0, "nd90b89d2cfa39a30_aef5c49f4930").
+node[ast_ts]("nd90b89d2cfa39a30_aef5c49f4930", kotlin, call_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_aef5c49f4930", 74).
+child[ast_ts]("nd90b89d2cfa39a30_aef5c49f4930", c, 0, "nd90b89d2cfa39a30_d43344d8902f").
+node[ast_ts]("nd90b89d2cfa39a30_d43344d8902f", kotlin, navigation_expression, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_d43344d8902f", 74).
+child[ast_ts]("nd90b89d2cfa39a30_d43344d8902f", c, 0, "nd90b89d2cfa39a30_727101cb87b8").
+node[ast_ts]("nd90b89d2cfa39a30_727101cb87b8", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_727101cb87b8", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_727101cb87b8", text, "rnd").
+child[ast_ts]("nd90b89d2cfa39a30_d43344d8902f", c, 1, "nd90b89d2cfa39a30_561dfc9e7a14").
+node[ast_ts]("nd90b89d2cfa39a30_561dfc9e7a14", kotlin, identifier, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_561dfc9e7a14", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_561dfc9e7a14", text, "nextInt").
+child[ast_ts]("nd90b89d2cfa39a30_aef5c49f4930", c, 1, "nd90b89d2cfa39a30_4844f72b55d8").
+node[ast_ts]("nd90b89d2cfa39a30_4844f72b55d8", kotlin, value_arguments, "demo/App.kt").
+line[ast_ts]("nd90b89d2cfa39a30_4844f72b55d8", 74).
+attr[ast_ts]("nd90b89d2cfa39a30_4844f72b55d8", text, "()").

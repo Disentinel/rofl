@@ -165,7 +165,6 @@ api_effect(csharp, "TimeProvider", "GetLocalNow", clock).
 api_effect(csharp, "TimeProvider", "GetTimestamp", clock).
 api_effect(csharp, "TimeProvider", "CreateTimer", sleep).
 -- randomness: `new Random(seed)` is seeded and still the generator; Random.Shared.Next is Next of Random
-api_effect(csharp, "Random", "", random).
 api_effect(csharp, "Random", "Next", random).
 api_effect(csharp, "Random", "NextDouble", random).
 api_effect(csharp, "Random", "NextBytes", random).
@@ -307,3 +306,6 @@ api_effect(csharp, "Dns", "GetHostByAddress", dns).
 api_effect(csharp, "Dns", "GetHostName", os_info).
 api_effect(csharp, "NetworkInterface", "GetAllNetworkInterfaces", os_info).
 api_effect(csharp, "NetworkInterface", "GetIsNetworkAvailable", os_info).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(csharp, "Random", "", 0, random).  api_seed(csharp, "Random", "", 1).
