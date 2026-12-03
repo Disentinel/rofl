@@ -9,7 +9,6 @@ ts_def(haskell, function, function, name).  ts_def(haskell, bind, function, name
 ts_def(haskell, data_type, type, name).  ts_def(haskell, newtype, type, name).  ts_def(haskell, type_synonym, type, name).
 ts_def(haskell, class, interface, name).
 ts_lambda(haskell, lambda, expression).
-ts_binder(haskell, patterns, c).  ts_binder(haskell, lambda, patterns).
 ts_label(haskell, signature, name).
 ts_wrapper(haskell, parens).
 ts_string(haskell, string).
@@ -32,18 +31,85 @@ unit[code](P, U) :- file[ast_ts](P, _, haskell), not hs_has_unit[ast_ts](P), ts_
 hs_call[ast_ts](A, F) :- ts_k[ast_ts](A, haskell, apply), ts_c[ast_ts](A, function, 0, F), not ts_k[ast_ts](F, haskell, apply).
 mark[value](A, call) :- hs_call[ast_ts](A, _).
 callee[value](A, F)  :- hs_call[ast_ts](A, F).
+-- an action with no argument runs where it is a statement of a do block: the whole of `t <- getCurrentTime` or of a
+-- bare `exitFailure`; a name there is a call of itself
+hs_stmt[ast_ts](V) :- ts_k[ast_ts](D, haskell, do), child[ast_ts](D, statement, _, S), ts_k[ast_ts](S, haskell, exp), child[ast_ts](S, c, 0, V).
+hs_stmt[ast_ts](V) :- ts_k[ast_ts](D, haskell, do), child[ast_ts](D, statement, _, S), ts_k[ast_ts](S, haskell, bind), child[ast_ts](S, expression, 0, V).
+hs_act[ast_ts](V) :- hs_stmt[ast_ts](V), ts_k[ast_ts](V, haskell, variable).
+hs_act[ast_ts](V) :- hs_stmt[ast_ts](V), ts_k[ast_ts](V, haskell, qualified).
+mark[value](V, call) :- hs_act[ast_ts](V).
+callee[value](V, V)  :- hs_act[ast_ts](V).
+
 
 -- IMPORTS
 ts_import(haskell, header).  ts_import(haskell, import).
 hs_import[ast_ts](I, M, S) :- ts_k[ast_ts](I, haskell, import), child[ast_ts](I, module, 0, M), hs_mod[ast_ts](M, S).
 module_ref[value](M, S) :- hs_import[ast_ts](_, M, S).
-spread_props[value](I, 0, M) :- hs_import[ast_ts](I, M, _), not child[ast_ts](I, alias, _, _).
--- `M.f`: the member f of the module M, which an import of the file names M or which M names in full
-hs_alias[ast_ts](F, A, S) :- hs_import[ast_ts](I, _, S), child[ast_ts](I, alias, 0, AM), hs_mod[ast_ts](AM, A), node[ast_ts](I, _, _, F).
+-- `import qualified M` names its members M.f only, `import M` and `import M as X` open them whole, `import M (f, g)` opens the names it
+-- lists, and `import M hiding (f)` all but those (the scanner keeps `qualified` and `hiding` as tokens of the import)
+hs_qual[ast_ts](I)   :- hs_import[ast_ts](I, _, _), attr[ast_ts](I, token, "qualified").
+hs_hiding[ast_ts](I) :- hs_import[ast_ts](I, _, _), attr[ast_ts](I, token, "hiding").
+hs_open[ast_ts](I)   :- hs_import[ast_ts](I, _, _), not hs_qual[ast_ts](I), not child[ast_ts](I, names, _, _).
+hs_open[ast_ts](I)   :- hs_hiding[ast_ts](I), not hs_qual[ast_ts](I).
+spread_props[value](I, 0, M) :- hs_open[ast_ts](I), child[ast_ts](I, module, 0, M).
+-- a name an import lists is that of a module the corpus declares (a name of any other is the library's, found nowhere)
+hs_res[ast_ts](S) :- hs_unit[ast_ts](_, S).
+hs_listed[ast_ts](I, V) :- hs_import[ast_ts](I, _, S), hs_res[ast_ts](S), not hs_qual[ast_ts](I), not hs_hiding[ast_ts](I), child[ast_ts](I, names, 0, L),
+                           child[ast_ts](L, _, _, IN), child[ast_ts](IN, variable, 0, V).
+assign[value](I, I, M)         :- hs_listed[ast_ts](I, _), child[ast_ts](I, module, 0, M).
+pattern_prop[value](I, Key, V) :- hs_listed[ast_ts](I, V), ts_text[ast_ts](V, Key).
+binds[value](V, Key)           :- hs_listed[ast_ts](_, V), ts_text[ast_ts](V, Key).
+-- `M.f`: the member f of the module an import binds to the name M (its alias, or its own name in full), as a Python `import a as M`
+-- binds it (as `M.`, a name no identifier is); a module outside the corpus is the library's (lexical_imports)
+hs_alias[ast_ts](AM, A2, M) :- hs_import[ast_ts](I, M, _), child[ast_ts](I, alias, 0, AM), hs_mod[ast_ts](AM, A), A2 is concat(A, ".").
+hs_alias[ast_ts](M, S2, M) :- hs_import[ast_ts](I, M, S), not child[ast_ts](I, alias, _, _), S2 is concat(S, ".").
+binds[value](X, A)   :- hs_alias[ast_ts](X, A, _).
+assign[value](X, X, M) :- hs_alias[ast_ts](X, _, M).
+lexical_imports[code](P) :- file[ast_ts](P, _, haskell).
+exact_spec[code](S) :- hs_import[ast_ts](_, _, S).
+nested_private[code](P) :- file[ast_ts](P, _, haskell).
+scope_imports[code](P)  :- file[ast_ts](P, _, haskell).
+local_named[code](Name) :- ts_bound[ast_ts](N), ts_text[ast_ts](N, Name).
 hs_q[ast_ts](Q, M, A) :- ts_k[ast_ts](Q, haskell, qualified), child[ast_ts](Q, module, 0, M), hs_mod[ast_ts](M, A).
-hs_q_aliased[ast_ts](M) :- hs_q[ast_ts](_, M, A), node[ast_ts](M, _, _, F), hs_alias[ast_ts](F, A, _).
-module_ref[value](M, S) :- hs_q[ast_ts](_, M, A), node[ast_ts](M, _, _, F), hs_alias[ast_ts](F, A, S).
-module_ref[value](M, A) :- hs_q[ast_ts](_, M, A), not hs_q_aliased[ast_ts](M).
-assign[value](M, M, M)  :- hs_q[ast_ts](_, M, _).
+ref[value](M, A2) :- hs_q[ast_ts](_, M, A), A2 is concat(A, ".").
 member[value](Q, M, Key) :- hs_q[ast_ts](Q, M, _), child[ast_ts](Q, id, 0, K), ts_text[ast_ts](K, Key).
 ts_place[ast_ts](K) :- hs_q[ast_ts](Q, _, _), child[ast_ts](Q, id, 0, K).
+
+-- AN INSTANCE'S METHOD is the class's method written for a type, no name of its module: it is bound in no scope, takes no part
+-- in placing a call by its name (inst_method[code]). A class's
+-- method that its body only types (`toJSON :: a -> Value`) is declared by that signature, which a default of its own replaces
+hs_inst_fn[ast_ts](D) :- ts_k[ast_ts](ID, haskell, instance_declarations), child[ast_ts](ID, _, _, D), ts_decl[ast_ts](D).
+inst_method[code](D)  :- hs_inst_fn[ast_ts](D).
+ts_owned[ast_ts](D)   :- hs_inst_fn[ast_ts](D).
+hs_def_kind(function). hs_def_kind(bind).
+hs_default[ast_ts](CD, Name) :- ts_k[ast_ts](CD, haskell, class_declarations), child[ast_ts](CD, _, _, B), ts_k[ast_ts](B, haskell, K), hs_def_kind(K), child[ast_ts](B, name, 0, N), ts_text[ast_ts](N, Name).
+ts_named[ast_ts](S, function, N, Name) :- ts_k[ast_ts](CD, haskell, class_declarations), child[ast_ts](CD, _, _, S), ts_k[ast_ts](S, haskell, signature),
+                                          child[ast_ts](S, name, 0, N), ts_text[ast_ts](N, Name), not hs_default[ast_ts](CD, Name).
+
+-- A NAME A MODULE EXPORTS but declares nowhere in it is read from its imports, and is that module's member for the files that open it:
+-- an export reads the name and what it stands for is the module's member (`module Data.Aeson (decode)` over `import Data.Aeson.Decoding (decode)`)
+hs_top[ast_ts](P, Name) :- ts_named[ast_ts](D, _, _, Name), not ts_up[ast_ts](_, D), not ts_owned[ast_ts](D), node[ast_ts](D, _, _, F), file[ast_ts](P, F, haskell).
+hs_export[ast_ts](N, Key) :- ts_k[ast_ts](H, haskell, header), child[ast_ts](H, exports, 0, EX), child[ast_ts](EX, _, _, E), child[ast_ts](E, variable, 0, N),
+                             ts_k[ast_ts](N, haskell, variable), ts_text[ast_ts](N, Key).
+hs_reexport[ast_ts](N, Key) :- hs_export[ast_ts](N, Key), node[ast_ts](N, _, _, F), file[ast_ts](P, F, haskell), not hs_top[ast_ts](P, Key).
+ref[value](N, Key)   :- hs_reexport[ast_ts](N, Key).
+export_read[code](N, Key) :- hs_reexport[ast_ts](N, Key).
+
+-- THE NAMES A PATTERN BINDS: every variable in what a function, a lambda, an alternative, a generator or a bind writes as its pattern,
+-- and in the operands of an operator's definition (`m >>= g = ...`), but not a record's field names
+hs_pat[ast_ts](X) :- child[ast_ts](_, patterns, _, X).
+hs_pat[ast_ts](X) :- child[ast_ts](_, pattern, _, X).
+hs_pat[ast_ts](X) :- ts_k[ast_ts](F, haskell, function), child[ast_ts](F, c, 0, I), ts_k[ast_ts](I, haskell, infix), child[ast_ts](I, _, _, X).
+hs_pat[ast_ts](Y) :- hs_pat[ast_ts](X), child[ast_ts](X, _, _, Y), not ts_k[ast_ts](Y, haskell, field_name), not hs_view_fn[ast_ts](Y).
+-- the function of a view pattern (`(skipSpace -> bs)`) is read, not bound
+hs_view_fn[ast_ts](Y) :- ts_k[ast_ts](V, haskell, view_pattern), child[ast_ts](V, expression, _, Y).
+ts_bound[ast_ts](N) :- hs_pat[ast_ts](N), ts_k[ast_ts](N, haskell, variable).
+
+-- `module M` in an export list lends the names of M to whoever opens this module
+hs_mexport[ast_ts](M, S) :- ts_k[ast_ts](H, haskell, header), child[ast_ts](H, exports, 0, EX), child[ast_ts](EX, _, _, E), ts_k[ast_ts](E, haskell, module_export),
+                            child[ast_ts](E, module, 0, M), hs_mod[ast_ts](M, S).
+module_ref[value](M, S) :- hs_mexport[ast_ts](M, S).
+reexport[code](M)       :- hs_mexport[ast_ts](M, _).
+-- an export of a name through an alias (`Internal.load`) reads the member of that module
+export_read[code](Q, Key) :- ts_k[ast_ts](H, haskell, header), child[ast_ts](H, exports, 0, EX), child[ast_ts](EX, _, _, E), child[ast_ts](E, variable, 0, Q),
+                             ts_k[ast_ts](Q, haskell, qualified), child[ast_ts](Q, id, 0, K), ts_text[ast_ts](K, Key).

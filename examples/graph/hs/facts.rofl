@@ -192,6 +192,7 @@ child[ast_ts]("na32de7e292a6c5a8_287370a577e1", import, 1, "na32de7e292a6c5a8_f6
 node[ast_ts]("na32de7e292a6c5a8_f668e60c7293", haskell, import, "Main.hs").
 line[ast_ts]("na32de7e292a6c5a8_f668e60c7293", 3).
 attr[ast_ts]("na32de7e292a6c5a8_f668e60c7293", token, "import").
+attr[ast_ts]("na32de7e292a6c5a8_f668e60c7293", token, "qualified").
 child[ast_ts]("na32de7e292a6c5a8_f668e60c7293", module, 0, "na32de7e292a6c5a8_fb0cc69c42e0").
 node[ast_ts]("na32de7e292a6c5a8_fb0cc69c42e0", haskell, module, "Main.hs").
 line[ast_ts]("na32de7e292a6c5a8_fb0cc69c42e0", 3).
