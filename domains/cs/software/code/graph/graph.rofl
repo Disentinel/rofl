@@ -180,6 +180,29 @@ weaker[graph](C, scope) :- how[graph](C, import).
 placed[graph](C) :- placed_to[graph](C, _, _).
 call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
 
+-- A VALUE OF A TYPE THE CORPUS DOES NOT DECLARE, by the name its literal, its place or the function that made it writes
+-- (literal_type[code], declared[value], what a function declares it returns): `"x".Humanize()` calls the extension of the
+-- corpus declared on a type of that name (ext_member[code]: only a language with extension methods writes it; receiver[code] names the type) when it is the only one of that name for that type. A type written
+-- optional (`int?`, opt_type[code]) is not the type it names, so it names nothing here
+tname[graph](N, T) :- literal_type[code](N, T).
+tname[graph](B, T) :- declared[value](B, X), reads[graph](X, T), not opt_type[code](X).
+tname[graph](B, T) :- assign[value](_, B, V), tname[graph](V, T), not declared[value](B, _).
+tname[graph](N, T) :- found[graph](N, X, _), tname[graph](X, T).
+tname[graph](N, T) :- found[graph](N, D, _), target[value](D, B), tname[graph](B, T).
+tname[graph](C, T) :- mark[value](C, construct), callee[value](C, E), reads[graph](E, T).
+tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), returns_type[code](F, X), reads[graph](X, T),
+                      not opt_type[code](X), not ret_clash[graph](F).
+type_decl[graph](T) :- name_of[graph](D, T), holder[graph](D).
+ext_cand[graph](C, G) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T), not type_decl[graph](T),
+                         ext_member[code](G), receiver[code](G, T), key[value](G, Key).
+-- among the extensions of that type, those that take as many arguments as the call gives (argc[code], arity[code]: the fewest
+-- and the most a function takes), where both are written
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), argc[code](C, N), arity[code](G, Lo, Hi), N >= Lo, N <= Hi.
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), not argc[code](C, _).
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), not arity[code](G, _, _).
+ext_n[graph](C, N) :- ext_ok[graph](C, _), N is count(G : ext_ok[graph](C, G)).
+placed_to[graph](C, G, member) :- ext_ok[graph](C, G), ext_n[graph](C, 1).
+
 -- where nothing above places the call: the one symbol of the corpus of that name, or an honest unknown
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, F), reads[graph](F, Name).
 callee_name[graph](C, Name) :- site[graph](C), callee[value](C, E), passes[value](E, F), reads[graph](F, Name).

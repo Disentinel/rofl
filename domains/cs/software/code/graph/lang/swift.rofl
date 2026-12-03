@@ -33,6 +33,7 @@ sw_ext_fn[ast_ts](M, T) :- ts_k[ast_ts](E, swift, class_declaration), attr[ast_t
                            child[ast_ts](E, name, 0, X), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T),
                            child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, M), ts_k[ast_ts](M, swift, function_declaration).
 receiver[code](M, T) :- sw_ext_fn[ast_ts](M, T).
+ext_member[code](M) :- sw_ext_fn[ast_ts](M, _).
 ts_owned[ast_ts](M)  :- sw_ext_fn[ast_ts](M, _).
 -- a parameter: its name, and its type after it
 ts_bound[ast_ts](N) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N).
