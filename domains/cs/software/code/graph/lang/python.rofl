@@ -74,3 +74,5 @@ pattern_prop[value](I, Key, X) :- py_takes[ast_ts](I, Key, X).
 binds[value](X, N)      :- py_takes[ast_ts](_, _, X), ts_text[ast_ts](X, N).
 spread_props[value](I, 0, M) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, c, _, W), ts_k[ast_ts](W, python, wildcard_import),
                                 child[ast_ts](I, module_name, 0, M).
+
+ts_returns(python, function_definition, return_type).

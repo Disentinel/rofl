@@ -11,7 +11,8 @@
 -- language where a method reads the members of its type by their bare names; unit[code](P, U), the module the file of root P belongs to
 -- as other files name it (a path of `/` segments without the extension: the file, or its directory where the
 -- language shares top-level names across a directory), and receiver[code](M, TypeName), a method declared outside
--- its type (Go's `func (s *T) m()`).
+-- its type (Go's `func (s *T) m()`). And returns_type[code](F, T), the function F
+-- declares it returns the type named at the leaf T (ts_returns, or the description's own ts_ret).
 
 cut[fixpointplan](ast_ts).
 site[fixpointplan](at, tree).
@@ -47,6 +48,10 @@ edb(ts_list).     -- ts_list(L, K): a list the grammar wraps names in: its membe
 edb(ts_binder).   -- ts_binder(L, K, Field): the name at Field of K introduces a place (a parameter, a local)
 edb(ts_label).    -- ts_label(L, K, Field): the name at Field of K reads nothing (a keyword argument, a field key)
 edb(ts_typed).    -- ts_typed(L, K, NameField, TypeField): the place named at NameField has the type at TypeField
+edb(ts_returns). -- ts_returns(L, K, Field): a function declared as K writes the type it returns at its Field
+edb(ts_qualified). -- ts_qualified(L, K): in a type written K, a first name followed by another is a qualifier, not the type
+edb(ts_path_type). -- ts_path_type(L, K): a type written K is always a path (`a.B`): no name in it is the type
+edb(ts_tparams). -- ts_tparams(L, K): K lists the type parameters of the function around it (its first name each is a type, not a class)
 edb(ts_assign).   -- ts_assign(L, K, Left, Right): the value at Right goes into the place at Left
 edb(ts_return).   -- ts_return(L, K): K returns the value of its child
 edb(ts_string).   -- ts_string(L, K): a string literal
@@ -94,6 +99,23 @@ ts_owner[ast_ts](O, D) :- ts_decl[ast_ts](D), ts_up[ast_ts](O, D), ts_named[ast_
 ts_recv[ast_ts](M, P)  :- ts_receiver(L, K, F, _), ts_k[ast_ts](M, L, K), child[ast_ts](M, F, 0, PL), child[ast_ts](PL, _, 0, P).
 receiver[code](M, Name) :- ts_recv[ast_ts](M, P), ts_receiver(L, K, _, TF), ts_k[ast_ts](M, L, K), ts_c[ast_ts](P, TF, 0, T),
                            ts_leaf[ast_ts](T, TN), ts_text[ast_ts](TN, Name).
+-- the type a function declares it returns, by the leaf that names it (a description with no field of its own adds ts_ret)
+ts_ret[ast_ts](D, T0) :- ts_returns(L, K, F), ts_k[ast_ts](D, L, K), ts_named[ast_ts](D, function, _, _), ts_c[ast_ts](D, F, 0, T0).
+ts_qual_leaf[ast_ts](T) :- ts_qualified(L, K), ts_k[ast_ts](Q, L, K), child[ast_ts](Q, _, 0, T), child[ast_ts](Q, _, 1, S),
+                           ts_k[ast_ts](S, L, SK), ts_ident(L, SK).
+ts_qual_leaf[ast_ts](T) :- ts_path_type(L, K), ts_k[ast_ts](Q, L, K), ts_leaf[ast_ts](Q, T).
+ts_qual_leaf[ast_ts](T) :- ts_path_type(L, K), ts_k[ast_ts](Q, L, K), child[ast_ts](Q, _, _, T).
+-- the type parameters a function declares, found at most three nodes below it (a signature wraps the list in Dart); those of
+-- the class around it are not read, so a `T` of the class that is also a class of the corpus is read as that class (known limit)
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, X), ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, A), child[ast_ts](A, _, _, X), ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, A), child[ast_ts](A, _, _, B), child[ast_ts](B, _, _, X),
+                            ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_name[ast_ts](D, Name) :- ts_tp_list[ast_ts](D, X), child[ast_ts](X, _, _, P), ts_k[ast_ts](P, L, K), ts_ident(L, K), ts_text[ast_ts](P, Name).
+ts_tp_name[ast_ts](D, Name) :- ts_tp_list[ast_ts](D, X), child[ast_ts](X, _, _, P), child[ast_ts](P, _, 0, N), ts_k[ast_ts](N, L, K),
+                               ts_ident(L, K), ts_text[ast_ts](N, Name).
+returns_type[code](D, T) :- ts_ret[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), not ts_qual_leaf[ast_ts](T), ts_text[ast_ts](T, Name),
+                            not ts_tp_name[ast_ts](D, Name).
 ts_owned[ast_ts](D) :- ts_owner[ast_ts](_, D).
 ts_owned[ast_ts](D) :- ts_recv[ast_ts](D, _).
 

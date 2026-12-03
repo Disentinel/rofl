@@ -54,3 +54,6 @@ binds[value](S, N)         :- go_spec[ast_ts](S, _, _), child[ast_ts](S, name, 0
 binds[value](S, N)         :- go_spec[ast_ts](S, _, Path), not child[ast_ts](S, name, 0, _), C is str_segs(Path, "/"), K is C - 1,
                               N is str_seg(Path, "/", K).
 spread_props[value](S, 0, P) :- go_spec[ast_ts](S, P, _), child[ast_ts](S, name, 0, X), ts_k[ast_ts](X, go, dot).
+
+ts_returns(go, function_declaration, result).  ts_returns(go, method_declaration, result).
+ts_tparams(go, type_parameter_list).

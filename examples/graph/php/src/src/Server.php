@@ -9,7 +9,7 @@ class Server extends BaseServer implements Runner {
         $this->start(1);
         $this->checker = new Checker();
         $this->checker->check("x");
-        Checker::make();
+        Checker::make()->check("y");
         helper();
         \count([1]);
         \App\helper();

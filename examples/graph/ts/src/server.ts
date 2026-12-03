@@ -7,7 +7,7 @@ export class Server extends Base {
   run(): void {
     this.start(1);
     this.checker.check("x");
-    Checker.make();
+    Checker.make().check("y");
     util.helper();
   }
   start(n: number) { this.log(n); }

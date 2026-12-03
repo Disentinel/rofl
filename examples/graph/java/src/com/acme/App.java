@@ -9,7 +9,7 @@ public class App extends Base implements Runnable {
     public void run() {
         this.start(1);
         checker.check("x");
-        Checker.make();
+        Checker.make().check("y");
         Helper.go();
     }
 

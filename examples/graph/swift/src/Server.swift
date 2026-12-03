@@ -3,7 +3,7 @@ class Server: Base {
     func run() {
         start(1)
         checker.check("x")
-        Checker.make()
+        Checker.make().check("y")
         _ = helper()
         self.start(2)
     }

@@ -57,3 +57,7 @@ binds[value](N, Key)     :- java_named[ast_ts](_, Q), child[ast_ts](Q, name, 0, 
 module_ref[value](Q, S)  :- java_star[ast_ts](I), child[ast_ts](I, c, 0, Q), java_path[ast_ts](Q, S).
 spread_props[value](I, 0, Q) :- java_star[ast_ts](I), child[ast_ts](I, c, 0, Q).
 ts_implicit_this(java).
+
+ts_returns(java, method_declaration, type).
+ts_qualified(java, scoped_type_identifier).
+ts_tparams(java, type_parameters).

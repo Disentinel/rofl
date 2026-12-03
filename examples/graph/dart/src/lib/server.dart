@@ -7,7 +7,7 @@ class Server extends Base {
   void run() {
     start(1);
     checker.check("x");
-    Checker.make();
+    Checker.make().check("y");
     util.helper();
     this.start(2);
   }
