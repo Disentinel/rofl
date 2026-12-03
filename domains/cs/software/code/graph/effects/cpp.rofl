@@ -6,6 +6,7 @@
 -- Not read: `std::cout << x` (an operator), a call of a variable (`rd()`), the type of a `auto`. The libc rows are those of c.rofl,
 -- so the notes there hold (the mode of fopen and the stream of fprintf decide).
 -- A name the corpus defines anywhere hides the library's: `now`, `remove`, `exists`, `open` of a program that declares them.
+-- `remove` is told by its arguments (api_argc): one or two (a path, an error code) delete, three is the algorithm std::remove.
 
 -- network
 api_effect(cpp, "connect", "", net_connect).
@@ -83,7 +84,7 @@ api_effect(cpp, "sqlite3_step", "", disk_write).
 -- disk: names and metadata
 api_effect(cpp, "unlink", "", disk_delete).
 api_effect(cpp, "unlinkat", "", disk_delete).
-api_effect(cpp, "remove", "", disk_delete).
+api_argc(cpp, "remove", "", 1, disk_delete).  api_argc(cpp, "remove", "", 2, disk_delete).
 api_effect(cpp, "rmdir", "", disk_delete).
 api_effect(cpp, "rename", "", disk_write).
 api_effect(cpp, "renameat", "", disk_write).
@@ -200,7 +201,7 @@ api_effect(cpp, "arc4random_uniform", "", random).
 api_effect(cpp, "getrandom", "", random).
 api_effect(cpp, "getentropy", "", random).
 
--- stdin, stdout (fprintf and vfprintf are stdout: the stream is an argument the model does not read, and stderr is stdout here)
+-- stdin, stdout (fprintf and vfprintf are stdout where the stream is not one the model names: api_stream, at the end)
 api_effect(cpp, "printf", "", stdout).
 api_effect(cpp, "vprintf", "", stdout).
 api_effect(cpp, "puts", "", stdout).

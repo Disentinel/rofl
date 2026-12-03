@@ -692,6 +692,9 @@ api_mode(python, "gzip", "open", 1, "mode", "rb").  api_mode(python, "bz2", "ope
 api_mode(python, "tarfile", "open", 1, "mode", "r").
 api_stream(python, "print", "", -1, "file").
 api_effect(python, "os", "environ", env_read).  api_effect(python, "os.environ", "[]=", env_write).  api_effect(python, "os", "environb", env_read).
+api_effect(python, "os.environb", "[]=", env_write).
+api_effect(python, "os.environ", "update", env_write).  api_effect(python, "os.environ", "setdefault", env_write).
+api_effect(python, "os.environ", "pop", env_write).  api_effect(python, "os.environ", "popitem", env_write).  api_effect(python, "os.environ", "clear", env_write).
 api_effect(python, "sys", "stderr", stderr).  api_effect(python, "sys", "stdout", stdout).  api_effect(python, "sys", "stdin", stdin).
 api_effect(python, "sys", "argv", os_info).
 api_effect(python, "threading.Thread", "start", thread_start).  api_effect(python, "_thread", "start_new_thread", thread_start).

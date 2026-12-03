@@ -873,8 +873,22 @@ reads and uses (`read_effect[effect](O, E)`: `os.environ[k]`, `ENV["K"]`,
 `process.env.X`, `System.err`), a C++ declaration that constructs
 (`decl_effect[effect](D, E)`: `std::ifstream in(p);`), or a corpus function
 it calls by a proof. Where a table names the argument that decides, its
-value decides: the mode of `open`/`fopen` (`api_mode`), the stream of
-`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`).
+value decides: the mode of `open`/`fopen` (`api_mode`, a language's own
+letters by `api_mode_letter`: PHP's `c`), the stream of
+`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`), the number of
+arguments (`api_argc`: Swift and Kotlin `Date()` read the clock and `Date(t)`
+does not, C++ `std::remove(p)` deletes and `std::remove(b, e, v)` is the
+algorithm, Elixir `IO.puts(x)` is stdout), an argument's label (`api_label`:
+Swift `Data(contentsOf: u)`), or a literal argument (`api_arg_lit`: Elixir
+`IO.puts(:stderr, x)`; a device the model cannot name says nothing). A member
+of a value read is written when assigned or deleted (`process.env.X = v`,
+`delete process.env.X`, `del os.environ[k]` are env_write), and a method
+called on it is that value's (`os.environ.update(d)`). A member a corpus
+module does not declare, called (Lua's `fs.delete` of a table luarocks fills
+at load time), is one of the corpus functions of that name and has the
+effects each of them has (`open_mod_call[effect]`). Zig reads a name bound to
+a std chain as the chain (`const posix = std.posix;`) and has the rows of
+0.16's `std.Io`.
 `api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
 most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.

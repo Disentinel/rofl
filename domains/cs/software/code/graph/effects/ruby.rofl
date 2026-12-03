@@ -347,12 +347,6 @@ api_effect(ruby, "STDOUT", "write", stdout).
 api_effect(ruby, "STDOUT", "printf", stdout).
 api_effect(ruby, "STDOUT", "<<", stdout).
 api_effect(ruby, "STDOUT", "flush", stdout).
-api_effect(ruby, "STDERR", "puts", stdout).
-api_effect(ruby, "STDERR", "print", stdout).
-api_effect(ruby, "STDERR", "write", stdout).
-api_effect(ruby, "STDERR", "printf", stdout).
-api_effect(ruby, "STDERR", "<<", stdout).
-api_effect(ruby, "STDERR", "flush", stdout).
 api_effect(ruby, "ARGF", "read", stdin).
 api_effect(ruby, "ARGF", "read", disk_read).
 api_effect(ruby, "ARGF", "gets", stdin).

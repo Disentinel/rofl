@@ -106,3 +106,8 @@ def complain(m):
 
 def clock_ref():
     return [time.time]
+
+
+def set_env(d):
+    os.environ.update(d)
+    del os.environ["OLD"]

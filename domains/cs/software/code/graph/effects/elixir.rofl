@@ -4,8 +4,9 @@
 -- root ":gen_tcp" with its colon (lang/elixir.rofl), key connect. A bare call (`inspect x`) has no row, the Kernel macros
 -- are no effect of their own. A module the corpus declares is placed in the corpus and has no row. Where a function has a
 -- `!` form, both are written. Logger writes to the console backend, which is stdout by default. Path and the string, list and
--- map modules are pure and have no row. IO and :io have none either: stdout or stdin only for the default device, which the
--- key does not say. Application and Mix.env read the configuration the program holds, not the environment. `Repo.x` is the
+-- map modules are pure and have no row. IO and :io are told by their arguments (effects.rofl, api_argc and api_arg_lit, at the
+-- end): with no device given the default one, stdout or stdin, with a device written as an atom that device (`IO.puts(:stderr,
+-- x)`), and with any other device (a file opened) nothing said. Application and Mix.env read the configuration the program holds, not the environment. `Repo.x` is the
 -- Ecto repository by its usual alias: a database, net_request.
 api_effect(elixir, ":calendar", "local_time", clock).
 api_effect(elixir, ":calendar", "now_to_local_time", clock).
@@ -552,3 +553,58 @@ api_effect(elixir, "Time", "utc_now", clock).
 api_effect(elixir, "WebSockex", "send_frame", net_request).
 api_effect(elixir, "WebSockex", "start", net_connect).
 api_effect(elixir, "WebSockex", "start_link", net_connect).
+
+-- IO and :io: the default device when none is given, else the device an atom names
+api_argc(elixir, "IO", "puts", 1, stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "write", 1, stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "binwrite", 1, stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "inspect", 1, stdout).  api_argc(elixir, "IO", "inspect", 2, stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_error", stderr).
+api_effect(elixir, "IO", "warn", stderr).
+api_argc(elixir, "IO", "read", 1, stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "binread", 1, stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "gets", 1, stdin).  api_argc(elixir, "IO", "gets", 1, stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdout).
+api_argc(elixir, "IO", "getn", 1, stdin).  api_argc(elixir, "IO", "getn", 1, stdout).
+api_argc(elixir, "IO", "getn", 2, stdin).  api_argc(elixir, "IO", "getn", 2, stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdout).
+api_argc(elixir, ":io", "format", 1, stdout).  api_argc(elixir, ":io", "format", 2, stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "fwrite", 1, stdout).  api_argc(elixir, ":io", "fwrite", 2, stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "put_chars", 1, stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "nl", 0, stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "get_line", 1, stdin).  api_argc(elixir, ":io", "get_line", 1, stdout).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdin).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdout).

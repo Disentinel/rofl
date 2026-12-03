@@ -3,9 +3,9 @@
 -- them: `URLSession.shared.dataTask(...)` is dataTask of "URLSession" (a member of a member keeps its root), `session.dataTask`
 -- with `session: URLSession` is the same by the declared type, and `session.dataTask(with: r).resume()` is resume of
 -- "URLSession.dataTask" (a method of a value an outside call made). A free function (print, exit, arc4random) is the root
--- with key "". A constructor is also the root with key "": `Data(contentsOf: u)` and `Data()` are the same call to the
--- table, so Data, String, FileHandle, URL and Date constructors carry no row (Date() reads the clock, Date(timeIntervalSince1970:)
--- does not); `UUID()` has one, and UUID(uuidString:) pays for it. A property read
+-- with key "". A constructor is also the root with key "", told by its arguments where they decide (effects.rofl, api_argc
+-- and api_label, at the end): `Date()` reads the clock and `Date(timeIntervalSince1970:)` does not, `Data(contentsOf: u)`
+-- reads a file and `Data()` nothing; `UUID()` has a plain row, and UUID(uuidString:) pays for it. A property read
 -- is a value read (effects.rofl, read_effect): `ProcessInfo.processInfo.environment[k]` reads as a call of environment.
 -- URLSession and the tasks it makes: the network
 api_effect(swift, "URLSession", "dataTask", net_request).
@@ -241,7 +241,7 @@ api_effect(swift, "fputs", "", stdout).
 api_effect(swift, "putchar", "", stdout).
 api_effect(swift, "fflush", "", stdout).
 api_effect(swift, "Swift", "print", stdout).
-api_effect(swift, "NSLog", "", stdout).
+api_effect(swift, "NSLog", "", stderr).
 api_effect(swift, "os_log", "", stdout).
 api_effect(swift, "Logger", "debug", stdout).
 api_effect(swift, "Logger", "info", stdout).
@@ -257,3 +257,17 @@ api_effect(swift, "readLine", "", stdin).
 -- a thread, and the environment of the process (a subscript of it reads as a call of `environment`)
 api_effect(swift, "ProcessInfo", "environment", env_read).
 api_effect(swift, "Thread", "detachNewThread", thread_start).  api_effect(swift, "Thread", "start", thread_start).
+
+-- constructors told by their arguments: none, or the label of one
+api_argc(swift, "Date", "", 0, clock).  api_argc(swift, "NSDate", "", 0, clock).
+api_label(swift, "Date", "", "timeIntervalSinceNow", clock).  api_label(swift, "NSDate", "", "timeIntervalSinceNow", clock).
+api_label(swift, "Data", "", "contentsOf", disk_read).  api_label(swift, "NSData", "", "contentsOf", disk_read).
+api_label(swift, "NSData", "", "contentsOfFile", disk_read).
+api_label(swift, "String", "", "contentsOf", disk_read).  api_label(swift, "String", "", "contentsOfFile", disk_read).
+api_label(swift, "NSString", "", "contentsOf", disk_read).  api_label(swift, "NSString", "", "contentsOfFile", disk_read).
+api_label(swift, "FileHandle", "", "forReadingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forReadingFrom", disk_read).
+api_label(swift, "FileHandle", "", "forWritingAtPath", disk_write).  api_label(swift, "FileHandle", "", "forWritingTo", disk_write).
+api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_write).
+api_label(swift, "FileHandle", "", "forUpdating", disk_read).  api_label(swift, "FileHandle", "", "forUpdating", disk_write).
+api_label(swift, "InputStream", "", "fileAtPath", disk_read).  api_label(swift, "OutputStream", "", "toFileAtPath", disk_write).
+api_label(swift, "InputStream", "", "url", disk_read).  api_label(swift, "OutputStream", "", "url", disk_write).

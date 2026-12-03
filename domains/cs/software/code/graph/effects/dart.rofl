@@ -184,12 +184,12 @@ api_effect(dart, "stdout", "writeAll", stdout).
 api_effect(dart, "stdout", "writeCharCode", stdout).
 api_effect(dart, "stdout", "add", stdout).
 api_effect(dart, "stdout", "addStream", stdout).
-api_effect(dart, "stderr", "write", stdout).
-api_effect(dart, "stderr", "writeln", stdout).
-api_effect(dart, "stderr", "writeAll", stdout).
-api_effect(dart, "stderr", "writeCharCode", stdout).
-api_effect(dart, "stderr", "add", stdout).
-api_effect(dart, "stderr", "addStream", stdout).
+api_effect(dart, "stderr", "write", stderr).
+api_effect(dart, "stderr", "writeln", stderr).
+api_effect(dart, "stderr", "writeAll", stderr).
+api_effect(dart, "stderr", "writeCharCode", stderr).
+api_effect(dart, "stderr", "add", stderr).
+api_effect(dart, "stderr", "addStream", stderr).
 api_effect(dart, "stdin", "readLineSync", stdin).
 api_effect(dart, "stdin", "readByteSync", stdin).
 api_effect(dart, "stdin", "listen", stdin).
@@ -214,7 +214,7 @@ api_effect(dart, "http/lib/http.Client", "read", net_request).
 api_effect(dart, "http/lib/http.Client", "readBytes", net_request).
 api_effect(dart, "http/lib/http.Client", "send", net_request).
 api_effect(dart, "stdout", "flush", stdout).
-api_effect(dart, "stderr", "flush", stdout).
+api_effect(dart, "stderr", "flush", stderr).
 
 -- A PLACE TYPED BY A TYPE OF AN IMPORT TAKEN WITH A PREFIX (`final http.Client client;`, `void f(http.Client c)`): the grammar
 -- writes the prefix and the name as two type identifiers side by side, so the place is a value of the name at the prefix's

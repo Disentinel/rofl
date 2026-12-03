@@ -16,6 +16,7 @@ api_effect(lua, "print", "", stdout).
 api_effect(lua, "dofile", "", disk_read).
 api_effect(lua, "loadfile", "", disk_read).
 api_effect(lua, "io", "write", stdout).
+api_effect(lua, "io", "stderr", stderr).
 api_effect(lua, "io", "read", stdin).
 api_effect(lua, "io", "open", disk_read).
 api_effect(lua, "io", "open", disk_write).

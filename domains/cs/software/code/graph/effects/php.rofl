@@ -593,5 +593,6 @@ api_effect(php, "Seld/Signal.SignalHandler.create", "unregister", proc_signal).
 
 -- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fwrite and fputs
 api_mode(php, "fopen", "", 1, "", "").  api_mode(php, "\\fopen", "", 1, "", "").
+api_mode_letter(php, "c", disk_write).
 api_stream(php, "fwrite", "", 0, "").  api_stream(php, "\\fwrite", "", 0, "").  api_stream(php, "fputs", "", 0, "").  api_stream(php, "\\fputs", "", 0, "").
 api_effect(php, "STDERR", "", stderr).  api_effect(php, "STDOUT", "", stdout).

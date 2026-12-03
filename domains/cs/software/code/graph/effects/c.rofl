@@ -385,7 +385,7 @@ api_effect(objc, "getrandom", "", random).
 api_effect(c, "getentropy", "", random).
 api_effect(objc, "getentropy", "", random).
 
--- stdin, stdout (fprintf and vfprintf are stdout: the stream is an argument the model does not read, and stderr is stdout here)
+-- stdin, stdout (fprintf and vfprintf are stdout where the stream is not one the model names: api_stream, at the end)
 api_effect(c, "printf", "", stdout).
 api_effect(objc, "printf", "", stdout).
 api_effect(c, "vprintf", "", stdout).

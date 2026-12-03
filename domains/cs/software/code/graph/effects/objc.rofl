@@ -9,7 +9,7 @@
 --   * a receiver declared of a library class is read by that class even where a value an outside call made reaches it
 -- Not told apart, because the model reads no argument and no property: `[NSData dataWithContentsOfURL:u]` is a request whether u is
 -- a file or not, a property read (`processInfo.environment`, dot syntax) is no call, an ivar a property synthesizes (`_session`) has no
--- type here; NSLog writes to stderr and is said as stdout, as c.rofl says fprintf.
+-- type here; NSLog writes to stderr (and the system log).
 
 imports(effect, code). imports(effect, ast_ts).
 oc_site[effect](C) :- ext_site[effect](C), file_of[code](C, P), file[ast_ts](P, _, objc).
@@ -204,8 +204,8 @@ api_effect(objc, "NSInputStream", "inputStreamWithURL:", disk_read).
 api_effect(objc, "NSInputStream", "read:maxLength:", disk_read).
 api_effect(objc, "NSKeyedArchiver", "archiveRootObject:toFile:", disk_write).
 api_effect(objc, "NSKeyedUnarchiver", "unarchiveObjectWithFile:", disk_read).
-api_effect(objc, "NSLog", "", stdout).
-api_effect(objc, "NSLogv", "", stdout).
+api_effect(objc, "NSLog", "", stderr).
+api_effect(objc, "NSLogv", "", stderr).
 api_effect(objc, "NSMutableArray", "arrayWithContentsOfFile:", disk_read).
 api_effect(objc, "NSMutableArray", "arrayWithContentsOfURL:", disk_read).
 api_effect(objc, "NSMutableArray", "arrayWithContentsOfURL:error:", disk_read).

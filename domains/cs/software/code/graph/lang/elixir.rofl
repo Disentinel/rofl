@@ -23,6 +23,14 @@ ex_def("def"). ex_def("defp"). ex_def("defmacro"). ex_def("defmacrop").
 ex_form_call[ast_ts](C, T) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, target, 0, X), ts_k[ast_ts](X, elixir, identifier),
                               ts_text[ast_ts](X, T), ex_form(T).
 ex_arg[ast_ts](C, I, A) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, c, _, As), ts_k[ast_ts](As, elixir, arguments), child[ast_ts](As, c, I, A).
+-- the arguments of a call by position (arg_node[code]): a call on the right of `|>` takes the left as its first; an atom is a
+-- literal (`IO.puts(:stderr, x)`)
+ex_piped[ast_ts](C, L) :- ts_k[ast_ts](B, elixir, binary_operator), attr[ast_ts](B, operator, "|>"), child[ast_ts](B, right, 0, C),
+                          ts_k[ast_ts](C, elixir, call), child[ast_ts](B, left, 0, L).
+arg_node[code](C, I, A) :- ex_arg[ast_ts](C, I, A), not ex_piped[ast_ts](C, _).
+arg_node[code](C, J, A) :- ex_arg[ast_ts](C, I, A), ex_piped[ast_ts](C, _), J is I + 1.
+arg_node[code](C, 0, L) :- ex_piped[ast_ts](C, L).
+literal[value](A, T) :- ts_k[ast_ts](A, elixir, atom), ts_text[ast_ts](A, T).
 
 -- `defmodule A.B do ... end`, and a protocol alike: a holder named A.B
 ts_named[ast_ts](D, class, N, Name) :- ex_form_call[ast_ts](D, T), ex_modular(T), ex_arg[ast_ts](D, 0, N), ts_text[ast_ts](N, Name).

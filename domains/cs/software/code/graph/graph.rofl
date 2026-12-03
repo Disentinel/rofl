@@ -97,7 +97,7 @@ declared_in[graph](S, Name) :- declares[graph](S, Name, _).
 
 reads[graph](N, Name) :- ref[value](N, Name).
 reads[graph](N, Name) :- ref[type](N, Name).
-look[graph](N, S)  :- reads[graph](N, _), scope_of[code](N, S).
+look[graph](N, S)  :- reads[graph](N, _), scope_of[code](N, S), not lib_name[code](N).
 look[graph](N, S2) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), scope_up[code](S, S2).
 found[graph](N, X, scope) :- look[graph](N, S), reads[graph](N, Name), declares[graph](S, Name, X).
 -- at the root of a file and not declared there: a name another file of its unit declares, or a module opened whole
@@ -517,6 +517,8 @@ member_in_chain[graph](C) :- site[graph](C), callee_name[graph](C, Name), fn_of[
 base_gap[graph](H) :- extends[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
 base_gap[graph](H) :- implements[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
 gap_in_chain[graph](C) :- site[graph](C), fn_of[code](C, F), holder_chain[graph](F, H), base_gap[graph](H).
+-- a name the language reads among its own alone, past the program's (lib_name[code]: Bash's `command curl`), is the library's
+bare_lib[graph](C) :- site[graph](C), callee[value](C, F), lib_name[code](F).
 bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), closed_names[code](P), not bare_open[code](P),
                       not top_named[graph](Name), not member_in_chain[graph](C), not gap_in_chain[graph](C).
 bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), scope_closed[graph](P),

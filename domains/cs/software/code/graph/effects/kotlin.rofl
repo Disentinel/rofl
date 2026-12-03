@@ -5,6 +5,7 @@
 -- call made is rooted at "Root.Key" (`File(p).readText()` is readText of "java/io.File"); a member of a value of a library
 -- type (a parameter `f: File`) is rooted at the type name ("File"). `new`-less constructors read as root package, key Class.
 -- Values of an interface (InputStream, OutputStream, Closeable) may be anything, so they have no row.
+-- `Date()` and `Random()` are told by their arguments (api_argc): with none they read the clock, `Date(t)` and `Random(seed)` do not.
 
 -- kotlin.io and kotlin.system: the console, the process, the clock
 api_effect(kotlin, "println", "", stdout).
@@ -579,7 +580,8 @@ api_effect(kotlin, "java/time/ZonedDateTime", "now", clock).
 api_effect(kotlin, "ZonedDateTime", "now", clock).
 api_effect(kotlin, "java/time/OffsetDateTime", "now", clock).
 api_effect(kotlin, "OffsetDateTime", "now", clock).
-api_effect(kotlin, "java/util", "Random", random).
+api_argc(kotlin, "java/util", "Random", 0, random).
+api_argc(kotlin, "java/util", "Date", 0, clock).
 api_effect(kotlin, "java/util", "randomUUID", random).
 api_effect(kotlin, "java/util/UUID", "randomUUID", random).
 api_effect(kotlin, "UUID", "randomUUID", random).

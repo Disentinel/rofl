@@ -126,6 +126,7 @@ api_effect(scala, "scala/concurrent/duration.Deadline", "now", clock).
 api_effect(scala, "Deadline", "now", clock).
 -- java.lang: System, Thread, Runtime, ProcessBuilder, Math
 api_effect(scala, "System", "getenv", env_read).
+api_effect(scala, "System", "err", stderr).  api_effect(scala, "Console", "err", stderr).
 api_effect(scala, "System", "getProperty", os_info).
 api_effect(scala, "System", "getProperties", os_info).
 api_effect(scala, "System", "lineSeparator", os_info).

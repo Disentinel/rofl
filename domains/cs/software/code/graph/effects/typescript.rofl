@@ -102,11 +102,12 @@ api_effect(javascript, "repl", "start", stdin). api_effect(typescript, "repl", "
 api_effect(javascript, "process", "exit", proc_exit). api_effect(typescript, "process", "exit", proc_exit). api_effect(javascript, "process", "abort", proc_exit). api_effect(typescript, "process", "abort", proc_exit). api_effect(javascript, "process", "reallyExit", proc_exit). api_effect(typescript, "process", "reallyExit", proc_exit).
 api_effect(javascript, "process", "kill", proc_signal). api_effect(typescript, "process", "kill", proc_signal).
 api_effect(javascript, "process", "env", env_read). api_effect(typescript, "process", "env", env_read).
+api_effect(javascript, "process.env", "[]=", env_write). api_effect(typescript, "process.env", "[]=", env_write).
 api_effect(javascript, "process", "cwd", os_info). api_effect(typescript, "process", "cwd", os_info). api_effect(javascript, "process", "memoryUsage", os_info). api_effect(typescript, "process", "memoryUsage", os_info). api_effect(javascript, "process", "cpuUsage", os_info). api_effect(typescript, "process", "cpuUsage", os_info). api_effect(javascript, "process", "resourceUsage", os_info). api_effect(typescript, "process", "resourceUsage", os_info). api_effect(javascript, "process", "getuid", os_info). api_effect(typescript, "process", "getuid", os_info). api_effect(javascript, "process", "geteuid", os_info). api_effect(typescript, "process", "geteuid", os_info). api_effect(javascript, "process", "getgid", os_info). api_effect(typescript, "process", "getgid", os_info). api_effect(javascript, "process", "getegid", os_info). api_effect(typescript, "process", "getegid", os_info). api_effect(javascript, "process", "getgroups", os_info). api_effect(typescript, "process", "getgroups", os_info). api_effect(javascript, "process", "umask", os_info). api_effect(typescript, "process", "umask", os_info).
 api_effect(javascript, "process", "hrtime", clock). api_effect(typescript, "process", "hrtime", clock). api_effect(javascript, "process", "uptime", clock). api_effect(typescript, "process", "uptime", clock).
 api_effect(javascript, "process", "chdir", os_info). api_effect(typescript, "process", "chdir", os_info). api_effect(javascript, "process", "setuid", os_info). api_effect(typescript, "process", "setuid", os_info). api_effect(javascript, "process", "setgid", os_info). api_effect(typescript, "process", "setgid", os_info). api_effect(javascript, "process", "seteuid", os_info). api_effect(typescript, "process", "seteuid", os_info). api_effect(javascript, "process", "setegid", os_info). api_effect(typescript, "process", "setegid", os_info). api_effect(javascript, "process", "initgroups", os_info). api_effect(typescript, "process", "initgroups", os_info). api_effect(javascript, "process", "setgroups", os_info). api_effect(typescript, "process", "setgroups", os_info).
 api_effect(javascript, "process", "chdir", disk_meta). api_effect(typescript, "process", "chdir", disk_meta). api_effect(javascript, "process", "umask", disk_meta). api_effect(typescript, "process", "umask", disk_meta).
-api_effect(javascript, "process", "emitWarning", stdout). api_effect(typescript, "process", "emitWarning", stdout).
+api_effect(javascript, "process", "emitWarning", stderr). api_effect(typescript, "process", "emitWarning", stderr).
 api_effect(javascript, "process", "cwd", disk_meta). api_effect(typescript, "process", "cwd", disk_meta).
 api_effect(javascript, "process", "loadEnvFile", disk_read). api_effect(typescript, "process", "loadEnvFile", disk_read). api_effect(javascript, "process", "loadEnvFile", env_write). api_effect(typescript, "process", "loadEnvFile", env_write).
 -- process as the global
@@ -211,7 +212,7 @@ api_effect(javascript, "Bun", "nanoseconds", clock). api_effect(typescript, "Bun
 api_effect(javascript, "Bun", "$", proc_spawn). api_effect(typescript, "Bun", "$", proc_spawn).
 api_effect(javascript, "Bun", "stdin", stdin). api_effect(typescript, "Bun", "stdin", stdin).
 api_effect(javascript, "Bun", "stdout", stdout). api_effect(typescript, "Bun", "stdout", stdout).
-api_effect(javascript, "Bun", "stderr", stdout). api_effect(typescript, "Bun", "stderr", stdout).
+api_effect(javascript, "Bun", "stderr", stderr). api_effect(typescript, "Bun", "stderr", stderr).
 api_effect(javascript, "Bun", "env", env_read). api_effect(typescript, "Bun", "env", env_read).
 -- storage and cookies
 api_effect(javascript, "localStorage", "getItem", disk_read). api_effect(typescript, "localStorage", "getItem", disk_read).

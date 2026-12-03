@@ -3,6 +3,8 @@ package demo
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.ServerSocket
+import java.util.Date
+import java.util.Random
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -54,3 +56,7 @@ fun native(path: String) {
 }
 
 fun pure(a: Int, b: Int): Int = a + b
+
+fun stamp() = Date()
+fun seeded() = Random(42)
+fun unseeded() = Random()
