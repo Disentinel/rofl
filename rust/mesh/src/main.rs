@@ -926,6 +926,7 @@ fn main() {
         }
     }
     let moot = moot_faults(&prog, &mut results);
+    one_reason(&prog, &mut results);
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
         let cells = lattice_holes(&prog, &results);
@@ -1570,9 +1571,13 @@ fn moot_faults(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) -> 
     if faults.is_empty() {
         return Vec::new();
     }
-    let holds = |rel: usize, row: &[u64]| results[prog.rels[rel].fin.unwrap_or(rel)].2.chunks(row.len().max(1)).any(|r| r == row);
+    // improved on: its cell holds another value
+    let improved = |rel: usize, row: &[u64]| {
+        let k = prog.rels[rel].own.unwrap_or(row.len().saturating_sub(1));
+        results[prog.rels[rel].fin.unwrap_or(rel)].2.chunks(row.len().max(1)).any(|r| r[..k] == row[..k] && r != row)
+    };
     // an overflow is of the value read; another fault would be the same over the better value
-    let moot: Vec<bool> = faults.iter().map(|f| f.2 == "arith_overflow" && f.3.iter().any(|(rel, row)| !holds(*rel, row))).collect();
+    let moot: Vec<bool> = faults.iter().map(|f| f.2 == "arith_overflow" && !prog.widen.contains_key(&f.4 .0) && f.3.iter().any(|(rel, row)| improved(*rel, row))).collect();
     let d = val::dict();
     let mut gone: Vec<[u64; 2]> = Vec::new();
     let mut cells = Vec::new();
@@ -1599,6 +1604,32 @@ fn moot_faults(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) -> 
     cells.sort();
     cells.dedup();
     cells
+}
+
+/// A lattice cell's hole says one reason: a fault before its support withdrawn, that before its widening.
+fn one_reason(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) {
+    let Some(h) = prog.hole else { return };
+    let d = val::dict();
+    let rank = |r: u64| -> u8 {
+        match d.text(r).as_deref() {
+            Some("widening_forced") => 2,
+            Some("support_withdrawn") => 1,
+            _ => 0,
+        }
+    };
+    let is_cell = |c: u64| matches!(d.get(c), Some(val::Entry::Func(f, a)) if a.len() == 4 && d.text(f).as_deref() == Some("$lattice"));
+    let mut best: std::collections::HashMap<u64, u8> = Default::default();
+    for r in results[h].2.chunks(2).filter(|r| is_cell(r[0])) {
+        let b = best.entry(r[0]).or_insert(3);
+        *b = (*b).min(rank(r[1]));
+    }
+    let e = &mut results[h];
+    let rows: Vec<u64> = e.2.chunks(2).filter(|r| !is_cell(r[0]) || rank(r[1]) == best[&r[0]]).flatten().copied().collect();
+    if rows.len() != e.2.len() {
+        e.0 = rows.len() / 2;
+        e.1 = rows.chunks(2).fold(0u64, |a, r| a.wrapping_add(val::hash_row(7, r)));
+        e.2 = rows;
+    }
 }
 
 fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> std::collections::HashSet<(usize, Vec<u64>)> {
