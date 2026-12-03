@@ -392,6 +392,51 @@ fn main() {
             }
         }
     }
+    // the stock evaluator over a stratum table the program gives: a negation inside its own recursion is cut, its
+    // answer undecided, and what rests on it unknown
+    if strata && std::env::var("MESH_CUT_NEG").is_ok() {
+        let mut reads: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        fn lits(b: &[plan::RB], out: &mut Vec<String>) {
+            for x in b {
+                match x {
+                    plan::RB::Pos(l) | plan::RB::Neg(l) => out.push(l.rel.clone()),
+                    plan::RB::Agg(a) => lits(&a.body, out),
+                    plan::RB::Op(..) => {}
+                }
+            }
+        }
+        for r in &rules {
+            lits(&r.body, reads.entry(r.head.rel.clone()).or_default());
+        }
+        let reaches = |a: &str, b: &str| {
+            let mut seen = std::collections::BTreeSet::new();
+            let mut todo = vec![a.to_string()];
+            while let Some(x) = todo.pop() {
+                if x == b {
+                    return true;
+                }
+                if seen.insert(x.clone()) {
+                    todo.extend(reads.get(&x).into_iter().flatten().cloned());
+                }
+            }
+            false
+        };
+        let mut cut: BTreeMap<String, usize> = BTreeMap::new();
+        for r in rules.iter_mut() {
+            for b in r.body.iter_mut() {
+                if let plan::RB::Neg(l) = b {
+                    if reaches(&l.rel, &r.head.rel) {
+                        let name = format!("$cut|{}", l.rel);
+                        cut.insert(name.clone(), l.args.len());
+                        *b = plan::RB::Pos(plan::RawLit { rel: name, args: l.args.clone() });
+                    }
+                }
+            }
+        }
+        for (n, a) in cut {
+            facts.push((format!("?{n}"), a, vec![eval::unk(); a]));
+        }
+    }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
             // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
@@ -429,6 +474,10 @@ fn main() {
         Err(e) => {
             // the stock evaluator judges the program by its table before it orders anything
             let mut e = e;
+            if strata && e.contains("can be settled first") && std::env::var("MESH_CUT_NEG").is_err() {
+                let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_CUT_NEG", "1").status();
+                std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+            }
             if let (true, Some(s)) = (strata, session.as_mut()) {
                 let d = val::dict();
                 let table: Vec<(rofl::term::Sym, i64)> = facts
