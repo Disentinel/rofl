@@ -26,11 +26,14 @@ Declared as facts:
 - <a id="theme"></a>The theme N sets P to V
 - <a id="looks_like"></a>A target T looks like the theme N
 - <a id="style_of"></a>A target T looks with P as V now
+- <a id="two_themes"></a>A target T looks like two themes at once
 
 > Themes shipped: `paper` (warm paper, ink), `night` (dark ground, light
 > ink), `blueprint` (white lines on blue), `print` (black on white, no
 > colour but the accent), `grafema` (the dark screen of grafema.dev: cyan on
-> near black, a monospace face).
+> near black, a monospace face). A target that looks like two themes at once
+> takes half its colours from each, light ink on a light ground;
+> `never T looks like two themes at once` names it.
 
 ```datalog
 theme(paper, ground, "#f7f3ea"). theme(paper, ink, "#2b2b2b"). theme(paper, mute, "#8a8070"). theme(paper, edge, "#d9d0bf"). theme(paper, face, "#fffdf8"). theme(paper, accent, "#d98a3a").
@@ -41,4 +44,5 @@ theme(print, ground, "#ffffff"). theme(print, ink, "#000000"). theme(print, mute
 said_style(T, P) :- style(T, P, _).
 style_of(T, P, V) :- style(T, P, V).
 style_of(T, P, V) :- looks_like(T, N), theme(N, P, V), not said_style(T, P).
+two_themes(T) :- looks_like(T, A), looks_like(T, B), A != B.
 ```

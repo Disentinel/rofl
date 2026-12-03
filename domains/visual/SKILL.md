@@ -84,6 +84,7 @@ no example shows **none**.
 | `scene` | `"@scene"` | [scene-datacenter](../../examples/visual/scene-datacenter.rofl.md), [scene-layers](../../examples/visual/scene-layers.rofl.md) |  |
 | `lesson` | `"@lesson"` | [lesson-fixpoint](../../examples/visual/lesson-fixpoint.rofl.md), [lesson-request](../../examples/visual/lesson-request.rofl.md) |  |
 | `stage` | `"@stage"` | [stage-code-to-scheme](../../examples/visual/stage-code-to-scheme.rofl.md) |  |
+| `terrain` | `"@terrain"` | [terrain-island](../../examples/visual/terrain-island.rofl.md) |  |
 
 ### `"@ask"`: Ask
 
@@ -285,6 +286,7 @@ no example shows **none**.
 - `theme`: The theme N sets P to V
 - `looks_like`: A target T looks like the theme N
 - `style_of`: A target T looks with P as V now
+- `two_themes`: A target T looks like two themes at once
 
 ### `"@table"`: The table view
 
@@ -297,6 +299,32 @@ no example shows **none**.
 - `frame`: A mark M is in the frame F
 - `tag_colour`: A tag K is coloured C
 - `reserved_tag`: A tag K is reserved
+
+### `"@terrain"`: The terrain view
+
+[domains/visual/terrain/terrain.rofl.md](../../domains/visual/terrain/terrain.rofl.md), drawn by `draw terrain`; read by 1 notebook of examples/.
+
+- `land`: The land is W cells wide and D cells deep
+- `peak`: A peak P rises at X Y to H metres over R cells
+- `spring`: A spring S rises at X Y
+- `place_at`: A place M lies at X Y
+- `route_stop`: A route R at the stop N goes through a place M
+- `tagged`: A mark M is tagged a tag K
+- `labelled`: A mark M is labelled S
+- `tag_colour`: A tag K is coloured C
+- `frame`: A mark M is in the frame F
+- `terrain_land`: The land drawn is W by D
+- `terrain_height`: The ground at X Y is H metres high
+- `terrain_low`: The lowest neighbour of X Y is H metres high
+- `terrain_flow`: Water at X Y runs to X2 Y2
+- `terrain_river`: The river from S runs through X Y
+- `terrain_lake`: The river from S pools at X Y
+- `terrain_site`: A place M stands at X Y H metres high
+- `terrain_summit`: A peak P is drawn at X Y H metres high
+- `terrain_leg`: A route R at the stop N goes from A to B
+- `terrain_climb`: A route R at the stop N climbs C metres
+- `drowned`: A place M lies under the sea
+- `off_land`: A place M lies off the land
 
 ### `"@time"`: The time view
 
@@ -316,7 +344,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 34 notebooks of examples/.
+[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 35 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X

@@ -136,5 +136,6 @@ step_lights(how, 8, P) :- piece(P, _, _, _, write).
 
 ```rofl
 never M stands nowhere
+never T looks like two themes at once
 draw stage
 ```

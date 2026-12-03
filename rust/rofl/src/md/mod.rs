@@ -231,11 +231,11 @@ pub const OWN: &str = "nb__";
 /// The prefix of a picture's word where the model the notebook stands on names a relation so too (notebook/book.ts `PIC`).
 pub const PIC: &str = "pic__";
 /// Every relation a picture reads (notebook/draw.ts `VIEW_RELS`).
-pub const VIEW_RELS: [&str; 69] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
+pub const VIEW_RELS: [&str; 76] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
     "icon_drawing", "tag_colour", "note", "points_at", "contract", "laid_out", "sits", "subtitled", "heat", "lane", "during", "happens", "message", "in_state", "lane_group",
     "value", "draws", "shows", "named", "born", "partner", "child", "lesson_node", "lesson_link", "link_says", "badge", "meter", "changed", "appeared", "meter_unit",
     "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
-    "scene_node", "scene_layer", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of"];
+    "scene_node", "scene_layer", "terrain_land", "terrain_height", "terrain_river", "terrain_lake", "terrain_site", "terrain_summit", "terrain_leg", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of"];
 
 /// Each word of `t` that `hit` takes, with the char after it, where no word char or `$` stands before it.
 fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {

@@ -3,7 +3,7 @@
 //
 //   marks   anything drawn that carries `data-mark` is a mark: it can be lit, dimmed and picked, a hexagon of the atlas, a node or an edge
 //           of a graph, a line of code, a row of a panel alike (`light`)
-//   panes   windows over the page, several at once, each moved by its header and closed by its ✕, stacked in a corner, a dashed line from
+//   panes   windows over the page, several at once, each moved by its header, sized by its corner and closed by its ✕, stacked in a corner, a dashed line from
 //           each to the mark it is about (`Panes`)
 //   tours   the list of tours, the bar that walks one (Previous, Next, leave) and the narrative of its step (`tourBar`), in the words of
 //           domains/visual/tour/tour.rofl.md
@@ -15,7 +15,9 @@ export const KIT_CSS = `
 .kit-caption b { display: block; font: 600 12px ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: #ffd166; margin-bottom: 4px; }
 @keyframes kit-caption-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 .kit-dim { opacity: .18; transition: opacity .25s; } .kit-lit { opacity: 1; filter: drop-shadow(0 0 4px #ffd166aa); }
-.kit-pane { position: fixed; z-index: 40; width: min(520px, calc(100% - 28px)); background: #151a22f2; color: #e6e9ef; border: 1px solid #ffd166; border-radius: 10px; box-shadow: 0 10px 30px #0008; overflow: hidden; font: 13px/1.45 system-ui, sans-serif; }
+.kit-pane { position: fixed; z-index: 40; width: min(520px, calc(100% - 28px)); background: #151a22f2; color: #e6e9ef; border: 1px solid #ffd166; border-radius: 10px; box-shadow: 0 10px 30px #0008; overflow: hidden; font: 13px/1.45 system-ui, sans-serif;
+  resize: both; min-width: 240px; min-height: 60px; max-width: calc(100vw - 28px); max-height: calc(100vh - 28px); display: flex; flex-direction: column; }
+.kit-pane > :not(header) { flex: 1 1 auto; min-height: 0; overflow: auto; } .kit-pane[style*="height"] .code { max-height: none; }
 .kit-pane > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; font: 12px ui-monospace, Menlo, monospace; cursor: move; border-bottom: 1px solid #2a3140; user-select: none; }
 .kit-pane > header b { color: #ffd166; font-weight: 600; } .kit-pane > header button { all: unset; cursor: pointer; padding: 0 6px; color: #8a93a3; } .kit-pane > header button:hover { color: #fff; }
 .kit-pane .kit-text { padding: 8px 12px; }

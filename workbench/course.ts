@@ -9,14 +9,15 @@ type Lesson = { file: string; path: string; title: string; part: string; label?:
 const $ = (id: string) => document.getElementById(id)!;
 const lessons = await fetch('lessons/index.json').then((r) => r.json()) as Lesson[];
 const done = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('rofl-course-done') ?? '[]') as string[]; } catch { return []; } })());
-/** The course draws every picture in its own theme, `grafema` of the style library: a lesson reads `@style` and its pictures look like it. */
+/** The course draws every picture in its own theme, `grafema` of the style library: a lesson reads `@style` and its pictures look like it, unless
+ * the lesson gives its picture a theme of its own: two themes on one picture would each set half of its colours. */
 function dress(text: string) {
   const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
   const reads = !front ? `---\nreads:\n  - "@style"\n---\n${text}`
     : front[1].includes('"@style"') ? text
     : /^reads:$/m.test(front[1]) ? text.replace(/^reads:$/m, 'reads:\n  - "@style"')
     : text.replace(/^---\n/, '---\nreads:\n  - "@style"\n');
-  return `${reads}\n\n\`\`\`datalog\nlooks_like(all, grafema).\n\`\`\`\n`;
+  return /\blooks_like\(all,/.test(text) ? reads : `${reads}\n\n\`\`\`datalog\nlooks_like(all, grafema).\n\`\`\`\n`;
 }
 
 /** On a narrow screen the picture stands in the text, before the exercise, instead of in a column of its own. */

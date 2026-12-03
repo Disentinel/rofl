@@ -4,18 +4,11 @@
 import { colourOf, unquote, type View } from '../../notebook/draw.ts';
 import { backends, scene, type Placed } from '../../notebook/draw-scene.ts';
 import { esc, tagsOf, type Picture } from './picture.ts';
+import { orbit, three } from './three.ts';
 
-const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const HUES = ['#3E7BFA', '#19A979', '#E8743B', '#945ECF', '#13A4B4', '#D6BB2E', '#ED4A7B', '#6C8893'];
 const RANK = 4.2, SLOT = 3, FLOOR = 5.5;
 type T = any;
-let loading: Promise<T> | undefined;
-const three = (doc: Document): Promise<T> => loading ??= new Promise((ok) => {
-  const g = globalThis as T;
-  if (g.THREE) return ok(g.THREE);
-  const s = doc.createElement('script'); s.src = THREE_URL; s.crossOrigin = 'anonymous';
-  s.onload = () => ok(g.THREE); s.onerror = () => ok(undefined); setTimeout(() => ok(g.THREE), 15000); doc.head.append(s);
-});
 
 const CSS = `.rofl-pic .scene3d { position: relative; height: 520px; overflow: hidden; touch-action: none; cursor: grab; border-radius: 6px;
   background: radial-gradient(ellipse at 50% 30%, #1d2433, #0d1018); }
@@ -111,31 +104,18 @@ export const pictures: Picture[] = [{ kind: 'scene', mount: async (el, v, _h, de
 
   // the camera on a sphere about the middle of the stack
   const target = new THREE.Vector3(side.length ? RANK : 0, top / 2, 0);
-  let theta = -0.75, phi = 1.05, radius = Math.max(width, top, depth) * 1.6 + 20, moved = 0;
-  const place = () => { cam.position.set(target.x + radius * Math.sin(phi) * Math.sin(theta), target.y + radius * Math.cos(phi), target.z + radius * Math.sin(phi) * Math.cos(theta)); cam.lookAt(target); };
-  let drag: { x: number; y: number } | undefined;
-  box.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; moved = 0; box.setPointerCapture(e.pointerId); box.classList.add('drag'); });
-  box.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; moved += Math.abs(dx) + Math.abs(dy);
-    theta -= dx * 0.008; phi = Math.min(Math.PI / 2 - 0.05, Math.max(0.15, phi - dy * 0.008));
-  });
-  box.addEventListener('pointerup', (e) => {
-    box.classList.remove('drag'); drag = undefined;
-    if (moved > 4) return;
-    const rect = box.getBoundingClientRect(), ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), cam);
+  const cam3 = orbit(THREE, box, cam, target, { theta: -0.75, phi: 1.05, radius: Math.max(width, top, depth) * 1.6 + 20 }, (at) => {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(at, cam);
     const hit = ray.intersectObjects(meshes)[0];
     if (hit) detail(hit.object.userData.mark);
   });
-  box.addEventListener('wheel', (e) => { e.preventDefault(); radius = Math.min(400, Math.max(8, radius * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
 
   const dimOf = (m: string) => labels.find((l) => l.el.dataset.mark === m)?.el.classList.contains('kit-dim');
   const frame = () => {
     if (!box.isConnected) return;
     const w = box.clientWidth, h = box.clientHeight;
     if (r.domElement.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    place();
+    cam3.place();
     for (const l of labels) {
       const p = l.at.clone().project(cam), behind = p.z > 1;
       l.el.style.transform = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px) translate(-50%, -100%)`;

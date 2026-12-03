@@ -1,0 +1,4 @@
+-- THE TERRAIN VIEW: the words a notebook says `draw terrain` in
+library(terrain, "1.0.0").
+needs_engine(terrain, "1.8.1").
+files(terrain, "terrain.files").

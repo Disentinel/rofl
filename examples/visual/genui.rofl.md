@@ -51,6 +51,7 @@ Declared as facts:
 `scene` is of the family `scene`.
 `lesson` is of the family `lesson`.
 `stage` is of the family `stage`.
+`terrain` is of the family `terrain`.
 `blocks_cloud_bill` draws the kind `blocks`.
 `blocks_cloud_bill` tours its picture.
 `blocks_cloud_bill` checks itself.
@@ -63,6 +64,9 @@ Declared as facts:
 `scene_layers` draws the kind `scene`.
 `scene_layers` tours its picture.
 `scene_layers` checks itself.
+`terrain_island` draws the kind `terrain`.
+`terrain_island` tours its picture.
+`terrain_island` checks itself.
 `lesson_fixpoint` draws the kind `lesson`.
 `lesson_fixpoint` tours its picture.
 `lesson_fixpoint` checks itself.
@@ -261,6 +265,9 @@ Declared as facts:
 `suite_chart` fills 86 percent of its cell.
 `suite_chart` writes its picture as "markdown".
 `suite_chart` writes its picture as "vega-lite".
+`terrain_island` lights 13 marks.
+`terrain_island` fills 100 percent of its cell.
+`terrain_island` writes its picture as "text".
 `tour_flowchart` lights 12 marks.
 `tour_flowchart` fills 40 percent of its cell.
 `tour_flowchart` writes its picture as "mermaid".
