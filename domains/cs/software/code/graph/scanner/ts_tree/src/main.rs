@@ -107,7 +107,7 @@ const WORDS: &[&str] = &[
     "async", "await", "static", "const", "final", "abstract", "public", "private", "protected", "internal", "export",
     "default", "yield", "new", "not", "and", "or", "in", "is", "let", "var", "mut", "ref", "override", "virtual",
     "readonly", "sealed", "open", "suspend", "go", "defer", "from", "import", "as", "global", "nonlocal", "self",
-    "this", "super", "nil", "null", "none", "true", "false", "lambda", "fn", "func", "def",
+    "this", "super", "nil", "null", "none", "true", "false", "lambda", "fn", "func", "def", "qualified", "hiding",
 ];
 
 fn fnv(parts: &[&[u8]]) -> u64 {

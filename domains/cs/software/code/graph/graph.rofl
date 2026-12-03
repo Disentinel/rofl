@@ -68,13 +68,16 @@ tail[graph](U, U) :- unit_name[graph](U).
 tail[graph](S, S) :- spec[graph](S).
 tail[graph](X, T2) :- tail[graph](X, T), N is str_segs(T, "/"), N > 1, H is str_seg(T, "/", 0), LH is str_len(H), A is LH + 1,
                       LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U), not exact_spec[code](Spec).
+mod_hit[graph](Spec, Spec) :- spec[graph](Spec), exact_spec[code](Spec), unit_name[graph](Spec).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U), not exact_spec[code](Spec).
 mod_hits[graph](Spec, N) :- mod_hit[graph](Spec, _), N is count(U : mod_hit[graph](Spec, U)).
 resolves_mod[graph](Spec, U) :- mod_hit[graph](Spec, U), mod_hits[graph](Spec, 1).
 
 -- what a module declares at its top: the names a file of the unit binds in its root scope
 top_decl[graph](U, Name, X) :- unit[code](P, U), declares[graph](P, Name, X).
+-- a name the module exports and imports (export_read[code]: Haskell's `module M (f) where import N (f)`) is a name of its top
+top_decl[graph](U, Name, X) :- export_read[code](N, Name), file_of[code](N, P), unit[code](P, U), denotes[graph](N, X), is_symbol[graph](X).
 
 -- NAMES: the scope that declares a name, from the reading place outward ---------------------------------------------
 
@@ -311,7 +314,8 @@ rival_actual[graph](G) :- actual_side[graph](G), chain[graph](G, S), chain[graph
 -- where names are closed, a function declared inside another is no candidate of a name outside it, unless the language lets
 -- it out as a value's member (escapes[code]: JavaScript's `return { helper }`, a class declared in a function)
 hidden_local[graph](D) :- fn[graph](D), fn_of[code](D, _), file_of[code](D, P), closed_names[code](P), not escapes[code](P).
-live[graph](D, K, Name) :- symbol[graph](D, K, Name), K != var, not rival_actual[graph](D), not hidden_local[graph](D).
+hidden_local[graph](D) :- fn[graph](D), fn_of[code](D, _), file_of[code](D, P), nested_private[code](P).
+live[graph](D, K, Name) :- symbol[graph](D, K, Name), K != var, not rival_actual[graph](D), not hidden_local[graph](D), not inst_method[code](D).
 named[graph](Name, N) :- live[graph](_, _, Name), N is count(D : live[graph](D, _, Name)).
 -- a member of a literal (`"x".f()`), or of a place declared of a type the corpus does not declare (typed_lib; not a type
 -- parameter, nor a place an `is` check or a cast takes as subject: narrowed[code]), where the language overloads (overloaded[code], below) and types its
@@ -359,7 +363,9 @@ rival_none[graph](C) :- rival[graph](C, _), argc[code](C, _), not rival_ok[graph
 -- tail after the first segment (a path alias, `@app/lib/util`, `#lib/util`, is the corpus's `src/lib/util`); a name the
 -- corpus itself declares is no library's; a member some extension of the corpus adds is read as before
 ext_spec[graph](Spec) :- spec[graph](Spec), not mod_hit[graph](Spec, _), not rel_spec[graph](Spec), not alias_hit[graph](Spec),
-                         not in_unit[graph](Spec), not pkg_hit[graph](Spec).
+                         not in_unit[graph](Spec), not pkg_hit[graph](Spec), not exact_spec[code](Spec).
+-- a language that names a module by its whole path (exact_spec[code]: Haskell's `Data.Map`) has no alias, no package and no unit to read it under
+ext_spec[graph](Spec) :- spec[graph](Spec), exact_spec[code](Spec), not mod_hit[graph](Spec, _).
 rel_spec[graph](Spec) :- spec[graph](Spec), P is str_sub(Spec, 0, 1), P = ".".
 -- a spec under a unit (Kotlin's `p/Color` of the package `p`), or a workspace package by its name (`@me/util`, `util`
 -- of packages/util/src/index)
@@ -395,7 +401,10 @@ call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](
                                  not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
                                  named[graph](Name, 1), live[graph](G, _, Name).
 call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C).
-local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
+local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B), not lib_import[graph](B).
+-- a name an import lists from a module of the corpus that does not declare it (it re-exports a library's: exact_spec[code]) is the library's
+lib_import[graph](B) :- pattern_prop[value](I, _, B), assign[value](I, I, M), module_ref[value](M, Spec), exact_spec[code](Spec), not denotes[graph](B, _).
+unresolved[graph](C, outside) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), lib_import[graph](B), not placed[graph](C).
 unresolved[graph](C, outside)   :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not named[graph](Name, _).
 unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not local_callee[graph](C).
 -- a call of the value a module outside the corpus is (`require 'lib'()`)
@@ -450,6 +459,11 @@ bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_
                       not top_named[graph](Name), not member_in_chain[graph](C), not gap_in_chain[graph](C).
 bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), scope_closed[graph](P),
                       not found_callee[graph](C), not local_named[code](Name).
+-- where a bare name is the file's own, an import's or the language's (scope_imports[code]: Haskell), a function name that nothing found, no pattern
+-- binds anywhere (local_named[code]) and no type, class or method of the corpus has, is the library's, whatever function the corpus declares elsewhere
+bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), scope_imports[code](P),
+                      not found_callee[graph](C), not local_named[code](Name), not non_fn_named[graph](Name).
+non_fn_named[graph](Name) :- live[graph](_, K, Name), K != function.
 unresolved[graph](C, outside) :- bare_lib[graph](C), not placed[graph](C), not local_callee[graph](C).
 
 caller[graph](F, C) :- site[graph](C), fn_of[code](C, F).
