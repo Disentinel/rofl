@@ -488,6 +488,23 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
         let safe = r.safe && !(plain_demand.is_err() && on_demand.contains(&c.head.rel) && !e.demand.of(c.head.rel).closed && c.head.temporal != Temporal::Next);
         // a rule no premise range-restricts is answered on demand: kept apart, asked by its callers below
+        // a book named by a variable nothing written before it bound ranges over the books of the data, not the kernel's
+        let mut bound: Vec<u32> = book_var(&c.head).into_iter().collect();
+        let mut unbound_books: Vec<u32> = Vec::new();
+        for b in &c.body {
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => {
+                    if let Some(v) = book_var(l).filter(|v| !bound.contains(v)) {
+                        unbound_books.push(v);
+                    }
+                    if matches!(b, BodyElem::Pos(_)) {
+                        bound.extend(l.args.iter().filter_map(|a| if let TermK::Var(v) = a.kind() { Some(v) } else { None }));
+                    }
+                }
+                BodyElem::Bi { l, r, .. } => bound.extend([*l, *r].iter().filter_map(|a| if let TermK::Var(v) = a.kind() { Some(v) } else { None })),
+                BodyElem::Agg(_) => {}
+            }
+        }
         // a book named by a variable: one copy of the rule for each book of the literal's name
         let mut ls = Vec::new();
         lits(&c.body, &mut ls);
@@ -506,7 +523,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             let pos: Vec<&Lit> = c.body.iter().filter_map(|b| if let BodyElem::Pos(x) = b { Some(x) } else { None }).filter(|x| book_var(x) == Some(v)).collect();
             let of = |x: &Lit| books.get(h.name(x.rel)).cloned().unwrap_or_default();
             let set = pos.iter().map(|x| of(x)).min_by_key(|s| s.len()).unwrap_or_else(|| of(l));
-            let bs: Vec<String> = set.into_iter().collect();
+            let bs: Vec<String> = set.into_iter().filter(|b| !(unbound_books.contains(&v) && b.starts_with('$'))).collect();
             choices = choices.into_iter().flat_map(|c| bs.iter().map(move |b| [c.clone(), vec![(v, b.clone())]].concat())).collect();
         }
         for books_of in choices {

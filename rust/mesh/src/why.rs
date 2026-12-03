@@ -200,6 +200,9 @@ impl<'a> Why<'a> {
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
         let want = normal(ask);
         self.query = want.clone();
+        if let Some(s) = self.session.as_deref_mut() {
+            s.eval.renames_from(0);
+        }
         let name = want.split('(').next().unwrap();
         let found = self.at.iter().map(|(&f, &(w, rel, i))| (f, w, rel, i)).find(|&(f, w, rel, i)| {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
@@ -307,6 +310,15 @@ impl<'a> Why<'a> {
         text(self.prog, rel as usize, if set.w == 0 { &[] } else { set.row(i as usize) })
     }
 
+    /// The rules that concluded a derivation's premises: derivations of one height and value in the order the
+    /// current engine made their premises.
+    fn prem_rules(&self, wt: &[u64]) -> Vec<String> {
+        Self::prems(wt).into_iter().map(|p| {
+            let Some(&(pw, pr, pi)) = self.at.get(&p) else { return String::new() };
+            self.sets[pw as usize][pr as usize].witnesses(pi as usize).first().map(|x| self.rule_id(x).to_string()).unwrap_or_default()
+        }).collect()
+    }
+
     fn rule_id(&self, wit: &[u64]) -> &str {
         let r = (wit[0] & 0xffff_ffff) as usize;
         if r >= self.prog.rules.len() {
@@ -355,6 +367,7 @@ impl<'a> Why<'a> {
             }
         }
         // an extreme's members are the derivations that reach its value, each its own
+        let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::new();
         let mut members: Vec<(u32, String, u64, usize)> = if extreme_of(&ag.op) {
             let mut out = Vec::new();
             for (m, f) in members {
@@ -369,6 +382,7 @@ impl<'a> Why<'a> {
                         continue;
                     }
                     out.push((self.wit_height(wt), m.clone(), f, wi));
+                    ties.insert((f, wi), self.prem_rules(wt));
                 }
             }
             out
@@ -401,7 +415,7 @@ impl<'a> Why<'a> {
         let proj = |w: &Self, f: u64| w.row(f).map(|r| r[ag.group + ag.params..].to_vec()).unwrap_or_default();
         members.sort_by(|a, b| {
             if ag.desc.is_empty() {
-                return (a.0, &a.1, a.3).cmp(&(b.0, &b.1, b.3));
+                return (a.0, &a.1, ties.get(&(a.2, a.3)), a.3).cmp(&(b.0, &b.1, ties.get(&(b.2, b.3)), b.3));
             }
             let (pa, pb) = (proj(self, a.2), proj(self, b.2));
             let keys = pa.iter().zip(&pb).enumerate().map(|(i, (&x, &y))| {
@@ -546,6 +560,7 @@ impl<'a> Why<'a> {
                         m.0 = self.height(m.3);
                     }
                     // an extreme's members are the derivations that reach its value, each its own
+                    let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::new();
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
@@ -557,6 +572,7 @@ impl<'a> Why<'a> {
                                     continue;
                                 }
                                 out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
+                                ties.insert((f, wi), self.prem_rules(wt));
                             }
                         }
                         out
@@ -569,7 +585,7 @@ impl<'a> Why<'a> {
                             let c = term_key(x).cmp(&term_key(y));
                             if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
                         });
-                        a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(a.4.cmp(&b.4))
+                        a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4)))).then(a.4.cmp(&b.4))
                     });
                     let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
                     if let Some(v) = v {
@@ -955,7 +971,7 @@ impl<'a> Why<'a> {
                     let fact = text(prog, a.rel, &row);
                     self.line(depth, &format!("not {fact} [finite failure]"));
                     if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
-                        let (t, _) = crate::whynot::ask(s, &fact, false, 1);
+                        let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             self.line(depth + 1, l);
                         }
@@ -1869,7 +1885,7 @@ fn subst(text: &str, names: &[String], slots: &[val::Val], bound: &[bool]) -> St
         let end = tail.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).unwrap_or(tail.len());
         let name = &tail[..end];
         match names.iter().position(|n| n == name || n.trim_start_matches('?') == name) {
-            Some(v) if bound.get(v).copied().unwrap_or(false) => val::dict().show(slots[v], &mut out),
+            Some(v) if bound.get(v).copied().unwrap_or(false) => val::dict().canon(slots[v], &mut out),
             _ => {
                 out.push('?');
                 out.push_str(name);

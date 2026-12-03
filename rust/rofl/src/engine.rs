@@ -16432,6 +16432,17 @@ impl Eval {
     /// silently elided when the key does not parse back — a premise key is the
     /// store's spelling and the parser is the only thing that decides whether
     /// it is also a question.
+    /// A why's count of renamed variables set to `n`, the count before returned: the single-step whynots of one why
+    /// number their variables on from each other, as `why_text` numbers them.
+    pub fn renames_from(&mut self, n: u64) -> u64 {
+        std::mem::replace(&mut self.rename_counter, n)
+    }
+
+    /// The single-step whynot a why inlines under a negation that held, its variables numbered on from the why's.
+    pub fn neg_demo_text(&mut self, key: &str) -> Option<String> {
+        self.neg_demo(key)
+    }
+
     fn neg_demo(&mut self, key: &str) -> Option<String> {
         let lit = self.parse_lit(key).ok()?;
         let b = WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
