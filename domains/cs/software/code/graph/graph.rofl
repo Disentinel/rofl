@@ -20,6 +20,9 @@
 --   unresolved[graph](C, Why)       a call this model cannot place, and why: `outside` (the name is declared nowhere in
 --                                   the corpus: a library), `ambiguous` (more than one symbol could be meant),
 --                                   `unknown` (a member of a value whose class is not known)
+--   types_lib[graph](P)             a type the corpus does not declare is read as the library's in file P: the language overloads
+--                                   (overloaded[code]) or closes its names (closed_names[code]); see typed_lib below
+--   reexports[graph](U, V)          the module U re-exports V (reexport[code]); a file that opens U opens V
 
 imports(graph, value). imports(graph, type). imports(graph, tree). imports(graph, code). imports(graph, main).
 imports(code, graph). imports(main, graph). imports(code, value). imports(code, tree).
@@ -94,6 +97,9 @@ found[graph](N, X, scope)  :- at_root[graph](N, P), reads[graph](N, Name), unit[
 found[graph](N, X, import) :- at_root[graph](N, P), reads[graph](N, Name), opens[graph](P, U), top_decl[graph](U, Name, X).
 -- the modules a file opens whole
 opens[graph](P, U) :- spread_props[value](I, _, M), file_of[code](I, P), module_ref[value](M, Spec), resolves_mod[graph](Spec, U).
+-- a module that re-exports another (reexport[code]: `export 'p.dart'`) lends the names of it: to a file that opens it, and as a member of it
+reexports[graph](U, V) :- reexport[code](M), file_of[code](M, P), unit[code](P, U), module_ref[value](M, Spec), resolves_mod[graph](Spec, V).
+opens[graph](P, V) :- opens[graph](P, U), reexports[graph](U, V).
 
 -- in a language where a method reads its type's members bare, a scope that is a type answers by its members
 found[graph](N, G, this) :- look[graph](N, S), holder[graph](S), reads[graph](N, Name), not declared_in[graph](S, Name),
@@ -147,6 +153,7 @@ denotes_value[graph](V, D) :- denotes[graph](V, D), is_symbol[graph](D).
 mod_member[graph](U, Key, X) :- top_decl[graph](U, Key, X), is_symbol[graph](X).
 mod_member[graph](U, Key, X) :- top_decl[graph](U, Key, B), not is_symbol[graph](B), denotes[graph](B, X).
 mod_member[graph](U, Key, mod(V)) :- submodule[graph](U, Key, V).
+mod_member[graph](U, Key, X) :- reexports[graph](U, V), mod_member[graph](V, Key, X).
 submodule[graph](U, Key, V) :- unit[code](_, V), N is str_segs(V, "/"), N > 1, K is N - 1, Key is str_seg(V, "/", K),
                                LV is str_len(V), LK is str_len(Key), Len is LV - LK - 1, U is str_sub(V, 0, Len).
 
@@ -243,17 +250,22 @@ actual_side[graph](D) :- sym_up[graph](D, O), actual_side[graph](O).
 expect_side[graph](D) :- expect[code](D), is_symbol[graph](D).
 expect_side[graph](D) :- sym_up[graph](D, O), expect_side[graph](O).
 rival_actual[graph](G) :- actual_side[graph](G), chain[graph](G, S), chain[graph](H, S), expect_side[graph](H).
-live[graph](D, K, Name) :- symbol[graph](D, K, Name), K != var, not rival_actual[graph](D).
+-- where names are closed, a function declared inside another is no candidate of a name outside it
+hidden_local[graph](D) :- fn[graph](D), fn_of[code](D, _), file_of[code](D, P), closed_names[code](P).
+live[graph](D, K, Name) :- symbol[graph](D, K, Name), K != var, not rival_actual[graph](D), not hidden_local[graph](D).
 named[graph](Name, N) :- live[graph](_, _, Name), N is count(D : live[graph](D, _, Name)).
 -- a member of a literal (`"x".f()`), or of a place declared of a type the corpus does not declare (typed_lib; not a type
 -- parameter, nor a place an `is` check or a cast takes as subject: narrowed[code]), where the language overloads (overloaded[code], below) and types its
 -- literals, is an extension of that type or the library's: no member of another type of the corpus is meant. An extension of
 -- another type the corpus does not declare may be of a supertype (literal_super[code] says which, for a literal; type_var[code]
 -- a type parameter), and then the call stays ambiguous
+-- the languages that read a type the corpus does not declare as the library's: those that overload, and those that close their names
+types_lib[graph](P) :- overloaded[code](P).
+types_lib[graph](P) :- closed_names[code](P).
 lit_recv[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), literal_type[code](O, T), not type_decl[graph](T),
-                         file_of[code](C, P), overloaded[code](P).
+                         file_of[code](C, P), types_lib[graph](P).
 typed_lib[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), tname[graph](O, T), not literal_type[code](O, _),
-                          not type_decl[graph](T), not type_var[code](T), not narrowed_place[graph](O), file_of[code](C, P), overloaded[code](P).
+                          not type_decl[graph](T), not type_var[code](T), not narrowed_place[graph](O), file_of[code](C, P), types_lib[graph](P).
 narrowed_place[graph](O) :- reads[graph](O, Name), fn_of[code](O, F), narrowed[code](F, Name).
 lit_recv[graph](C, T) :- typed_lib[graph](C, T).
 lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
@@ -311,7 +323,7 @@ ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), ca
 ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), callee[value](C, E), passes[value](E, F),
                       member[value](F, O, _), ext_val[graph](O).
 
-call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
                                  not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
                                  named[graph](Name, 1), live[graph](G, _, Name).
 call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C).
@@ -321,7 +333,7 @@ unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not
 -- a call of the value a module outside the corpus is (`require 'lib'()`)
 unresolved[graph](C, outside)   :- site[graph](C), callee[value](C, F), module_ref[value](F, Spec), ext_spec[graph](Spec), not placed[graph](C),
                                    not local_callee[graph](C).
-unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
                                    not lit_recv[graph](C, _), not imported_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C).
 unresolved[graph](C, outside)   :- imported_lib[graph](C), not placed[graph](C), not local_callee[graph](C), not lit_recv[graph](C, _).
 unresolved[graph](C, ambiguous) :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), lit_ext_more[graph](C).
@@ -334,6 +346,31 @@ explicit_recv[graph](C) :- site[graph](C), callee[value](C, E), passes[value](E,
 named_raw[graph](Name, N) :- symbol[graph](_, K, Name), K != var, N is count(D : symbol[graph](D, K2, Name), K2 != var).
 by_arity[graph](C) :- rival_n[graph](C, 1), not explicit_recv[graph](C).
 by_arity[graph](C) :- rival_n[graph](C, 1), explicit_recv[graph](C), callee_name[graph](C, Name), named_raw[graph](Name, 1).
+
+-- A LANGUAGE THAT CLOSES ITS NAMES (closed_names[code], its description): every name a file reads is written by it or by an
+-- import, or is a member of the types around it. So a receiver that names nothing the corpus writes anywhere (named_anywhere[code]:
+-- a declaration, a parameter, a local, a pattern variable) is a library's, and so are the chain of members read from it; and a bare
+-- call reaches a member only through its holders (found as `this`), so a name that only members of the corpus declare is a library's.
+-- In a file whose scope is closed (every import resolves or is outside the corpus, no other file shares its names: scope_open[code]) a
+-- name read that nothing found, and no parameter or local binds (local_named[code]), is a library's, whatever the corpus declares elsewhere
+import_gap[graph](P) :- module_ref[value](M, Spec), file_of[code](M, P), not resolves_mod[graph](Spec, _), not ext_spec[graph](Spec).
+scope_closed[graph](P) :- closed_names[code](P), not import_gap[graph](P), not scope_open[code](P).
+free_name[graph](O) :- ref[value](O, Name), file_of[code](O, P), closed_names[code](P), not named_anywhere[code](Name).
+free_name[graph](O) :- ref[value](O, Name), file_of[code](O, P), scope_closed[graph](P), not found[graph](O, _, _), not local_named[code](Name).
+ext_val[graph](O) :- free_name[graph](O).
+top_named[graph](Name) :- live[graph](G, _, Name), not member_fn[graph](G).
+found_callee[graph](C) :- callee[value](C, F), found[graph](F, _, _).
+found_callee[graph](C) :- callee[value](C, E), passes[value](E, F), found[graph](F, _, _).
+-- a name a type around the call declares, or a type around it with a base the model could not look up, is no library's
+member_in_chain[graph](C) :- site[graph](C), callee_name[graph](C, Name), fn_of[code](C, F), holder_chain[graph](F, H), own_member[graph](H, Name, _).
+base_gap[graph](H) :- extends[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
+base_gap[graph](H) :- implements[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
+gap_in_chain[graph](C) :- site[graph](C), fn_of[code](C, F), holder_chain[graph](F, H), base_gap[graph](H).
+bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), closed_names[code](P),
+                      not top_named[graph](Name), not member_in_chain[graph](C), not gap_in_chain[graph](C).
+bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), scope_closed[graph](P),
+                      not found_callee[graph](C), not local_named[code](Name).
+unresolved[graph](C, outside) :- bare_lib[graph](C), not placed[graph](C), not local_callee[graph](C).
 
 caller[graph](F, C) :- site[graph](C), fn_of[code](C, F).
 caller[graph](P, C) :- site[graph](C), not fn_of[code](C, _), file_of[code](C, P).

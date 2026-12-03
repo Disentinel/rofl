@@ -6,11 +6,12 @@ ts_root(dart, source_file).
 ts_ident(dart, identifier). ts_ident(dart, type_identifier).
 ts_type_ident(dart, type_identifier).
 ts_unit(dart, file).
-ts_def(dart, class_declaration, class, name).  ts_def(dart, mixin_declaration, class, name).  ts_def(dart, enum_declaration, enum, name).
-ts_def(dart, method_declaration, function, signature).  ts_def(dart, function_declaration, function, signature).
+ts_def(dart, class_declaration, class, name).  ts_def(dart, mixin_declaration, class, name).  ts_def(dart, enum_declaration, enum, name).  ts_def(dart, extension_declaration, class, name).  ts_def(dart, extension_type_declaration, class, name).
+ts_def(dart, method_declaration, function, signature).  ts_def(dart, getter_declaration, function, signature).
+ts_def(dart, local_function_declaration, function, c).  ts_def(dart, type_alias, type, c).  ts_def(dart, function_declaration, function, signature).
 ts_def(dart, initialized_identifier, var, name).
 ts_name_via(dart, method_signature, c).  ts_name_via(dart, function_signature, name).  ts_name_via(dart, getter_signature, name).
-ts_name_via(dart, type, c).
+ts_name_via(dart, extension_type_name, c).
 ts_body(dart, method_declaration, body).  ts_body(dart, function_declaration, body).
 ts_lambda(dart, function_expression, body).
 ts_scope(dart, block).
@@ -19,7 +20,8 @@ ts_member(dart, member_expression, object, property).
 ts_member(dart, null_aware_member_expression, object, property).
 
 ts_extends(dart, class_declaration, superclass, extends).  ts_extends(dart, class_declaration, interfaces, implements).
-ts_list(dart, superclass).  ts_list(dart, interfaces).
+ts_extends(dart, extension_type_declaration, interfaces, implements).  ts_extends(dart, extension_declaration, class, extends).
+ts_list(dart, superclass).  ts_list(dart, interfaces).  ts_list(dart, mixins).
 ts_binder(dart, formal_parameter, name).
 ts_typed(dart, formal_parameter, name, c).
 ts_assign(dart, initialized_identifier, name, value).
@@ -37,14 +39,39 @@ dart_this_dot[ast_ts](M, N) :- attr[ast_ts](M, object, "this"), ts_k[ast_ts](M, 
 ref[value](N, Name) :- dart_this_dot[ast_ts](_, N), ts_text[ast_ts](N, Name).
 passes[value](M, N) :- dart_this_dot[ast_ts](M, N).
 
--- IMPORTS: the spec without `package:name/` and `.dart`
-ts_import(dart, import_specification).
+-- IMPORTS: the spec without `.dart`; `package:name/p.dart` is name/lib/p, the package's directory (so a package outside the corpus is no unit's tail)
+ts_import(dart, import_specification).  ts_import(dart, library_export).
 dart_uri[ast_ts](I, U, T) :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, uri, 0, U), child[ast_ts](U, c, 0, X),
                              child[ast_ts](X, c, 0, S), child[ast_ts](S, c, 0, Q), child[ast_ts](Q, c, 0, Ch), ts_text[ast_ts](Ch, T).
-dart_path[ast_ts](U, T)  :- dart_uri[ast_ts](_, U, T), P is str_pre(T, ":"), P = "".
-dart_path[ast_ts](U, T2) :- dart_uri[ast_ts](_, U, T), P is str_pre(T, ":"), P != "", H is str_pre(T, "/"), LH is str_len(H), A is LH + 1,
-                            LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B).
-module_ref[value](U, S) :- dart_path[ast_ts](U, T), LT is str_len(T), B is LT - 5, S is str_sub(T, 0, B).
+-- `export 'p.dart'` makes the library's names those of whoever imports it (graph.rofl, reexports)
+dart_euri[ast_ts](I, U, T) :- ts_k[ast_ts](I, dart, library_export), child[ast_ts](I, uri, 0, U), child[ast_ts](U, c, 0, X),
+                             child[ast_ts](X, c, 0, S), child[ast_ts](S, c, 0, Q), child[ast_ts](Q, c, 0, Ch), ts_text[ast_ts](Ch, T).
+reexport[code](U) :- ts_k[ast_ts](I, dart, library_export), child[ast_ts](I, uri, 0, U).
+dart_any[ast_ts](I, U, T) :- dart_uri[ast_ts](I, U, T).
+dart_any[ast_ts](I, U, T) :- dart_euri[ast_ts](I, U, T).
+dart_any[ast_ts](I, U, T) :- dart_partof[ast_ts](I, U, T).
+-- `part of 'p.dart'`: the file is of the library p, whose unit it shares
+dart_partof[ast_ts](I, U, T) :- ts_k[ast_ts](I, dart, part_of_directive), child[ast_ts](I, c, 0, U), ts_k[ast_ts](U, dart, uri), child[ast_ts](U, c, 0, S),
+                                child[ast_ts](S, c, 0, Q), child[ast_ts](Q, c, 0, Ch), ts_text[ast_ts](Ch, T).
+unit[code](R, S) :- dart_partof[ast_ts](I, U, _), dart_spec[ast_ts](U, S), node[ast_ts](I, _, _, F), file[ast_ts](R, F, _).
+-- a path with no scheme is the file's directory and the path, `../` and `./` taken out
+dart_up[ast_ts](U, D, T) :- dart_any[ast_ts](I, U, T), P is str_pre(T, ":"), P = "", node[ast_ts](I, _, _, F), file[ast_ts](R, F, _),
+                            ts_dir[ast_ts](R, D, _).
+dart_up[ast_ts](U, D2, T2) :- dart_up[ast_ts](U, D, T), H is str_sub(T, 0, 3), H = "../", LT is str_len(T), B is LT - 3, T2 is str_sub(T, 3, B),
+                              dart_parent[ast_ts](D, D2).
+dart_up[ast_ts](U, D, T2) :- dart_up[ast_ts](U, D, T), H is str_sub(T, 0, 2), H = "./", LT is str_len(T), B is LT - 2, T2 is str_sub(T, 2, B).
+dart_parent[ast_ts](D, "") :- dart_up[ast_ts](_, D, _), N is str_segs(D, "/"), N < 2.
+dart_parent[ast_ts](D, D2) :- dart_up[ast_ts](_, D, _), N is str_segs(D, "/"), N > 1, K is N - 1, L is str_seg(D, "/", K), LL is str_len(L),
+                              LD is str_len(D), B is LD - LL - 1, D2 is str_sub(D, 0, B).
+dart_path[ast_ts](U, T)  :- dart_up[ast_ts](U, "", T), H is str_sub(T, 0, 1), H != ".".
+dart_path[ast_ts](U, J)  :- dart_up[ast_ts](U, D, T), D != "", H is str_sub(T, 0, 1), H != ".", J is concat(D, concat("/", T)).
+dart_path[ast_ts](U, J) :- dart_any[ast_ts](_, U, T), P is str_pre(T, ":"), P = "package", H is str_pre(T, "/"), LH is str_len(H), A is LH + 1,
+                           LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B), LP is str_len(P), K is LP + 1, HL is LH - K,
+                           Name is str_sub(H, K, HL), J is concat(Name, concat("/lib/", T2)).
+-- the unit of a file is its path up to the first dot of its name (`a.mocks.dart` is a/a)
+dart_spec[ast_ts](U, S) :- dart_path[ast_ts](U, T), N is str_segs(T, "/"), K is N - 1, L is str_seg(T, "/", K), B is str_pre(L, "."),
+                           LT is str_len(T), LL is str_len(L), P is LT - LL, H is str_sub(T, 0, P), S is concat(H, B).
+module_ref[value](U, S) :- dart_spec[ast_ts](U, S).
 assign[value](I, B, U)  :- dart_uri[ast_ts](I, U, _), child[ast_ts](I, alias, 0, B).
 binds[value](B, Name)   :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, alias, 0, B), ts_text[ast_ts](B, Name).
 spread_props[value](I, 0, U) :- dart_uri[ast_ts](I, U, _), not child[ast_ts](I, alias, _, _).
@@ -54,7 +81,98 @@ passes[value](I, F) :- ts_k[ast_ts](I, dart, instantiation_expression), ts_c[ast
 
 -- the return type is written in the signature of the declaration (a method's is one wrapper deeper)
 dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, function_declaration), child[ast_ts](D, signature, 0, S).
+-- an abstract or external method: a `declaration` of a signature alone
+dart_abstract[ast_ts](D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, function_signature).
+dart_abstract[ast_ts](D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, getter_signature).
+ts_named[ast_ts](D, function, N, Name) :- dart_abstract[ast_ts](D, S), child[ast_ts](S, name, 0, N), ts_text[ast_ts](N, Name).
+dart_sig[ast_ts](D, S) :- dart_abstract[ast_ts](D, S).
 dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, 0, S),
                           ts_k[ast_ts](S, dart, function_signature).
 ts_ret[ast_ts](D, T) :- dart_sig[ast_ts](D, S), child[ast_ts](S, return_type, 0, T).
 ts_tparams(dart, type_parameters).
+
+-- LOCALS: `var a = v;`, `final T a = v;`, `late T a;`, `for (final e in xs)`, `catch (e)`, an untyped parameter `(a) => ..`
+ts_binder(dart, initialized_variable_declaration, name).
+ts_typed(dart, initialized_variable_declaration, name, c).
+ts_assign(dart, initialized_variable_declaration, name, value).
+ts_binder(dart, for_statement, name).  ts_binder(dart, catch_clause, exception).
+ts_bound[ast_ts](N) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, 0, N), ts_k[ast_ts](N, dart, identifier).
+-- `x!` is x
+passes[value](E, X) :- ts_k[ast_ts](E, dart, null_assertion_expression), ts_c[ast_ts](E, value, 0, X).
+
+-- NAMED CONSTRUCTORS: `A.named(..)`, `factory A.f(..)`, `const A.c(..)` declare the member `named` of A, called as `A.named(..)`
+dart_ctor_kind(constructor_signature). dart_ctor_kind(factory_constructor_signature). dart_ctor_kind(constant_constructor_signature).
+dart_ctor_kind(redirecting_factory_constructor_signature).
+edb(dart_ctor_kind).
+dart_ctor[ast_ts](D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, _, S),
+                           ts_k[ast_ts](S, dart, K), dart_ctor_kind(K).
+dart_ctor[ast_ts](D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, K), dart_ctor_kind(K).
+ts_named[ast_ts](D, function, N, Name) :- dart_ctor[ast_ts](D, S), child[ast_ts](S, name, 1, N), ts_text[ast_ts](N, Name).
+-- and returns a value of A
+ts_ret[ast_ts](D, T) :- dart_ctor[ast_ts](D, S), child[ast_ts](S, name, 1, _), child[ast_ts](S, name, 0, T).
+
+-- EXTENSIONS: `extension E on T { m() }` adds the member m to the type T; a member of the extension, not a name of its file
+dart_ext_member[ast_ts](G, T) :- ts_k[ast_ts](E, dart, extension_declaration), child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, M),
+                                 child[ast_ts](M, c, 0, G), ts_k[ast_ts](G, dart, method_declaration), child[ast_ts](E, class, 0, T0),
+                                 ts_leaf[ast_ts](T0, T).
+ts_owned[ast_ts](G) :- dart_ext_member[ast_ts](G, _).
+ext_member[code](G) :- dart_ext_member[ast_ts](G, _).
+receiver[code](G, Name) :- dart_ext_member[ast_ts](G, T), ts_text[ast_ts](T, Name).
+
+-- DART CLOSES ITS NAMES (graph.rofl, free_name): the names the corpus writes anywhere are those at the `name` of a node (a
+-- declaration, a parameter, a local, a pattern variable), the exception of a catch, an untyped parameter, an enum entry
+closed_names[code](P) :- file[ast_ts](P, _, dart).
+named_anywhere[code](Name) :- child[ast_ts](_, name, _, N), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- child[ast_ts](_, exception, _, N), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, _, N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](X, dart, extension_type_name), child[ast_ts](X, c, 0, N), ts_text[ast_ts](N, Name).
+
+-- a local function, a top-level or static variable (its type written beside its list), a function-typed parameter
+body[value](F, B) :- ts_k[ast_ts](F, dart, local_function_declaration), child[ast_ts](F, c, _, B), ts_k[ast_ts](B, dart, function_body).
+ts_def(dart, static_final_declaration, var, name).
+ts_assign(dart, static_final_declaration, name, value).
+declared[value](N, T) :- ts_k[ast_ts](L, dart, static_final_declaration_list), child[ast_ts](L, c, _, S), child[ast_ts](S, name, 0, N),
+                         child[ast_ts](P, c, _, L), child[ast_ts](P, _, _, T0), ts_k[ast_ts](T0, dart, type), ts_leaf[ast_ts](T0, T).
+
+
+-- A TYPE THE CORPUS DOES NOT DECLARE (graph.rofl, typed_lib): a place typed by one, or a literal, calls its library's members.
+-- `dynamic` and a type parameter (it may be bound to a type of the corpus) are no such type; `x is T` and `x as T` narrow x
+type_var[code]("dynamic").
+type_var[code](Name) :- ts_k[ast_ts](P, dart, type_parameter), child[ast_ts](P, name, 0, N), ts_text[ast_ts](N, Name).
+dart_subject[ast_ts](N) :- ts_k[ast_ts](E, dart, type_test_expression), child[ast_ts](E, c, 0, N).
+dart_subject[ast_ts](N) :- ts_k[ast_ts](E, dart, type_cast_expression), child[ast_ts](E, c, 0, N).
+narrowed[code](F, Name) :- dart_subject[ast_ts](N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N, Name), fn_of[code](N, F).
+literal_type[code](N, "String") :- ts_k[ast_ts](N, dart, string_literal).
+literal_type[code](N, "int")    :- ts_k[ast_ts](N, dart, decimal_integer_literal).
+literal_type[code](N, "double") :- ts_k[ast_ts](N, dart, decimal_floating_point_literal).
+edb(dart_super).
+dart_super("String", "Object"). dart_super("String", "Comparable"). dart_super("String", "Pattern").
+dart_super("int", "num"). dart_super("int", "Object"). dart_super("int", "Comparable"). dart_super("double", "num"). dart_super("double", "Object").
+dart_super("double", "Comparable").
+literal_super[code](T, R) :- dart_super(T, R).
+
+-- the names a file reads that something around it binds: a parameter, a local, a pattern variable, a catch; and the files whose
+-- imports are its library's (`part of`) or depend on the platform
+dart_binder_node[ast_ts](P) :- dart_binder_kind(K), node[ast_ts](P, dart, K, _).
+local_named[code](Name) :- dart_binder_node[ast_ts](P), child[ast_ts](P, F, _, N), dart_binder_field(F), ts_text[ast_ts](N, Name).
+local_named[code](Name) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, _, N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N, Name).
+edb(dart_binder_kind). edb(dart_binder_field).
+dart_binder_kind(formal_parameter). dart_binder_kind(super_formal_parameter).
+dart_binder_kind(initialized_variable_declaration). dart_binder_kind(initialized_identifier). dart_binder_kind(variable_pattern).
+dart_binder_kind(for_statement). dart_binder_kind(for_element). dart_binder_kind(catch_clause). dart_binder_kind(static_final_declaration).
+dart_binder_kind(local_function_declaration). dart_binder_kind(function_signature). dart_binder_kind(extension_type_representation).
+dart_binder_field(name). dart_binder_field(exception).
+-- a conditional import brings other names unless an alias keeps them behind it
+scope_open[code](P) :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, uri, 0, U), child[ast_ts](U, c, _, X),
+                       ts_k[ast_ts](X, dart, configuration_uri), not child[ast_ts](I, alias, _, _), node[ast_ts](I, _, _, F), file[ast_ts](P, F, _).
+scope_open[code](P) :- ts_k[ast_ts](X, dart, part_of_directive), node[ast_ts](X, _, _, F), file[ast_ts](P, F, _).
+
+-- the type a name writes: a lone name; `alias.T` names no type the graph can look up, so it is no leaf (it is neither the alias nor T)
+ts_leaf[ast_ts](X, N) :- ts_k[ast_ts](X, dart, type), child[ast_ts](X, c, 0, N), ts_k[ast_ts](N, dart, type_identifier),
+                         not dart_qualified[ast_ts](X).
+dart_qualified[ast_ts](X) :- ts_k[ast_ts](X, dart, type), child[ast_ts](X, c, 1, Y), ts_k[ast_ts](Y, dart, type_identifier).
+
+-- an extension type's representation `E(Conn rep)` is a place of that type; a mixin's `on` types are its bases
+ts_binder(dart, extension_type_representation, name).
+ts_typed(dart, extension_type_representation, name, type).
+ts_extends(dart, mixin_declaration, c, extends).
