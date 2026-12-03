@@ -711,7 +711,18 @@ impl<'a> Why<'a> {
                         let key = r.own.unwrap_or(row.len().saturating_sub(1));
                         let mut ps: Vec<val::Val> = Vec::new();
                         let mut h = 0u32;
-                        for wt in &wits {
+                        // the value's cover, where it has one: its contributions, each a fact of its own
+                        let me = crate::eval::fid(rel, &row);
+                        let cover: Vec<(u32, Vec<val::Val>)> = self.joins.as_ref().and_then(|j| j.cover.get(&me).map(|cs| cs.iter().filter_map(|c| j.contribs.get(c).map(|x| (self.heights.get(c).copied().unwrap_or(0), x.1.clone()))).collect())).unwrap_or_default();
+                        for (hc, c) in &cover {
+                            h = h.max(*hc);
+                            let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                            let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
+                            if !ps.contains(&p) {
+                                ps.push(p);
+                            }
+                        }
+                        for wt in wits.iter().filter(|_| cover.is_empty()) {
                             h = h.max(self.wit_height(wt));
                             let slots = slots_of(prog, &*self, wt);
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
