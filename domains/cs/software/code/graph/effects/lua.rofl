@@ -611,3 +611,6 @@ api_effect(lua, "luasql.sqlite3.sqlite3", "connect", disk_read).
 api_effect(lua, "luasql.sqlite3.sqlite3", "connect", disk_write).
 api_effect(lua, "luasql.mysql.mysql", "connect", net_connect).
 api_effect(lua, "luasql.postgres.postgres", "connect", net_connect).
+
+-- what effects.rofl reads besides rows: the mode of io.open decides read or write ("r" when none is given)
+api_mode(lua, "io", "open", 1, "", "r").

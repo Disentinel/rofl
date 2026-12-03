@@ -111,3 +111,9 @@ def clock_ref():
 def set_env(d):
     os.environ.update(d)
     del os.environ["OLD"]
+
+
+def child_env(cmd):
+    env = dict(os.environ)
+    subprocess.run(cmd, env=os.environ)
+    return env

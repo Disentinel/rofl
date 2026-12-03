@@ -701,3 +701,6 @@ api_effect(scala, "File", "moveTo", disk_delete).
 api_effect(scala, "File", "renameTo", disk_delete).
 api_effect(scala, "File", "newTemporaryFile", disk_write).
 api_effect(scala, "File", "newTemporaryDirectory", disk_write).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(scala).

@@ -888,7 +888,12 @@ module does not declare, called (Lua's `fs.delete` of a table luarocks fills
 at load time), is one of the corpus functions of that name and has the
 effects each of them has (`open_mod_call[effect]`). Zig reads a name bound to
 a std chain as the chain (`const posix = std.posix;`) and has the rows of
-0.16's `std.Io`.
+0.16's `std.Io`. A mapping a table indexes passed whole to a call is read
+whole (`dict(os.environ)`, `env=os.environ`); Lua's `io.open` reads its mode,
+and `ok, m = pcall(require, "x")` binds `m` as `require` would, also into a
+local declared before; a package written out (`java.util.Date()` in Kotlin,
+Java, Scala) roots as its import would; Haskell's `hPutStrLn stderr` writes
+where its handle says.
 `api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
 most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.

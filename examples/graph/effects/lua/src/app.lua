@@ -132,4 +132,14 @@ function M.wipe(p)
   return fsx.remove(p)
 end
 
+local lfs_ok, plfs
+local function init()
+  lfs_ok, plfs = pcall(require, "lfs")
+end
+
+function M.size(p)
+  init()
+  return plfs.attributes(p, "size")
+end
+
 return M

@@ -76,3 +76,10 @@ bare = do
   a <- getArgs
   hFlush stdout
   exitFailure
+
+-- a write to a handle goes where the handle says
+warn :: Handle -> IO ()
+warn h = do
+  hPutStrLn stderr "warn"
+  hPutStr stdout "out"
+  hPutStrLn h "log"

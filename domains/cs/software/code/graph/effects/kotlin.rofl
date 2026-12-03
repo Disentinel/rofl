@@ -859,3 +859,6 @@ api_effect(kotlin, "java/sql.DriverManager", "getConnection", net_connect).
 
 -- what effects.rofl reads besides rows: System.err is a value read
 api_effect(kotlin, "System", "err", stderr).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(kotlin).

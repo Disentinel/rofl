@@ -627,3 +627,6 @@ api_effect(java, "PathUtils", "walk", disk_read).
 -- what effects.rofl reads besides rows: System.err is a value read, so System.err.println is stderr; a thread started
 api_effect(java, "System", "err", stderr).
 api_effect(java, "Thread", "start", thread_start).  api_effect(java, "java/lang.Thread", "start", thread_start).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(java).

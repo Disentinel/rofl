@@ -60,3 +60,7 @@ fun pure(a: Int, b: Int): Int = a + b
 fun stamp() = Date()
 fun seeded() = Random(42)
 fun unseeded() = Random()
+
+fun stampQ() = java.util.Date()
+
+fun readQ(p: java.nio.file.Path): ByteArray = java.nio.file.Files.readAllBytes(p)

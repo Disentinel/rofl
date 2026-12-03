@@ -44,6 +44,12 @@ edb(mode_letter).   -- mode_letter(C, E): a mode with the letter C opens for E (
 edb(api_mode_letter). -- api_mode_letter(L, C, E): a letter of L's own modes (PHP's `c` opens for writing, glibc's says nothing)
 edb(api_argc).      -- api_argc(L, R, K, N, E): the call K of R given N arguments has E (`Date()` reads the clock, `Date(t)` does not)
 edb(api_label).     -- api_label(L, R, K, Kw, E): the call K of R given an argument named Kw has E (`Data(contentsOf: u)`)
+edb(api_dotted_pkg). -- api_dotted_pkg(L): L writes a package out in lower case before a type (`java.util.Date()`)
+edb(api_lower).   -- api_lower(C): C is a lower-case letter
+api_lower("a"). api_lower("b"). api_lower("c"). api_lower("d"). api_lower("e"). api_lower("f"). api_lower("g"). api_lower("h").
+api_lower("i"). api_lower("j"). api_lower("k"). api_lower("l"). api_lower("m"). api_lower("n"). api_lower("o"). api_lower("p").
+api_lower("q"). api_lower("r"). api_lower("s"). api_lower("t"). api_lower("u"). api_lower("v"). api_lower("w"). api_lower("x").
+api_lower("y"). api_lower("z").
 edb(api_arg_lit).   -- api_arg_lit(L, R, K, I, V, E): the call K of R whose I-th argument is the literal V has E (`IO.puts(:stderr, x)`)
 mode_letter("r", disk_read). mode_letter("w", disk_write). mode_letter("a", disk_write). mode_letter("x", disk_write).
 mode_letter("+", disk_read). mode_letter("+", disk_write).
@@ -73,6 +79,25 @@ api_root[effect](O, R, "") :- module_ref[value](O, S), lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _),
                                   not module_ident[effect](O).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
+-- a package written out where the language names packages in lower case and types in upper: `java.util.Date()` is Date of
+-- "java/util", as after `import java.util.Date`; a name the program does not bind, the first part of a package of the table,
+-- and lower-case members after it, up to five parts
+api_root[effect](M, P, "") :- pkg_known[effect](M, P), not callee[value](_, M).
+api_root[effect](T, P, K) :- pkg_known[effect](M, P), member[value](T, M, K), C is str_sub(K, 0, 1), not api_lower(C),
+                             not callee[value](_, T).
+pkg_head[effect](L, H) :- api_dotted_pkg(L), api_effect(L, R, _, _), H is str_pre(R, "/"), H != "".
+pkg_1[effect](X, H) :- ref[value](X, H), not found[graph](X, _, _), file_of[code](X, F), file_lang[effect](F, L), pkg_head[effect](L, H).
+pkg_2[effect](M, P) :- pkg_1[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_3[effect](M, P) :- pkg_2[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_4[effect](M, P) :- pkg_3[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_5[effect](M, P) :- pkg_4[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_more[effect](M, P) :- pkg_2[effect](M, P).
+pkg_more[effect](M, P) :- pkg_3[effect](M, P).
+pkg_more[effect](M, P) :- pkg_4[effect](M, P).
+pkg_more[effect](M, P) :- pkg_5[effect](M, P).
+-- only a package some row of the table is under
+pkg_known[effect](M, P) :- pkg_more[effect](M, P), file_of[code](M, F), file_lang[effect](F, L), H is str_pre(P, "/"),
+                           pkg_head[effect](L, H), api_effect(L, R, _, _), N is str_len(P), S is str_sub(R, 0, N), S = P.
 -- a member of a member keeps its root: `os.path.exists` is read as exists of os
 -- unless the member between them is a value its table says something of: `System.err.println` is println of what System.err is
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _), not said_read[effect](O).
@@ -115,6 +140,11 @@ read_used[effect](O) :- member[value](_, O, _).
 read_used[effect](O) :- member_expr[value](N, O, _), elem_key[effect](N, "[]").
 read_used[effect](O) :- assign[value](_, B, O), found[graph](N, B, _), obj_read[effect](N).
 read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+-- a mapping its table indexes (`os.environ`, `process.env`) passed whole to a call (`dict(os.environ)`, `env=os.environ`)
+-- is read whole; a function so passed is only named
+read_used[effect](O) :- arg_node[code](_, _, O), said_map[effect](O).
+read_used[effect](O) :- kw_arg[code](_, _, O), said_map[effect](O).
+said_map[effect](O) :- said_root[effect](O, T), lang_of_read[effect](O, L), api_effect(L, T, "[]=", _).
 obj_read[effect](N) :- member[value](_, N, _).
 obj_read[effect](N) :- member_expr[value](_, N, _).
 read_used[effect](O) :- api_read[effect](O, _, K), K = "[]".
