@@ -603,7 +603,7 @@ fn main() {
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| r.name.split('[').next() == Some(p.rel.as_str())))).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| r.name.split('[').next() == Some(p.rel.as_str())))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -1061,6 +1061,15 @@ fn main() {
             }
         }
         *e = (n, h, kept);
+    }
+    // a head's book named by a value the world names as no book
+    if let Some(i) = prog.rels.iter().position(|r| r.name == "$book_missing[$kernel]") {
+        if let Some(v) = results[i].2.first() {
+            let mut t = String::new();
+            val::dict().show(*v, &mut t);
+            eprintln!("refused: a head's book named by the value {t}, which the world names as no book");
+            std::process::exit(2);
+        }
     }
     // a declared function or tree that the evaluation broke refuses the world
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {

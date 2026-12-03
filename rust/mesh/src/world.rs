@@ -160,7 +160,7 @@ fn lits<'a>(b: &'a [BodyElem], out: &mut Vec<&'a Lit>) {
 
 /// A head whose book is a variable no premise's book binds, but a premise's argument of the base facts does: the
 /// variable, and the atoms that argument holds.
-fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>) -> Option<(u32, BTreeSet<String>)> {
+fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>, declared: &BTreeSet<String>) -> Option<(u32, BTreeSet<String>, bool)> {
     let hv = book_var(&c.head)?;
     let mut ls = Vec::new();
     lits(&c.body, &mut ls);
@@ -172,8 +172,14 @@ fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize)
         let BodyElem::Pos(l) = b else { continue };
         let TermK::Atom(bk) = l.persp.kind() else { continue };
         let Some(i) = l.args.iter().position(|a| matches!(a.kind(), TermK::Var(v) if v == hv)) else { continue };
-        let Some(rows) = by.get(&(rel_name(h.name(l.rel), h.name(bk)), l.args.len())) else { continue };
-        return Some((hv, rows.chunks(l.args.len()).filter_map(|r| d.text(r[i]).filter(|_| val::as_int(r[i]).is_none())).collect()));
+        let _ = bk;
+        if let Some(rows) = by.get(&(rel_name(h.name(l.rel), h.name(bk)), l.args.len())) {
+            if !rows.is_empty() {
+                return Some((hv, rows.chunks(l.args.len()).filter_map(|r| d.text(r[i]).filter(|_| val::as_int(r[i]).is_none())).collect(), false));
+            }
+        }
+        // a value the evaluation derives: any book the world names, and a value naming none is refused (`$book_missing`)
+        return Some((hv, declared.clone(), true));
     }
     None
 }
@@ -332,8 +338,13 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             books.entry(h.name(r.clause.head.rel).to_string()).or_default().insert(h.name(b).to_string());
         }
     }
+    // the books the world names: of its facts and rules, and those an authority is declared over
+    let mut declared: BTreeSet<String> = books.values().flatten().filter(|b| !b.starts_with('$')).cloned().collect();
+    if let Some(rows) = by.get(&("authority[main]".to_string(), 2)) {
+        declared.extend(rows.chunks(2).filter_map(|r| val::dict().text(r[0])));
+    }
     for r in e.rules.iter().chain(e.alias_rules()) {
-        if let Some((_, bs)) = data_books(h, &r.clause, &by) {
+        if let Some((_, bs, _)) = data_books(h, &r.clause, &by, &declared) {
             books.entry(h.name(r.clause.head.rel).to_string()).or_default().extend(bs);
         }
     }
@@ -508,8 +519,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         // a book named by a variable: one copy of the rule for each book of the literal's name
         let mut ls = Vec::new();
         lits(&c.body, &mut ls);
-        let mut choices: Vec<Vec<(u32, String)>> = match data_books(h, c, &by) {
-            Some((v, bs)) => bs.into_iter().map(|b| vec![(v, b)]).collect(),
+        let from_data = data_books(h, c, &by, &declared);
+        let guard = from_data.as_ref().filter(|x| x.2).map(|x| x.0);
+        let mut choices: Vec<Vec<(u32, String)>> = match from_data {
+            Some((v, bs, _)) => bs.into_iter().map(|b| vec![(v, b)]).collect(),
             None => vec![Vec::new()],
         };
         for l in ls.iter().copied() {
@@ -525,6 +538,19 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             let set = pos.iter().map(|x| of(x)).min_by_key(|s| s.len()).unwrap_or_else(|| of(l));
             let bs: Vec<String> = set.into_iter().filter(|b| !(unbound_books.contains(&v) && b.starts_with('$'))).collect();
             choices = choices.into_iter().flat_map(|c| bs.iter().map(move |b| [c.clone(), vec![(v, b.clone())]].concat())).collect();
+        }
+        // the head's book a derived value names: one the world does not name is refused, not dropped
+        if let Some(v) = guard {
+            let others: Vec<(u32, String)> = choices.first().map(|c| c.iter().filter(|x| x.0 != v).cloned().collect()).unwrap_or_default();
+            let fixed = others.iter().map(|(x, b)| (*x, val::dict().atom(b))).collect();
+            let mut cv = Conv { h, vars: Vec::new(), fixed, books: others };
+            if let Ok(mut body) = cv.body(&c.body) {
+                if let Some(i) = cv.vars.iter().position(|x| *x == v) {
+                    body.extend(declared.iter().map(|b| RB::Op("!=".into(), T::Var(i as u16), T::Const(val::dict().atom(b)))));
+                    let head = RawLit { rel: "$book_missing[$kernel]".into(), args: vec![T::Var(i as u16)] };
+                    rules.push(RRule { text: format!("{} names its head's book", h.name(r.id)), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() });
+                }
+            }
         }
         for books_of in choices {
             let fixed = books_of.iter().map(|(v, b)| (*v, val::dict().atom(b))).collect();
