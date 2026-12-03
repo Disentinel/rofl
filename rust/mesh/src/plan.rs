@@ -256,6 +256,9 @@ pub struct Program {
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
     pub budget: u64,
     pub spent: std::sync::atomic::AtomicU64,
+    pub wall: &'static str,
+    /// Relations whose rows the space does not count.
+    pub unspaced: Vec<bool>,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.

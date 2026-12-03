@@ -119,6 +119,8 @@ pub struct Stats {
     pub rounds: u64,
     pub firings: u64,
     pub derived: u64,
+    /// Firings not yet charged to the budget, which counts steps.
+    pub charged: u64,
     pub sent: u64,
     pub probes: u64,
     pub reads: u64,
@@ -1076,6 +1078,19 @@ impl Cx {
 
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
+        // the budget counts steps: past it a firing derives nothing
+        if prog.budget > 0 && prog.wall == "budget_exhausted" {
+            use std::sync::atomic::Ordering::Relaxed;
+            self.stats.charged += 1;
+            if self.stats.charged == 64 {
+                prog.spent.fetch_add(64, Relaxed);
+                self.stats.charged = 0;
+            }
+            if prog.spent.load(Relaxed) >= prog.budget {
+                prog.spent.fetch_max(prog.budget + 1, Relaxed);
+                return;
+            }
+        }
         if unknown {
             return self.derive_unknown(prog, rel, row, cur);
         }
@@ -1209,7 +1224,7 @@ impl Cx {
             row
         };
         // past the wall a fact is held but starts nothing
-        if prog.budget > 0 && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+        if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
             return;
         }
         let r = next_round(cur);

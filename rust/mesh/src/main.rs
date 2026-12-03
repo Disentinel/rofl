@@ -39,6 +39,7 @@ fn main() {
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
+    let mut space = 0u64;
     // the stock evaluator: a program its stratum table cannot order is refused
     let mut strata = false;
     let mut asks_out = false;
@@ -86,6 +87,7 @@ fn main() {
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
+            "--space" => space = args.next().and_then(|n| n.parse().ok()).expect("--space N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
@@ -211,6 +213,19 @@ fn main() {
         }
     }
     facts.extend(fed_below.iter().cloned());
+    // what the world below concludes comes in by the door, signed `below`, where a rule reads who asserted it
+    if !fed_below.is_empty() && rules.iter().any(|r| r.text.contains("asserted_by")) {
+        let d = val::dict();
+        let mut rows = Vec::new();
+        for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]") {
+            let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+            for row in rs.chunks(*a.max(&1)).filter(|_| *a > 0) {
+                let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                rows.extend([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), d.atom("below"), val::int(0)]);
+            }
+        }
+        facts.push(("asserted_by[$kernel]".to_string(), 3, rows));
+    }
     // the relations a world below feeds: what its own rules conclude, a declaration the kernel reads left out
     let fed: std::collections::BTreeSet<String> = match &below_of {
         Some((theirs, _)) => {
@@ -354,7 +369,16 @@ fn main() {
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
-            p.budget = budget;
+            // the space is the rows held, the budget the facts derived: one wall, at the nearer
+            if space > 0 && (budget == 0 || space < budget) {
+                if let Some(f) = files.iter().find(|f| std::path::Path::new(f).file_name().is_some_and(|n| n == "boot.rofl")) {
+                    let _ = KERNEL_HEADS.set(kernel_heads(f, &rules));
+                }
+                (p.budget, p.wall) = (space, "space_exhausted");
+                p.unspaced = p.rels.iter().map(|r| r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
+            } else {
+                (p.budget, p.wall) = (budget, "budget_exhausted");
+            }
             p.asked_cells = cells_child.is_some();
             // provenance is kept unless the world seals it away
             let d = val::dict();
@@ -619,6 +643,7 @@ fn main() {
         });
     }
     let debug2 = Arc::clone(&debug);
+    let below_child = below_of.is_some();
     timely::execute(timely::Config::process(workers), move |w| {
         let me = w.index();
         let peers = w.peers();
@@ -761,6 +786,11 @@ fn main() {
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
+                                        }
+                                        if below_child {
+                                            for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0 && u.w > 0) {
+                                                unk_rows.lock().unwrap().push((i | 1 << 42, u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()));
+                                            }
                                         }
                                         if all_unk || why_unk {
                                             // an unknown since concluded holds
@@ -1076,7 +1106,10 @@ fn main() {
         std::process::exit(0);
     }
     if let Some((_, out)) = &below_of {
-        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        // and what it has no answer for: a fed relation's unknown tuples, as `?rel`
+        let unk = unk_rows.lock().unwrap();
+        let unk: Vec<(String, usize, Vec<u64>)> = prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name)).map(|(i, r)| (format!("?{}", r.name), r.arity, unk.iter().filter(|x| x.0 == i | 1 << 42).flat_map(|x| x.1.iter().map(|&v| if label::wild(v) { eval::unk() } else { v })).collect::<Vec<u64>>())).filter(|x| !x.2.is_empty()).collect();
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))));
         std::process::exit(0);
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
@@ -1179,7 +1212,7 @@ fn main() {
         }
     }
     if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
-        eprintln!("wall: budget_exhausted ({} facts)", prog.budget);
+        eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
         code = 3;
     }
     if !whys.is_empty() {
@@ -1364,6 +1397,27 @@ fn main() {
 
 fn rss_mb() -> u64 {
     std::fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10
+}
+
+/// The relations only the kernel's own rules (boot.rofl) conclude: the space is the world's rows, not the kernel's.
+static KERNEL_HEADS: std::sync::OnceLock<std::collections::HashSet<String>> = std::sync::OnceLock::new();
+
+/// The heads of boot.rofl's rules that no rule of the world's own concludes.
+fn kernel_heads(f: &str, rules: &[plan::RRule]) -> std::collections::HashSet<String> {
+    let base = |r: &str| r.split('[').next().unwrap_or_default().to_string();
+    let text = std::fs::read_to_string(f).unwrap_or_default();
+    let mut boot = Vec::new();
+    for chunk in rofl::rofl_parse::pieces(&text, 1 << 18) {
+        let mut h = rofl::term::Heap::default();
+        let mut piece = Piece::default();
+        if let Ok(cs) = rofl::rofl_parse::parse(&mut h, chunk) {
+            let _ = plan::read(&h, &cs, &mut piece);
+        }
+        boot.extend(piece.rules);
+    }
+    let theirs: std::collections::HashSet<&str> = boot.iter().map(|r| r.text.as_str()).collect();
+    let world: std::collections::HashSet<String> = rules.iter().filter(|r| !theirs.contains(r.text.as_str())).map(|r| base(&r.head.rel)).collect();
+    boot.iter().map(|r| base(&r.head.rel)).filter(|h| !world.contains(h)).collect()
 }
 
 fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) {

@@ -312,7 +312,22 @@ pub fn below(files: &[String], f: &str, ours: &[crate::plan::RRule]) -> Result<V
     let rows = rows_of(&out);
     let names: BTreeSet<&str> = rows.keys().filter_map(|n| n.split_once('[')).map(|x| x.0).collect();
     let mut facts = facts_of(&rows);
-    facts.push(("edb[main]".to_string(), 1, names.into_iter().map(|n| val::dict().atom(n)).collect()));
+    // a fact the world below left unknown crosses as an unknown tuple of its relation
+    let d = val::dict();
+    let mut unknown: std::collections::BTreeMap<String, (usize, Vec<Val>)> = Default::default();
+    for (_, a, rs) in facts.iter().filter(|x| x.0 == "unknown[main]") {
+        for row in rs.chunks(*a.max(&1)) {
+            if let Some(val::Entry::Func(f, args)) = d.get(row[0]) {
+                let Some(name) = d.text(f) else { continue };
+                let e = unknown.entry(format!("?{name}[main]")).or_insert((args.len(), Vec::new()));
+                if e.0 == args.len() {
+                    e.1.extend(args);
+                }
+            }
+        }
+    }
+    facts.extend(unknown.into_iter().map(|(n, (a, rows))| (n, a, rows)));
+    facts.push(("edb[main]".to_string(), 1, names.into_iter().filter(|n| !n.starts_with('?')).map(|n| val::dict().atom(n)).collect()));
     Ok(facts)
 }
 

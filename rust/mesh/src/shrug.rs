@@ -153,7 +153,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let meta = match reason {
             "inherited" => from_of(*t),
             "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::label::LABEL_REGIONS)]),
-            "budget" => d.func(d.atom("spent"), &[d.atom("steps"), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
+            "budget" => d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
             "conflict" => d.func(d.atom("parties"), &[list(&sorted(prog.conflicts.lock().unwrap().get(t).cloned().unwrap_or_default()))]),
             // a widened cell: the value it closed on
