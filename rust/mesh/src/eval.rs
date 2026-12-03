@@ -1064,6 +1064,16 @@ fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
 }
 
 impl Cx {
+    /// The worker whose arrangements answer a read of `key` owned by `o`: a key with no home is kept in every
+    /// process, and read in this one.
+    #[inline]
+    pub fn reader(&self, o: usize, key: &[Val]) -> usize {
+        if self.threads == self.peers || key.first().is_some_and(|v| val::home(*v).is_some()) {
+            return o;
+        }
+        (self.me / self.threads) * self.threads + o % self.threads
+    }
+
     /// Whether worker `o` is of this process.
     #[inline]
     pub fn local(&self, o: usize) -> bool {
@@ -1356,7 +1366,7 @@ impl Cx {
             self.row.clear();
             self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
             let o = owner_key(prog, st, &self.row, self.peers);
-            if self.repl[st] && self.threads < self.peers {
+            if self.threads < self.peers && (self.repl[st] || prog.stores[st].ks[0] == 0 || self.row.first().is_none_or(|v| val::home(*v).is_none())) {
                 for p in 0..self.peers / self.threads {
                     let o = p * self.threads + o % self.threads;
                     let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
@@ -1831,7 +1841,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 kb[i] = build(t, slots);
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
-            let o = owner_key(prog, st, &kb[..n], cx.peers);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n]);
             if !cx.local(o) {
                 probe(prog, cx, p, k, slots, o);
                 return;
@@ -2071,7 +2081,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 kb[i] = build(t, slots);
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
-            let o = owner_key(prog, st, &kb[..n], cx.peers);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n]);
             if !cx.local(o) {
                 probe(prog, cx, p, k, slots, o);
                 return;
