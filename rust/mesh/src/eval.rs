@@ -175,6 +175,9 @@ pub struct Cx {
     dom_seen: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The rows a dominance body reads, by relation name, taken whole once the layers below are done.
     dom_rows: DomRows,
+    /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
+    /// done and it does not.
+    pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
 }
 
 pub type DomRows = std::collections::HashMap<String, std::collections::HashSet<Vec<Val>>>;
@@ -201,6 +204,22 @@ pub const FOLDED: u64 = u32::MAX as u64 - 1;
 pub const PAIR: u64 = 1 << 63;
 /// In a witness, a premise of no fact: an aggregate's empty group.
 pub const NONE: u64 = PAIR | 0xffff_ffff;
+
+/// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
+fn folded(prog: &Program, rel: usize) -> bool {
+    prog.rels[rel].lat.is_some() || prog.aggs.iter().any(|a| a.into == rel) || prog.rels.iter().any(|r| r.thr == Some(rel)) || prog.agg_heads.contains(&rel)
+}
+
+/// Whether every worker's arrangements hold `row` of `rel`.
+fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize, row: &[Val]) -> bool {
+    let Some(&st) = prog.rels[rel].stores.first() else { return false };
+    let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+    let k0 = prog.stores[st].ks[0];
+    let o = owner_key(prog, st, &srow, peers).min(arrs.len() - 1);
+    let mut known = false;
+    arrs[o][st].look(0, &srow[..k0], Ver::All, 0, |r| known |= r == &srow[..]);
+    known
+}
 
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
@@ -534,6 +553,17 @@ pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     }
 }
 
+thread_local! {
+    /// A dominance comparison met a value that is no number: its cell is a hole.
+    static DOM_FAULT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The dominance rules whose comparison so faulted.
+    static DOM_FAULTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Its reason, the first met.
+    static DOM_REASON: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+    /// A dominance body read what a hole left unknown and could hold by it: undecided.
+    static DOM_UNDECIDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
 pub fn dominated(doms: &[crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
     dominator(doms, rows, x, y).is_some()
@@ -559,7 +589,13 @@ pub fn dominator<'a>(doms: &'a [crate::plan::Dom], rows: &DomRows, x: &[Val], y:
                 }
             }
         }
-        if dom_body(&d.body, rows, &mut slots, &mut bound) {
+        let was = DOM_FAULT.with(|f| f.replace(false));
+        let holds = dom_body(&d.body, rows, &mut slots, &mut bound);
+        if DOM_FAULT.with(|f| f.get()) {
+            DOM_FAULTED.with(|v| v.borrow_mut().push(d.id.clone()));
+        }
+        DOM_FAULT.with(|f| f.set(was || f.get()));
+        if holds {
             return Some(&d.id);
         }
     }
@@ -576,7 +612,12 @@ fn dom_body(body: &[crate::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, boun
             let (sv, bv) = (slots.clone(), bound.clone());
             if (op == "=" || op == "is") && free(l, bound) {
                 let T::Var(i) = l else { unreachable!() };
-                let Some(v) = (if op == "is" { is_value(r, slots) } else { Some(build(r, slots)) }) else { return false };
+                let Some(v) = (if op == "is" { is_value(r, slots) } else { Some(build(r, slots)) }) else {
+                    DOM_FAULT.with(|f| f.set(true));
+                    let why = fault(r, slots);
+                    DOM_REASON.with(|x| if x.get().is_none() { x.set(Some(why)) });
+                    return false;
+                };
                 slots[*i as usize] = v;
                 bound[*i as usize] = true;
             } else if op == "=" && free(r, bound) {
@@ -584,6 +625,10 @@ fn dom_body(body: &[crate::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, boun
                 slots[*i as usize] = build(l, slots);
                 bound[*i as usize] = true;
             } else if !test(op, l, r, slots) {
+                if matches!(op.as_str(), "<" | ">" | "<=" | "=<" | ">=") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
+                    DOM_FAULT.with(|f| f.set(true));
+                    DOM_REASON.with(|x| if x.get().is_none() { x.set(Some("arith_type_error")) });
+                }
                 return false;
             }
             let ok = dom_body(rest, rows, slots, bound);
@@ -600,6 +645,14 @@ fn dom_body(body: &[crate::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, boun
             !hit && dom_body(rest, rows, slots, bound)
         }
         RB::Pos(a) => {
+            // what a hole left unknown that the premise could be: the body is undecided there
+            if let Some(us) = rows.get(&format!("?{}", a.rel)) {
+                if us.iter().any(|row| {
+                    a.args.iter().zip(row).all(|(t, v)| *v == unk() || has_free(t, bound) || build(t, slots) == *v)
+                }) {
+                    DOM_UNDECIDED.with(|f| f.set(true));
+                }
+            }
             let Some(set) = rows.get(&a.rel) else { return false };
             if a.args.iter().all(|t| !has_free(t, bound)) {
                 let row: Vec<Val> = a.args.iter().map(|t| build(t, slots)).collect();
@@ -679,8 +732,20 @@ fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
 }
 
 /// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
-fn member(e: Val, s: Val) -> bool {
-    elements(s).is_some_and(|xs| xs.contains(&e))
+fn member(e: Val, s: Val) -> Option<bool> {
+    use crate::join::Join;
+    let (j, s) = crate::join::read(s)?;
+    Some(match j {
+        Join::Union => crate::join::members(s)?.contains(&e),
+        Join::Hull => {
+            let (lo, hi) = crate::join::interval(s)?;
+            val::as_int(e).is_some_and(|n| lo <= n as i128 && n as i128 <= hi)
+        }
+        Join::Bitor => {
+            let bits = val::as_int(s)?;
+            val::as_int(e).is_some_and(|b| (0..60).contains(&b) && bits >> b & 1 == 1)
+        }
+    })
 }
 
 /// What `E in S` enumerates: a set's elements in their order, an interval's integers from its low end (none for an
@@ -695,7 +760,7 @@ fn elements(s: Val) -> Option<Vec<Val>> {
         }
         return Some((lo..=hi).map(|n| val::int(n as i64)).collect());
     }
-    let n = val::as_int(s)?;
+    let n = val::as_int(s).filter(|&n| n >= 0)?;
     Some((0..60).filter(|b| n >> b & 1 == 1).map(val::int).collect())
 }
 
@@ -704,8 +769,8 @@ pub fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
         "=" => build(l, slots) == build(r, slots),
         "!=" => build(l, slots) != build(r, slots),
         "is" => is_value(r, slots) == Some(build(l, slots)),
-        "in" => member(build(l, slots), build(r, slots)),
-        "subset" => crate::join::below(build(l, slots), build(r, slots)),
+        "in" => member(build(l, slots), build(r, slots)) == Some(true),
+        "subset" => crate::join::below(build(l, slots), build(r, slots)) == Some(true),
         _ => match (int_of(l, slots), int_of(r, slots)) {
             (Some(x), Some(y)) => match op {
                 "<" => x < y,
@@ -794,6 +859,7 @@ impl Cx {
             fronts: std::collections::HashMap::new(),
             dom_seen: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
+            pending_wd: Vec::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
             open_src: None,
             wsteps: Default::default(),
@@ -852,8 +918,18 @@ impl Cx {
                 return;
             }
         }
+        // and off a join lattice's carrier likewise
+        if let (Some(j), Some(k)) = (prog.rels[rel].lat.as_deref().and_then(crate::join::Join::of), prog.rels[rel].own) {
+            let v = row[row.len() - 1];
+            if k + 1 == row.len() && v != unk() && crate::join::value(j, v).is_none() {
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
+                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+        }
         // a cell left a hole takes no known value
-        if !prog.held_holes.is_empty() {
+        if !prog.doms.contains_key(&rel) && !prog.held_holes.is_empty() {
             if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
                 if k < row.len() && prog.held_holes.contains(&(rel, row[..k].to_vec())) {
                     return;
@@ -864,6 +940,38 @@ impl Cx {
         // the front takes its place there
         if let Some(doms) = prog.doms.get(&rel) {
             let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
+            let front = self.fronts.entry((rel, key.clone())).or_default();
+            // a comparison over no number faults: the cell is a hole, its value unknown
+            DOM_FAULT.with(|f| f.set(false));
+            DOM_REASON.with(|f| f.set(None));
+            DOM_UNDECIDED.with(|f| f.set(false));
+            DOM_FAULTED.with(|v| v.borrow_mut().clear());
+            // whether a value dominates itself is asked too
+            dominator(doms, &self.dom_rows, row, row);
+            for y in front.iter().filter(|y| y.as_slice() != row) {
+                dominator(doms, &self.dom_rows, row, y);
+                dominator(doms, &self.dom_rows, y, row);
+            }
+            let faulted = DOM_FAULT.with(|f| f.get());
+            if faulted || DOM_UNDECIDED.with(|f| f.get()) {
+                let d = val::dict();
+                let why = if faulted { DOM_REASON.with(|f| f.get()).unwrap_or("arith_type_error") } else { "support_withdrawn" };
+                for id in DOM_FAULTED.with(|v| std::mem::take(&mut *v.borrow_mut())) {
+                    self.hole_fact(prog, d.func(d.atom("$rule"), &[d.atom(&id)]), why, cur);
+                }
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &key), why, cur);
+                let cell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), row.len() - key.len())).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+            // a held cell's values are kept to compare, never given
+            if prog.held_holes.contains(&(rel, key.clone())) {
+                let front = self.fronts.entry((rel, key)).or_default();
+                if !front.iter().any(|y| y.as_slice() == row) {
+                    front.push(row.to_vec());
+                }
+                return;
+            }
             let front = self.fronts.entry((rel, key.clone())).or_default();
             if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
                 if prog.wit {
@@ -1227,7 +1335,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if prog.rels[rule.head.rel].name.contains("@next[") {
                 cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
             }
-            if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with("literal") {
+            if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
                 eprintln!("  unknown by {} unk {} wd {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.fault);
             }
             cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
@@ -1260,10 +1368,16 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
             }
             // a rule that read an unknown: its support is withdrawn
-            if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
+            // (or that carries one to the next tick)
+            if cx.fault.is_none() && (cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
                 let d = val::dict();
                 let at = d.func(d.atom("$rule"), &[rule.rid]);
-                cx.hole_fact(prog, at, "support_withdrawn", cur);
+                // a conclusion that holds another way withdraws nothing: said once its layer is done
+                if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
+                    cx.hole_fact(prog, at, "support_withdrawn", cur);
+                } else if !known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
+                    cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+                }
                 if prog.edges_on {
                     edges.extend(cx.usrc.iter().map(|s| (at, *s)));
                 }
@@ -1371,6 +1485,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                     cx.prem[*at] = Prem::None;
                     cx.unk += 1;
+                    // a fold's value read unknown withdraws the support, as an undecided negation does
+                    let folded = folded(prog, rel as usize) as u32;
+                    cx.wd += folded;
                     if prog.edges_on {
                         cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
                     }
@@ -1378,6 +1495,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if prog.edges_on {
                         cx.usrc.pop();
                     }
+                    cx.wd -= folded;
                     cx.unk -= 1;
                 });
             }
@@ -1599,6 +1717,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 if false {
                 }
+            } else if op == "in" && member(build(l, slots), build(r, slots)).is_none()
+                || op == "subset" && crate::join::below(build(l, slots), build(r, slots)).is_none()
+            {
+                hole(prog, arrs, cx, p, k, slots, cur, "set_type_error");
             } else if !matches!(op.as_str(), "=" | "!=" | "in" | "subset") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
                 let why = fault(if int_of(l, slots).is_none() { l } else { r }, slots);
                 hole(prog, arrs, cx, p, k, slots, cur, why);
@@ -1632,7 +1754,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if crate::join::interval(s).is_some_and(|(lo, hi)| lo == i128::MIN || hi == i128::MAX) {
                     return hole(prog, arrs, cx, p, k, slots, cur, "unbounded_members");
                 }
-                for x in elements(s).unwrap_or_default() {
+                let Some(xs) = elements(s) else { return hole(prog, arrs, cx, p, k, slots, cur, "set_type_error") };
+                for x in xs {
                     if matches(l, x, slots) {
                         exec(prog, arrs, cx, p, k + 1, slots, cur);
                     }
@@ -1688,7 +1811,21 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
             let perm = &prog.stores[st].perm;
             let mut holed = false;
-            us.look(0, &[], Ver::All, 0, |row| holed |= (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk()));
+            us.look(0, &[], Ver::All, 0, |row| {
+                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk()) {
+                    return;
+                }
+                // a member both unknown and known is known
+                if prog.aggs[*agg].exact && !row.contains(&unk()) {
+                    let srow: Vec<Val> = perm.iter().map(|&c| row[c]).collect();
+                    let mut known = false;
+                    arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |r| known |= r == &srow[..]);
+                    if known {
+                        return;
+                    }
+                }
+                holed = true;
+            });
             let ag = &prog.aggs[*agg];
             if let (None, false, Some(pt)) = (found, holed, &ag.pct) {
                 // a percent outside 0..=100 holes the group even where no member is
@@ -1723,7 +1860,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 };
                 cx.usrc.extend(src);
                 cx.unk += 1;
+                cx.wd += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.wd -= 1;
                 cx.unk -= 1;
                 if src.is_some() {
                     cx.usrc.pop();
@@ -1898,6 +2037,7 @@ impl Worker {
             row.clear();
             row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
             self.cx.unk = unknown as u32;
+            self.cx.wd = (unknown && folded(&prog, rel)) as u32;
             for &p in &prog.rels[rel].deltas {
                 let plan = &prog.plans[p];
                 if prog.rules[plan.rule].stratum != s {
@@ -1926,12 +2066,39 @@ impl Worker {
             }
         }
         self.cx.unk = 0;
+        self.cx.wd = 0;
+    }
+
+    /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
+    /// conclusion did not hold another way. Returns the holes it could no longer say as facts.
+    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, _)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s));
+        self.cx.pending_wd = later;
+        let mut out = Vec::new();
+        if now.is_empty() {
+            return out;
+        }
+        let at: Vec<Val> = {
+            read_all!(self.shards, g, sh);
+            now.into_iter().filter(|(_, r, row)| !known_in(&prog, &sh, self.cx.peers, *r, row)).map(|x| x.0).collect()
+        };
+        let d = val::dict();
+        for a in at {
+            if below.is_some() {
+                self.cx.hole_fact(&prog, a, "support_withdrawn", t);
+            } else {
+                out.extend([a, d.atom("support_withdrawn")]);
+            }
+        }
+        out
     }
 
     /// Layer `s` starts: its rules run over every fact there is.
     pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
+        self.settle_wd(Some(s), t);
         self.let_go(s, keep);
         if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
             let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
@@ -2004,6 +2171,7 @@ impl Worker {
                         }
                     }
                     self.cx.unk = 1;
+                    self.cx.wd = folded(&prog, *rel) as u32;
                     for i in 0..self.cx.usets[*rel].n {
                         row.clear();
                         row.extend_from_slice(self.cx.usets[*rel].row(i));
@@ -2017,6 +2185,7 @@ impl Worker {
                         }
                     }
                     self.cx.unk = 0;
+                    self.cx.wd = 0;
                 }
             }
         }
@@ -2067,6 +2236,17 @@ impl Worker {
                         set.insert(r);
                     });
                 }
+            }
+            // and what a hole left unknown in it, natural order
+            let us = ustore(&prog, b);
+            let mut unknown = std::collections::HashSet::new();
+            for sh in &sh_d {
+                sh[us].look(0, &[], Ver::All, 0, |row| {
+                    unknown.insert(row.to_vec());
+                });
+            }
+            if !unknown.is_empty() {
+                self.cx.dom_rows.entry(format!("?{}", prog.rels[b].name)).or_default().extend(unknown);
             }
         }
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
@@ -2182,7 +2362,18 @@ impl Worker {
                 // a member a hole left unknown holes the groups it could be in; a group of none but such members is
                 // holed by the first worker
                 let uo = owner_key(&prog, ustore(&prog, ag.of), &[], self.cx.peers);
+                let sti = prog.arrs[ag.arr].store;
                 sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
+                    // a member both unknown and known is known
+                    if ag.exact && !row.contains(&unk()) {
+                        let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
+                        let k0 = store.ks[0];
+                        let mut known = false;
+                        sh_all[owner_key(&prog, sti, &srow, self.cx.peers)][sti].look(0, &srow[..k0], Ver::All, 0, |r| known |= r == &srow[..]);
+                        if known {
+                            return;
+                        }
+                    }
                     let uk = &row[..g];
                     let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
                     let mut any = false;

@@ -544,6 +544,9 @@ fn main() {
     type Steps = Vec<(usize, Vec<u64>, Vec<[u64; 4]>)>;
     let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
+    let in_wfs_round = wfs_child.is_some();
+    let late_holes: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+    let late_holes2 = Arc::clone(&late_holes);
     let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Vec::new()));
     let next_holes2 = Arc::clone(&next_holes);
     let asked: Arc<Mutex<std::collections::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
@@ -579,8 +582,9 @@ fn main() {
         let unk_rows = Arc::clone(&unk_rows2);
         let wide = Arc::clone(&wide2);
         let next_holes = Arc::clone(&next_holes2);
+        let late_holes = Arc::clone(&late_holes2);
         let asked = Arc::clone(&asked2);
-        let all_unk = shrug_writes;
+        let all_unk = shrug_writes || in_wfs_round;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
@@ -672,6 +676,7 @@ fn main() {
                                 let s = stratum_of(*c.time());
                                 if f >= *c.time() {
                                     if s == wk.prog.strata as u64 {
+                                        late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
@@ -851,6 +856,7 @@ fn main() {
     if let Some(r) = request_rel.filter(|_| explain) {
         requests = results[r].2.clone();
     }
+    past_holes.extend(late_holes.lock().unwrap().drain(..));
     if let (Some(h), false) = (prog.hole, past_holes.is_empty()) {
         let e = &mut results[h];
         for row in past_holes.chunks(2) {
@@ -948,7 +954,12 @@ fn main() {
         }
     }
     if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
-        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
+        // and what a hole left out of them, unknown: a negation of it is undecided in the next round
+        let unk: Vec<(String, usize, usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0 && w.derived.contains(&prog.rels[x.0 & !(1 << 40)].name)).map(|x| {
+            let r = &prog.rels[x.0 & !(1 << 40)];
+            (format!("?{}", r.name), r.arity, 1, x.1.clone())
+        }).collect();
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, c, rows)| (n.as_str(), *a, *c, rows))));
         std::process::exit(0);
     }
     if let Some((_, out)) = &widen_child {

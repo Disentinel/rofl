@@ -187,6 +187,8 @@ pub struct AggDef {
     pub desc: Vec<bool>,
     /// Where a rule reads its cells: `into`, or the cells a round gives (`$dsv`) where it is stratified by data.
     pub read: usize,
+    /// Its members are its body's solutions whole: a member both unknown and known is the one known.
+    pub exact: bool,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -271,6 +273,8 @@ pub struct Program {
     /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
     /// engine withdraws a holed cell's value from every reader.
     pub held_holes: std::collections::HashSet<(usize, Vec<Val>)>,
+    /// The relations a rule with an aggregate concludes: a cell's value.
+    pub agg_heads: std::collections::HashSet<usize>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
     pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.
@@ -869,7 +873,11 @@ impl Program {
                     rb_rels(&a.body, &mut reads);
                     let desc: Vec<bool> = if a.op == "rank" { a.keys.iter().map(|k| key_dir(k).0).collect() } else { Vec::new() };
                     let params = if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into });
+                    let (mut bv, mut hv) = (Vec::new(), Vec::new());
+                    a.body.iter().for_each(|x| rb_vars(x, &mut bv));
+                    of_rule.head.args.iter().for_each(|t| t.vars(&mut hv));
+                    let exact = bv.iter().all(|v| hv.contains(v));
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -952,6 +960,8 @@ impl Program {
             p.trees.push(TreeDef { rel, of, arr, ix: std::sync::OnceLock::new(), edge: edge.clone(), step: step.clone() });
         }
         let hole = rel_name("hole", "$kernel");
+        // a fault is a hole whether or not a rule reads it
+        p.rel(&hole, 2);
         p.reads_holes = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
         let mut refused = Vec::new();
         for r in rules {
@@ -961,6 +971,19 @@ impl Program {
         }
         if !refused.is_empty() {
             return Err(refused.join("\n"));
+        }
+        for r in rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, RB::Agg(_)))) {
+            let i = p.rel(&r.head.rel, r.head.args.len());
+            p.agg_heads.insert(i);
+        }
+        // where holes are read, a conclusion an undecided premise withdraws is looked up whole: does it hold another way
+        if p.reads_holes {
+            for r in rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, RB::Neg(_) | RB::Op(..)))) {
+                let i = p.rel(&r.head.rel, r.head.args.len());
+                if p.rels[i].lat.is_none() {
+                    p.arr(i, (0..r.head.args.len()).collect());
+                }
+            }
         }
         for r in rules {
             if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::eval::any())) {
@@ -1072,7 +1095,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;

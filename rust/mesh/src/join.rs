@@ -129,18 +129,27 @@ pub fn join(j: Join, a: Val, b: Val) -> Option<Val> {
     }
 }
 
-/// `A subset S`: A is below S in whichever carrier both are of.
-pub fn below(a: Val, s: Val) -> bool {
-    if let (Some(x), Some(y)) = (members(a), members(s)) {
-        return x.iter().all(|e| y.contains(e));
+/// The carrier a value's shape names, and the value in it; None when it is no value of any (`set_type_error`).
+pub fn read(v: Val) -> Option<(Join, Val)> {
+    let d = val::dict();
+    let j = if val::as_int(v).is_some() {
+        Join::Bitor
+    } else {
+        match d.get(v)? {
+            Entry::Func(n, _) if d.text(n).as_deref() == Some("iv") => Join::Hull,
+            _ => Join::Union,
+        }
+    };
+    Some((j, value(j, v)?))
+}
+
+/// `A subset S`: A is below S in the carrier both are of; None when either is no value or they are of two.
+pub fn below(a: Val, s: Val) -> Option<bool> {
+    let ((j, s), (k, a)) = (read(s)?, read(a)?);
+    if j != k {
+        return None;
     }
-    if let (Some((a0, a1)), Some((b0, b1))) = (interval(a), interval(s)) {
-        return b0 <= a0 && a1 <= b1;
-    }
-    if let (Some(x), Some(y)) = (bits(a), bits(s)) {
-        return x & y == x;
-    }
-    false
+    Some(join(j, a, s)? == s)
 }
 
 const INT_MIN: i128 = -(1 << 60);

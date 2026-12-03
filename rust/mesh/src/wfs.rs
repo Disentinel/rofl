@@ -169,7 +169,14 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
 
 /// The assumption a round's conclusions make: the rows of each negated relation, under the names negations read.
 fn assumption(w: &Wfs, rows: &Rows) -> Rows {
-    w.negated.iter().map(|(n, a)| (wfs_name(n), (*a, rows.get(n).map(|x| x.1.clone()).unwrap_or_default()))).collect()
+    let mut out: Rows = w.negated.iter().map(|(n, a)| (wfs_name(n), (*a, rows.get(n).map(|x| x.1.clone()).unwrap_or_default()))).collect();
+    // what a hole left out of a negated relation is unknown in its assumption too
+    for (n, a) in &w.negated {
+        if let Some(x) = rows.get(&format!("?{n}")) {
+            out.insert(format!("?{}", wfs_name(n)), (*a, x.1.clone()));
+        }
+    }
+    out
 }
 
 fn union(a: &Rows, b: &Rows) -> Rows {
@@ -202,11 +209,13 @@ fn alternate(w: &Wfs, lower: bool, mut mean: Rows, fixed: &Rows, n: &mut usize) 
 fn gap(g: &Rows, m: &Rows) -> Vec<(String, Vec<Val>)> {
     let mut out = Vec::new();
     for (rel, (_, rows)) in g {
-        if rel.starts_with('$') || rel.contains("[$") || rel.contains("$wfs[") || rel.starts_with("unknown[") {
+        if rel.starts_with('$') || rel.starts_with('?') || rel.contains("[$") || rel.contains("$wfs[") || rel.starts_with("unknown[") {
             continue;
         }
         let held = m.get(rel).map(|x| &x.1);
-        out.extend(rows.iter().filter(|r| !held.is_some_and(|h| h.contains(*r))).map(|r| (rel.clone(), r.clone())));
+        // one the mean model leaves unknown for a hole is a shrug of that hole, not undefined
+        let unk = m.get(&format!("?{rel}")).map(|x| &x.1);
+        out.extend(rows.iter().filter(|r| !held.is_some_and(|h| h.contains(*r)) && !unk.is_some_and(|h| h.contains(*r))).map(|r| (rel.clone(), r.clone())));
     }
     out
 }
