@@ -8,13 +8,20 @@ ts_unit(ocaml, file).
 ts_def(ocaml, let_binding, function, pattern).
 ts_def(ocaml, module_binding, module, c).
 ts_lambda(ocaml, fun_expression, body).
+-- inside `struct .. end` the names of its siblings are read bare, and the nearest hides the farther
+ts_implicit_this(ocaml). ts_member_hides(ocaml).
 ts_binder(ocaml, parameter, pattern).
 -- an application is a call unless its function is a constructor (`Some x`, `M.Foo x`) or a polymorphic variant tag
 -- (`Assoc l): those build a value and are no site.
 oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, constructor_path).
 oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, tag).
 mark[value](C, call) :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C).
-callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F).
+-- a bare name is the callee itself, so that a parameter or a local it names is found as such; inside `M.(e)` it may be M's, which the scopes around cannot say
+oc_lobody[ast_ts](Y) :- ts_k[ast_ts](X, ocaml, local_open_expression), child[ast_ts](X, _, _, Y).
+oc_lobody[ast_ts](Y) :- oc_lobody[ast_ts](X), child[ast_ts](X, _, _, Y).
+callee[value](C, N)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), oc_vp[ast_ts](F, N), not oc_lobody[ast_ts](F).
+callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), not oc_vp[ast_ts](F, _).
+callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), oc_lobody[ast_ts](F).
 ts_wrapper(ocaml, parenthesized_expression).
 ts_string(ocaml, string).
 
@@ -33,9 +40,134 @@ passes[value](MP, N) :- oc_mp[ast_ts](MP, N, _).
 module_ident[effect](N) :- oc_mp[ast_ts](_, N, _).
 module_ref[value](N, S) :- oc_mp[ast_ts](_, N, Name), F is str_sub(Name, 0, 1), oc_lc(F, L), LN is str_len(Name), R is LN - 1,
                            Rest is str_sub(Name, 1, R), S is concat(L, Rest).
-assign[value](N, N, N) :- module_ref[value](N, _), ts_k[ast_ts](N, ocaml, module_name).
--- `open M`: the module whole
+-- WHAT A MODULE NAME STANDS FOR. The program writes a module by a file of it, by a `module M = struct .. end` or a functor's
+-- parameter anywhere in it, by the name of a directory it is in (dune's wrapped library `cohttp_lwt` of cohttp-lwt/), and, in
+-- its file alone, by an alias `module H = A.B` or an application `module M = F(X)` where the first module of the path is the
+-- program's. A path whose first module is none of these is a library's, and what follows the first module is its member
+-- whatever the program names it by: the call of `Uri.of_string`, `Eio.Net.listen`, is outside the corpus.
+oc_spec[ast_ts](N, S) :- ts_k[ast_ts](N, ocaml, module_name), ts_text[ast_ts](N, Name), F is str_sub(Name, 0, 1), oc_lc(F, L),
+                         LN is str_len(Name), R is LN - 1, Rest is str_sub(Name, 1, R), S is concat(L, Rest).
+oc_alias[ast_ts](B) :- ts_k[ast_ts](B, ocaml, module_binding), child[ast_ts](B, body, 0, X), ts_k[ast_ts](X, ocaml, module_path).
+oc_alias[ast_ts](B) :- ts_k[ast_ts](B, ocaml, module_binding), child[ast_ts](B, body, 0, X), ts_k[ast_ts](X, ocaml, module_application).
+oc_alias[ast_ts](B) :- ts_k[ast_ts](B, ocaml, module_binding), child[ast_ts](B, body, 0, X), ts_k[ast_ts](X, ocaml, packed_module).
+oc_bound[ast_ts](F, S, B) :- ts_k[ast_ts](B, ocaml, module_binding), node[ast_ts](B, _, _, F), child[ast_ts](B, c, 0, N), oc_spec[ast_ts](N, S).
+oc_bound[ast_ts](F, S, B) :- ts_k[ast_ts](B, ocaml, module_parameter), node[ast_ts](B, _, _, F), child[ast_ts](B, c, 0, N), oc_spec[ast_ts](N, S).
+oc_written[ast_ts](S) :- oc_bound[ast_ts](_, S, B), not oc_alias[ast_ts](B).
+-- the first module of a path, and what a path reaches
+oc_head[ast_ts](MP, S) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, 0, N), oc_spec[ast_ts](N, S).
+oc_head[ast_ts](MP, S) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, 0, X), oc_head[ast_ts](X, S).
+oc_reach[ast_ts](X, X) :- ts_k[ast_ts](X, ocaml, module_path).
+oc_reach[ast_ts](X, M) :- child[ast_ts](X, _, _, Y), oc_reach[ast_ts](Y, M).
+oc_body[ast_ts](F, S, T) :- oc_bound[ast_ts](F, S, B), oc_alias[ast_ts](B), child[ast_ts](B, body, 0, X), oc_reach[ast_ts](X, M), oc_head[ast_ts](M, T).
+oc_head_in[ast_ts](F, MP, S) :- oc_head[ast_ts](MP, S), node[ast_ts](MP, _, _, F).
+oc_norm[graph](D, D) :- unit_dir[graph](D), M is str_segs(D, "-"), M = 1.
+oc_norm[graph](D, S) :- unit_dir[graph](D), M is str_segs(D, "-"), M = 2, A is str_seg(D, "-", 0), B is str_seg(D, "-", 1), S is concat(A, concat("_", B)).
+oc_norm[graph](D, S) :- unit_dir[graph](D), M is str_segs(D, "-"), M = 3, A is str_seg(D, "-", 0), B is str_seg(D, "-", 1), C is str_seg(D, "-", 2),
+                        S is concat(A, concat("_", concat(B, concat("_", C)))).
+oc_corpus[graph](S) :- spec[graph](S), not ext_spec[graph](S).
+oc_corpus[graph](S) :- oc_written[ast_ts](S).
+oc_corpus[graph](S) :- oc_norm[graph](_, S).
+oc_local[graph](F, S) :- oc_body[ast_ts](F, S, T), oc_corpus[graph](T).
+oc_local[graph](F, S) :- oc_body[ast_ts](F, S, T), oc_local[graph](F, T).
+oc_cpath[graph](MP) :- oc_head_in[ast_ts](_, MP, S), oc_corpus[graph](S).
+oc_cpath[graph](MP) :- oc_head_in[ast_ts](F, MP, S), oc_local[graph](F, S).
+oc_qual[ast_ts](MP) :- oc_qp[ast_ts](_, MP, _).
+ext_val[graph](MP) :- oc_qual[ast_ts](MP), not oc_cpath[graph](MP).
+
+-- `A.B` reads the member B of A
+member[value](MP, C0, Key) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, 0, C0), child[ast_ts](MP, c, 1, N),
+                              ts_k[ast_ts](N, ocaml, module_name), ts_text[ast_ts](N, Key).
+-- WHICH FILE A NAME STANDS FOR where several are named as it is: the file beside the one that reads it (a dune library's modules),
+-- the one in the directory a wrapper names before it (`Cohttp_eio.Server`: cohttp-eio/, the library's name), or in the directory
+-- a wrapper opened in the file names; a name the file binds itself is no file's
+oc_first[ast_ts](N) :- ts_k[ast_ts](N, ocaml, module_name), not oc_prev[ast_ts](N, _).
+oc_lastspec[ast_ts](X, S) :- ts_k[ast_ts](X, ocaml, module_name), oc_spec[ast_ts](X, S).
+oc_lastspec[ast_ts](X, S) :- oc_mp[ast_ts](X, L, _), oc_spec[ast_ts](L, S).
+oc_prev[ast_ts](N, S) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, I, N), I > 0, ts_k[ast_ts](N, ocaml, module_name), J is I - 1,
+                         child[ast_ts](MP, c, J, X), oc_lastspec[ast_ts](X, S).
+oc_in_file[ast_ts](N, F, S) :- module_ref[value](N, S), node[ast_ts](N, _, _, F).
+oc_open_in[ast_ts](F, S) :- ts_k[ast_ts](I, ocaml, open_module), node[ast_ts](I, _, _, F), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _), oc_spec[ast_ts](N, S).
+oc_dirof[graph](Uf, D) :- unit_name[graph](Uf), M is str_segs(Uf, "/"), M > 1, K is M - 1, L is str_seg(Uf, "/", K), LU is str_len(Uf), LL is str_len(L),
+                          B is LU - LL - 1, D is str_sub(Uf, 0, B).
+oc_in[graph](U, D) :- tail[graph](U, T), unit_name[graph](U), M is str_segs(T, "/"), M > 1, D is str_seg(T, "/", 0).
+oc_cand[graph](N, U, 1) :- oc_first[ast_ts](N), oc_in_file[ast_ts](N, _, S), not oc_seen[ast_ts](N, _), file_of[code](N, P), unit[code](P, Uf),
+                           oc_dirof[graph](Uf, D), U is concat(D, concat("/", S)), unit_name[graph](U), mod_hit[graph](S, U).
+oc_cand[graph](N, U, 2) :- oc_prev[ast_ts](N, W), oc_in_file[ast_ts](N, _, S), not oc_seen[ast_ts](N, _), mod_hit[graph](S, U), oc_in[graph](U, D),
+                           oc_norm[graph](D, W).
+oc_cand[graph](N, U, 3) :- oc_first[ast_ts](N), oc_in_file[ast_ts](N, F, S), not oc_seen[ast_ts](N, _), oc_open_in[ast_ts](F, W), mod_hit[graph](S, U),
+                           oc_in[graph](U, D), oc_norm[graph](D, W).
+oc_best[graph](N, R) :- oc_cand[graph](N, _, _), R is min(K : oc_cand[graph](N, _, K)).
+oc_n[graph](N, R, M) :- oc_best[graph](N, R), M is count(U : oc_cand[graph](N, U, R)).
+denotes[graph](N, mod(U)) :- oc_cand[graph](N, U, R), oc_best[graph](N, R), oc_n[graph](N, R, 1).
+-- a name bound as a module before it is read, in a module that holds the place it is read at, is no file's; the nearest such binding
+-- is what it stands for where that binds it to a path, or to the functor it applies
+oc_encl[ast_ts](N, O) :- oc_first[ast_ts](N), ts_up[ast_ts](O, N).
+oc_encl[ast_ts](N, O2) :- oc_encl[ast_ts](N, O), ts_up[ast_ts](O2, O).
+oc_nested[ast_ts](B) :- ts_up[ast_ts](_, B).
+oc_seen[ast_ts](N, B) :- oc_first[ast_ts](N), oc_in_file[ast_ts](N, F, S), oc_bound[ast_ts](F, S, B), line[ast_ts](N, LN), line[ast_ts](B, LB), LN > LB,
+                         not oc_nested[ast_ts](B).
+oc_seen[ast_ts](N, B) :- oc_first[ast_ts](N), oc_in_file[ast_ts](N, F, S), oc_bound[ast_ts](F, S, B), line[ast_ts](N, LN), line[ast_ts](B, LB), LN > LB,
+                         ts_up[ast_ts](E, B), oc_encl[ast_ts](N, E).
+oc_seen_at[ast_ts](N, L) :- oc_seen[ast_ts](N, B), line[ast_ts](B, L).
+oc_maxline[ast_ts](N, L) :- oc_seen_at[ast_ts](N, _), L is max(K : oc_seen_at[ast_ts](N, K)).
+oc_near[ast_ts](N, B) :- oc_seen[ast_ts](N, B), line[ast_ts](B, L), oc_maxline[ast_ts](N, L).
+oc_near_n[ast_ts](N, M) :- oc_near[ast_ts](N, _), M is count(B : oc_near[ast_ts](N, B)).
+-- a module after the first of a path is read of the one before it, not of the scope
+ts_place[ast_ts](N) :- oc_prev[ast_ts](N, _).
+assign[value](N, N, N) :- module_ref[value](N, _), oc_first[ast_ts](N), not oc_seen[ast_ts](N, _).
+passes[value](N, MP) :- oc_near[ast_ts](N, B), oc_near_n[ast_ts](N, 1), child[ast_ts](B, body, 0, MP), ts_k[ast_ts](MP, ocaml, module_path).
+passes[value](N, MP) :- oc_near[ast_ts](N, B), oc_near_n[ast_ts](N, 1), child[ast_ts](B, body, 0, X), ts_k[ast_ts](X, ocaml, module_application),
+                        child[ast_ts](X, functor, 0, MP), ts_k[ast_ts](MP, ocaml, module_path).
+
+-- `open M` and `include M` read the names of M bare in the file; `M.(e)` and `let open M in e` for what they read, `M.(e)` a scope of its own
 spread_props[value](I, 0, N) :- ts_k[ast_ts](I, ocaml, open_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
+spread_props[value](I, 0, N) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
+reexport[code](N) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
 ts_import(ocaml, open_module).
+ts_scope(ocaml, local_open_expression).
+oc_lo[value](X, MP) :- ts_k[ast_ts](X, ocaml, local_open_expression), child[ast_ts](X, c, 0, MP), ts_k[ast_ts](MP, ocaml, module_path).
+oc_lopen[graph](X, U) :- oc_lo[value](X, MP), denotes[graph](MP, mod(U)).
+oc_lfound[graph](N, G) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen[graph](S, U), mod_member[graph](U, Name, G).
+oc_lopen_d[graph](X, D) :- oc_lo[value](X, MP), denotes[graph](MP, D), holder[graph](D).
+asks_member[graph](D, Name) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen_d[graph](S, D).
+oc_lfound[graph](N, G) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen_d[graph](S, D), method_of[graph](D, Name, G).
+found[graph](N, G, import) :- oc_lfound[graph](N, G).
+-- what a module opened there brings hides what the scopes around it declare
+shadowed[graph](C, G) :- site[graph](C), callee[value](C, F), oc_lfound[graph](F, _), found[graph](F, G, scope).
+
+-- A BARE NAME that several symbols of the program carry, that no scope declares and no module opened brings, is the library's, where every module opened is one whose names are
+-- known: a file of the program or a module declared in it, with the modules it includes known in their turn. An open or an include of
+-- one of the program's whose names are not (a functor's result, a path that stands for nothing) may bring it
+oc_fo[value](I, MP) :- ts_k[ast_ts](I, ocaml, open_module), child[ast_ts](I, module, 0, MP).
+oc_fo[value](I, MP) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP).
+oc_inc[value](I, MP) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP).
+spread_props[value](I, 1, MP) :- oc_fo[value](I, MP), ts_k[ast_ts](MP, ocaml, module_path).
+ts_wanted[ast_ts](I) :- ts_k[ast_ts](I, ocaml, open_module).
+ts_wanted[ast_ts](I) :- ts_k[ast_ts](I, ocaml, include_module).
+opens[graph](P, U) :- oc_fo[value](I, MP), file_of[code](I, P), denotes[graph](MP, mod(U)).
+-- the members of a module that includes a module declared in the program are the members of that
+oc_incl[graph](U, D) :- oc_inc[value](I, MP), file_of[code](I, P), unit[code](P, U), denotes[graph](MP, D), holder[graph](D), not oc_alias[ast_ts](D).
+mod_member[graph](U, Key, X) :- oc_incl[graph](U, D), method_of[graph](D, Key, X).
+asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, mod(U)), oc_incl[graph](U, D).
+asks_member[graph](D, Name) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen[graph](S, U), oc_incl[graph](U, D).
+oc_known[graph](MP) :- denotes[graph](MP, mod(_)).
+oc_known[graph](MP) :- denotes[graph](MP, D), holder[graph](D), not oc_alias[ast_ts](D).
+oc_unknown[graph](I) :- oc_fo[value](I, MP), not oc_known[graph](MP).
+oc_gap[graph](U) :- oc_inc[value](I, _), oc_unknown[graph](I), file_of[code](I, P), unit[code](P, U).
+oc_ispath[ast_ts](MP) :- ts_k[ast_ts](MP, ocaml, module_path).
+-- a file the grammar could not read whole (a cppo template) may bring any name from the part it did not
+oc_unsure[graph](P) :- parse_error[ast_ts](N, _), node[ast_ts](N, _, _, F), file[ast_ts](P, F, ocaml).
+oc_unsure[graph](P) :- oc_fo[value](I, MP), file_of[code](I, P), oc_unknown[graph](I), oc_cpath[graph](MP).
+oc_unsure[graph](P) :- oc_fo[value](I, MP), file_of[code](I, P), oc_unknown[graph](I), not oc_ispath[ast_ts](MP).
+oc_unsure[graph](P) :- opens[graph](P, U), oc_gap[graph](U).
+oc_lo_unsure[graph](X) :- oc_lo[value](X, MP), oc_cpath[graph](MP), not oc_known[graph](MP).
+oc_lo_unsure[graph](X) :- oc_lopen[graph](X, U), oc_gap[graph](U).
+oc_bare_open[graph](C) :- site[graph](C), callee[value](C, N), look[graph](N, S), oc_lo_unsure[graph](S).
+oc_bound_name[ast_ts](P, Name) :- ts_k[ast_ts](N, ocaml, value_pattern), ts_text[ast_ts](N, Name), node[ast_ts](N, _, _, F), file[ast_ts](P, F, _).
+oc_bound_name[ast_ts](P, Name) :- ts_k[ast_ts](N, ocaml, value_name), child[ast_ts](Q, _, _, N), not ts_k[ast_ts](Q, ocaml, value_path), ts_text[ast_ts](N, Name),
+                                   node[ast_ts](N, _, _, F), file[ast_ts](P, F, _).
+oc_bound_name[ast_ts](P, Name) :- ts_k[ast_ts](N, ocaml, label_name), ts_text[ast_ts](N, Name), node[ast_ts](N, _, _, F), file[ast_ts](P, F, _).
+bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), named[graph](Name, M), M > 1, not explicit_recv[graph](C), file_of[code](C, P), file[ast_ts](P, _, ocaml),
+                      not oc_unsure[graph](P), not oc_bare_open[graph](C), not found_callee[graph](C), not oc_bound_name[ast_ts](P, Name).
 edb(oc_lc).
 oc_lc("A", "a"). oc_lc("B", "b"). oc_lc("C", "c"). oc_lc("D", "d"). oc_lc("E", "e"). oc_lc("F", "f"). oc_lc("G", "g"). oc_lc("H", "h"). oc_lc("I", "i"). oc_lc("J", "j"). oc_lc("K", "k"). oc_lc("L", "l"). oc_lc("M", "m"). oc_lc("N", "n"). oc_lc("O", "o"). oc_lc("P", "p"). oc_lc("Q", "q"). oc_lc("R", "r"). oc_lc("S", "s"). oc_lc("T", "t"). oc_lc("U", "u"). oc_lc("V", "v"). oc_lc("W", "w"). oc_lc("X", "x"). oc_lc("Y", "y"). oc_lc("Z", "z").

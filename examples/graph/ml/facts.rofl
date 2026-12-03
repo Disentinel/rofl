@@ -389,6 +389,307 @@ child[ast_ts]("n1fb09be65d505744_9b57bca8f429", c, 0, "n1fb09be65d505744_7d584a7
 node[ast_ts]("n1fb09be65d505744_7d584a72e883", ocaml, value_name, "main.ml").
 line[ast_ts]("n1fb09be65d505744_7d584a72e883", 12).
 attr[ast_ts]("n1fb09be65d505744_7d584a72e883", text, "r").
+file[ast_ts]("n0df63137400b2a50_root", "use.ml", ocaml).
+node[ast_ts]("n0df63137400b2a50_root", ocaml, compilation_unit, "use.ml").
+line[ast_ts]("n0df63137400b2a50_root", 1).
+last[ast_ts]("n0df63137400b2a50_root", 10).
+child[ast_ts]("n0df63137400b2a50_root", c, 0, "n0df63137400b2a50_1add30037927").
+node[ast_ts]("n0df63137400b2a50_1add30037927", ocaml, module_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_1add30037927", 1).
+child[ast_ts]("n0df63137400b2a50_1add30037927", c, 0, "n0df63137400b2a50_c3cfa9d11b08").
+node[ast_ts]("n0df63137400b2a50_c3cfa9d11b08", ocaml, module_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_c3cfa9d11b08", 1).
+child[ast_ts]("n0df63137400b2a50_c3cfa9d11b08", c, 0, "n0df63137400b2a50_d6572a89a8f2").
+node[ast_ts]("n0df63137400b2a50_d6572a89a8f2", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_d6572a89a8f2", 1).
+attr[ast_ts]("n0df63137400b2a50_d6572a89a8f2", text, "U").
+attr[ast_ts]("n0df63137400b2a50_c3cfa9d11b08", token, "=").
+child[ast_ts]("n0df63137400b2a50_c3cfa9d11b08", body, 0, "n0df63137400b2a50_32ce2854eb3d").
+node[ast_ts]("n0df63137400b2a50_32ce2854eb3d", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_32ce2854eb3d", 1).
+child[ast_ts]("n0df63137400b2a50_32ce2854eb3d", c, 0, "n0df63137400b2a50_8d534581f627").
+node[ast_ts]("n0df63137400b2a50_8d534581f627", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_8d534581f627", 1).
+attr[ast_ts]("n0df63137400b2a50_8d534581f627", text, "Util").
+child[ast_ts]("n0df63137400b2a50_root", c, 1, "n0df63137400b2a50_4d8926bc232e").
+node[ast_ts]("n0df63137400b2a50_4d8926bc232e", ocaml, module_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_4d8926bc232e", 2).
+last[ast_ts]("n0df63137400b2a50_4d8926bc232e", 4).
+child[ast_ts]("n0df63137400b2a50_4d8926bc232e", c, 0, "n0df63137400b2a50_a13b477ed2f7").
+node[ast_ts]("n0df63137400b2a50_a13b477ed2f7", ocaml, module_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a13b477ed2f7", 2).
+last[ast_ts]("n0df63137400b2a50_a13b477ed2f7", 4).
+child[ast_ts]("n0df63137400b2a50_a13b477ed2f7", c, 0, "n0df63137400b2a50_ac5e0c5bdc2a").
+node[ast_ts]("n0df63137400b2a50_ac5e0c5bdc2a", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ac5e0c5bdc2a", 2).
+attr[ast_ts]("n0df63137400b2a50_ac5e0c5bdc2a", text, "Q").
+attr[ast_ts]("n0df63137400b2a50_a13b477ed2f7", token, "=").
+child[ast_ts]("n0df63137400b2a50_a13b477ed2f7", body, 0, "n0df63137400b2a50_20a5fe317494").
+node[ast_ts]("n0df63137400b2a50_20a5fe317494", ocaml, structure, "use.ml").
+line[ast_ts]("n0df63137400b2a50_20a5fe317494", 2).
+last[ast_ts]("n0df63137400b2a50_20a5fe317494", 4).
+child[ast_ts]("n0df63137400b2a50_20a5fe317494", c, 0, "n0df63137400b2a50_df394435e7e3").
+node[ast_ts]("n0df63137400b2a50_df394435e7e3", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_df394435e7e3", 3).
+attr[ast_ts]("n0df63137400b2a50_df394435e7e3", token, "let").
+child[ast_ts]("n0df63137400b2a50_df394435e7e3", c, 0, "n0df63137400b2a50_f8b126cacf09").
+node[ast_ts]("n0df63137400b2a50_f8b126cacf09", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f8b126cacf09", 3).
+child[ast_ts]("n0df63137400b2a50_f8b126cacf09", pattern, 0, "n0df63137400b2a50_7f70e8ae7f93").
+node[ast_ts]("n0df63137400b2a50_7f70e8ae7f93", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_7f70e8ae7f93", 3).
+attr[ast_ts]("n0df63137400b2a50_7f70e8ae7f93", text, "local").
+child[ast_ts]("n0df63137400b2a50_f8b126cacf09", c, 0, "n0df63137400b2a50_9556526b3993").
+node[ast_ts]("n0df63137400b2a50_9556526b3993", ocaml, parameter, "use.ml").
+line[ast_ts]("n0df63137400b2a50_9556526b3993", 3).
+child[ast_ts]("n0df63137400b2a50_9556526b3993", pattern, 0, "n0df63137400b2a50_27c5efed2fca").
+node[ast_ts]("n0df63137400b2a50_27c5efed2fca", ocaml, value_pattern, "use.ml").
+line[ast_ts]("n0df63137400b2a50_27c5efed2fca", 3).
+attr[ast_ts]("n0df63137400b2a50_27c5efed2fca", text, "x").
+attr[ast_ts]("n0df63137400b2a50_f8b126cacf09", token, "=").
+child[ast_ts]("n0df63137400b2a50_f8b126cacf09", body, 0, "n0df63137400b2a50_ec4ca6182a5c").
+node[ast_ts]("n0df63137400b2a50_ec4ca6182a5c", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ec4ca6182a5c", 3).
+child[ast_ts]("n0df63137400b2a50_ec4ca6182a5c", c, 0, "n0df63137400b2a50_d44669f1e21e").
+node[ast_ts]("n0df63137400b2a50_d44669f1e21e", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_d44669f1e21e", 3).
+attr[ast_ts]("n0df63137400b2a50_d44669f1e21e", text, "x").
+child[ast_ts]("n0df63137400b2a50_root", c, 2, "n0df63137400b2a50_214287787936").
+node[ast_ts]("n0df63137400b2a50_214287787936", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_214287787936", 5).
+attr[ast_ts]("n0df63137400b2a50_214287787936", token, "let").
+child[ast_ts]("n0df63137400b2a50_214287787936", c, 0, "n0df63137400b2a50_bc56f0b16b49").
+node[ast_ts]("n0df63137400b2a50_bc56f0b16b49", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_bc56f0b16b49", 5).
+child[ast_ts]("n0df63137400b2a50_bc56f0b16b49", pattern, 0, "n0df63137400b2a50_92a0b9f3f048").
+node[ast_ts]("n0df63137400b2a50_92a0b9f3f048", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_92a0b9f3f048", 5).
+attr[ast_ts]("n0df63137400b2a50_92a0b9f3f048", text, "a").
+attr[ast_ts]("n0df63137400b2a50_bc56f0b16b49", token, "=").
+child[ast_ts]("n0df63137400b2a50_bc56f0b16b49", body, 0, "n0df63137400b2a50_7a338f365945").
+node[ast_ts]("n0df63137400b2a50_7a338f365945", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_7a338f365945", 5).
+child[ast_ts]("n0df63137400b2a50_7a338f365945", function, 0, "n0df63137400b2a50_36701d61d96c").
+node[ast_ts]("n0df63137400b2a50_36701d61d96c", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_36701d61d96c", 5).
+child[ast_ts]("n0df63137400b2a50_36701d61d96c", c, 0, "n0df63137400b2a50_f05224ab602f").
+node[ast_ts]("n0df63137400b2a50_f05224ab602f", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f05224ab602f", 5).
+child[ast_ts]("n0df63137400b2a50_f05224ab602f", c, 0, "n0df63137400b2a50_6fb94689b1c7").
+node[ast_ts]("n0df63137400b2a50_6fb94689b1c7", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_6fb94689b1c7", 5).
+attr[ast_ts]("n0df63137400b2a50_6fb94689b1c7", text, "U").
+child[ast_ts]("n0df63137400b2a50_36701d61d96c", c, 1, "n0df63137400b2a50_d270131a9aca").
+node[ast_ts]("n0df63137400b2a50_d270131a9aca", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_d270131a9aca", 5).
+attr[ast_ts]("n0df63137400b2a50_d270131a9aca", text, "check").
+child[ast_ts]("n0df63137400b2a50_7a338f365945", argument, 0, "n0df63137400b2a50_c0dc39680d45").
+node[ast_ts]("n0df63137400b2a50_c0dc39680d45", ocaml, string, "use.ml").
+line[ast_ts]("n0df63137400b2a50_c0dc39680d45", 5).
+child[ast_ts]("n0df63137400b2a50_c0dc39680d45", c, 0, "n0df63137400b2a50_a545e66b24a6").
+node[ast_ts]("n0df63137400b2a50_a545e66b24a6", ocaml, string_content, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a545e66b24a6", 5).
+attr[ast_ts]("n0df63137400b2a50_a545e66b24a6", text, "a").
+child[ast_ts]("n0df63137400b2a50_root", c, 3, "n0df63137400b2a50_3dbe80f2a269").
+node[ast_ts]("n0df63137400b2a50_3dbe80f2a269", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_3dbe80f2a269", 6).
+attr[ast_ts]("n0df63137400b2a50_3dbe80f2a269", token, "let").
+child[ast_ts]("n0df63137400b2a50_3dbe80f2a269", c, 0, "n0df63137400b2a50_4607fa5d035e").
+node[ast_ts]("n0df63137400b2a50_4607fa5d035e", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_4607fa5d035e", 6).
+child[ast_ts]("n0df63137400b2a50_4607fa5d035e", pattern, 0, "n0df63137400b2a50_a31acd892bed").
+node[ast_ts]("n0df63137400b2a50_a31acd892bed", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a31acd892bed", 6).
+attr[ast_ts]("n0df63137400b2a50_a31acd892bed", text, "b").
+attr[ast_ts]("n0df63137400b2a50_4607fa5d035e", token, "=").
+child[ast_ts]("n0df63137400b2a50_4607fa5d035e", body, 0, "n0df63137400b2a50_4db7cea20666").
+node[ast_ts]("n0df63137400b2a50_4db7cea20666", ocaml, local_open_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_4db7cea20666", 6).
+child[ast_ts]("n0df63137400b2a50_4db7cea20666", c, 0, "n0df63137400b2a50_91ca30c6fa43").
+node[ast_ts]("n0df63137400b2a50_91ca30c6fa43", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_91ca30c6fa43", 6).
+child[ast_ts]("n0df63137400b2a50_91ca30c6fa43", c, 0, "n0df63137400b2a50_207381fdb9fd").
+node[ast_ts]("n0df63137400b2a50_207381fdb9fd", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_207381fdb9fd", 6).
+attr[ast_ts]("n0df63137400b2a50_207381fdb9fd", text, "Util").
+child[ast_ts]("n0df63137400b2a50_4db7cea20666", expression, 0, "n0df63137400b2a50_f4f3a36f4d6e").
+node[ast_ts]("n0df63137400b2a50_f4f3a36f4d6e", ocaml, parenthesized_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f4f3a36f4d6e", 6).
+child[ast_ts]("n0df63137400b2a50_f4f3a36f4d6e", expression, 0, "n0df63137400b2a50_e5b4d8652b11").
+node[ast_ts]("n0df63137400b2a50_e5b4d8652b11", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_e5b4d8652b11", 6).
+child[ast_ts]("n0df63137400b2a50_e5b4d8652b11", function, 0, "n0df63137400b2a50_61c6d2148e3a").
+node[ast_ts]("n0df63137400b2a50_61c6d2148e3a", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_61c6d2148e3a", 6).
+child[ast_ts]("n0df63137400b2a50_61c6d2148e3a", c, 0, "n0df63137400b2a50_a39aa04a0fa8").
+node[ast_ts]("n0df63137400b2a50_a39aa04a0fa8", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a39aa04a0fa8", 6).
+attr[ast_ts]("n0df63137400b2a50_a39aa04a0fa8", text, "check").
+child[ast_ts]("n0df63137400b2a50_e5b4d8652b11", argument, 0, "n0df63137400b2a50_2833bbde4237").
+node[ast_ts]("n0df63137400b2a50_2833bbde4237", ocaml, string, "use.ml").
+line[ast_ts]("n0df63137400b2a50_2833bbde4237", 6).
+child[ast_ts]("n0df63137400b2a50_2833bbde4237", c, 0, "n0df63137400b2a50_a2e39a46d6e3").
+node[ast_ts]("n0df63137400b2a50_a2e39a46d6e3", ocaml, string_content, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a2e39a46d6e3", 6).
+attr[ast_ts]("n0df63137400b2a50_a2e39a46d6e3", text, "b").
+child[ast_ts]("n0df63137400b2a50_root", c, 4, "n0df63137400b2a50_aa12e15852df").
+node[ast_ts]("n0df63137400b2a50_aa12e15852df", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_aa12e15852df", 7).
+attr[ast_ts]("n0df63137400b2a50_aa12e15852df", token, "let").
+child[ast_ts]("n0df63137400b2a50_aa12e15852df", c, 0, "n0df63137400b2a50_dd16f54a8acb").
+node[ast_ts]("n0df63137400b2a50_dd16f54a8acb", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_dd16f54a8acb", 7).
+child[ast_ts]("n0df63137400b2a50_dd16f54a8acb", pattern, 0, "n0df63137400b2a50_6599f9c7143a").
+node[ast_ts]("n0df63137400b2a50_6599f9c7143a", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_6599f9c7143a", 7).
+attr[ast_ts]("n0df63137400b2a50_6599f9c7143a", text, "c").
+attr[ast_ts]("n0df63137400b2a50_dd16f54a8acb", token, "=").
+child[ast_ts]("n0df63137400b2a50_dd16f54a8acb", body, 0, "n0df63137400b2a50_f665a6166f9b").
+node[ast_ts]("n0df63137400b2a50_f665a6166f9b", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f665a6166f9b", 7).
+child[ast_ts]("n0df63137400b2a50_f665a6166f9b", function, 0, "n0df63137400b2a50_e30991d10429").
+node[ast_ts]("n0df63137400b2a50_e30991d10429", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_e30991d10429", 7).
+child[ast_ts]("n0df63137400b2a50_e30991d10429", c, 0, "n0df63137400b2a50_e91ef0a555f2").
+node[ast_ts]("n0df63137400b2a50_e91ef0a555f2", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_e91ef0a555f2", 7).
+child[ast_ts]("n0df63137400b2a50_e91ef0a555f2", c, 0, "n0df63137400b2a50_f6209a592911").
+node[ast_ts]("n0df63137400b2a50_f6209a592911", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f6209a592911", 7).
+attr[ast_ts]("n0df63137400b2a50_f6209a592911", text, "Q").
+child[ast_ts]("n0df63137400b2a50_e30991d10429", c, 1, "n0df63137400b2a50_ba9eac6e5ac8").
+node[ast_ts]("n0df63137400b2a50_ba9eac6e5ac8", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ba9eac6e5ac8", 7).
+attr[ast_ts]("n0df63137400b2a50_ba9eac6e5ac8", text, "local").
+child[ast_ts]("n0df63137400b2a50_f665a6166f9b", argument, 0, "n0df63137400b2a50_77363f9cb9cb").
+node[ast_ts]("n0df63137400b2a50_77363f9cb9cb", ocaml, number, "use.ml").
+line[ast_ts]("n0df63137400b2a50_77363f9cb9cb", 7).
+attr[ast_ts]("n0df63137400b2a50_77363f9cb9cb", text, "1").
+child[ast_ts]("n0df63137400b2a50_root", c, 5, "n0df63137400b2a50_675e380c6b5d").
+node[ast_ts]("n0df63137400b2a50_675e380c6b5d", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_675e380c6b5d", 8).
+attr[ast_ts]("n0df63137400b2a50_675e380c6b5d", token, "let").
+child[ast_ts]("n0df63137400b2a50_675e380c6b5d", c, 0, "n0df63137400b2a50_3b04b28d2cc2").
+node[ast_ts]("n0df63137400b2a50_3b04b28d2cc2", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_3b04b28d2cc2", 8).
+child[ast_ts]("n0df63137400b2a50_3b04b28d2cc2", pattern, 0, "n0df63137400b2a50_1c90b19a5f87").
+node[ast_ts]("n0df63137400b2a50_1c90b19a5f87", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_1c90b19a5f87", 8).
+attr[ast_ts]("n0df63137400b2a50_1c90b19a5f87", text, "d").
+attr[ast_ts]("n0df63137400b2a50_3b04b28d2cc2", token, "=").
+child[ast_ts]("n0df63137400b2a50_3b04b28d2cc2", body, 0, "n0df63137400b2a50_f5a17f333927").
+node[ast_ts]("n0df63137400b2a50_f5a17f333927", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_f5a17f333927", 8).
+child[ast_ts]("n0df63137400b2a50_f5a17f333927", function, 0, "n0df63137400b2a50_5d36dc3cc4cc").
+node[ast_ts]("n0df63137400b2a50_5d36dc3cc4cc", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_5d36dc3cc4cc", 8).
+child[ast_ts]("n0df63137400b2a50_5d36dc3cc4cc", c, 0, "n0df63137400b2a50_ccf587c3fe62").
+node[ast_ts]("n0df63137400b2a50_ccf587c3fe62", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ccf587c3fe62", 8).
+child[ast_ts]("n0df63137400b2a50_ccf587c3fe62", c, 0, "n0df63137400b2a50_0767af315ed1").
+node[ast_ts]("n0df63137400b2a50_0767af315ed1", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_0767af315ed1", 8).
+attr[ast_ts]("n0df63137400b2a50_0767af315ed1", text, "String").
+child[ast_ts]("n0df63137400b2a50_5d36dc3cc4cc", c, 1, "n0df63137400b2a50_ffa40fc4d495").
+node[ast_ts]("n0df63137400b2a50_ffa40fc4d495", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ffa40fc4d495", 8).
+attr[ast_ts]("n0df63137400b2a50_ffa40fc4d495", text, "length").
+child[ast_ts]("n0df63137400b2a50_f5a17f333927", argument, 0, "n0df63137400b2a50_64107c4cb9d8").
+node[ast_ts]("n0df63137400b2a50_64107c4cb9d8", ocaml, string, "use.ml").
+line[ast_ts]("n0df63137400b2a50_64107c4cb9d8", 8).
+child[ast_ts]("n0df63137400b2a50_64107c4cb9d8", c, 0, "n0df63137400b2a50_0c03a9f1ce5b").
+node[ast_ts]("n0df63137400b2a50_0c03a9f1ce5b", ocaml, string_content, "use.ml").
+line[ast_ts]("n0df63137400b2a50_0c03a9f1ce5b", 8).
+attr[ast_ts]("n0df63137400b2a50_0c03a9f1ce5b", text, "x").
+child[ast_ts]("n0df63137400b2a50_root", c, 6, "n0df63137400b2a50_352d43ea5022").
+node[ast_ts]("n0df63137400b2a50_352d43ea5022", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_352d43ea5022", 9).
+attr[ast_ts]("n0df63137400b2a50_352d43ea5022", token, "let").
+child[ast_ts]("n0df63137400b2a50_352d43ea5022", c, 0, "n0df63137400b2a50_1e4db21b5271").
+node[ast_ts]("n0df63137400b2a50_1e4db21b5271", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_1e4db21b5271", 9).
+child[ast_ts]("n0df63137400b2a50_1e4db21b5271", pattern, 0, "n0df63137400b2a50_e9b77ee704aa").
+node[ast_ts]("n0df63137400b2a50_e9b77ee704aa", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_e9b77ee704aa", 9).
+attr[ast_ts]("n0df63137400b2a50_e9b77ee704aa", text, "e").
+attr[ast_ts]("n0df63137400b2a50_1e4db21b5271", token, "=").
+child[ast_ts]("n0df63137400b2a50_1e4db21b5271", body, 0, "n0df63137400b2a50_ad563fe5c4a1").
+node[ast_ts]("n0df63137400b2a50_ad563fe5c4a1", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_ad563fe5c4a1", 9).
+child[ast_ts]("n0df63137400b2a50_ad563fe5c4a1", function, 0, "n0df63137400b2a50_5f68447a699b").
+node[ast_ts]("n0df63137400b2a50_5f68447a699b", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_5f68447a699b", 9).
+child[ast_ts]("n0df63137400b2a50_5f68447a699b", c, 0, "n0df63137400b2a50_49c6f31b876f").
+node[ast_ts]("n0df63137400b2a50_49c6f31b876f", ocaml, module_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_49c6f31b876f", 9).
+child[ast_ts]("n0df63137400b2a50_49c6f31b876f", c, 0, "n0df63137400b2a50_2ec54c8d9527").
+node[ast_ts]("n0df63137400b2a50_2ec54c8d9527", ocaml, module_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_2ec54c8d9527", 9).
+attr[ast_ts]("n0df63137400b2a50_2ec54c8d9527", text, "List").
+child[ast_ts]("n0df63137400b2a50_5f68447a699b", c, 1, "n0df63137400b2a50_3a95c31990ae").
+node[ast_ts]("n0df63137400b2a50_3a95c31990ae", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_3a95c31990ae", 9).
+attr[ast_ts]("n0df63137400b2a50_3a95c31990ae", text, "map").
+child[ast_ts]("n0df63137400b2a50_ad563fe5c4a1", argument, 0, "n0df63137400b2a50_be6059266f4d").
+node[ast_ts]("n0df63137400b2a50_be6059266f4d", ocaml, parenthesized_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_be6059266f4d", 9).
+child[ast_ts]("n0df63137400b2a50_be6059266f4d", expression, 0, "n0df63137400b2a50_912551fcf22e").
+node[ast_ts]("n0df63137400b2a50_912551fcf22e", ocaml, fun_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_912551fcf22e", 9).
+child[ast_ts]("n0df63137400b2a50_912551fcf22e", c, 0, "n0df63137400b2a50_756a2bfc4121").
+node[ast_ts]("n0df63137400b2a50_756a2bfc4121", ocaml, parameter, "use.ml").
+line[ast_ts]("n0df63137400b2a50_756a2bfc4121", 9).
+child[ast_ts]("n0df63137400b2a50_756a2bfc4121", pattern, 0, "n0df63137400b2a50_c15e0e54dfd0").
+node[ast_ts]("n0df63137400b2a50_c15e0e54dfd0", ocaml, value_pattern, "use.ml").
+line[ast_ts]("n0df63137400b2a50_c15e0e54dfd0", 9).
+attr[ast_ts]("n0df63137400b2a50_c15e0e54dfd0", text, "x").
+child[ast_ts]("n0df63137400b2a50_912551fcf22e", body, 0, "n0df63137400b2a50_c2c2263828ce").
+node[ast_ts]("n0df63137400b2a50_c2c2263828ce", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_c2c2263828ce", 9).
+child[ast_ts]("n0df63137400b2a50_c2c2263828ce", c, 0, "n0df63137400b2a50_b0d817650621").
+node[ast_ts]("n0df63137400b2a50_b0d817650621", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_b0d817650621", 9).
+attr[ast_ts]("n0df63137400b2a50_b0d817650621", text, "x").
+child[ast_ts]("n0df63137400b2a50_ad563fe5c4a1", argument, 1, "n0df63137400b2a50_994f1b52f15f").
+node[ast_ts]("n0df63137400b2a50_994f1b52f15f", ocaml, list_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_994f1b52f15f", 9).
+child[ast_ts]("n0df63137400b2a50_994f1b52f15f", c, 0, "n0df63137400b2a50_c0305d43f2bf").
+node[ast_ts]("n0df63137400b2a50_c0305d43f2bf", ocaml, number, "use.ml").
+line[ast_ts]("n0df63137400b2a50_c0305d43f2bf", 9).
+attr[ast_ts]("n0df63137400b2a50_c0305d43f2bf", text, "1").
+child[ast_ts]("n0df63137400b2a50_root", c, 7, "n0df63137400b2a50_839ddd41fb20").
+node[ast_ts]("n0df63137400b2a50_839ddd41fb20", ocaml, value_definition, "use.ml").
+line[ast_ts]("n0df63137400b2a50_839ddd41fb20", 10).
+attr[ast_ts]("n0df63137400b2a50_839ddd41fb20", token, "let").
+child[ast_ts]("n0df63137400b2a50_839ddd41fb20", c, 0, "n0df63137400b2a50_93dc897dae49").
+node[ast_ts]("n0df63137400b2a50_93dc897dae49", ocaml, let_binding, "use.ml").
+line[ast_ts]("n0df63137400b2a50_93dc897dae49", 10).
+child[ast_ts]("n0df63137400b2a50_93dc897dae49", pattern, 0, "n0df63137400b2a50_02c382d70c64").
+node[ast_ts]("n0df63137400b2a50_02c382d70c64", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_02c382d70c64", 10).
+attr[ast_ts]("n0df63137400b2a50_02c382d70c64", text, "f").
+child[ast_ts]("n0df63137400b2a50_93dc897dae49", c, 0, "n0df63137400b2a50_3b353262f354").
+node[ast_ts]("n0df63137400b2a50_3b353262f354", ocaml, parameter, "use.ml").
+line[ast_ts]("n0df63137400b2a50_3b353262f354", 10).
+child[ast_ts]("n0df63137400b2a50_3b353262f354", pattern, 0, "n0df63137400b2a50_5dbf41d79142").
+node[ast_ts]("n0df63137400b2a50_5dbf41d79142", ocaml, value_pattern, "use.ml").
+line[ast_ts]("n0df63137400b2a50_5dbf41d79142", 10).
+attr[ast_ts]("n0df63137400b2a50_5dbf41d79142", text, "g").
+attr[ast_ts]("n0df63137400b2a50_93dc897dae49", token, "=").
+child[ast_ts]("n0df63137400b2a50_93dc897dae49", body, 0, "n0df63137400b2a50_a75c00e2216e").
+node[ast_ts]("n0df63137400b2a50_a75c00e2216e", ocaml, application_expression, "use.ml").
+line[ast_ts]("n0df63137400b2a50_a75c00e2216e", 10).
+child[ast_ts]("n0df63137400b2a50_a75c00e2216e", function, 0, "n0df63137400b2a50_78e1a41da98e").
+node[ast_ts]("n0df63137400b2a50_78e1a41da98e", ocaml, value_path, "use.ml").
+line[ast_ts]("n0df63137400b2a50_78e1a41da98e", 10).
+child[ast_ts]("n0df63137400b2a50_78e1a41da98e", c, 0, "n0df63137400b2a50_d31b2afe57d0").
+node[ast_ts]("n0df63137400b2a50_d31b2afe57d0", ocaml, value_name, "use.ml").
+line[ast_ts]("n0df63137400b2a50_d31b2afe57d0", 10).
+attr[ast_ts]("n0df63137400b2a50_d31b2afe57d0", text, "g").
+child[ast_ts]("n0df63137400b2a50_a75c00e2216e", argument, 0, "n0df63137400b2a50_b43b17ccfde9").
+node[ast_ts]("n0df63137400b2a50_b43b17ccfde9", ocaml, number, "use.ml").
+line[ast_ts]("n0df63137400b2a50_b43b17ccfde9", 10).
+attr[ast_ts]("n0df63137400b2a50_b43b17ccfde9", text, "2").
 file[ast_ts]("n717fe02f7513a2b9_root", "util.ml", ocaml).
 node[ast_ts]("n717fe02f7513a2b9_root", ocaml, compilation_unit, "util.ml").
 line[ast_ts]("n717fe02f7513a2b9_root", 1).
