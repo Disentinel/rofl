@@ -9,7 +9,7 @@
 | [js-callgraph](js-callgraph.rofl.md) | 539 | 189 | 90 | 91 | 29 | 735 | 77 | 7 | 65 | 0 |
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 227 | 86 | 69 | 8 | 11 | 227 | 22 | 5 | 33 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1391 | 545 | 137 | 393 | 38 | 2634 | 253 | 13 | 84 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1394 | 545 | 137 | 393 | 39 | 2642 | 255 | 13 | 84 | 0 |
 | [js-effects](js-effects.rofl.md) | 227 | 127 | 111 | 12 | 6 | 318 | 25 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
