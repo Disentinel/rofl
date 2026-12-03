@@ -25,6 +25,7 @@
 --   literal_type[code](N, T), literal_super[code](T, R), type_var[code](T), narrowed[code](F, Name)   what a literal is, the
 --                                    supertypes an extension may be declared on, a type parameter, a place a type test narrows in F
 --   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
+--   lib_supers[code](P)              a member no type of the corpus up a value's chain holds is its library supertype's (Dart, C#)
 --   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
 --                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
 --   receiver_scope[code](P)          a method declared outside its type reads the members of that type by their bare names (C++)
