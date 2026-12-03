@@ -879,7 +879,12 @@ impl Program {
 
     /// The rules a question about `ask` needs, and nothing else.
     fn cone(&mut self, ask: &[usize]) {
+        // a relation answered on demand holds what every rule asked of it: every rule is kept
+        if ask.iter().any(|&a| self.rels.iter().any(|r| r.name.starts_with("$call") && r.name.ends_with(&format!("|{}", self.rels[a].name)))) {
+            return;
+        }
         let mut need = vec![false; self.rels.len()];
+        let mut extra: std::collections::HashSet<usize> = Default::default();
         let mut todo: Vec<usize> = ask.to_vec();
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
@@ -897,6 +902,18 @@ impl Program {
             for a in self.aggs.iter().filter(|a| a.into == r) {
                 todo.push(a.of);
             }
+            // what a rule says is unknown of the relation is part of it
+            let base = self.rels[r].name.split('[').next().unwrap_or("").to_string();
+            for (i, rule) in self.rules.iter().enumerate() {
+                let is_unknown = self.rels[rule.head.rel].name.starts_with("unknown[");
+                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
+                    for b in &rule.body {
+                        if let B::Pos(a) | B::Neg(a) = b {
+                            todo.push(a.rel);
+                        }
+                    }
+                }
+            }
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
             }
@@ -912,7 +929,11 @@ impl Program {
         if self.rels.iter().zip(&need).any(|(r, &n)| n && BLIND.contains(&r.name.split('[').next().unwrap_or(""))) {
             return;
         }
-        self.rules.retain(|r| need[r.head.rel]);
+        let mut i = 0;
+        self.rules.retain(|r| {
+            i += 1;
+            need[r.head.rel] || extra.contains(&(i - 1))
+        });
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
@@ -941,6 +962,18 @@ impl Program {
         for r in rules {
             if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::eval::any())) {
                 let i = p.rel(&r.head.rel, r.head.args.len());
+                p.rels[i].open = true;
+            }
+        }
+        // what reads an open answer may hold it open at a place too
+        loop {
+            let open = |n: &str, a: usize| p.rel_ix.get(&(n.to_string(), a)).is_some_and(|&x| p.rels[x].open);
+            let grew: Vec<(String, usize)> = rules.iter().filter(|r| !open(&r.head.rel, r.head.args.len()) && r.body.iter().any(|b| matches!(b, RB::Pos(l) if open(&l.rel, l.args.len())))).map(|r| (r.head.rel.clone(), r.head.args.len())).collect();
+            if grew.is_empty() {
+                break;
+            }
+            for (n, a) in grew {
+                let i = p.rel(&n, a);
                 p.rels[i].open = true;
             }
         }

@@ -34,6 +34,8 @@ fn main() {
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;
     let mut ask: Vec<String> = Vec::new();
+    // the relations the requests of an explained world name: in its cone beside what it asks
+    let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
     let mut whynots: Vec<(String, bool)> = Vec::new();
@@ -77,6 +79,7 @@ fn main() {
             "--print" => print.push(args.next().expect("--print REL")),
             "--world" => use_world = true,
             "--ask" => ask.push(args.next().expect("--ask REL")),
+            "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
@@ -317,6 +320,30 @@ fn main() {
                 ask.extend(rows.iter().filter_map(|v| d.text(*v)));
             }
         }
+        // what a world asks is read before its rules run: a rule that concludes it keeps every rule
+        if rules.iter().any(|r| r.head.rel == "asks[main]") {
+            ask.clear();
+        }
+        // a relation the kernel writes of every rule's evaluation is asked: every rule is kept
+        if ask.iter().any(|a| ["hole", "derived_by", "shrug", "unknown", "stratum", "unstratified", "edb", "dominated_by", "agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem"].contains(&a.as_str())) {
+            ask.clear();
+        }
+        // a relation `why` or `whynot` is asked of is in the cone, and so is a rule that asks one
+        if !ask.is_empty() && rules.iter().any(|r| r.head.rel == "explain_request[main]") {
+            ask.push("explain_request".to_string());
+        }
+        if !ask.is_empty() {
+            ask.append(&mut asked_also);
+            for (n, a, rows) in &facts {
+                if n == "explain_request[main]" && *a == 2 {
+                    ask.extend(rows.chunks(2).map(|r| {
+                        let mut t = String::new();
+                        d.show(r[1], &mut t);
+                        t.split('(').next().unwrap_or("").trim().to_string()
+                    }));
+                }
+            }
+        }
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
@@ -330,6 +357,12 @@ fn main() {
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty();
             p
+        }
+        // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
+        // the current engine, unfolding each call, has not: such readers are evaluated on what the calls answered
+        Err(e) if e.contains("can be settled first") && std::env::var("MESH_DEMAND_PLAIN").is_err() => {
+            let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_DEMAND_PLAIN", "1").status();
+            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         Err(e) => {
             eprintln!("refused: {e}");
@@ -442,7 +475,8 @@ fn main() {
         prog.stores.len(),
         prog.strata
     );
-    let requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
+    let mut requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
+    let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     for (name, ar, rows) in facts {
@@ -469,7 +503,7 @@ fn main() {
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]").collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -647,6 +681,17 @@ fn main() {
                                                 e.0 |= (set.n > 0) as usize;
                                                 continue;
                                             }
+                                            // an answer open at a place is no fact: a relation not open that reads one holds it too
+                                            if !wk.prog.rels[r].open && set.rows.contains(&eval::any()) {
+                                                for row in set.rows.chunks(set.w).filter(|row| !row.contains(&eval::any())) {
+                                                    e.0 += 1;
+                                                    e.1 = e.1.wrapping_add(val::hash_row(7, row));
+                                                    if shown[r] {
+                                                        e.2.extend_from_slice(row);
+                                                    }
+                                                }
+                                                continue;
+                                            }
                                             e.0 += set.n;
                                             e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
                                             if shown[r] || wk.prog.rels[r].open {
@@ -799,6 +844,10 @@ fn main() {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    // a request a rule concluded is answered too
+    if let Some(r) = request_rel.filter(|_| explain) {
+        requests = results[r].2.clone();
+    }
     if let (Some(h), false) = (prog.hole, past_holes.is_empty()) {
         let e = &mut results[h];
         for row in past_holes.chunks(2) {
@@ -1151,7 +1200,12 @@ fn main() {
         // the world again, with the answers as facts its rules read
         let f = std::env::temp_dir().join(format!("mesh-explained-{}", std::process::id()));
         std::fs::write(&f, out).unwrap();
-        let args: Vec<String> = std::env::args().skip(1).filter(|a| a != "--explain").collect();
+        let mut args: Vec<String> = std::env::args().skip(1).filter(|a| a != "--explain").collect();
+        for r in requests.chunks(2) {
+            let mut q = String::new();
+            d.show(r[1], &mut q);
+            args.extend(["--asked".to_string(), q.split('(').next().unwrap_or("").trim().to_string()]);
+        }
         let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));

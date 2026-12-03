@@ -334,11 +334,16 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
+    // a relation reading one answered on demand is answered on demand too, unless every answer it gives is ground
+    let on_demand = e.demand_relations();
+    let plain_demand = std::env::var("MESH_DEMAND_PLAIN");
+    let demand_names: BTreeSet<&str> = on_demand.iter().filter(|r| !e.demand.of(**r).closed).map(|r| h.name(*r)).collect();
     for r in &e.rules {
         let c = &r.clause;
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
+        let safe = r.safe && !(plain_demand.is_err() && on_demand.contains(&c.head.rel) && !e.demand.of(c.head.rel).closed && c.head.temporal != Temporal::Next);
         // a rule no premise range-restricts is answered on demand: kept apart, asked by its callers below
         // a book named by a variable: one copy of the rule for each book of the literal's name
         let mut ls = Vec::new();
@@ -377,9 +382,27 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() })
             })();
             match rule {
-                Ok(x) if !r.safe => unsafe_rules.push(x),
+                // a range-restricted rule of a relation answered on demand fires on the facts its calls made, too
+                Ok(x) if !safe && r.safe => {
+                    unsafe_rules.push(x.clone());
+                    // only on facts: an open answer it reads holds for any value, and is none
+                    let mut x = x;
+                    let mut vs = Vec::new();
+                    for b in &x.body {
+                        if let RB::Pos(l) = b {
+                            if demand_names.contains(l.rel.split('[').next().unwrap_or("")) {
+                                l.args.iter().for_each(|t| t.vars(&mut vs));
+                            }
+                        }
+                    }
+                    vs.sort();
+                    vs.dedup();
+                    x.body.extend(vs.into_iter().map(|v| RB::Op("!=".into(), T::Var(v), T::Const(crate::eval::any()))));
+                    rules.push(x);
+                }
+                Ok(x) if !safe => unsafe_rules.push(x),
                 Ok(x) => rules.push(x),
-                Err(_) if !r.safe => skipped += 1,
+                Err(_) if !safe => skipped += 1,
                 Err(e) => refused.push(format!("{e}: rule {text}")),
             }
         }
@@ -500,7 +523,12 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
     let mut made: Vec<RRule> = Vec::new();
     let mut answered: BTreeSet<(String, String)> = BTreeSet::new();
     while let Some(c) = todo.pop() {
-        if !seen.insert(format!("{}|{}", c.head.rel, c.text)) {
+        // one call rule for each call it is made under: the same reader under another call asks other values
+        let under = match c.body.first() {
+            Some(RB::Pos(l)) if l.rel.starts_with("$call") => l.rel.clone(),
+            _ => String::new(),
+        };
+        if !seen.insert(format!("{}|{}|{}", c.head.rel, c.text, under)) {
             continue;
         }
         let (name, mask) = (c.head.rel.clone(), c.head.args.len());

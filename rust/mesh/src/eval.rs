@@ -1328,13 +1328,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                             if !(0..n).all(|i| kb[i] == any() || row[i] == kb[i]) {
                                 return;
                             }
-                            inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
+                            if at.iter().all(|&(i, _)| row[i] != any()) {
+                                inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
+                            }
                         });
                     }
                     // a call that binds the open place asks that instance of the answer; any other premise reads
                     // the answer at each value it has there
                     let call = prog.rels[rel as usize].name.starts_with("$call");
-                    for vs in inst {
+                    // no open place binds the key: read as any other open read
+                    let none = inst.is_empty() || at.is_empty();
+                    for vs in inst.into_iter().filter(|_| !at.is_empty()) {
                         if call {
                             let mut it = orow.clone();
                             for (&(_, j), v) in at.iter().zip(&vs) {
@@ -1355,7 +1359,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                             }
                         }
                     }
-                    return;
+                    if !none {
+                        return;
+                    }
                 }
             }
             // a key an unknown binds reads every row it could be: each what it gives, unknown
@@ -1889,8 +1895,10 @@ impl Worker {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
             }
             let set = &self.cx.sets[r];
-            let h = if set.w == 0 { 0 } else { set.rows.chunks(set.w).fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
-            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { set.n }, h));
+            // an answer open at a place is no fact
+            let facts = || set.rows.chunks(set.w.max(1)).filter(|row| !row.contains(&any()));
+            let h = if set.w == 0 { 0 } else { facts().fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
+            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { facts().count() }, h));
             // a witnessed world keeps every fact a why may name
             if !prog.wit {
                 self.cx.sets[r] = Set::new(rel.arity);
