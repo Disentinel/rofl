@@ -261,6 +261,9 @@ impl<'a> Why<'a> {
                 let &(mw, mr, mi) = self.at.get(&f).unwrap();
                 let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                 for (wi, wt) in wits.iter().enumerate() {
+                    if wits[..wi].contains(wt) {
+                        continue;
+                    }
                     out.push((self.wit_height(wt), m.clone(), f, wi));
                 }
             }
@@ -294,6 +297,9 @@ impl<'a> Why<'a> {
     /// `agg_sealed` (cell, relation, round), `agg_member` (cell, n, projection, height) and `agg_member_prem` (cell, n,
     /// premise). `next` picks the cells of the rules that conclude `@next`, which are data in the tick after.
     pub fn cells(&mut self, next: bool, asked: &HashSet<(usize, Vec<val::Val>, bool)>) -> [Vec<val::Val>; 4] {
+        if self.heights.is_empty() {
+            self.settle_heights();
+        }
         let prog = self.prog;
         let d = val::dict();
         let mut out: [Vec<val::Val>; 4] = Default::default();
@@ -390,6 +396,10 @@ impl<'a> Why<'a> {
                             let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
                             let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                             for (wi, wt) in wits.iter().enumerate() {
+                                // the same derivation found twice is one
+                                if wits[..wi].contains(wt) {
+                                    continue;
+                                }
                                 out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
                             }
                         }
@@ -506,6 +516,115 @@ impl<'a> Why<'a> {
         out
     }
 
+    /// THE LATTICES' MEMBERS AS FACTS: `lattice_member` (fact, n, height, rule) for each derivation that gives a
+    /// lattice fact its value, lowest first, and `lattice_member_prem` (fact, n, premise).
+    pub fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
+        if self.heights.is_empty() {
+            self.settle_heights();
+        }
+        let prog = self.prog;
+        let d = val::dict();
+        let mut out: [Vec<val::Val>; 2] = Default::default();
+        for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
+            let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+            for w in 0..self.sets.len() {
+                let set = &self.sets[w][rel];
+                for i in 0..set.n {
+                    if set.superseded(i) {
+                        continue;
+                    }
+                    let row = set.row(i).to_vec();
+                    let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
+                    // a join's value is one member: the join of every contribution, each said as a fact of its own
+                    if matches!(r.lat.as_deref(), Some("union" | "hull" | "bitor")) {
+                        let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+                        if wits.is_empty() {
+                            continue;
+                        }
+                        let key = r.own.unwrap_or(row.len().saturating_sub(1));
+                        let mut ps: Vec<val::Val> = Vec::new();
+                        let mut h = 0u32;
+                        for wt in &wits {
+                            h = h.max(self.wit_height(wt));
+                            let slots = slots_of(prog, &*self, wt);
+                            let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
+                            let args: Vec<val::Val> = head.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                            let mut c = row[..key].to_vec();
+                            c.extend_from_slice(&args[key..]);
+                            let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                            let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
+                            if !ps.contains(&p) {
+                                ps.push(p);
+                            }
+                        }
+                        let one = val::int(1);
+                        out[0].extend([fact, one, val::int(h as i64 + 1), d.atom(&format!("{name}@join"))]);
+                        for p in ps {
+                            out[1].extend([fact, one, p]);
+                        }
+                        continue;
+                    }
+                    // a derivation that reads the fact itself gives it nothing
+                    let me = crate::eval::fid(rel, &row);
+                    let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+                    // nor one that read a value the lattice has since improved on, unless the value was reached only
+                    // through the cell's own earlier values
+                    let key = &row[..r.own.unwrap_or(row.len())];
+                    let own_past = |s: &Self, p: u64| s.at.get(&p).is_some_and(|&(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
+                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::new()))).cloned().collect();
+                    let wits: Vec<Vec<u64>> = if fresh.is_empty() {
+                        wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::new()) })).collect()
+                    } else {
+                        fresh
+                    };
+                    let mut ms: Vec<(u32, Vec<String>, val::Val, Vec<val::Val>)> = wits.iter().map(|wt| {
+                        let ps = self.prem_terms(0, wt);
+                        let mut sig: Vec<String> = ps.iter().map(|&p| {
+                            let mut s = String::new();
+                            d.show(p, &mut s);
+                            s
+                        }).collect();
+                        sig.sort();
+                        (self.wit_height(wt), sig, prog.rules[(wt[0] & 0xffff_ffff) as usize].rid, ps)
+                    }).collect();
+                    ms.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+                    ms.dedup_by(|a, b| a.1 == b.1 && a.2 == b.2);
+                    for (k, (h, _, rid, ps)) in ms.into_iter().enumerate() {
+                        let n = val::int(k as i64 + 1);
+                        out[0].extend([fact, n, val::int(h as i64), rid]);
+                        for p in ps {
+                            out[1].extend([fact, n, p]);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// A fact a better value of its lattice took the place of.
+    fn stale(&self, f: u64) -> bool {
+        self.at.get(&f).is_some_and(|&(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+    }
+
+    /// Whether fact `f`, by its lowest derivation and theirs down to the given facts, rests on fact `on`.
+    fn rests_on(&mut self, f: u64, on: u64, seen: &mut HashSet<u64>) -> bool {
+        if f == on {
+            return true;
+        }
+        if !seen.insert(f) {
+            return false;
+        }
+        let Some(&(w, rel, i)) = self.at.get(&f) else { return false };
+        let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+        // it rests on `on` only where every lowest derivation of it does
+        let hs: Vec<u32> = wits.iter().map(|wt| self.wit_height(wt)).collect();
+        let Some(&low) = hs.iter().min() else { return false };
+        let lows: Vec<Vec<u64>> = wits.into_iter().zip(hs).filter(|x| x.1 == low).map(|x| x.0).collect();
+        lows.iter().all(|wt| Self::prems(wt).into_iter().any(|p| self.rests_on(p, on, &mut seen.clone())))
+    }
+
     /// A member's premises as terms, as the current engine reflects them: `$fact(rel, book, args)`, `$neg("fact")`,
     /// `$bi("l op r")`.
     fn prem_terms(&mut self, skip: usize, wit: &[u64]) -> Vec<val::Val> {
@@ -540,7 +659,9 @@ impl<'a> Why<'a> {
                     unify(args, &row, &mut slots, &mut bound);
                     if bi >= skip {
                         let &(_, rel, _) = self.at.get(&p).unwrap();
-                        let name = &prog.rels[rel as usize].name;
+                        // a lattice's closed value is the lattice's fact
+                        let rel = prog.rels.iter().position(|r| r.fin == Some(rel as usize)).unwrap_or(rel as usize);
+                        let name = &prog.rels[rel].name;
                         let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
                         let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
                         out.push(d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]));
@@ -567,7 +688,21 @@ impl<'a> Why<'a> {
                         let mut s = String::new();
                         render(l, &slots, &mut s);
                         s.push_str(&format!(" {op} "));
-                        render(r, &slots, &mut s);
+                        // a tag's operation is said as a term, its arguments spaced
+                        match r {
+                            T::Func(f, args) if d.text(*f).is_some_and(|t| t.starts_with('$')) => {
+                                d.show(*f, &mut s);
+                                s.push('(');
+                                for (i, a) in args.iter().enumerate() {
+                                    if i > 0 {
+                                        s.push_str(", ");
+                                    }
+                                    render(a, &slots, &mut s);
+                                }
+                                s.push(')');
+                            }
+                            _ => render(r, &slots, &mut s),
+                        }
                         out.push(d.func(d.atom("$bi"), &[d.str(&s)]));
                     }
                 }
@@ -747,6 +882,119 @@ impl<'a> Why<'a> {
                 }
             }
         }
+    }
+
+    /// Every fact's height at once, lowest first (Knuth's generalisation of Dijkstra): a fact is settled by its
+    /// first derivation whose premises all are, so a recursion through a fact still open never stands for it.
+    fn settle_heights(&mut self) {
+        use std::cmp::Reverse;
+        use std::collections::BinaryHeap;
+        enum K {
+            Rule,
+            Max,
+            Nth(usize),
+        }
+        let prog = self.prog;
+        // each derivation: the fact it derives, how it folds its premises, and how many are still open
+        let mut ders: Vec<(u64, K, usize, u32)> = Vec::new();
+        let mut by_prem: HashMap<u64, Vec<usize>> = HashMap::new();
+        let mut heap = BinaryHeap::new();
+        let facts: Vec<(u64, (u32, u32, u32))> = self.at.iter().map(|(&f, &x)| (f, x)).collect();
+        for (f, (w, rel, i)) in facts {
+            let (rel, i) = (rel as usize, i as usize);
+            let set = &self.sets[w as usize][rel];
+            let members = |of: usize, g: &[val::Val]| -> Vec<u64> {
+                let mut ms = Vec::new();
+                for sh in self.sets {
+                    let s = &sh[of];
+                    for j in 0..s.n {
+                        let r = if s.w == 0 { &[][..] } else { s.row(j) };
+                        if r[..g.len()] == *g {
+                            ms.push(crate::eval::fid(of, r));
+                        }
+                    }
+                }
+                ms
+            };
+            let mut add = |ders: &mut Vec<(u64, K, usize, u32)>, k: K, ps: Vec<u64>, base: u32, heap: &mut BinaryHeap<Reverse<(u32, u64)>>| {
+                let mut ps = ps;
+                ps.sort_unstable();
+                ps.dedup();
+                let need = match k {
+                    K::Nth(n) => n,
+                    _ => ps.len(),
+                };
+                if need == 0 {
+                    heap.push(Reverse((if matches!(k, K::Rule) { base + 1 } else { 0 }, f)));
+                    return;
+                }
+                let d = ders.len();
+                for p in ps {
+                    by_prem.entry(p).or_default().push(d);
+                }
+                ders.push((f, k, need, base));
+            };
+            if let Some(t) = prog.thrs.iter().position(|t| t.cnt == rel) {
+                let row = set.row(i).to_vec();
+                let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(1) as usize;
+                let ms = members(prog.thrs[t].of, &row[..row.len() - 1]);
+                add(&mut ders, K::Nth(n), ms, 0, &mut heap);
+                continue;
+            }
+            if let Some(ag) = prog.aggs.iter().find(|a| a.into == rel) {
+                let g = set.row(i)[..ag.group].to_vec();
+                let ms = members(ag.of, &g);
+                add(&mut ders, K::Max, ms, 0, &mut heap);
+                continue;
+            }
+            let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).collect();
+            if wits.is_empty() {
+                heap.push(Reverse((0, f)));
+            }
+            for wt in wits {
+                if (wt[0] & 0xffff_ffff) >= FOLDED {
+                    heap.push(Reverse((0, f)));
+                    continue;
+                }
+                // a tree's pairs stand on its edges, given
+                let mut pairs = 0u32;
+                let mut i = 1;
+                while i < wt.len() {
+                    let p = wt[i];
+                    if p != NONE && p & PAIR != 0 {
+                        pairs = pairs.max(self.pair_height((p & !PAIR) as usize, wt[i + 1], wt[i + 2]));
+                        i += 3;
+                    } else {
+                        i += 1;
+                    }
+                }
+                add(&mut ders, K::Rule, Self::prems(&wt), pairs, &mut heap);
+            }
+        }
+        let mut done: HashMap<u64, u32> = HashMap::new();
+        while let Some(Reverse((h, f))) = heap.pop() {
+            if done.contains_key(&f) {
+                continue;
+            }
+            done.insert(f, h);
+            for &d in by_prem.get(&f).map(|v| v.as_slice()).unwrap_or(&[]) {
+                let der = &mut ders[d];
+                if der.2 == 0 {
+                    continue;
+                }
+                der.2 -= 1;
+                der.3 = der.3.max(h);
+                if der.2 == 0 {
+                    let cand = match der.1 {
+                        K::Rule => der.3 + 1,
+                        K::Max => der.3,
+                        K::Nth(_) => h,
+                    };
+                    heap.push(Reverse((cand, der.0)));
+                }
+            }
+        }
+        self.heights = done;
     }
 
     /// How far a fact is from the given ones: 0 given, else one more than its premises, the least of its

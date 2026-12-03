@@ -345,12 +345,15 @@ pub fn cells_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     round_by("--cells-round", false, &Rows::new(), 0).map(|r| facts_of(&r))
 }
 
-/// The names the cells are written under: this tick's, then the next's.
-pub const CELLS: [(&str, usize); 8] = [
+/// The names the cells are written under: this tick's, the lattices' members, then the next tick's cells.
+pub const NOW: usize = 6;
+pub const CELLS: [(&str, usize); 10] = [
     ("agg_cell[$kernel]", 3),
     ("agg_sealed[$kernel]", 3),
     ("agg_member[$kernel]", 4),
     ("agg_member_prem[$kernel]", 3),
+    ("lattice_member[$kernel]", 4),
+    ("lattice_member_prem[$kernel]", 3),
     ("$next_cell", 3),
     ("$next_sealed", 3),
     ("$next_member", 4),

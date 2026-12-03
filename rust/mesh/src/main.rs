@@ -241,7 +241,7 @@ fn main() {
     }
     // the cells as facts, for the rules that read them: written from an evaluation of the world before them; the
     // cells of the rules that conclude `@next` are the next tick's
-    let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..4].iter().any(|c| c.0 == l.rel))));
+    let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..wfs::NOW].iter().any(|c| c.0 == l.rel))));
     let mut next_cells: Vec<(String, usize, Vec<u64>)> = Vec::new();
     if reads_cells {
         if cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
@@ -249,7 +249,7 @@ fn main() {
                 Ok(more) => {
                     for (n, a, rows) in more {
                         match wfs::CELLS.iter().position(|c| c.0 == n) {
-                            Some(i) if i >= 4 => next_cells.push((wfs::CELLS[i - 4].0.to_string(), a, rows)),
+                            Some(i) if i >= wfs::NOW => next_cells.push((wfs::CELLS[i - wfs::NOW].0.to_string(), a, rows)),
                             _ => facts.push((n, a, rows)),
                         }
                     }
@@ -260,7 +260,7 @@ fn main() {
                 }
             }
         }
-        for (n, a) in &wfs::CELLS[..4] {
+        for (n, a) in &wfs::CELLS[..wfs::NOW] {
             if !facts.iter().any(|f| f.0 == *n) {
                 facts.push((n.to_string(), *a, Vec::new()));
             }
@@ -287,7 +287,7 @@ fn main() {
             }
         }
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
             p.budget = budget;
             p.asked_cells = cells_child.is_some();
@@ -407,9 +407,10 @@ fn main() {
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     for (name, ar, rows) in facts {
         let rel = match name.strip_prefix('?') {
-            Some(n) => prog.rel_ix[&(n.to_string(), ar)] | eval::UNKNOWN_FACT,
-            None => prog.rel_ix[&(name, ar)],
+            Some(n) => prog.rel_ix.get(&(n.to_string(), ar)).map(|&r| r | eval::UNKNOWN_FACT),
+            None => prog.rel_ix.get(&(name.clone(), ar)).copied(),
         };
+        let Some(rel) = rel else { continue };
         let n = if ar == 0 { 1 } else { rows.len() / ar };
         let per = n.div_ceil(workers).max(1);
         for (i, w) in by_worker.iter_mut().enumerate() {
@@ -823,8 +824,9 @@ fn main() {
         let asked = asked.lock().unwrap();
         let mut w = why::Why::new(&prog, &sets, session.as_mut());
         let now = w.cells(false, &asked);
+        let lat = w.lattice_members();
         let next = w.cells(true, &asked);
-        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
+        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
         std::process::exit(0);
     }
     if let Some((_, out)) = &shrug_child {
