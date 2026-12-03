@@ -32,6 +32,15 @@ unit[code](P, U) :- file[ast_ts](P, _, haskell), not hs_has_unit[ast_ts](P), ts_
 hs_call[ast_ts](A, F) :- ts_k[ast_ts](A, haskell, apply), ts_c[ast_ts](A, function, 0, F), not ts_k[ast_ts](F, haskell, apply).
 mark[value](A, call) :- hs_call[ast_ts](A, _).
 callee[value](A, F)  :- hs_call[ast_ts](A, F).
+-- an action with no argument runs where it is a statement of a do block: the whole of `t <- getCurrentTime` or of a
+-- bare `exitFailure`; a name there is a call of itself
+hs_stmt[ast_ts](V) :- ts_k[ast_ts](D, haskell, do), child[ast_ts](D, statement, _, S), ts_k[ast_ts](S, haskell, exp), child[ast_ts](S, c, 0, V).
+hs_stmt[ast_ts](V) :- ts_k[ast_ts](D, haskell, do), child[ast_ts](D, statement, _, S), ts_k[ast_ts](S, haskell, bind), child[ast_ts](S, expression, 0, V).
+hs_act[ast_ts](V) :- hs_stmt[ast_ts](V), ts_k[ast_ts](V, haskell, variable).
+hs_act[ast_ts](V) :- hs_stmt[ast_ts](V), ts_k[ast_ts](V, haskell, qualified).
+mark[value](V, call) :- hs_act[ast_ts](V).
+callee[value](V, V)  :- hs_act[ast_ts](V).
+
 
 -- IMPORTS
 ts_import(haskell, header).  ts_import(haskell, import).
