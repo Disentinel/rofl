@@ -16,7 +16,7 @@ export const PHRASE_FILES = ['facts/phrases.rofl', 'domains/cs/software/code/lan
 /** The libraries of pictures ROFL ships, each at its version: domains/visual/NAME holds its manifest (library.rofl), NAME.files and NAME.rofl.md,
  *  the words a notebook draws `draw NAME` in. `reads:` names one as `'@NAME'`, `'@visual/NAME'` or with a requirement, `'@NAME@^1.0'`, as
  *  `rofl ask` names a model library; scripts/goldens.ts holds this list to the manifests. */
-export const VIEW_LIBRARIES: Record<string, string> = Object.fromEntries(['ask', 'atlas', 'blocks', 'graph', 'lesson', 'motion', 'notation', 'scene', 'space', 'stage', 'style', 'table', 'terrain', 'time', 'tour', 'viewpoints'].map((v) => [v, '1.0.0']));
+export const VIEW_LIBRARIES: Record<string, string> = Object.fromEntries(['ask', 'atlas', 'blocks', 'graph', 'kind', 'lesson', 'motion', 'notation', 'scene', 'space', 'stage', 'style', 'table', 'terrain', 'time', 'tour', 'viewpoints'].map((v) => [v, '1.0.0']));
 /** What ROFL ships for a notebook to read: the picture libraries, and the inquiry rules named as `rofl:rules/inquiry/epistemic.rofl`, that file
  *  of the tree or of the installed package. */
 export const SHIPPED = [...Object.keys(VIEW_LIBRARIES).map((v) => `domains/visual/${v}/${v}.rofl.md`),

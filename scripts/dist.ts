@@ -99,7 +99,7 @@ for (const f of ['examples/review.rofl.md', 'examples/notebook/review.rofl.md', 
 }
 const guide = (f: string) => readFileSync(path.join(ROOT, 'guide', f), 'utf8').replace(/<!-- (BEGIN|END) [^>]*-->\n/g, '');
 if (!guide('INSTALL.md').includes(`Node ${NODE.match(/\d+/)![0]} or later`) || !guide('INSTALL.md').includes(`VS Code ${VSCODE.slice(1).replace(/\.0$/, '')} or later`)) throw new Error(`guide/INSTALL.md does not ask for Node ${NODE} and VS Code ${VSCODE}`);
-for (const f of ['WHAT.md', 'ASKING.md', 'QUICKSTART.md', 'CONCEPTS.md', 'WRITING.md', 'AGENTS.md', 'CHEATSHEET.md', 'INSTALL.md', 'MODELS.md']) writeFileSync(path.join(PKG, f), guide(f));
+for (const f of ['WHAT.md', 'ASKING.md', 'QUICKSTART.md', 'CONCEPTS.md', 'WRITING.md', 'AGENTS.md', 'CHEATSHEET.md', 'INSTALL.md', 'MODELS.md', 'CUSTOMIZING.md']) writeFileSync(path.join(PKG, f), guide(f));
 writeFileSync(path.join(PKG, 'DRAWING.md'), guide('DRAWING.md').replace(/\]\(\.\.\//g, ']('));
 cpSync(path.join(ROOT, 'guide/pictures'), path.join(PKG, 'pictures'), { recursive: true });
 writeFileSync(path.join(PKG, 'README.md'), guide('README-npm.md'));
@@ -116,11 +116,20 @@ writeFileSync(path.join(PKG, 'package.json'), JSON.stringify({
 cpSync(PKG, path.join(VSIX, 'rofl-nb'), { recursive: true });
 // the editor's modules ship in the VSIX alone: no command of the npm package reaches them
 rmSync(path.join(PKG, 'vscode'), { recursive: true });
-// a notebook drawn in any page from a CDN, one line: `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl@<v>/embed/lib/embed.js'`;
-// it fetches the vocabularies and ROFL's grammar from embed/, one level above itself (workbench/embed.ts)
-mkdirSync(path.join(PKG, 'embed/lib'), { recursive: true });
-emitAll(ROOT.endsWith('/') ? ROOT : `${ROOT}/`, path.join(PKG, 'embed/lib'), ['workbench/embed.ts']);
-for (const f of [...FILES, 'vscode/rofl.tmLanguage.json']) { mkdirSync(path.dirname(path.join(PKG, 'embed', f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(PKG, 'embed', f)); }
+// @grafema/rofl-visual, the browser part at the same version: a notebook drawn in any page from a CDN, one line,
+// `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl-visual@<v>/lib/embed.js'`; it fetches the vocabularies and ROFL's grammar
+// from the package's root, one level above itself (workbench/embed.ts). The vocabularies stay in @grafema/rofl too: the command line reads them there.
+const VISUAL = path.join(OUT, 'visual');
+mkdirSync(path.join(VISUAL, 'lib'), { recursive: true });
+emitAll(ROOT.endsWith('/') ? ROOT : `${ROOT}/`, path.join(VISUAL, 'lib'), ['workbench/embed.ts']);
+for (const f of [...FILES, 'vscode/rofl.tmLanguage.json']) { mkdirSync(path.dirname(path.join(VISUAL, f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(VISUAL, f)); }
+cpSync(path.join(ROOT, 'LICENSE'), path.join(VISUAL, 'LICENSE'));
+writeFileSync(path.join(VISUAL, 'README.md'), guide('README-visual.md'));
+writeFileSync(path.join(VISUAL, 'CUSTOMIZING.md'), guide('CUSTOMIZING.md').replace(/\]\(\.\.\//g, '](https://github.com/Disentinel/rofl/tree/main/').replace(/\]\(([A-Z]+\.md)/g, '](https://disentinel.github.io/rofl/guide/$1').replace(/\]\(pictures\//g, '](https://raw.githubusercontent.com/Disentinel/rofl/main/guide/pictures/'));
+writeFileSync(path.join(VISUAL, 'package.json'), JSON.stringify({
+  name: '@grafema/rofl-visual', version, description: 'ROFL notebooks drawn in a web page: mount(el, text), pictures and styles of your own', license: root.license, type: 'module',
+  exports: { '.': './lib/embed.js' }, repository: root.repository, homepage: root.homepage, bugs: root.bugs,
+}, null, 2) + '\n');
 
 // the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/lang/js/js.files names the model from domains/cs/software/code/lang/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });
@@ -128,7 +137,8 @@ for (const f of [...root.files.filter((f: string) => f !== 'dist/' && f !== 'REA
 // @js and the @roles it needs: each list's files carried
 for (const [lib, list] of [['domains/cs/software/code/lang/js', 'js.files'], ['domains/cs/software/code/roles', 'roles.files']]) for (const f of readFileSync(path.join(ROOT, lib, list), 'utf8').split('\n').filter(Boolean)) if (!existsSync(path.join(PKG, lib, f))) throw new Error(`${lib}/${list} names ${f}, which the package does not carry`);
 execFileSync('npm', ['pack', '--silent', '--pack-destination', OUT], { cwd: PKG, stdio: ['ignore', 'ignore', 'inherit'] });
-const packed = [`grafema-rofl-${version}.tgz`];
+execFileSync('npm', ['pack', '--silent', '--pack-destination', OUT], { cwd: VISUAL, stdio: ['ignore', 'ignore', 'inherit'] });
+const packed = [`grafema-rofl-${version}.tgz`, `grafema-rofl-visual-${version}.tgz`];
 for (const p of PLATFORMS) {
   const exe = `rofl${p.startsWith('win32') ? '.exe' : ''}`, own = p === `${process.platform}-${process.arch}`;
   const built = [path.join(ROOT, 'rust/target', `rofl-${p}`, exe), ...(own ? [path.join(ROOT, 'rust/target/release', exe)] : [])].find(existsSync);

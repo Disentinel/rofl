@@ -23,6 +23,7 @@ what runs. They are published at
 | [WRITING.md](WRITING.md) | The sentence form, every rule of it on one page |
 | [CHEATSHEET.md](CHEATSHEET.md) | All of it on one screen |
 | [DRAWING.md](DRAWING.md) | `draw`: a picture of what a notebook concludes |
+| [CUSTOMIZING.md](CUSTOMIZING.md) | Your own look and your own kinds of picture in a web page, with no new release |
 | [MODELS.md](MODELS.md) | `translate`: a language model writes a `rofl` cell from a request in words, and what it may read |
 
 ## For agents and tool authors
@@ -33,6 +34,23 @@ what runs. They are published at
 | [ADAPTERS.md](ADAPTERS.md) | Writing an adapter: how a world asks the outside, a database, a program, an MCP server or an HTTP API, and gets facts back |
 
 ## What is new
+
+### 1.9 (3 December 2026)
+
+- **Pictures.** `draw` has 3D scenes, terrain, lessons and stages besides
+  graphs, time, tables, charts and maps; a tour walks the marks, `@style`
+  sets the look, `@motion` moves it ([DRAWING.md](DRAWING.md)). Every kind
+  with its example: https://disentinel.github.io/rofl/showcase/.
+- **A kind of your own.** A vocabulary that reads `"@kind"` says which
+  relations the kind reads and which are its marks; a web page draws it
+  with a function of its own, passed to `mount` as `pictures`
+  ([CUSTOMIZING.md](CUSTOMIZING.md)).
+- **A web page loads the pictures from `@grafema/rofl-visual`**, one line:
+  `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl-visual@1.9.0/lib/embed.js'`.
+- **A code graph of twenty languages** (domains/cs/software/code/graph),
+  with what a library call does (net, disk, time...).
+- **`rofl explain`** names the rules of a world that cost the most and how
+  to rewrite them.
 
 ### 1.8 (23 November 2026)
 

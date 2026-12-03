@@ -558,6 +558,12 @@ file beside the notebook.
 ```
 <!-- END draw -->
 
+## Your own look and your own kinds
+
+A page's colours, a theme for every picture and a kind ROFL does not ship,
+with a picture the page brings, need no new release of ROFL:
+[CUSTOMIZING.md](CUSTOMIZING.md).
+
 ## The coverage of this page, drawn by itself
 
 [`visual/vscode-coverage.rofl.md`](../visual/vscode-coverage.rofl.md) is the

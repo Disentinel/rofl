@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A funnel of our own</title>
+<style>
+  /* the page's tokens: the embed and every picture take them, so a corporate look is these lines */
+  :root { --fg: #1b1f3b; --mute: #6e7191; --line: #d6d8e7; --accent: #e4002b; --fail: #e4002b; --pass: #00875a; --code-bg: #ffffff; --panel: #f4f5fb;
+    --mono: 'IBM Plex Sans', system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 760px; padding: 24px 16px; font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: #fff; }
+</style>
+</head>
+<body>
+<h1>Where the quarter's leads went</h1>
+<div id="funnel"></div>
+<script type="module">
+  import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl-visual@1.9.0/lib/embed.js';
+  import { funnel } from './funnel.js';
+  const text = await (await fetch('sales.rofl.md')).text();
+  await mount(document.getElementById('funnel'), text, { pictures: [funnel] });
+</script>
+</body>
+</html>
