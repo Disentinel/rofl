@@ -266,7 +266,22 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
+    // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
+    let mut again: Vec<[rofl::term::Term; 2]> = Vec::new();
     for q in retract {
+        if let Ok(l) = s.eval.parse_lit(q) {
+            let name = s.eval.h.name(l.rel).to_string();
+            if (name == "asks" || name == "explain_request") && s.eval.h.is_ground(l.persp) {
+                let h = &mut s.eval.h;
+                let (fact, nil, cons, rt) = (h.intern("$fact"), h.intern("$nil"), h.intern("$cons"), h.intern("retract"));
+                let list = l.args.iter().rev().fold(rofl::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
+                let rel = rofl::term::Term::atom(l.rel);
+                let f = h.mkf(fact, &[rel, l.persp, list]);
+                let req = h.mkf(rt, &[f]);
+                let why = rofl::term::Term::str(h.intern("asks names the rules the world runs"));
+                again.push([req, why]);
+            }
+        }
         s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
     }
     if let Some(m) = s.eval.judged_refusal() {
@@ -295,6 +310,14 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             match term(h, *a, &mut vars, &[]) {
                 T::Const(v) => ent.push(v),
                 _ => return Err("a base fact with a variable".into()),
+            }
+        }
+    }
+    for row in &again {
+        let ent = by.entry(("evaluated_again[$kernel]".to_string(), 2)).or_default();
+        for a in row {
+            if let T::Const(v) = term(h, *a, &mut vars, &[]) {
+                ent.push(v);
             }
         }
     }

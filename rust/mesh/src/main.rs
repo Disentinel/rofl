@@ -482,6 +482,16 @@ fn main() {
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
+    // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
+    let mut given_census: std::collections::HashMap<String, (usize, u64)> = Default::default();
+    for (n, a, rows) in facts.iter().filter(|(n, _, _)| n.split('[').next().is_some_and(|x| let_go.contains(x))) {
+        let mut seen: std::collections::HashSet<&[u64]> = Default::default();
+        let e = given_census.entry(n.clone()).or_default();
+        for row in rows.chunks((*a).max(1)).filter(|r| seen.insert(*r)) {
+            e.0 += 1;
+            e.1 = e.1.wrapping_add(val::hash_row(7, if *a == 0 { &[] } else { row }));
+        }
+    }
     for (name, ar, rows) in facts {
         let rel = match name.strip_prefix('?') {
             Some(n) if n.starts_with('?') => prog.rel_ix.get(&(n[1..].to_string(), ar)).map(|&r| r | eval::UNKNOWN_FACT | eval::STAGED_UNKNOWN),
@@ -1017,7 +1027,13 @@ fn main() {
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
         let r = &prog.rels[i];
-        if r.name.starts_with("$lat") || r.name.contains("$wfs[") || r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
+        if r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
+            if let Some((n, h)) = given_census.get(&r.name) {
+                println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
+            }
+            continue;
+        }
+        if r.name.starts_with("$lat") || r.name.contains("$wfs[") {
             continue;
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];
