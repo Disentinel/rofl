@@ -97,6 +97,8 @@ impl Dict {
             Some(_) => {}
             None => {
                 m.insert(v, e);
+                drop(m);
+                // noted once the shard is let go: a process telling its values reads the log, then the shards
                 if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && !QUIET.with(|q| q.get()) {
                     LOG.lock().unwrap().push(v);
                 }

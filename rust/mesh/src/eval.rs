@@ -3682,14 +3682,17 @@ impl Worker {
         if self.cx.local(o) {
             return None;
         }
-        let log = val::LOG.lock().unwrap();
-        let from = std::mem::replace(&mut self.cx.told[o], log.len());
-        if from == log.len() {
+        let new: Vec<Val> = {
+            let log = val::LOG.lock().unwrap();
+            let from = std::mem::replace(&mut self.cx.told[o], log.len());
+            log[from..].to_vec()
+        };
+        if new.is_empty() {
             return None;
         }
         let d = val::dict();
         let mut out = vec![DCT];
-        for &v in &log[from..] {
+        for &v in &new {
             d.encode(v, &mut out);
         }
         Some(out)
