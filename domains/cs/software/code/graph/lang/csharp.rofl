@@ -37,7 +37,7 @@ ts_assign(csharp, variable_declarator, name, c).  ts_assign(csharp, assignment_e
 ts_return(csharp, return_statement).  ts_return(csharp, arrow_expression_clause).
 ts_wrapper(csharp, parenthesized_expression). ts_wrapper(csharp, cast_expression). ts_wrapper(csharp, argument).
 ts_string(csharp, string_literal).
-ts_implicit_this(csharp).
+ts_implicit_this(csharp). ts_member_hides(csharp).
 
 -- `this.Start(1)`: the grammar writes `this` as a token of the member access, no node of its own; the access then
 -- stands for the bare name Start, which a method reads as a member of its own type

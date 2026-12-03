@@ -59,6 +59,7 @@ edb(ts_unit).     -- ts_unit(L, How): who shares top-level names: `file` alone, 
 edb(ts_receiver). -- ts_receiver(L, K, ListField, TypeField): K is a method of the type its receiver has
 edb(ts_wrapper).  -- ts_wrapper(L, K): syntax around one child that every rule sees through
 edb(ts_implicit_this). -- ts_implicit_this(L): a name a method reads may be a member of its own type (Java, C#)
+edb(ts_member_hides). -- ts_member_hides(L): a member of a method's own type hides a same-named name farther out, whatever the arguments
 edb(ts_import).   -- ts_import(L, K): K imports; the names in it are written, not read, and its rules say what they mean
 
 -- what each declared What is in the roles: its book, its decl kind, and whether it holds members
@@ -221,6 +222,7 @@ unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, dir), ts_dir[ast_ts]
 unit[code](P, U) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_joined[ast_ts](P, U), not ts_dir[ast_ts](P, _, "__init__").
 unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_dir[ast_ts](P, D, "__init__").
 implicit_this[code](P) :- file[ast_ts](P, _, L), ts_implicit_this(L).
+member_hides[code](P) :- file[ast_ts](P, _, L), ts_member_hides(L).
 
 -- WHERE A NODE STANDS: the nearest scope, function and declaration around it, worked out here, one file at a time,
 -- for the nodes a model over the roles asks about (names, declarations, calls, members, modules, the receiver)

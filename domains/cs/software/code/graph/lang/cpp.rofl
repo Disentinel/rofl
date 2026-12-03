@@ -50,7 +50,7 @@ ts_list(cpp, base_class_clause).
 ts_name_via(cpp, qualified_identifier, name).  ts_name_via(cpp, template_type, name).  ts_name_via(cpp, reference_declarator, c).
 ts_binder(cpp, for_range_loop, declarator).
 ts_typed(cpp, for_range_loop, declarator, type).
-ts_implicit_this(cpp).
+ts_implicit_this(cpp). ts_member_hides(cpp).
 
 -- a field of a class; a declaration of a method in its class is a prototype, the definition is the member
 ts_named[ast_ts](D, var, N, Name) :- ts_k[ast_ts](D, cpp, field_declaration), child[ast_ts](D, declarator, _, X),
