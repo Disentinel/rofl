@@ -91,7 +91,9 @@ export_read[code](N, Key) :- hs_reexport[ast_ts](N, Key).
 hs_pat[ast_ts](X) :- child[ast_ts](_, patterns, _, X).
 hs_pat[ast_ts](X) :- child[ast_ts](_, pattern, _, X).
 hs_pat[ast_ts](X) :- ts_k[ast_ts](F, haskell, function), child[ast_ts](F, c, 0, I), ts_k[ast_ts](I, haskell, infix), child[ast_ts](I, _, _, X).
-hs_pat[ast_ts](Y) :- hs_pat[ast_ts](X), child[ast_ts](X, _, _, Y), not ts_k[ast_ts](Y, haskell, field_name).
+hs_pat[ast_ts](Y) :- hs_pat[ast_ts](X), child[ast_ts](X, _, _, Y), not ts_k[ast_ts](Y, haskell, field_name), not hs_view_fn[ast_ts](Y).
+-- the function of a view pattern (`(skipSpace -> bs)`) is read, not bound
+hs_view_fn[ast_ts](Y) :- ts_k[ast_ts](V, haskell, view_pattern), child[ast_ts](V, expression, _, Y).
 ts_bound[ast_ts](N) :- hs_pat[ast_ts](N), ts_k[ast_ts](N, haskell, variable).
 
 -- `module M` in an export list lends the names of M to whoever opens this module
