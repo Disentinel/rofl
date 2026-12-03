@@ -4428,7 +4428,7 @@ impl Eval {
             for (_, u) in carried {
                 for r in rules.iter().filter(|r| r.safe && r.clause.head.rel == u.rel() && r.clause.head.temporal != Temporal::Next) {
                     let Some(s0) = self.unknown_binds(&r.clause.head, &u, &Subst::new()) else { continue };
-                    for sol in self.poison_solve_plan(&r.plan, &r.lattice_outer, usize::MAX, s0)? {
+                    for sol in self.poison_solve(r, usize::MAX, s0)? {
                         for b in &r.plan {
                             let (BodyElem::Pos(l) | BodyElem::Neg(l)) = b else { continue };
                             let lu = self.lit_unknown(l, &sol);
@@ -5686,12 +5686,16 @@ impl Eval {
         let outer = self.cur_rule.replace(r.id);
         let was_firing = std::mem::replace(&mut self.firing, true);
         let before = self.steps;
+        let mark = self.cost.steps_mark(self.spent_steps());
         let sols = self.solve_body(&r.plan, s0, 0, front_at, Some(r.id));
         self.firing = was_firing;
         self.cur_rule = outer;
-        let sols = self.solved(r, sols, before)?;
-        *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
-        self.conclude_all(r, sols, Front::default(), true)
+        let out = self.solved(r, sols, before).and_then(|sols| {
+            *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
+            self.conclude_all(r, sols, Front::default(), true)
+        });
+        self.cost.steps_note(r.id, mark, self.spent_steps());
+        out
     }
 
     /// Every path through E, as rows of R: a breadth-first walk from each node
@@ -6051,6 +6055,34 @@ impl Eval {
                 out.note(self.v.derived_by, dbid);
             }
         }
+    }
+
+    /// What the wall that fell last measured: the count, what it counted, the limit it passed.
+    pub fn wall_spent(&self) -> Option<(&'static str, i64, i64)> {
+        self.wall.spent.get()
+    }
+
+    /// The rules the last evaluation holed, each with why (`hole($rule(R), Reason)`): where a carry of what is not
+    /// known begins.
+    pub fn rule_holes(&self) -> Vec<(Sym, Sym)> {
+        let mut out: Vec<(Sym, Sym)> = self.store.eval_holes.iter().filter(|&&id| self.store.alive(id)).filter_map(|&id| {
+            let a = self.store.args(id);
+            let TermK::Func(i) = a.first()?.kind() else { return None };
+            (self.h.fname(i) == self.v.s_rule_hole).then(|| Some((self.h.fargs(i).first()?.as_atom()?, a.get(1)?.as_atom()?))).flatten()
+        }).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// The steps the last evaluation spent carrying what a hole left unknown to what reads it.
+    pub fn carried_steps(&self) -> i64 {
+        self.wfs.carry_steps
+    }
+
+    /// The steps both walls of steps have counted: the evaluation's, and the carry's of what is not yet known.
+    pub(super) fn spent_steps(&self) -> i64 {
+        self.steps + self.wfs.carry_steps
     }
 
     fn halted(&self) -> bool {
@@ -10744,7 +10776,10 @@ impl Eval {
     /// derivation would fault). A body aggregate is not solved: what it binds
     /// is unknown.
     fn poison_solve(&mut self, r: &ERule, skip: usize, s0: Subst) -> Result<Vec<Subst>, Halt> {
-        self.poison_solve_plan(&r.plan, &r.lattice_outer, skip, s0)
+        let mark = self.cost.steps_mark(self.spent_steps());
+        let out = self.poison_solve_plan(&r.plan, &r.lattice_outer, skip, s0);
+        self.cost.steps_note(r.id, mark, self.spent_steps());
+        out
     }
 
     /// `poison_solve` over a body, `outer` the lattices it reads from outside

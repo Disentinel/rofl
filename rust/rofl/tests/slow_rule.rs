@@ -16,3 +16,26 @@ fn the_rule_that_spends_most_is_named_where_written_with_its_rewrite() {
     assert!(hint.contains("p_load_pts(T, F, B) :- p_load(T, X, F), pts(X, B)."), "{hint}");
     assert!(hint.contains("pts(T, O) :- p_load_pts(T, F, B), hpts(B, F, O)."), "{hint}");
 }
+
+/// A WORLD WALLED BY A CARRY (f_reading_ast_ts_above_the_cut_walled_zig): a rule holed by a builtin's fault leaves what
+/// it concludes unknown, and the carry of that unknown through its readers spends the budget, rows no premise reads.
+/// At the wall the rules come by the steps the budget counted for each, the reader that carried most first, and the
+/// rule whose hole began it is named where it is written, with why.
+#[test]
+fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/carry/");
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", "--budget", "20000", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    assert_eq!(out.status.code(), Some(3), "{}", String::from_utf8_lossy(&out.stderr));
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v["carried"].as_i64().unwrap() * 10 > v["budget"].as_i64().unwrap() * 9, "{v:#}");
+    let first = &v["rules"][0];
+    assert!(first["where"].as_str().unwrap().ends_with("carry.rofl:9"), "{v:#}");
+    assert!(first["budget"].as_u64().unwrap() * 2 > v["budget"].as_u64().unwrap(), "{v:#}");
+    let hole = &v["holes"][0];
+    assert!(hole["where"].as_str().unwrap().ends_with("carry.rofl:5"), "{v:#}");
+    assert_eq!(hole["hole"], "str_index_error", "{v:#}");
+    // (and the answer cut by it says so, and where to look)
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--budget", "20000", "--ask", "far(X, Y)", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(said.contains("most of it carrying what a rule's hole (str_index_error) left unknown"), "{said}");
+}
