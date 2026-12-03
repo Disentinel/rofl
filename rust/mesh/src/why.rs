@@ -1410,21 +1410,20 @@ impl<'a> Why<'a> {
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
     /// a fact every derivation of which reads the cell itself.
     fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
-        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
-        let any_fin = fin.contains(&true);
         let hf = self.height(f);
-        let mut out = Vec::new();
-        for (wt, ok) in wits.into_iter().zip(fin) {
-            if any_fin && !ok {
-                continue;
-            }
-            // a premise lower than the cell is founded without it
+        // a derivation that reads the cell back is none; a premise lower than the cell is founded without it
+        let mut kept = Vec::new();
+        for wt in wits {
             let high: Vec<u64> = Self::prems(&wt).into_iter().filter(|&p| p == f || self.height(p) >= hf).collect();
             if high.iter().all(|&p| self.founded_without(p, f)) {
-                out.push(wt);
+                kept.push(wt);
             }
         }
-        out
+        let wits = kept;
+        // of those, one that read no value since improved on stands for the cell, the rest are its history
+        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
+        let any_fin = fin.contains(&true);
+        wits.into_iter().zip(fin).filter(|(_, ok)| !any_fin || *ok).map(|(wt, _)| wt).collect()
     }
 
     /// Whether fact `p` has a derivation that does not read `f`: the least fixpoint over the facts it reaches.
@@ -1707,8 +1706,13 @@ impl<'a> Why<'a> {
                 return self.line(depth, &format!("{head} [above]"));
             }
             let wits = self.members(f, wits);
-            let mut ms: Vec<(u32, String, Vec<u64>)> = wits.iter().map(|wt| (self.wit_height(wt), self.rule_id(wt).to_string(), wt.clone())).collect();
+            // by height, then rule, then the premises' keys, as the current engine lists a cell's members
+            let mut ms: Vec<(u32, String, String, Vec<u64>)> = wits.iter().map(|wt| {
+                let sig: String = Self::prems(wt).into_iter().map(|p| format!("|fact:{}", self.show(p))).collect();
+                (self.wit_height(wt), self.rule_id(wt).to_string(), sig, wt.clone())
+            }).collect();
             ms.sort();
+            let ms: Vec<(u32, String, Vec<u64>)> = ms.into_iter().map(|(h, r, _, w)| (h, r, w)).collect();
             let n = ms.len();
             let label = match TAGS.lock().unwrap().get(&self.prog.rels[rel as usize].name) {
                 Some(a) => format!("tag {a}"),
