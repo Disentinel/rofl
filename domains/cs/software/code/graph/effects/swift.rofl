@@ -70,8 +70,9 @@ api_effect(swift, "FileManager", "isExecutableFile", disk_meta).
 api_effect(swift, "FileManager", "isDeletableFile", disk_meta).
 api_effect(swift, "FileManager", "attributesOfItem", disk_meta).
 api_effect(swift, "FileManager", "attributesOfFileSystem", disk_meta).
-api_effect(swift, "FileManager", "contentsEqual", disk_meta).
 api_effect(swift, "FileManager", "displayName", disk_meta).
+api_effect(swift, "Bundle", "path", disk_meta).
+api_effect(swift, "FileManager", "contentsEqual", disk_read).
 api_effect(swift, "FileManager", "contentsOfDirectory", disk_read).
 api_effect(swift, "FileManager", "contents", disk_read).
 api_effect(swift, "FileManager", "contentsAtPath", disk_read).
@@ -93,15 +94,12 @@ api_effect(swift, "FileManager", "trashItem", disk_delete).
 -- Data, NSData, URL, FileHandle, streams, defaults, keychain
 api_effect(swift, "Data", "write", disk_write).
 api_effect(swift, "NSData", "write", disk_write).
-api_effect(swift, "NSData", "contentsOfFile", disk_read).
-api_effect(swift, "NSData", "contentsOf", disk_read).
 api_effect(swift, "URL", "resourceValues", disk_meta).
 api_effect(swift, "URL", "checkResourceIsReachable", disk_meta).
 api_effect(swift, "URL", "checkPromisedItemIsReachable", disk_meta).
 api_effect(swift, "FileHandle", "readToEnd", disk_read).
 api_effect(swift, "FileHandle", "readData", disk_read).
 api_effect(swift, "FileHandle", "read", disk_read).
-api_effect(swift, "FileHandle", "availableData", disk_read).
 api_effect(swift, "FileHandle", "readDataToEndOfFile", disk_read).
 api_effect(swift, "FileHandle", "write", disk_write).
 api_effect(swift, "FileHandle", "synchronize", disk_write).
@@ -171,6 +169,7 @@ api_effect(swift, "fatalError", "", proc_exit).
 api_effect(swift, "kill", "", proc_signal).
 api_effect(swift, "raise", "", proc_signal).
 api_effect(swift, "signal", "", proc_signal).
+api_effect(swift, "sigaction", "", proc_signal).
 api_effect(swift, "killpg", "", proc_signal).
 api_effect(swift, "getenv", "", env_read).
 api_effect(swift, "setenv", "", env_write).
@@ -197,9 +196,7 @@ api_effect(swift, "time", "", clock).
 api_effect(swift, "clock", "", clock).
 api_effect(swift, "DispatchTime", "now", clock).
 api_effect(swift, "DispatchWallTime", "now", clock).
-api_effect(swift, "ContinuousClock", "now", clock).
 api_effect(swift, "ContinuousClock", "measure", clock).
-api_effect(swift, "SuspendingClock", "now", clock).
 api_effect(swift, "SuspendingClock", "measure", clock).
 api_effect(swift, "Thread", "sleep", sleep).
 api_effect(swift, "Task", "sleep", sleep).
@@ -242,6 +239,8 @@ api_effect(swift, "puts", "", stdout).
 api_effect(swift, "printf", "", stdout).
 api_effect(swift, "fputs", "", stdout).
 api_effect(swift, "putchar", "", stdout).
+api_effect(swift, "fflush", "", stdout).
+api_effect(swift, "Swift", "print", stdout).
 api_effect(swift, "NSLog", "", stdout).
 api_effect(swift, "os_log", "", stdout).
 api_effect(swift, "Logger", "debug", stdout).

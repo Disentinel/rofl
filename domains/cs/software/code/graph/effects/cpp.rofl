@@ -32,11 +32,17 @@ api_effect(cpp, "curl_multi_perform", "", net_request).
 
 -- disk: open, read, write
 api_effect(cpp, "fopen", "", disk_read).
+api_effect(cpp, "fopen", "", disk_write).
 api_effect(cpp, "fopen64", "", disk_read).
+api_effect(cpp, "fopen64", "", disk_write).
 api_effect(cpp, "freopen", "", disk_read).
+api_effect(cpp, "freopen", "", disk_write).
 api_effect(cpp, "open", "", disk_read).
+api_effect(cpp, "open", "", disk_write).
 api_effect(cpp, "open64", "", disk_read).
+api_effect(cpp, "open64", "", disk_write).
 api_effect(cpp, "openat", "", disk_read).
+api_effect(cpp, "openat", "", disk_write).
 api_effect(cpp, "creat", "", disk_write).
 api_effect(cpp, "mkstemp", "", disk_write).
 api_effect(cpp, "mkostemp", "", disk_write).
@@ -258,7 +264,9 @@ api_effect(cpp, "std.fstream", "read", disk_read).
 api_effect(cpp, "fstream", "write", disk_write).
 api_effect(cpp, "std.fstream", "write", disk_write).
 api_effect(cpp, "fstream", "open", disk_read).
+api_effect(cpp, "fstream", "open", disk_write).
 api_effect(cpp, "std.fstream", "open", disk_read).
+api_effect(cpp, "std.fstream", "open", disk_write).
 
 -- leveldb: its Env (the file system and clock it runs on), its files and its database
 api_effect(cpp, "Env", "NewSequentialFile", disk_read).

@@ -34,7 +34,7 @@ effect(stdin, io).          effect(stdout, io).        effect(stderr, io).
 effect(thread_start, os).
 
 -- WHAT A TABLE SAYS BESIDES ROWS, each keyed by the language as its table writes it
-edb(api_spec_mark). -- api_spec_mark(H): the language writes a library's spec `H:name` (JS `pkg:fs`), the table writes name
+edb(api_spec_mark). -- api_spec_mark(H): a spec written `H:name` (JS `pkg:fs`, `node:fs`) names the library the table writes name
 edb(api_whole_key). -- api_whole_key(L, K): a name an import takes under K is the module itself (JS `import fs from 'fs'`)
 edb(api_mode).      -- api_mode(L, R, K, I, Kw, D): the I-th argument of the call K of R, or the one named Kw, is a file mode in
                     -- the letters of C's fopen; D the mode when it is not given, "" when it must be
@@ -46,9 +46,13 @@ mode_letter("+", disk_read). mode_letter("+", disk_write).
 
 -- THE ROOT A VALUE IS READ FROM ---------------------------------------------------------------------------------------
 -- the library a spec of no corpus module names, as the tables write it
+-- (a mark `H:` before it, at most two: JS `pkg:node:fs` is fs)
 lib_spec[effect](S, S) :- ext_spec[graph](S), H is str_pre(S, ":"), not api_spec_mark(H).
-lib_spec[effect](S, R) :- ext_spec[graph](S), H is str_pre(S, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(S),
-                          A is LH + 1, N is LS - A, R is str_sub(S, A, N).
+lib_spec[effect](S, R) :- spec_once[effect](S, R), H is str_pre(R, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R1), H is str_pre(R1, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(R1),
+                          A is LH + 1, N is LS - A, R is str_sub(R1, A, N).
+spec_once[effect](S, R) :- ext_spec[graph](S), H is str_pre(S, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(S),
+                           A is LH + 1, N is LS - A, R is str_sub(S, A, N).
 -- a place an import binds: the module itself (`import os`, `const fs = require('fs')`) or one of its names
 ext_bind[effect](B, R, "")  :- assign[value](_, B, M), module_ref[value](M, S), lib_spec[effect](S, R).
 ext_bind[effect](B, R, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, S),

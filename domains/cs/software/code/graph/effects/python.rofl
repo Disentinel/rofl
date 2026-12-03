@@ -72,7 +72,6 @@ api_effect(python, "shutil", "make_archive", disk_read).
 api_effect(python, "shutil", "make_archive", disk_write).
 api_effect(python, "shutil", "unpack_archive", disk_read).
 api_effect(python, "shutil", "unpack_archive", disk_write).
-api_effect(python, "shutil", "chown", disk_read).
 api_effect(python, "shutil", "chown", disk_write).
 api_effect(python, "shutil", "rmtree", disk_delete).
 api_effect(python, "shutil", "disk_usage", disk_meta).
@@ -127,13 +126,11 @@ api_effect(python, "fcntl", "lockf", disk_meta).
 api_effect(python, "imp", "load_source", disk_read).
 api_effect(python, "runpy", "run_path", disk_read).
 api_effect(python, "toml", "load", disk_read).
-api_effect(python, "tomllib", "load", disk_read).
 api_effect(python, "dotenv", "load_dotenv", disk_read).
 api_effect(python, "dotenv", "load_dotenv", env_write).
-api_effect(python, "dotenv", "find_dotenv", disk_read).
-api_effect(python, "dotenv", "find_dotenv", env_write).
+api_effect(python, "dotenv", "find_dotenv", disk_meta).
 api_effect(python, "dotenv", "dotenv_values", disk_read).
-api_effect(python, "dotenv", "dotenv_values", env_write).
+api_effect(python, "dotenv", "dotenv_values", env_read).
 api_effect(python, "open", "", disk_read).
 api_effect(python, "open", "", disk_write).
 -- os
@@ -168,6 +165,7 @@ api_effect(python, "os", "get", env_read).
 api_effect(python, "os", "putenv", env_write).
 api_effect(python, "os", "unsetenv", env_write).
 api_effect(python, "os", "setdefault", env_write).
+api_effect(python, "os", "update", env_write).
 api_effect(python, "os", "pop", env_write).
 api_effect(python, "os", "uname", os_info).
 api_effect(python, "os", "getpid", os_info).
@@ -179,6 +177,9 @@ api_effect(python, "os", "geteuid", os_info).
 api_effect(python, "os", "cpu_count", os_info).
 api_effect(python, "os", "getloadavg", os_info).
 api_effect(python, "os", "get_terminal_size", os_info).
+api_effect(python, "socket", "gethostname", os_info).
+api_effect(python, "socket", "getservbyname", os_info).
+api_effect(python, "socket", "getprotobyname", os_info).
 api_effect(python, "os", "ctermid", os_info).
 api_effect(python, "os", "getcwd", os_info).
 api_effect(python, "os", "getcwdb", os_info).
@@ -196,7 +197,6 @@ api_effect(python, "signal", "raise_signal", proc_signal).
 api_effect(python, "signal", "pthread_kill", proc_signal).
 api_effect(python, "signal", "setitimer", proc_signal).
 api_effect(python, "sys", "exit", proc_exit).
-api_effect(python, "sys", "setrecursionlimit", os_info).
 api_effect(python, "sys", "getwindowsversion", os_info).
 api_effect(python, "platform", "system", os_info).
 api_effect(python, "platform", "machine", os_info).
@@ -213,7 +213,6 @@ api_effect(python, "platform", "mac_ver", os_info).
 api_effect(python, "platform", "win32_ver", os_info).
 api_effect(python, "platform", "libc_ver", os_info).
 api_effect(python, "getpass", "getuser", os_info).
-api_effect(python, "getpass", "getpass", os_info).
 api_effect(python, "pwd", "getpwnam", os_info).
 api_effect(python, "pwd", "getpwuid", os_info).
 api_effect(python, "pwd", "getpwall", os_info).
@@ -251,9 +250,6 @@ api_effect(python, "socket", "gethostbyaddr", dns).
 api_effect(python, "socket", "getaddrinfo", dns).
 api_effect(python, "socket", "getnameinfo", dns).
 api_effect(python, "socket", "getfqdn", dns).
-api_effect(python, "socket", "gethostname", dns).
-api_effect(python, "socket", "getservbyname", dns).
-api_effect(python, "socket", "getprotobyname", dns).
 api_effect(python, "ssl", "get_server_certificate", net_connect).
 api_effect(python, "socketserver", "TCPServer", net_listen).
 api_effect(python, "socketserver", "UDPServer", net_listen).
@@ -265,12 +261,9 @@ api_effect(python, "http/server", "ThreadingHTTPServer", net_listen).
 api_effect(python, "http/server", "serve_forever", net_listen).
 api_effect(python, "http/client", "HTTPConnection", net_request).
 api_effect(python, "http/client", "HTTPSConnection", net_request).
-api_effect(python, "http/client", "request", net_request).
-api_effect(python, "http/client", "getresponse", net_request).
 api_effect(python, "urllib/request", "urlopen", net_request).
 api_effect(python, "urllib/request", "urlretrieve", net_request).
-api_effect(python, "urllib/request", "build_opener", net_request).
-api_effect(python, "urllib/request", "install_opener", net_request).
+api_effect(python, "urllib/request", "build_opener", env_read).
 api_effect(python, "urllib/request", "getproxies", env_read).
 api_effect(python, "urllib/request", "proxy_bypass", env_read).
 api_effect(python, "urllib/request", "getproxies_environment", env_read).
@@ -302,13 +295,12 @@ api_effect(python, "websocket", "create_connection", net_connect).
 api_effect(python, "websocket", "WebSocket", net_connect).
 api_effect(python, "websocket", "WebSocketApp", net_connect).
 api_effect(python, "websockets", "connect", net_connect).
-api_effect(python, "websockets", "serve", net_connect).
+api_effect(python, "websockets", "serve", net_listen).
 api_effect(python, "grpc", "insecure_channel", net_connect).
 api_effect(python, "grpc", "secure_channel", net_connect).
-api_effect(python, "grpc", "server", net_connect).
+api_effect(python, "grpc", "server", net_listen).
 api_effect(python, "paramiko", "SSHClient", net_connect).
 api_effect(python, "paramiko", "Transport", net_connect).
-api_effect(python, "paramiko", "connect", net_connect).
 api_effect(python, "fabric", "Connection", net_connect).
 api_effect(python, "boto3", "client", net_request).
 api_effect(python, "boto3", "resource", net_request).
@@ -384,13 +376,11 @@ api_effect(python, "time", "thread_time", clock).
 api_effect(python, "time", "clock", clock).
 api_effect(python, "time", "localtime", clock).
 api_effect(python, "time", "gmtime", clock).
-api_effect(python, "time", "strftime", clock).
 api_effect(python, "time", "ctime", clock).
 api_effect(python, "time", "sleep", sleep).
 api_effect(python, "datetime", "now", clock).
 api_effect(python, "datetime", "utcnow", clock).
 api_effect(python, "datetime", "today", clock).
-api_effect(python, "datetime", "utcfromtimestamp", clock).
 api_effect(python, "date", "today", clock).
 api_effect(python, "asyncio", "sleep", sleep).
 api_effect(python, "threading", "Timer", sleep).
@@ -440,7 +430,6 @@ api_effect(python, "pdb", "set_trace", stdin).
 api_effect(python, "pdb", "set_trace", stdout).
 api_effect(python, "breakpoint", "", stdin).
 api_effect(python, "breakpoint", "", stdout).
-api_effect(python, "readline", "readline", stdin).
 api_effect(python, "click", "echo", stdout).
 api_effect(python, "click", "secho", stdout).
 api_effect(python, "click", "prompt", stdin).
@@ -554,7 +543,6 @@ api_effect(python, "sqlite3.connect", "executemany", disk_read).
 api_effect(python, "sqlite3.connect", "executemany", disk_write).
 api_effect(python, "sqlite3.connect", "executescript", disk_read).
 api_effect(python, "sqlite3.connect", "executescript", disk_write).
-api_effect(python, "sqlite3.connect", "commit", disk_read).
 api_effect(python, "sqlite3.connect", "commit", disk_write).
 api_effect(python, "psycopg2.connect", "execute", net_request).
 api_effect(python, "psycopg2.connect", "cursor", net_request).
@@ -629,7 +617,6 @@ api_effect(python, "zipfile.ZipFile", "read", disk_read).
 api_effect(python, "zipfile.ZipFile", "extract", disk_read).
 api_effect(python, "zipfile.ZipFile", "extractall", disk_read).
 api_effect(python, "zipfile.ZipFile", "write", disk_read).
-api_effect(python, "zipfile.ZipFile", "writestr", disk_read).
 api_effect(python, "zipfile.ZipFile", "open", disk_read).
 api_effect(python, "zipfile.ZipFile", "extract", disk_write).
 api_effect(python, "zipfile.ZipFile", "extractall", disk_write).
@@ -663,6 +650,40 @@ api_effect(python, "logging.FileHandler", "emit", disk_write).
 api_effect(python, "urllib.request.urlopen", "read", net_request).
 api_effect(python, "urllib/request.urlopen", "read", net_request).
 api_effect(python, "urlopen", "read", net_request).
+api_effect(python, "sys", "write", stdout).
+api_effect(python, "venv", "create", disk_write).
+api_effect(python, "importlib_metadata", "metadata", disk_read).
+api_effect(python, "importlib_metadata", "version", disk_read).
+api_effect(python, "importlib/metadata", "metadata", disk_read).
+api_effect(python, "importlib/metadata", "version", disk_read).
+api_effect(python, "curses", "setupterm", os_info).
+api_effect(python, "pathlib.Path", "read_text", disk_read).
+api_effect(python, "pathlib.Path", "read_bytes", disk_read).
+api_effect(python, "pathlib.Path", "open", disk_read).
+api_effect(python, "pathlib.Path", "open", disk_write).
+api_effect(python, "pathlib.Path", "write_text", disk_write).
+api_effect(python, "pathlib.Path", "write_bytes", disk_write).
+api_effect(python, "pathlib.Path", "mkdir", disk_write).
+api_effect(python, "pathlib.Path", "touch", disk_write).
+api_effect(python, "pathlib.Path", "rename", disk_write).
+api_effect(python, "pathlib.Path", "replace", disk_write).
+api_effect(python, "pathlib.Path", "chmod", disk_write).
+api_effect(python, "pathlib.Path", "unlink", disk_delete).
+api_effect(python, "pathlib.Path", "rmdir", disk_delete).
+api_effect(python, "pathlib.Path", "exists", disk_meta).
+api_effect(python, "pathlib.Path", "is_file", disk_meta).
+api_effect(python, "pathlib.Path", "is_dir", disk_meta).
+api_effect(python, "pathlib.Path", "stat", disk_meta).
+api_effect(python, "pathlib.Path", "iterdir", disk_meta).
+api_effect(python, "pathlib.Path", "glob", disk_meta).
+api_effect(python, "pathlib.Path", "rglob", disk_meta).
+api_effect(python, "pathlib.Path", "resolve", disk_meta).
+api_effect(python, "pathlib.Path", "home", env_read).
+api_effect(python, "pathlib.Path", "expanduser", env_read).
+api_effect(python, "pathlib.Path", "cwd", os_info).
+api_effect(python, "MonkeyPatch", "setenv", env_write).
+api_effect(python, "MonkeyPatch", "delenv", env_write).
+api_effect(python, "HTTPConnectionPool", "urlopen", net_request).
 
 -- what effects.rofl reads besides rows: the mode of open decides read or write ("r" when none is given), the file of print
 -- decides stdout or stderr, os.environ and the std streams are values read, not called

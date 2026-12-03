@@ -2,7 +2,9 @@
 -- root: a global function name (PHP writes a call to a global from a namespace as \name too: both rows), a library class; key "" for the function itself
 -- disk_read
 api_effect(php, "fopen", "", disk_read).
+api_effect(php, "fopen", "", disk_write).
 api_effect(php, "\\fopen", "", disk_read).
+api_effect(php, "\\fopen", "", disk_write).
 api_effect(php, "file_get_contents", "", disk_read).
 api_effect(php, "\\file_get_contents", "", disk_read).
 api_effect(php, "file", "", disk_read).
@@ -40,7 +42,9 @@ api_effect(php, "\\fscanf", "", disk_read).
 api_effect(php, "readgzfile", "", disk_read).
 api_effect(php, "\\readgzfile", "", disk_read).
 api_effect(php, "gzopen", "", disk_read).
+api_effect(php, "gzopen", "", disk_write).
 api_effect(php, "\\gzopen", "", disk_read).
+api_effect(php, "\\gzopen", "", disk_write).
 api_effect(php, "gzfile", "", disk_read).
 api_effect(php, "\\gzfile", "", disk_read).
 api_effect(php, "highlight_file", "", disk_read).
@@ -100,8 +104,8 @@ api_effect(php, "lchown", "", disk_write).
 api_effect(php, "\\lchown", "", disk_write).
 api_effect(php, "lchgrp", "", disk_write).
 api_effect(php, "\\lchgrp", "", disk_write).
-api_effect(php, "umask", "", disk_write).
-api_effect(php, "\\umask", "", disk_write).
+api_effect(php, "umask", "", env_write).
+api_effect(php, "\\umask", "", env_write).
 -- disk_delete
 api_effect(php, "unlink", "", disk_delete).
 api_effect(php, "\\unlink", "", disk_delete).
@@ -162,8 +166,8 @@ api_effect(php, "chroot", "", disk_meta).
 api_effect(php, "\\chroot", "", disk_meta).
 api_effect(php, "clearstatcache", "", disk_meta).
 api_effect(php, "\\clearstatcache", "", disk_meta).
-api_effect(php, "sys_get_temp_dir", "", disk_meta).
-api_effect(php, "\\sys_get_temp_dir", "", disk_meta).
+api_effect(php, "sys_get_temp_dir", "", env_read).
+api_effect(php, "\\sys_get_temp_dir", "", env_read).
 -- net_connect
 api_effect(php, "fsockopen", "", net_connect).
 api_effect(php, "\\fsockopen", "", net_connect).
@@ -175,10 +179,6 @@ api_effect(php, "socket_create", "", net_connect).
 api_effect(php, "\\socket_create", "", net_connect).
 api_effect(php, "socket_connect", "", net_connect).
 api_effect(php, "\\socket_connect", "", net_connect).
-api_effect(php, "socket_create_pair", "", net_connect).
-api_effect(php, "\\socket_create_pair", "", net_connect).
-api_effect(php, "stream_socket_pair", "", net_connect).
-api_effect(php, "\\stream_socket_pair", "", net_connect).
 api_effect(php, "ftp_connect", "", net_connect).
 api_effect(php, "\\ftp_connect", "", net_connect).
 api_effect(php, "ftp_ssl_connect", "", net_connect).
@@ -270,10 +270,6 @@ api_effect(php, "getmxrr", "", dns).
 api_effect(php, "\\getmxrr", "", dns).
 api_effect(php, "dns_get_mx", "", dns).
 api_effect(php, "\\dns_get_mx", "", dns).
-api_effect(php, "socket_getpeername", "", dns).
-api_effect(php, "\\socket_getpeername", "", dns).
-api_effect(php, "socket_getsockname", "", dns).
-api_effect(php, "\\socket_getsockname", "", dns).
 -- proc_spawn
 api_effect(php, "exec", "", proc_spawn).
 api_effect(php, "\\exec", "", proc_spawn).
@@ -341,14 +337,6 @@ api_effect(php, "set_time_limit", "", env_write).
 api_effect(php, "\\set_time_limit", "", env_write).
 api_effect(php, "error_reporting", "", env_write).
 api_effect(php, "\\error_reporting", "", env_write).
-api_effect(php, "set_error_handler", "", env_write).
-api_effect(php, "\\set_error_handler", "", env_write).
-api_effect(php, "set_exception_handler", "", env_write).
-api_effect(php, "\\set_exception_handler", "", env_write).
-api_effect(php, "restore_error_handler", "", env_write).
-api_effect(php, "\\restore_error_handler", "", env_write).
-api_effect(php, "restore_exception_handler", "", env_write).
-api_effect(php, "\\restore_exception_handler", "", env_write).
 api_effect(php, "openlog", "", env_write).
 api_effect(php, "\\openlog", "", env_write).
 api_effect(php, "closelog", "", env_write).
@@ -480,6 +468,11 @@ api_effect(php, "frankenphp_log", "", stdout).
 api_effect(php, "\\frankenphp_log", "", stdout).
 api_effect(php, "zend_monitor_custom_event", "", stdout).
 api_effect(php, "\\zend_monitor_custom_event", "", stdout).
+-- os_info (tty)
+api_effect(php, "posix_isatty", "", os_info).
+api_effect(php, "\\posix_isatty", "", os_info).
+api_effect(php, "stream_isatty", "", os_info).
+api_effect(php, "\\stream_isatty", "", os_info).
 -- stdin
 api_effect(php, "readline", "", stdin).
 api_effect(php, "\\readline", "", stdin).
@@ -572,6 +565,31 @@ api_effect(php, "TransportInterface", "send", net_request).
 api_effect(php, "Symfony/Component/Mailer.MailerInterface", "send", net_request).
 api_effect(php, "ClockInterface", "now", clock).
 api_effect(php, "Psr/Clock.ClockInterface", "now", clock).
+api_effect(php, "Process", "run", proc_spawn).
+api_effect(php, "Process", "mustRun", proc_spawn).
+api_effect(php, "Process", "start", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "run", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "mustRun", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "start", proc_spawn).
+api_effect(php, "ExecutableFinder", "find", disk_meta).
+api_effect(php, "PhpExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Process.ExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Process.PhpExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "symlink", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "mkdir", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "copy", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "dumpFile", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "touch", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "rename", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "mirror", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "remove", disk_delete).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "exists", disk_meta).
+api_effect(php, "Symfony/Component/Finder.Finder", "in", disk_meta).
+api_effect(php, "Symfony/Component/Finder.Finder.create", "in", disk_meta).
+api_effect(php, "Seld/Signal.SignalHandler", "create", proc_signal).
+api_effect(php, "SignalHandler", "create", proc_signal).
+api_effect(php, "SignalHandler", "exitWithLastSignal", proc_signal).
+api_effect(php, "Seld/Signal.SignalHandler.create", "unregister", proc_signal).
 
 -- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fwrite and fputs
 api_mode(php, "fopen", "", 1, "", "").  api_mode(php, "\\fopen", "", 1, "", "").

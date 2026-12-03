@@ -53,17 +53,29 @@ api_effect(objc, "curl_multi_perform", "", net_request).
 
 -- disk: open, read, write
 api_effect(c, "fopen", "", disk_read).
+api_effect(c, "fopen", "", disk_write).
 api_effect(objc, "fopen", "", disk_read).
+api_effect(objc, "fopen", "", disk_write).
 api_effect(c, "fopen64", "", disk_read).
+api_effect(c, "fopen64", "", disk_write).
 api_effect(objc, "fopen64", "", disk_read).
+api_effect(objc, "fopen64", "", disk_write).
 api_effect(c, "freopen", "", disk_read).
+api_effect(c, "freopen", "", disk_write).
 api_effect(objc, "freopen", "", disk_read).
+api_effect(objc, "freopen", "", disk_write).
 api_effect(c, "open", "", disk_read).
+api_effect(c, "open", "", disk_write).
 api_effect(objc, "open", "", disk_read).
+api_effect(objc, "open", "", disk_write).
 api_effect(c, "open64", "", disk_read).
+api_effect(c, "open64", "", disk_write).
 api_effect(objc, "open64", "", disk_read).
+api_effect(objc, "open64", "", disk_write).
 api_effect(c, "openat", "", disk_read).
+api_effect(c, "openat", "", disk_write).
 api_effect(objc, "openat", "", disk_read).
+api_effect(objc, "openat", "", disk_write).
 api_effect(c, "creat", "", disk_write).
 api_effect(objc, "creat", "", disk_write).
 api_effect(c, "mkstemp", "", disk_write).
@@ -308,6 +320,10 @@ api_effect(c, "getlogin", "", os_info).
 api_effect(objc, "getlogin", "", os_info).
 api_effect(c, "getpwuid", "", os_info).
 api_effect(objc, "getpwuid", "", os_info).
+api_effect(c, "sysctl", "", os_info).
+api_effect(objc, "sysctl", "", os_info).
+api_effect(c, "proc_pidinfo", "", os_info).
+api_effect(objc, "proc_pidinfo", "", os_info).
 
 -- environment
 api_effect(c, "getenv", "", env_read).
