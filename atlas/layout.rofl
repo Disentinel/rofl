@@ -1,0 +1,39 @@
+-- atlas/layout.rofl — WHERE EACH REGION OF THE ATLAS LIES, as plates of a hexagon grid. scripts/atlas.ts asks it when it builds the page
+-- (atlas/layout.ts): the pulls first, over the facts of scanners/repo_map.ts; then, with the grid and a seed of each region placed by those
+-- pulls, the plates. The page draws what it concluded and computes no place of its own.
+
+-- The axes the map is pulled along, as many as are named: the page lays them around the map in the order of their numbers, and a region
+-- lies toward the axes its files pull it to, each file to the axis of its language.
+axis(model, 0). axis(engine, 1). axis(prose, 2). axis(tooling, 3). axis(infra, 4).
+lang_axis(rofl, model). lang_axis(rust, engine). lang_axis(md, prose). lang_axis(ts, tooling).
+lang_axis(data, infra). lang_axis(web, infra). lang_axis(shell, infra). lang_axis(python, infra). lang_axis(other, infra).
+
+-- Two axes said opposite stand across the map from each other.
+axis_opposite(prose, engine).
+
+-- Hard words between regions: a region stands above, or left of, another, its seed by at least a cell. The builder moves the seeds until
+-- they hold; where pins hold them apart, the regions a broken word names are unpinned and laid out again around the others, and the
+-- layout is refused only if `misplaced` still has a row: that check is these rules, over where the seeds landed (`seed_at`).
+above("docs", "guide").
+left_of("src", "rust").
+misplaced(R, S, above) :- above(R, S), seed_at(R, _, YR), seed_at(S, _, YS), YR >= YS.
+misplaced(R, S, left_of) :- left_of(R, S), seed_at(R, XR, _), seed_at(S, XS, _), XR >= XS.
+
+-- A region pinned (atlas/pinned.rofl, written by `npm run atlas -- --pin`) keeps its seed where the pin says, in thousandths of the map's
+-- width and height, so that the map of the next commit is the map of this one with its new regions added; an unpinned region is placed by
+-- its pulls around the pinned ones.
+
+region(R) :- file(_, R, _, _, _).
+pull(R, A, N) :- region(R), axis(A, _), N is count(P : file(P, R, _, L, _), lang_axis(L, A)), N > 0.
+
+-- The plates. seed(R, C, W, I, M): the region R starts at the cell C, weighs W, is the I-th, and reaches M steps. From each seed a wave runs
+-- over adj, no farther than its reach, and keeps at each cell its least distance; the cell is the plate of the region whose distance, squared
+-- and divided by its weight, is least, the lower I where two are even. A heavier region reaches farther; the builder weighs again a region
+-- whose plate is smaller than its files, until every one holds its own.
+lattice dist(C, R, min D).
+dist(C, R, 0) :- seed(R, C, _, _, _).
+dist(C2, R, D2) :- dist(C, R, D), adj(C, C2), D2 is D + 1, seed(R, _, _, _, M), D2 <= M.
+score(C, R, V) :- dist(C, R, D), seed(R, _, W, I, _), V is (D * D * 10000 / W) * 1000 + I.
+lattice best(C, min V).
+best(C, V) :- score(C, R, V).
+owned(C, R, D) :- best(C, V), score(C, R, V), dist(C, R, D).

@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { NB_MODEL_FILES, PHRASE_FILES, SHIPPED } from '../notebook/front.ts';
 import { buildRenderer } from './renderer.ts';
-import { wasmScanner } from './emit.ts';
+import { emitAll, wasmScanner } from './emit.ts';
+import { FILES } from '../workbench/bench.ts';
 import { PLATFORMS } from '../npm/platform.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = path.join(ROOT, 'dist');
@@ -82,8 +83,9 @@ writeFileSync(path.join(PKG, 'THIRD_PARTY_NOTICES'), OXC_NOTICE);
 for (const f of [...NB_MODEL_FILES, ...PHRASE_FILES, 'facts/kernel-phrases.rofl', 'facts/ring1-phrases.rofl', 'LICENSE']) cpSync(path.join(ROOT, f), path.join(PKG, f));
 const tutorial = (readdirSync(path.join(ROOT, 'examples/tutorial'), { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).map((f) => `examples/tutorial/${f}`);
 const start = readdirSync(path.join(ROOT, 'examples/start')).map((f) => `examples/start/${f}`);
-// the pictures a notebook draws: what `reads: [rofl:visual/graph.rofl.md]` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
-const visual = readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`);
+// the pictures a notebook draws: what `reads: ['"@graph"']` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
+const visual = [...readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`),
+  ...readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? readdirSync(path.join(ROOT, 'domains/visual', e.name)).map((f) => `domains/visual/${e.name}/${f}`) : [`domains/visual/${e.name}`])];
 const drawn = readdirSync(path.join(ROOT, 'examples/visual')).map((f) => `examples/visual/${f}`);
 const spat = ['examples/spat/spat.rofl', 'examples/spat/week.example.rofl'];
 for (const f of BREAK === 'vocab' ? [] : new Set([...SHIPPED, ...visual])) cpSync(path.join(ROOT, f), path.join(PKG, f));
@@ -114,6 +116,11 @@ writeFileSync(path.join(PKG, 'package.json'), JSON.stringify({
 cpSync(PKG, path.join(VSIX, 'rofl-nb'), { recursive: true });
 // the editor's modules ship in the VSIX alone: no command of the npm package reaches them
 rmSync(path.join(PKG, 'vscode'), { recursive: true });
+// a notebook drawn in any page from a CDN, one line: `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl@<v>/embed/lib/embed.js'`;
+// it fetches the vocabularies and ROFL's grammar from embed/, one level above itself (workbench/embed.ts)
+mkdirSync(path.join(PKG, 'embed/lib'), { recursive: true });
+emitAll(ROOT.endsWith('/') ? ROOT : `${ROOT}/`, path.join(PKG, 'embed/lib'), ['workbench/embed.ts']);
+for (const f of [...FILES, 'vscode/rofl.tmLanguage.json']) { mkdirSync(path.dirname(path.join(PKG, 'embed', f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(PKG, 'embed', f)); }
 
 // the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/lang/js/js.files names the model from domains/cs/software/code/lang/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });

@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/table.rofl.md
+  - "@table"
 ---
 
 # An access review, drawn as an UpSet

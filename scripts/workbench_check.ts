@@ -89,7 +89,7 @@ const WANT: Record<string, { fails: string[]; draws: number; moves?: string }> =
   'coverage-heatmap': { fails: ['never unqueued(K, L)'], draws: 1 },
 };
 /** Every relation name outside a notebook: the kernel's boot and phrases, the shipped vocabularies and inquiry rules, the reflection's. */
-const OUTSIDE = [...new Set([...['boot.rofl', 'facts/phrases.rofl', 'visual/graph.rofl.md', 'visual/time.rofl.md', 'visual/table.rofl.md', 'visual/space.rofl.md', 'visual/notation.rofl.md',
+const OUTSIDE = [...new Set([...['boot.rofl', 'facts/phrases.rofl', 'domains/visual/graph/graph.rofl.md', 'domains/visual/time/time.rofl.md', 'domains/visual/table/table.rofl.md', 'domains/visual/space/space.rofl.md', 'domains/visual/notation/notation.rofl.md',
   ...readdirSync(path.join(ROOT, 'rules/inquiry')).map((f) => `rules/inquiry/${f}`)].flatMap((f) => [...readFileSync(path.join(ROOT, f), 'utf8').matchAll(/^([a-z_]\w*)(?:\[[^\]\n]*\])?\(|<a id="(\w+)"><\/a>/gm)].map((m) => m[1] ?? m[2])),
   ...RESERVED])].filter((r) => /^[a-z]/.test(r)).sort();
 const example = (name: string) => readFileSync(path.join(ROOT, 'examples/visual', `${name}.rofl.md`), 'utf8');
@@ -287,7 +287,7 @@ say(!same.length && edited === 'lib/draw.js whitespace, lib/pic-dialects.js diff
 
 /** A copy of the build with one defect; red, and for the reason `why` names. */
 const PLANTS: [string, (dir: string) => void, RegExp][] = [
-  ['the vocabularies left out of the build', (d) => rmSync(path.join(d, 'visual'), { recursive: true }), /rofl:visual\/graph\.rofl\.md: not published with the page/],
+  ['the vocabularies left out of the build', (d) => rmSync(path.join(d, 'domains/visual'), { recursive: true }), /@graph: not published with the page/],
   ['the verdict classes flattened', (d) => spoil(d, 'lib/kernel.js', "fails: ['fail',", "fails: ['pass',"), /is not drawn as a failing verdict/],
   ['the verdict colours flattened', (d) => spoil(d, 'index.html', '.verdict.fail { color: var(--fail); }', '.verdict.fail { color: var(--fg); }'), /does not colour \.verdict\.fail/],
   ['an example published', (d) => cpSync(path.join(ROOT, 'examples/visual/paint-shop.rofl.md'), path.join(d, 'examples/paint-shop.rofl.md'), { recursive: true }), /examples are published with the page/],

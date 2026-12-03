@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # An order's life, drawn as a state machine

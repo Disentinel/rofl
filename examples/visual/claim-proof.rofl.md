@@ -22,4 +22,5 @@ What is not known:
 ```rofl
 why `pay` is reached
 draw proof
+never N dangles
 ```

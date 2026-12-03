@@ -1,0 +1,1 @@
+../../../domains/visual/SKILL.md

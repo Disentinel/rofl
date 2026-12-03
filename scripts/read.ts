@@ -13,6 +13,7 @@ import * as path from 'node:path';
 import { readMd } from './read_md.ts';
 import { builtin, libFiles, parseFront, unread } from '../notebook/front.ts';
 import { assemble, worldOf } from '../notebook/world.ts';
+import { pictured } from '../notebook/book.ts';
 
 // the tree the files are read from; a copy of the reader with a fault planted in it reads this one (scripts/agg_breaks.ts)
 const ROOT = process.env.ROFL_TREE || new URL('..', import.meta.url).pathname;
@@ -47,7 +48,8 @@ if (srcPaths.length) {
   for (let want = unread(text, reads); want.length; want = unread(text, reads)) for (const f of want) reads[f] = readFileSync(builtin(f) ? LIB + builtin(f)! : path.resolve(path.dirname(abs(mdPath)), f), 'utf8');
   const a = assemble(rel, text, { lib, reads, code: {} });
   const w = worldOf(text, a.phrases + extra, a.home, { canonVars });
-  r = { report: w.reports.join('\n'), traced: w.traced, rofl: w.rofl, phrases: w.phrases };
+  // a datalog cell's picture words, as the sentences' (notebook/world.ts clashes)
+  r = { report: w.reports.join('\n'), traced: w.traced, rofl: pictured(w.rofl, a.pictures), phrases: w.phrases.map((p) => pictured(p, a.pictures)) };
 }
 console.log(r.report);
 // READ_TRACE=file: the literals matched on the deciding pass; the oracle examples/sentence/sentence.ts measures the ring 1 sentence grammar against

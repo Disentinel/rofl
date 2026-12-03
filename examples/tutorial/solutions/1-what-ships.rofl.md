@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # Level 1 · What leaves the line today

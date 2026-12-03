@@ -29,26 +29,19 @@ phrase(writes_to, "<0:rule> writes the book <1:book>").
 phrase(reserved, "<0:relation> is reserved").
 phrase(mode, "<0:builtin> has the mode <1:mode>").
 phrase(edb, "<0:relation> is given from outside").
-phrase(authority, "<1:writer> has authority over <0:book>").
-phrase(imports, "<0:book> imports <1:book>").
-phrase(collects, "<0:book> collects").
 phrase(exports, "<0:book> exports to <1:reader>").
 phrase(premise_var, "<4:variable> stands at <3:index> in the <2:slot> at <1:position> of <0:rule>").
 phrase(slot_arity, "<3:number> is the variable count of the <2:slot> at <1:position> of <0:rule>").
 phrase(opaque_seed, "<0:relation> is opaque to begin with").
 -- boot.rofl
 phrase(rule_known, "<0:rule> is known").
-phrase(perspective, "<0:book> has a writer").
-phrase(sees, "<0:book> sees <1:book>").
 phrase(malformed, "<0:rule> is malformed").
 phrase(breach, "<0:rule> breaches a reserved relation").
 phrase(flow, "<0:book> feeds <1:book>").
 phrase(flows_to, "<0:book> flows to <1:book>").
-phrase(crossing, "the flow from <0:book> to <1:book> crosses a wall").
 phrase(collects_from, "<0:book> collects from <1:book>").
 phrase(collected, "<0:book> gathers from books it cannot name").
 phrase(gathered, "the flow from <0:book> to <1:book> is gathered").
-phrase(leak, "<0:book> leaks into <1:book>").
 phrase(unmoded, "<0:rule> uses a builtin with no mode").
 phrase(undefined_premise, "<0:rule> reads <1:relation> though nothing defines it").
 phrase(negated_under, "<0:relation> is negated in <1:book>").

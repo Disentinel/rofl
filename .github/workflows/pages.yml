@@ -31,6 +31,7 @@ jobs:
           node --experimental-strip-types scripts/workbench.ts --out _site --standalone
           node --experimental-strip-types scripts/playground.ts --out _site/playground --standalone
           node --experimental-strip-types scripts/guide_site.ts --out _site/guide
+          node --experimental-strip-types scripts/atlas.ts --out _site/atlas --standalone
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with: { path: _site }
