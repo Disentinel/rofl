@@ -1723,6 +1723,13 @@ impl<'a> Why<'a> {
             let row = self.row(f).unwrap_or_default();
             return self.tell(crate::eval::fid(l, &row), depth, all);
         }
+        // a cell the data stratified is read as given; it is the aggregate's own
+        if let Some(&(into, _)) = self.prog.ds.iter().find(|x| x.1 == rel as usize) {
+            let into = crate::eval::fid(into, &self.row(f).unwrap_or_default());
+            if self.at.contains_key(&into) {
+                return self.tell(into, depth, all);
+            }
+        }
         let head = self.show(f);
         let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
         if let Some(op) = self.prog.rels[rel as usize].lat.clone() {
