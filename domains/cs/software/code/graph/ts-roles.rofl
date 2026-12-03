@@ -13,6 +13,17 @@
 -- language shares top-level names across a directory), and receiver[code](M, TypeName), a method declared outside
 -- its type (Go's `func (s *T) m()`). And returns_type[code](F, T), the function F
 -- declares it returns the type named at the leaf T (ts_returns, or the description's own ts_ret).
+--
+-- Facts of [code] that only a description's own rules write, read by graph.rofl (each gates a mechanism, so a language without
+-- it is untouched):
+--   overloaded[code](P)              the language overloads on arguments and imports extensions by name (Kotlin)
+--   ext_member[code](G), receiver[code](G, T)   G is an extension member of the type named T
+--   literal_type[code](N, T), literal_super[code](T, R), type_var[code](T), narrowed[code](F, Name)   what a literal is, the
+--                                    supertypes an extension may be declared on, a type parameter, a place a type test narrows in F
+--   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
+--   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
+--                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
+--   reexport[code](M)                the module reference M is an `export`: the module lends its names to whoever imports this one
 
 cut[fixpointplan](ast_ts).
 site[fixpointplan](at, tree).
