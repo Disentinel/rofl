@@ -81,10 +81,26 @@ binds[value](B, Name)     :- sc_take[ast_ts](_, _, B), ts_text[ast_ts](B, Name).
 spread_props[value](I, 0, Q) :- sc_open[ast_ts](I), sc_last[ast_ts](I, Q).
 
 -- `f[T](x)`, `obj.m[T](x)`: the callee is the generic function's function child, its type arguments are no callee
-passes[value](G, F) :- ts_k[ast_ts](G, scala, generic_function), child[ast_ts](G, function, 0, F).
+-- (`f[T].m` is no callee: it is a value of the T that f makes, as `implicitly[T].m`)
+passes[value](G, F) :- ts_k[ast_ts](C, scala, call_expression), child[ast_ts](C, function, 0, G), ts_k[ast_ts](G, scala, generic_function),
+                       child[ast_ts](G, function, 0, F).
 -- `a.b.C` as a type is the member C of what a.b is, as `new a.b.C(..)` reads it
 member[value](N, O, Key) :- ts_k[ast_ts](N, scala, stable_type_identifier), child[ast_ts](N, c, 0, O), child[ast_ts](N, c, 1, K), ts_text[ast_ts](K, Key).
 ts_type_at[ast_ts](T, T) :- ts_k[ast_ts](T, scala, stable_type_identifier).
+-- a place declared `x: a.b.C` is a value of what the path a.b.C denotes; where the path starts at a name the corpus writes nowhere
+-- (`java.io.OutputStream`), it is the library's type, named by its first and last names
+ts_leaf[ast_ts](X, X) :- ts_k[ast_ts](X, scala, stable_type_identifier).
+sc_qhead[ast_ts](X, Y) :- ts_k[ast_ts](X, scala, stable_type_identifier), child[ast_ts](X, c, 0, Y), ts_k[ast_ts](Y, scala, identifier).
+sc_qhead[ast_ts](X, Y) :- ts_k[ast_ts](X, scala, stable_type_identifier), child[ast_ts](X, c, 0, Z), ts_k[ast_ts](Z, scala, stable_identifier),
+                          sc_qhead[ast_ts](Z, Y).
+sc_qhead[ast_ts](X, Y) :- ts_k[ast_ts](X, scala, stable_identifier), child[ast_ts](X, c, 0, Y), ts_k[ast_ts](Y, scala, identifier).
+sc_qhead[ast_ts](X, Y) :- ts_k[ast_ts](X, scala, stable_identifier), child[ast_ts](X, c, 0, Z), ts_k[ast_ts](Z, scala, stable_identifier),
+                          sc_qhead[ast_ts](Z, Y).
+sc_named[ast_ts](Name) :- child[ast_ts](Q, name, _, X), ts_k[ast_ts](Q, scala, _), ts_text[ast_ts](X, Name).
+sc_named[ast_ts](Name) :- binds[value](_, Name).
+sc_named[ast_ts](Name) :- named_anywhere[code](Name).
+qual_type[code](X, S) :- ts_k[ast_ts](X, scala, stable_type_identifier), sc_qhead[ast_ts](X, Y), ts_text[ast_ts](Y, N), not sc_root[ast_ts](N), not sc_named[ast_ts](N),
+                         child[ast_ts](X, c, 1, L), ts_text[ast_ts](L, T), S is concat(N, concat(".", T)).
 ts_type_at[ast_ts](G, S) :- ts_k[ast_ts](G, scala, generic_type), child[ast_ts](G, type, 0, S), ts_k[ast_ts](S, scala, stable_type_identifier).
 
 ts_returns(scala, function_definition, return_type).  ts_returns(scala, function_declaration, return_type).
@@ -101,6 +117,8 @@ sc_free[ast_ts](N, Name, P) :- ref[value](N, Name), ts_k[ast_ts](N, scala, ident
 sc_pkg_ref[ast_ts](N, Name) :- sc_free[ast_ts](N, Name, _), sc_root[ast_ts](Name).
 sc_pkg_ref[ast_ts](N, Spec) :- sc_free[ast_ts](N, Name, P), unit[code](P, U), Spec is concat(U, concat("/", Name)), sc_unit[ast_ts](Spec).
 module_ref[value](N, Spec) :- sc_pkg_ref[ast_ts](N, Spec).
+-- a package path is read from the root: `os` is the package os, not the tail of `test/os`
+exact_file[code](P) :- file[ast_ts](P, _, scala).
 assign[value](N, N, N)     :- sc_pkg_ref[ast_ts](N, _).
 
 -- AN IMPORT'S PATH IS A CHAIN OF MEMBERS: `a.b.C` reads a, then b of it, then C of that, as a package, an object or a class has
@@ -137,3 +155,22 @@ sc_implicit[ast_ts](D, T) :- ts_k[ast_ts](D, scala, class_definition), child[ast
                              ts_text[ast_ts](N, T).
 ext_member[code](G) :- sc_implicit[ast_ts](D, _), ts_owner[ast_ts](D, G), ts_named[ast_ts](G, function, _, _).
 receiver[code](G, T) :- sc_implicit[ast_ts](D, T), ts_owner[ast_ts](D, G), ts_named[ast_ts](G, function, _, _).
+
+-- A NAME THE CORPUS NEVER WRITES AS A DECLARATION is a library's (closed_names): a declared name, a parameter, a pattern variable, a
+-- generator or a lambda parameter. Where a file's names are not its own (a wildcard import, an inherited member) the scope is open
+edb(sc_writes).
+sc_writes(function_definition, name). sc_writes(function_declaration, name). sc_writes(val_declaration, name). sc_writes(given_definition, name).
+sc_writes(class_definition, name). sc_writes(object_definition, name). sc_writes(trait_definition, name). sc_writes(enum_definition, name).
+sc_writes(package_object, name). sc_writes(simple_enum_case, name). sc_writes(full_enum_case, name). sc_writes(name_and_type, name).
+sc_writes(parameter, name). sc_writes(class_parameter, name). sc_writes(binding, name). sc_writes(capture_pattern, name).
+sc_writes(val_definition, pattern). sc_writes(var_definition, pattern). sc_writes(typed_pattern, pattern). sc_writes(case_clause, pattern).
+sc_writes(tuple_pattern, c). sc_writes(infix_pattern, left). sc_writes(infix_pattern, right). sc_writes(alternative_pattern, c).
+sc_writes(case_class_pattern, pattern). sc_writes(enumerator, c). sc_writes(lambda_expression, parameters). sc_writes(lambda_expression, c).
+sc_writes(type_parameters, name). sc_writes(covariant_type_parameter, name). sc_writes(contravariant_type_parameter, name).
+sc_writes(arrow_renamed_identifier, alias). sc_writes(package_identifier, c). sc_writes(self_type, c).
+named_anywhere[code](Name) :- sc_writes(K, F), ts_k[ast_ts](Q, scala, K), child[ast_ts](Q, F, _, N), ts_k[ast_ts](N, scala, identifier), ts_text[ast_ts](N, Name).
+closed_names[code](P) :- file[ast_ts](P, _, scala).
+scope_open[code](P) :- file[ast_ts](P, _, scala).
+bare_open[code](P) :- file[ast_ts](P, _, scala).
+named_anywhere[code]("_root_").
+named_anywhere[code]("super").

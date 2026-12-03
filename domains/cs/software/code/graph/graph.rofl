@@ -68,8 +68,14 @@ tail[graph](U, U) :- unit_name[graph](U).
 tail[graph](S, S) :- spec[graph](S).
 tail[graph](X, T2) :- tail[graph](X, T), N is str_segs(T, "/"), N > 1, H is str_seg(T, "/", 0), LH is str_len(H), A is LH + 1,
                       LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U).
+-- a spec the language reads from the root (exact_file[code]: Scala's package paths, which no unit's tail is) is the unit of that name, where there is
+-- one and no file of another language reads the spec
+exact_read[graph](Spec) :- module_ref[value](M, Spec), file_of[code](M, P), exact_file[code](P).
+plain_read[graph](Spec) :- module_ref[value](M, Spec), file_of[code](M, P), not exact_file[code](P).
+exact_hit[graph](Spec) :- exact_read[graph](Spec), not plain_read[graph](Spec), unit_name[graph](Spec).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U), not exact_hit[graph](Spec).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U), not exact_hit[graph](Spec).
+mod_hit[graph](Spec, Spec) :- exact_hit[graph](Spec).
 mod_hits[graph](Spec, N) :- mod_hit[graph](Spec, _), N is count(U : mod_hit[graph](Spec, U)).
 resolves_mod[graph](Spec, U) :- mod_hit[graph](Spec, U), mod_hits[graph](Spec, 1).
 
@@ -230,6 +236,7 @@ call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
 -- optional (`int?`, opt_type[code]) is not the type it names, so it names nothing here
 tname[graph](N, T) :- literal_type[code](N, T).
 tname[graph](B, T) :- declared[value](B, X), reads[graph](X, T), not opt_type[code](X).
+tname[graph](B, T) :- declared[value](B, X), qual_type[code](X, T).
 tname[graph](B, T) :- assign[value](_, B, V), tname[graph](V, T), not declared[value](B, _).
 tname[graph](N, T) :- found[graph](N, X, _), tname[graph](X, T).
 tname[graph](N, T) :- found[graph](N, D, _), target[value](D, B), tname[graph](B, T).
@@ -241,6 +248,7 @@ tname[graph](N, T) :- member[value](N, _, _), denotes[graph](N, G), decl[value](
                       file_of[code](N, P), typed_members[code](P).
 tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), returns_type[code](F, X), reads[graph](X, T),
                       not opt_type[code](X), not ret_clash[graph](F).
+tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), returns_type[code](F, X), qual_type[code](X, T), not ret_clash[graph](F).
 type_decl[graph](T) :- name_of[graph](D, T), holder[graph](D).
 ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T), not type_decl[graph](T),
                          ext_member[code](G), receiver[code](G, T), key[value](G, Key), not rival_actual[graph](G).
@@ -446,7 +454,7 @@ member_in_chain[graph](C) :- site[graph](C), callee_name[graph](C, Name), fn_of[
 base_gap[graph](H) :- extends[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
 base_gap[graph](H) :- implements[value](H, E), reads[graph](E, Name), type_decl[graph](Name), not denotes[graph](E, _).
 gap_in_chain[graph](C) :- site[graph](C), fn_of[code](C, F), holder_chain[graph](F, H), base_gap[graph](H).
-bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), closed_names[code](P),
+bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), closed_names[code](P), not bare_open[code](P),
                       not top_named[graph](Name), not member_in_chain[graph](C), not gap_in_chain[graph](C).
 bare_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), not explicit_recv[graph](C), file_of[code](C, P), scope_closed[graph](P),
                       not found_callee[graph](C), not local_named[code](Name).

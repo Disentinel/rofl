@@ -31,6 +31,9 @@
 --   reexport[code](M)                the module reference M is an `export`: the module lends its names to whoever imports this one
 --   imports_private[code](P)         an import binds its names in its file alone: the other files of the unit do not see them (Scala)
 --   reexport_holder[code](M)         M reads a holder (a class or object) whose members the package of the file has as its own (Scala's `export default.*`)
+--   bare_open[code](P)               a bare call may name a member a holder lends P (an import of a holder's members, an inherited one): no bare name is a library's by what the corpus declares (Scala)
+--   qual_type[code](X, T)            the type X is written as a path into a library, T the whole path (Scala's `java.io.OutputStream`)
+--   exact_file[code](P)              the module paths P reads are read from the root: each is the unit of that name where one exists, not a unit it is the tail of (Scala)
 
 cut[fixpointplan](ast_ts).
 site[fixpointplan](at, tree).
