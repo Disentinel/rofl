@@ -1,5 +1,5 @@
 -- csharp.rofl — C#, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-c-sharp's grammar do what.
--- A file's unit is the namespace it declares, so the files of one namespace see each other's types wherever they lie;
+-- A file's unit is the namespace it declares (none: the global namespace of its directory, named so that no `using` can meet it), so the files of one namespace see each other's types wherever they lie;
 -- `using A.B;` opens the namespace A.B whole.
 
 ts_root(csharp, compilation_unit).
@@ -35,7 +35,7 @@ ts_typed(csharp, parameter, name, type).  ts_typed(csharp, variable_declaration,
 ts_typed(csharp, foreach_statement, left, type).  ts_typed(csharp, property_declaration, name, type).
 ts_assign(csharp, variable_declarator, name, c).  ts_assign(csharp, assignment_expression, left, right).
 ts_return(csharp, return_statement).  ts_return(csharp, arrow_expression_clause).
-ts_wrapper(csharp, parenthesized_expression). ts_wrapper(csharp, cast_expression). ts_wrapper(csharp, argument).
+ts_wrapper(csharp, parenthesized_expression). ts_wrapper(csharp, argument).
 ts_string(csharp, string_literal).
 ts_implicit_this(csharp). ts_member_hides(csharp).
 
@@ -54,16 +54,21 @@ cs_path[ast_ts](O, S2) :- cs_path[ast_ts](I, S), cs_up[ast_ts](I, O), child[ast_
                           S2 is concat(S, concat("/", T)).
 cs_path[ast_ts](X, S)  :- ts_k[ast_ts](X, csharp, identifier), not cs_up[ast_ts](X, _), ts_text[ast_ts](X, S).
 
--- THE UNIT: the namespace a file declares, as a path; a file that declares none is its directory
+-- THE UNIT: the namespace a file declares, as a path; a file that declares none is in the global namespace of its directory, which no spec of a `using` names
 edb(cs_ns_kind).
 cs_ns_kind(namespace_declaration). cs_ns_kind(file_scoped_namespace_declaration).
-cs_ns[ast_ts](P, U) :- file[ast_ts](P, _, csharp), child[ast_ts](P, c, _, D), ts_k[ast_ts](D, csharp, K), cs_ns_kind(K),
+-- what a file holds at its top, through the conditional compilation (`#if` around a whole file) that wraps it
+edb(cs_cond_kind).
+cs_cond_kind(preproc_if). cs_cond_kind(preproc_else). cs_cond_kind(preproc_elif).
+cs_top[ast_ts](P, D) :- file[ast_ts](P, _, csharp), child[ast_ts](P, c, _, D).
+cs_top[ast_ts](P, Y) :- cs_top[ast_ts](P, X), ts_k[ast_ts](X, csharp, K), cs_cond_kind(K), child[ast_ts](X, _, _, Y).
+cs_ns[ast_ts](P, U) :- cs_top[ast_ts](P, D), cs_ns_kind(K), ts_k[ast_ts](D, csharp, K),
                        child[ast_ts](D, name, 0, X), cs_path[ast_ts](X, U).
 cs_has_ns[ast_ts](P) :- cs_ns[ast_ts](P, _).
 unit[code](P, U) :- cs_ns[ast_ts](P, U).
-unit[code](P, D) :- file[ast_ts](P, _, csharp), not cs_has_ns[ast_ts](P), ts_dir[ast_ts](P, D, _).
+unit[code](P, U) :- file[ast_ts](P, _, csharp), not cs_has_ns[ast_ts](P), ts_dir[ast_ts](P, D, _), U is concat("(global ", concat(D, ")")).
 -- a namespace's name is written, not read
-cs_ns_name[ast_ts](X) :- ts_k[ast_ts](D, csharp, K), cs_ns_kind(K), child[ast_ts](D, name, 0, X).
+cs_ns_name[ast_ts](X) :- cs_ns_kind(K), ts_k[ast_ts](D, csharp, K), child[ast_ts](D, name, 0, X).
 cs_ns_name[ast_ts](Y) :- cs_ns_name[ast_ts](X), child[ast_ts](X, _, _, Y).
 ts_place[ast_ts](N) :- cs_ns_name[ast_ts](N).
 
@@ -78,17 +83,26 @@ ts_tparams(csharp, type_parameter_list).
 ts_path_type(csharp, qualified_name).
 
 -- EXTENSION METHODS: `static R M(this X x, ...)` is a member of the type X written from outside it. A type written optional
--- (`int?`, `Foo?`) is no type the graph can name: an extension of it says nothing, and neither does a place declared with it
+-- (`int?`, `Foo?`) is no type the graph can name where it is a value type (Nullable<int>): an extension of it is of no type the graph knows,
+-- so a call that might reach it stays ambiguous (the receiver is written `Foo?`), and neither does a place declared with it name a type.
+-- Where it is a reference type (string, object, a class or an interface of the corpus) the `?` only says it may be null: the type is X
 edb(cs_digit).
 cs_digit("0"). cs_digit("1"). cs_digit("2"). cs_digit("3"). cs_digit("4"). cs_digit("5"). cs_digit("6"). cs_digit("7"). cs_digit("8"). cs_digit("9").
 cs_ext[ast_ts](M, T0) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, c, 0, P),
                          child[ast_ts](P, c, 0, Mo), ts_k[ast_ts](Mo, csharp, modifier), ts_text[ast_ts](Mo, "this"),
                          child[ast_ts](P, type, 0, T0).
 cs_optional[ast_ts](T) :- ts_k[ast_ts](N, csharp, nullable_type), child[ast_ts](N, type, 0, Y), ts_leaf[ast_ts](Y, T).
-opt_type[code](T) :- cs_optional[ast_ts](T).
+cs_refname[ast_ts](Name) :- ts_named[ast_ts](_, class, _, Name).
+cs_refname[ast_ts](Name) :- ts_named[ast_ts](_, interface, _, Name).
+cs_refname[ast_ts]("string"). cs_refname[ast_ts]("object").
+opt_type[code](T) :- cs_optional[ast_ts](T), ts_text[ast_ts](T, Name), not cs_refname[ast_ts](Name).
 ext_member[code](M) :- cs_ext[ast_ts](M, _).
 receiver[code](M, Name) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), not cs_optional[ast_ts](T),
                            not ts_tp_name[ast_ts](M, Name).
+receiver[code](M, Name) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), cs_optional[ast_ts](T),
+                           cs_refname[ast_ts](Name), not ts_tp_name[ast_ts](M, Name).
+receiver[code](M, Q) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), cs_optional[ast_ts](T),
+                        not cs_refname[ast_ts](Name), not ts_tp_name[ast_ts](M, Name), Q is concat(Name, "?").
 
 -- the type of a literal: a string, an integer of the width of an int, a real by its suffix
 edb(cs_real_end).
@@ -123,3 +137,107 @@ arity[code](M, Lo, Hi) :- cs_lo[ast_ts](M, L), cs_hi[ast_ts](M, H), cs_skip[ast_
 arity_from[code](M, Lo) :- cs_lo[ast_ts](M, L), cs_open[ast_ts](M), cs_skip[ast_ts](M, S), Lo is L - S.
 argc[code](C, N) :- ts_k[ast_ts](C, csharp, invocation_expression), child[ast_ts](C, arguments, 0, AL),
                     N is count(A : child[ast_ts](AL, _, _, A), ts_k[ast_ts](A, csharp, argument)).
+
+-- C# OVERLOADS on the arguments, types its literals, and brings an extension into scope by the namespace that holds it
+overloaded[code](P) :- file[ast_ts](P, _, csharp).
+-- an extension is written in a static class and seen by whoever sees its namespace
+ext_ns[code](M) :- cs_ext[ast_ts](M, _).
+-- a method type parameter of an extension is a receiver of any type: a type variable
+receiver[code](M, Name) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), ts_tp_name[ast_ts](M, Name).
+
+-- WHAT A FILE SEES OF OTHER NAMESPACES: its own and those around it, those it `using`s, and (`global using`) those the files
+-- under the directory of the file that says so `using`. The opened ones are written at the root of the file, which stands for them
+cs_around[ast_ts](P, H) :- cs_ns[ast_ts](P, U), cs_up_unit[ast_ts](U, H).
+cs_up_unit[ast_ts](U, H) :- cs_ns[ast_ts](_, U), N is str_segs(U, "/"), N > 1, M is N - 1, L is str_seg(U, "/", M), LL is str_len(L),
+                            LU is str_len(U), B is LU - LL - 1, H is str_sub(U, 0, B).
+cs_up_unit[ast_ts](U, H2) :- cs_up_unit[ast_ts](U, H), N is str_segs(H, "/"), N > 1, M is N - 1, L is str_seg(H, "/", M), LL is str_len(L),
+                             LH is str_len(H), B is LH - LL - 1, H2 is str_sub(H, 0, B).
+cs_global[ast_ts](D, S) :- ts_k[ast_ts](I, csharp, using_directive), attr[ast_ts](I, token, "global"), child[ast_ts](I, c, 0, Q),
+                           not child[ast_ts](I, name, _, _), cs_path[ast_ts](Q, S), node[ast_ts](I, _, _, F), file[ast_ts](P, F, _),
+                           ts_dir[ast_ts](P, D, _).
+cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D != "", file[ast_ts](P, F, csharp), LD is str_len(D), A is LD + 1,
+                              Pre is str_sub(F, 0, A), W is concat(D, "/"), Pre = W.
+cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[ast_ts](P, _, csharp).
+cs_opened[ast_ts](P, S) :- cs_around[ast_ts](P, S).
+cs_opened[ast_ts](P, S) :- cs_global_in[ast_ts](P, S).
+module_ref[value](P, S) :- cs_opened[ast_ts](P, S).
+spread_props[value](P, 0, P) :- cs_opened[ast_ts](P, _).
+imports_unit[code](P, S) :- cs_opened[ast_ts](P, S).
+imports_unit[code](P, U) :- unit[code](P, U), cs_has_ns[ast_ts](P).
+imports_unit[code](P, S) :- cs_using[ast_ts](I, Q), cs_path[ast_ts](Q, S), file_of[code](I, P).
+
+-- A TYPE THE CORPUS DOES NOT DECLARE (graph.rofl, typed_lib): a place typed by one, or a literal, calls its library's members.
+-- A type parameter (it may be bound to a type of the corpus), `dynamic` and the name a `using X = ...` gives are no such type
+type_var[code]("dynamic").
+type_var[code](Name) :- ts_k[ast_ts](P, csharp, type_parameter), child[ast_ts](P, _, 0, N), ts_k[ast_ts](N, csharp, identifier), ts_text[ast_ts](N, Name).
+type_var[code](Name) :- ts_k[ast_ts](I, csharp, using_directive), child[ast_ts](I, name, 0, N), ts_text[ast_ts](N, Name).
+-- a literal reads as a place of a type the corpus does not declare: an extension of any other such type keeps it ambiguous
+lit_open[code](P) :- file[ast_ts](P, _, csharp).
+
+-- A TYPE WRITTEN IN PARTS: each `partial` declaration holds the members of the others of its namespace
+cs_partial[ast_ts](O) :- ts_decl[ast_ts](O), child[ast_ts](O, c, _, M), ts_k[ast_ts](M, csharp, modifier), ts_text[ast_ts](M, "partial").
+partial[code](O) :- cs_partial[ast_ts](O).
+part_member[code](G, Name) :- has[value](O, G), cs_partial[ast_ts](O), ts_named[ast_ts](O, _, _, Name).
+
+-- C# lists every overload it declares: a call no symbol of its name takes the count of its arguments for is the library's
+arity_lib[code](P) :- file[ast_ts](P, _, csharp).
+
+-- C# CLOSES ITS NAMES (graph.rofl, free_name): a name the corpus writes nowhere (a declaration, a parameter, a local, a pattern
+-- variable, a namespace) is a library's, as is what is read of it. The file that opens a type's members whole (`using static`) is no such
+edb(cs_use_kind).
+cs_use_kind(member_access_expression). cs_use_kind(argument). cs_use_kind(attribute). cs_use_kind(qualified_name).
+cs_use_kind(member_binding_expression). cs_use_kind(alias_qualified_name). cs_use_kind(attribute_argument).
+cs_static_open[ast_ts](P) :- ts_k[ast_ts](I, csharp, using_directive), attr[ast_ts](I, token, "static"), node[ast_ts](I, _, _, F),
+                             file[ast_ts](P, F, _).
+closed_names[code](P) :- file[ast_ts](P, _, csharp), not cs_static_open[ast_ts](P).
+scope_open[code](P) :- file[ast_ts](P, _, csharp).
+named_anywhere[code](Name) :- child[ast_ts](Q, name, _, N), ts_k[ast_ts](Q, csharp, K), not cs_use_kind(K), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- cs_ns_name[ast_ts](X), ts_k[ast_ts](X, csharp, identifier), ts_text[ast_ts](X, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](P, csharp, implicit_parameter), ts_text[ast_ts](P, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](P, csharp, foreach_statement), child[ast_ts](P, left, _, N), ts_k[ast_ts](N, csharp, identifier), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](P, csharp, let_clause), child[ast_ts](P, c, 0, N), ts_k[ast_ts](N, csharp, identifier), ts_text[ast_ts](N, Name).
+-- a keyword type names the library's type: `string.Join(...)`
+ref[value](N, Name) :- ts_k[ast_ts](M, csharp, member_access_expression), child[ast_ts](M, expression, 0, N),
+                       ts_k[ast_ts](N, csharp, predefined_type), ts_text[ast_ts](N, Name).
+
+-- C# 14 EXTENSION BLOCKS: `extension(T) { static R M(...) }` declares M a member of the type T, with no `this` parameter; a type name
+-- read as the receiver of a member (`T.M(..)`) stands for T
+cs_blk[ast_ts](M, T0) :- ts_k[ast_ts](E, csharp, extension_declaration), child[ast_ts](E, c, _, R), ts_k[ast_ts](R, csharp, receiver_parameter),
+                         child[ast_ts](R, type, 0, T0), child[ast_ts](E, c, _, B), ts_k[ast_ts](B, csharp, extension_body),
+                         child[ast_ts](B, c, _, M), ts_k[ast_ts](M, csharp, method_declaration).
+ext_member[code](M) :- cs_blk[ast_ts](M, _).
+ext_ns[code](M) :- cs_blk[ast_ts](M, _).
+receiver[code](M, Name) :- cs_blk[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name).
+cs_blk_type[ast_ts](Name) :- cs_blk[ast_ts](_, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name).
+literal_type[code](N, Name) :- ts_k[ast_ts](M, csharp, member_access_expression), child[ast_ts](M, expression, 0, N), ts_text[ast_ts](N, Name),
+                               cs_blk_type[ast_ts](Name).
+
+-- WHAT A MEMBER IS OF: a property or field is of the type it is declared with, an enum member of its enum
+typed_members[code](P) :- file[ast_ts](P, _, csharp).
+-- `x!` is x; `Name<T>` read as a receiver is the name
+ts_wrapper(csharp, postfix_unary_expression).
+passes[value](G, I) :- ts_k[ast_ts](G, csharp, generic_name), child[ast_ts](G, c, 0, I), ts_k[ast_ts](I, csharp, identifier).
+
+-- THE TYPES OF THE ARGUMENTS (graph.rofl, arg_apart): the arguments of a call that names none, and the parameters of a method that
+-- takes no `params` (the `this` of an extension is no parameter)
+cs_labelled[ast_ts](C) :- ts_k[ast_ts](C, csharp, invocation_expression), child[ast_ts](C, arguments, 0, AL), child[ast_ts](AL, _, _, A),
+                          ts_k[ast_ts](A, csharp, argument), child[ast_ts](A, name, _, _).
+arg_node[code](C, I, X) :- ts_k[ast_ts](C, csharp, invocation_expression), not cs_labelled[ast_ts](C), child[ast_ts](C, arguments, 0, AL),
+                           ts_c[ast_ts](AL, _, I, X).
+param_type[code](M, I, Name) :- ts_k[ast_ts](M, csharp, method_declaration), not cs_open[ast_ts](M), child[ast_ts](M, parameters, 0, PL),
+                                child[ast_ts](PL, c, J, P), ts_k[ast_ts](P, csharp, parameter), child[ast_ts](P, type, 0, T0),
+                                ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), cs_skip[ast_ts](M, S), I is J - S, I >= 0.
+-- a conversion a type declares is no clash of types: the type, what it converts to and from
+conv_type[code](Name) :- ts_k[ast_ts](O, csharp, conversion_operator_declaration), ts_up[ast_ts](D, O), ts_named[ast_ts](D, _, _, Name).
+conv_type[code](Name) :- ts_k[ast_ts](O, csharp, conversion_operator_declaration), child[ast_ts](O, type, 0, T0), ts_leaf[ast_ts](T0, T),
+                         ts_text[ast_ts](T, Name).
+conv_type[code](Name) :- ts_k[ast_ts](O, csharp, conversion_operator_declaration), child[ast_ts](O, parameters, 0, PL),
+                         child[ast_ts](PL, c, _, P), child[ast_ts](P, type, 0, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name).
+-- the types every value of a type of the corpus is
+edb(cs_any).
+cs_any("object"). cs_any("Object"). cs_any("ValueType"). cs_any("Enum"). cs_any("IComparable"). cs_any("IConvertible"). cs_any("IFormattable"). cs_any("ISpanFormattable"). cs_any("IEquatable"). cs_any("IUtf8SpanFormattable"). cs_any("IComparisonOperators").
+any_type[code](Name) :- cs_any(Name).
+
+-- a cast, and `x as T`, is a value of the type it names, not the value it casts
+declared[value](N, T) :- ts_k[ast_ts](N, csharp, cast_expression), child[ast_ts](N, type, 0, T0), ts_leaf[ast_ts](T0, T).
+declared[value](N, T) :- ts_k[ast_ts](N, csharp, as_expression), child[ast_ts](N, right, 0, T0), ts_leaf[ast_ts](T0, T).

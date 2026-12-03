@@ -1,0 +1,99 @@
+-- effects.rofl — WHAT A FUNCTION DOES TO THE WORLD OUTSIDE ITS PROGRAM: the network, the disk, the operating system,
+-- the clock. A call the graph cannot place in the corpus (unresolved[graph](C, outside)) reaches a library; the library
+-- is named by the root its callee is read from (a module the file imports, a global name, a library type) and the key
+-- called on it, and each language's table (effects/<lang>.rofl) says what that API does. A function has the effects of
+-- the APIs it calls and of the corpus functions it calls, each with its proof.
+--
+--   api_call[effect](C, Root, Key)     the outside call C reads Key of Root: Root a module spec as the language's
+--                                      module_ref writes it ("os", "net/http", "java/nio/file/Files"), or a global or
+--                                      library type name ("open", "console", "System", "HttpClient"); Key "" when the
+--                                      root itself is called (`open(f)`, `require('x')()`, `new Socket()`)
+--   api_mcall[effect](C, T, M)          the outside call C is the method M of a value an outside call made: T is
+--                                      "Root.Key" of that call ("socket.socket", "requests.Session", "java/io.File")
+--   api_effect(Lang, Root, Key, E)     a table row of effects/<lang>.rofl; Key "*" for every key of the root
+--   call_effect[effect](C, E)          the call C has the effect E
+--   effect_of[effect](F, E)            the function F (or the file, for code at its top) has E: by a call of its own or
+--                                      through a corpus function it calls
+--   effect(E, Area)                    the vocabulary; Area is what a person asks about: net, disk, os, time, random, io
+--
+-- A row is a fact about a library, not a guess about a program: an API with no row has no effect said
+-- (api_unknown[effect] lists them, by frequency, for the next table to cover).
+
+imports(effect, graph). imports(effect, value). imports(effect, code). imports(effect, ast_ts). imports(effect, main).
+
+edb(effect). edb(api_effect).
+effect(net_connect, net).   effect(net_listen, net).   effect(net_request, net).  effect(dns, net).
+effect(disk_read, disk).    effect(disk_write, disk).  effect(disk_delete, disk). effect(disk_meta, disk).
+effect(proc_spawn, os).     effect(proc_exit, os).     effect(proc_signal, os).   effect(env_read, os).
+effect(env_write, os).      effect(os_info, os).
+effect(clock, time).        effect(sleep, time).
+effect(random, random).
+effect(stdin, io).          effect(stdout, io).
+
+-- THE ROOT A VALUE IS READ FROM ---------------------------------------------------------------------------------------
+-- a place an import binds: the module itself (`import os`, `const fs = require('fs')`) or one of its names
+ext_bind[effect](B, Spec, "")  :- assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec).
+ext_bind[effect](B, Spec, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, Spec),
+                                  ext_spec[graph](Spec).
+-- the root of a value, and the key it was taken under at the root when the import named one
+api_root[effect](O, Spec, K) :- found[graph](O, B, _), ext_bind[effect](B, Spec, K).
+api_root[effect](O, Spec, "") :- module_ref[value](O, Spec), ext_spec[graph](Spec).
+-- a name no declaration and no import of the corpus binds: a global of the language or its runtime
+api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _).
+api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
+-- a member of a member keeps its root: `os.path.exists` is read as exists of os
+api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
+api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
+
+-- a call the corpus does not place (outside, or a name an import from outside binds, which the graph calls local)
+ext_site[effect](C) :- site[graph](C), not placed[graph](C).
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
+                               api_root[effect](X, R, "").
+-- a member of a name an import takes from a module is rooted at both: `Files.readAllBytes` after
+-- `import java.nio.file.Files` is readAllBytes of "java/nio/file.Files"
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
+                               api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+
+-- a value an outside call made (`s = socket.socket()`, `f = File(p)`): its methods are read as the methods of that
+-- API's object, rooted at "Root.Key" (Key "" leaves the root alone): `s.connect(a)` is connect of "socket.socket"
+api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+api_obj[effect](O, R, K) :- passes[value](O, Y), api_obj[effect](Y, R, K).
+api_obj[effect](O, R, K) :- found[graph](O, B, _), assign[value](_, B, V), api_obj[effect](V, R, K).
+api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), assign[value](_, B, V), api_obj[effect](V, R, K).
+-- a field a method sets to such a value (`self.pool = PoolManager()`) holds it for every method of its class
+field_obj[effect](H, Key, R, K) :- assign[value](_, B, V), member[value](B, _, Key), api_obj[effect](V, R, K),
+                                   fn_of[code](B, F), contains[graph](H, F), holder[graph](H).
+api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+obj_root[effect](R, K, R) :- api_obj[effect](_, R, K), K = "".
+obj_root[effect](R, K, T) :- api_obj[effect](_, R, K), K != "", T is concat(R, concat(".", K)).
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), api_obj[effect](X, R, K),
+                              obj_root[effect](R, K, T), not api_call[effect](C, _, _).
+
+-- THE EFFECTS ---------------------------------------------------------------------------------------------------------
+api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
+-- a member called on a value whose declared type the corpus does not declare: `s.getInputStream()` with `Socket s` is
+-- getInputStream of "Socket" (the type as the code names it)
+api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T),
+                                not type_decl[graph](T), not type_var[code](T), not api_call[effect](C, _, _),
+                                not api_mcall[effect](C, _, _).
+api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
+lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file[ast_ts](P, _, L).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E).
+call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E).
+effect_of[effect](F, E) :- caller[graph](F, C), call_effect[effect](C, E).
+-- through the calls the graph places by a proof (scope, import, member, this, construct); a call it found only by
+-- name may be another function of that name, so it carries no effect
+proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+effect_of[effect](F, E) :- proven_call[effect](F, G), effect_of[effect](G, E).
+area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+-- by name, for a person: the qualified name of the function and the effect
+effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
+
+-- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
+api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
+api_said[effect](C) :- call_effect[effect](C, _).
+api_unknown[effect](L, R, K, N) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), not api_said[effect](C),
+                                   N is count(C2 : api_at[effect](C2, R, K)).
