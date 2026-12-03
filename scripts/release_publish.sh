@@ -32,6 +32,9 @@ mkdir out npm-dist
 mv artifacts/vsix/grafema-rofl-*.tgz npm-dist/
 mv artifacts/vsix/* out/
 node --experimental-strip-types scripts/npm_check.ts --dist npm-dist --tag "$tag"
+# @grafema/rofl-visual goes with the release's assets: its first version is published by hand (npm trusts a publisher only of a package
+# that exists), then it joins the packages above
+cp npm-dist/grafema-rofl-visual-*.tgz out/
 for d in artifacts/rofl-*; do t=${d#artifacts/rofl-}; for f in "$d"/*; do b=$(basename "$f"); mv "$f" "out/${b%.exe}-$t${b#rofl}"; done; done
 (cd out && sha256sum * > SHA256SUMS)
 if [ -n "$dry" ]; then

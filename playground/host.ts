@@ -7,7 +7,7 @@ import { KERNEL_BOOK, RESERVED, STR_ARITY, ruleIdOf } from '../src/reflect.ts';
 import { fold, keyOf, type Step } from './fold.ts';
 import { chainOf } from './chain.ts';
 import { proofView, type Proven } from '../notebook/draw-proof.ts';
-import { collect, diff, scoped, status, KINDS, VIEW_RELS, unquote as termText, type DrawKind, type View, type World } from '../notebook/draw.ts';
+import { collect, diff, ownKind, scoped, status, KINDS, VIEW_RELS, unquote as termText, type DrawKind, type OwnKind, type View, type World } from '../notebook/draw.ts';
 import { Vocabulary } from '../src/say.ts';
 import { BOOK_ROWS } from '../src/want.ts';
 import { hostFacts } from '../domains/cs/software/code/lang/js/scanner/host_facts.ts';
@@ -710,15 +710,17 @@ export class Host {
     parts.forEach((_, i) => {
       if (refused.has(i)) return;
       const goals = asks[i].filter((x) => x.kind === 'why').flatMap((x) => { try { return [keyOf(x.lit)]; } catch { return []; } });
-      const picture = (kind: DrawKind, r: Rofl, proofsOf: Rofl) => kind === 'proof' ? proofView(goals, proven(proofsOf), world(r, proofsOf).rows('collapsed(A)')?.map((b) => termText(b.A)) ?? []) : collect(kind, world(r, proofsOf));
+      const picture = (kind: DrawKind, r: Rofl, proofsOf: Rofl, own?: OwnKind) => kind === 'proof' && !own ? proofView(goals, proven(proofsOf), world(r, proofsOf).rows('collapsed(A)')?.map((b) => termText(b.A)) ?? []) : collect(kind, world(r, proofsOf), own);
       for (const a of asks[i].filter((x) => x.kind === 'draw')) {
         // `draw K`, or `draw K in F`: the view of the frame F alone (draw.ts scoped)
-        const dm = /^([a-z]+)(?:\s+in\s+(?:the frame\s+)?`?([\w.:-]+)`?)?$/.exec(a.lit.trim());
-        if (!dm || !KINDS.includes(dm[1] as DrawKind)) { outs[i].errors.push(`${a.text}: draw takes ${KINDS.join(', ')}, and after it "in F" for the marks in the frame F alone`); continue; }
-        const kind = dm[1] as DrawKind, only = dm[2], cut = excised.get(i);
-        let view = scoped(picture(kind, f, w), only);
+        const dm = /^([a-z][a-z0-9_]*)(?:\s+in\s+(?:the frame\s+)?`?([\w.:-]+)`?)?$/.exec(a.lit.trim());
+        // a kind of the notebook's own: one its vocabulary declares (domains/visual/kind), drawn like the kind it names or as its own facts
+        const own = dm && !KINDS.includes(dm[1] as DrawKind) ? ownKind(dm[1], world(f, w)) ?? undefined : undefined;
+        if (!dm || !KINDS.includes(dm[1] as DrawKind) && !own) { outs[i].errors.push(`${a.text}: draw takes ${KINDS.join(', ')} or a kind of the notebook's own (@kind: "A picture kind K reads R with N places"), and after it "in F" for the marks in the frame F alone`); continue; }
+        const kind = own ? own.like ?? 'own' : dm[1] as DrawKind, only = dm[2], cut = excised.get(i);
+        let view = scoped(picture(kind, f, w, own), only);
         status(view, seen);
-        if (cut) { const after = scoped(picture(kind, cut.world, cut.world), only); status(after, { ...seen, failing: cut.failing }); view = diff(view, after); }
+        if (cut) { const after = scoped(picture(kind, cut.world, cut.world, own), only); status(after, { ...seen, failing: cut.failing }); view = diff(view, after); }
         if (partial) view.notes.push('the run stopped at its limit, so marks may be missing');
         outs[i].lines.push({ unasked: unread[i], kind: 'draw', text: a.text, lit: a.lit, rows: [], total: Object.keys(view.marks).length, ok: true, view });
       }
