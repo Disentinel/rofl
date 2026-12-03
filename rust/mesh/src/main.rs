@@ -40,6 +40,7 @@ fn main() {
     let mut budget = 0u64;
     // the stock evaluator: a program its stratum table cannot order is refused
     let mut strata = false;
+    let mut asks_out = false;
     let mut whynots: Vec<(String, bool)> = Vec::new();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
@@ -172,7 +173,9 @@ fn main() {
                 let_go = w.let_go;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
-                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || strata {
+                // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
+                asks_out = w.rules.iter().any(|r| r.head.rel.starts_with("want_key[") || r.head.rel.starts_with("scan_request["));
+                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -556,7 +559,7 @@ fn main() {
     }
     let printed = shown.clone();
     for (i, r) in prog.rels.iter().enumerate() {
-        shown[i] |= strata && r.name.starts_with("stratum[");
+        shown[i] |= strata && r.name.starts_with("stratum[") || asks_out && !r.name.starts_with('$');
     }
     let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
@@ -1044,6 +1047,44 @@ fn main() {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
         std::process::exit(0);
     }
+    // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
+    if asks_out && ticks == 0 {
+        let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0);
+        if let (Some(s), true) = (session.as_mut(), round < 32) {
+            for (i, r) in prog.rels.iter().enumerate() {
+                let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
+                if name.starts_with('$') || book.starts_with('$') || r.arity == 0 {
+                    continue;
+                }
+                let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
+                for row in results[r.fin.unwrap_or(i)].2.chunks(r.arity) {
+                    let args: Vec<rofl::term::Term> = row.iter().map(|v| whynot::term(s, *v)).collect();
+                    let h = std::mem::take(&mut s.eval.h);
+                    s.eval.store.put(&h, rs, ps, &args, 0);
+                    s.eval.h = h;
+                }
+            }
+            s.captured = Some(String::new());
+            match s.requests_round() {
+                Ok(n) if n > 0 => {
+                    let f = std::env::temp_dir().join(format!("mesh-answers-{}-{round}.rofl", std::process::id()));
+                    let text = s.captured.take().unwrap_or_default();
+                    if std::env::var_os("MESH_TRACE").is_some() {
+                        eprintln!("answers of round {round}:\n{text}");
+                    }
+                    std::fs::write(&f, text).expect("answers written");
+                    let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
+                    let _ = std::fs::remove_file(&f);
+                    std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+                }
+                Ok(_) => {}
+                Err(m) => {
+                    eprintln!("refused: {m}");
+                    std::process::exit(3);
+                }
+            }
+        }
+    }
     // a later tick runs the program the first one judged
     if strata && staged.is_none() {
         if let Some(s) = session.as_mut() {
@@ -1065,7 +1106,8 @@ fn main() {
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
         let r = &prog.rels[i];
-        if r.name.split('[').next().is_some_and(|n| let_go.contains(n)) {
+        // a request round's answers come by delta after the lower stage was cut: what they derive is kept
+        if r.name.split('[').next().is_some_and(|n| let_go.contains(n)) && std::env::var_os("MESH_REQ_ROUND").is_none() {
             if let Some((n, h)) = given_census.get(&r.name) {
                 println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
             }

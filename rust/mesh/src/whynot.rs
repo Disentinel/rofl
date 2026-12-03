@@ -7,7 +7,7 @@ use crate::val::{self, Entry, Val};
 use rofl::session::Session;
 use rofl::term::Term;
 
-fn term(s: &mut Session, v: Val) -> Term {
+pub fn term(s: &mut Session, v: Val) -> Term {
     if let Some(i) = val::as_int(v) {
         return Term::int(i);
     }
