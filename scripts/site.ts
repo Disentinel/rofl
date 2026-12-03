@@ -154,6 +154,7 @@ pre.term .cmd { color: var(--fg-0); } pre.term .rem { color: var(--fg-2); } pre.
 .b { color: var(--fg-2); font-size: 13px; padding: 0 16px 18px; }
 .scale { display: grid; gap: 24px; margin-top: 28px; }
 .soon { margin-top: 24px; color: var(--fg-2); font-size: 13px; }
+.end h2 { font-size: clamp(30px, 4.4vw, 56px); } .go { margin: 0; padding: 0 16px 20px; } a.cta.ghost { background: none; color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
 footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top: 1px solid var(--fg-4); display: flex; flex-wrap: wrap; gap: 24px; }
 @media (max-width: 860px) { .hero, .run { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { header { padding: 12px 16px; } nav a:not(.cta) { display: none; } main { padding: 0 16px 40px; } section { padding-top: 48px; } footer { padding: 24px 16px 40px; } .note { padding-left: 16px; } }
@@ -208,6 +209,15 @@ footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top:
 <div class="panel"><span class="eye">// a company · two products on one platform, in five layers · drag to turn</span>${nb('scale-platform.rofl.md', '', 'borders')}</div>
 </div>
 <p class="soon">Next on this line: many such models federated across a company. In progress.</p>
+</section>
+<section class="end">
+<p class="kicker">Your move</p>
+<h2>Write your system down. <em>ROFL at what it really does.</em></h2>
+<div class="run">
+<div class="panel"><span class="eye">// in the browser · nothing to install</span><p class="said">Open the workbench, pick an example and change a fact. The picture and the checks follow.</p><p class="go"><a class="cta" href="${esc(doors[0][4])}/">Open the workbench →</a></p></div>
+<div class="panel"><span class="eye">// with your agent · one line</span><pre class="model"><b>$</b> npm install -g @grafema/rofl
+<b>$</b> rofl-nb model.rofl.md</pre><p class="go"><a class="cta ghost" href="guide/AGENTS.html">What to tell your agent →</a></p></div>
+</div>
 </section>
 </main>
 <footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="course/">Course</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">Built from site/site.rofl.md</a></footer>
