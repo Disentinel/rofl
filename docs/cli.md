@@ -846,8 +846,9 @@ Gain)` is the item of each language that moves the most calls. Checked by
 
 What a function does to the world outside its program is
 `domains/cs/software/code/graph/effects.rofl` with its tables
-`effects/<lang>.rofl` (C, C++, C#, Dart, Go, Java, Kotlin, PHP, Python, Ruby, Swift,
-TypeScript), loaded beside the model:
+`effects/<lang>.rofl` (C, C++, C#, Dart, Go, Java, Kotlin, Objective-C, PHP, Python, Ruby,
+Swift, TypeScript; an Objective-C message is keyed by its whole selector, libc for C and
+Objective-C is in `effects/c.rofl`), loaded beside the model:
 
 ```sh
 G=domains/cs/software/code/graph
