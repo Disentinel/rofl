@@ -2536,7 +2536,35 @@ impl Eval {
     /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
     /// judged), for an engine that evaluates the prepared rules elsewhere.
     pub fn judged_refusal(&mut self) -> Option<String> {
-        match self.refuse_tags().and_then(|_| self.refuse_lattices()).and_then(|_| self.refuse_aggregates()) {
+        match self.refuse_tags().and_then(|_| self.refuse_lattices()).and_then(|_| self.refuse_aggregates()).and_then(|_| self.check_wants()) {
+            Ok(()) => None,
+            Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
+            Err(_) => Some("program rejected".into()),
+        }
+    }
+
+    /// The stock evaluator's refusal of a program its stratum table cannot order (`stratum(Rel, N)`, as evaluated
+    /// elsewhere), for an engine that evaluates the prepared rules elsewhere.
+    pub fn strata_refusal(&mut self, table: &[(Sym, i64)]) -> Option<String> {
+        self.derived_rels = self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next).map(|r| r.clause.head.rel).collect();
+        let compared: HashSet<Sym> = self.lat.subs().filter(|(_, x)| !x.reads.is_empty()).map(|(p, _)| p).collect();
+        let readers = self.shrug_readers.clone();
+        let stratified = |r: &Rc<ERule>| {
+            readers.contains(&r.id) || compared.contains(&r.clause.head.rel) && r.clause.head.temporal != Temporal::Next || r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict
+        };
+        let safe: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe).cloned().collect();
+        let mono: Vec<Rc<ERule>> = safe.iter().filter(|r| !stratified(r)).cloned().collect();
+        let strat_rules: Vec<Rc<ERule>> = safe.iter().filter(|r| stratified(r)).cloned().collect();
+        let mut strat: HashMap<Sym, i64> = HashMap::new();
+        for &(r, n) in table {
+            let e = strat.entry(r).or_insert(n);
+            *e = (*e).max(n);
+        }
+        self.rank_counting(&mut strat);
+        let t = strat.clone();
+        self.rank_unknown_cone(&mut strat);
+        let r = self.check_agg_strata(&strat, &strat_rules).and_then(|_| self.check_lattice_strata(&strat, &strat_rules)).and_then(|_| self.check_unranked_negation(&t, &strat_rules, &mono));
+        match r {
             Ok(()) => None,
             Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
             Err(_) => Some("program rejected".into()),

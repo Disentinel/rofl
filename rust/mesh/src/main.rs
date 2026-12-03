@@ -38,6 +38,8 @@ fn main() {
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
+    // the stock evaluator: a program its stratum table cannot order is refused
+    let mut strata = false;
     let mut whynots: Vec<(String, bool)> = Vec::new();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
@@ -80,6 +82,7 @@ fn main() {
             "--world" => use_world = true,
             "--ask" => ask.push(args.next().expect("--ask REL")),
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
+            "--strata" => strata = true,
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
@@ -169,7 +172,7 @@ fn main() {
                 let_go = w.let_go;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
-                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() {
+                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || strata {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -368,6 +371,20 @@ fn main() {
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         Err(e) => {
+            // the stock evaluator judges the program by its table before it orders anything
+            let mut e = e;
+            if let (true, Some(s)) = (strata, session.as_mut()) {
+                let d = val::dict();
+                let table: Vec<(rofl::term::Sym, i64)> = facts
+                    .iter()
+                    .filter(|(n, a, _)| n.starts_with("stratum[") && *a == 2)
+                    .flat_map(|(_, _, rows)| rows.chunks(2).filter_map(|r| Some((d.text(r[0])?, val::as_int(r[1])?))).collect::<Vec<_>>())
+                    .map(|(n, k)| (s.eval.h.intern(&n), k))
+                    .collect();
+                if let Some(m) = s.eval.strata_refusal(&table) {
+                    e = m;
+                }
+            }
             eprintln!("refused: {e}");
             std::process::exit(2);
         }
@@ -538,6 +555,9 @@ fn main() {
         }
     }
     let printed = shown.clone();
+    for (i, r) in prog.rels.iter().enumerate() {
+        shown[i] |= strata && r.name.starts_with("stratum[");
+    }
     let shown = Arc::new(shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     // what a round of cells stratified by data left unknown, for the next round
@@ -1023,6 +1043,24 @@ fn main() {
     if let Some((_, out)) = &below_of {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
         std::process::exit(0);
+    }
+    // a later tick runs the program the first one judged
+    if strata && staged.is_none() {
+        if let Some(s) = session.as_mut() {
+            let d = val::dict();
+            let mut table = Vec::new();
+            for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("stratum[") && r.arity == 2) {
+                for row in results[r.fin.unwrap_or(i)].2.chunks(2) {
+                    if let (Some(n), Some(k)) = (d.text(row[0]), val::as_int(row[1])) {
+                        table.push((s.eval.h.intern(&n), k));
+                    }
+                }
+            }
+            if let Some(m) = s.eval.strata_refusal(&table) {
+                eprintln!("refused: {m}");
+                std::process::exit(3);
+            }
+        }
     }
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
