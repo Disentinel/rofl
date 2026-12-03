@@ -289,6 +289,838 @@ child[ast_ts]("n89345ee57bd8ab6f_05478571058c", arguments, 0, "n89345ee57bd8ab6f
 node[ast_ts]("n89345ee57bd8ab6f_c3672d3fbecb", cpp, argument_list, "checker.hpp").
 line[ast_ts]("n89345ee57bd8ab6f_c3672d3fbecb", 7).
 attr[ast_ts]("n89345ee57bd8ab6f_c3672d3fbecb", text, "()").
+file[ast_ts]("n6b8e6ab041424e65_root", "macros.cc", cpp).
+node[ast_ts]("n6b8e6ab041424e65_root", cpp, translation_unit, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_root", 1).
+last[ast_ts]("n6b8e6ab041424e65_root", 29).
+child[ast_ts]("n6b8e6ab041424e65_root", c, 0, "n6b8e6ab041424e65_ebf3067b509b").
+node[ast_ts]("n6b8e6ab041424e65_ebf3067b509b", cpp, preproc_include, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ebf3067b509b", 2).
+attr[ast_ts]("n6b8e6ab041424e65_ebf3067b509b", token, "#include").
+child[ast_ts]("n6b8e6ab041424e65_ebf3067b509b", path, 0, "n6b8e6ab041424e65_84558d7d340f").
+node[ast_ts]("n6b8e6ab041424e65_84558d7d340f", cpp, string_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_84558d7d340f", 2).
+child[ast_ts]("n6b8e6ab041424e65_84558d7d340f", c, 0, "n6b8e6ab041424e65_95e78adf6927").
+node[ast_ts]("n6b8e6ab041424e65_95e78adf6927", cpp, string_content, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_95e78adf6927", 2).
+attr[ast_ts]("n6b8e6ab041424e65_95e78adf6927", text, "slice.h").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 1, "n6b8e6ab041424e65_7820a84f8e14").
+node[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", 3).
+last[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", 11).
+child[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", type, 0, "n6b8e6ab041424e65_46f6c2fcf8d8").
+node[ast_ts]("n6b8e6ab041424e65_46f6c2fcf8d8", cpp, class_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_46f6c2fcf8d8", 3).
+child[ast_ts]("n6b8e6ab041424e65_46f6c2fcf8d8", name, 0, "n6b8e6ab041424e65_a63b7306136f").
+node[ast_ts]("n6b8e6ab041424e65_a63b7306136f", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a63b7306136f", 3).
+attr[ast_ts]("n6b8e6ab041424e65_a63b7306136f", text, "EXPORT").
+child[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", declarator, 0, "n6b8e6ab041424e65_aaabee0fc18a").
+node[ast_ts]("n6b8e6ab041424e65_aaabee0fc18a", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_aaabee0fc18a", 3).
+attr[ast_ts]("n6b8e6ab041424e65_aaabee0fc18a", text, "Reader").
+child[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", c, 0, "n6b8e6ab041424e65_fdd0de301a13").
+node[ast_ts]("n6b8e6ab041424e65_fdd0de301a13", cpp, "ERROR", "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_fdd0de301a13", 3).
+parse_error[ast_ts]("n6b8e6ab041424e65_fdd0de301a13", 3).
+attr[ast_ts]("n6b8e6ab041424e65_fdd0de301a13", token, "public").
+child[ast_ts]("n6b8e6ab041424e65_fdd0de301a13", c, 0, "n6b8e6ab041424e65_5f988dd91cc3").
+node[ast_ts]("n6b8e6ab041424e65_5f988dd91cc3", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5f988dd91cc3", 3).
+attr[ast_ts]("n6b8e6ab041424e65_5f988dd91cc3", text, "Source").
+child[ast_ts]("n6b8e6ab041424e65_7820a84f8e14", body, 0, "n6b8e6ab041424e65_a162bfddbee1").
+node[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", 3).
+last[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", 11).
+child[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", c, 0, "n6b8e6ab041424e65_cab2e2ca6420").
+node[ast_ts]("n6b8e6ab041424e65_cab2e2ca6420", cpp, labeled_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_cab2e2ca6420", 4).
+last[ast_ts]("n6b8e6ab041424e65_cab2e2ca6420", 5).
+child[ast_ts]("n6b8e6ab041424e65_cab2e2ca6420", label, 0, "n6b8e6ab041424e65_6cef6e583ee4").
+node[ast_ts]("n6b8e6ab041424e65_6cef6e583ee4", cpp, statement_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_6cef6e583ee4", 4).
+attr[ast_ts]("n6b8e6ab041424e65_6cef6e583ee4", text, "public").
+child[ast_ts]("n6b8e6ab041424e65_cab2e2ca6420", c, 0, "n6b8e6ab041424e65_3dbb9c892e87").
+node[ast_ts]("n6b8e6ab041424e65_3dbb9c892e87", cpp, declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3dbb9c892e87", 5).
+attr[ast_ts]("n6b8e6ab041424e65_3dbb9c892e87", token, "virtual").
+child[ast_ts]("n6b8e6ab041424e65_3dbb9c892e87", type, 0, "n6b8e6ab041424e65_d687fafb967e").
+node[ast_ts]("n6b8e6ab041424e65_d687fafb967e", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_d687fafb967e", 5).
+attr[ast_ts]("n6b8e6ab041424e65_d687fafb967e", text, "bool").
+child[ast_ts]("n6b8e6ab041424e65_3dbb9c892e87", declarator, 0, "n6b8e6ab041424e65_8031db87a9de").
+node[ast_ts]("n6b8e6ab041424e65_8031db87a9de", cpp, init_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8031db87a9de", 5).
+child[ast_ts]("n6b8e6ab041424e65_8031db87a9de", declarator, 0, "n6b8e6ab041424e65_ca29ff6e060d").
+node[ast_ts]("n6b8e6ab041424e65_ca29ff6e060d", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ca29ff6e060d", 5).
+child[ast_ts]("n6b8e6ab041424e65_ca29ff6e060d", declarator, 0, "n6b8e6ab041424e65_30919125d597").
+node[ast_ts]("n6b8e6ab041424e65_30919125d597", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_30919125d597", 5).
+attr[ast_ts]("n6b8e6ab041424e65_30919125d597", text, "Valid").
+child[ast_ts]("n6b8e6ab041424e65_ca29ff6e060d", parameters, 0, "n6b8e6ab041424e65_f77401cdd1eb").
+node[ast_ts]("n6b8e6ab041424e65_f77401cdd1eb", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f77401cdd1eb", 5).
+attr[ast_ts]("n6b8e6ab041424e65_f77401cdd1eb", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_ca29ff6e060d", c, 0, "n6b8e6ab041424e65_53ab93ff56fc").
+node[ast_ts]("n6b8e6ab041424e65_53ab93ff56fc", cpp, type_qualifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_53ab93ff56fc", 5).
+attr[ast_ts]("n6b8e6ab041424e65_53ab93ff56fc", text, "const").
+attr[ast_ts]("n6b8e6ab041424e65_53ab93ff56fc", token, "const").
+attr[ast_ts]("n6b8e6ab041424e65_8031db87a9de", token, "=").
+child[ast_ts]("n6b8e6ab041424e65_8031db87a9de", value, 0, "n6b8e6ab041424e65_7b6ab2fd95dc").
+node[ast_ts]("n6b8e6ab041424e65_7b6ab2fd95dc", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7b6ab2fd95dc", 5).
+attr[ast_ts]("n6b8e6ab041424e65_7b6ab2fd95dc", text, "0").
+child[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", c, 1, "n6b8e6ab041424e65_138ae00972c0").
+node[ast_ts]("n6b8e6ab041424e65_138ae00972c0", cpp, declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_138ae00972c0", 6).
+attr[ast_ts]("n6b8e6ab041424e65_138ae00972c0", token, "virtual").
+child[ast_ts]("n6b8e6ab041424e65_138ae00972c0", type, 0, "n6b8e6ab041424e65_4f4acb030421").
+node[ast_ts]("n6b8e6ab041424e65_4f4acb030421", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4f4acb030421", 6).
+attr[ast_ts]("n6b8e6ab041424e65_4f4acb030421", text, "Reader").
+child[ast_ts]("n6b8e6ab041424e65_138ae00972c0", declarator, 0, "n6b8e6ab041424e65_ac8300f24d47").
+node[ast_ts]("n6b8e6ab041424e65_ac8300f24d47", cpp, init_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ac8300f24d47", 6).
+child[ast_ts]("n6b8e6ab041424e65_ac8300f24d47", declarator, 0, "n6b8e6ab041424e65_a3bf593dca4d").
+node[ast_ts]("n6b8e6ab041424e65_a3bf593dca4d", cpp, pointer_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a3bf593dca4d", 6).
+attr[ast_ts]("n6b8e6ab041424e65_a3bf593dca4d", token, "*").
+child[ast_ts]("n6b8e6ab041424e65_a3bf593dca4d", declarator, 0, "n6b8e6ab041424e65_bb61345d4062").
+node[ast_ts]("n6b8e6ab041424e65_bb61345d4062", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_bb61345d4062", 6).
+child[ast_ts]("n6b8e6ab041424e65_bb61345d4062", declarator, 0, "n6b8e6ab041424e65_41ad88e944e7").
+node[ast_ts]("n6b8e6ab041424e65_41ad88e944e7", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_41ad88e944e7", 6).
+attr[ast_ts]("n6b8e6ab041424e65_41ad88e944e7", text, "Next").
+child[ast_ts]("n6b8e6ab041424e65_bb61345d4062", parameters, 0, "n6b8e6ab041424e65_216576453c58").
+node[ast_ts]("n6b8e6ab041424e65_216576453c58", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_216576453c58", 6).
+attr[ast_ts]("n6b8e6ab041424e65_216576453c58", text, "()").
+attr[ast_ts]("n6b8e6ab041424e65_ac8300f24d47", token, "=").
+child[ast_ts]("n6b8e6ab041424e65_ac8300f24d47", value, 0, "n6b8e6ab041424e65_067b81d34aa2").
+node[ast_ts]("n6b8e6ab041424e65_067b81d34aa2", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_067b81d34aa2", 6).
+attr[ast_ts]("n6b8e6ab041424e65_067b81d34aa2", text, "0").
+child[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", c, 2, "n6b8e6ab041424e65_9dcd9b12c5bd").
+node[ast_ts]("n6b8e6ab041424e65_9dcd9b12c5bd", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9dcd9b12c5bd", 7).
+child[ast_ts]("n6b8e6ab041424e65_9dcd9b12c5bd", type, 0, "n6b8e6ab041424e65_3b0043502630").
+node[ast_ts]("n6b8e6ab041424e65_3b0043502630", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3b0043502630", 7).
+attr[ast_ts]("n6b8e6ab041424e65_3b0043502630", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_9dcd9b12c5bd", declarator, 0, "n6b8e6ab041424e65_cd6fbc999c20").
+node[ast_ts]("n6b8e6ab041424e65_cd6fbc999c20", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_cd6fbc999c20", 7).
+child[ast_ts]("n6b8e6ab041424e65_cd6fbc999c20", declarator, 0, "n6b8e6ab041424e65_82d85977a905").
+node[ast_ts]("n6b8e6ab041424e65_82d85977a905", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_82d85977a905", 7).
+attr[ast_ts]("n6b8e6ab041424e65_82d85977a905", text, "count").
+child[ast_ts]("n6b8e6ab041424e65_cd6fbc999c20", parameters, 0, "n6b8e6ab041424e65_3022028f02c1").
+node[ast_ts]("n6b8e6ab041424e65_3022028f02c1", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3022028f02c1", 7).
+attr[ast_ts]("n6b8e6ab041424e65_3022028f02c1", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_cd6fbc999c20", c, 0, "n6b8e6ab041424e65_2195b0efb6ea").
+node[ast_ts]("n6b8e6ab041424e65_2195b0efb6ea", cpp, type_qualifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2195b0efb6ea", 7).
+attr[ast_ts]("n6b8e6ab041424e65_2195b0efb6ea", text, "const").
+attr[ast_ts]("n6b8e6ab041424e65_2195b0efb6ea", token, "const").
+child[ast_ts]("n6b8e6ab041424e65_9dcd9b12c5bd", body, 0, "n6b8e6ab041424e65_c54ce316ca91").
+node[ast_ts]("n6b8e6ab041424e65_c54ce316ca91", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c54ce316ca91", 7).
+child[ast_ts]("n6b8e6ab041424e65_c54ce316ca91", c, 0, "n6b8e6ab041424e65_c06b75583f7a").
+node[ast_ts]("n6b8e6ab041424e65_c06b75583f7a", cpp, return_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c06b75583f7a", 7).
+child[ast_ts]("n6b8e6ab041424e65_c06b75583f7a", c, 0, "n6b8e6ab041424e65_9e46f9fdb473").
+node[ast_ts]("n6b8e6ab041424e65_9e46f9fdb473", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9e46f9fdb473", 7).
+attr[ast_ts]("n6b8e6ab041424e65_9e46f9fdb473", text, "n_").
+child[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", c, 3, "n6b8e6ab041424e65_0a9735ed0635").
+node[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", 8).
+child[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", c, 0, "n6b8e6ab041424e65_0dfe848b77c8").
+node[ast_ts]("n6b8e6ab041424e65_0dfe848b77c8", cpp, explicit_function_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0dfe848b77c8", 8).
+attr[ast_ts]("n6b8e6ab041424e65_0dfe848b77c8", text, "explicit").
+child[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", declarator, 0, "n6b8e6ab041424e65_ce6ae1554e51").
+node[ast_ts]("n6b8e6ab041424e65_ce6ae1554e51", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ce6ae1554e51", 8).
+child[ast_ts]("n6b8e6ab041424e65_ce6ae1554e51", declarator, 0, "n6b8e6ab041424e65_f99a82c5f4d6").
+node[ast_ts]("n6b8e6ab041424e65_f99a82c5f4d6", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f99a82c5f4d6", 8).
+attr[ast_ts]("n6b8e6ab041424e65_f99a82c5f4d6", text, "Reader").
+child[ast_ts]("n6b8e6ab041424e65_ce6ae1554e51", parameters, 0, "n6b8e6ab041424e65_8015f945efce").
+node[ast_ts]("n6b8e6ab041424e65_8015f945efce", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8015f945efce", 8).
+child[ast_ts]("n6b8e6ab041424e65_8015f945efce", c, 0, "n6b8e6ab041424e65_240c6a3be3d8").
+node[ast_ts]("n6b8e6ab041424e65_240c6a3be3d8", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_240c6a3be3d8", 8).
+child[ast_ts]("n6b8e6ab041424e65_240c6a3be3d8", type, 0, "n6b8e6ab041424e65_5e0c1185b04b").
+node[ast_ts]("n6b8e6ab041424e65_5e0c1185b04b", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5e0c1185b04b", 8).
+attr[ast_ts]("n6b8e6ab041424e65_5e0c1185b04b", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_240c6a3be3d8", declarator, 0, "n6b8e6ab041424e65_029b50397a07").
+node[ast_ts]("n6b8e6ab041424e65_029b50397a07", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_029b50397a07", 8).
+attr[ast_ts]("n6b8e6ab041424e65_029b50397a07", text, "n").
+child[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", c, 1, "n6b8e6ab041424e65_a167e35e63dd").
+node[ast_ts]("n6b8e6ab041424e65_a167e35e63dd", cpp, field_initializer_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a167e35e63dd", 8).
+child[ast_ts]("n6b8e6ab041424e65_a167e35e63dd", c, 0, "n6b8e6ab041424e65_0464370ee05f").
+node[ast_ts]("n6b8e6ab041424e65_0464370ee05f", cpp, field_initializer, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0464370ee05f", 8).
+child[ast_ts]("n6b8e6ab041424e65_0464370ee05f", c, 0, "n6b8e6ab041424e65_ce2114318de8").
+node[ast_ts]("n6b8e6ab041424e65_ce2114318de8", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ce2114318de8", 8).
+attr[ast_ts]("n6b8e6ab041424e65_ce2114318de8", text, "n_").
+child[ast_ts]("n6b8e6ab041424e65_0464370ee05f", c, 1, "n6b8e6ab041424e65_f71e37057299").
+node[ast_ts]("n6b8e6ab041424e65_f71e37057299", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f71e37057299", 8).
+child[ast_ts]("n6b8e6ab041424e65_f71e37057299", c, 0, "n6b8e6ab041424e65_a70e244d477b").
+node[ast_ts]("n6b8e6ab041424e65_a70e244d477b", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a70e244d477b", 8).
+attr[ast_ts]("n6b8e6ab041424e65_a70e244d477b", text, "n").
+child[ast_ts]("n6b8e6ab041424e65_0a9735ed0635", body, 0, "n6b8e6ab041424e65_8c77723580a9").
+node[ast_ts]("n6b8e6ab041424e65_8c77723580a9", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8c77723580a9", 8).
+attr[ast_ts]("n6b8e6ab041424e65_8c77723580a9", text, "{}").
+child[ast_ts]("n6b8e6ab041424e65_a162bfddbee1", c, 4, "n6b8e6ab041424e65_fbe3d2781e12").
+node[ast_ts]("n6b8e6ab041424e65_fbe3d2781e12", cpp, labeled_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_fbe3d2781e12", 9).
+last[ast_ts]("n6b8e6ab041424e65_fbe3d2781e12", 10).
+child[ast_ts]("n6b8e6ab041424e65_fbe3d2781e12", label, 0, "n6b8e6ab041424e65_7067e02a87e8").
+node[ast_ts]("n6b8e6ab041424e65_7067e02a87e8", cpp, statement_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7067e02a87e8", 9).
+attr[ast_ts]("n6b8e6ab041424e65_7067e02a87e8", text, "private").
+child[ast_ts]("n6b8e6ab041424e65_fbe3d2781e12", c, 0, "n6b8e6ab041424e65_9a933b8137c2").
+node[ast_ts]("n6b8e6ab041424e65_9a933b8137c2", cpp, declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9a933b8137c2", 10).
+child[ast_ts]("n6b8e6ab041424e65_9a933b8137c2", type, 0, "n6b8e6ab041424e65_d3a104077d83").
+node[ast_ts]("n6b8e6ab041424e65_d3a104077d83", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_d3a104077d83", 10).
+attr[ast_ts]("n6b8e6ab041424e65_d3a104077d83", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_9a933b8137c2", declarator, 0, "n6b8e6ab041424e65_7c4a701745bf").
+node[ast_ts]("n6b8e6ab041424e65_7c4a701745bf", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7c4a701745bf", 10).
+attr[ast_ts]("n6b8e6ab041424e65_7c4a701745bf", text, "n_").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 2, "n6b8e6ab041424e65_8b37922834b2").
+node[ast_ts]("n6b8e6ab041424e65_8b37922834b2", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8b37922834b2", 11).
+attr[ast_ts]("n6b8e6ab041424e65_8b37922834b2", text, ";").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 3, "n6b8e6ab041424e65_5629173c63c4").
+node[ast_ts]("n6b8e6ab041424e65_5629173c63c4", cpp, class_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5629173c63c4", 12).
+child[ast_ts]("n6b8e6ab041424e65_5629173c63c4", name, 0, "n6b8e6ab041424e65_7c3308bedef8").
+node[ast_ts]("n6b8e6ab041424e65_7c3308bedef8", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7c3308bedef8", 12).
+attr[ast_ts]("n6b8e6ab041424e65_7c3308bedef8", text, "Source").
+child[ast_ts]("n6b8e6ab041424e65_5629173c63c4", body, 0, "n6b8e6ab041424e65_765f5a597dac").
+node[ast_ts]("n6b8e6ab041424e65_765f5a597dac", cpp, field_declaration_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_765f5a597dac", 12).
+child[ast_ts]("n6b8e6ab041424e65_765f5a597dac", c, 0, "n6b8e6ab041424e65_30e1db1980fb").
+node[ast_ts]("n6b8e6ab041424e65_30e1db1980fb", cpp, access_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_30e1db1980fb", 12).
+attr[ast_ts]("n6b8e6ab041424e65_30e1db1980fb", text, "public").
+attr[ast_ts]("n6b8e6ab041424e65_30e1db1980fb", token, "public").
+child[ast_ts]("n6b8e6ab041424e65_765f5a597dac", c, 1, "n6b8e6ab041424e65_224c9eeb71e8").
+node[ast_ts]("n6b8e6ab041424e65_224c9eeb71e8", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_224c9eeb71e8", 12).
+child[ast_ts]("n6b8e6ab041424e65_224c9eeb71e8", type, 0, "n6b8e6ab041424e65_0547a03293d1").
+node[ast_ts]("n6b8e6ab041424e65_0547a03293d1", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0547a03293d1", 12).
+attr[ast_ts]("n6b8e6ab041424e65_0547a03293d1", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_224c9eeb71e8", declarator, 0, "n6b8e6ab041424e65_23f2e8d2d60f").
+node[ast_ts]("n6b8e6ab041424e65_23f2e8d2d60f", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_23f2e8d2d60f", 12).
+child[ast_ts]("n6b8e6ab041424e65_23f2e8d2d60f", declarator, 0, "n6b8e6ab041424e65_47ff91add0be").
+node[ast_ts]("n6b8e6ab041424e65_47ff91add0be", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_47ff91add0be", 12).
+attr[ast_ts]("n6b8e6ab041424e65_47ff91add0be", text, "size").
+child[ast_ts]("n6b8e6ab041424e65_23f2e8d2d60f", parameters, 0, "n6b8e6ab041424e65_96e103a988b5").
+node[ast_ts]("n6b8e6ab041424e65_96e103a988b5", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_96e103a988b5", 12).
+attr[ast_ts]("n6b8e6ab041424e65_96e103a988b5", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_224c9eeb71e8", body, 0, "n6b8e6ab041424e65_cc90b601a2ba").
+node[ast_ts]("n6b8e6ab041424e65_cc90b601a2ba", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_cc90b601a2ba", 12).
+child[ast_ts]("n6b8e6ab041424e65_cc90b601a2ba", c, 0, "n6b8e6ab041424e65_9e33caa1a3f9").
+node[ast_ts]("n6b8e6ab041424e65_9e33caa1a3f9", cpp, return_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9e33caa1a3f9", 12).
+child[ast_ts]("n6b8e6ab041424e65_9e33caa1a3f9", c, 0, "n6b8e6ab041424e65_3c90401decc3").
+node[ast_ts]("n6b8e6ab041424e65_3c90401decc3", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3c90401decc3", 12).
+attr[ast_ts]("n6b8e6ab041424e65_3c90401decc3", text, "1").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 4, "n6b8e6ab041424e65_acf1a64b7b4a").
+node[ast_ts]("n6b8e6ab041424e65_acf1a64b7b4a", cpp, class_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_acf1a64b7b4a", 13).
+last[ast_ts]("n6b8e6ab041424e65_acf1a64b7b4a", 17).
+child[ast_ts]("n6b8e6ab041424e65_acf1a64b7b4a", name, 0, "n6b8e6ab041424e65_3d912bb9181a").
+node[ast_ts]("n6b8e6ab041424e65_3d912bb9181a", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3d912bb9181a", 13).
+attr[ast_ts]("n6b8e6ab041424e65_3d912bb9181a", text, "Tester").
+child[ast_ts]("n6b8e6ab041424e65_acf1a64b7b4a", body, 0, "n6b8e6ab041424e65_8fb3c205a1da").
+node[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", cpp, field_declaration_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", 13).
+last[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", 17).
+child[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", c, 0, "n6b8e6ab041424e65_80124a6bace6").
+node[ast_ts]("n6b8e6ab041424e65_80124a6bace6", cpp, access_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_80124a6bace6", 14).
+attr[ast_ts]("n6b8e6ab041424e65_80124a6bace6", text, "public").
+attr[ast_ts]("n6b8e6ab041424e65_80124a6bace6", token, "public").
+child[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", c, 1, "n6b8e6ab041424e65_4633a982c0bd").
+node[ast_ts]("n6b8e6ab041424e65_4633a982c0bd", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4633a982c0bd", 15).
+child[ast_ts]("n6b8e6ab041424e65_4633a982c0bd", type, 0, "n6b8e6ab041424e65_431354767c28").
+node[ast_ts]("n6b8e6ab041424e65_431354767c28", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_431354767c28", 15).
+attr[ast_ts]("n6b8e6ab041424e65_431354767c28", text, "void").
+child[ast_ts]("n6b8e6ab041424e65_4633a982c0bd", declarator, 0, "n6b8e6ab041424e65_5d8db006a164").
+node[ast_ts]("n6b8e6ab041424e65_5d8db006a164", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5d8db006a164", 15).
+child[ast_ts]("n6b8e6ab041424e65_5d8db006a164", declarator, 0, "n6b8e6ab041424e65_de25b90fe7c9").
+node[ast_ts]("n6b8e6ab041424e65_de25b90fe7c9", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_de25b90fe7c9", 15).
+attr[ast_ts]("n6b8e6ab041424e65_de25b90fe7c9", text, "put").
+child[ast_ts]("n6b8e6ab041424e65_5d8db006a164", parameters, 0, "n6b8e6ab041424e65_c34ea42e0cff").
+node[ast_ts]("n6b8e6ab041424e65_c34ea42e0cff", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c34ea42e0cff", 15).
+child[ast_ts]("n6b8e6ab041424e65_c34ea42e0cff", c, 0, "n6b8e6ab041424e65_56b8dc067ab5").
+node[ast_ts]("n6b8e6ab041424e65_56b8dc067ab5", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_56b8dc067ab5", 15).
+child[ast_ts]("n6b8e6ab041424e65_56b8dc067ab5", type, 0, "n6b8e6ab041424e65_9487865b6caf").
+node[ast_ts]("n6b8e6ab041424e65_9487865b6caf", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9487865b6caf", 15).
+attr[ast_ts]("n6b8e6ab041424e65_9487865b6caf", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_56b8dc067ab5", declarator, 0, "n6b8e6ab041424e65_53548df209ce").
+node[ast_ts]("n6b8e6ab041424e65_53548df209ce", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_53548df209ce", 15).
+attr[ast_ts]("n6b8e6ab041424e65_53548df209ce", text, "k").
+child[ast_ts]("n6b8e6ab041424e65_4633a982c0bd", body, 0, "n6b8e6ab041424e65_7183a836eafe").
+node[ast_ts]("n6b8e6ab041424e65_7183a836eafe", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7183a836eafe", 15).
+attr[ast_ts]("n6b8e6ab041424e65_7183a836eafe", text, "{}").
+child[ast_ts]("n6b8e6ab041424e65_8fb3c205a1da", c, 2, "n6b8e6ab041424e65_000cedabc301").
+node[ast_ts]("n6b8e6ab041424e65_000cedabc301", cpp, field_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_000cedabc301", 16).
+child[ast_ts]("n6b8e6ab041424e65_000cedabc301", type, 0, "n6b8e6ab041424e65_84b0be2969c3").
+node[ast_ts]("n6b8e6ab041424e65_84b0be2969c3", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_84b0be2969c3", 16).
+attr[ast_ts]("n6b8e6ab041424e65_84b0be2969c3", text, "void").
+child[ast_ts]("n6b8e6ab041424e65_000cedabc301", declarator, 0, "n6b8e6ab041424e65_77cc34e6e478").
+node[ast_ts]("n6b8e6ab041424e65_77cc34e6e478", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_77cc34e6e478", 16).
+child[ast_ts]("n6b8e6ab041424e65_77cc34e6e478", declarator, 0, "n6b8e6ab041424e65_a89473933557").
+node[ast_ts]("n6b8e6ab041424e65_a89473933557", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a89473933557", 16).
+attr[ast_ts]("n6b8e6ab041424e65_a89473933557", text, "get").
+child[ast_ts]("n6b8e6ab041424e65_77cc34e6e478", parameters, 0, "n6b8e6ab041424e65_21b927e6532f").
+node[ast_ts]("n6b8e6ab041424e65_21b927e6532f", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_21b927e6532f", 16).
+attr[ast_ts]("n6b8e6ab041424e65_21b927e6532f", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 5, "n6b8e6ab041424e65_f38a24541380").
+node[ast_ts]("n6b8e6ab041424e65_f38a24541380", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f38a24541380", 18).
+child[ast_ts]("n6b8e6ab041424e65_f38a24541380", type, 0, "n6b8e6ab041424e65_3015f1e176f2").
+node[ast_ts]("n6b8e6ab041424e65_3015f1e176f2", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3015f1e176f2", 18).
+attr[ast_ts]("n6b8e6ab041424e65_3015f1e176f2", text, "void").
+child[ast_ts]("n6b8e6ab041424e65_f38a24541380", declarator, 0, "n6b8e6ab041424e65_2591d917e8c6").
+node[ast_ts]("n6b8e6ab041424e65_2591d917e8c6", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2591d917e8c6", 18).
+child[ast_ts]("n6b8e6ab041424e65_2591d917e8c6", declarator, 0, "n6b8e6ab041424e65_2c6f1f836fb0").
+node[ast_ts]("n6b8e6ab041424e65_2c6f1f836fb0", cpp, qualified_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2c6f1f836fb0", 18).
+child[ast_ts]("n6b8e6ab041424e65_2c6f1f836fb0", scope, 0, "n6b8e6ab041424e65_013583fbe575").
+node[ast_ts]("n6b8e6ab041424e65_013583fbe575", cpp, namespace_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_013583fbe575", 18).
+attr[ast_ts]("n6b8e6ab041424e65_013583fbe575", text, "Tester").
+child[ast_ts]("n6b8e6ab041424e65_2c6f1f836fb0", name, 0, "n6b8e6ab041424e65_52804e6642f3").
+node[ast_ts]("n6b8e6ab041424e65_52804e6642f3", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_52804e6642f3", 18).
+attr[ast_ts]("n6b8e6ab041424e65_52804e6642f3", text, "get").
+child[ast_ts]("n6b8e6ab041424e65_2591d917e8c6", parameters, 0, "n6b8e6ab041424e65_8aaf8363f725").
+node[ast_ts]("n6b8e6ab041424e65_8aaf8363f725", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8aaf8363f725", 18).
+attr[ast_ts]("n6b8e6ab041424e65_8aaf8363f725", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_f38a24541380", body, 0, "n6b8e6ab041424e65_1ff889b591f0").
+node[ast_ts]("n6b8e6ab041424e65_1ff889b591f0", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1ff889b591f0", 18).
+child[ast_ts]("n6b8e6ab041424e65_1ff889b591f0", c, 0, "n6b8e6ab041424e65_2c59e2385ba5").
+node[ast_ts]("n6b8e6ab041424e65_2c59e2385ba5", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2c59e2385ba5", 18).
+child[ast_ts]("n6b8e6ab041424e65_2c59e2385ba5", c, 0, "n6b8e6ab041424e65_81dfb7571849").
+node[ast_ts]("n6b8e6ab041424e65_81dfb7571849", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_81dfb7571849", 18).
+child[ast_ts]("n6b8e6ab041424e65_81dfb7571849", function, 0, "n6b8e6ab041424e65_c6d31491c878").
+node[ast_ts]("n6b8e6ab041424e65_c6d31491c878", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c6d31491c878", 18).
+attr[ast_ts]("n6b8e6ab041424e65_c6d31491c878", text, "put").
+child[ast_ts]("n6b8e6ab041424e65_81dfb7571849", arguments, 0, "n6b8e6ab041424e65_35011daaa7ec").
+node[ast_ts]("n6b8e6ab041424e65_35011daaa7ec", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_35011daaa7ec", 18).
+child[ast_ts]("n6b8e6ab041424e65_35011daaa7ec", c, 0, "n6b8e6ab041424e65_131efe77ebfc").
+node[ast_ts]("n6b8e6ab041424e65_131efe77ebfc", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_131efe77ebfc", 18).
+attr[ast_ts]("n6b8e6ab041424e65_131efe77ebfc", text, "1").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 6, "n6b8e6ab041424e65_de2176bcad76").
+node[ast_ts]("n6b8e6ab041424e65_de2176bcad76", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_de2176bcad76", 19).
+child[ast_ts]("n6b8e6ab041424e65_de2176bcad76", declarator, 0, "n6b8e6ab041424e65_56ba0b16ccc1").
+node[ast_ts]("n6b8e6ab041424e65_56ba0b16ccc1", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_56ba0b16ccc1", 19).
+child[ast_ts]("n6b8e6ab041424e65_56ba0b16ccc1", declarator, 0, "n6b8e6ab041424e65_22886b3ce433").
+node[ast_ts]("n6b8e6ab041424e65_22886b3ce433", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_22886b3ce433", 19).
+attr[ast_ts]("n6b8e6ab041424e65_22886b3ce433", text, "TEST_F").
+child[ast_ts]("n6b8e6ab041424e65_56ba0b16ccc1", parameters, 0, "n6b8e6ab041424e65_4e1d7c1b2314").
+node[ast_ts]("n6b8e6ab041424e65_4e1d7c1b2314", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4e1d7c1b2314", 19).
+child[ast_ts]("n6b8e6ab041424e65_4e1d7c1b2314", c, 0, "n6b8e6ab041424e65_184c260caee5").
+node[ast_ts]("n6b8e6ab041424e65_184c260caee5", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_184c260caee5", 19).
+child[ast_ts]("n6b8e6ab041424e65_184c260caee5", type, 0, "n6b8e6ab041424e65_b3231011f480").
+node[ast_ts]("n6b8e6ab041424e65_b3231011f480", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_b3231011f480", 19).
+attr[ast_ts]("n6b8e6ab041424e65_b3231011f480", text, "Tester").
+child[ast_ts]("n6b8e6ab041424e65_4e1d7c1b2314", c, 1, "n6b8e6ab041424e65_e386b798a757").
+node[ast_ts]("n6b8e6ab041424e65_e386b798a757", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e386b798a757", 19).
+child[ast_ts]("n6b8e6ab041424e65_e386b798a757", type, 0, "n6b8e6ab041424e65_703aa8ec6c9d").
+node[ast_ts]("n6b8e6ab041424e65_703aa8ec6c9d", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_703aa8ec6c9d", 19).
+attr[ast_ts]("n6b8e6ab041424e65_703aa8ec6c9d", text, "Works").
+child[ast_ts]("n6b8e6ab041424e65_de2176bcad76", body, 0, "n6b8e6ab041424e65_18f2354d2251").
+node[ast_ts]("n6b8e6ab041424e65_18f2354d2251", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_18f2354d2251", 19).
+child[ast_ts]("n6b8e6ab041424e65_18f2354d2251", c, 0, "n6b8e6ab041424e65_4ea746b738b5").
+node[ast_ts]("n6b8e6ab041424e65_4ea746b738b5", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4ea746b738b5", 19).
+child[ast_ts]("n6b8e6ab041424e65_4ea746b738b5", c, 0, "n6b8e6ab041424e65_802f39bcbcbd").
+node[ast_ts]("n6b8e6ab041424e65_802f39bcbcbd", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_802f39bcbcbd", 19).
+child[ast_ts]("n6b8e6ab041424e65_802f39bcbcbd", function, 0, "n6b8e6ab041424e65_1128921d8486").
+node[ast_ts]("n6b8e6ab041424e65_1128921d8486", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1128921d8486", 19).
+attr[ast_ts]("n6b8e6ab041424e65_1128921d8486", text, "put").
+child[ast_ts]("n6b8e6ab041424e65_802f39bcbcbd", arguments, 0, "n6b8e6ab041424e65_e71a82a1fbbb").
+node[ast_ts]("n6b8e6ab041424e65_e71a82a1fbbb", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e71a82a1fbbb", 19).
+child[ast_ts]("n6b8e6ab041424e65_e71a82a1fbbb", c, 0, "n6b8e6ab041424e65_7fd3bae1193f").
+node[ast_ts]("n6b8e6ab041424e65_7fd3bae1193f", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7fd3bae1193f", 19).
+attr[ast_ts]("n6b8e6ab041424e65_7fd3bae1193f", text, "2").
+child[ast_ts]("n6b8e6ab041424e65_18f2354d2251", c, 1, "n6b8e6ab041424e65_f2514bdd0cca").
+node[ast_ts]("n6b8e6ab041424e65_f2514bdd0cca", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f2514bdd0cca", 19).
+child[ast_ts]("n6b8e6ab041424e65_f2514bdd0cca", c, 0, "n6b8e6ab041424e65_07ec755057a0").
+node[ast_ts]("n6b8e6ab041424e65_07ec755057a0", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_07ec755057a0", 19).
+child[ast_ts]("n6b8e6ab041424e65_07ec755057a0", function, 0, "n6b8e6ab041424e65_32e05aee45b0").
+node[ast_ts]("n6b8e6ab041424e65_32e05aee45b0", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_32e05aee45b0", 19).
+attr[ast_ts]("n6b8e6ab041424e65_32e05aee45b0", text, "get").
+child[ast_ts]("n6b8e6ab041424e65_07ec755057a0", arguments, 0, "n6b8e6ab041424e65_b767cd8108e0").
+node[ast_ts]("n6b8e6ab041424e65_b767cd8108e0", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_b767cd8108e0", 19).
+attr[ast_ts]("n6b8e6ab041424e65_b767cd8108e0", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 7, "n6b8e6ab041424e65_c0bc00161197").
+node[ast_ts]("n6b8e6ab041424e65_c0bc00161197", cpp, template_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c0bc00161197", 20).
+child[ast_ts]("n6b8e6ab041424e65_c0bc00161197", parameters, 0, "n6b8e6ab041424e65_0f45268e087d").
+node[ast_ts]("n6b8e6ab041424e65_0f45268e087d", cpp, template_parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0f45268e087d", 20).
+attr[ast_ts]("n6b8e6ab041424e65_0f45268e087d", token, "<").
+child[ast_ts]("n6b8e6ab041424e65_0f45268e087d", c, 0, "n6b8e6ab041424e65_25af49f4d599").
+node[ast_ts]("n6b8e6ab041424e65_25af49f4d599", cpp, type_parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_25af49f4d599", 20).
+child[ast_ts]("n6b8e6ab041424e65_25af49f4d599", c, 0, "n6b8e6ab041424e65_498671065645").
+node[ast_ts]("n6b8e6ab041424e65_498671065645", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_498671065645", 20).
+attr[ast_ts]("n6b8e6ab041424e65_498671065645", text, "K").
+attr[ast_ts]("n6b8e6ab041424e65_0f45268e087d", token, ">").
+child[ast_ts]("n6b8e6ab041424e65_c0bc00161197", c, 0, "n6b8e6ab041424e65_4ca6884cf1d3").
+node[ast_ts]("n6b8e6ab041424e65_4ca6884cf1d3", cpp, class_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4ca6884cf1d3", 20).
+child[ast_ts]("n6b8e6ab041424e65_4ca6884cf1d3", name, 0, "n6b8e6ab041424e65_70969897ad79").
+node[ast_ts]("n6b8e6ab041424e65_70969897ad79", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_70969897ad79", 20).
+attr[ast_ts]("n6b8e6ab041424e65_70969897ad79", text, "Box").
+child[ast_ts]("n6b8e6ab041424e65_4ca6884cf1d3", body, 0, "n6b8e6ab041424e65_5e2d857b2e71").
+node[ast_ts]("n6b8e6ab041424e65_5e2d857b2e71", cpp, field_declaration_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5e2d857b2e71", 20).
+child[ast_ts]("n6b8e6ab041424e65_5e2d857b2e71", c, 0, "n6b8e6ab041424e65_06863da03f9d").
+node[ast_ts]("n6b8e6ab041424e65_06863da03f9d", cpp, access_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_06863da03f9d", 20).
+attr[ast_ts]("n6b8e6ab041424e65_06863da03f9d", text, "public").
+attr[ast_ts]("n6b8e6ab041424e65_06863da03f9d", token, "public").
+child[ast_ts]("n6b8e6ab041424e65_5e2d857b2e71", c, 1, "n6b8e6ab041424e65_656319529809").
+node[ast_ts]("n6b8e6ab041424e65_656319529809", cpp, field_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_656319529809", 20).
+child[ast_ts]("n6b8e6ab041424e65_656319529809", type, 0, "n6b8e6ab041424e65_ef2606cd608f").
+node[ast_ts]("n6b8e6ab041424e65_ef2606cd608f", cpp, class_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ef2606cd608f", 20).
+child[ast_ts]("n6b8e6ab041424e65_ef2606cd608f", name, 0, "n6b8e6ab041424e65_fa68859d0970").
+node[ast_ts]("n6b8e6ab041424e65_fa68859d0970", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_fa68859d0970", 20).
+attr[ast_ts]("n6b8e6ab041424e65_fa68859d0970", text, "Iter").
+child[ast_ts]("n6b8e6ab041424e65_ef2606cd608f", body, 0, "n6b8e6ab041424e65_f6cbc846e68e").
+node[ast_ts]("n6b8e6ab041424e65_f6cbc846e68e", cpp, field_declaration_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f6cbc846e68e", 20).
+child[ast_ts]("n6b8e6ab041424e65_f6cbc846e68e", c, 0, "n6b8e6ab041424e65_4222b1da4e0c").
+node[ast_ts]("n6b8e6ab041424e65_4222b1da4e0c", cpp, access_specifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4222b1da4e0c", 20).
+attr[ast_ts]("n6b8e6ab041424e65_4222b1da4e0c", text, "public").
+attr[ast_ts]("n6b8e6ab041424e65_4222b1da4e0c", token, "public").
+child[ast_ts]("n6b8e6ab041424e65_f6cbc846e68e", c, 1, "n6b8e6ab041424e65_544369dee179").
+node[ast_ts]("n6b8e6ab041424e65_544369dee179", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_544369dee179", 20).
+child[ast_ts]("n6b8e6ab041424e65_544369dee179", type, 0, "n6b8e6ab041424e65_95d9515c8c8c").
+node[ast_ts]("n6b8e6ab041424e65_95d9515c8c8c", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_95d9515c8c8c", 20).
+attr[ast_ts]("n6b8e6ab041424e65_95d9515c8c8c", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_544369dee179", declarator, 0, "n6b8e6ab041424e65_d191bc4be836").
+node[ast_ts]("n6b8e6ab041424e65_d191bc4be836", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_d191bc4be836", 20).
+child[ast_ts]("n6b8e6ab041424e65_d191bc4be836", declarator, 0, "n6b8e6ab041424e65_464ca5f01c43").
+node[ast_ts]("n6b8e6ab041424e65_464ca5f01c43", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_464ca5f01c43", 20).
+attr[ast_ts]("n6b8e6ab041424e65_464ca5f01c43", text, "next").
+child[ast_ts]("n6b8e6ab041424e65_d191bc4be836", parameters, 0, "n6b8e6ab041424e65_e26bf9a18a35").
+node[ast_ts]("n6b8e6ab041424e65_e26bf9a18a35", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e26bf9a18a35", 20).
+attr[ast_ts]("n6b8e6ab041424e65_e26bf9a18a35", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_544369dee179", body, 0, "n6b8e6ab041424e65_2cb760915f35").
+node[ast_ts]("n6b8e6ab041424e65_2cb760915f35", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2cb760915f35", 20).
+child[ast_ts]("n6b8e6ab041424e65_2cb760915f35", c, 0, "n6b8e6ab041424e65_e3e740bc826e").
+node[ast_ts]("n6b8e6ab041424e65_e3e740bc826e", cpp, return_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e3e740bc826e", 20).
+child[ast_ts]("n6b8e6ab041424e65_e3e740bc826e", c, 0, "n6b8e6ab041424e65_9c12e909fc40").
+node[ast_ts]("n6b8e6ab041424e65_9c12e909fc40", cpp, number_literal, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9c12e909fc40", 20).
+attr[ast_ts]("n6b8e6ab041424e65_9c12e909fc40", text, "1").
+child[ast_ts]("n6b8e6ab041424e65_5e2d857b2e71", c, 2, "n6b8e6ab041424e65_18954e9bdaa7").
+node[ast_ts]("n6b8e6ab041424e65_18954e9bdaa7", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_18954e9bdaa7", 20).
+child[ast_ts]("n6b8e6ab041424e65_18954e9bdaa7", type, 0, "n6b8e6ab041424e65_bdaf70838a11").
+node[ast_ts]("n6b8e6ab041424e65_bdaf70838a11", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_bdaf70838a11", 20).
+attr[ast_ts]("n6b8e6ab041424e65_bdaf70838a11", text, "void").
+child[ast_ts]("n6b8e6ab041424e65_18954e9bdaa7", declarator, 0, "n6b8e6ab041424e65_e3644a4bce0e").
+node[ast_ts]("n6b8e6ab041424e65_e3644a4bce0e", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e3644a4bce0e", 20).
+child[ast_ts]("n6b8e6ab041424e65_e3644a4bce0e", declarator, 0, "n6b8e6ab041424e65_176b6b7b540a").
+node[ast_ts]("n6b8e6ab041424e65_176b6b7b540a", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_176b6b7b540a", 20).
+attr[ast_ts]("n6b8e6ab041424e65_176b6b7b540a", text, "each").
+child[ast_ts]("n6b8e6ab041424e65_e3644a4bce0e", parameters, 0, "n6b8e6ab041424e65_bacc2d8e3b87").
+node[ast_ts]("n6b8e6ab041424e65_bacc2d8e3b87", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_bacc2d8e3b87", 20).
+child[ast_ts]("n6b8e6ab041424e65_bacc2d8e3b87", c, 0, "n6b8e6ab041424e65_a7cc177c780e").
+node[ast_ts]("n6b8e6ab041424e65_a7cc177c780e", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a7cc177c780e", 20).
+child[ast_ts]("n6b8e6ab041424e65_a7cc177c780e", type, 0, "n6b8e6ab041424e65_f533b1f71258").
+node[ast_ts]("n6b8e6ab041424e65_f533b1f71258", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f533b1f71258", 20).
+attr[ast_ts]("n6b8e6ab041424e65_f533b1f71258", text, "K").
+child[ast_ts]("n6b8e6ab041424e65_a7cc177c780e", declarator, 0, "n6b8e6ab041424e65_0d327b15b4ff").
+node[ast_ts]("n6b8e6ab041424e65_0d327b15b4ff", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0d327b15b4ff", 20).
+attr[ast_ts]("n6b8e6ab041424e65_0d327b15b4ff", text, "k").
+child[ast_ts]("n6b8e6ab041424e65_18954e9bdaa7", body, 0, "n6b8e6ab041424e65_c36880dddf95").
+node[ast_ts]("n6b8e6ab041424e65_c36880dddf95", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c36880dddf95", 20).
+child[ast_ts]("n6b8e6ab041424e65_c36880dddf95", c, 0, "n6b8e6ab041424e65_dfa3871aac89").
+node[ast_ts]("n6b8e6ab041424e65_dfa3871aac89", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_dfa3871aac89", 20).
+child[ast_ts]("n6b8e6ab041424e65_dfa3871aac89", c, 0, "n6b8e6ab041424e65_496e395864eb").
+node[ast_ts]("n6b8e6ab041424e65_496e395864eb", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_496e395864eb", 20).
+child[ast_ts]("n6b8e6ab041424e65_496e395864eb", function, 0, "n6b8e6ab041424e65_f44941a7055e").
+node[ast_ts]("n6b8e6ab041424e65_f44941a7055e", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f44941a7055e", 20).
+child[ast_ts]("n6b8e6ab041424e65_f44941a7055e", argument, 0, "n6b8e6ab041424e65_f51373b4c086").
+node[ast_ts]("n6b8e6ab041424e65_f51373b4c086", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f51373b4c086", 20).
+attr[ast_ts]("n6b8e6ab041424e65_f51373b4c086", text, "k").
+attr[ast_ts]("n6b8e6ab041424e65_f44941a7055e", operator, ".").
+child[ast_ts]("n6b8e6ab041424e65_f44941a7055e", field, 0, "n6b8e6ab041424e65_b89bc27c577a").
+node[ast_ts]("n6b8e6ab041424e65_b89bc27c577a", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_b89bc27c577a", 20).
+attr[ast_ts]("n6b8e6ab041424e65_b89bc27c577a", text, "size").
+child[ast_ts]("n6b8e6ab041424e65_496e395864eb", arguments, 0, "n6b8e6ab041424e65_1b63d8d05ce9").
+node[ast_ts]("n6b8e6ab041424e65_1b63d8d05ce9", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1b63d8d05ce9", 20).
+attr[ast_ts]("n6b8e6ab041424e65_1b63d8d05ce9", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_root", c, 8, "n6b8e6ab041424e65_e1e0c088e194").
+node[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", cpp, function_definition, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", 21).
+last[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", 29).
+child[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", type, 0, "n6b8e6ab041424e65_bd26475059fb").
+node[ast_ts]("n6b8e6ab041424e65_bd26475059fb", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_bd26475059fb", 21).
+attr[ast_ts]("n6b8e6ab041424e65_bd26475059fb", text, "int").
+child[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", declarator, 0, "n6b8e6ab041424e65_96daaa17470f").
+node[ast_ts]("n6b8e6ab041424e65_96daaa17470f", cpp, function_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_96daaa17470f", 21).
+child[ast_ts]("n6b8e6ab041424e65_96daaa17470f", declarator, 0, "n6b8e6ab041424e65_ad215843ef76").
+node[ast_ts]("n6b8e6ab041424e65_ad215843ef76", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ad215843ef76", 21).
+attr[ast_ts]("n6b8e6ab041424e65_ad215843ef76", text, "use").
+child[ast_ts]("n6b8e6ab041424e65_96daaa17470f", parameters, 0, "n6b8e6ab041424e65_3579da778e0d").
+node[ast_ts]("n6b8e6ab041424e65_3579da778e0d", cpp, parameter_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3579da778e0d", 21).
+child[ast_ts]("n6b8e6ab041424e65_3579da778e0d", c, 0, "n6b8e6ab041424e65_a317cdc6f152").
+node[ast_ts]("n6b8e6ab041424e65_a317cdc6f152", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a317cdc6f152", 21).
+child[ast_ts]("n6b8e6ab041424e65_a317cdc6f152", type, 0, "n6b8e6ab041424e65_35b4c49db6e4").
+node[ast_ts]("n6b8e6ab041424e65_35b4c49db6e4", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_35b4c49db6e4", 21).
+attr[ast_ts]("n6b8e6ab041424e65_35b4c49db6e4", text, "Reader").
+child[ast_ts]("n6b8e6ab041424e65_a317cdc6f152", declarator, 0, "n6b8e6ab041424e65_5c7d24812cb9").
+node[ast_ts]("n6b8e6ab041424e65_5c7d24812cb9", cpp, pointer_declarator, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5c7d24812cb9", 21).
+attr[ast_ts]("n6b8e6ab041424e65_5c7d24812cb9", token, "*").
+child[ast_ts]("n6b8e6ab041424e65_5c7d24812cb9", declarator, 0, "n6b8e6ab041424e65_1c41e878e92f").
+node[ast_ts]("n6b8e6ab041424e65_1c41e878e92f", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1c41e878e92f", 21).
+attr[ast_ts]("n6b8e6ab041424e65_1c41e878e92f", text, "r").
+child[ast_ts]("n6b8e6ab041424e65_3579da778e0d", c, 1, "n6b8e6ab041424e65_64e993de07e0").
+node[ast_ts]("n6b8e6ab041424e65_64e993de07e0", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_64e993de07e0", 21).
+child[ast_ts]("n6b8e6ab041424e65_64e993de07e0", type, 0, "n6b8e6ab041424e65_95f4137156d7").
+node[ast_ts]("n6b8e6ab041424e65_95f4137156d7", cpp, qualified_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_95f4137156d7", 21).
+child[ast_ts]("n6b8e6ab041424e65_95f4137156d7", scope, 0, "n6b8e6ab041424e65_daeb2a762849").
+node[ast_ts]("n6b8e6ab041424e65_daeb2a762849", cpp, namespace_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_daeb2a762849", 21).
+attr[ast_ts]("n6b8e6ab041424e65_daeb2a762849", text, "std").
+child[ast_ts]("n6b8e6ab041424e65_95f4137156d7", name, 0, "n6b8e6ab041424e65_a7a8f321edc0").
+node[ast_ts]("n6b8e6ab041424e65_a7a8f321edc0", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a7a8f321edc0", 21).
+attr[ast_ts]("n6b8e6ab041424e65_a7a8f321edc0", text, "string").
+child[ast_ts]("n6b8e6ab041424e65_64e993de07e0", declarator, 0, "n6b8e6ab041424e65_9cb1655d8dbb").
+node[ast_ts]("n6b8e6ab041424e65_9cb1655d8dbb", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_9cb1655d8dbb", 21).
+attr[ast_ts]("n6b8e6ab041424e65_9cb1655d8dbb", text, "s").
+child[ast_ts]("n6b8e6ab041424e65_3579da778e0d", c, 2, "n6b8e6ab041424e65_1a0cd29016d9").
+node[ast_ts]("n6b8e6ab041424e65_1a0cd29016d9", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1a0cd29016d9", 21).
+child[ast_ts]("n6b8e6ab041424e65_1a0cd29016d9", type, 0, "n6b8e6ab041424e65_1d52939b75bd").
+node[ast_ts]("n6b8e6ab041424e65_1d52939b75bd", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_1d52939b75bd", 21).
+attr[ast_ts]("n6b8e6ab041424e65_1d52939b75bd", text, "Slice").
+child[ast_ts]("n6b8e6ab041424e65_1a0cd29016d9", declarator, 0, "n6b8e6ab041424e65_4bf512e0b6be").
+node[ast_ts]("n6b8e6ab041424e65_4bf512e0b6be", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4bf512e0b6be", 21).
+attr[ast_ts]("n6b8e6ab041424e65_4bf512e0b6be", text, "sl").
+child[ast_ts]("n6b8e6ab041424e65_3579da778e0d", c, 3, "n6b8e6ab041424e65_eaf355f6bff5").
+node[ast_ts]("n6b8e6ab041424e65_eaf355f6bff5", cpp, parameter_declaration, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_eaf355f6bff5", 21).
+child[ast_ts]("n6b8e6ab041424e65_eaf355f6bff5", type, 0, "n6b8e6ab041424e65_3f2c33b34343").
+node[ast_ts]("n6b8e6ab041424e65_3f2c33b34343", cpp, qualified_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3f2c33b34343", 21).
+child[ast_ts]("n6b8e6ab041424e65_3f2c33b34343", scope, 0, "n6b8e6ab041424e65_0883e8fcdbda").
+node[ast_ts]("n6b8e6ab041424e65_0883e8fcdbda", cpp, template_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0883e8fcdbda", 21).
+child[ast_ts]("n6b8e6ab041424e65_0883e8fcdbda", name, 0, "n6b8e6ab041424e65_3cec07431166").
+node[ast_ts]("n6b8e6ab041424e65_3cec07431166", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3cec07431166", 21).
+attr[ast_ts]("n6b8e6ab041424e65_3cec07431166", text, "Box").
+child[ast_ts]("n6b8e6ab041424e65_0883e8fcdbda", arguments, 0, "n6b8e6ab041424e65_674d0028ed99").
+node[ast_ts]("n6b8e6ab041424e65_674d0028ed99", cpp, template_argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_674d0028ed99", 21).
+attr[ast_ts]("n6b8e6ab041424e65_674d0028ed99", token, "<").
+child[ast_ts]("n6b8e6ab041424e65_674d0028ed99", c, 0, "n6b8e6ab041424e65_faf5cd387c8f").
+node[ast_ts]("n6b8e6ab041424e65_faf5cd387c8f", cpp, type_descriptor, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_faf5cd387c8f", 21).
+child[ast_ts]("n6b8e6ab041424e65_faf5cd387c8f", type, 0, "n6b8e6ab041424e65_104215492674").
+node[ast_ts]("n6b8e6ab041424e65_104215492674", cpp, primitive_type, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_104215492674", 21).
+attr[ast_ts]("n6b8e6ab041424e65_104215492674", text, "int").
+attr[ast_ts]("n6b8e6ab041424e65_674d0028ed99", token, ">").
+child[ast_ts]("n6b8e6ab041424e65_3f2c33b34343", name, 0, "n6b8e6ab041424e65_04ccf621d927").
+node[ast_ts]("n6b8e6ab041424e65_04ccf621d927", cpp, type_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_04ccf621d927", 21).
+attr[ast_ts]("n6b8e6ab041424e65_04ccf621d927", text, "Iter").
+child[ast_ts]("n6b8e6ab041424e65_eaf355f6bff5", declarator, 0, "n6b8e6ab041424e65_13076d6e4478").
+node[ast_ts]("n6b8e6ab041424e65_13076d6e4478", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_13076d6e4478", 21).
+attr[ast_ts]("n6b8e6ab041424e65_13076d6e4478", text, "it").
+child[ast_ts]("n6b8e6ab041424e65_e1e0c088e194", body, 0, "n6b8e6ab041424e65_b8b1fca28580").
+node[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", cpp, compound_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", 21).
+last[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", 29).
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 0, "n6b8e6ab041424e65_29c7b891ac80").
+node[ast_ts]("n6b8e6ab041424e65_29c7b891ac80", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_29c7b891ac80", 22).
+child[ast_ts]("n6b8e6ab041424e65_29c7b891ac80", c, 0, "n6b8e6ab041424e65_c8efd06ee10d").
+node[ast_ts]("n6b8e6ab041424e65_c8efd06ee10d", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_c8efd06ee10d", 22).
+child[ast_ts]("n6b8e6ab041424e65_c8efd06ee10d", function, 0, "n6b8e6ab041424e65_dad9939c315d").
+node[ast_ts]("n6b8e6ab041424e65_dad9939c315d", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_dad9939c315d", 22).
+child[ast_ts]("n6b8e6ab041424e65_dad9939c315d", argument, 0, "n6b8e6ab041424e65_15daad0eaedc").
+node[ast_ts]("n6b8e6ab041424e65_15daad0eaedc", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_15daad0eaedc", 22).
+attr[ast_ts]("n6b8e6ab041424e65_15daad0eaedc", text, "r").
+attr[ast_ts]("n6b8e6ab041424e65_dad9939c315d", operator, "->").
+child[ast_ts]("n6b8e6ab041424e65_dad9939c315d", field, 0, "n6b8e6ab041424e65_30caeeb996ea").
+node[ast_ts]("n6b8e6ab041424e65_30caeeb996ea", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_30caeeb996ea", 22).
+attr[ast_ts]("n6b8e6ab041424e65_30caeeb996ea", text, "Valid").
+child[ast_ts]("n6b8e6ab041424e65_c8efd06ee10d", arguments, 0, "n6b8e6ab041424e65_230dbed3b1c6").
+node[ast_ts]("n6b8e6ab041424e65_230dbed3b1c6", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_230dbed3b1c6", 22).
+attr[ast_ts]("n6b8e6ab041424e65_230dbed3b1c6", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 1, "n6b8e6ab041424e65_264495b0fac7").
+node[ast_ts]("n6b8e6ab041424e65_264495b0fac7", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_264495b0fac7", 23).
+child[ast_ts]("n6b8e6ab041424e65_264495b0fac7", c, 0, "n6b8e6ab041424e65_fbff02a8f477").
+node[ast_ts]("n6b8e6ab041424e65_fbff02a8f477", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_fbff02a8f477", 23).
+child[ast_ts]("n6b8e6ab041424e65_fbff02a8f477", function, 0, "n6b8e6ab041424e65_4035ee104d3f").
+node[ast_ts]("n6b8e6ab041424e65_4035ee104d3f", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4035ee104d3f", 23).
+child[ast_ts]("n6b8e6ab041424e65_4035ee104d3f", argument, 0, "n6b8e6ab041424e65_0548f652fd25").
+node[ast_ts]("n6b8e6ab041424e65_0548f652fd25", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0548f652fd25", 23).
+attr[ast_ts]("n6b8e6ab041424e65_0548f652fd25", text, "r").
+attr[ast_ts]("n6b8e6ab041424e65_4035ee104d3f", operator, "->").
+child[ast_ts]("n6b8e6ab041424e65_4035ee104d3f", field, 0, "n6b8e6ab041424e65_74c28fc1b367").
+node[ast_ts]("n6b8e6ab041424e65_74c28fc1b367", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_74c28fc1b367", 23).
+attr[ast_ts]("n6b8e6ab041424e65_74c28fc1b367", text, "count").
+child[ast_ts]("n6b8e6ab041424e65_fbff02a8f477", arguments, 0, "n6b8e6ab041424e65_ddf28d7d5bba").
+node[ast_ts]("n6b8e6ab041424e65_ddf28d7d5bba", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ddf28d7d5bba", 23).
+attr[ast_ts]("n6b8e6ab041424e65_ddf28d7d5bba", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 2, "n6b8e6ab041424e65_de5b1bf7838a").
+node[ast_ts]("n6b8e6ab041424e65_de5b1bf7838a", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_de5b1bf7838a", 24).
+child[ast_ts]("n6b8e6ab041424e65_de5b1bf7838a", c, 0, "n6b8e6ab041424e65_8d2324feb99c").
+node[ast_ts]("n6b8e6ab041424e65_8d2324feb99c", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_8d2324feb99c", 24).
+child[ast_ts]("n6b8e6ab041424e65_8d2324feb99c", function, 0, "n6b8e6ab041424e65_14c6299a893b").
+node[ast_ts]("n6b8e6ab041424e65_14c6299a893b", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_14c6299a893b", 24).
+child[ast_ts]("n6b8e6ab041424e65_14c6299a893b", argument, 0, "n6b8e6ab041424e65_3e3cd52aa9bd").
+node[ast_ts]("n6b8e6ab041424e65_3e3cd52aa9bd", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3e3cd52aa9bd", 24).
+child[ast_ts]("n6b8e6ab041424e65_3e3cd52aa9bd", function, 0, "n6b8e6ab041424e65_e23dd8d2a03f").
+node[ast_ts]("n6b8e6ab041424e65_e23dd8d2a03f", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_e23dd8d2a03f", 24).
+child[ast_ts]("n6b8e6ab041424e65_e23dd8d2a03f", argument, 0, "n6b8e6ab041424e65_a97dfcb0747d").
+node[ast_ts]("n6b8e6ab041424e65_a97dfcb0747d", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_a97dfcb0747d", 24).
+attr[ast_ts]("n6b8e6ab041424e65_a97dfcb0747d", text, "r").
+attr[ast_ts]("n6b8e6ab041424e65_e23dd8d2a03f", operator, "->").
+child[ast_ts]("n6b8e6ab041424e65_e23dd8d2a03f", field, 0, "n6b8e6ab041424e65_37ffa313aee2").
+node[ast_ts]("n6b8e6ab041424e65_37ffa313aee2", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_37ffa313aee2", 24).
+attr[ast_ts]("n6b8e6ab041424e65_37ffa313aee2", text, "Next").
+child[ast_ts]("n6b8e6ab041424e65_3e3cd52aa9bd", arguments, 0, "n6b8e6ab041424e65_4ac84afe4f8b").
+node[ast_ts]("n6b8e6ab041424e65_4ac84afe4f8b", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4ac84afe4f8b", 24).
+attr[ast_ts]("n6b8e6ab041424e65_4ac84afe4f8b", text, "()").
+attr[ast_ts]("n6b8e6ab041424e65_14c6299a893b", operator, "->").
+child[ast_ts]("n6b8e6ab041424e65_14c6299a893b", field, 0, "n6b8e6ab041424e65_91b39fe06ffe").
+node[ast_ts]("n6b8e6ab041424e65_91b39fe06ffe", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_91b39fe06ffe", 24).
+attr[ast_ts]("n6b8e6ab041424e65_91b39fe06ffe", text, "count").
+child[ast_ts]("n6b8e6ab041424e65_8d2324feb99c", arguments, 0, "n6b8e6ab041424e65_34679053e00c").
+node[ast_ts]("n6b8e6ab041424e65_34679053e00c", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_34679053e00c", 24).
+attr[ast_ts]("n6b8e6ab041424e65_34679053e00c", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 3, "n6b8e6ab041424e65_2bec8dae05c5").
+node[ast_ts]("n6b8e6ab041424e65_2bec8dae05c5", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2bec8dae05c5", 25).
+child[ast_ts]("n6b8e6ab041424e65_2bec8dae05c5", c, 0, "n6b8e6ab041424e65_ebb723b53453").
+node[ast_ts]("n6b8e6ab041424e65_ebb723b53453", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_ebb723b53453", 25).
+child[ast_ts]("n6b8e6ab041424e65_ebb723b53453", function, 0, "n6b8e6ab041424e65_0d7db648379f").
+node[ast_ts]("n6b8e6ab041424e65_0d7db648379f", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_0d7db648379f", 25).
+child[ast_ts]("n6b8e6ab041424e65_0d7db648379f", argument, 0, "n6b8e6ab041424e65_528a70de67e1").
+node[ast_ts]("n6b8e6ab041424e65_528a70de67e1", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_528a70de67e1", 25).
+attr[ast_ts]("n6b8e6ab041424e65_528a70de67e1", text, "r").
+attr[ast_ts]("n6b8e6ab041424e65_0d7db648379f", operator, "->").
+child[ast_ts]("n6b8e6ab041424e65_0d7db648379f", field, 0, "n6b8e6ab041424e65_6dfa344ef4bd").
+node[ast_ts]("n6b8e6ab041424e65_6dfa344ef4bd", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_6dfa344ef4bd", 25).
+attr[ast_ts]("n6b8e6ab041424e65_6dfa344ef4bd", text, "size").
+child[ast_ts]("n6b8e6ab041424e65_ebb723b53453", arguments, 0, "n6b8e6ab041424e65_7752a54ac0c0").
+node[ast_ts]("n6b8e6ab041424e65_7752a54ac0c0", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7752a54ac0c0", 25).
+attr[ast_ts]("n6b8e6ab041424e65_7752a54ac0c0", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 4, "n6b8e6ab041424e65_2875f618ed82").
+node[ast_ts]("n6b8e6ab041424e65_2875f618ed82", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_2875f618ed82", 26).
+child[ast_ts]("n6b8e6ab041424e65_2875f618ed82", c, 0, "n6b8e6ab041424e65_aeca5ed08e17").
+node[ast_ts]("n6b8e6ab041424e65_aeca5ed08e17", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_aeca5ed08e17", 26).
+child[ast_ts]("n6b8e6ab041424e65_aeca5ed08e17", function, 0, "n6b8e6ab041424e65_f9e9b28e32b5").
+node[ast_ts]("n6b8e6ab041424e65_f9e9b28e32b5", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f9e9b28e32b5", 26).
+child[ast_ts]("n6b8e6ab041424e65_f9e9b28e32b5", argument, 0, "n6b8e6ab041424e65_88d4c7baba46").
+node[ast_ts]("n6b8e6ab041424e65_88d4c7baba46", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_88d4c7baba46", 26).
+attr[ast_ts]("n6b8e6ab041424e65_88d4c7baba46", text, "s").
+attr[ast_ts]("n6b8e6ab041424e65_f9e9b28e32b5", operator, ".").
+child[ast_ts]("n6b8e6ab041424e65_f9e9b28e32b5", field, 0, "n6b8e6ab041424e65_33510e402b2b").
+node[ast_ts]("n6b8e6ab041424e65_33510e402b2b", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_33510e402b2b", 26).
+attr[ast_ts]("n6b8e6ab041424e65_33510e402b2b", text, "size").
+child[ast_ts]("n6b8e6ab041424e65_aeca5ed08e17", arguments, 0, "n6b8e6ab041424e65_f806f7b1c636").
+node[ast_ts]("n6b8e6ab041424e65_f806f7b1c636", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_f806f7b1c636", 26).
+attr[ast_ts]("n6b8e6ab041424e65_f806f7b1c636", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 5, "n6b8e6ab041424e65_7b4c742047bf").
+node[ast_ts]("n6b8e6ab041424e65_7b4c742047bf", cpp, expression_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7b4c742047bf", 27).
+child[ast_ts]("n6b8e6ab041424e65_7b4c742047bf", c, 0, "n6b8e6ab041424e65_aa4886c4d3c7").
+node[ast_ts]("n6b8e6ab041424e65_aa4886c4d3c7", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_aa4886c4d3c7", 27).
+child[ast_ts]("n6b8e6ab041424e65_aa4886c4d3c7", function, 0, "n6b8e6ab041424e65_fb2c7f1ddf76").
+node[ast_ts]("n6b8e6ab041424e65_fb2c7f1ddf76", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_fb2c7f1ddf76", 27).
+child[ast_ts]("n6b8e6ab041424e65_fb2c7f1ddf76", argument, 0, "n6b8e6ab041424e65_b84e574c336a").
+node[ast_ts]("n6b8e6ab041424e65_b84e574c336a", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_b84e574c336a", 27).
+attr[ast_ts]("n6b8e6ab041424e65_b84e574c336a", text, "sl").
+attr[ast_ts]("n6b8e6ab041424e65_fb2c7f1ddf76", operator, ".").
+child[ast_ts]("n6b8e6ab041424e65_fb2c7f1ddf76", field, 0, "n6b8e6ab041424e65_31291277d91b").
+node[ast_ts]("n6b8e6ab041424e65_31291277d91b", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_31291277d91b", 27).
+attr[ast_ts]("n6b8e6ab041424e65_31291277d91b", text, "size").
+child[ast_ts]("n6b8e6ab041424e65_aa4886c4d3c7", arguments, 0, "n6b8e6ab041424e65_5783503dd60f").
+node[ast_ts]("n6b8e6ab041424e65_5783503dd60f", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_5783503dd60f", 27).
+attr[ast_ts]("n6b8e6ab041424e65_5783503dd60f", text, "()").
+child[ast_ts]("n6b8e6ab041424e65_b8b1fca28580", c, 6, "n6b8e6ab041424e65_19bba0b03fb3").
+node[ast_ts]("n6b8e6ab041424e65_19bba0b03fb3", cpp, return_statement, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_19bba0b03fb3", 28).
+child[ast_ts]("n6b8e6ab041424e65_19bba0b03fb3", c, 0, "n6b8e6ab041424e65_7f1ca4f9acf9").
+node[ast_ts]("n6b8e6ab041424e65_7f1ca4f9acf9", cpp, call_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7f1ca4f9acf9", 28).
+child[ast_ts]("n6b8e6ab041424e65_7f1ca4f9acf9", function, 0, "n6b8e6ab041424e65_7622b5233acb").
+node[ast_ts]("n6b8e6ab041424e65_7622b5233acb", cpp, field_expression, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_7622b5233acb", 28).
+child[ast_ts]("n6b8e6ab041424e65_7622b5233acb", argument, 0, "n6b8e6ab041424e65_311020393d10").
+node[ast_ts]("n6b8e6ab041424e65_311020393d10", cpp, identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_311020393d10", 28).
+attr[ast_ts]("n6b8e6ab041424e65_311020393d10", text, "it").
+attr[ast_ts]("n6b8e6ab041424e65_7622b5233acb", operator, ".").
+child[ast_ts]("n6b8e6ab041424e65_7622b5233acb", field, 0, "n6b8e6ab041424e65_3d522ef67c78").
+node[ast_ts]("n6b8e6ab041424e65_3d522ef67c78", cpp, field_identifier, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_3d522ef67c78", 28).
+attr[ast_ts]("n6b8e6ab041424e65_3d522ef67c78", text, "next").
+child[ast_ts]("n6b8e6ab041424e65_7f1ca4f9acf9", arguments, 0, "n6b8e6ab041424e65_4f9ef9e43bcf").
+node[ast_ts]("n6b8e6ab041424e65_4f9ef9e43bcf", cpp, argument_list, "macros.cc").
+line[ast_ts]("n6b8e6ab041424e65_4f9ef9e43bcf", 28).
+attr[ast_ts]("n6b8e6ab041424e65_4f9ef9e43bcf", text, "()").
 file[ast_ts]("nb66a358b249ec5c6_root", "server.cpp", cpp).
 node[ast_ts]("nb66a358b249ec5c6_root", cpp, translation_unit, "server.cpp").
 line[ast_ts]("nb66a358b249ec5c6_root", 1).
