@@ -18,7 +18,7 @@ step(facts, "Facts", "what is so, said in those words").
 step(logic, "Logic", "rules that conclude the rest").
 then(reality, ontology). then(ontology, facts). then(facts, logic). then(logic, reality).
 does(en, reality, "name what matters"). does(en, ontology, "scan the world"). does(en, facts, "derive what follows"). does(en, logic, "check against the world").
-does(ru, reality, "назвать важное"). does(ru, ontology, "просканировать мир"). does(ru, facts, "вывести следствия"). does(ru, logic, "сверить с миром").
+does(ru, reality, "Какие штуки важны?"). does(ru, ontology, "Что нам известно о них?"). does(ru, facts, "Что из этого следует?"). does(ru, logic, "Бьётся ли с реальностью?").
 shown_in(en).
 
 node(M) :- step(M, _, _).

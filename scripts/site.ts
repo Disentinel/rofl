@@ -15,17 +15,17 @@ const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : `${ROOT}_site`);
 
 /** the words of the main page outside its notebooks, each in English and in Russian */
 const WORDS: Record<string, [string, string]> = {
-  title: ['ROFL: a database for mental models', 'ROFL: база данных для ментальных моделей'],
-  about: ['ROFL is a database for mental models: a toolchain to externalize a model, query it, explain it and keep it up to date with reality.', 'ROFL это база данных для ментальных моделей: инструменты, чтобы вынести модель из головы, задавать ей вопросы, получать объяснения и держать её в согласии с реальностью.'],
+  title: ['ROFL: a database for mental models', 'ROFL: ментальные модели, которые можно проверить'],
+  about: ['ROFL is a database for mental models: a toolchain to externalize a model, query it, explain it and keep it up to date with reality.', 'ROFL: инструменты, чтобы вынести модель из головы, задавать ей вопросы, получать объяснения и держать её в согласии с реальностью.'],
   other: ['RU', 'EN'],
   try: ['Try it →', 'Попробовать →'],
-  h1: ['A database for <em>mental models</em>.', 'База данных для <em>ментальных моделей</em>.'],
+  h1: ['A database for <em>mental models</em>.', 'Ментальные модели, которые <em>можно проверить</em>.'],
   lead: ['A toolchain to externalize a model, query it, explain it and keep it up to date with reality.', 'Набор инструментов, чтобы вынести модель из головы, задавать ей вопросы, получать объяснения и держать её в согласии с реальностью.'],
   tryNow: ['Try it now →', 'Попробовать →'],
   loop: ['// the loop · drawn by ROFL', '// цикл · нарисован самим ROFL'],
   runK: ['A first run', 'Первый запуск'],
   runH: ['Say it. Read it back. <em>See it.</em>', 'Расскажи. Перечитай. <em>Посмотри.</em>'],
-  runL: ['You explain the system in your own words. An agent writes it down in sentences the engine reads as they stand, and ROFL draws it back. Then the scan of the code has its say.', 'Ты объясняешь систему своими словами. Агент записывает это предложениями, которые движок читает как есть, а ROFL рисует модель в ответ. Потом своё слово говорит скан кода.'],
+  runL: ['You explain the system in your own words. An agent writes it down in sentences the engine reads as they stand, and ROFL draws it back. Then the scan of the code has its say.', 'Объясняешь агенту систему своими словами. Агент переводит это на формальный язык и дописывает сканеры для фактов. Затем факты можно визуализировать и увидеть, что не так.'],
   r1: ['// 01 · what you said', '// 01 · что ты сказал'],
   r2: ['// 02 · the model, in sentences', '// 02 · модель, предложениями'],
   r3: ['// 02 · the same model, in datalog', '// 02 · та же модель на datalog'],
