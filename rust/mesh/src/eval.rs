@@ -857,10 +857,12 @@ impl Cx {
                 if prog.wit {
                     self.sets[rel].witness(i, wit);
                 }
+                self.derived_by(prog, rel, row, cur, wit);
                 return;
             }
             Ins::Worse => return,
         };
+        self.derived_by(prog, rel, row, cur, wit);
         if prog.wit {
             self.sets[rel].witness(i, wit);
         }
@@ -993,6 +995,22 @@ impl Cx {
         if let Some(h) = prog.hole {
             self.emit(prog, h, &[at, val::dict().atom(why)], cur, &[AXIOM]);
         }
+    }
+
+    /// `derived_by[$kernel]($fact(Rel, Book, Args), Rule, Tick)` of a fact a rule derived, where a rule reads it.
+    fn derived_by(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        let Some(db) = prog.derived_by else { return };
+        let Some(&w) = wit.first() else { return };
+        let ri = (w & 0xffff_ffff) as usize;
+        let name = &prog.rels[rel].name;
+        if ri >= FOLDED as usize || rel == db || name.starts_with('$') || name.contains("[$") || name.contains('@') {
+            return;
+        }
+        let d = val::dict();
+        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+        let fact = d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]);
+        self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(tick())], cur, &[AXIOM]);
     }
 
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {

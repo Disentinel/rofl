@@ -976,7 +976,7 @@ fn main() {
             for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("@next[")) {
                 for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
                     let t = why::text(&prog, i, row);
-                    let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).ask(&t, false);
+                    let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).past().ask(&t, false);
                     if let Some((k, c)) = why::carried(&txt, at) {
                         whys_past.extend([d.str(&k), d.str(&c)]);
                     }

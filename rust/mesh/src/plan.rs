@@ -218,6 +218,8 @@ pub struct Dom {
 
 #[derive(Default)]
 pub struct Program {
+    /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
+    pub derived_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
     /// A subsumptive relation's dominance rules, by the relation.
@@ -1141,6 +1143,27 @@ impl Program {
         }
         for &(l, b) in &self.dom_reads {
             edges.push((l, b, 1));
+        }
+        // what derives a fact is written as it is derived, and its readers read it as it grows: below it every rule
+        // whose head they do not reach through a negation or a fold
+        if let Some(&db) = self.rel_ix.get(&(rel_name("derived_by", "$kernel"), 3)) {
+            if edges.iter().any(|e| e.1 == db) {
+                let mut seen = vec![[false; 2]; n];
+                let mut todo = vec![(db, 0usize)];
+                while let Some((x, k)) = todo.pop() {
+                    if std::mem::replace(&mut seen[x][k], true) {
+                        continue;
+                    }
+                    for &(h, b, d) in &edges {
+                        if b == x {
+                            todo.push((h, k.max(d as usize)));
+                        }
+                    }
+                }
+                let heads: Vec<usize> = self.rules.iter().map(|r| r.head.rel).filter(|&h| !seen[h][1] && !self.rels[h].name.starts_with('$') && !self.rels[h].name.contains("[$") && !self.rels[h].name.contains('@')).collect();
+                edges.extend(heads.into_iter().map(|h| (db, h, 0)));
+                self.derived_by = Some(db);
+            }
         }
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
         // reads holes itself

@@ -22,6 +22,8 @@ pub struct Why<'a> {
     rounds: Option<HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
+    /// A why of a past tick says a negation without its whynot.
+    past: bool,
 }
 
 /// The fact's text as the current engine writes it: `name[book](a,b)`.
@@ -94,7 +96,13 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new(), session, agg_text: None, rounds: None, query: String::new() }
+        Why { prog, sets, at, seen: HashSet::new(), out: String::new(), heights: HashMap::new(), session, agg_text: None, rounds: None, query: String::new(), past: false }
+    }
+
+    /// The same, for a fact of a tick gone by.
+    pub fn past(mut self) -> Self {
+        self.past = true;
+        self
     }
 
     /// The answer, and whether the fact holds.
@@ -295,6 +303,7 @@ impl<'a> Why<'a> {
             if prog.rules.iter().filter(reader).any(|r| prog.rels[r.head.rel].name.contains("@next[")) != next {
                 continue;
             }
+            let tag_book = d.text(cell.0).filter(|t| t.contains('@')).and_then(|_| prog.rules.iter().find(reader)).and_then(|r| prog.rels[r.head.rel].name.split_once('[').map(|x| d.atom(x.1.trim_end_matches(']'))));
             let mut members: Vec<(Vec<val::Val>, u64)> = Vec::new();
             for sh in self.sets {
                 let set = &sh[ag.of];
@@ -348,7 +357,17 @@ impl<'a> Why<'a> {
             {
                 for (g, v) in &groups {
                     let g = &g[..];
-                    let c = crate::eval::cell_term(cell, g);
+                    // a tag's cell is keyed besides by the book it counts in
+                    let c = match tag_book {
+                        Some(b) => {
+                            let mut row = g.to_vec();
+                            row.push(b);
+                            let mut key = cell.2.clone();
+                            key.push(g.len());
+                            crate::eval::cell_term(&(cell.0, cell.1, key), &row)
+                        }
+                        None => crate::eval::cell_term(cell, g),
+                    };
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
                         let mut s = String::from("(");
@@ -639,7 +658,7 @@ impl<'a> Why<'a> {
                     let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
                     let fact = text(prog, a.rel, &row);
                     self.line(depth, &format!("not {fact} [finite failure]"));
-                    if let Some(s) = self.session.as_deref_mut() {
+                    if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
                         let (t, _) = crate::whynot::ask(s, &fact, false, 1);
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             self.line(depth + 1, l);
