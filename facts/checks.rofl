@@ -4977,11 +4977,14 @@ check_file("graph_effects", "domains/cs/software/code/graph/effects/csharp.rofl"
 check_file("graph_effects", "domains/cs/software/code/graph/effects/dart.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/go.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("graph_effects", "domains/cs/software/code/graph/effects/haskell.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/kotlin.rofl").
+check_file("graph_effects", "domains/cs/software/code/graph/effects/ocaml.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/objc.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/php.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/python.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/ruby.rofl").
+check_file("graph_effects", "domains/cs/software/code/graph/effects/scala.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/swift.rofl").
 check_file("graph_effects", "domains/cs/software/code/graph/effects/typescript.rofl").
 check_file("graph_effects", "examples/graph/effects/c/facts.rofl").
@@ -4990,11 +4993,14 @@ check_file("graph_effects", "examples/graph/effects/cs/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/dart/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/go/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/java/facts.rofl").
+check_file("graph_effects", "examples/graph/effects/hs/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/kt/facts.rofl").
+check_file("graph_effects", "examples/graph/effects/ml/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/objc/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/php/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/py/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/rb/facts.rofl").
+check_file("graph_effects", "examples/graph/effects/scala/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/swift/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/ts/facts.rofl").
 check_opt("graph_effects", one_engine, rust).
