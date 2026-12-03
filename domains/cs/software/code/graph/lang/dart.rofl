@@ -122,8 +122,8 @@ receiver[code](G, Name) :- dart_ext_member[ast_ts](G, T), ts_text[ast_ts](T, Nam
 -- DART CLOSES ITS NAMES (graph.rofl, free_name): the names the corpus writes anywhere are those at the `name` of a node (a
 -- declaration, a parameter, a local, a pattern variable), the exception of a catch, an untyped parameter, an enum entry
 closed_names[code](P) :- file[ast_ts](P, _, dart).
-named_anywhere[code](Name) :- child[ast_ts](_, name, _, N), ts_text[ast_ts](N, Name).
-named_anywhere[code](Name) :- child[ast_ts](_, exception, _, N), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- child[ast_ts](_, name, _, N), ts_k[ast_ts](N, dart, _), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- child[ast_ts](_, exception, _, N), ts_k[ast_ts](N, dart, _), ts_text[ast_ts](N, Name).
 named_anywhere[code](Name) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, _, N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N, Name).
 named_anywhere[code](Name) :- ts_k[ast_ts](X, dart, extension_type_name), child[ast_ts](X, c, 0, N), ts_text[ast_ts](N, Name).
 

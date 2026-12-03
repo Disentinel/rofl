@@ -1015,6 +1015,7 @@ check[checks]("facts/goldens.rofl", "graph_c", world).
 check[checks]("facts/goldens.rofl", "graph_cpp", world).
 check[checks]("facts/goldens.rofl", "graph_cs", world).
 check[checks]("facts/goldens.rofl", "graph_dart", world).
+check[checks]("facts/goldens.rofl", "graph_effects", world).
 check[checks]("facts/goldens.rofl", "graph_ex", world).
 check[checks]("facts/goldens.rofl", "graph_go", world).
 check[checks]("facts/goldens.rofl", "graph_hs", world).
