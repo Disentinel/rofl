@@ -1491,11 +1491,18 @@ impl<'a> Why<'a> {
                 self.line(depth + 1, &if depth == 0 { format!("[{rest} more contributions: why all {q}]") } else { format!("[{rest} more contribution{}]", if rest == 1 { "" } else { "s" }) });
                 break;
             }
-            let h = self.heights.get(&c).copied().unwrap_or(0);
+            let mut h = self.heights.get(&c).copied().unwrap_or(0);
             let v = match self.joins.as_ref().unwrap().contribs.get(&c) {
                 Some(x) => *x.1.last().unwrap(),
                 None => *self.row(c).unwrap_or_default().last().unwrap_or(&0),
             };
+            if let Some((rel, row, wits)) = self.joins.as_ref().unwrap().contribs.get(&c) {
+                let r = &self.prog.rels[*rel];
+                let (name, book) = r.name.split_once('[').map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())).unwrap_or((r.name.clone(), "main".into()));
+                if h == 0 && wits.iter().all(|w| (w[0] & 0xffff_ffff) >= FOLDED) && Self::staged(&name, &book, row).is_some() {
+                    h = 1;
+                }
+            }
             self.line(depth + 1, &format!("#{} {} h={h}", k + 1, canon_text(v)));
             if self.joins.as_ref().unwrap().contribs.contains_key(&c) {
                 self.contribution(c, depth + 2, all);
@@ -1600,6 +1607,12 @@ impl<'a> Why<'a> {
         }
     }
 
+    /// The past tick's why of a fact it staged into a join.
+    fn staged(name: &str, book: &str, row: &[val::Val]) -> Option<&'static String> {
+        let fact = format!("{name}[{book}]({})", row.iter().map(|x| canon_text(*x)).collect::<Vec<_>>().join(","));
+        PAST.get()?.get(&fact)
+    }
+
     /// A contribution to a join, `L@join`, by its least firing.
     fn contribution(&mut self, c: u64, depth: usize, all: bool) {
         let (rel, row, wits) = self.joins.as_ref().unwrap().contribs[&c].clone();
@@ -1623,6 +1636,17 @@ impl<'a> Why<'a> {
         ranked.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
         let Some((_, _, wt)) = ranked.into_iter().next() else { return self.line(depth, &format!("{head} [no witness kept]")) };
         if (wt[0] & 0xffff_ffff) >= FOLDED {
+            // a contribution a past tick staged, as that tick said it
+            if let Some(t) = Self::staged(&name, &book, &row) {
+                self.line(depth, &format!("{head}  <= {name}@next @tick 0"));
+                for (j, l) in t.trim_end().lines().enumerate() {
+                    let l = if j == 0 { l.replacen('[', "@next[", 1) } else { l.to_string() };
+                    self.out.push_str(&"  ".repeat(depth + 1));
+                    self.out.push_str(&l);
+                    self.out.push('\n');
+                }
+                return;
+            }
             return self.line(depth, &format!("{head} [axiom]"));
         }
         let id = self.rule_id(&wt).to_string();

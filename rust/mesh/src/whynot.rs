@@ -206,3 +206,20 @@ pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) 
         Err(h) => (format!("{h:?}\n\n"), false),
     }
 }
+
+/// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
+pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
+    for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
+        let r = &prog.rels[i & !(3 << 40)];
+        // a hole of an aggregate's cell the whynot finds by its rule
+        let folded = prog.rules.iter().any(|ru| ru.head.rel == i & !(3 << 40) && ru.body.iter().any(|b| matches!(b, crate::plan::B::Agg(..))));
+        if folded || r.arity == 0 || r.name.starts_with('$') || r.name.contains("[$") {
+            continue;
+        }
+        let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        for row in rs.chunks(r.arity) {
+            let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
+            s.eval.give_unknown(name, book, &args);
+        }
+    }
+}

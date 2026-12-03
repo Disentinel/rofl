@@ -619,6 +619,7 @@ fn main() {
         let late_holes = Arc::clone(&late_holes2);
         let asked = Arc::clone(&asked2);
         let all_unk = shrug_writes || in_wfs_round;
+        let why_unk = !all_unk && keep_sets;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
@@ -744,7 +745,7 @@ fn main() {
                                             let u = &wk.cx.usets[i];
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
                                         }
-                                        if all_unk {
+                                        if all_unk || why_unk {
                                             // an unknown since concluded holds
                                             for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
                                                 let rows: Vec<u64> = if u.w == 0 {
@@ -753,7 +754,7 @@ fn main() {
                                                     u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
                                                 };
                                                 if u.w == 0 || !rows.is_empty() {
-                                                    unk_rows.lock().unwrap().push((i | 1 << 40, rows));
+                                                    unk_rows.lock().unwrap().push((i | if all_unk { 1 << 40 } else { 1 << 41 }, rows));
                                                 }
                                             }
                                         }
@@ -1145,6 +1146,7 @@ fn main() {
     if !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
+            whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
             whynot::marks(s, &prog);
         }
     }

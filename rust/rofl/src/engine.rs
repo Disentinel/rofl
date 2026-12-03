@@ -16434,6 +16434,16 @@ impl Eval {
     /// it is also a question.
     /// A why's count of renamed variables set to `n`, the count before returned: the single-step whynots of one why
     /// number their variables on from each other, as `why_text` numbers them.
+    /// A tuple of `rel` in `book` another evaluator left unknown, noted as this evaluation notes its own: what a
+    /// `why` or a `whynot` reads of it is not known.
+    pub fn give_unknown(&mut self, rel: &str, book: &str, args: &[Term]) {
+        let (r, b) = (self.h.intern(rel), self.h.intern(book));
+        let u = Unknown::Tuple(r, b, args.to_vec().into_boxed_slice());
+        if self.note_unknown(u.clone(), None) {
+            self.lat.carry.spread.insert(u);
+        }
+    }
+
     pub fn renames_from(&mut self, n: u64) -> u64 {
         std::mem::replace(&mut self.rename_counter, n)
     }
