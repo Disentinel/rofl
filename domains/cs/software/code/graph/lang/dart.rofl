@@ -99,6 +99,7 @@ ts_binder(dart, for_statement, name).  ts_binder(dart, catch_clause, exception).
 ts_bound[ast_ts](N) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, 0, N), ts_k[ast_ts](N, dart, identifier).
 -- `x!` is x
 passes[value](E, X) :- ts_k[ast_ts](E, dart, null_assertion_expression), ts_c[ast_ts](E, value, 0, X).
+tname[graph](E, T) :- ts_k[ast_ts](E, dart, null_assertion_expression), ts_c[ast_ts](E, value, 0, X), tname[graph](X, T).
 
 -- NAMED CONSTRUCTORS: `A.named(..)`, `factory A.f(..)`, `const A.c(..)` declare the member `named` of A, called as `A.named(..)`
 dart_ctor_kind(constructor_signature). dart_ctor_kind(factory_constructor_signature). dart_ctor_kind(constant_constructor_signature).
@@ -176,3 +177,6 @@ dart_qualified[ast_ts](X) :- ts_k[ast_ts](X, dart, type), child[ast_ts](X, c, 1,
 ts_binder(dart, extension_type_representation, name).
 ts_typed(dart, extension_type_representation, name, type).
 ts_extends(dart, mixin_declaration, c, extends).
+
+-- a member no type of the corpus up the chain holds is the library supertype's (graph.rofl, super_lib)
+lib_supers[code](P) :- file[ast_ts](P, _, dart).
