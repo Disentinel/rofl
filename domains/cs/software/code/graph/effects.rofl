@@ -35,6 +35,8 @@ effect(stdin, io).          effect(stdout, io).
 ext_bind[effect](B, Spec, "")  :- assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec).
 ext_bind[effect](B, Spec, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, Spec),
                                   ext_spec[graph](Spec).
+-- Zig finds a name at the declaration, the import binds the name inside it (lang/zig.rofl, zig_place)
+ext_bind[effect](D, Spec, "")  :- zig_place(D, B), assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec).
 -- the root of a value, and the key it was taken under at the root when the import named one
 api_root[effect](O, Spec, K) :- found[graph](O, B, _), ext_bind[effect](B, Spec, K).
 api_root[effect](O, Spec, "") :- module_ref[value](O, Spec), ext_spec[graph](Spec).
@@ -55,6 +57,17 @@ api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
                                api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+
+-- Zig reads a member of an imported module under a second root, the namespace next to the module: `std.posix.write` is also write
+-- of "std.posix", for the rows to tell it from `std.fs.File.write`
+-- zig_ns(O, Spec, Ns): O is a member chain from the module Spec (a name bound by `@import`) whose first member is Ns
+zig_ns[effect](O, Spec, Ns) :- member[value](O, X, Ns), found[graph](X, D, _), zig_place(D, B), assign[value](_, B, M),
+                               module_ref[value](M, Spec), ext_spec[graph](Spec).
+zig_ns[effect](O, Spec, Ns) :- member[value](O, X, _), zig_ns[effect](X, Spec, Ns).
+-- zig_ns_at(C, T, Key): the call C of Key under the root "Spec.Ns"
+zig_ns_at[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), zig_ns[effect](X, Spec, Ns),
+                                T is concat(Spec, concat(".", Ns)).
+api_call[effect](C, T, Key) :- zig_ns_at[effect](C, T, Key).
 
 -- a value an outside call made (`s = socket.socket()`, `f = File(p)`): its methods are read as the methods of that
 -- API's object, rooted at "Root.Key" (Key "" leaves the root alone): `s.connect(a)` is connect of "socket.socket"
@@ -97,5 +110,8 @@ effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
 -- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
 api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
 api_said[effect](C) :- call_effect[effect](C, _).
-api_unknown[effect](L, R, K, N) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), not api_said[effect](C),
-                                   N is count(C2 : api_at[effect](C2, R, K)).
+-- a call Zig reads under a namespace is counted under it alone, not also under the module
+api_dup[effect](C, R, K) :- zig_ns_at[effect](C, _, _), api_at[effect](C, R, K), not zig_ns_at[effect](C, R, K).
+api_once[effect](C, R, K) :- api_at[effect](C, R, K), not api_dup[effect](C, R, K).
+api_unknown[effect](L, R, K, N) :- api_once[effect](C, R, K), lang_of_site[effect](C, L), not api_said[effect](C),
+                                   N is count(C2 : api_once[effect](C2, R, K)).
