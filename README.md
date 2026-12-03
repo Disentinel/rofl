@@ -7,10 +7,11 @@
 > install, the tutorial, a notebook of your own and one over your code.
 > The rest of this page is the language and the repository.
 >
-> **Nothing to install:** [disentinel.github.io/rofl](https://disentinel.github.io/rofl/) runs a notebook in the
+> **Nothing to install:** [disentinel.github.io/rofl](https://disentinel.github.io/rofl/) shows the demos (pictures, the course, the atlas);
+> its [workbench](https://disentinel.github.io/rofl/workbench/) runs a notebook in the
 > browser. Drop a `.rofl.md` on it (with the files it reads, or its folder), or link one:
 > `?gh=owner/repo/path@ref` or `?url=<a GitHub or raw link>`, for example
-> [?gh=Disentinel/rofl/examples/visual/claim-proof.rofl.md](https://disentinel.github.io/rofl/?gh=Disentinel/rofl/examples/visual/claim-proof.rofl.md).
+> [?gh=Disentinel/rofl/examples/visual/claim-proof.rofl.md](https://disentinel.github.io/rofl/workbench/?gh=Disentinel/rofl/examples/visual/claim-proof.rofl.md).
 
 # ROFL v1
 
@@ -147,7 +148,8 @@ points; the whole list is in `package.json`.
 | `domains/visual/` | the view vocabularies a notebook draws with, each a library read as `"@NAME"` (graph, time, table, space, notation, atlas, blocks, scene, lesson, stage, tour, style, motion, ask) and `viewpoints.rofl.md`, sixty viewpoints to pick a picture by (docs/schemas.md); a cell's `draw K` shows them, VS Code draws a graph as a schema (`vscode/visual/schema.ts`), `notebook/draw.ts` writes them as mermaid, DOT, Argdown, Markdown, Vega-Lite (docs/renderers.md, examples in `examples/visual/`) | `nb` `playground` |
 | `atlas/` | this tree as a map you pick through, an atlas page: `scanners/repo_map.ts` scans every tracked file and what it uses, `atlas/atlas.rofl.md` says in rules what a pick lights, what each panel counts, the narrative and the tours, in the words of `domains/visual/atlas/atlas.rofl.md`, and `atlas/page.ts` runs it in the browser and draws hexagons, panels and tours, each number with its `why` | `atlas` |
 | `examples/course/` | the interactive course, one notebook a lesson: why ROFL, what it stands on, the language, the engine, its uses; each with a picture and its tour and an exercise checked by `never` | `course` |
-| `workbench/` | the web workbench, https://disentinel.github.io/rofl/: a notebook run in the page, opened from a file, a folder or a GitHub link (`?gh=owner/repo/path@ref`); **Sign in with GitHub** opens private repositories through the GitHub App, the OAuth App and the Cloudflare Worker of docs/workbench.md, which says how each is set up; `embed.ts` (`lib/embed.js` of its build) is the notebook without the editor, `mount(el, text)` in any page: its pictures and screen, a mark picked coming back as `picked(M)`; the npm package carries it as `embed/`, one line from jsdelivr (`https://cdn.jsdelivr.net/npm/@grafema/rofl@<version>/embed/lib/embed.js`) | `test:workbench` |
+| `site/` | the site of https://disentinel.github.io/rofl/: `site.rofl.md` is its catalog, each page a fact (its title, folder, the script that builds it, its card), its `never` checks hold or the site is not built; `shots/` the cards' snapshots; `npm run site` builds every page into `_site` and writes the main page from the notebook's answers | the Pages workflow |
+| `workbench/` | the web workbench, https://disentinel.github.io/rofl/workbench/: a notebook run in the page, opened from a file, a folder or a GitHub link (`?gh=owner/repo/path@ref`); **Sign in with GitHub** opens private repositories through the GitHub App, the OAuth App and the Cloudflare Worker of docs/workbench.md, which says how each is set up; `embed.ts` (`lib/embed.js` of its build) is the notebook without the editor, `mount(el, text)` in any page: its pictures and screen, a mark picked coming back as `picked(M)`; the npm package carries it as `embed/`, one line from jsdelivr (`https://cdn.jsdelivr.net/npm/@grafema/rofl@<version>/embed/lib/embed.js`) | `test:workbench` |
 
 ### Documents
 

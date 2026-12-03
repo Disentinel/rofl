@@ -168,4 +168,4 @@ decision, written for the people and agents who work on the engine. The
 command line's every flag is in [docs/cli.md](../docs/cli.md); what changed
 in each release, and what an agent must do differently, in
 [docs/releases/](../docs/releases/). The notebook also runs in the browser,
-nothing to install: [disentinel.github.io/rofl](https://disentinel.github.io/rofl/).
+nothing to install: [disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/).
