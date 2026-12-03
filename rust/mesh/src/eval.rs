@@ -19,6 +19,7 @@ pub struct Msg {
 const DER: u64 = 1 << 60;
 const INS: u64 = 2 << 60;
 const PRB: u64 = 3 << 60;
+const DCT: u64 = 4 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
 const UNKBIT: u64 = 1 << 59;
@@ -162,6 +163,13 @@ impl Prof {
 }
 
 pub struct Cx {
+    /// Per worker, how much of the values this process made it was told of.
+    pub told: Vec<usize>,
+    /// The workers of this process: `me` and its neighbours read one another's arrangements; any other is reached
+    /// by a message.
+    pub threads: usize,
+    /// Per store, whether every process keeps all of its rows: a closure's edges, which its walk reads whole.
+    pub repl: Vec<bool>,
     /// The open answer a plan started from, and the variable each of its open places bound: a key it meets one at
     /// asks the instances its rows name.
     open_src: Option<(usize, Vec<Val>, Vec<(u16, usize)>)>,
@@ -249,6 +257,42 @@ enum Prem {
     None,
     Row(*const Val, u32, u32),
     Pair(u32, Val, Val),
+    /// A premise read in another process, by its id.
+    Fid(u64),
+}
+
+/// The solution at hand sent on to worker `o` of another process, which holds what step `k` reads: its variables,
+/// and in a witnessed world the premises read so far, by their ids.
+fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usize) {
+    cx.stats.probes += 1;
+    let rule = &prog.rules[prog.plans[p].rule];
+    let mut out = std::mem::take(&mut cx.out_hop[o]);
+    out.push(PRB | (p as u64) << 16 | k as u64);
+    out.extend_from_slice(&slots[..rule.nvars]);
+    if prog.wit {
+        let mut row = [0u64; 32];
+        for i in 0..rule.body.len() {
+            match cx.prem[i] {
+                Prem::None => out.extend([0, 0, 0]),
+                Prem::Fid(f) => out.extend([1, f, 0]),
+                Prem::Row(ptr, st, rel) => {
+                    let w = prog.rels[rel as usize].arity;
+                    let r = unsafe { std::slice::from_raw_parts(ptr, w) };
+                    let f = if st == u32::MAX {
+                        fid(rel as usize, r)
+                    } else {
+                        for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                            row[c] = r[j];
+                        }
+                        fid(rel as usize, &row[..w])
+                    };
+                    out.extend([1, f, 0]);
+                }
+                Prem::Pair(t, a, b) => out.extend([2 | (t as u64) << 8, a, b]),
+            }
+        }
+    }
+    cx.out_hop[o] = out;
 }
 
 /// The id of a fact in a witness: its hash, the top bit clear for the marks below.
@@ -1004,8 +1048,17 @@ fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
 }
 
 impl Cx {
+    /// Whether worker `o` is of this process.
+    #[inline]
+    pub fn local(&self, o: usize) -> bool {
+        o / self.threads == self.me / self.threads
+    }
+
     pub fn new(me: usize, peers: usize, prog: &Program) -> Cx {
         Cx {
+            told: vec![0; peers],
+            threads: peers,
+            repl: (0..prog.stores.len()).map(|st| prog.trees.iter().any(|t| prog.arrs[t.arr].store == st)).collect(),
             me,
             peers,
             sets: prog.rels.iter().map(|r| match r.lat.as_deref() {
@@ -1114,6 +1167,7 @@ impl Cx {
                     }
                 }
                 Prem::Pair(t, a, b) => out.extend_from_slice(&[PAIR | t as u64, a, b]),
+                Prem::Fid(f) => out.push(f),
             }
         }
         out[0] |= ((out.len() - 1) as u64) << 32;
@@ -1286,6 +1340,15 @@ impl Cx {
             self.row.clear();
             self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
             let o = owner_key(prog, st, &self.row, self.peers);
+            if self.repl[st] && self.threads < self.peers {
+                for p in 0..self.peers / self.threads {
+                    let o = p * self.threads + o % self.threads;
+                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    buf.push(INS | st as u64);
+                    buf.extend_from_slice(&self.row);
+                }
+                continue;
+            }
             let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
             buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
@@ -1753,11 +1816,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
             let o = owner_key(prog, st, &kb[..n], cx.peers);
-            if o >= arrs.len() {
-                cx.stats.probes += 1;
-                let buf = &mut cx.out_hop[o];
-                buf.push(PRB | (p as u64) << 16 | k as u64);
-                buf.extend_from_slice(&slots[..prog.rules[plan.rule].nvars]);
+            if !cx.local(o) {
+                probe(prog, cx, p, k, slots, o);
                 return;
             }
             if let Some(c) = cx.stats.by_plan.get_mut(p) {
@@ -1996,11 +2056,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
             let o = owner_key(prog, st, &kb[..n], cx.peers);
-            if o >= arrs.len() {
-                cx.stats.probes += 1;
-                let buf = &mut cx.out_hop[o];
-                buf.push(PRB | (p as u64) << 16 | k as u64);
-                buf.extend_from_slice(&slots[..prog.rules[plan.rule].nvars]);
+            if !cx.local(o) {
+                probe(prog, cx, p, k, slots, o);
                 return;
             }
             let mut found = None;
@@ -3570,8 +3627,19 @@ impl Worker {
                     let k = (h & 0xffff) as usize;
                     let nv = prog.rules[prog.plans[p].rule].nvars;
                     slots[..nv].copy_from_slice(&data[i + 1..i + 1 + nv]);
-                    exec(&prog, &sh, &mut self.cx, p, k, &mut slots[..nv], cur);
                     i += 1 + nv;
+                    if prog.wit {
+                        for j in 0..prog.rules[prog.plans[p].rule].body.len() {
+                            let (a, b, c) = (data[i], data[i + 1], data[i + 2]);
+                            self.cx.prem[j] = match a & 0xff {
+                                1 => Prem::Fid(b),
+                                2 => Prem::Pair((a >> 8) as u32, b, c),
+                                _ => Prem::None,
+                            };
+                            i += 3;
+                        }
+                    }
+                    exec(&prog, &sh, &mut self.cx, p, k, &mut slots[..nv], cur);
                 }
                 _ => panic!("a record of no kind"),
             }
@@ -3581,6 +3649,28 @@ impl Worker {
     /// Insert records that arrived for round `r`.
     pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
         self.cx.inserts.entry(r).or_default().extend_from_slice(data);
+    }
+
+    /// The values this process made that worker `o` was not yet told of, as a message for it.
+    pub fn told(&mut self, o: usize) -> Option<Vec<u64>> {
+        if self.cx.local(o) {
+            return None;
+        }
+        let log = val::LOG.lock().unwrap();
+        let from = std::mem::replace(&mut self.cx.told[o], log.len());
+        if from == log.len() {
+            return None;
+        }
+        let d = val::dict();
+        let mut out = vec![DCT];
+        for &v in &log[from..] {
+            d.encode(v, &mut out);
+        }
+        Some(out)
+    }
+
+    pub fn is_told(data: &[u64]) -> bool {
+        data.first().is_some_and(|h| h & KIND == DCT)
     }
 
     pub fn is_inserts(data: &[u64]) -> bool {

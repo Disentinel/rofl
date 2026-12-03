@@ -60,6 +60,13 @@ pub enum Entry {
 
 const SHARDS: usize = 64;
 
+/// While on, each value made is noted, for the processes of the world that did not make it.
+pub static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static LOG: Mutex<Vec<Val>> = Mutex::new(Vec::new());
+thread_local! {
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 pub struct Dict(Vec<Mutex<HashMap<Val, Entry>>>);
 
 pub fn dict() -> &'static Dict {
@@ -75,9 +82,61 @@ impl Dict {
             Some(_) => {}
             None => {
                 m.insert(v, e);
+                if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && !QUIET.with(|q| q.get()) {
+                    LOG.lock().unwrap().push(v);
+                }
             }
         }
         v
+    }
+
+    /// The words that make `v` again in another process: its tag and length, then its text or its name and
+    /// arguments.
+    pub fn encode(&self, v: Val, out: &mut Vec<u64>) {
+        let Some(e) = self.get(v) else { return };
+        out.push(v);
+        match e {
+            Entry::Atom(s) | Entry::Str(s) => {
+                out.push((s.len() as u64) << 3 | (v & 7));
+                out.extend(s.as_bytes().chunks(8).map(|c| {
+                    let mut w = [0u8; 8];
+                    w[..c.len()].copy_from_slice(c);
+                    u64::from_le_bytes(w)
+                }));
+            }
+            Entry::Func(name, args) => {
+                out.push((args.len() as u64) << 3 | FUNC);
+                out.push(name);
+                out.extend_from_slice(&args);
+            }
+        }
+    }
+
+    /// The values another process made, as `encode` wrote them.
+    pub fn define(&self, words: &[u64]) {
+        QUIET.with(|q| q.set(true));
+        let mut i = 0;
+        while i + 1 < words.len() {
+            let (v, h) = (words[i], words[i + 1]);
+            let n = (h >> 3) as usize;
+            i += 2;
+            let made = match h & 7 {
+                FUNC => {
+                    let r = self.func(words[i], &words[i + 1..i + 1 + n]);
+                    i += 1 + n;
+                    r
+                }
+                k => {
+                    let nw = n.div_ceil(8);
+                    let bytes: Vec<u8> = words[i..i + nw].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+                    i += nw;
+                    let s = String::from_utf8(bytes).expect("a text another process made");
+                    if k == ATOM { self.atom(&s) } else { self.str(&s) }
+                }
+            };
+            assert_eq!(made, v, "a value another process made names another value here");
+        }
+        QUIET.with(|q| q.set(false));
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {

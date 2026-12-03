@@ -618,6 +618,14 @@ fn main() {
     let mut requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
+    // one world on several processes, each `-w` workers: ROFL_NODE `i/n`, ROFL_STORE `tcp://HOST:PORT,...`
+    let node = node();
+    let threads = workers;
+    let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
+    if node.is_some() && (!whys.is_empty() || !whynots.is_empty() || explain) {
+        eprintln!("refused: a why of a world on several processes is not built yet");
+        std::process::exit(3);
+    }
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: std::collections::HashMap<String, (usize, u64)> = Default::default();
@@ -739,7 +747,22 @@ fn main() {
     }
     let debug2 = Arc::clone(&debug);
     let below_child = below_of.is_some();
-    timely::execute(timely::Config::process(workers), move |w| {
+    let config = match &node {
+        None => timely::Config::process(threads),
+        Some((i, addresses)) => timely::Config {
+            communication: timely::CommunicationConfig::Cluster { threads, process: *i, addresses: addresses.clone(), report: false, zerocopy: false },
+            worker: timely::WorkerConfig::default(),
+        },
+    };
+    val::LOGGING.store(node.is_some(), std::sync::atomic::Ordering::Relaxed);
+    // the communication says on stdout that it awaits the others: kept off the answer
+    let stdout_kept = node.is_some().then(|| unsafe {
+        let f = std::fs::File::open("/dev/null").expect("/dev/null");
+        let kept = dup(1);
+        dup2(std::os::fd::AsRawFd::as_raw_fd(&f), 1);
+        kept
+    });
+    timely::execute(config, move |w| {
         let me = w.index();
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
@@ -764,6 +787,7 @@ fn main() {
             stream
                 .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, _| {
                     let mut wk = Worker::new(me, peers, prog, shards);
+                    wk.cx.threads = threads;
                     let mut facts = Some(facts);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
                     let mut held: BTreeMap<u64, (Capability<u64>, Vec<Vec<u64>>)> = BTreeMap::new();
@@ -775,6 +799,10 @@ fn main() {
                         input.for_each(|cap, data| {
                             let Some(&t) = cap.least() else { return };
                             for m in data.drain(..) {
+                                if Worker::is_told(&m.data) {
+                                    val::dict().define(&m.data[1..]);
+                                    continue;
+                                }
                                 if Worker::is_inserts(&m.data) {
                                     wk.take_inserts(t, &m.data);
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
@@ -787,9 +815,12 @@ fn main() {
                             let t = *cap.time();
                             {
                                 let mut s = output.session(cap);
-                                for (o, buf) in wk.cx.out_hop.iter_mut().enumerate() {
-                                    if !buf.is_empty() {
-                                        s.give(Msg { to: o as u32, data: std::mem::take(buf) });
+                                for o in 0..wk.cx.out_hop.len() {
+                                    if !wk.cx.out_hop[o].is_empty() {
+                                        if let Some(d) = wk.told(o) {
+                                            s.give(Msg { to: o as u32, data: d });
+                                        }
+                                        s.give(Msg { to: o as u32, data: std::mem::take(&mut wk.cx.out_hop[o]) });
                                     }
                                 }
                             }
@@ -797,9 +828,12 @@ fn main() {
                             if wk.cx.out_round.iter().any(|b| !b.is_empty()) {
                                 let c = cap.delayed(&(nr - 1));
                                 let mut s = output.session(&c);
-                                for (o, buf) in wk.cx.out_round.iter_mut().enumerate() {
-                                    if !buf.is_empty() {
-                                        s.give(Msg { to: o as u32, data: std::mem::take(buf) });
+                                for o in 0..wk.cx.out_round.len() {
+                                    if !wk.cx.out_round[o].is_empty() {
+                                        if let Some(d) = wk.told(o) {
+                                            s.give(Msg { to: o as u32, data: d });
+                                        }
+                                        s.give(Msg { to: o as u32, data: std::mem::take(&mut wk.cx.out_round[o]) });
                                     }
                                 }
                             }
@@ -964,6 +998,12 @@ fn main() {
         });
     })
     .unwrap();
+    if let Some(kept) = stdout_kept {
+        unsafe { dup2(kept, 1) };
+    }
+    if let Some((i, addresses)) = &node {
+        gather(*i, addresses, &prog, &results, &stats);
+    }
     let wall = t1.elapsed().as_secs_f64();
     let stats = stats.lock().unwrap();
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
@@ -1841,4 +1881,87 @@ fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> st
         }
     }
     out
+}
+
+/// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
+/// `tcp://HOST:PORT,...`.
+fn node() -> Option<(usize, Vec<String>)> {
+    let n = std::env::var("ROFL_NODE").ok()?;
+    let mut it = n.split('/');
+    let i: usize = it.next()?.parse().ok()?;
+    let k: usize = it.next()?.parse().ok()?;
+    let store = std::env::var("ROFL_STORE").unwrap_or_default();
+    let addresses: Vec<String> = store.strip_prefix("tcp://").unwrap_or("").split(',').filter(|a| !a.is_empty()).map(str::to_string).collect();
+    if addresses.len() != k || i >= k {
+        eprintln!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len());
+        std::process::exit(2);
+    }
+    Some((i, addresses))
+}
+
+/// What each process concluded, given to the first: by relation the rows, their hash and those printed, and the
+/// counts of the evaluation. Every process but the first leaves once it gave them.
+fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<Vec<(usize, u64, Vec<u64>)>>, stats: &Mutex<Vec<eval::Stats>>) {
+    use std::io::{Read, Write};
+    let port = |a: &str| -> String {
+        let (h, p) = a.rsplit_once(':').expect("ROFL_STORE HOST:PORT");
+        format!("{h}:{}", p.parse::<u16>().expect("ROFL_STORE port") + 1)
+    };
+    let unknown = prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) as u64;
+    if i > 0 {
+        let mut out: Vec<u64> = vec![unknown];
+        for (n, h, rows) in results.lock().unwrap().iter() {
+            out.extend([*n as u64, *h, rows.len() as u64]);
+            out.extend_from_slice(rows);
+        }
+        for s in stats.lock().unwrap().iter() {
+            out.extend([s.rounds, s.firings, s.derived, s.sent, s.probes, s.reads, s.seal_ns]);
+        }
+        let bytes: Vec<u8> = out.iter().flat_map(|x| x.to_le_bytes()).collect();
+        for _ in 0..600 {
+            if let Ok(mut c) = std::net::TcpStream::connect(port(&addresses[0])) {
+                c.write_all(&(i as u64).to_le_bytes()).and_then(|_| c.write_all(&bytes)).expect("the first process went away");
+                std::process::exit(0);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        eprintln!("refused: the first process was not reached to give it what this one concluded");
+        std::process::exit(3);
+    }
+    let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
+    let mut unknown = unknown;
+    for _ in 1..addresses.len() {
+        let (mut c, _) = l.accept().expect("a process's results");
+        let mut buf = Vec::new();
+        c.read_to_end(&mut buf).expect("a process's results");
+        let v: Vec<u64> = buf.chunks(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
+        let mut k = 1;
+        unknown |= v[k];
+        k += 1;
+        let mut res = results.lock().unwrap();
+        for (r, e) in res.iter_mut().enumerate() {
+            let (n, h, len) = (v[k], v[k + 1], v[k + 2] as usize);
+            k += 3;
+            e.0 = if prog.rels[r].arity == 0 { e.0 | n as usize } else { e.0 + n as usize };
+            e.1 = e.1.wrapping_add(h);
+            e.2.extend_from_slice(&v[k..k + len]);
+            k += len;
+        }
+        let mut st = stats.lock().unwrap();
+        while k + 7 <= v.len() {
+            let mut s = eval::Stats::default();
+            (s.rounds, s.firings, s.derived, s.sent, s.probes, s.reads, s.seal_ns) = (v[k], v[k + 1], v[k + 2], v[k + 3], v[k + 4], v[k + 5], v[k + 6]);
+            st.push(s);
+            k += 7;
+        }
+    }
+    if unknown != 0 {
+        eprintln!("refused: unknowns of a world on several processes are not built yet");
+        std::process::exit(3);
+    }
+}
+
+extern "C" {
+    fn dup(fd: i32) -> i32;
+    fn dup2(fd: i32, to: i32) -> i32;
 }
