@@ -122,10 +122,6 @@ api_effect(ocaml, "unix", "openfile", disk_read).
 api_effect(ocaml, "unix", "opendir", disk_read).
 api_effect(ocaml, "unix", "readdir", disk_read).
 api_effect(ocaml, "unix", "openfile", disk_write).
-api_effect(ocaml, "unix", "write", disk_write).
-api_effect(ocaml, "unix", "single_write", disk_write).
-api_effect(ocaml, "unix", "write_substring", disk_write).
-api_effect(ocaml, "unix", "single_write_substring", disk_write).
 api_effect(ocaml, "unix", "mkdir", disk_write).
 api_effect(ocaml, "unix", "rename", disk_write).
 api_effect(ocaml, "unix", "link", disk_write).
@@ -138,7 +134,6 @@ api_effect(ocaml, "unix", "chown", disk_write).
 api_effect(ocaml, "unix", "fchown", disk_write).
 api_effect(ocaml, "unix", "mkfifo", disk_write).
 api_effect(ocaml, "unix", "utimes", disk_write).
-api_effect(ocaml, "unix", "read", disk_read).
 api_effect(ocaml, "unix", "unlink", disk_delete).
 api_effect(ocaml, "unix", "rmdir", disk_delete).
 api_effect(ocaml, "unix", "stat", disk_meta).
@@ -165,7 +160,7 @@ api_effect(ocaml, "unix", "getaddrinfo", dns).
 api_effect(ocaml, "unix", "getnameinfo", dns).
 api_effect(ocaml, "unix", "getservbyname", dns).
 api_effect(ocaml, "unix", "getservbyport", dns).
-api_effect(ocaml, "unix", "gethostname", dns).
+api_effect(ocaml, "unix", "gethostname", os_info).
 api_effect(ocaml, "unix", "fork", proc_spawn).
 api_effect(ocaml, "unix", "execv", proc_spawn).
 api_effect(ocaml, "unix", "execve", proc_spawn).
@@ -202,13 +197,9 @@ api_effect(ocaml, "unix", "getlogin", os_info).
 api_effect(ocaml, "unix", "getcwd", os_info).
 api_effect(ocaml, "unix", "uname", os_info).
 api_effect(ocaml, "unix", "chdir", env_write).
-api_effect(ocaml, "unix", "chroot", env_write).
-api_effect(ocaml, "unix", "setuid", env_write).
-api_effect(ocaml, "unix", "setgid", env_write).
 api_effect(ocaml, "unix", "_exit", proc_exit).
 -- Lwt_unix and Lwt_io (the promise-returning twins of Unix and Stdlib)
 api_effect(ocaml, "lwt_unix", "sleep", sleep).
-api_effect(ocaml, "lwt_unix", "yield", sleep).
 api_effect(ocaml, "lwt_unix", "openfile", disk_read).
 api_effect(ocaml, "lwt_unix", "opendir", disk_read).
 api_effect(ocaml, "lwt_unix", "readdir", disk_read).
@@ -238,13 +229,9 @@ api_effect(ocaml, "lwt_io", "eprintl", stdout).
 api_effect(ocaml, "lwt_io", "eprint", stdout).
 api_effect(ocaml, "lwt_io", "printf", stdout).
 api_effect(ocaml, "lwt_io", "eprintf", stdout).
-api_effect(ocaml, "lwt_io", "read_line", stdin).
-api_effect(ocaml, "lwt_io", "read_lines", stdin).
 api_effect(ocaml, "lwt_io", "open_connection", net_connect).
 api_effect(ocaml, "lwt_io", "with_connection", net_connect).
 api_effect(ocaml, "lwt_io", "establish_server_with_client_address", net_listen).
-api_effect(ocaml, "lwt_unix", "read", disk_read).
-api_effect(ocaml, "lwt_unix", "write", disk_write).
 api_effect(ocaml, "lwt_io", "open_file", disk_read).
 api_effect(ocaml, "lwt_io", "open_file", disk_write).
 api_effect(ocaml, "lwt_io", "with_file", disk_read).
