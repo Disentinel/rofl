@@ -29,6 +29,8 @@ ts_place[ast_ts](K) :- oc_qp[ast_ts](_, _, K).
 oc_mp[ast_ts](MP, N, Name) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, I, N), J is I + 1, not child[ast_ts](MP, c, J, _),
                               ts_text[ast_ts](N, Name).
 passes[value](MP, N) :- oc_mp[ast_ts](MP, N, _).
+-- the module name is read once, as module_ref writes it, not again as a global of that name (effects.rofl)
+module_ident[effect](N) :- oc_mp[ast_ts](_, N, _).
 module_ref[value](N, S) :- oc_mp[ast_ts](_, N, Name), F is str_sub(Name, 0, 1), oc_lc(F, L), LN is str_len(Name), R is LN - 1,
                            Rest is str_sub(Name, 1, R), S is concat(L, Rest).
 assign[value](N, N, N) :- module_ref[value](N, _), ts_k[ast_ts](N, ocaml, module_name).
