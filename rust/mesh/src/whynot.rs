@@ -280,10 +280,47 @@ fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
 }
 
 /// Where each unknown was reached from, so that a whynot walks back to the fault.
-pub fn vias(s: &mut Session, prog: &Program) {
+pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
-    for (to, (from, rule)) in resolved(prog) {
+    let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();
+
+    // an unknown of a lattice with no key known reaches each cell its key meets that held a value
+    let unk = crate::eval::unk();
+    let mut cells: Vec<(U, (U, Val))> = Vec::new();
+    for (to, via) in all.iter().filter(|(t, _)| !t.0) {
+        let Some(k) = prog.rels[to.1].own.filter(|&k| prog.rels[to.1].lat.is_some() && k <= to.2.len() && to.2[..k].contains(&unk)) else { continue };
+        let mut keys: Vec<Vec<Val>> = Vec::new();
+        for sh in sets {
+            let set = &sh[to.1];
+            for i in 0..set.n {
+                let row = set.row(i);
+                if (0..k).all(|j| to.2[j] == unk || to.2[j] == row[j]) && !keys.iter().any(|x| x[..] == row[..k]) {
+                    keys.push(row[..k].to_vec());
+                }
+            }
+        }
+        // and each cell a hole names
+        let (name, book) = prog.rels[to.1].name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or_default();
+        for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
+            let set = &sh[h];
+            for i in 0..set.n {
+                let Some(Entry::Func(f, a)) = d.get(set.row(i)[0]) else { continue };
+                if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 || d.text(a[0]).as_deref() != Some(name) || d.text(a[1]).as_deref() != Some(book) {
+                    continue;
+                }
+                let key = list(a[3]);
+                if key.len() == k && (0..k).all(|j| to.2[j] == unk || to.2[j] == key[j]) && !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+        }
+        // every cell, where the hole is the whole lattice's
+        keys.push(Vec::new());
+        cells.extend(keys.into_iter().map(|key| ((true, to.1, key), via.clone())));
+    }
+    all.extend(cells);
+    for (to, (from, rule)) in all {
         let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
         let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
         let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
@@ -291,4 +328,17 @@ pub fn vias(s: &mut Session, prog: &Program) {
         let rule = s.eval.h.intern(&d.text(rule).unwrap_or_default());
         s.eval.unknown_via((to.0, tn, tb, &ta), (from.0, fname, fb, &fa), rule);
     }
+}
+
+fn list(mut v: Val) -> Vec<Val> {
+    let d = val::dict();
+    let mut out = Vec::new();
+    while let Some(Entry::Func(f, a)) = d.get(v) {
+        if a.len() != 2 || d.text(f).as_deref() != Some("$cons") {
+            break;
+        }
+        out.push(a[0]);
+        v = a[1];
+    }
+    out
 }

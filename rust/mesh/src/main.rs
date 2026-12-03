@@ -1222,7 +1222,7 @@ fn main() {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
-            whynot::vias(s, &prog);
+            whynot::vias(s, &prog, &kept_sets.lock().unwrap());
             whynot::marks(s, &prog);
         }
     }
