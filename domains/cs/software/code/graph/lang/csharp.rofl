@@ -117,9 +117,9 @@ cs_pdefault[ast_ts](P) :- ts_k[ast_ts](P, csharp, parameter), child[ast_ts](P, c
 cs_open[ast_ts](M) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, type, _, _).
 cs_lo[ast_ts](M, N) :- cs_p[ast_ts](M, _), N is count(P : cs_p[ast_ts](M, P), not cs_pdefault[ast_ts](P)).
 cs_hi[ast_ts](M, N) :- cs_p[ast_ts](M, _), not cs_open[ast_ts](M), N is count(P : cs_p[ast_ts](M, P)).
-cs_hi[ast_ts](M, 1000) :- cs_open[ast_ts](M).
 cs_skip[ast_ts](M, 1) :- cs_ext[ast_ts](M, _).
 cs_skip[ast_ts](M, 0) :- ts_k[ast_ts](M, csharp, method_declaration), not cs_ext[ast_ts](M, _).
 arity[code](M, Lo, Hi) :- cs_lo[ast_ts](M, L), cs_hi[ast_ts](M, H), cs_skip[ast_ts](M, S), Lo is L - S, Hi is H - S.
+arity_from[code](M, Lo) :- cs_lo[ast_ts](M, L), cs_open[ast_ts](M), cs_skip[ast_ts](M, S), Lo is L - S.
 argc[code](C, N) :- ts_k[ast_ts](C, csharp, invocation_expression), child[ast_ts](C, arguments, 0, AL),
                     N is count(A : child[ast_ts](AL, _, _, A), ts_k[ast_ts](A, csharp, argument)).
