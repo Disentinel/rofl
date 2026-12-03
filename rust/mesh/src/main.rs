@@ -2,6 +2,7 @@
 
 mod eval;
 mod join;
+mod label;
 mod plan;
 mod shrug;
 mod store;

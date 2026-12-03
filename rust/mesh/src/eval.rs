@@ -46,10 +46,16 @@ pub fn any() -> Val {
 
 fn has_unk(t: &T, slots: &[Val]) -> bool {
     match t {
-        T::Var(v) => slots[*v as usize] == unk(),
+        T::Var(v) => crate::label::wild(slots[*v as usize]),
         T::Const(c) => *c == unk(),
         T::Func(_, a) => a.iter().any(|x| has_unk(x, slots)),
     }
+}
+
+/// Whether an unknown row's value `r` could be what a premise asks, `k`: equal, or either not known, a labeled one
+/// unless it is known not to be the other.
+fn meets(r: Val, k: Val) -> bool {
+    r == k || r == unk() || k == unk() || crate::label::is_label(k) || crate::label::is_label(r) && crate::label::admits(r, k)
 }
 
 /// A row of unknowns against what a premise asks: its unknown value matches anything, and binds unknown.
@@ -60,10 +66,10 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
             slots[*s as usize] = v;
             true
         }
-        M::Eq(s) => v == u || slots[*s as usize] == v || slots[*s as usize] == u,
-        M::Is(c) => v == u || *c == v,
+        M::Eq(s) => meets(v, slots[*s as usize]),
+        M::Is(c) => meets(v, *c),
         M::Pat(t, fresh) => {
-            if v == u {
+            if crate::label::wild(v) {
                 for f in fresh {
                     slots[*f as usize] = u;
                 }
@@ -169,6 +175,9 @@ pub struct Cx {
     fault: Option<&'static str>,
     /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
     usrc: Vec<Val>,
+    /// The labeled unknowns the solution at hand read, and the undecided steps it passed.
+    ulabs: Vec<Val>,
+    unsure: u32,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
     /// Each threshold group's members not known to be there.
@@ -217,6 +226,22 @@ pub const NONE: u64 = PAIR | 0xffff_ffff;
 /// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
 fn folded(prog: &Program, rel: usize) -> bool {
     prog.rels[rel].lat.is_some() || prog.aggs.iter().any(|a| a.into == rel) || prog.rels.iter().any(|r| r.thr == Some(rel)) || prog.agg_heads.contains(&rel)
+}
+
+/// Whether the unknown `row` of `rel` exists in every completion, and the labeled unknowns it rests on.
+fn row_labels(prog: &Program, rel: usize, row: &[Val]) -> (bool, Vec<Val>) {
+    if !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+        return (false, Vec::new());
+    }
+    match prog.row_labels.lock().unwrap().get(&fid(rel, row)) {
+        Some((labs, sure)) => (*sure, labs.clone()),
+        None => (crate::label::sure_row(row), crate::label::unks_in(row)),
+    }
+}
+
+/// Whether a premise asks a value a labeled one of the unknown `row` meets: the solution holds only where it is.
+fn src_cond(src: &[M], row: &[Val]) -> bool {
+    src.iter().zip(row).any(|(m, v)| matches!(m, M::Is(c) if c != v && crate::label::is_label(*v)))
 }
 
 /// Whether the unknown `row` of `rel` only faults reached.
@@ -766,7 +791,7 @@ fn by_projection(op: &str) -> bool {
 /// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
 /// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
 fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
-    if rows.iter().any(|r| r[g..].contains(&unk()) || away(r)) {
+    if rows.iter().any(|r| r[g..].iter().any(|v| crate::label::holds(*v)) || away(r)) {
         return true;
     }
     if !ag.desc.is_empty() {
@@ -943,6 +968,8 @@ impl Cx {
             ulat: Vec::new(),
             fault: None,
             usrc: Vec::new(),
+            ulabs: Vec::new(),
+            unsure: 0,
             counts: std::collections::HashMap::new(),
             ucounts: std::collections::HashMap::new(),
             fronts: std::collections::HashMap::new(),
@@ -1509,9 +1536,29 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let mut row = [0u64; 32];
         let n = rule.head.args.len();
         for (i, a) in rule.head.args.iter().enumerate() {
-            row[i] = if has_unk(a, slots) { unk() } else { build(a, slots) };
+            row[i] = match a {
+                T::Var(v) if crate::label::is_label(slots[*v as usize]) => slots[*v as usize],
+                _ if has_unk(a, slots) => unk(),
+                _ => build(a, slots),
+            };
         }
         cx.stats.firings += 1;
+        if cx.unk > 0 && crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+            // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
+            if cx.unsure > 0 {
+                for v in row[..n].iter_mut() {
+                    *v = crate::label::desure(*v);
+                }
+            }
+            let mut labs = crate::label::unks_in(&row[..n]);
+            labs.extend(cx.ulabs.iter().copied());
+            if !labs.is_empty() {
+                labs.sort_unstable();
+                labs.dedup();
+                let sure = cx.unsure == 0 && (crate::label::unks_in(&row[..n]).is_empty() || crate::label::sure_row(&row[..n]));
+                prog.row_labels.lock().unwrap().insert(fid(rule.head.rel, &row[..n]), (labs, sure));
+            }
+        }
         if cx.unk > 0 {
             if prog.narrowing && cx.fault.is_some() {
                 cx.faulted.insert(rule.head.rel);
@@ -1655,7 +1702,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     let mut maybe = false;
                     let mut from = Vec::new();
                     us.look(0, &[], Ver::All, 0, |row| {
-                        if (0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()) {
+                        if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
                             maybe = true;
                             if prog.edges_on {
                                 from.push(crate::shrug::node(prog, rel as usize, row));
@@ -1666,8 +1713,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.usrc.extend(from);
                     cx.unk += maybe as u32;
                     cx.wd += maybe as u32;
+                    cx.unsure += maybe as u32;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                     cx.usrc.truncate(depth);
+                    cx.unsure -= maybe as u32;
                     cx.unk -= maybe as u32;
                     cx.wd -= maybe as u32;
                 }
@@ -1676,7 +1725,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let ver = *ver;
             if !us.batches.is_empty() {
                 us.look(0, &[], ver, cur, |row| {
-                    if !(0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk() || kb[i] == unk()) {
+                    if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
                         return;
                     }
                     for (i, m) in acts.iter().enumerate() {
@@ -1694,6 +1743,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if prog.edges_on {
                         cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
                     }
+                    // a value asked met by a labeled one holds only where the label is that value
+                    let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::label::is_label(row[perm[i]]) || crate::label::is_label(kb[i])))
+                        || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::label::is_label(row[perm[n + i]])));
+                    let (sure, labs) = row_labels(prog, rel as usize, row);
+                    let sure = sure && !cond;
+                    let depth = cx.ulabs.len();
+                    cx.ulabs.extend(labs);
+                    cx.unsure += !sure as u32;
                     let lat = lat_of(prog, rel as usize).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk()));
                     if let Some((l, k)) = lat {
                         cx.ulat.push((l, row[..k].to_vec()));
@@ -1705,6 +1762,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if prog.edges_on {
                         cx.usrc.pop();
                     }
+                    cx.ulabs.truncate(depth);
+                    cx.unsure -= !sure as u32;
                     cx.wd -= folded;
                     cx.np -= np;
                     cx.unk -= 1;
@@ -1757,6 +1816,28 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if !none {
                         return;
                     }
+                }
+            }
+            // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's
+            if !*neg && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
+                for shard in arrs.iter() {
+                    shard[st].look(0, &[], ver, cur, |row| {
+                        if !(0..n).all(|i| row[i] == kb[i] || crate::label::is_label(kb[i]) && crate::label::admits(kb[i], row[i])) {
+                            return;
+                        }
+                        let mut s2 = slots.to_vec();
+                        for (i, m) in acts.iter().enumerate() {
+                            if !matches_unk(m, row[n + i], &mut s2) {
+                                return;
+                            }
+                        }
+                        cx.prem[*at] = Prem::None;
+                        cx.unk += 1;
+                        cx.unsure += 1;
+                        exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                        cx.unsure -= 1;
+                        cx.unk -= 1;
+                    });
                 }
             }
             // a key an unknown binds reads every row it could be: each what it gives, unknown
@@ -1913,7 +1994,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 let wd = (cx.fault.is_none() && cx.np > 0) as u32;
                 cx.unk += 1;
                 cx.wd += wd;
+                cx.unsure += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.unsure -= 1;
                 cx.unk -= 1;
                 cx.wd -= wd;
             } else if test(op, l, r, slots) {
@@ -1940,6 +2023,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         Step::Let { op, l, e, at } => {
             // what the body binds after a fault, in the order it is written, the fault left unknown
             if cx.fault.is_some() && *at > cx.fault_at && matches!(l, M::Bind(_) | M::Pat(..)) {
+                if let M::Bind(v) = l {
+                    if crate::label::is_label(slots[*v as usize]) {
+                        cx.unk += 1;
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        cx.unk -= 1;
+                        return;
+                    }
+                }
                 let mut s2 = slots.to_vec();
                 if matches_unk(l, unk(), &mut s2) {
                     slots.copy_from_slice(&s2);
@@ -2031,7 +2122,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut holed = false;
             let mut np = 0;
             us.look(0, &[], Ver::All, 0, |row| {
-                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk()) {
+                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::label::wild(row[perm[i]]) && crate::label::admits(row[perm[i]], kb[i])) {
                     return;
                 }
                 // a member both unknown and known is known
@@ -2170,6 +2261,7 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
             s2[i] = unk();
         }
     }
+    label_fault(prog, p, k, &before, slots, &mut s2, why);
     let was = cx.fault.replace(why);
     let at = match &prog.plans[p].steps[k] {
         Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
@@ -2180,6 +2272,38 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     cx.unk -= 1;
     cx.fault = was;
     cx.fault_at = was_at;
+}
+
+/// A FAULT LEAVES A HEAD VARIABLE UNKNOWN, AND NAMES IT (docs/aggregates.md, "Labeled unknowns, as built"): each
+/// head variable not bound before the faulting step `k` is bound to a labeled unknown, the label the head with the
+/// unknown value where not known, the position and the firing. The tuple is sure when the fault is an overflow in
+/// the last thing the body asks, and the firing then names what the rule's variables were.
+fn label_fault(prog: &Program, p: usize, k: usize, before: &[bool], slots: &[Val], s2: &mut [Val], why: &str) {
+    let plan = &prog.plans[p];
+    let rule = &prog.rules[plan.rule];
+    // a lattice decides its own cells' faults
+    if prog.rels[rule.head.rel].lat.is_some() {
+        return;
+    }
+    let open: Vec<usize> = rule.head.args.iter().enumerate().filter_map(|(i, a)| matches!(a, T::Var(v) if !before[*v as usize]).then_some(i)).collect();
+    if open.is_empty() {
+        return;
+    }
+    let bound = |t: &T| {
+        let mut vs = Vec::new();
+        t.vars(&mut vs);
+        vs.iter().all(|v| before[*v as usize])
+    };
+    let args: Vec<Val> = rule.head.args.iter().map(|a| if bound(a) { build(a, slots) } else { unk() }).collect();
+    let last = matches!(&plan.steps[k], Step::Let { op, .. } | Step::Test { op, .. } if op == "is") && k + 1 == plan.steps.len();
+    let sure = why == "arith_overflow" && last;
+    let binds = sure.then(|| (0..before.len()).filter(|&i| before[i] && rule.names.get(i).is_some_and(|n| n.starts_with(|c: char| c.is_ascii_uppercase()))).map(|i| (rule.names[i].clone(), slots[i])).collect());
+    let name = prog.rels[rule.head.rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
+    for pos in open {
+        if let T::Var(v) = &rule.head.args[pos] {
+            s2[*v as usize] = crate::label::born(name, &args, pos, rule.rid, binds.clone(), sure);
+        }
+    }
 }
 
 impl Worker {
@@ -2288,6 +2412,8 @@ impl Worker {
             self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
             self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
             self.cx.ulat.clear();
+            let (sure, labs) = if unknown { row_labels(&prog, rel, &row) } else { (true, Vec::new()) };
+            self.cx.ulabs = labs;
             if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| unknown && k <= row.len() && !row[..k].contains(&unk())) {
                 self.cx.ulat.push((l, row[..k].to_vec()));
             }
@@ -2298,6 +2424,7 @@ impl Worker {
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
                 let ok = if unknown { src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) } else { bind(src, &row, &mut slots) };
+                self.cx.unsure = (unknown && !(sure && !src_cond(src, &row))) as u32;
                 if ok && prog.rels[rel].open && !unknown {
                     if let Some(it) = instance(src, &row, &slots) {
                         self.cx.emit(&prog, rel, &it, r, &[AXIOM]);
@@ -2322,6 +2449,8 @@ impl Worker {
         self.cx.wd = 0;
         self.cx.np = 0;
         self.cx.ulat.clear();
+        self.cx.ulabs.clear();
+        self.cx.unsure = 0;
     }
 
     /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
@@ -2458,6 +2587,9 @@ impl Worker {
                             self.cx.wd = withdraws(&prog, *rel, &row);
                             self.cx.np = !plain(&prog, *rel, &row) as u32;
                             self.cx.ulat.clear();
+                            let (sure, labs) = row_labels(&prog, *rel, &row);
+                            self.cx.ulabs = labs;
+                            self.cx.unsure = !(sure && !src_cond(src, &row)) as u32;
                             if let Some((l, k)) = lat_of(&prog, *rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
                                 self.cx.ulat.push((l, row[..k].to_vec()));
                             }
@@ -2473,6 +2605,8 @@ impl Worker {
                     self.cx.wd = 0;
                     self.cx.np = 0;
                     self.cx.ulat.clear();
+                    self.cx.ulabs.clear();
+                    self.cx.unsure = 0;
                 }
             }
         }
@@ -2556,6 +2690,10 @@ impl Worker {
         // per hole, the unknown members it rests on
         let mut srcs: std::collections::HashMap<(usize, Vec<Val>), Vec<Val>> = std::collections::HashMap::new();
         let mut named: std::collections::HashSet<Val> = std::collections::HashSet::new();
+        // a group's value as a table over labels, a group whose regions were too many, a group a member makes
+        let mut hole_val: std::collections::HashMap<(usize, Vec<Val>), Val> = std::collections::HashMap::new();
+        let mut capped: Vec<(usize, Vec<Val>, i64)> = Vec::new();
+        let mut newrows: Vec<(usize, Vec<Val>, Val, bool)> = Vec::new();
         {
             read_all!(self.shards, g_h, sh_h);
             if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
@@ -2596,6 +2734,10 @@ impl Worker {
                 let mut tups: std::collections::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = std::collections::HashMap::new();
                 // per group, the members a hole left unknown that could be in it
                 let mut poss: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
+                // the members whose group is open at a labeled place, and the groups the regions decided
+                let mut newg: Vec<Vec<Val>> = Vec::new();
+                let mut only: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
+                let mut decided: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
                 for b in &a.batches {
                     for row in b.rows.chunks_exact(w.max(1)) {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
@@ -2671,7 +2813,7 @@ impl Worker {
                 let sti = prog.arrs[ag.arr].store;
                 sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
                     // a member both unknown and known is known
-                    if (ag.exact || by_projection(&ag.op)) && !row.contains(&unk()) {
+                    if (ag.exact || by_projection(&ag.op)) && !row.iter().any(|v| crate::label::wild(*v)) {
                         let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
                         let k0 = store.ks[0];
                         let mut known = false;
@@ -2681,14 +2823,15 @@ impl Worker {
                         }
                     }
                     let uk = &row[..g];
+                    let open = uk.iter().any(|v| crate::label::wild(*v));
                     // a member whose group is known is the group's owner's to judge
-                    if !uk.contains(&unk()) {
+                    if !open {
                         let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
                         if owner_key(&prog, sti, &srow, self.cx.peers) != self.cx.me {
                             return;
                         }
                     }
-                    let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
+                    let fits = |k: &Vec<Val>| crate::label::fits(uk, k);
                     let np = !plain(&prog, ag.of, row);
                     let mut any = false;
                     for k in acc.keys().filter(|k| fits(k)) {
@@ -2699,7 +2842,7 @@ impl Worker {
                         }
                         any = true;
                         // a projection the group holds already adds nothing, whatever the member's group is
-                        if by_projection(&ag.op) && uk.contains(&unk()) && !row[g..].contains(&unk()) {
+                        if by_projection(&ag.op) && open && !row[g..].iter().any(|v| crate::label::holds(*v)) {
                             let full: Vec<Val> = k.iter().chain(&row[g..]).copied().collect();
                             let srow: Vec<Val> = store.perm.iter().map(|&c| full[c]).collect();
                             let mut known = false;
@@ -2713,12 +2856,25 @@ impl Worker {
                     // a group only unknowns could make: a rank there only where one is its subject, a correlated sum
                     // only where one is not 0
                     let makes = match ag.op.as_str() {
-                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].contains(&unk()),
+                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::label::holds(*v)),
                         "sum" if ag.empty.is_some() => row[g] != val::int(0),
                         _ => true,
                     };
-                    if !any && makes && (self.cx.me == 0 || !uk.contains(&unk())) && (ag.desc.is_empty() || uk.contains(&unk()) || rank_moved(&ag.desc, None, &row[g..])) {
-                        holes.push((ai, uk.to_vec(), "support_withdrawn"));
+                    // a member whose group is open at one labeled place makes a group no sealed group names, said
+                    // with the keys of every sealed group it is known not to be
+                    let at: Vec<usize> = (0..g).filter(|&i| crate::label::wild(uk[i])).collect();
+                    if at.len() == 1 && crate::label::unk_parts(uk[at[0]]).is_some() {
+                        if self.cx.me == 0 {
+                            newg.push(row.to_vec());
+                        }
+                        return;
+                    }
+                    if !any && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
+                        if open {
+                            holes.push((ai, uk.to_vec(), "support_withdrawn"));
+                        } else {
+                            only.entry(uk.to_vec()).or_default().push(row.to_vec());
+                        }
                         if np {
                             np_keys.insert((ai, uk.to_vec()));
                         }
@@ -2729,6 +2885,35 @@ impl Worker {
                 });
                 for (k, why) in &bad {
                     holes.push((ai, k.clone(), why));
+                }
+                // a group only unknowns make, decided by their labels' regions where they rest on labels alone
+                for (k, rows) in only.drain() {
+                    let p0 = g + ag.params;
+                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                        let ps: Vec<crate::label::Poss> = rows.iter().map(|r| crate::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let mine: Vec<&crate::label::Poss> = ps.iter().collect();
+                        let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
+                        match crate::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
+                            crate::label::Regions::Decided(v) => {
+                                let mut row = k;
+                                row.push(v);
+                                out.push((ag.into, row));
+                                continue;
+                            }
+                            crate::label::Regions::Cond(v) => {
+                                hole_val.insert((ai, k.clone()), v);
+                            }
+                            crate::label::Regions::Capped(n) => {
+                                if let Some(c) = &ag.cell {
+                                    prog.regions_capped.lock().unwrap().insert(cell_term(c, &k), n);
+                                }
+                                holes.push((ai, k, "regions_capped"));
+                                continue;
+                            }
+                            crate::label::Regions::No => {}
+                        }
+                    }
+                    holes.push((ai, k, "support_withdrawn"));
                 }
                 // the front: every value given that no value given dominates
                 if let Some(doms) = prog.doms.get(&ag.of) {
@@ -2768,7 +2953,37 @@ impl Worker {
                             continue;
                         }
                     }
-                    if moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
+                    // members that exist in every completion and rest on labels alone: decided by the regions
+                    let p0 = g + ag.params;
+                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                        let ps: Vec<crate::label::Poss> = rows.iter().map(|r| crate::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let mut known: Vec<Vec<Val>> = Vec::new();
+                        let srow: Vec<Val> = store.perm.iter().filter(|&&c| c < g).map(|&c| k[c]).collect();
+                        a.look(0, &srow[..store.ks[0].min(srow.len())], Ver::All, 0, |r| {
+                            let row: Vec<Val> = at.iter().map(|&i| r[i]).collect();
+                            if row[..g] == k[..] {
+                                known.push(row);
+                            }
+                        });
+                        let projs: Vec<&[Val]> = known.iter().map(|r| &r[p0..]).collect();
+                        let vals: Vec<Val> = known.iter().map(|r| r[p0]).collect();
+                        let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
+                        let mine: Vec<&crate::label::Poss> = ps.iter().collect();
+                        match crate::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
+                            crate::label::Regions::Decided(v) => {
+                                decided.insert(k.clone(), v);
+                                continue;
+                            }
+                            crate::label::Regions::Cond(v) => {
+                                hole_val.insert((ai, k.clone()), v);
+                            }
+                            crate::label::Regions::Capped(n) => {
+                                capped.push((ai, k.clone(), n));
+                            }
+                            crate::label::Regions::No => {}
+                        }
+                    }
+                    if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
                         bad.insert(k.clone(), "support_withdrawn");
                         for row in rows {
                             if !plain(&prog, ag.of, row) {
@@ -2778,11 +2993,57 @@ impl Worker {
                                 srcs.entry((ai, k.clone())).or_default().push(crate::shrug::node(&prog, ag.of, row));
                             }
                         }
-                        holes.push((ai, k.clone(), "support_withdrawn"));
+                        let capped_at = capped.iter().find(|c| c.0 == ai && &c.1 == k).map(|c| c.2);
+                        if let (Some(n), Some(c)) = (capped_at, &ag.cell) {
+                            prog.regions_capped.lock().unwrap().insert(cell_term(c, k), n);
+                        }
+                        holes.push((ai, k.clone(), if capped_at.is_some() { "regions_capped" } else { "support_withdrawn" }));
+                    }
+                }
+                // the group each member open at a labeled place makes
+                if !newg.is_empty() {
+                    let mut sealed: Vec<Vec<Val>> = Vec::new();
+                    for sh in &sh_all {
+                        for b in &sh[sti].batches {
+                            for r in b.rows.chunks_exact(w.max(1)) {
+                                let key: Vec<Val> = at.iter().take(g).map(|&i| r[i]).collect();
+                                if !sealed.contains(&key) {
+                                    sealed.push(key);
+                                }
+                            }
+                        }
+                    }
+                    let p0 = g + ag.params;
+                    let ps: Vec<(crate::label::Poss, bool)> = newg.iter().map(|r| {
+                        let (sure, labs) = row_labels(&prog, ag.of, r);
+                        (crate::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r))
+                    }).collect();
+                    let mut made: Vec<Vec<Val>> = Vec::new();
+                    for (r, (p, _)) in newg.iter().zip(&ps) {
+                        let at = (0..g).find(|&i| p.pat[i].is_none()).unwrap();
+                        let Some((l, ex, sure)) = crate::label::unk_parts(r[at]) else { continue };
+                        let mut ex = ex;
+                        ex.extend(sealed.iter().filter(|s| (0..g).all(|i| i == at || p.pat[i] == Some(s[i]))).map(|s| s[at]));
+                        let mut key = r[..g].to_vec();
+                        key[at] = crate::label::mk_unk(l, &ex, sure);
+                        let same: Vec<(&crate::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
+                        let v = crate::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
+                        key.push(v);
+                        if made.contains(&key) {
+                            continue;
+                        }
+                        made.push(key.clone());
+                        newrows.push((ai, key, crate::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r)));
                     }
                 }
                 for (key, (n, m)) in acc {
                     if bad.contains_key(&key) {
+                        continue;
+                    }
+                    if let Some(v) = decided.remove(&key) {
+                        let mut row = key;
+                        row.push(v);
+                        out.push((ag.into, row));
                         continue;
                     }
                     let v = match ag.op.as_str() {
@@ -2860,7 +3121,7 @@ impl Worker {
                 Some(c) => vec![cell_term(c, &row)],
                 None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
             };
-            row.push(unk());
+            row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
             if prog.edges_on {
                 let n = crate::shrug::node(&prog, ag.into, &row);
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
@@ -2869,6 +3130,17 @@ impl Worker {
                 prog.plain.lock().unwrap().insert(fid(ag.into, &row));
             }
             self.cx.emit_unknown(&prog, ag.into, &row, t);
+        }
+        for (ai, row, src, plain_src) in newrows {
+            let into = prog.aggs[ai].into;
+            if prog.edges_on {
+                let n = crate::shrug::node(&prog, into, &row);
+                prog.edges.lock().unwrap().push((n, src));
+            }
+            if plain_src {
+                prog.plain.lock().unwrap().insert(fid(into, &row));
+            }
+            self.cx.emit_unknown(&prog, into, &row, t);
         }
     }
 

@@ -281,6 +281,10 @@ pub struct Program {
     pub conflicts: std::sync::Mutex<HashMap<Val, Vec<Val>>>,
     /// An aggregate's cell holes, said only where its rule asks the cell, as the current engine folds a cell when asked.
     pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
+    /// A cell whose regions were more than the cap: how many.
+    pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
+    /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
+    pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
     /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
     pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
     /// Each lattice cell an unknown cell's contribution withdrew: (cell's relation, key, the cell it read, its key, rule).
