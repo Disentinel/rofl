@@ -1,0 +1,2460 @@
+file[ast_ts]("n65beceb984aa8d5d_root", "app.lua", lua).
+node[ast_ts]("n65beceb984aa8d5d_root", lua, chunk, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_root", 1).
+last[ast_ts]("n65beceb984aa8d5d_root", 130).
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 0, "n65beceb984aa8d5d_a29c8ec6424a").
+node[ast_ts]("n65beceb984aa8d5d_a29c8ec6424a", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a29c8ec6424a", 1).
+child[ast_ts]("n65beceb984aa8d5d_a29c8ec6424a", c, 0, "n65beceb984aa8d5d_9dcac4803725").
+node[ast_ts]("n65beceb984aa8d5d_9dcac4803725", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9dcac4803725", 1).
+child[ast_ts]("n65beceb984aa8d5d_9dcac4803725", c, 0, "n65beceb984aa8d5d_955bdb7eab98").
+node[ast_ts]("n65beceb984aa8d5d_955bdb7eab98", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_955bdb7eab98", 1).
+child[ast_ts]("n65beceb984aa8d5d_955bdb7eab98", name, 0, "n65beceb984aa8d5d_e927a231599c").
+node[ast_ts]("n65beceb984aa8d5d_e927a231599c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e927a231599c", 1).
+attr[ast_ts]("n65beceb984aa8d5d_e927a231599c", text, "socket").
+attr[ast_ts]("n65beceb984aa8d5d_9dcac4803725", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_9dcac4803725", c, 1, "n65beceb984aa8d5d_04e405ae9da7").
+node[ast_ts]("n65beceb984aa8d5d_04e405ae9da7", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_04e405ae9da7", 1).
+child[ast_ts]("n65beceb984aa8d5d_04e405ae9da7", value, 0, "n65beceb984aa8d5d_4c0ca09c679a").
+node[ast_ts]("n65beceb984aa8d5d_4c0ca09c679a", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4c0ca09c679a", 1).
+child[ast_ts]("n65beceb984aa8d5d_4c0ca09c679a", name, 0, "n65beceb984aa8d5d_3593f86e5c17").
+node[ast_ts]("n65beceb984aa8d5d_3593f86e5c17", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3593f86e5c17", 1).
+attr[ast_ts]("n65beceb984aa8d5d_3593f86e5c17", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_4c0ca09c679a", arguments, 0, "n65beceb984aa8d5d_880159290ce3").
+node[ast_ts]("n65beceb984aa8d5d_880159290ce3", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_880159290ce3", 1).
+child[ast_ts]("n65beceb984aa8d5d_880159290ce3", c, 0, "n65beceb984aa8d5d_dde34f3d6c5e").
+node[ast_ts]("n65beceb984aa8d5d_dde34f3d6c5e", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dde34f3d6c5e", 1).
+attr[ast_ts]("n65beceb984aa8d5d_dde34f3d6c5e", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_dde34f3d6c5e", content, 0, "n65beceb984aa8d5d_e7321870f163").
+node[ast_ts]("n65beceb984aa8d5d_e7321870f163", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e7321870f163", 1).
+attr[ast_ts]("n65beceb984aa8d5d_e7321870f163", text, "socket").
+attr[ast_ts]("n65beceb984aa8d5d_dde34f3d6c5e", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 1, "n65beceb984aa8d5d_78cbbb71c814").
+node[ast_ts]("n65beceb984aa8d5d_78cbbb71c814", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_78cbbb71c814", 2).
+child[ast_ts]("n65beceb984aa8d5d_78cbbb71c814", c, 0, "n65beceb984aa8d5d_5b4a105b20ae").
+node[ast_ts]("n65beceb984aa8d5d_5b4a105b20ae", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5b4a105b20ae", 2).
+child[ast_ts]("n65beceb984aa8d5d_5b4a105b20ae", c, 0, "n65beceb984aa8d5d_a3b4497b875c").
+node[ast_ts]("n65beceb984aa8d5d_a3b4497b875c", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a3b4497b875c", 2).
+child[ast_ts]("n65beceb984aa8d5d_a3b4497b875c", name, 0, "n65beceb984aa8d5d_1501f02a2044").
+node[ast_ts]("n65beceb984aa8d5d_1501f02a2044", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1501f02a2044", 2).
+attr[ast_ts]("n65beceb984aa8d5d_1501f02a2044", text, "http").
+attr[ast_ts]("n65beceb984aa8d5d_5b4a105b20ae", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_5b4a105b20ae", c, 1, "n65beceb984aa8d5d_7cfe0f3ae824").
+node[ast_ts]("n65beceb984aa8d5d_7cfe0f3ae824", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7cfe0f3ae824", 2).
+child[ast_ts]("n65beceb984aa8d5d_7cfe0f3ae824", value, 0, "n65beceb984aa8d5d_cf0ab8ad9a77").
+node[ast_ts]("n65beceb984aa8d5d_cf0ab8ad9a77", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cf0ab8ad9a77", 2).
+child[ast_ts]("n65beceb984aa8d5d_cf0ab8ad9a77", name, 0, "n65beceb984aa8d5d_88516462891e").
+node[ast_ts]("n65beceb984aa8d5d_88516462891e", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_88516462891e", 2).
+attr[ast_ts]("n65beceb984aa8d5d_88516462891e", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_cf0ab8ad9a77", arguments, 0, "n65beceb984aa8d5d_4f07695bfbea").
+node[ast_ts]("n65beceb984aa8d5d_4f07695bfbea", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4f07695bfbea", 2).
+child[ast_ts]("n65beceb984aa8d5d_4f07695bfbea", c, 0, "n65beceb984aa8d5d_fdfcb0f7270e").
+node[ast_ts]("n65beceb984aa8d5d_fdfcb0f7270e", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fdfcb0f7270e", 2).
+attr[ast_ts]("n65beceb984aa8d5d_fdfcb0f7270e", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_fdfcb0f7270e", content, 0, "n65beceb984aa8d5d_7e310fbff224").
+node[ast_ts]("n65beceb984aa8d5d_7e310fbff224", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e310fbff224", 2).
+attr[ast_ts]("n65beceb984aa8d5d_7e310fbff224", text, "socket.http").
+attr[ast_ts]("n65beceb984aa8d5d_fdfcb0f7270e", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 2, "n65beceb984aa8d5d_1d5f3ebb3a73").
+node[ast_ts]("n65beceb984aa8d5d_1d5f3ebb3a73", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d5f3ebb3a73", 3).
+child[ast_ts]("n65beceb984aa8d5d_1d5f3ebb3a73", c, 0, "n65beceb984aa8d5d_7c3425d722c7").
+node[ast_ts]("n65beceb984aa8d5d_7c3425d722c7", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7c3425d722c7", 3).
+child[ast_ts]("n65beceb984aa8d5d_7c3425d722c7", c, 0, "n65beceb984aa8d5d_03ab5189ccb2").
+node[ast_ts]("n65beceb984aa8d5d_03ab5189ccb2", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_03ab5189ccb2", 3).
+child[ast_ts]("n65beceb984aa8d5d_03ab5189ccb2", name, 0, "n65beceb984aa8d5d_f8b10fab4b91").
+node[ast_ts]("n65beceb984aa8d5d_f8b10fab4b91", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f8b10fab4b91", 3).
+attr[ast_ts]("n65beceb984aa8d5d_f8b10fab4b91", text, "ltn12").
+attr[ast_ts]("n65beceb984aa8d5d_7c3425d722c7", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_7c3425d722c7", c, 1, "n65beceb984aa8d5d_c6268cd9ae9c").
+node[ast_ts]("n65beceb984aa8d5d_c6268cd9ae9c", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c6268cd9ae9c", 3).
+child[ast_ts]("n65beceb984aa8d5d_c6268cd9ae9c", value, 0, "n65beceb984aa8d5d_a41f155b5c0e").
+node[ast_ts]("n65beceb984aa8d5d_a41f155b5c0e", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a41f155b5c0e", 3).
+child[ast_ts]("n65beceb984aa8d5d_a41f155b5c0e", name, 0, "n65beceb984aa8d5d_090bc4190f5f").
+node[ast_ts]("n65beceb984aa8d5d_090bc4190f5f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_090bc4190f5f", 3).
+attr[ast_ts]("n65beceb984aa8d5d_090bc4190f5f", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_a41f155b5c0e", arguments, 0, "n65beceb984aa8d5d_2f4be3cff8a6").
+node[ast_ts]("n65beceb984aa8d5d_2f4be3cff8a6", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2f4be3cff8a6", 3).
+child[ast_ts]("n65beceb984aa8d5d_2f4be3cff8a6", c, 0, "n65beceb984aa8d5d_c189e4a6edbf").
+node[ast_ts]("n65beceb984aa8d5d_c189e4a6edbf", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c189e4a6edbf", 3).
+attr[ast_ts]("n65beceb984aa8d5d_c189e4a6edbf", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_c189e4a6edbf", content, 0, "n65beceb984aa8d5d_894adaed8f44").
+node[ast_ts]("n65beceb984aa8d5d_894adaed8f44", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_894adaed8f44", 3).
+attr[ast_ts]("n65beceb984aa8d5d_894adaed8f44", text, "ltn12").
+attr[ast_ts]("n65beceb984aa8d5d_c189e4a6edbf", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 3, "n65beceb984aa8d5d_dc32c2076660").
+node[ast_ts]("n65beceb984aa8d5d_dc32c2076660", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dc32c2076660", 4).
+child[ast_ts]("n65beceb984aa8d5d_dc32c2076660", c, 0, "n65beceb984aa8d5d_042c3f567493").
+node[ast_ts]("n65beceb984aa8d5d_042c3f567493", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_042c3f567493", 4).
+child[ast_ts]("n65beceb984aa8d5d_042c3f567493", c, 0, "n65beceb984aa8d5d_1ad5e477ae07").
+node[ast_ts]("n65beceb984aa8d5d_1ad5e477ae07", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1ad5e477ae07", 4).
+child[ast_ts]("n65beceb984aa8d5d_1ad5e477ae07", name, 0, "n65beceb984aa8d5d_049af0b161e5").
+node[ast_ts]("n65beceb984aa8d5d_049af0b161e5", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_049af0b161e5", 4).
+attr[ast_ts]("n65beceb984aa8d5d_049af0b161e5", text, "lfs").
+attr[ast_ts]("n65beceb984aa8d5d_042c3f567493", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_042c3f567493", c, 1, "n65beceb984aa8d5d_6bef4cabfc86").
+node[ast_ts]("n65beceb984aa8d5d_6bef4cabfc86", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6bef4cabfc86", 4).
+child[ast_ts]("n65beceb984aa8d5d_6bef4cabfc86", value, 0, "n65beceb984aa8d5d_0dfbc402b5b9").
+node[ast_ts]("n65beceb984aa8d5d_0dfbc402b5b9", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0dfbc402b5b9", 4).
+child[ast_ts]("n65beceb984aa8d5d_0dfbc402b5b9", name, 0, "n65beceb984aa8d5d_17cf57edade2").
+node[ast_ts]("n65beceb984aa8d5d_17cf57edade2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_17cf57edade2", 4).
+attr[ast_ts]("n65beceb984aa8d5d_17cf57edade2", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_0dfbc402b5b9", arguments, 0, "n65beceb984aa8d5d_501e787bbeab").
+node[ast_ts]("n65beceb984aa8d5d_501e787bbeab", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_501e787bbeab", 4).
+child[ast_ts]("n65beceb984aa8d5d_501e787bbeab", c, 0, "n65beceb984aa8d5d_4e1c0f2189ad").
+node[ast_ts]("n65beceb984aa8d5d_4e1c0f2189ad", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4e1c0f2189ad", 4).
+attr[ast_ts]("n65beceb984aa8d5d_4e1c0f2189ad", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_4e1c0f2189ad", content, 0, "n65beceb984aa8d5d_da5d07181c26").
+node[ast_ts]("n65beceb984aa8d5d_da5d07181c26", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_da5d07181c26", 4).
+attr[ast_ts]("n65beceb984aa8d5d_da5d07181c26", text, "lfs").
+attr[ast_ts]("n65beceb984aa8d5d_4e1c0f2189ad", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 4, "n65beceb984aa8d5d_d46952c0dbd9").
+node[ast_ts]("n65beceb984aa8d5d_d46952c0dbd9", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d46952c0dbd9", 5).
+child[ast_ts]("n65beceb984aa8d5d_d46952c0dbd9", c, 0, "n65beceb984aa8d5d_fae9162936ed").
+node[ast_ts]("n65beceb984aa8d5d_fae9162936ed", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fae9162936ed", 5).
+child[ast_ts]("n65beceb984aa8d5d_fae9162936ed", c, 0, "n65beceb984aa8d5d_4b31aa1945ee").
+node[ast_ts]("n65beceb984aa8d5d_4b31aa1945ee", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4b31aa1945ee", 5).
+child[ast_ts]("n65beceb984aa8d5d_4b31aa1945ee", name, 0, "n65beceb984aa8d5d_55421a2de693").
+node[ast_ts]("n65beceb984aa8d5d_55421a2de693", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_55421a2de693", 5).
+attr[ast_ts]("n65beceb984aa8d5d_55421a2de693", text, "posix").
+attr[ast_ts]("n65beceb984aa8d5d_fae9162936ed", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_fae9162936ed", c, 1, "n65beceb984aa8d5d_c6741f86ba78").
+node[ast_ts]("n65beceb984aa8d5d_c6741f86ba78", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c6741f86ba78", 5).
+child[ast_ts]("n65beceb984aa8d5d_c6741f86ba78", value, 0, "n65beceb984aa8d5d_66b87d865496").
+node[ast_ts]("n65beceb984aa8d5d_66b87d865496", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_66b87d865496", 5).
+child[ast_ts]("n65beceb984aa8d5d_66b87d865496", name, 0, "n65beceb984aa8d5d_a10732371cde").
+node[ast_ts]("n65beceb984aa8d5d_a10732371cde", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a10732371cde", 5).
+attr[ast_ts]("n65beceb984aa8d5d_a10732371cde", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_66b87d865496", arguments, 0, "n65beceb984aa8d5d_3ea370a931ab").
+node[ast_ts]("n65beceb984aa8d5d_3ea370a931ab", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ea370a931ab", 5).
+child[ast_ts]("n65beceb984aa8d5d_3ea370a931ab", c, 0, "n65beceb984aa8d5d_ca2b75cb0d09").
+node[ast_ts]("n65beceb984aa8d5d_ca2b75cb0d09", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ca2b75cb0d09", 5).
+attr[ast_ts]("n65beceb984aa8d5d_ca2b75cb0d09", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_ca2b75cb0d09", content, 0, "n65beceb984aa8d5d_8f1a8f23b3e4").
+node[ast_ts]("n65beceb984aa8d5d_8f1a8f23b3e4", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8f1a8f23b3e4", 5).
+attr[ast_ts]("n65beceb984aa8d5d_8f1a8f23b3e4", text, "posix").
+attr[ast_ts]("n65beceb984aa8d5d_ca2b75cb0d09", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 5, "n65beceb984aa8d5d_7c1ab364f554").
+node[ast_ts]("n65beceb984aa8d5d_7c1ab364f554", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7c1ab364f554", 6).
+child[ast_ts]("n65beceb984aa8d5d_7c1ab364f554", c, 0, "n65beceb984aa8d5d_9087efb32cd4").
+node[ast_ts]("n65beceb984aa8d5d_9087efb32cd4", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9087efb32cd4", 6).
+child[ast_ts]("n65beceb984aa8d5d_9087efb32cd4", c, 0, "n65beceb984aa8d5d_73d9787047a0").
+node[ast_ts]("n65beceb984aa8d5d_73d9787047a0", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_73d9787047a0", 6).
+child[ast_ts]("n65beceb984aa8d5d_73d9787047a0", name, 0, "n65beceb984aa8d5d_96431800b4bf").
+node[ast_ts]("n65beceb984aa8d5d_96431800b4bf", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_96431800b4bf", 6).
+attr[ast_ts]("n65beceb984aa8d5d_96431800b4bf", text, "unistd").
+attr[ast_ts]("n65beceb984aa8d5d_9087efb32cd4", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_9087efb32cd4", c, 1, "n65beceb984aa8d5d_e2c017cb89f4").
+node[ast_ts]("n65beceb984aa8d5d_e2c017cb89f4", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e2c017cb89f4", 6).
+child[ast_ts]("n65beceb984aa8d5d_e2c017cb89f4", value, 0, "n65beceb984aa8d5d_1bb6e4679675").
+node[ast_ts]("n65beceb984aa8d5d_1bb6e4679675", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1bb6e4679675", 6).
+child[ast_ts]("n65beceb984aa8d5d_1bb6e4679675", name, 0, "n65beceb984aa8d5d_669d354e5ee1").
+node[ast_ts]("n65beceb984aa8d5d_669d354e5ee1", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_669d354e5ee1", 6).
+attr[ast_ts]("n65beceb984aa8d5d_669d354e5ee1", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_1bb6e4679675", arguments, 0, "n65beceb984aa8d5d_dc52570b74d7").
+node[ast_ts]("n65beceb984aa8d5d_dc52570b74d7", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dc52570b74d7", 6).
+child[ast_ts]("n65beceb984aa8d5d_dc52570b74d7", c, 0, "n65beceb984aa8d5d_a1c1d7d249c2").
+node[ast_ts]("n65beceb984aa8d5d_a1c1d7d249c2", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a1c1d7d249c2", 6).
+attr[ast_ts]("n65beceb984aa8d5d_a1c1d7d249c2", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_a1c1d7d249c2", content, 0, "n65beceb984aa8d5d_f4c3b5d4e050").
+node[ast_ts]("n65beceb984aa8d5d_f4c3b5d4e050", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f4c3b5d4e050", 6).
+attr[ast_ts]("n65beceb984aa8d5d_f4c3b5d4e050", text, "posix.unistd").
+attr[ast_ts]("n65beceb984aa8d5d_a1c1d7d249c2", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 6, "n65beceb984aa8d5d_e45c8d708552").
+node[ast_ts]("n65beceb984aa8d5d_e45c8d708552", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e45c8d708552", 7).
+child[ast_ts]("n65beceb984aa8d5d_e45c8d708552", c, 0, "n65beceb984aa8d5d_f5c1dbd49387").
+node[ast_ts]("n65beceb984aa8d5d_f5c1dbd49387", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f5c1dbd49387", 7).
+child[ast_ts]("n65beceb984aa8d5d_f5c1dbd49387", c, 0, "n65beceb984aa8d5d_36334fee4767").
+node[ast_ts]("n65beceb984aa8d5d_36334fee4767", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_36334fee4767", 7).
+child[ast_ts]("n65beceb984aa8d5d_36334fee4767", name, 0, "n65beceb984aa8d5d_6bf8e8d25684").
+node[ast_ts]("n65beceb984aa8d5d_6bf8e8d25684", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6bf8e8d25684", 7).
+attr[ast_ts]("n65beceb984aa8d5d_6bf8e8d25684", text, "cjson").
+attr[ast_ts]("n65beceb984aa8d5d_f5c1dbd49387", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_f5c1dbd49387", c, 1, "n65beceb984aa8d5d_4e04709e2b8b").
+node[ast_ts]("n65beceb984aa8d5d_4e04709e2b8b", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4e04709e2b8b", 7).
+child[ast_ts]("n65beceb984aa8d5d_4e04709e2b8b", value, 0, "n65beceb984aa8d5d_66a9fd9d4321").
+node[ast_ts]("n65beceb984aa8d5d_66a9fd9d4321", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_66a9fd9d4321", 7).
+child[ast_ts]("n65beceb984aa8d5d_66a9fd9d4321", name, 0, "n65beceb984aa8d5d_f6c66b064d16").
+node[ast_ts]("n65beceb984aa8d5d_f6c66b064d16", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f6c66b064d16", 7).
+attr[ast_ts]("n65beceb984aa8d5d_f6c66b064d16", text, "require").
+child[ast_ts]("n65beceb984aa8d5d_66a9fd9d4321", arguments, 0, "n65beceb984aa8d5d_eea75d5e7d67").
+node[ast_ts]("n65beceb984aa8d5d_eea75d5e7d67", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eea75d5e7d67", 7).
+child[ast_ts]("n65beceb984aa8d5d_eea75d5e7d67", c, 0, "n65beceb984aa8d5d_c96b93547c7d").
+node[ast_ts]("n65beceb984aa8d5d_c96b93547c7d", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c96b93547c7d", 7).
+attr[ast_ts]("n65beceb984aa8d5d_c96b93547c7d", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_c96b93547c7d", content, 0, "n65beceb984aa8d5d_b71b0fa641d3").
+node[ast_ts]("n65beceb984aa8d5d_b71b0fa641d3", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b71b0fa641d3", 7).
+attr[ast_ts]("n65beceb984aa8d5d_b71b0fa641d3", text, "cjson").
+attr[ast_ts]("n65beceb984aa8d5d_c96b93547c7d", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", local_declaration, 7, "n65beceb984aa8d5d_50b87d51b241").
+node[ast_ts]("n65beceb984aa8d5d_50b87d51b241", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_50b87d51b241", 9).
+child[ast_ts]("n65beceb984aa8d5d_50b87d51b241", c, 0, "n65beceb984aa8d5d_1c41f37876f8").
+node[ast_ts]("n65beceb984aa8d5d_1c41f37876f8", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1c41f37876f8", 9).
+child[ast_ts]("n65beceb984aa8d5d_1c41f37876f8", c, 0, "n65beceb984aa8d5d_a7b333b38c2d").
+node[ast_ts]("n65beceb984aa8d5d_a7b333b38c2d", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a7b333b38c2d", 9).
+child[ast_ts]("n65beceb984aa8d5d_a7b333b38c2d", name, 0, "n65beceb984aa8d5d_153c463826b0").
+node[ast_ts]("n65beceb984aa8d5d_153c463826b0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_153c463826b0", 9).
+attr[ast_ts]("n65beceb984aa8d5d_153c463826b0", text, "M").
+attr[ast_ts]("n65beceb984aa8d5d_1c41f37876f8", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_1c41f37876f8", c, 1, "n65beceb984aa8d5d_975645dd5632").
+node[ast_ts]("n65beceb984aa8d5d_975645dd5632", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_975645dd5632", 9).
+child[ast_ts]("n65beceb984aa8d5d_975645dd5632", value, 0, "n65beceb984aa8d5d_f1b72df69fc8").
+node[ast_ts]("n65beceb984aa8d5d_f1b72df69fc8", lua, table_constructor, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f1b72df69fc8", 9).
+attr[ast_ts]("n65beceb984aa8d5d_f1b72df69fc8", text, "{}").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 0, "n65beceb984aa8d5d_c3fc30d33491").
+node[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", 11).
+last[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", 13).
+child[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", name, 0, "n65beceb984aa8d5d_c49b85b79e8f").
+node[ast_ts]("n65beceb984aa8d5d_c49b85b79e8f", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c49b85b79e8f", 11).
+child[ast_ts]("n65beceb984aa8d5d_c49b85b79e8f", table, 0, "n65beceb984aa8d5d_00915d7980ba").
+node[ast_ts]("n65beceb984aa8d5d_00915d7980ba", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_00915d7980ba", 11).
+attr[ast_ts]("n65beceb984aa8d5d_00915d7980ba", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_c49b85b79e8f", field, 0, "n65beceb984aa8d5d_ea200a83d1d7").
+node[ast_ts]("n65beceb984aa8d5d_ea200a83d1d7", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ea200a83d1d7", 11).
+attr[ast_ts]("n65beceb984aa8d5d_ea200a83d1d7", text, "fetch").
+child[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", parameters, 0, "n65beceb984aa8d5d_f40b13c556f7").
+node[ast_ts]("n65beceb984aa8d5d_f40b13c556f7", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f40b13c556f7", 11).
+child[ast_ts]("n65beceb984aa8d5d_f40b13c556f7", name, 0, "n65beceb984aa8d5d_2a694bcf75cf").
+node[ast_ts]("n65beceb984aa8d5d_2a694bcf75cf", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2a694bcf75cf", 11).
+attr[ast_ts]("n65beceb984aa8d5d_2a694bcf75cf", text, "url").
+child[ast_ts]("n65beceb984aa8d5d_c3fc30d33491", body, 0, "n65beceb984aa8d5d_6fe0d3091808").
+node[ast_ts]("n65beceb984aa8d5d_6fe0d3091808", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6fe0d3091808", 12).
+child[ast_ts]("n65beceb984aa8d5d_6fe0d3091808", c, 0, "n65beceb984aa8d5d_d05d35812b52").
+node[ast_ts]("n65beceb984aa8d5d_d05d35812b52", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d05d35812b52", 12).
+child[ast_ts]("n65beceb984aa8d5d_d05d35812b52", c, 0, "n65beceb984aa8d5d_731560a94ddd").
+node[ast_ts]("n65beceb984aa8d5d_731560a94ddd", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_731560a94ddd", 12).
+child[ast_ts]("n65beceb984aa8d5d_731560a94ddd", c, 0, "n65beceb984aa8d5d_b6ca43c34002").
+node[ast_ts]("n65beceb984aa8d5d_b6ca43c34002", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b6ca43c34002", 12).
+child[ast_ts]("n65beceb984aa8d5d_b6ca43c34002", name, 0, "n65beceb984aa8d5d_80a40c2d4209").
+node[ast_ts]("n65beceb984aa8d5d_80a40c2d4209", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_80a40c2d4209", 12).
+child[ast_ts]("n65beceb984aa8d5d_80a40c2d4209", table, 0, "n65beceb984aa8d5d_cfcf1c03a09f").
+node[ast_ts]("n65beceb984aa8d5d_cfcf1c03a09f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cfcf1c03a09f", 12).
+attr[ast_ts]("n65beceb984aa8d5d_cfcf1c03a09f", text, "http").
+child[ast_ts]("n65beceb984aa8d5d_80a40c2d4209", field, 0, "n65beceb984aa8d5d_87fba69fca01").
+node[ast_ts]("n65beceb984aa8d5d_87fba69fca01", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_87fba69fca01", 12).
+attr[ast_ts]("n65beceb984aa8d5d_87fba69fca01", text, "request").
+child[ast_ts]("n65beceb984aa8d5d_b6ca43c34002", arguments, 0, "n65beceb984aa8d5d_8b99be154e57").
+node[ast_ts]("n65beceb984aa8d5d_8b99be154e57", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8b99be154e57", 12).
+child[ast_ts]("n65beceb984aa8d5d_8b99be154e57", c, 0, "n65beceb984aa8d5d_ba24a99dc543").
+node[ast_ts]("n65beceb984aa8d5d_ba24a99dc543", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ba24a99dc543", 12).
+attr[ast_ts]("n65beceb984aa8d5d_ba24a99dc543", text, "url").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 1, "n65beceb984aa8d5d_d372ca7e4bed").
+node[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", 15).
+last[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", 22).
+child[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", name, 0, "n65beceb984aa8d5d_748449bfbb44").
+node[ast_ts]("n65beceb984aa8d5d_748449bfbb44", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_748449bfbb44", 15).
+child[ast_ts]("n65beceb984aa8d5d_748449bfbb44", table, 0, "n65beceb984aa8d5d_e944213983ce").
+node[ast_ts]("n65beceb984aa8d5d_e944213983ce", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e944213983ce", 15).
+attr[ast_ts]("n65beceb984aa8d5d_e944213983ce", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_748449bfbb44", field, 0, "n65beceb984aa8d5d_c024dd0e0577").
+node[ast_ts]("n65beceb984aa8d5d_c024dd0e0577", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c024dd0e0577", 15).
+attr[ast_ts]("n65beceb984aa8d5d_c024dd0e0577", text, "dial").
+child[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", parameters, 0, "n65beceb984aa8d5d_d143f8f71dfd").
+node[ast_ts]("n65beceb984aa8d5d_d143f8f71dfd", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d143f8f71dfd", 15).
+child[ast_ts]("n65beceb984aa8d5d_d143f8f71dfd", name, 0, "n65beceb984aa8d5d_75c24a4d1eb5").
+node[ast_ts]("n65beceb984aa8d5d_75c24a4d1eb5", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_75c24a4d1eb5", 15).
+attr[ast_ts]("n65beceb984aa8d5d_75c24a4d1eb5", text, "host").
+child[ast_ts]("n65beceb984aa8d5d_d143f8f71dfd", name, 1, "n65beceb984aa8d5d_ea4e74edf887").
+node[ast_ts]("n65beceb984aa8d5d_ea4e74edf887", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ea4e74edf887", 15).
+attr[ast_ts]("n65beceb984aa8d5d_ea4e74edf887", text, "port").
+child[ast_ts]("n65beceb984aa8d5d_d372ca7e4bed", body, 0, "n65beceb984aa8d5d_2eb11d7716d5").
+node[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", 16).
+last[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", 21).
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", local_declaration, 0, "n65beceb984aa8d5d_a425d7a5980d").
+node[ast_ts]("n65beceb984aa8d5d_a425d7a5980d", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a425d7a5980d", 16).
+child[ast_ts]("n65beceb984aa8d5d_a425d7a5980d", c, 0, "n65beceb984aa8d5d_cf16d61f738a").
+node[ast_ts]("n65beceb984aa8d5d_cf16d61f738a", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cf16d61f738a", 16).
+child[ast_ts]("n65beceb984aa8d5d_cf16d61f738a", c, 0, "n65beceb984aa8d5d_5ea6cce08c12").
+node[ast_ts]("n65beceb984aa8d5d_5ea6cce08c12", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5ea6cce08c12", 16).
+child[ast_ts]("n65beceb984aa8d5d_5ea6cce08c12", name, 0, "n65beceb984aa8d5d_546f8b90ae9e").
+node[ast_ts]("n65beceb984aa8d5d_546f8b90ae9e", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_546f8b90ae9e", 16).
+attr[ast_ts]("n65beceb984aa8d5d_546f8b90ae9e", text, "conn").
+attr[ast_ts]("n65beceb984aa8d5d_cf16d61f738a", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_cf16d61f738a", c, 1, "n65beceb984aa8d5d_565eff0cde92").
+node[ast_ts]("n65beceb984aa8d5d_565eff0cde92", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_565eff0cde92", 16).
+child[ast_ts]("n65beceb984aa8d5d_565eff0cde92", value, 0, "n65beceb984aa8d5d_3d2a9f217aa6").
+node[ast_ts]("n65beceb984aa8d5d_3d2a9f217aa6", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3d2a9f217aa6", 16).
+child[ast_ts]("n65beceb984aa8d5d_3d2a9f217aa6", name, 0, "n65beceb984aa8d5d_eb2bba2929ec").
+node[ast_ts]("n65beceb984aa8d5d_eb2bba2929ec", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb2bba2929ec", 16).
+child[ast_ts]("n65beceb984aa8d5d_eb2bba2929ec", table, 0, "n65beceb984aa8d5d_719f76fbe6cc").
+node[ast_ts]("n65beceb984aa8d5d_719f76fbe6cc", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_719f76fbe6cc", 16).
+attr[ast_ts]("n65beceb984aa8d5d_719f76fbe6cc", text, "socket").
+child[ast_ts]("n65beceb984aa8d5d_eb2bba2929ec", field, 0, "n65beceb984aa8d5d_b8108d387ee9").
+node[ast_ts]("n65beceb984aa8d5d_b8108d387ee9", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b8108d387ee9", 16).
+attr[ast_ts]("n65beceb984aa8d5d_b8108d387ee9", text, "tcp").
+child[ast_ts]("n65beceb984aa8d5d_3d2a9f217aa6", arguments, 0, "n65beceb984aa8d5d_6813ae9af013").
+node[ast_ts]("n65beceb984aa8d5d_6813ae9af013", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6813ae9af013", 16).
+attr[ast_ts]("n65beceb984aa8d5d_6813ae9af013", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", c, 0, "n65beceb984aa8d5d_732efa462a70").
+node[ast_ts]("n65beceb984aa8d5d_732efa462a70", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_732efa462a70", 17).
+child[ast_ts]("n65beceb984aa8d5d_732efa462a70", name, 0, "n65beceb984aa8d5d_0c5a9b7cef0d").
+node[ast_ts]("n65beceb984aa8d5d_0c5a9b7cef0d", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0c5a9b7cef0d", 17).
+child[ast_ts]("n65beceb984aa8d5d_0c5a9b7cef0d", table, 0, "n65beceb984aa8d5d_10e4ae4e0c92").
+node[ast_ts]("n65beceb984aa8d5d_10e4ae4e0c92", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_10e4ae4e0c92", 17).
+attr[ast_ts]("n65beceb984aa8d5d_10e4ae4e0c92", text, "conn").
+child[ast_ts]("n65beceb984aa8d5d_0c5a9b7cef0d", method, 0, "n65beceb984aa8d5d_d42bf830eb42").
+node[ast_ts]("n65beceb984aa8d5d_d42bf830eb42", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d42bf830eb42", 17).
+attr[ast_ts]("n65beceb984aa8d5d_d42bf830eb42", text, "connect").
+child[ast_ts]("n65beceb984aa8d5d_732efa462a70", arguments, 0, "n65beceb984aa8d5d_a4a6b81dbc6a").
+node[ast_ts]("n65beceb984aa8d5d_a4a6b81dbc6a", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a4a6b81dbc6a", 17).
+child[ast_ts]("n65beceb984aa8d5d_a4a6b81dbc6a", c, 0, "n65beceb984aa8d5d_ec647fc66138").
+node[ast_ts]("n65beceb984aa8d5d_ec647fc66138", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ec647fc66138", 17).
+attr[ast_ts]("n65beceb984aa8d5d_ec647fc66138", text, "host").
+child[ast_ts]("n65beceb984aa8d5d_a4a6b81dbc6a", c, 1, "n65beceb984aa8d5d_b7078edc822a").
+node[ast_ts]("n65beceb984aa8d5d_b7078edc822a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b7078edc822a", 17).
+attr[ast_ts]("n65beceb984aa8d5d_b7078edc822a", text, "port").
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", c, 1, "n65beceb984aa8d5d_02fee06701f2").
+node[ast_ts]("n65beceb984aa8d5d_02fee06701f2", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_02fee06701f2", 18).
+child[ast_ts]("n65beceb984aa8d5d_02fee06701f2", name, 0, "n65beceb984aa8d5d_e69f6b629de7").
+node[ast_ts]("n65beceb984aa8d5d_e69f6b629de7", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e69f6b629de7", 18).
+child[ast_ts]("n65beceb984aa8d5d_e69f6b629de7", table, 0, "n65beceb984aa8d5d_b63db15ba9a2").
+node[ast_ts]("n65beceb984aa8d5d_b63db15ba9a2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b63db15ba9a2", 18).
+attr[ast_ts]("n65beceb984aa8d5d_b63db15ba9a2", text, "conn").
+child[ast_ts]("n65beceb984aa8d5d_e69f6b629de7", method, 0, "n65beceb984aa8d5d_e1dc09e64df1").
+node[ast_ts]("n65beceb984aa8d5d_e1dc09e64df1", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e1dc09e64df1", 18).
+attr[ast_ts]("n65beceb984aa8d5d_e1dc09e64df1", text, "send").
+child[ast_ts]("n65beceb984aa8d5d_02fee06701f2", arguments, 0, "n65beceb984aa8d5d_281c283e69e6").
+node[ast_ts]("n65beceb984aa8d5d_281c283e69e6", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_281c283e69e6", 18).
+child[ast_ts]("n65beceb984aa8d5d_281c283e69e6", c, 0, "n65beceb984aa8d5d_ecba453bb7f5").
+node[ast_ts]("n65beceb984aa8d5d_ecba453bb7f5", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ecba453bb7f5", 18).
+attr[ast_ts]("n65beceb984aa8d5d_ecba453bb7f5", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_ecba453bb7f5", content, 0, "n65beceb984aa8d5d_2e585b6e8015").
+node[ast_ts]("n65beceb984aa8d5d_2e585b6e8015", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2e585b6e8015", 18).
+child[ast_ts]("n65beceb984aa8d5d_2e585b6e8015", c, 0, "n65beceb984aa8d5d_372164475d94").
+node[ast_ts]("n65beceb984aa8d5d_372164475d94", lua, escape_sequence, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_372164475d94", 18).
+attr[ast_ts]("n65beceb984aa8d5d_372164475d94", text, "\\n").
+attr[ast_ts]("n65beceb984aa8d5d_ecba453bb7f5", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", local_declaration, 1, "n65beceb984aa8d5d_2f11b06bc6c2").
+node[ast_ts]("n65beceb984aa8d5d_2f11b06bc6c2", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2f11b06bc6c2", 19).
+child[ast_ts]("n65beceb984aa8d5d_2f11b06bc6c2", c, 0, "n65beceb984aa8d5d_97437c9e7424").
+node[ast_ts]("n65beceb984aa8d5d_97437c9e7424", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_97437c9e7424", 19).
+child[ast_ts]("n65beceb984aa8d5d_97437c9e7424", c, 0, "n65beceb984aa8d5d_f3e6a9f2d9e8").
+node[ast_ts]("n65beceb984aa8d5d_f3e6a9f2d9e8", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f3e6a9f2d9e8", 19).
+child[ast_ts]("n65beceb984aa8d5d_f3e6a9f2d9e8", name, 0, "n65beceb984aa8d5d_b070dd733650").
+node[ast_ts]("n65beceb984aa8d5d_b070dd733650", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b070dd733650", 19).
+attr[ast_ts]("n65beceb984aa8d5d_b070dd733650", text, "reply").
+attr[ast_ts]("n65beceb984aa8d5d_97437c9e7424", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_97437c9e7424", c, 1, "n65beceb984aa8d5d_ebe8c4627421").
+node[ast_ts]("n65beceb984aa8d5d_ebe8c4627421", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ebe8c4627421", 19).
+child[ast_ts]("n65beceb984aa8d5d_ebe8c4627421", value, 0, "n65beceb984aa8d5d_eb9b06a9d758").
+node[ast_ts]("n65beceb984aa8d5d_eb9b06a9d758", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb9b06a9d758", 19).
+child[ast_ts]("n65beceb984aa8d5d_eb9b06a9d758", name, 0, "n65beceb984aa8d5d_36700e8b7f3c").
+node[ast_ts]("n65beceb984aa8d5d_36700e8b7f3c", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_36700e8b7f3c", 19).
+child[ast_ts]("n65beceb984aa8d5d_36700e8b7f3c", table, 0, "n65beceb984aa8d5d_eae3f83dddd9").
+node[ast_ts]("n65beceb984aa8d5d_eae3f83dddd9", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eae3f83dddd9", 19).
+attr[ast_ts]("n65beceb984aa8d5d_eae3f83dddd9", text, "conn").
+child[ast_ts]("n65beceb984aa8d5d_36700e8b7f3c", method, 0, "n65beceb984aa8d5d_c715bdb48f2c").
+node[ast_ts]("n65beceb984aa8d5d_c715bdb48f2c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c715bdb48f2c", 19).
+attr[ast_ts]("n65beceb984aa8d5d_c715bdb48f2c", text, "receive").
+child[ast_ts]("n65beceb984aa8d5d_eb9b06a9d758", arguments, 0, "n65beceb984aa8d5d_547cd6c10093").
+node[ast_ts]("n65beceb984aa8d5d_547cd6c10093", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_547cd6c10093", 19).
+child[ast_ts]("n65beceb984aa8d5d_547cd6c10093", c, 0, "n65beceb984aa8d5d_440a6e469095").
+node[ast_ts]("n65beceb984aa8d5d_440a6e469095", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_440a6e469095", 19).
+attr[ast_ts]("n65beceb984aa8d5d_440a6e469095", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_440a6e469095", content, 0, "n65beceb984aa8d5d_5a41c930194e").
+node[ast_ts]("n65beceb984aa8d5d_5a41c930194e", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5a41c930194e", 19).
+attr[ast_ts]("n65beceb984aa8d5d_5a41c930194e", text, "*l").
+attr[ast_ts]("n65beceb984aa8d5d_440a6e469095", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", c, 2, "n65beceb984aa8d5d_033bbb2d5213").
+node[ast_ts]("n65beceb984aa8d5d_033bbb2d5213", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_033bbb2d5213", 20).
+child[ast_ts]("n65beceb984aa8d5d_033bbb2d5213", name, 0, "n65beceb984aa8d5d_c586995ecff8").
+node[ast_ts]("n65beceb984aa8d5d_c586995ecff8", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c586995ecff8", 20).
+child[ast_ts]("n65beceb984aa8d5d_c586995ecff8", table, 0, "n65beceb984aa8d5d_898dff80f856").
+node[ast_ts]("n65beceb984aa8d5d_898dff80f856", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_898dff80f856", 20).
+attr[ast_ts]("n65beceb984aa8d5d_898dff80f856", text, "conn").
+child[ast_ts]("n65beceb984aa8d5d_c586995ecff8", method, 0, "n65beceb984aa8d5d_e70f51189ebd").
+node[ast_ts]("n65beceb984aa8d5d_e70f51189ebd", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e70f51189ebd", 20).
+attr[ast_ts]("n65beceb984aa8d5d_e70f51189ebd", text, "close").
+child[ast_ts]("n65beceb984aa8d5d_033bbb2d5213", arguments, 0, "n65beceb984aa8d5d_9257ea876d5d").
+node[ast_ts]("n65beceb984aa8d5d_9257ea876d5d", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9257ea876d5d", 20).
+attr[ast_ts]("n65beceb984aa8d5d_9257ea876d5d", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_2eb11d7716d5", c, 3, "n65beceb984aa8d5d_4a4da99bef39").
+node[ast_ts]("n65beceb984aa8d5d_4a4da99bef39", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4a4da99bef39", 21).
+child[ast_ts]("n65beceb984aa8d5d_4a4da99bef39", c, 0, "n65beceb984aa8d5d_16f006862e17").
+node[ast_ts]("n65beceb984aa8d5d_16f006862e17", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_16f006862e17", 21).
+child[ast_ts]("n65beceb984aa8d5d_16f006862e17", c, 0, "n65beceb984aa8d5d_54457fefa3a8").
+node[ast_ts]("n65beceb984aa8d5d_54457fefa3a8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_54457fefa3a8", 21).
+attr[ast_ts]("n65beceb984aa8d5d_54457fefa3a8", text, "reply").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 2, "n65beceb984aa8d5d_a8a6e26a8aec").
+node[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", 24).
+last[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", 29).
+child[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", name, 0, "n65beceb984aa8d5d_6d0a3f03b7fa").
+node[ast_ts]("n65beceb984aa8d5d_6d0a3f03b7fa", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6d0a3f03b7fa", 24).
+child[ast_ts]("n65beceb984aa8d5d_6d0a3f03b7fa", table, 0, "n65beceb984aa8d5d_e5b7204390bd").
+node[ast_ts]("n65beceb984aa8d5d_e5b7204390bd", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e5b7204390bd", 24).
+attr[ast_ts]("n65beceb984aa8d5d_e5b7204390bd", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_6d0a3f03b7fa", field, 0, "n65beceb984aa8d5d_ae3e4c739e07").
+node[ast_ts]("n65beceb984aa8d5d_ae3e4c739e07", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ae3e4c739e07", 24).
+attr[ast_ts]("n65beceb984aa8d5d_ae3e4c739e07", text, "serve").
+child[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", parameters, 0, "n65beceb984aa8d5d_6ad7412b08ce").
+node[ast_ts]("n65beceb984aa8d5d_6ad7412b08ce", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6ad7412b08ce", 24).
+child[ast_ts]("n65beceb984aa8d5d_6ad7412b08ce", name, 0, "n65beceb984aa8d5d_f461a391fe30").
+node[ast_ts]("n65beceb984aa8d5d_f461a391fe30", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f461a391fe30", 24).
+attr[ast_ts]("n65beceb984aa8d5d_f461a391fe30", text, "port").
+child[ast_ts]("n65beceb984aa8d5d_a8a6e26a8aec", body, 0, "n65beceb984aa8d5d_d4cf4e2fdae9").
+node[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", 25).
+last[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", 28).
+child[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", local_declaration, 0, "n65beceb984aa8d5d_72e76290f386").
+node[ast_ts]("n65beceb984aa8d5d_72e76290f386", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_72e76290f386", 25).
+child[ast_ts]("n65beceb984aa8d5d_72e76290f386", c, 0, "n65beceb984aa8d5d_2d45f68f3948").
+node[ast_ts]("n65beceb984aa8d5d_2d45f68f3948", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2d45f68f3948", 25).
+child[ast_ts]("n65beceb984aa8d5d_2d45f68f3948", c, 0, "n65beceb984aa8d5d_c0bbe552ffe4").
+node[ast_ts]("n65beceb984aa8d5d_c0bbe552ffe4", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c0bbe552ffe4", 25).
+child[ast_ts]("n65beceb984aa8d5d_c0bbe552ffe4", name, 0, "n65beceb984aa8d5d_815fd6ee900a").
+node[ast_ts]("n65beceb984aa8d5d_815fd6ee900a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_815fd6ee900a", 25).
+attr[ast_ts]("n65beceb984aa8d5d_815fd6ee900a", text, "server").
+attr[ast_ts]("n65beceb984aa8d5d_2d45f68f3948", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_2d45f68f3948", c, 1, "n65beceb984aa8d5d_e269ffc9b2db").
+node[ast_ts]("n65beceb984aa8d5d_e269ffc9b2db", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e269ffc9b2db", 25).
+child[ast_ts]("n65beceb984aa8d5d_e269ffc9b2db", value, 0, "n65beceb984aa8d5d_33c7cbc9b24c").
+node[ast_ts]("n65beceb984aa8d5d_33c7cbc9b24c", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_33c7cbc9b24c", 25).
+child[ast_ts]("n65beceb984aa8d5d_33c7cbc9b24c", name, 0, "n65beceb984aa8d5d_63f7d8778366").
+node[ast_ts]("n65beceb984aa8d5d_63f7d8778366", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_63f7d8778366", 25).
+attr[ast_ts]("n65beceb984aa8d5d_63f7d8778366", text, "assert").
+child[ast_ts]("n65beceb984aa8d5d_33c7cbc9b24c", arguments, 0, "n65beceb984aa8d5d_a223364f06a7").
+node[ast_ts]("n65beceb984aa8d5d_a223364f06a7", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a223364f06a7", 25).
+child[ast_ts]("n65beceb984aa8d5d_a223364f06a7", c, 0, "n65beceb984aa8d5d_afad5899f698").
+node[ast_ts]("n65beceb984aa8d5d_afad5899f698", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_afad5899f698", 25).
+child[ast_ts]("n65beceb984aa8d5d_afad5899f698", name, 0, "n65beceb984aa8d5d_a5f66133dbba").
+node[ast_ts]("n65beceb984aa8d5d_a5f66133dbba", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a5f66133dbba", 25).
+child[ast_ts]("n65beceb984aa8d5d_a5f66133dbba", table, 0, "n65beceb984aa8d5d_30c0d90bf438").
+node[ast_ts]("n65beceb984aa8d5d_30c0d90bf438", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_30c0d90bf438", 25).
+attr[ast_ts]("n65beceb984aa8d5d_30c0d90bf438", text, "socket").
+child[ast_ts]("n65beceb984aa8d5d_a5f66133dbba", field, 0, "n65beceb984aa8d5d_2060ab837d20").
+node[ast_ts]("n65beceb984aa8d5d_2060ab837d20", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2060ab837d20", 25).
+attr[ast_ts]("n65beceb984aa8d5d_2060ab837d20", text, "bind").
+child[ast_ts]("n65beceb984aa8d5d_afad5899f698", arguments, 0, "n65beceb984aa8d5d_b98dbc60a48c").
+node[ast_ts]("n65beceb984aa8d5d_b98dbc60a48c", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b98dbc60a48c", 25).
+child[ast_ts]("n65beceb984aa8d5d_b98dbc60a48c", c, 0, "n65beceb984aa8d5d_4cf9beb8d908").
+node[ast_ts]("n65beceb984aa8d5d_4cf9beb8d908", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4cf9beb8d908", 25).
+attr[ast_ts]("n65beceb984aa8d5d_4cf9beb8d908", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_4cf9beb8d908", content, 0, "n65beceb984aa8d5d_5beb01af7a4d").
+node[ast_ts]("n65beceb984aa8d5d_5beb01af7a4d", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5beb01af7a4d", 25).
+attr[ast_ts]("n65beceb984aa8d5d_5beb01af7a4d", text, "*").
+attr[ast_ts]("n65beceb984aa8d5d_4cf9beb8d908", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_b98dbc60a48c", c, 1, "n65beceb984aa8d5d_9c279d85afcf").
+node[ast_ts]("n65beceb984aa8d5d_9c279d85afcf", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9c279d85afcf", 25).
+attr[ast_ts]("n65beceb984aa8d5d_9c279d85afcf", text, "port").
+child[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", local_declaration, 1, "n65beceb984aa8d5d_d5da067da346").
+node[ast_ts]("n65beceb984aa8d5d_d5da067da346", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d5da067da346", 26).
+child[ast_ts]("n65beceb984aa8d5d_d5da067da346", c, 0, "n65beceb984aa8d5d_8cdc03025786").
+node[ast_ts]("n65beceb984aa8d5d_8cdc03025786", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8cdc03025786", 26).
+child[ast_ts]("n65beceb984aa8d5d_8cdc03025786", c, 0, "n65beceb984aa8d5d_467db29aae02").
+node[ast_ts]("n65beceb984aa8d5d_467db29aae02", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_467db29aae02", 26).
+child[ast_ts]("n65beceb984aa8d5d_467db29aae02", name, 0, "n65beceb984aa8d5d_8ac1b34ebbe8").
+node[ast_ts]("n65beceb984aa8d5d_8ac1b34ebbe8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8ac1b34ebbe8", 26).
+attr[ast_ts]("n65beceb984aa8d5d_8ac1b34ebbe8", text, "client").
+attr[ast_ts]("n65beceb984aa8d5d_8cdc03025786", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_8cdc03025786", c, 1, "n65beceb984aa8d5d_9ab37f15728e").
+node[ast_ts]("n65beceb984aa8d5d_9ab37f15728e", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9ab37f15728e", 26).
+child[ast_ts]("n65beceb984aa8d5d_9ab37f15728e", value, 0, "n65beceb984aa8d5d_7c1d1ace4d69").
+node[ast_ts]("n65beceb984aa8d5d_7c1d1ace4d69", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7c1d1ace4d69", 26).
+child[ast_ts]("n65beceb984aa8d5d_7c1d1ace4d69", name, 0, "n65beceb984aa8d5d_dba9c3ae43bb").
+node[ast_ts]("n65beceb984aa8d5d_dba9c3ae43bb", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dba9c3ae43bb", 26).
+child[ast_ts]("n65beceb984aa8d5d_dba9c3ae43bb", table, 0, "n65beceb984aa8d5d_e0eee6717905").
+node[ast_ts]("n65beceb984aa8d5d_e0eee6717905", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e0eee6717905", 26).
+attr[ast_ts]("n65beceb984aa8d5d_e0eee6717905", text, "server").
+child[ast_ts]("n65beceb984aa8d5d_dba9c3ae43bb", method, 0, "n65beceb984aa8d5d_a3c42ea334ed").
+node[ast_ts]("n65beceb984aa8d5d_a3c42ea334ed", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a3c42ea334ed", 26).
+attr[ast_ts]("n65beceb984aa8d5d_a3c42ea334ed", text, "accept").
+child[ast_ts]("n65beceb984aa8d5d_7c1d1ace4d69", arguments, 0, "n65beceb984aa8d5d_1fd3d0499e6e").
+node[ast_ts]("n65beceb984aa8d5d_1fd3d0499e6e", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1fd3d0499e6e", 26).
+attr[ast_ts]("n65beceb984aa8d5d_1fd3d0499e6e", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", c, 0, "n65beceb984aa8d5d_56fe5bcd8aa5").
+node[ast_ts]("n65beceb984aa8d5d_56fe5bcd8aa5", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_56fe5bcd8aa5", 27).
+child[ast_ts]("n65beceb984aa8d5d_56fe5bcd8aa5", name, 0, "n65beceb984aa8d5d_3ae5b9d24333").
+node[ast_ts]("n65beceb984aa8d5d_3ae5b9d24333", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ae5b9d24333", 27).
+child[ast_ts]("n65beceb984aa8d5d_3ae5b9d24333", table, 0, "n65beceb984aa8d5d_c41ea548706a").
+node[ast_ts]("n65beceb984aa8d5d_c41ea548706a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c41ea548706a", 27).
+attr[ast_ts]("n65beceb984aa8d5d_c41ea548706a", text, "client").
+child[ast_ts]("n65beceb984aa8d5d_3ae5b9d24333", method, 0, "n65beceb984aa8d5d_3617f7166e06").
+node[ast_ts]("n65beceb984aa8d5d_3617f7166e06", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3617f7166e06", 27).
+attr[ast_ts]("n65beceb984aa8d5d_3617f7166e06", text, "send").
+child[ast_ts]("n65beceb984aa8d5d_56fe5bcd8aa5", arguments, 0, "n65beceb984aa8d5d_f5240e09291e").
+node[ast_ts]("n65beceb984aa8d5d_f5240e09291e", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f5240e09291e", 27).
+child[ast_ts]("n65beceb984aa8d5d_f5240e09291e", c, 0, "n65beceb984aa8d5d_e04c4fa39378").
+node[ast_ts]("n65beceb984aa8d5d_e04c4fa39378", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e04c4fa39378", 27).
+attr[ast_ts]("n65beceb984aa8d5d_e04c4fa39378", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_e04c4fa39378", content, 0, "n65beceb984aa8d5d_0e5256336fa7").
+node[ast_ts]("n65beceb984aa8d5d_0e5256336fa7", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0e5256336fa7", 27).
+child[ast_ts]("n65beceb984aa8d5d_0e5256336fa7", c, 0, "n65beceb984aa8d5d_69e09bbc532d").
+node[ast_ts]("n65beceb984aa8d5d_69e09bbc532d", lua, escape_sequence, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_69e09bbc532d", 27).
+attr[ast_ts]("n65beceb984aa8d5d_69e09bbc532d", text, "\\n").
+attr[ast_ts]("n65beceb984aa8d5d_e04c4fa39378", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_d4cf4e2fdae9", c, 1, "n65beceb984aa8d5d_797fb33d83b4").
+node[ast_ts]("n65beceb984aa8d5d_797fb33d83b4", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_797fb33d83b4", 28).
+child[ast_ts]("n65beceb984aa8d5d_797fb33d83b4", c, 0, "n65beceb984aa8d5d_b26197c8e613").
+node[ast_ts]("n65beceb984aa8d5d_b26197c8e613", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b26197c8e613", 28).
+child[ast_ts]("n65beceb984aa8d5d_b26197c8e613", c, 0, "n65beceb984aa8d5d_b72551e85980").
+node[ast_ts]("n65beceb984aa8d5d_b72551e85980", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b72551e85980", 28).
+attr[ast_ts]("n65beceb984aa8d5d_b72551e85980", text, "client").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 3, "n65beceb984aa8d5d_2ee7518e7a56").
+node[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", 31).
+last[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", 33).
+child[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", name, 0, "n65beceb984aa8d5d_7ab2bbaf914d").
+node[ast_ts]("n65beceb984aa8d5d_7ab2bbaf914d", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7ab2bbaf914d", 31).
+child[ast_ts]("n65beceb984aa8d5d_7ab2bbaf914d", table, 0, "n65beceb984aa8d5d_33b1f110fb07").
+node[ast_ts]("n65beceb984aa8d5d_33b1f110fb07", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_33b1f110fb07", 31).
+attr[ast_ts]("n65beceb984aa8d5d_33b1f110fb07", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_7ab2bbaf914d", field, 0, "n65beceb984aa8d5d_01a300df62cc").
+node[ast_ts]("n65beceb984aa8d5d_01a300df62cc", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_01a300df62cc", 31).
+attr[ast_ts]("n65beceb984aa8d5d_01a300df62cc", text, "resolve").
+child[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", parameters, 0, "n65beceb984aa8d5d_a2081456d596").
+node[ast_ts]("n65beceb984aa8d5d_a2081456d596", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a2081456d596", 31).
+child[ast_ts]("n65beceb984aa8d5d_a2081456d596", name, 0, "n65beceb984aa8d5d_f2cba5d9eb4d").
+node[ast_ts]("n65beceb984aa8d5d_f2cba5d9eb4d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f2cba5d9eb4d", 31).
+attr[ast_ts]("n65beceb984aa8d5d_f2cba5d9eb4d", text, "name").
+child[ast_ts]("n65beceb984aa8d5d_2ee7518e7a56", body, 0, "n65beceb984aa8d5d_e3e94b3b93ed").
+node[ast_ts]("n65beceb984aa8d5d_e3e94b3b93ed", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e3e94b3b93ed", 32).
+child[ast_ts]("n65beceb984aa8d5d_e3e94b3b93ed", c, 0, "n65beceb984aa8d5d_c084dc58b757").
+node[ast_ts]("n65beceb984aa8d5d_c084dc58b757", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c084dc58b757", 32).
+child[ast_ts]("n65beceb984aa8d5d_c084dc58b757", c, 0, "n65beceb984aa8d5d_aac7fe4165d9").
+node[ast_ts]("n65beceb984aa8d5d_aac7fe4165d9", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_aac7fe4165d9", 32).
+child[ast_ts]("n65beceb984aa8d5d_aac7fe4165d9", c, 0, "n65beceb984aa8d5d_b48f1904ca9b").
+node[ast_ts]("n65beceb984aa8d5d_b48f1904ca9b", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b48f1904ca9b", 32).
+child[ast_ts]("n65beceb984aa8d5d_b48f1904ca9b", name, 0, "n65beceb984aa8d5d_a6489b26a1f0").
+node[ast_ts]("n65beceb984aa8d5d_a6489b26a1f0", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a6489b26a1f0", 32).
+child[ast_ts]("n65beceb984aa8d5d_a6489b26a1f0", table, 0, "n65beceb984aa8d5d_e5a6c8184917").
+node[ast_ts]("n65beceb984aa8d5d_e5a6c8184917", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e5a6c8184917", 32).
+child[ast_ts]("n65beceb984aa8d5d_e5a6c8184917", table, 0, "n65beceb984aa8d5d_1d76b0efbd16").
+node[ast_ts]("n65beceb984aa8d5d_1d76b0efbd16", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d76b0efbd16", 32).
+attr[ast_ts]("n65beceb984aa8d5d_1d76b0efbd16", text, "socket").
+child[ast_ts]("n65beceb984aa8d5d_e5a6c8184917", field, 0, "n65beceb984aa8d5d_9d7f74eadd22").
+node[ast_ts]("n65beceb984aa8d5d_9d7f74eadd22", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9d7f74eadd22", 32).
+attr[ast_ts]("n65beceb984aa8d5d_9d7f74eadd22", text, "dns").
+child[ast_ts]("n65beceb984aa8d5d_a6489b26a1f0", field, 0, "n65beceb984aa8d5d_a175a5d43e04").
+node[ast_ts]("n65beceb984aa8d5d_a175a5d43e04", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a175a5d43e04", 32).
+attr[ast_ts]("n65beceb984aa8d5d_a175a5d43e04", text, "toip").
+child[ast_ts]("n65beceb984aa8d5d_b48f1904ca9b", arguments, 0, "n65beceb984aa8d5d_143d03d63dc7").
+node[ast_ts]("n65beceb984aa8d5d_143d03d63dc7", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_143d03d63dc7", 32).
+child[ast_ts]("n65beceb984aa8d5d_143d03d63dc7", c, 0, "n65beceb984aa8d5d_673c928ea120").
+node[ast_ts]("n65beceb984aa8d5d_673c928ea120", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_673c928ea120", 32).
+attr[ast_ts]("n65beceb984aa8d5d_673c928ea120", text, "name").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 4, "n65beceb984aa8d5d_66f685b80854").
+node[ast_ts]("n65beceb984aa8d5d_66f685b80854", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_66f685b80854", 35).
+last[ast_ts]("n65beceb984aa8d5d_66f685b80854", 37).
+child[ast_ts]("n65beceb984aa8d5d_66f685b80854", name, 0, "n65beceb984aa8d5d_fbe32d157b34").
+node[ast_ts]("n65beceb984aa8d5d_fbe32d157b34", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fbe32d157b34", 35).
+child[ast_ts]("n65beceb984aa8d5d_fbe32d157b34", table, 0, "n65beceb984aa8d5d_b698e8b33e40").
+node[ast_ts]("n65beceb984aa8d5d_b698e8b33e40", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b698e8b33e40", 35).
+attr[ast_ts]("n65beceb984aa8d5d_b698e8b33e40", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_fbe32d157b34", field, 0, "n65beceb984aa8d5d_a83f7451d4a3").
+node[ast_ts]("n65beceb984aa8d5d_a83f7451d4a3", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a83f7451d4a3", 35).
+attr[ast_ts]("n65beceb984aa8d5d_a83f7451d4a3", text, "wait").
+child[ast_ts]("n65beceb984aa8d5d_66f685b80854", parameters, 0, "n65beceb984aa8d5d_82ecf742ef1d").
+node[ast_ts]("n65beceb984aa8d5d_82ecf742ef1d", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_82ecf742ef1d", 35).
+child[ast_ts]("n65beceb984aa8d5d_82ecf742ef1d", name, 0, "n65beceb984aa8d5d_bafc9dd191b7").
+node[ast_ts]("n65beceb984aa8d5d_bafc9dd191b7", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bafc9dd191b7", 35).
+attr[ast_ts]("n65beceb984aa8d5d_bafc9dd191b7", text, "seconds").
+child[ast_ts]("n65beceb984aa8d5d_66f685b80854", body, 0, "n65beceb984aa8d5d_1b04fc0e61ca").
+node[ast_ts]("n65beceb984aa8d5d_1b04fc0e61ca", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1b04fc0e61ca", 36).
+child[ast_ts]("n65beceb984aa8d5d_1b04fc0e61ca", c, 0, "n65beceb984aa8d5d_885aa79e0f37").
+node[ast_ts]("n65beceb984aa8d5d_885aa79e0f37", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_885aa79e0f37", 36).
+child[ast_ts]("n65beceb984aa8d5d_885aa79e0f37", name, 0, "n65beceb984aa8d5d_40d9e1ca9f81").
+node[ast_ts]("n65beceb984aa8d5d_40d9e1ca9f81", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_40d9e1ca9f81", 36).
+child[ast_ts]("n65beceb984aa8d5d_40d9e1ca9f81", table, 0, "n65beceb984aa8d5d_7cbc639a08af").
+node[ast_ts]("n65beceb984aa8d5d_7cbc639a08af", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7cbc639a08af", 36).
+attr[ast_ts]("n65beceb984aa8d5d_7cbc639a08af", text, "socket").
+child[ast_ts]("n65beceb984aa8d5d_40d9e1ca9f81", field, 0, "n65beceb984aa8d5d_6a4a22dde9ef").
+node[ast_ts]("n65beceb984aa8d5d_6a4a22dde9ef", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6a4a22dde9ef", 36).
+attr[ast_ts]("n65beceb984aa8d5d_6a4a22dde9ef", text, "sleep").
+child[ast_ts]("n65beceb984aa8d5d_885aa79e0f37", arguments, 0, "n65beceb984aa8d5d_5e2a03527c4f").
+node[ast_ts]("n65beceb984aa8d5d_5e2a03527c4f", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5e2a03527c4f", 36).
+child[ast_ts]("n65beceb984aa8d5d_5e2a03527c4f", c, 0, "n65beceb984aa8d5d_4957622c7925").
+node[ast_ts]("n65beceb984aa8d5d_4957622c7925", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4957622c7925", 36).
+attr[ast_ts]("n65beceb984aa8d5d_4957622c7925", text, "seconds").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 5, "n65beceb984aa8d5d_b306611e3fd4").
+node[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", 39).
+last[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", 41).
+child[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", name, 0, "n65beceb984aa8d5d_03ba66eb6032").
+node[ast_ts]("n65beceb984aa8d5d_03ba66eb6032", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_03ba66eb6032", 39).
+child[ast_ts]("n65beceb984aa8d5d_03ba66eb6032", table, 0, "n65beceb984aa8d5d_22ddcce8db0a").
+node[ast_ts]("n65beceb984aa8d5d_22ddcce8db0a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_22ddcce8db0a", 39).
+attr[ast_ts]("n65beceb984aa8d5d_22ddcce8db0a", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_03ba66eb6032", field, 0, "n65beceb984aa8d5d_be0c439f9a95").
+node[ast_ts]("n65beceb984aa8d5d_be0c439f9a95", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_be0c439f9a95", 39).
+attr[ast_ts]("n65beceb984aa8d5d_be0c439f9a95", text, "now").
+child[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", parameters, 0, "n65beceb984aa8d5d_069063ff1159").
+node[ast_ts]("n65beceb984aa8d5d_069063ff1159", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_069063ff1159", 39).
+attr[ast_ts]("n65beceb984aa8d5d_069063ff1159", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_b306611e3fd4", body, 0, "n65beceb984aa8d5d_a7ec93d2a791").
+node[ast_ts]("n65beceb984aa8d5d_a7ec93d2a791", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a7ec93d2a791", 40).
+child[ast_ts]("n65beceb984aa8d5d_a7ec93d2a791", c, 0, "n65beceb984aa8d5d_3d6f5984c2db").
+node[ast_ts]("n65beceb984aa8d5d_3d6f5984c2db", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3d6f5984c2db", 40).
+child[ast_ts]("n65beceb984aa8d5d_3d6f5984c2db", c, 0, "n65beceb984aa8d5d_a53ad27d8085").
+node[ast_ts]("n65beceb984aa8d5d_a53ad27d8085", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a53ad27d8085", 40).
+child[ast_ts]("n65beceb984aa8d5d_a53ad27d8085", c, 0, "n65beceb984aa8d5d_746678d06f39").
+node[ast_ts]("n65beceb984aa8d5d_746678d06f39", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_746678d06f39", 40).
+child[ast_ts]("n65beceb984aa8d5d_746678d06f39", name, 0, "n65beceb984aa8d5d_e066866260d1").
+node[ast_ts]("n65beceb984aa8d5d_e066866260d1", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e066866260d1", 40).
+child[ast_ts]("n65beceb984aa8d5d_e066866260d1", table, 0, "n65beceb984aa8d5d_0d0bb3f32580").
+node[ast_ts]("n65beceb984aa8d5d_0d0bb3f32580", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0d0bb3f32580", 40).
+attr[ast_ts]("n65beceb984aa8d5d_0d0bb3f32580", text, "socket").
+child[ast_ts]("n65beceb984aa8d5d_e066866260d1", field, 0, "n65beceb984aa8d5d_585a74824135").
+node[ast_ts]("n65beceb984aa8d5d_585a74824135", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_585a74824135", 40).
+attr[ast_ts]("n65beceb984aa8d5d_585a74824135", text, "gettime").
+child[ast_ts]("n65beceb984aa8d5d_746678d06f39", arguments, 0, "n65beceb984aa8d5d_2e43d88b96f6").
+node[ast_ts]("n65beceb984aa8d5d_2e43d88b96f6", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2e43d88b96f6", 40).
+attr[ast_ts]("n65beceb984aa8d5d_2e43d88b96f6", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 6, "n65beceb984aa8d5d_cc0362803619").
+node[ast_ts]("n65beceb984aa8d5d_cc0362803619", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cc0362803619", 43).
+last[ast_ts]("n65beceb984aa8d5d_cc0362803619", 47).
+child[ast_ts]("n65beceb984aa8d5d_cc0362803619", name, 0, "n65beceb984aa8d5d_0f1ffac213d0").
+node[ast_ts]("n65beceb984aa8d5d_0f1ffac213d0", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0f1ffac213d0", 43).
+child[ast_ts]("n65beceb984aa8d5d_0f1ffac213d0", table, 0, "n65beceb984aa8d5d_e58657b50367").
+node[ast_ts]("n65beceb984aa8d5d_e58657b50367", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e58657b50367", 43).
+attr[ast_ts]("n65beceb984aa8d5d_e58657b50367", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_0f1ffac213d0", field, 0, "n65beceb984aa8d5d_368cc1d98218").
+node[ast_ts]("n65beceb984aa8d5d_368cc1d98218", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_368cc1d98218", 43).
+attr[ast_ts]("n65beceb984aa8d5d_368cc1d98218", text, "save").
+child[ast_ts]("n65beceb984aa8d5d_cc0362803619", parameters, 0, "n65beceb984aa8d5d_c00c81734f19").
+node[ast_ts]("n65beceb984aa8d5d_c00c81734f19", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c00c81734f19", 43).
+child[ast_ts]("n65beceb984aa8d5d_c00c81734f19", name, 0, "n65beceb984aa8d5d_a92e15553506").
+node[ast_ts]("n65beceb984aa8d5d_a92e15553506", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a92e15553506", 43).
+attr[ast_ts]("n65beceb984aa8d5d_a92e15553506", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_c00c81734f19", name, 1, "n65beceb984aa8d5d_7ce55d4b234c").
+node[ast_ts]("n65beceb984aa8d5d_7ce55d4b234c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7ce55d4b234c", 43).
+attr[ast_ts]("n65beceb984aa8d5d_7ce55d4b234c", text, "data").
+child[ast_ts]("n65beceb984aa8d5d_cc0362803619", body, 0, "n65beceb984aa8d5d_3b3dc8368d7a").
+node[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", 44).
+last[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", 46).
+child[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", local_declaration, 0, "n65beceb984aa8d5d_699120c5950f").
+node[ast_ts]("n65beceb984aa8d5d_699120c5950f", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_699120c5950f", 44).
+child[ast_ts]("n65beceb984aa8d5d_699120c5950f", c, 0, "n65beceb984aa8d5d_ca3edcda0577").
+node[ast_ts]("n65beceb984aa8d5d_ca3edcda0577", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ca3edcda0577", 44).
+child[ast_ts]("n65beceb984aa8d5d_ca3edcda0577", c, 0, "n65beceb984aa8d5d_3eeea4e60423").
+node[ast_ts]("n65beceb984aa8d5d_3eeea4e60423", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3eeea4e60423", 44).
+child[ast_ts]("n65beceb984aa8d5d_3eeea4e60423", name, 0, "n65beceb984aa8d5d_a9e106b87052").
+node[ast_ts]("n65beceb984aa8d5d_a9e106b87052", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a9e106b87052", 44).
+attr[ast_ts]("n65beceb984aa8d5d_a9e106b87052", text, "f").
+attr[ast_ts]("n65beceb984aa8d5d_ca3edcda0577", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_ca3edcda0577", c, 1, "n65beceb984aa8d5d_d171c9899c1c").
+node[ast_ts]("n65beceb984aa8d5d_d171c9899c1c", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d171c9899c1c", 44).
+child[ast_ts]("n65beceb984aa8d5d_d171c9899c1c", value, 0, "n65beceb984aa8d5d_13f7dec80a0c").
+node[ast_ts]("n65beceb984aa8d5d_13f7dec80a0c", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_13f7dec80a0c", 44).
+child[ast_ts]("n65beceb984aa8d5d_13f7dec80a0c", name, 0, "n65beceb984aa8d5d_25a5e643057f").
+node[ast_ts]("n65beceb984aa8d5d_25a5e643057f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_25a5e643057f", 44).
+attr[ast_ts]("n65beceb984aa8d5d_25a5e643057f", text, "assert").
+child[ast_ts]("n65beceb984aa8d5d_13f7dec80a0c", arguments, 0, "n65beceb984aa8d5d_8527581fa5d0").
+node[ast_ts]("n65beceb984aa8d5d_8527581fa5d0", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8527581fa5d0", 44).
+child[ast_ts]("n65beceb984aa8d5d_8527581fa5d0", c, 0, "n65beceb984aa8d5d_1647cb354e27").
+node[ast_ts]("n65beceb984aa8d5d_1647cb354e27", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1647cb354e27", 44).
+child[ast_ts]("n65beceb984aa8d5d_1647cb354e27", name, 0, "n65beceb984aa8d5d_a335b72beff7").
+node[ast_ts]("n65beceb984aa8d5d_a335b72beff7", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a335b72beff7", 44).
+child[ast_ts]("n65beceb984aa8d5d_a335b72beff7", table, 0, "n65beceb984aa8d5d_9713b2bc3ed3").
+node[ast_ts]("n65beceb984aa8d5d_9713b2bc3ed3", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9713b2bc3ed3", 44).
+attr[ast_ts]("n65beceb984aa8d5d_9713b2bc3ed3", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_a335b72beff7", field, 0, "n65beceb984aa8d5d_d7394c3e916e").
+node[ast_ts]("n65beceb984aa8d5d_d7394c3e916e", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d7394c3e916e", 44).
+attr[ast_ts]("n65beceb984aa8d5d_d7394c3e916e", text, "open").
+child[ast_ts]("n65beceb984aa8d5d_1647cb354e27", arguments, 0, "n65beceb984aa8d5d_97bdf96511ed").
+node[ast_ts]("n65beceb984aa8d5d_97bdf96511ed", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_97bdf96511ed", 44).
+child[ast_ts]("n65beceb984aa8d5d_97bdf96511ed", c, 0, "n65beceb984aa8d5d_970ff6b547ba").
+node[ast_ts]("n65beceb984aa8d5d_970ff6b547ba", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_970ff6b547ba", 44).
+attr[ast_ts]("n65beceb984aa8d5d_970ff6b547ba", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_97bdf96511ed", c, 1, "n65beceb984aa8d5d_dcaffbf94f45").
+node[ast_ts]("n65beceb984aa8d5d_dcaffbf94f45", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dcaffbf94f45", 44).
+attr[ast_ts]("n65beceb984aa8d5d_dcaffbf94f45", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_dcaffbf94f45", content, 0, "n65beceb984aa8d5d_a55442ba34e1").
+node[ast_ts]("n65beceb984aa8d5d_a55442ba34e1", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a55442ba34e1", 44).
+attr[ast_ts]("n65beceb984aa8d5d_a55442ba34e1", text, "w").
+attr[ast_ts]("n65beceb984aa8d5d_dcaffbf94f45", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", c, 0, "n65beceb984aa8d5d_c7aa9663ce5d").
+node[ast_ts]("n65beceb984aa8d5d_c7aa9663ce5d", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c7aa9663ce5d", 45).
+child[ast_ts]("n65beceb984aa8d5d_c7aa9663ce5d", name, 0, "n65beceb984aa8d5d_aa1495e07713").
+node[ast_ts]("n65beceb984aa8d5d_aa1495e07713", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_aa1495e07713", 45).
+child[ast_ts]("n65beceb984aa8d5d_aa1495e07713", table, 0, "n65beceb984aa8d5d_4246ad7b8a04").
+node[ast_ts]("n65beceb984aa8d5d_4246ad7b8a04", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4246ad7b8a04", 45).
+attr[ast_ts]("n65beceb984aa8d5d_4246ad7b8a04", text, "f").
+child[ast_ts]("n65beceb984aa8d5d_aa1495e07713", method, 0, "n65beceb984aa8d5d_e8288f9840ca").
+node[ast_ts]("n65beceb984aa8d5d_e8288f9840ca", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e8288f9840ca", 45).
+attr[ast_ts]("n65beceb984aa8d5d_e8288f9840ca", text, "write").
+child[ast_ts]("n65beceb984aa8d5d_c7aa9663ce5d", arguments, 0, "n65beceb984aa8d5d_41bc9559a970").
+node[ast_ts]("n65beceb984aa8d5d_41bc9559a970", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_41bc9559a970", 45).
+child[ast_ts]("n65beceb984aa8d5d_41bc9559a970", c, 0, "n65beceb984aa8d5d_1a3d88d8a088").
+node[ast_ts]("n65beceb984aa8d5d_1a3d88d8a088", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1a3d88d8a088", 45).
+attr[ast_ts]("n65beceb984aa8d5d_1a3d88d8a088", text, "data").
+child[ast_ts]("n65beceb984aa8d5d_3b3dc8368d7a", c, 1, "n65beceb984aa8d5d_7f5c0d0eacaf").
+node[ast_ts]("n65beceb984aa8d5d_7f5c0d0eacaf", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7f5c0d0eacaf", 46).
+child[ast_ts]("n65beceb984aa8d5d_7f5c0d0eacaf", name, 0, "n65beceb984aa8d5d_1d0a80fd0224").
+node[ast_ts]("n65beceb984aa8d5d_1d0a80fd0224", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d0a80fd0224", 46).
+child[ast_ts]("n65beceb984aa8d5d_1d0a80fd0224", table, 0, "n65beceb984aa8d5d_43ac85a4aef2").
+node[ast_ts]("n65beceb984aa8d5d_43ac85a4aef2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_43ac85a4aef2", 46).
+attr[ast_ts]("n65beceb984aa8d5d_43ac85a4aef2", text, "f").
+child[ast_ts]("n65beceb984aa8d5d_1d0a80fd0224", method, 0, "n65beceb984aa8d5d_611dd2ca5c98").
+node[ast_ts]("n65beceb984aa8d5d_611dd2ca5c98", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_611dd2ca5c98", 46).
+attr[ast_ts]("n65beceb984aa8d5d_611dd2ca5c98", text, "close").
+child[ast_ts]("n65beceb984aa8d5d_7f5c0d0eacaf", arguments, 0, "n65beceb984aa8d5d_ab9ef8e27825").
+node[ast_ts]("n65beceb984aa8d5d_ab9ef8e27825", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ab9ef8e27825", 46).
+attr[ast_ts]("n65beceb984aa8d5d_ab9ef8e27825", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 7, "n65beceb984aa8d5d_1ea2c2dd6fff").
+node[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", 49).
+last[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", 54).
+child[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", name, 0, "n65beceb984aa8d5d_99841710e361").
+node[ast_ts]("n65beceb984aa8d5d_99841710e361", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_99841710e361", 49).
+child[ast_ts]("n65beceb984aa8d5d_99841710e361", table, 0, "n65beceb984aa8d5d_1e61fd86da04").
+node[ast_ts]("n65beceb984aa8d5d_1e61fd86da04", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1e61fd86da04", 49).
+attr[ast_ts]("n65beceb984aa8d5d_1e61fd86da04", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_99841710e361", field, 0, "n65beceb984aa8d5d_0aab39ec6a02").
+node[ast_ts]("n65beceb984aa8d5d_0aab39ec6a02", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0aab39ec6a02", 49).
+attr[ast_ts]("n65beceb984aa8d5d_0aab39ec6a02", text, "load").
+child[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", parameters, 0, "n65beceb984aa8d5d_60add18d8b61").
+node[ast_ts]("n65beceb984aa8d5d_60add18d8b61", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_60add18d8b61", 49).
+child[ast_ts]("n65beceb984aa8d5d_60add18d8b61", name, 0, "n65beceb984aa8d5d_2cbfca85b886").
+node[ast_ts]("n65beceb984aa8d5d_2cbfca85b886", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2cbfca85b886", 49).
+attr[ast_ts]("n65beceb984aa8d5d_2cbfca85b886", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_1ea2c2dd6fff", body, 0, "n65beceb984aa8d5d_b927c39a7b42").
+node[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", 50).
+last[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", 53).
+child[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", local_declaration, 0, "n65beceb984aa8d5d_ceb9b3d01032").
+node[ast_ts]("n65beceb984aa8d5d_ceb9b3d01032", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ceb9b3d01032", 50).
+child[ast_ts]("n65beceb984aa8d5d_ceb9b3d01032", c, 0, "n65beceb984aa8d5d_8e6519631cd8").
+node[ast_ts]("n65beceb984aa8d5d_8e6519631cd8", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8e6519631cd8", 50).
+child[ast_ts]("n65beceb984aa8d5d_8e6519631cd8", c, 0, "n65beceb984aa8d5d_f679106f045f").
+node[ast_ts]("n65beceb984aa8d5d_f679106f045f", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f679106f045f", 50).
+child[ast_ts]("n65beceb984aa8d5d_f679106f045f", name, 0, "n65beceb984aa8d5d_6e7e90b90ef5").
+node[ast_ts]("n65beceb984aa8d5d_6e7e90b90ef5", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6e7e90b90ef5", 50).
+attr[ast_ts]("n65beceb984aa8d5d_6e7e90b90ef5", text, "f").
+attr[ast_ts]("n65beceb984aa8d5d_8e6519631cd8", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_8e6519631cd8", c, 1, "n65beceb984aa8d5d_7c6541667bac").
+node[ast_ts]("n65beceb984aa8d5d_7c6541667bac", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7c6541667bac", 50).
+child[ast_ts]("n65beceb984aa8d5d_7c6541667bac", value, 0, "n65beceb984aa8d5d_01c55f0a7f68").
+node[ast_ts]("n65beceb984aa8d5d_01c55f0a7f68", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_01c55f0a7f68", 50).
+child[ast_ts]("n65beceb984aa8d5d_01c55f0a7f68", name, 0, "n65beceb984aa8d5d_1a4a018b5718").
+node[ast_ts]("n65beceb984aa8d5d_1a4a018b5718", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1a4a018b5718", 50).
+child[ast_ts]("n65beceb984aa8d5d_1a4a018b5718", table, 0, "n65beceb984aa8d5d_ece8ce97cc21").
+node[ast_ts]("n65beceb984aa8d5d_ece8ce97cc21", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ece8ce97cc21", 50).
+attr[ast_ts]("n65beceb984aa8d5d_ece8ce97cc21", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_1a4a018b5718", field, 0, "n65beceb984aa8d5d_10147858d5a8").
+node[ast_ts]("n65beceb984aa8d5d_10147858d5a8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_10147858d5a8", 50).
+attr[ast_ts]("n65beceb984aa8d5d_10147858d5a8", text, "open").
+child[ast_ts]("n65beceb984aa8d5d_01c55f0a7f68", arguments, 0, "n65beceb984aa8d5d_e7a401392164").
+node[ast_ts]("n65beceb984aa8d5d_e7a401392164", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e7a401392164", 50).
+child[ast_ts]("n65beceb984aa8d5d_e7a401392164", c, 0, "n65beceb984aa8d5d_05fe60cc42a6").
+node[ast_ts]("n65beceb984aa8d5d_05fe60cc42a6", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_05fe60cc42a6", 50).
+attr[ast_ts]("n65beceb984aa8d5d_05fe60cc42a6", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_e7a401392164", c, 1, "n65beceb984aa8d5d_03c40eeae090").
+node[ast_ts]("n65beceb984aa8d5d_03c40eeae090", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_03c40eeae090", 50).
+attr[ast_ts]("n65beceb984aa8d5d_03c40eeae090", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_03c40eeae090", content, 0, "n65beceb984aa8d5d_5ab276651a4d").
+node[ast_ts]("n65beceb984aa8d5d_5ab276651a4d", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5ab276651a4d", 50).
+attr[ast_ts]("n65beceb984aa8d5d_5ab276651a4d", text, "r").
+attr[ast_ts]("n65beceb984aa8d5d_03c40eeae090", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", local_declaration, 1, "n65beceb984aa8d5d_52d4b38aa783").
+node[ast_ts]("n65beceb984aa8d5d_52d4b38aa783", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_52d4b38aa783", 51).
+child[ast_ts]("n65beceb984aa8d5d_52d4b38aa783", c, 0, "n65beceb984aa8d5d_2a3a43411e70").
+node[ast_ts]("n65beceb984aa8d5d_2a3a43411e70", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2a3a43411e70", 51).
+child[ast_ts]("n65beceb984aa8d5d_2a3a43411e70", c, 0, "n65beceb984aa8d5d_f890038051d0").
+node[ast_ts]("n65beceb984aa8d5d_f890038051d0", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f890038051d0", 51).
+child[ast_ts]("n65beceb984aa8d5d_f890038051d0", name, 0, "n65beceb984aa8d5d_b8d0d2f49877").
+node[ast_ts]("n65beceb984aa8d5d_b8d0d2f49877", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b8d0d2f49877", 51).
+attr[ast_ts]("n65beceb984aa8d5d_b8d0d2f49877", text, "data").
+attr[ast_ts]("n65beceb984aa8d5d_2a3a43411e70", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_2a3a43411e70", c, 1, "n65beceb984aa8d5d_b0c463faefc7").
+node[ast_ts]("n65beceb984aa8d5d_b0c463faefc7", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b0c463faefc7", 51).
+child[ast_ts]("n65beceb984aa8d5d_b0c463faefc7", value, 0, "n65beceb984aa8d5d_7d6bff9e5199").
+node[ast_ts]("n65beceb984aa8d5d_7d6bff9e5199", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7d6bff9e5199", 51).
+child[ast_ts]("n65beceb984aa8d5d_7d6bff9e5199", name, 0, "n65beceb984aa8d5d_eb0cbee289f6").
+node[ast_ts]("n65beceb984aa8d5d_eb0cbee289f6", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb0cbee289f6", 51).
+child[ast_ts]("n65beceb984aa8d5d_eb0cbee289f6", table, 0, "n65beceb984aa8d5d_80d747d1522d").
+node[ast_ts]("n65beceb984aa8d5d_80d747d1522d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_80d747d1522d", 51).
+attr[ast_ts]("n65beceb984aa8d5d_80d747d1522d", text, "f").
+child[ast_ts]("n65beceb984aa8d5d_eb0cbee289f6", method, 0, "n65beceb984aa8d5d_98e0db665da2").
+node[ast_ts]("n65beceb984aa8d5d_98e0db665da2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_98e0db665da2", 51).
+attr[ast_ts]("n65beceb984aa8d5d_98e0db665da2", text, "read").
+child[ast_ts]("n65beceb984aa8d5d_7d6bff9e5199", arguments, 0, "n65beceb984aa8d5d_fa8cfbdacdcc").
+node[ast_ts]("n65beceb984aa8d5d_fa8cfbdacdcc", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fa8cfbdacdcc", 51).
+child[ast_ts]("n65beceb984aa8d5d_fa8cfbdacdcc", c, 0, "n65beceb984aa8d5d_04738919b596").
+node[ast_ts]("n65beceb984aa8d5d_04738919b596", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_04738919b596", 51).
+attr[ast_ts]("n65beceb984aa8d5d_04738919b596", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_04738919b596", content, 0, "n65beceb984aa8d5d_14cb030c3e2b").
+node[ast_ts]("n65beceb984aa8d5d_14cb030c3e2b", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_14cb030c3e2b", 51).
+attr[ast_ts]("n65beceb984aa8d5d_14cb030c3e2b", text, "*a").
+attr[ast_ts]("n65beceb984aa8d5d_04738919b596", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", c, 0, "n65beceb984aa8d5d_5afb2a42f64a").
+node[ast_ts]("n65beceb984aa8d5d_5afb2a42f64a", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5afb2a42f64a", 52).
+child[ast_ts]("n65beceb984aa8d5d_5afb2a42f64a", name, 0, "n65beceb984aa8d5d_3deabe663da5").
+node[ast_ts]("n65beceb984aa8d5d_3deabe663da5", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3deabe663da5", 52).
+child[ast_ts]("n65beceb984aa8d5d_3deabe663da5", table, 0, "n65beceb984aa8d5d_ff40e2241913").
+node[ast_ts]("n65beceb984aa8d5d_ff40e2241913", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ff40e2241913", 52).
+attr[ast_ts]("n65beceb984aa8d5d_ff40e2241913", text, "f").
+child[ast_ts]("n65beceb984aa8d5d_3deabe663da5", method, 0, "n65beceb984aa8d5d_6116f327f40d").
+node[ast_ts]("n65beceb984aa8d5d_6116f327f40d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6116f327f40d", 52).
+attr[ast_ts]("n65beceb984aa8d5d_6116f327f40d", text, "close").
+child[ast_ts]("n65beceb984aa8d5d_5afb2a42f64a", arguments, 0, "n65beceb984aa8d5d_57b98a9bd0e0").
+node[ast_ts]("n65beceb984aa8d5d_57b98a9bd0e0", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_57b98a9bd0e0", 52).
+attr[ast_ts]("n65beceb984aa8d5d_57b98a9bd0e0", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_b927c39a7b42", c, 1, "n65beceb984aa8d5d_72bec8e5c5a9").
+node[ast_ts]("n65beceb984aa8d5d_72bec8e5c5a9", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_72bec8e5c5a9", 53).
+child[ast_ts]("n65beceb984aa8d5d_72bec8e5c5a9", c, 0, "n65beceb984aa8d5d_06f657a2bdde").
+node[ast_ts]("n65beceb984aa8d5d_06f657a2bdde", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_06f657a2bdde", 53).
+child[ast_ts]("n65beceb984aa8d5d_06f657a2bdde", c, 0, "n65beceb984aa8d5d_46493ac13f07").
+node[ast_ts]("n65beceb984aa8d5d_46493ac13f07", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_46493ac13f07", 53).
+attr[ast_ts]("n65beceb984aa8d5d_46493ac13f07", text, "data").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 8, "n65beceb984aa8d5d_fd81f0d687d6").
+node[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", 56).
+last[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", 60).
+child[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", name, 0, "n65beceb984aa8d5d_431fa0cfb23c").
+node[ast_ts]("n65beceb984aa8d5d_431fa0cfb23c", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_431fa0cfb23c", 56).
+child[ast_ts]("n65beceb984aa8d5d_431fa0cfb23c", table, 0, "n65beceb984aa8d5d_a3ecd09fd1c2").
+node[ast_ts]("n65beceb984aa8d5d_a3ecd09fd1c2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a3ecd09fd1c2", 56).
+attr[ast_ts]("n65beceb984aa8d5d_a3ecd09fd1c2", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_431fa0cfb23c", field, 0, "n65beceb984aa8d5d_444699da69ba").
+node[ast_ts]("n65beceb984aa8d5d_444699da69ba", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_444699da69ba", 56).
+attr[ast_ts]("n65beceb984aa8d5d_444699da69ba", text, "each_line").
+child[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", parameters, 0, "n65beceb984aa8d5d_5850f131ac8f").
+node[ast_ts]("n65beceb984aa8d5d_5850f131ac8f", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5850f131ac8f", 56).
+child[ast_ts]("n65beceb984aa8d5d_5850f131ac8f", name, 0, "n65beceb984aa8d5d_93ce3d817446").
+node[ast_ts]("n65beceb984aa8d5d_93ce3d817446", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_93ce3d817446", 56).
+attr[ast_ts]("n65beceb984aa8d5d_93ce3d817446", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_fd81f0d687d6", body, 0, "n65beceb984aa8d5d_e6bc1c3072d8").
+node[ast_ts]("n65beceb984aa8d5d_e6bc1c3072d8", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e6bc1c3072d8", 57).
+last[ast_ts]("n65beceb984aa8d5d_e6bc1c3072d8", 59).
+child[ast_ts]("n65beceb984aa8d5d_e6bc1c3072d8", c, 0, "n65beceb984aa8d5d_772ae3de3685").
+node[ast_ts]("n65beceb984aa8d5d_772ae3de3685", lua, for_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_772ae3de3685", 57).
+last[ast_ts]("n65beceb984aa8d5d_772ae3de3685", 59).
+child[ast_ts]("n65beceb984aa8d5d_772ae3de3685", clause, 0, "n65beceb984aa8d5d_2ecaa82b5338").
+node[ast_ts]("n65beceb984aa8d5d_2ecaa82b5338", lua, for_generic_clause, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2ecaa82b5338", 57).
+child[ast_ts]("n65beceb984aa8d5d_2ecaa82b5338", c, 0, "n65beceb984aa8d5d_bb378dae62eb").
+node[ast_ts]("n65beceb984aa8d5d_bb378dae62eb", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bb378dae62eb", 57).
+child[ast_ts]("n65beceb984aa8d5d_bb378dae62eb", name, 0, "n65beceb984aa8d5d_ad16b2663257").
+node[ast_ts]("n65beceb984aa8d5d_ad16b2663257", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ad16b2663257", 57).
+attr[ast_ts]("n65beceb984aa8d5d_ad16b2663257", text, "line").
+attr[ast_ts]("n65beceb984aa8d5d_2ecaa82b5338", token, "in").
+child[ast_ts]("n65beceb984aa8d5d_2ecaa82b5338", c, 1, "n65beceb984aa8d5d_a7bca7ec83f1").
+node[ast_ts]("n65beceb984aa8d5d_a7bca7ec83f1", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a7bca7ec83f1", 57).
+child[ast_ts]("n65beceb984aa8d5d_a7bca7ec83f1", c, 0, "n65beceb984aa8d5d_342ae135f9d3").
+node[ast_ts]("n65beceb984aa8d5d_342ae135f9d3", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_342ae135f9d3", 57).
+child[ast_ts]("n65beceb984aa8d5d_342ae135f9d3", name, 0, "n65beceb984aa8d5d_e09c81fb0c42").
+node[ast_ts]("n65beceb984aa8d5d_e09c81fb0c42", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e09c81fb0c42", 57).
+child[ast_ts]("n65beceb984aa8d5d_e09c81fb0c42", table, 0, "n65beceb984aa8d5d_d59bd14ce89d").
+node[ast_ts]("n65beceb984aa8d5d_d59bd14ce89d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d59bd14ce89d", 57).
+attr[ast_ts]("n65beceb984aa8d5d_d59bd14ce89d", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_e09c81fb0c42", field, 0, "n65beceb984aa8d5d_3e929e1f0a05").
+node[ast_ts]("n65beceb984aa8d5d_3e929e1f0a05", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3e929e1f0a05", 57).
+attr[ast_ts]("n65beceb984aa8d5d_3e929e1f0a05", text, "lines").
+child[ast_ts]("n65beceb984aa8d5d_342ae135f9d3", arguments, 0, "n65beceb984aa8d5d_fe86f3c899f6").
+node[ast_ts]("n65beceb984aa8d5d_fe86f3c899f6", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fe86f3c899f6", 57).
+child[ast_ts]("n65beceb984aa8d5d_fe86f3c899f6", c, 0, "n65beceb984aa8d5d_d929b3bd87ba").
+node[ast_ts]("n65beceb984aa8d5d_d929b3bd87ba", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d929b3bd87ba", 57).
+attr[ast_ts]("n65beceb984aa8d5d_d929b3bd87ba", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_772ae3de3685", body, 0, "n65beceb984aa8d5d_366e526bba18").
+node[ast_ts]("n65beceb984aa8d5d_366e526bba18", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_366e526bba18", 58).
+child[ast_ts]("n65beceb984aa8d5d_366e526bba18", c, 0, "n65beceb984aa8d5d_8d86de6de6c8").
+node[ast_ts]("n65beceb984aa8d5d_8d86de6de6c8", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8d86de6de6c8", 58).
+child[ast_ts]("n65beceb984aa8d5d_8d86de6de6c8", name, 0, "n65beceb984aa8d5d_8b49deff7b6a").
+node[ast_ts]("n65beceb984aa8d5d_8b49deff7b6a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8b49deff7b6a", 58).
+attr[ast_ts]("n65beceb984aa8d5d_8b49deff7b6a", text, "print").
+child[ast_ts]("n65beceb984aa8d5d_8d86de6de6c8", arguments, 0, "n65beceb984aa8d5d_1549f8fcb71c").
+node[ast_ts]("n65beceb984aa8d5d_1549f8fcb71c", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1549f8fcb71c", 58).
+child[ast_ts]("n65beceb984aa8d5d_1549f8fcb71c", c, 0, "n65beceb984aa8d5d_06013f15261d").
+node[ast_ts]("n65beceb984aa8d5d_06013f15261d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_06013f15261d", 58).
+attr[ast_ts]("n65beceb984aa8d5d_06013f15261d", text, "line").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 9, "n65beceb984aa8d5d_f77e7d470a7c").
+node[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", 62).
+last[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", 67).
+child[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", name, 0, "n65beceb984aa8d5d_7b592c7efdfd").
+node[ast_ts]("n65beceb984aa8d5d_7b592c7efdfd", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7b592c7efdfd", 62).
+child[ast_ts]("n65beceb984aa8d5d_7b592c7efdfd", table, 0, "n65beceb984aa8d5d_49de14abd60a").
+node[ast_ts]("n65beceb984aa8d5d_49de14abd60a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_49de14abd60a", 62).
+attr[ast_ts]("n65beceb984aa8d5d_49de14abd60a", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_7b592c7efdfd", field, 0, "n65beceb984aa8d5d_83cc8a0daaa3").
+node[ast_ts]("n65beceb984aa8d5d_83cc8a0daaa3", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_83cc8a0daaa3", 62).
+attr[ast_ts]("n65beceb984aa8d5d_83cc8a0daaa3", text, "run").
+child[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", parameters, 0, "n65beceb984aa8d5d_84e993418e9a").
+node[ast_ts]("n65beceb984aa8d5d_84e993418e9a", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_84e993418e9a", 62).
+child[ast_ts]("n65beceb984aa8d5d_84e993418e9a", name, 0, "n65beceb984aa8d5d_013e3337be5f").
+node[ast_ts]("n65beceb984aa8d5d_013e3337be5f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_013e3337be5f", 62).
+attr[ast_ts]("n65beceb984aa8d5d_013e3337be5f", text, "cmd").
+child[ast_ts]("n65beceb984aa8d5d_f77e7d470a7c", body, 0, "n65beceb984aa8d5d_8c654ab224ca").
+node[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", 63).
+last[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", 66).
+child[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", local_declaration, 0, "n65beceb984aa8d5d_deaea9f5c70a").
+node[ast_ts]("n65beceb984aa8d5d_deaea9f5c70a", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_deaea9f5c70a", 63).
+child[ast_ts]("n65beceb984aa8d5d_deaea9f5c70a", c, 0, "n65beceb984aa8d5d_aead107077eb").
+node[ast_ts]("n65beceb984aa8d5d_aead107077eb", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_aead107077eb", 63).
+child[ast_ts]("n65beceb984aa8d5d_aead107077eb", c, 0, "n65beceb984aa8d5d_8d6aa98e93a8").
+node[ast_ts]("n65beceb984aa8d5d_8d6aa98e93a8", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8d6aa98e93a8", 63).
+child[ast_ts]("n65beceb984aa8d5d_8d6aa98e93a8", name, 0, "n65beceb984aa8d5d_1d8014332fcb").
+node[ast_ts]("n65beceb984aa8d5d_1d8014332fcb", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d8014332fcb", 63).
+attr[ast_ts]("n65beceb984aa8d5d_1d8014332fcb", text, "p").
+attr[ast_ts]("n65beceb984aa8d5d_aead107077eb", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_aead107077eb", c, 1, "n65beceb984aa8d5d_124e6cc3c6be").
+node[ast_ts]("n65beceb984aa8d5d_124e6cc3c6be", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_124e6cc3c6be", 63).
+child[ast_ts]("n65beceb984aa8d5d_124e6cc3c6be", value, 0, "n65beceb984aa8d5d_7e3136dbfab5").
+node[ast_ts]("n65beceb984aa8d5d_7e3136dbfab5", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e3136dbfab5", 63).
+child[ast_ts]("n65beceb984aa8d5d_7e3136dbfab5", name, 0, "n65beceb984aa8d5d_6dbccdb7d889").
+node[ast_ts]("n65beceb984aa8d5d_6dbccdb7d889", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6dbccdb7d889", 63).
+child[ast_ts]("n65beceb984aa8d5d_6dbccdb7d889", table, 0, "n65beceb984aa8d5d_e735d4af489c").
+node[ast_ts]("n65beceb984aa8d5d_e735d4af489c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e735d4af489c", 63).
+attr[ast_ts]("n65beceb984aa8d5d_e735d4af489c", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_6dbccdb7d889", field, 0, "n65beceb984aa8d5d_204bdb335aea").
+node[ast_ts]("n65beceb984aa8d5d_204bdb335aea", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_204bdb335aea", 63).
+attr[ast_ts]("n65beceb984aa8d5d_204bdb335aea", text, "popen").
+child[ast_ts]("n65beceb984aa8d5d_7e3136dbfab5", arguments, 0, "n65beceb984aa8d5d_3664c8e36b58").
+node[ast_ts]("n65beceb984aa8d5d_3664c8e36b58", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3664c8e36b58", 63).
+child[ast_ts]("n65beceb984aa8d5d_3664c8e36b58", c, 0, "n65beceb984aa8d5d_697c4fde4958").
+node[ast_ts]("n65beceb984aa8d5d_697c4fde4958", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_697c4fde4958", 63).
+attr[ast_ts]("n65beceb984aa8d5d_697c4fde4958", text, "cmd").
+child[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", local_declaration, 1, "n65beceb984aa8d5d_b60c7f732d32").
+node[ast_ts]("n65beceb984aa8d5d_b60c7f732d32", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b60c7f732d32", 64).
+child[ast_ts]("n65beceb984aa8d5d_b60c7f732d32", c, 0, "n65beceb984aa8d5d_122959c97a41").
+node[ast_ts]("n65beceb984aa8d5d_122959c97a41", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_122959c97a41", 64).
+child[ast_ts]("n65beceb984aa8d5d_122959c97a41", c, 0, "n65beceb984aa8d5d_b805a76b4e61").
+node[ast_ts]("n65beceb984aa8d5d_b805a76b4e61", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b805a76b4e61", 64).
+child[ast_ts]("n65beceb984aa8d5d_b805a76b4e61", name, 0, "n65beceb984aa8d5d_d3858060aa8d").
+node[ast_ts]("n65beceb984aa8d5d_d3858060aa8d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d3858060aa8d", 64).
+attr[ast_ts]("n65beceb984aa8d5d_d3858060aa8d", text, "out").
+attr[ast_ts]("n65beceb984aa8d5d_122959c97a41", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_122959c97a41", c, 1, "n65beceb984aa8d5d_94fced55a599").
+node[ast_ts]("n65beceb984aa8d5d_94fced55a599", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_94fced55a599", 64).
+child[ast_ts]("n65beceb984aa8d5d_94fced55a599", value, 0, "n65beceb984aa8d5d_587346967d59").
+node[ast_ts]("n65beceb984aa8d5d_587346967d59", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_587346967d59", 64).
+child[ast_ts]("n65beceb984aa8d5d_587346967d59", name, 0, "n65beceb984aa8d5d_7474ebd424f9").
+node[ast_ts]("n65beceb984aa8d5d_7474ebd424f9", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7474ebd424f9", 64).
+child[ast_ts]("n65beceb984aa8d5d_7474ebd424f9", table, 0, "n65beceb984aa8d5d_0de35e8a3abd").
+node[ast_ts]("n65beceb984aa8d5d_0de35e8a3abd", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0de35e8a3abd", 64).
+attr[ast_ts]("n65beceb984aa8d5d_0de35e8a3abd", text, "p").
+child[ast_ts]("n65beceb984aa8d5d_7474ebd424f9", method, 0, "n65beceb984aa8d5d_fc303ce96731").
+node[ast_ts]("n65beceb984aa8d5d_fc303ce96731", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fc303ce96731", 64).
+attr[ast_ts]("n65beceb984aa8d5d_fc303ce96731", text, "read").
+child[ast_ts]("n65beceb984aa8d5d_587346967d59", arguments, 0, "n65beceb984aa8d5d_76464e3de2de").
+node[ast_ts]("n65beceb984aa8d5d_76464e3de2de", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_76464e3de2de", 64).
+child[ast_ts]("n65beceb984aa8d5d_76464e3de2de", c, 0, "n65beceb984aa8d5d_16756fa02e4d").
+node[ast_ts]("n65beceb984aa8d5d_16756fa02e4d", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_16756fa02e4d", 64).
+attr[ast_ts]("n65beceb984aa8d5d_16756fa02e4d", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_16756fa02e4d", content, 0, "n65beceb984aa8d5d_7469e97c4459").
+node[ast_ts]("n65beceb984aa8d5d_7469e97c4459", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7469e97c4459", 64).
+attr[ast_ts]("n65beceb984aa8d5d_7469e97c4459", text, "*a").
+attr[ast_ts]("n65beceb984aa8d5d_16756fa02e4d", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", c, 0, "n65beceb984aa8d5d_8eb430a6c2d3").
+node[ast_ts]("n65beceb984aa8d5d_8eb430a6c2d3", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8eb430a6c2d3", 65).
+child[ast_ts]("n65beceb984aa8d5d_8eb430a6c2d3", name, 0, "n65beceb984aa8d5d_3e8e77faa966").
+node[ast_ts]("n65beceb984aa8d5d_3e8e77faa966", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3e8e77faa966", 65).
+child[ast_ts]("n65beceb984aa8d5d_3e8e77faa966", table, 0, "n65beceb984aa8d5d_01e6e5c920ff").
+node[ast_ts]("n65beceb984aa8d5d_01e6e5c920ff", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_01e6e5c920ff", 65).
+attr[ast_ts]("n65beceb984aa8d5d_01e6e5c920ff", text, "p").
+child[ast_ts]("n65beceb984aa8d5d_3e8e77faa966", method, 0, "n65beceb984aa8d5d_16c461c73492").
+node[ast_ts]("n65beceb984aa8d5d_16c461c73492", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_16c461c73492", 65).
+attr[ast_ts]("n65beceb984aa8d5d_16c461c73492", text, "close").
+child[ast_ts]("n65beceb984aa8d5d_8eb430a6c2d3", arguments, 0, "n65beceb984aa8d5d_6fb289d73ca1").
+node[ast_ts]("n65beceb984aa8d5d_6fb289d73ca1", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6fb289d73ca1", 65).
+attr[ast_ts]("n65beceb984aa8d5d_6fb289d73ca1", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_8c654ab224ca", c, 1, "n65beceb984aa8d5d_a18342553cf2").
+node[ast_ts]("n65beceb984aa8d5d_a18342553cf2", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a18342553cf2", 66).
+child[ast_ts]("n65beceb984aa8d5d_a18342553cf2", c, 0, "n65beceb984aa8d5d_5957fca99a85").
+node[ast_ts]("n65beceb984aa8d5d_5957fca99a85", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5957fca99a85", 66).
+child[ast_ts]("n65beceb984aa8d5d_5957fca99a85", c, 0, "n65beceb984aa8d5d_bbdaba9cad88").
+node[ast_ts]("n65beceb984aa8d5d_bbdaba9cad88", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bbdaba9cad88", 66).
+attr[ast_ts]("n65beceb984aa8d5d_bbdaba9cad88", text, "out").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 10, "n65beceb984aa8d5d_83c45babe4cb").
+node[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", 69).
+last[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", 71).
+child[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", name, 0, "n65beceb984aa8d5d_2cc9d8b7c663").
+node[ast_ts]("n65beceb984aa8d5d_2cc9d8b7c663", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2cc9d8b7c663", 69).
+child[ast_ts]("n65beceb984aa8d5d_2cc9d8b7c663", table, 0, "n65beceb984aa8d5d_0668aa1fdd24").
+node[ast_ts]("n65beceb984aa8d5d_0668aa1fdd24", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0668aa1fdd24", 69).
+attr[ast_ts]("n65beceb984aa8d5d_0668aa1fdd24", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_2cc9d8b7c663", field, 0, "n65beceb984aa8d5d_4a1dda7d1d17").
+node[ast_ts]("n65beceb984aa8d5d_4a1dda7d1d17", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4a1dda7d1d17", 69).
+attr[ast_ts]("n65beceb984aa8d5d_4a1dda7d1d17", text, "shell").
+child[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", parameters, 0, "n65beceb984aa8d5d_8afa95c30080").
+node[ast_ts]("n65beceb984aa8d5d_8afa95c30080", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8afa95c30080", 69).
+child[ast_ts]("n65beceb984aa8d5d_8afa95c30080", name, 0, "n65beceb984aa8d5d_233dcc1403dd").
+node[ast_ts]("n65beceb984aa8d5d_233dcc1403dd", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_233dcc1403dd", 69).
+attr[ast_ts]("n65beceb984aa8d5d_233dcc1403dd", text, "cmd").
+child[ast_ts]("n65beceb984aa8d5d_83c45babe4cb", body, 0, "n65beceb984aa8d5d_99fcf5690c98").
+node[ast_ts]("n65beceb984aa8d5d_99fcf5690c98", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_99fcf5690c98", 70).
+child[ast_ts]("n65beceb984aa8d5d_99fcf5690c98", c, 0, "n65beceb984aa8d5d_eb5341bc0175").
+node[ast_ts]("n65beceb984aa8d5d_eb5341bc0175", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb5341bc0175", 70).
+child[ast_ts]("n65beceb984aa8d5d_eb5341bc0175", c, 0, "n65beceb984aa8d5d_ee325b0666c1").
+node[ast_ts]("n65beceb984aa8d5d_ee325b0666c1", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ee325b0666c1", 70).
+child[ast_ts]("n65beceb984aa8d5d_ee325b0666c1", c, 0, "n65beceb984aa8d5d_bcad0d108b95").
+node[ast_ts]("n65beceb984aa8d5d_bcad0d108b95", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bcad0d108b95", 70).
+child[ast_ts]("n65beceb984aa8d5d_bcad0d108b95", name, 0, "n65beceb984aa8d5d_01bc76842b5c").
+node[ast_ts]("n65beceb984aa8d5d_01bc76842b5c", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_01bc76842b5c", 70).
+child[ast_ts]("n65beceb984aa8d5d_01bc76842b5c", table, 0, "n65beceb984aa8d5d_a2ee6a7f896b").
+node[ast_ts]("n65beceb984aa8d5d_a2ee6a7f896b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a2ee6a7f896b", 70).
+attr[ast_ts]("n65beceb984aa8d5d_a2ee6a7f896b", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_01bc76842b5c", field, 0, "n65beceb984aa8d5d_c99e239dcd1a").
+node[ast_ts]("n65beceb984aa8d5d_c99e239dcd1a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c99e239dcd1a", 70).
+attr[ast_ts]("n65beceb984aa8d5d_c99e239dcd1a", text, "execute").
+child[ast_ts]("n65beceb984aa8d5d_bcad0d108b95", arguments, 0, "n65beceb984aa8d5d_7dc17fcb5d84").
+node[ast_ts]("n65beceb984aa8d5d_7dc17fcb5d84", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7dc17fcb5d84", 70).
+child[ast_ts]("n65beceb984aa8d5d_7dc17fcb5d84", c, 0, "n65beceb984aa8d5d_8b5481e74f95").
+node[ast_ts]("n65beceb984aa8d5d_8b5481e74f95", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8b5481e74f95", 70).
+attr[ast_ts]("n65beceb984aa8d5d_8b5481e74f95", text, "cmd").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 11, "n65beceb984aa8d5d_1d1034b526f3").
+node[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", 73).
+last[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", 75).
+child[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", name, 0, "n65beceb984aa8d5d_6503495d81f8").
+node[ast_ts]("n65beceb984aa8d5d_6503495d81f8", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6503495d81f8", 73).
+child[ast_ts]("n65beceb984aa8d5d_6503495d81f8", table, 0, "n65beceb984aa8d5d_1af3ac8fbfed").
+node[ast_ts]("n65beceb984aa8d5d_1af3ac8fbfed", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1af3ac8fbfed", 73).
+attr[ast_ts]("n65beceb984aa8d5d_1af3ac8fbfed", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_6503495d81f8", field, 0, "n65beceb984aa8d5d_7bd058b89f69").
+node[ast_ts]("n65beceb984aa8d5d_7bd058b89f69", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7bd058b89f69", 73).
+attr[ast_ts]("n65beceb984aa8d5d_7bd058b89f69", text, "env").
+child[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", parameters, 0, "n65beceb984aa8d5d_4d2ef81481c8").
+node[ast_ts]("n65beceb984aa8d5d_4d2ef81481c8", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4d2ef81481c8", 73).
+child[ast_ts]("n65beceb984aa8d5d_4d2ef81481c8", name, 0, "n65beceb984aa8d5d_e319d24fbbfa").
+node[ast_ts]("n65beceb984aa8d5d_e319d24fbbfa", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e319d24fbbfa", 73).
+attr[ast_ts]("n65beceb984aa8d5d_e319d24fbbfa", text, "name").
+child[ast_ts]("n65beceb984aa8d5d_1d1034b526f3", body, 0, "n65beceb984aa8d5d_11f25532438b").
+node[ast_ts]("n65beceb984aa8d5d_11f25532438b", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_11f25532438b", 74).
+child[ast_ts]("n65beceb984aa8d5d_11f25532438b", c, 0, "n65beceb984aa8d5d_3050ed5594fc").
+node[ast_ts]("n65beceb984aa8d5d_3050ed5594fc", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3050ed5594fc", 74).
+child[ast_ts]("n65beceb984aa8d5d_3050ed5594fc", c, 0, "n65beceb984aa8d5d_2ac172f4769d").
+node[ast_ts]("n65beceb984aa8d5d_2ac172f4769d", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2ac172f4769d", 74).
+child[ast_ts]("n65beceb984aa8d5d_2ac172f4769d", c, 0, "n65beceb984aa8d5d_1aa6ad9d2334").
+node[ast_ts]("n65beceb984aa8d5d_1aa6ad9d2334", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1aa6ad9d2334", 74).
+child[ast_ts]("n65beceb984aa8d5d_1aa6ad9d2334", name, 0, "n65beceb984aa8d5d_6a011aef642e").
+node[ast_ts]("n65beceb984aa8d5d_6a011aef642e", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6a011aef642e", 74).
+child[ast_ts]("n65beceb984aa8d5d_6a011aef642e", table, 0, "n65beceb984aa8d5d_b6e838c90f28").
+node[ast_ts]("n65beceb984aa8d5d_b6e838c90f28", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b6e838c90f28", 74).
+attr[ast_ts]("n65beceb984aa8d5d_b6e838c90f28", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_6a011aef642e", field, 0, "n65beceb984aa8d5d_b8e48e1e5b8b").
+node[ast_ts]("n65beceb984aa8d5d_b8e48e1e5b8b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b8e48e1e5b8b", 74).
+attr[ast_ts]("n65beceb984aa8d5d_b8e48e1e5b8b", text, "getenv").
+child[ast_ts]("n65beceb984aa8d5d_1aa6ad9d2334", arguments, 0, "n65beceb984aa8d5d_740f34bc4757").
+node[ast_ts]("n65beceb984aa8d5d_740f34bc4757", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_740f34bc4757", 74).
+child[ast_ts]("n65beceb984aa8d5d_740f34bc4757", c, 0, "n65beceb984aa8d5d_db39262e58dc").
+node[ast_ts]("n65beceb984aa8d5d_db39262e58dc", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_db39262e58dc", 74).
+attr[ast_ts]("n65beceb984aa8d5d_db39262e58dc", text, "name").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 12, "n65beceb984aa8d5d_444dda3cd207").
+node[ast_ts]("n65beceb984aa8d5d_444dda3cd207", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_444dda3cd207", 77).
+last[ast_ts]("n65beceb984aa8d5d_444dda3cd207", 81).
+child[ast_ts]("n65beceb984aa8d5d_444dda3cd207", name, 0, "n65beceb984aa8d5d_4e1ff4a2590b").
+node[ast_ts]("n65beceb984aa8d5d_4e1ff4a2590b", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4e1ff4a2590b", 77).
+child[ast_ts]("n65beceb984aa8d5d_4e1ff4a2590b", table, 0, "n65beceb984aa8d5d_09960d5f8477").
+node[ast_ts]("n65beceb984aa8d5d_09960d5f8477", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_09960d5f8477", 77).
+attr[ast_ts]("n65beceb984aa8d5d_09960d5f8477", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_4e1ff4a2590b", field, 0, "n65beceb984aa8d5d_69254ab585ce").
+node[ast_ts]("n65beceb984aa8d5d_69254ab585ce", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_69254ab585ce", 77).
+attr[ast_ts]("n65beceb984aa8d5d_69254ab585ce", text, "clean").
+child[ast_ts]("n65beceb984aa8d5d_444dda3cd207", parameters, 0, "n65beceb984aa8d5d_cb7cd1c35337").
+node[ast_ts]("n65beceb984aa8d5d_cb7cd1c35337", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cb7cd1c35337", 77).
+child[ast_ts]("n65beceb984aa8d5d_cb7cd1c35337", name, 0, "n65beceb984aa8d5d_8110dca95365").
+node[ast_ts]("n65beceb984aa8d5d_8110dca95365", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8110dca95365", 77).
+attr[ast_ts]("n65beceb984aa8d5d_8110dca95365", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_444dda3cd207", body, 0, "n65beceb984aa8d5d_f2210447bf00").
+node[ast_ts]("n65beceb984aa8d5d_f2210447bf00", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f2210447bf00", 78).
+last[ast_ts]("n65beceb984aa8d5d_f2210447bf00", 80).
+child[ast_ts]("n65beceb984aa8d5d_f2210447bf00", c, 0, "n65beceb984aa8d5d_7e3c66d34a49").
+node[ast_ts]("n65beceb984aa8d5d_7e3c66d34a49", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e3c66d34a49", 78).
+child[ast_ts]("n65beceb984aa8d5d_7e3c66d34a49", name, 0, "n65beceb984aa8d5d_1519568ea172").
+node[ast_ts]("n65beceb984aa8d5d_1519568ea172", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1519568ea172", 78).
+child[ast_ts]("n65beceb984aa8d5d_1519568ea172", table, 0, "n65beceb984aa8d5d_c00a83174bed").
+node[ast_ts]("n65beceb984aa8d5d_c00a83174bed", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c00a83174bed", 78).
+attr[ast_ts]("n65beceb984aa8d5d_c00a83174bed", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_1519568ea172", field, 0, "n65beceb984aa8d5d_cabd6741aef2").
+node[ast_ts]("n65beceb984aa8d5d_cabd6741aef2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cabd6741aef2", 78).
+attr[ast_ts]("n65beceb984aa8d5d_cabd6741aef2", text, "remove").
+child[ast_ts]("n65beceb984aa8d5d_7e3c66d34a49", arguments, 0, "n65beceb984aa8d5d_3d4737fecab5").
+node[ast_ts]("n65beceb984aa8d5d_3d4737fecab5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3d4737fecab5", 78).
+child[ast_ts]("n65beceb984aa8d5d_3d4737fecab5", c, 0, "n65beceb984aa8d5d_b8075f1b508d").
+node[ast_ts]("n65beceb984aa8d5d_b8075f1b508d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b8075f1b508d", 78).
+attr[ast_ts]("n65beceb984aa8d5d_b8075f1b508d", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_f2210447bf00", c, 1, "n65beceb984aa8d5d_7820aaf911f9").
+node[ast_ts]("n65beceb984aa8d5d_7820aaf911f9", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7820aaf911f9", 79).
+child[ast_ts]("n65beceb984aa8d5d_7820aaf911f9", name, 0, "n65beceb984aa8d5d_316996b83607").
+node[ast_ts]("n65beceb984aa8d5d_316996b83607", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_316996b83607", 79).
+child[ast_ts]("n65beceb984aa8d5d_316996b83607", table, 0, "n65beceb984aa8d5d_bcb1d92ff948").
+node[ast_ts]("n65beceb984aa8d5d_bcb1d92ff948", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bcb1d92ff948", 79).
+attr[ast_ts]("n65beceb984aa8d5d_bcb1d92ff948", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_316996b83607", field, 0, "n65beceb984aa8d5d_754589620bd0").
+node[ast_ts]("n65beceb984aa8d5d_754589620bd0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_754589620bd0", 79).
+attr[ast_ts]("n65beceb984aa8d5d_754589620bd0", text, "rename").
+child[ast_ts]("n65beceb984aa8d5d_7820aaf911f9", arguments, 0, "n65beceb984aa8d5d_3c929769539f").
+node[ast_ts]("n65beceb984aa8d5d_3c929769539f", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3c929769539f", 79).
+child[ast_ts]("n65beceb984aa8d5d_3c929769539f", c, 0, "n65beceb984aa8d5d_341e3e1bde18").
+node[ast_ts]("n65beceb984aa8d5d_341e3e1bde18", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_341e3e1bde18", 79).
+attr[ast_ts]("n65beceb984aa8d5d_341e3e1bde18", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_3c929769539f", c, 1, "n65beceb984aa8d5d_6f00a1bcd227").
+node[ast_ts]("n65beceb984aa8d5d_6f00a1bcd227", lua, binary_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6f00a1bcd227", 79).
+child[ast_ts]("n65beceb984aa8d5d_6f00a1bcd227", left, 0, "n65beceb984aa8d5d_10cd79c393d3").
+node[ast_ts]("n65beceb984aa8d5d_10cd79c393d3", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_10cd79c393d3", 79).
+attr[ast_ts]("n65beceb984aa8d5d_10cd79c393d3", text, "path").
+attr[ast_ts]("n65beceb984aa8d5d_6f00a1bcd227", operator, "..").
+child[ast_ts]("n65beceb984aa8d5d_6f00a1bcd227", right, 0, "n65beceb984aa8d5d_a71b8b8a68aa").
+node[ast_ts]("n65beceb984aa8d5d_a71b8b8a68aa", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a71b8b8a68aa", 79).
+attr[ast_ts]("n65beceb984aa8d5d_a71b8b8a68aa", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_a71b8b8a68aa", content, 0, "n65beceb984aa8d5d_3ce030b18b75").
+node[ast_ts]("n65beceb984aa8d5d_3ce030b18b75", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ce030b18b75", 79).
+attr[ast_ts]("n65beceb984aa8d5d_3ce030b18b75", text, ".old").
+attr[ast_ts]("n65beceb984aa8d5d_a71b8b8a68aa", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_f2210447bf00", c, 2, "n65beceb984aa8d5d_b244cbfcc81a").
+node[ast_ts]("n65beceb984aa8d5d_b244cbfcc81a", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b244cbfcc81a", 80).
+child[ast_ts]("n65beceb984aa8d5d_b244cbfcc81a", c, 0, "n65beceb984aa8d5d_27fe1d151381").
+node[ast_ts]("n65beceb984aa8d5d_27fe1d151381", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_27fe1d151381", 80).
+child[ast_ts]("n65beceb984aa8d5d_27fe1d151381", c, 0, "n65beceb984aa8d5d_6684c4ac171e").
+node[ast_ts]("n65beceb984aa8d5d_6684c4ac171e", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6684c4ac171e", 80).
+child[ast_ts]("n65beceb984aa8d5d_6684c4ac171e", name, 0, "n65beceb984aa8d5d_0abdb646ea87").
+node[ast_ts]("n65beceb984aa8d5d_0abdb646ea87", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0abdb646ea87", 80).
+child[ast_ts]("n65beceb984aa8d5d_0abdb646ea87", table, 0, "n65beceb984aa8d5d_7c9103fc664c").
+node[ast_ts]("n65beceb984aa8d5d_7c9103fc664c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7c9103fc664c", 80).
+attr[ast_ts]("n65beceb984aa8d5d_7c9103fc664c", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_0abdb646ea87", field, 0, "n65beceb984aa8d5d_a97a5a045d2c").
+node[ast_ts]("n65beceb984aa8d5d_a97a5a045d2c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a97a5a045d2c", 80).
+attr[ast_ts]("n65beceb984aa8d5d_a97a5a045d2c", text, "tmpname").
+child[ast_ts]("n65beceb984aa8d5d_6684c4ac171e", arguments, 0, "n65beceb984aa8d5d_6f3a662056d5").
+node[ast_ts]("n65beceb984aa8d5d_6f3a662056d5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6f3a662056d5", 80).
+attr[ast_ts]("n65beceb984aa8d5d_6f3a662056d5", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 13, "n65beceb984aa8d5d_46f5c9720cd9").
+node[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", 83).
+last[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", 85).
+child[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", name, 0, "n65beceb984aa8d5d_499f9d30ae14").
+node[ast_ts]("n65beceb984aa8d5d_499f9d30ae14", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_499f9d30ae14", 83).
+child[ast_ts]("n65beceb984aa8d5d_499f9d30ae14", table, 0, "n65beceb984aa8d5d_f594df16714b").
+node[ast_ts]("n65beceb984aa8d5d_f594df16714b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f594df16714b", 83).
+attr[ast_ts]("n65beceb984aa8d5d_f594df16714b", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_499f9d30ae14", field, 0, "n65beceb984aa8d5d_b149168db92b").
+node[ast_ts]("n65beceb984aa8d5d_b149168db92b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b149168db92b", 83).
+attr[ast_ts]("n65beceb984aa8d5d_b149168db92b", text, "stamp").
+child[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", parameters, 0, "n65beceb984aa8d5d_977266118fe4").
+node[ast_ts]("n65beceb984aa8d5d_977266118fe4", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_977266118fe4", 83).
+attr[ast_ts]("n65beceb984aa8d5d_977266118fe4", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_46f5c9720cd9", body, 0, "n65beceb984aa8d5d_a7f200e928f2").
+node[ast_ts]("n65beceb984aa8d5d_a7f200e928f2", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a7f200e928f2", 84).
+child[ast_ts]("n65beceb984aa8d5d_a7f200e928f2", c, 0, "n65beceb984aa8d5d_cdd7a5fd3f35").
+node[ast_ts]("n65beceb984aa8d5d_cdd7a5fd3f35", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cdd7a5fd3f35", 84).
+child[ast_ts]("n65beceb984aa8d5d_cdd7a5fd3f35", c, 0, "n65beceb984aa8d5d_4d725dd5a142").
+node[ast_ts]("n65beceb984aa8d5d_4d725dd5a142", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4d725dd5a142", 84).
+child[ast_ts]("n65beceb984aa8d5d_4d725dd5a142", c, 0, "n65beceb984aa8d5d_e3ce5fd9f10a").
+node[ast_ts]("n65beceb984aa8d5d_e3ce5fd9f10a", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e3ce5fd9f10a", 84).
+child[ast_ts]("n65beceb984aa8d5d_e3ce5fd9f10a", name, 0, "n65beceb984aa8d5d_254687504fd6").
+node[ast_ts]("n65beceb984aa8d5d_254687504fd6", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_254687504fd6", 84).
+child[ast_ts]("n65beceb984aa8d5d_254687504fd6", table, 0, "n65beceb984aa8d5d_ee2586eeca8d").
+node[ast_ts]("n65beceb984aa8d5d_ee2586eeca8d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ee2586eeca8d", 84).
+attr[ast_ts]("n65beceb984aa8d5d_ee2586eeca8d", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_254687504fd6", field, 0, "n65beceb984aa8d5d_c110d822e5f8").
+node[ast_ts]("n65beceb984aa8d5d_c110d822e5f8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c110d822e5f8", 84).
+attr[ast_ts]("n65beceb984aa8d5d_c110d822e5f8", text, "time").
+child[ast_ts]("n65beceb984aa8d5d_e3ce5fd9f10a", arguments, 0, "n65beceb984aa8d5d_6b899fc1241c").
+node[ast_ts]("n65beceb984aa8d5d_6b899fc1241c", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6b899fc1241c", 84).
+attr[ast_ts]("n65beceb984aa8d5d_6b899fc1241c", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_4d725dd5a142", c, 1, "n65beceb984aa8d5d_badc4924e00b").
+node[ast_ts]("n65beceb984aa8d5d_badc4924e00b", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_badc4924e00b", 84).
+child[ast_ts]("n65beceb984aa8d5d_badc4924e00b", name, 0, "n65beceb984aa8d5d_a5b6c792ae69").
+node[ast_ts]("n65beceb984aa8d5d_a5b6c792ae69", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a5b6c792ae69", 84).
+child[ast_ts]("n65beceb984aa8d5d_a5b6c792ae69", table, 0, "n65beceb984aa8d5d_4215e733a2a0").
+node[ast_ts]("n65beceb984aa8d5d_4215e733a2a0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4215e733a2a0", 84).
+attr[ast_ts]("n65beceb984aa8d5d_4215e733a2a0", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_a5b6c792ae69", field, 0, "n65beceb984aa8d5d_07e415e71a08").
+node[ast_ts]("n65beceb984aa8d5d_07e415e71a08", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_07e415e71a08", 84).
+attr[ast_ts]("n65beceb984aa8d5d_07e415e71a08", text, "clock").
+child[ast_ts]("n65beceb984aa8d5d_badc4924e00b", arguments, 0, "n65beceb984aa8d5d_d8e5592fceec").
+node[ast_ts]("n65beceb984aa8d5d_d8e5592fceec", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d8e5592fceec", 84).
+attr[ast_ts]("n65beceb984aa8d5d_d8e5592fceec", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_4d725dd5a142", c, 2, "n65beceb984aa8d5d_232d08862ab5").
+node[ast_ts]("n65beceb984aa8d5d_232d08862ab5", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_232d08862ab5", 84).
+child[ast_ts]("n65beceb984aa8d5d_232d08862ab5", name, 0, "n65beceb984aa8d5d_372c68930895").
+node[ast_ts]("n65beceb984aa8d5d_372c68930895", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_372c68930895", 84).
+child[ast_ts]("n65beceb984aa8d5d_372c68930895", table, 0, "n65beceb984aa8d5d_419b761ae49b").
+node[ast_ts]("n65beceb984aa8d5d_419b761ae49b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_419b761ae49b", 84).
+attr[ast_ts]("n65beceb984aa8d5d_419b761ae49b", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_372c68930895", field, 0, "n65beceb984aa8d5d_86062d071e16").
+node[ast_ts]("n65beceb984aa8d5d_86062d071e16", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_86062d071e16", 84).
+attr[ast_ts]("n65beceb984aa8d5d_86062d071e16", text, "date").
+child[ast_ts]("n65beceb984aa8d5d_232d08862ab5", arguments, 0, "n65beceb984aa8d5d_c4524505d8bf").
+node[ast_ts]("n65beceb984aa8d5d_c4524505d8bf", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c4524505d8bf", 84).
+child[ast_ts]("n65beceb984aa8d5d_c4524505d8bf", c, 0, "n65beceb984aa8d5d_34238ef62161").
+node[ast_ts]("n65beceb984aa8d5d_34238ef62161", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_34238ef62161", 84).
+attr[ast_ts]("n65beceb984aa8d5d_34238ef62161", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_34238ef62161", content, 0, "n65beceb984aa8d5d_02e541ad6997").
+node[ast_ts]("n65beceb984aa8d5d_02e541ad6997", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_02e541ad6997", 84).
+attr[ast_ts]("n65beceb984aa8d5d_02e541ad6997", text, "%Y").
+attr[ast_ts]("n65beceb984aa8d5d_34238ef62161", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 14, "n65beceb984aa8d5d_d13e9ff77f26").
+node[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", 87).
+last[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", 90).
+child[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", name, 0, "n65beceb984aa8d5d_e0f1765058bf").
+node[ast_ts]("n65beceb984aa8d5d_e0f1765058bf", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e0f1765058bf", 87).
+child[ast_ts]("n65beceb984aa8d5d_e0f1765058bf", table, 0, "n65beceb984aa8d5d_8b9e9f532ff7").
+node[ast_ts]("n65beceb984aa8d5d_8b9e9f532ff7", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8b9e9f532ff7", 87).
+attr[ast_ts]("n65beceb984aa8d5d_8b9e9f532ff7", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_e0f1765058bf", field, 0, "n65beceb984aa8d5d_8bb32aba1d25").
+node[ast_ts]("n65beceb984aa8d5d_8bb32aba1d25", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8bb32aba1d25", 87).
+attr[ast_ts]("n65beceb984aa8d5d_8bb32aba1d25", text, "roll").
+child[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", parameters, 0, "n65beceb984aa8d5d_6d1453eca582").
+node[ast_ts]("n65beceb984aa8d5d_6d1453eca582", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6d1453eca582", 87).
+attr[ast_ts]("n65beceb984aa8d5d_6d1453eca582", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_d13e9ff77f26", body, 0, "n65beceb984aa8d5d_1d9f7e704b68").
+node[ast_ts]("n65beceb984aa8d5d_1d9f7e704b68", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1d9f7e704b68", 88).
+last[ast_ts]("n65beceb984aa8d5d_1d9f7e704b68", 89).
+child[ast_ts]("n65beceb984aa8d5d_1d9f7e704b68", c, 0, "n65beceb984aa8d5d_270cb2b6bbd9").
+node[ast_ts]("n65beceb984aa8d5d_270cb2b6bbd9", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_270cb2b6bbd9", 88).
+child[ast_ts]("n65beceb984aa8d5d_270cb2b6bbd9", name, 0, "n65beceb984aa8d5d_f2e8d882c3ed").
+node[ast_ts]("n65beceb984aa8d5d_f2e8d882c3ed", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f2e8d882c3ed", 88).
+child[ast_ts]("n65beceb984aa8d5d_f2e8d882c3ed", table, 0, "n65beceb984aa8d5d_81546c79c659").
+node[ast_ts]("n65beceb984aa8d5d_81546c79c659", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_81546c79c659", 88).
+attr[ast_ts]("n65beceb984aa8d5d_81546c79c659", text, "math").
+child[ast_ts]("n65beceb984aa8d5d_f2e8d882c3ed", field, 0, "n65beceb984aa8d5d_99c273f20e27").
+node[ast_ts]("n65beceb984aa8d5d_99c273f20e27", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_99c273f20e27", 88).
+attr[ast_ts]("n65beceb984aa8d5d_99c273f20e27", text, "randomseed").
+child[ast_ts]("n65beceb984aa8d5d_270cb2b6bbd9", arguments, 0, "n65beceb984aa8d5d_f2bbdf9078ac").
+node[ast_ts]("n65beceb984aa8d5d_f2bbdf9078ac", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f2bbdf9078ac", 88).
+child[ast_ts]("n65beceb984aa8d5d_f2bbdf9078ac", c, 0, "n65beceb984aa8d5d_7e2702cc6b09").
+node[ast_ts]("n65beceb984aa8d5d_7e2702cc6b09", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e2702cc6b09", 88).
+child[ast_ts]("n65beceb984aa8d5d_7e2702cc6b09", name, 0, "n65beceb984aa8d5d_a9f97a906c14").
+node[ast_ts]("n65beceb984aa8d5d_a9f97a906c14", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a9f97a906c14", 88).
+child[ast_ts]("n65beceb984aa8d5d_a9f97a906c14", table, 0, "n65beceb984aa8d5d_842da26d85ac").
+node[ast_ts]("n65beceb984aa8d5d_842da26d85ac", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_842da26d85ac", 88).
+attr[ast_ts]("n65beceb984aa8d5d_842da26d85ac", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_a9f97a906c14", field, 0, "n65beceb984aa8d5d_3b07ba288d99").
+node[ast_ts]("n65beceb984aa8d5d_3b07ba288d99", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3b07ba288d99", 88).
+attr[ast_ts]("n65beceb984aa8d5d_3b07ba288d99", text, "time").
+child[ast_ts]("n65beceb984aa8d5d_7e2702cc6b09", arguments, 0, "n65beceb984aa8d5d_e42f0d78cdfa").
+node[ast_ts]("n65beceb984aa8d5d_e42f0d78cdfa", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e42f0d78cdfa", 88).
+attr[ast_ts]("n65beceb984aa8d5d_e42f0d78cdfa", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_1d9f7e704b68", c, 1, "n65beceb984aa8d5d_f62e01c59b4f").
+node[ast_ts]("n65beceb984aa8d5d_f62e01c59b4f", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f62e01c59b4f", 89).
+child[ast_ts]("n65beceb984aa8d5d_f62e01c59b4f", c, 0, "n65beceb984aa8d5d_d5fde4b2bbbd").
+node[ast_ts]("n65beceb984aa8d5d_d5fde4b2bbbd", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d5fde4b2bbbd", 89).
+child[ast_ts]("n65beceb984aa8d5d_d5fde4b2bbbd", c, 0, "n65beceb984aa8d5d_b7789e090b3a").
+node[ast_ts]("n65beceb984aa8d5d_b7789e090b3a", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b7789e090b3a", 89).
+child[ast_ts]("n65beceb984aa8d5d_b7789e090b3a", name, 0, "n65beceb984aa8d5d_26f70aab58b3").
+node[ast_ts]("n65beceb984aa8d5d_26f70aab58b3", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_26f70aab58b3", 89).
+child[ast_ts]("n65beceb984aa8d5d_26f70aab58b3", table, 0, "n65beceb984aa8d5d_de19ca4d07e2").
+node[ast_ts]("n65beceb984aa8d5d_de19ca4d07e2", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_de19ca4d07e2", 89).
+attr[ast_ts]("n65beceb984aa8d5d_de19ca4d07e2", text, "math").
+child[ast_ts]("n65beceb984aa8d5d_26f70aab58b3", field, 0, "n65beceb984aa8d5d_b914e550d4a8").
+node[ast_ts]("n65beceb984aa8d5d_b914e550d4a8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b914e550d4a8", 89).
+attr[ast_ts]("n65beceb984aa8d5d_b914e550d4a8", text, "random").
+child[ast_ts]("n65beceb984aa8d5d_b7789e090b3a", arguments, 0, "n65beceb984aa8d5d_d1ffb029971f").
+node[ast_ts]("n65beceb984aa8d5d_d1ffb029971f", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d1ffb029971f", 89).
+child[ast_ts]("n65beceb984aa8d5d_d1ffb029971f", c, 0, "n65beceb984aa8d5d_2810b974aaf8").
+node[ast_ts]("n65beceb984aa8d5d_2810b974aaf8", lua, number, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2810b974aaf8", 89).
+attr[ast_ts]("n65beceb984aa8d5d_2810b974aaf8", text, "1").
+child[ast_ts]("n65beceb984aa8d5d_d1ffb029971f", c, 1, "n65beceb984aa8d5d_37a14db71102").
+node[ast_ts]("n65beceb984aa8d5d_37a14db71102", lua, number, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_37a14db71102", 89).
+attr[ast_ts]("n65beceb984aa8d5d_37a14db71102", text, "6").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 15, "n65beceb984aa8d5d_3b36ed64ebca").
+node[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", 92).
+last[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", 94).
+child[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", name, 0, "n65beceb984aa8d5d_603d55050a41").
+node[ast_ts]("n65beceb984aa8d5d_603d55050a41", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_603d55050a41", 92).
+child[ast_ts]("n65beceb984aa8d5d_603d55050a41", table, 0, "n65beceb984aa8d5d_935fa951d8da").
+node[ast_ts]("n65beceb984aa8d5d_935fa951d8da", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_935fa951d8da", 92).
+attr[ast_ts]("n65beceb984aa8d5d_935fa951d8da", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_603d55050a41", field, 0, "n65beceb984aa8d5d_d9e8ca50efb5").
+node[ast_ts]("n65beceb984aa8d5d_d9e8ca50efb5", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d9e8ca50efb5", 92).
+attr[ast_ts]("n65beceb984aa8d5d_d9e8ca50efb5", text, "stop").
+child[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", parameters, 0, "n65beceb984aa8d5d_02179e0a7378").
+node[ast_ts]("n65beceb984aa8d5d_02179e0a7378", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_02179e0a7378", 92).
+attr[ast_ts]("n65beceb984aa8d5d_02179e0a7378", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_3b36ed64ebca", body, 0, "n65beceb984aa8d5d_43babdb604ae").
+node[ast_ts]("n65beceb984aa8d5d_43babdb604ae", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_43babdb604ae", 93).
+child[ast_ts]("n65beceb984aa8d5d_43babdb604ae", c, 0, "n65beceb984aa8d5d_28db72208e63").
+node[ast_ts]("n65beceb984aa8d5d_28db72208e63", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_28db72208e63", 93).
+child[ast_ts]("n65beceb984aa8d5d_28db72208e63", name, 0, "n65beceb984aa8d5d_3f1076f80383").
+node[ast_ts]("n65beceb984aa8d5d_3f1076f80383", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3f1076f80383", 93).
+child[ast_ts]("n65beceb984aa8d5d_3f1076f80383", table, 0, "n65beceb984aa8d5d_3cd490460151").
+node[ast_ts]("n65beceb984aa8d5d_3cd490460151", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3cd490460151", 93).
+attr[ast_ts]("n65beceb984aa8d5d_3cd490460151", text, "os").
+child[ast_ts]("n65beceb984aa8d5d_3f1076f80383", field, 0, "n65beceb984aa8d5d_f49a6bf21fbf").
+node[ast_ts]("n65beceb984aa8d5d_f49a6bf21fbf", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f49a6bf21fbf", 93).
+attr[ast_ts]("n65beceb984aa8d5d_f49a6bf21fbf", text, "exit").
+child[ast_ts]("n65beceb984aa8d5d_28db72208e63", arguments, 0, "n65beceb984aa8d5d_dce688e8c42c").
+node[ast_ts]("n65beceb984aa8d5d_dce688e8c42c", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dce688e8c42c", 93).
+child[ast_ts]("n65beceb984aa8d5d_dce688e8c42c", c, 0, "n65beceb984aa8d5d_0e57e18ddcf8").
+node[ast_ts]("n65beceb984aa8d5d_0e57e18ddcf8", lua, number, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0e57e18ddcf8", 93).
+attr[ast_ts]("n65beceb984aa8d5d_0e57e18ddcf8", text, "1").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 16, "n65beceb984aa8d5d_2e53165f5914").
+node[ast_ts]("n65beceb984aa8d5d_2e53165f5914", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2e53165f5914", 96).
+last[ast_ts]("n65beceb984aa8d5d_2e53165f5914", 105).
+child[ast_ts]("n65beceb984aa8d5d_2e53165f5914", name, 0, "n65beceb984aa8d5d_02d192d56ad6").
+node[ast_ts]("n65beceb984aa8d5d_02d192d56ad6", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_02d192d56ad6", 96).
+child[ast_ts]("n65beceb984aa8d5d_02d192d56ad6", table, 0, "n65beceb984aa8d5d_90459396cd10").
+node[ast_ts]("n65beceb984aa8d5d_90459396cd10", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_90459396cd10", 96).
+attr[ast_ts]("n65beceb984aa8d5d_90459396cd10", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_02d192d56ad6", field, 0, "n65beceb984aa8d5d_b5a141f7f2db").
+node[ast_ts]("n65beceb984aa8d5d_b5a141f7f2db", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b5a141f7f2db", 96).
+attr[ast_ts]("n65beceb984aa8d5d_b5a141f7f2db", text, "stat").
+child[ast_ts]("n65beceb984aa8d5d_2e53165f5914", parameters, 0, "n65beceb984aa8d5d_ba56469a8a1b").
+node[ast_ts]("n65beceb984aa8d5d_ba56469a8a1b", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ba56469a8a1b", 96).
+child[ast_ts]("n65beceb984aa8d5d_ba56469a8a1b", name, 0, "n65beceb984aa8d5d_338016be9d0f").
+node[ast_ts]("n65beceb984aa8d5d_338016be9d0f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_338016be9d0f", 96).
+attr[ast_ts]("n65beceb984aa8d5d_338016be9d0f", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_2e53165f5914", body, 0, "n65beceb984aa8d5d_b19a48bd754c").
+node[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", 97).
+last[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", 104).
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", local_declaration, 0, "n65beceb984aa8d5d_1e306b20771c").
+node[ast_ts]("n65beceb984aa8d5d_1e306b20771c", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1e306b20771c", 97).
+child[ast_ts]("n65beceb984aa8d5d_1e306b20771c", c, 0, "n65beceb984aa8d5d_0923c250ec38").
+node[ast_ts]("n65beceb984aa8d5d_0923c250ec38", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0923c250ec38", 97).
+child[ast_ts]("n65beceb984aa8d5d_0923c250ec38", c, 0, "n65beceb984aa8d5d_67d58d8e181c").
+node[ast_ts]("n65beceb984aa8d5d_67d58d8e181c", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_67d58d8e181c", 97).
+child[ast_ts]("n65beceb984aa8d5d_67d58d8e181c", name, 0, "n65beceb984aa8d5d_eca440ace032").
+node[ast_ts]("n65beceb984aa8d5d_eca440ace032", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eca440ace032", 97).
+attr[ast_ts]("n65beceb984aa8d5d_eca440ace032", text, "attr").
+attr[ast_ts]("n65beceb984aa8d5d_0923c250ec38", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_0923c250ec38", c, 1, "n65beceb984aa8d5d_52e168f4ff6e").
+node[ast_ts]("n65beceb984aa8d5d_52e168f4ff6e", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_52e168f4ff6e", 97).
+child[ast_ts]("n65beceb984aa8d5d_52e168f4ff6e", value, 0, "n65beceb984aa8d5d_a316af2a67bf").
+node[ast_ts]("n65beceb984aa8d5d_a316af2a67bf", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a316af2a67bf", 97).
+child[ast_ts]("n65beceb984aa8d5d_a316af2a67bf", name, 0, "n65beceb984aa8d5d_bbebc70af7e2").
+node[ast_ts]("n65beceb984aa8d5d_bbebc70af7e2", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bbebc70af7e2", 97).
+child[ast_ts]("n65beceb984aa8d5d_bbebc70af7e2", table, 0, "n65beceb984aa8d5d_2963cc2e67b1").
+node[ast_ts]("n65beceb984aa8d5d_2963cc2e67b1", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2963cc2e67b1", 97).
+attr[ast_ts]("n65beceb984aa8d5d_2963cc2e67b1", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_bbebc70af7e2", field, 0, "n65beceb984aa8d5d_c2b42bd72500").
+node[ast_ts]("n65beceb984aa8d5d_c2b42bd72500", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c2b42bd72500", 97).
+attr[ast_ts]("n65beceb984aa8d5d_c2b42bd72500", text, "attributes").
+child[ast_ts]("n65beceb984aa8d5d_a316af2a67bf", arguments, 0, "n65beceb984aa8d5d_d8dcd480c480").
+node[ast_ts]("n65beceb984aa8d5d_d8dcd480c480", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d8dcd480c480", 97).
+child[ast_ts]("n65beceb984aa8d5d_d8dcd480c480", c, 0, "n65beceb984aa8d5d_004e76975a4b").
+node[ast_ts]("n65beceb984aa8d5d_004e76975a4b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_004e76975a4b", 97).
+attr[ast_ts]("n65beceb984aa8d5d_004e76975a4b", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", c, 0, "n65beceb984aa8d5d_2c464d48efa4").
+node[ast_ts]("n65beceb984aa8d5d_2c464d48efa4", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2c464d48efa4", 98).
+child[ast_ts]("n65beceb984aa8d5d_2c464d48efa4", name, 0, "n65beceb984aa8d5d_9f3f50333816").
+node[ast_ts]("n65beceb984aa8d5d_9f3f50333816", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9f3f50333816", 98).
+child[ast_ts]("n65beceb984aa8d5d_9f3f50333816", table, 0, "n65beceb984aa8d5d_962bca2322b0").
+node[ast_ts]("n65beceb984aa8d5d_962bca2322b0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_962bca2322b0", 98).
+attr[ast_ts]("n65beceb984aa8d5d_962bca2322b0", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_9f3f50333816", field, 0, "n65beceb984aa8d5d_fd86ac1b7b58").
+node[ast_ts]("n65beceb984aa8d5d_fd86ac1b7b58", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fd86ac1b7b58", 98).
+attr[ast_ts]("n65beceb984aa8d5d_fd86ac1b7b58", text, "mkdir").
+child[ast_ts]("n65beceb984aa8d5d_2c464d48efa4", arguments, 0, "n65beceb984aa8d5d_c9e1e1d3cc20").
+node[ast_ts]("n65beceb984aa8d5d_c9e1e1d3cc20", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c9e1e1d3cc20", 98).
+child[ast_ts]("n65beceb984aa8d5d_c9e1e1d3cc20", c, 0, "n65beceb984aa8d5d_f93ec46724a0").
+node[ast_ts]("n65beceb984aa8d5d_f93ec46724a0", lua, binary_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f93ec46724a0", 98).
+child[ast_ts]("n65beceb984aa8d5d_f93ec46724a0", left, 0, "n65beceb984aa8d5d_191dc37569b9").
+node[ast_ts]("n65beceb984aa8d5d_191dc37569b9", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_191dc37569b9", 98).
+attr[ast_ts]("n65beceb984aa8d5d_191dc37569b9", text, "path").
+attr[ast_ts]("n65beceb984aa8d5d_f93ec46724a0", operator, "..").
+child[ast_ts]("n65beceb984aa8d5d_f93ec46724a0", right, 0, "n65beceb984aa8d5d_2b566a62e517").
+node[ast_ts]("n65beceb984aa8d5d_2b566a62e517", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2b566a62e517", 98).
+attr[ast_ts]("n65beceb984aa8d5d_2b566a62e517", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_2b566a62e517", content, 0, "n65beceb984aa8d5d_4284793a592d").
+node[ast_ts]("n65beceb984aa8d5d_4284793a592d", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4284793a592d", 98).
+attr[ast_ts]("n65beceb984aa8d5d_4284793a592d", text, ".d").
+attr[ast_ts]("n65beceb984aa8d5d_2b566a62e517", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", c, 1, "n65beceb984aa8d5d_327546086095").
+node[ast_ts]("n65beceb984aa8d5d_327546086095", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_327546086095", 99).
+child[ast_ts]("n65beceb984aa8d5d_327546086095", name, 0, "n65beceb984aa8d5d_31c0f45deb21").
+node[ast_ts]("n65beceb984aa8d5d_31c0f45deb21", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_31c0f45deb21", 99).
+child[ast_ts]("n65beceb984aa8d5d_31c0f45deb21", table, 0, "n65beceb984aa8d5d_aff0afee1159").
+node[ast_ts]("n65beceb984aa8d5d_aff0afee1159", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_aff0afee1159", 99).
+attr[ast_ts]("n65beceb984aa8d5d_aff0afee1159", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_31c0f45deb21", field, 0, "n65beceb984aa8d5d_eb3bd842c1f0").
+node[ast_ts]("n65beceb984aa8d5d_eb3bd842c1f0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb3bd842c1f0", 99).
+attr[ast_ts]("n65beceb984aa8d5d_eb3bd842c1f0", text, "chdir").
+child[ast_ts]("n65beceb984aa8d5d_327546086095", arguments, 0, "n65beceb984aa8d5d_a6a44e2fe541").
+node[ast_ts]("n65beceb984aa8d5d_a6a44e2fe541", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a6a44e2fe541", 99).
+child[ast_ts]("n65beceb984aa8d5d_a6a44e2fe541", c, 0, "n65beceb984aa8d5d_bad2b5d605c9").
+node[ast_ts]("n65beceb984aa8d5d_bad2b5d605c9", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bad2b5d605c9", 99).
+attr[ast_ts]("n65beceb984aa8d5d_bad2b5d605c9", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", c, 2, "n65beceb984aa8d5d_9d75c87647a3").
+node[ast_ts]("n65beceb984aa8d5d_9d75c87647a3", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9d75c87647a3", 100).
+child[ast_ts]("n65beceb984aa8d5d_9d75c87647a3", name, 0, "n65beceb984aa8d5d_749f879ef89f").
+node[ast_ts]("n65beceb984aa8d5d_749f879ef89f", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_749f879ef89f", 100).
+child[ast_ts]("n65beceb984aa8d5d_749f879ef89f", table, 0, "n65beceb984aa8d5d_0f72dc41dce5").
+node[ast_ts]("n65beceb984aa8d5d_0f72dc41dce5", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0f72dc41dce5", 100).
+attr[ast_ts]("n65beceb984aa8d5d_0f72dc41dce5", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_749f879ef89f", field, 0, "n65beceb984aa8d5d_75d068713c1f").
+node[ast_ts]("n65beceb984aa8d5d_75d068713c1f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_75d068713c1f", 100).
+attr[ast_ts]("n65beceb984aa8d5d_75d068713c1f", text, "rmdir").
+child[ast_ts]("n65beceb984aa8d5d_9d75c87647a3", arguments, 0, "n65beceb984aa8d5d_c5b71400d451").
+node[ast_ts]("n65beceb984aa8d5d_c5b71400d451", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c5b71400d451", 100).
+child[ast_ts]("n65beceb984aa8d5d_c5b71400d451", c, 0, "n65beceb984aa8d5d_c68a8d85edb1").
+node[ast_ts]("n65beceb984aa8d5d_c68a8d85edb1", lua, binary_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c68a8d85edb1", 100).
+child[ast_ts]("n65beceb984aa8d5d_c68a8d85edb1", left, 0, "n65beceb984aa8d5d_529d3360f5e6").
+node[ast_ts]("n65beceb984aa8d5d_529d3360f5e6", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_529d3360f5e6", 100).
+attr[ast_ts]("n65beceb984aa8d5d_529d3360f5e6", text, "path").
+attr[ast_ts]("n65beceb984aa8d5d_c68a8d85edb1", operator, "..").
+child[ast_ts]("n65beceb984aa8d5d_c68a8d85edb1", right, 0, "n65beceb984aa8d5d_510ca6914ce0").
+node[ast_ts]("n65beceb984aa8d5d_510ca6914ce0", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_510ca6914ce0", 100).
+attr[ast_ts]("n65beceb984aa8d5d_510ca6914ce0", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_510ca6914ce0", content, 0, "n65beceb984aa8d5d_7d83ee0c0be7").
+node[ast_ts]("n65beceb984aa8d5d_7d83ee0c0be7", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7d83ee0c0be7", 100).
+attr[ast_ts]("n65beceb984aa8d5d_7d83ee0c0be7", text, ".d").
+attr[ast_ts]("n65beceb984aa8d5d_510ca6914ce0", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", c, 3, "n65beceb984aa8d5d_57d21d3099e7").
+node[ast_ts]("n65beceb984aa8d5d_57d21d3099e7", lua, for_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_57d21d3099e7", 101).
+last[ast_ts]("n65beceb984aa8d5d_57d21d3099e7", 103).
+child[ast_ts]("n65beceb984aa8d5d_57d21d3099e7", clause, 0, "n65beceb984aa8d5d_6096055c9c07").
+node[ast_ts]("n65beceb984aa8d5d_6096055c9c07", lua, for_generic_clause, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6096055c9c07", 101).
+child[ast_ts]("n65beceb984aa8d5d_6096055c9c07", c, 0, "n65beceb984aa8d5d_8dc30163ea98").
+node[ast_ts]("n65beceb984aa8d5d_8dc30163ea98", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8dc30163ea98", 101).
+child[ast_ts]("n65beceb984aa8d5d_8dc30163ea98", name, 0, "n65beceb984aa8d5d_42182348e411").
+node[ast_ts]("n65beceb984aa8d5d_42182348e411", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_42182348e411", 101).
+attr[ast_ts]("n65beceb984aa8d5d_42182348e411", text, "name").
+attr[ast_ts]("n65beceb984aa8d5d_6096055c9c07", token, "in").
+child[ast_ts]("n65beceb984aa8d5d_6096055c9c07", c, 1, "n65beceb984aa8d5d_b730ef42facf").
+node[ast_ts]("n65beceb984aa8d5d_b730ef42facf", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b730ef42facf", 101).
+child[ast_ts]("n65beceb984aa8d5d_b730ef42facf", c, 0, "n65beceb984aa8d5d_60c4c0c4236f").
+node[ast_ts]("n65beceb984aa8d5d_60c4c0c4236f", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_60c4c0c4236f", 101).
+child[ast_ts]("n65beceb984aa8d5d_60c4c0c4236f", name, 0, "n65beceb984aa8d5d_f9acd54dab84").
+node[ast_ts]("n65beceb984aa8d5d_f9acd54dab84", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f9acd54dab84", 101).
+child[ast_ts]("n65beceb984aa8d5d_f9acd54dab84", table, 0, "n65beceb984aa8d5d_24bbf506bd14").
+node[ast_ts]("n65beceb984aa8d5d_24bbf506bd14", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_24bbf506bd14", 101).
+attr[ast_ts]("n65beceb984aa8d5d_24bbf506bd14", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_f9acd54dab84", field, 0, "n65beceb984aa8d5d_6edb3c9fa75c").
+node[ast_ts]("n65beceb984aa8d5d_6edb3c9fa75c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6edb3c9fa75c", 101).
+attr[ast_ts]("n65beceb984aa8d5d_6edb3c9fa75c", text, "dir").
+child[ast_ts]("n65beceb984aa8d5d_60c4c0c4236f", arguments, 0, "n65beceb984aa8d5d_3ee2dbadede8").
+node[ast_ts]("n65beceb984aa8d5d_3ee2dbadede8", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ee2dbadede8", 101).
+child[ast_ts]("n65beceb984aa8d5d_3ee2dbadede8", c, 0, "n65beceb984aa8d5d_63ed3413bfb9").
+node[ast_ts]("n65beceb984aa8d5d_63ed3413bfb9", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_63ed3413bfb9", 101).
+attr[ast_ts]("n65beceb984aa8d5d_63ed3413bfb9", text, "path").
+child[ast_ts]("n65beceb984aa8d5d_57d21d3099e7", body, 0, "n65beceb984aa8d5d_384fe211bc9c").
+node[ast_ts]("n65beceb984aa8d5d_384fe211bc9c", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_384fe211bc9c", 102).
+child[ast_ts]("n65beceb984aa8d5d_384fe211bc9c", c, 0, "n65beceb984aa8d5d_7e94983ba180").
+node[ast_ts]("n65beceb984aa8d5d_7e94983ba180", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e94983ba180", 102).
+child[ast_ts]("n65beceb984aa8d5d_7e94983ba180", name, 0, "n65beceb984aa8d5d_34366407ce22").
+node[ast_ts]("n65beceb984aa8d5d_34366407ce22", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_34366407ce22", 102).
+attr[ast_ts]("n65beceb984aa8d5d_34366407ce22", text, "print").
+child[ast_ts]("n65beceb984aa8d5d_7e94983ba180", arguments, 0, "n65beceb984aa8d5d_67b84b28f5a5").
+node[ast_ts]("n65beceb984aa8d5d_67b84b28f5a5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_67b84b28f5a5", 102).
+child[ast_ts]("n65beceb984aa8d5d_67b84b28f5a5", c, 0, "n65beceb984aa8d5d_7fbde713355e").
+node[ast_ts]("n65beceb984aa8d5d_7fbde713355e", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7fbde713355e", 102).
+attr[ast_ts]("n65beceb984aa8d5d_7fbde713355e", text, "name").
+child[ast_ts]("n65beceb984aa8d5d_b19a48bd754c", c, 4, "n65beceb984aa8d5d_09aedf4f5d72").
+node[ast_ts]("n65beceb984aa8d5d_09aedf4f5d72", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_09aedf4f5d72", 104).
+child[ast_ts]("n65beceb984aa8d5d_09aedf4f5d72", c, 0, "n65beceb984aa8d5d_aba69686ef8f").
+node[ast_ts]("n65beceb984aa8d5d_aba69686ef8f", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_aba69686ef8f", 104).
+child[ast_ts]("n65beceb984aa8d5d_aba69686ef8f", c, 0, "n65beceb984aa8d5d_35f6f2ddf64c").
+node[ast_ts]("n65beceb984aa8d5d_35f6f2ddf64c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_35f6f2ddf64c", 104).
+attr[ast_ts]("n65beceb984aa8d5d_35f6f2ddf64c", text, "attr").
+child[ast_ts]("n65beceb984aa8d5d_aba69686ef8f", c, 1, "n65beceb984aa8d5d_3b0c861ed372").
+node[ast_ts]("n65beceb984aa8d5d_3b0c861ed372", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3b0c861ed372", 104).
+child[ast_ts]("n65beceb984aa8d5d_3b0c861ed372", name, 0, "n65beceb984aa8d5d_9b185ab82076").
+node[ast_ts]("n65beceb984aa8d5d_9b185ab82076", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9b185ab82076", 104).
+child[ast_ts]("n65beceb984aa8d5d_9b185ab82076", table, 0, "n65beceb984aa8d5d_f58b423dde80").
+node[ast_ts]("n65beceb984aa8d5d_f58b423dde80", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f58b423dde80", 104).
+attr[ast_ts]("n65beceb984aa8d5d_f58b423dde80", text, "lfs").
+child[ast_ts]("n65beceb984aa8d5d_9b185ab82076", field, 0, "n65beceb984aa8d5d_75145ec4697b").
+node[ast_ts]("n65beceb984aa8d5d_75145ec4697b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_75145ec4697b", 104).
+attr[ast_ts]("n65beceb984aa8d5d_75145ec4697b", text, "currentdir").
+child[ast_ts]("n65beceb984aa8d5d_3b0c861ed372", arguments, 0, "n65beceb984aa8d5d_5be1bd4f17d2").
+node[ast_ts]("n65beceb984aa8d5d_5be1bd4f17d2", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5be1bd4f17d2", 104).
+attr[ast_ts]("n65beceb984aa8d5d_5be1bd4f17d2", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 17, "n65beceb984aa8d5d_f91aebe57245").
+node[ast_ts]("n65beceb984aa8d5d_f91aebe57245", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f91aebe57245", 107).
+last[ast_ts]("n65beceb984aa8d5d_f91aebe57245", 113).
+child[ast_ts]("n65beceb984aa8d5d_f91aebe57245", name, 0, "n65beceb984aa8d5d_29bf595901ef").
+node[ast_ts]("n65beceb984aa8d5d_29bf595901ef", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_29bf595901ef", 107).
+child[ast_ts]("n65beceb984aa8d5d_29bf595901ef", table, 0, "n65beceb984aa8d5d_940b5805662b").
+node[ast_ts]("n65beceb984aa8d5d_940b5805662b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_940b5805662b", 107).
+attr[ast_ts]("n65beceb984aa8d5d_940b5805662b", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_29bf595901ef", field, 0, "n65beceb984aa8d5d_cd2f312a7543").
+node[ast_ts]("n65beceb984aa8d5d_cd2f312a7543", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cd2f312a7543", 107).
+attr[ast_ts]("n65beceb984aa8d5d_cd2f312a7543", text, "fork_it").
+child[ast_ts]("n65beceb984aa8d5d_f91aebe57245", parameters, 0, "n65beceb984aa8d5d_5157f19575c8").
+node[ast_ts]("n65beceb984aa8d5d_5157f19575c8", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5157f19575c8", 107).
+attr[ast_ts]("n65beceb984aa8d5d_5157f19575c8", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_f91aebe57245", body, 0, "n65beceb984aa8d5d_22ab3ae9f71e").
+node[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", 108).
+last[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", 112).
+child[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", local_declaration, 0, "n65beceb984aa8d5d_0ef95cae164b").
+node[ast_ts]("n65beceb984aa8d5d_0ef95cae164b", lua, variable_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0ef95cae164b", 108).
+child[ast_ts]("n65beceb984aa8d5d_0ef95cae164b", c, 0, "n65beceb984aa8d5d_99c2921cd2b6").
+node[ast_ts]("n65beceb984aa8d5d_99c2921cd2b6", lua, assignment_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_99c2921cd2b6", 108).
+child[ast_ts]("n65beceb984aa8d5d_99c2921cd2b6", c, 0, "n65beceb984aa8d5d_08b5091b1ca9").
+node[ast_ts]("n65beceb984aa8d5d_08b5091b1ca9", lua, variable_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_08b5091b1ca9", 108).
+child[ast_ts]("n65beceb984aa8d5d_08b5091b1ca9", name, 0, "n65beceb984aa8d5d_d9fc09e7ba69").
+node[ast_ts]("n65beceb984aa8d5d_d9fc09e7ba69", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d9fc09e7ba69", 108).
+attr[ast_ts]("n65beceb984aa8d5d_d9fc09e7ba69", text, "pid").
+attr[ast_ts]("n65beceb984aa8d5d_99c2921cd2b6", operator, "=").
+child[ast_ts]("n65beceb984aa8d5d_99c2921cd2b6", c, 1, "n65beceb984aa8d5d_cc68354d6667").
+node[ast_ts]("n65beceb984aa8d5d_cc68354d6667", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cc68354d6667", 108).
+child[ast_ts]("n65beceb984aa8d5d_cc68354d6667", value, 0, "n65beceb984aa8d5d_8e7134f229c0").
+node[ast_ts]("n65beceb984aa8d5d_8e7134f229c0", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8e7134f229c0", 108).
+child[ast_ts]("n65beceb984aa8d5d_8e7134f229c0", name, 0, "n65beceb984aa8d5d_c86ddf76faef").
+node[ast_ts]("n65beceb984aa8d5d_c86ddf76faef", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c86ddf76faef", 108).
+child[ast_ts]("n65beceb984aa8d5d_c86ddf76faef", table, 0, "n65beceb984aa8d5d_006f256df7a3").
+node[ast_ts]("n65beceb984aa8d5d_006f256df7a3", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_006f256df7a3", 108).
+attr[ast_ts]("n65beceb984aa8d5d_006f256df7a3", text, "posix").
+child[ast_ts]("n65beceb984aa8d5d_c86ddf76faef", field, 0, "n65beceb984aa8d5d_a146b232b7be").
+node[ast_ts]("n65beceb984aa8d5d_a146b232b7be", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a146b232b7be", 108).
+attr[ast_ts]("n65beceb984aa8d5d_a146b232b7be", text, "fork").
+child[ast_ts]("n65beceb984aa8d5d_8e7134f229c0", arguments, 0, "n65beceb984aa8d5d_e15685fb24ac").
+node[ast_ts]("n65beceb984aa8d5d_e15685fb24ac", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e15685fb24ac", 108).
+attr[ast_ts]("n65beceb984aa8d5d_e15685fb24ac", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", c, 0, "n65beceb984aa8d5d_a5c4add0589f").
+node[ast_ts]("n65beceb984aa8d5d_a5c4add0589f", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a5c4add0589f", 109).
+child[ast_ts]("n65beceb984aa8d5d_a5c4add0589f", name, 0, "n65beceb984aa8d5d_480820099466").
+node[ast_ts]("n65beceb984aa8d5d_480820099466", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_480820099466", 109).
+child[ast_ts]("n65beceb984aa8d5d_480820099466", table, 0, "n65beceb984aa8d5d_42757ef8470f").
+node[ast_ts]("n65beceb984aa8d5d_42757ef8470f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_42757ef8470f", 109).
+attr[ast_ts]("n65beceb984aa8d5d_42757ef8470f", text, "posix").
+child[ast_ts]("n65beceb984aa8d5d_480820099466", field, 0, "n65beceb984aa8d5d_60e7a02c69a4").
+node[ast_ts]("n65beceb984aa8d5d_60e7a02c69a4", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_60e7a02c69a4", 109).
+attr[ast_ts]("n65beceb984aa8d5d_60e7a02c69a4", text, "sleep").
+child[ast_ts]("n65beceb984aa8d5d_a5c4add0589f", arguments, 0, "n65beceb984aa8d5d_e77073c857f5").
+node[ast_ts]("n65beceb984aa8d5d_e77073c857f5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e77073c857f5", 109).
+child[ast_ts]("n65beceb984aa8d5d_e77073c857f5", c, 0, "n65beceb984aa8d5d_05721a92d958").
+node[ast_ts]("n65beceb984aa8d5d_05721a92d958", lua, number, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_05721a92d958", 109).
+attr[ast_ts]("n65beceb984aa8d5d_05721a92d958", text, "1").
+child[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", c, 1, "n65beceb984aa8d5d_135235f923b4").
+node[ast_ts]("n65beceb984aa8d5d_135235f923b4", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_135235f923b4", 110).
+child[ast_ts]("n65beceb984aa8d5d_135235f923b4", name, 0, "n65beceb984aa8d5d_19549b9e9c18").
+node[ast_ts]("n65beceb984aa8d5d_19549b9e9c18", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_19549b9e9c18", 110).
+child[ast_ts]("n65beceb984aa8d5d_19549b9e9c18", table, 0, "n65beceb984aa8d5d_07cbd562cd90").
+node[ast_ts]("n65beceb984aa8d5d_07cbd562cd90", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_07cbd562cd90", 110).
+attr[ast_ts]("n65beceb984aa8d5d_07cbd562cd90", text, "unistd").
+child[ast_ts]("n65beceb984aa8d5d_19549b9e9c18", field, 0, "n65beceb984aa8d5d_1ac87aec3495").
+node[ast_ts]("n65beceb984aa8d5d_1ac87aec3495", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1ac87aec3495", 110).
+attr[ast_ts]("n65beceb984aa8d5d_1ac87aec3495", text, "getpid").
+child[ast_ts]("n65beceb984aa8d5d_135235f923b4", arguments, 0, "n65beceb984aa8d5d_fc32a9267f13").
+node[ast_ts]("n65beceb984aa8d5d_fc32a9267f13", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fc32a9267f13", 110).
+attr[ast_ts]("n65beceb984aa8d5d_fc32a9267f13", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", c, 2, "n65beceb984aa8d5d_c96e8d050afa").
+node[ast_ts]("n65beceb984aa8d5d_c96e8d050afa", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c96e8d050afa", 111).
+child[ast_ts]("n65beceb984aa8d5d_c96e8d050afa", name, 0, "n65beceb984aa8d5d_6abeb3600bc9").
+node[ast_ts]("n65beceb984aa8d5d_6abeb3600bc9", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6abeb3600bc9", 111).
+child[ast_ts]("n65beceb984aa8d5d_6abeb3600bc9", table, 0, "n65beceb984aa8d5d_ccdc94d64ac8").
+node[ast_ts]("n65beceb984aa8d5d_ccdc94d64ac8", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ccdc94d64ac8", 111).
+attr[ast_ts]("n65beceb984aa8d5d_ccdc94d64ac8", text, "posix").
+child[ast_ts]("n65beceb984aa8d5d_6abeb3600bc9", field, 0, "n65beceb984aa8d5d_c7072d8b6058").
+node[ast_ts]("n65beceb984aa8d5d_c7072d8b6058", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c7072d8b6058", 111).
+attr[ast_ts]("n65beceb984aa8d5d_c7072d8b6058", text, "kill").
+child[ast_ts]("n65beceb984aa8d5d_c96e8d050afa", arguments, 0, "n65beceb984aa8d5d_353b42390f6f").
+node[ast_ts]("n65beceb984aa8d5d_353b42390f6f", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_353b42390f6f", 111).
+child[ast_ts]("n65beceb984aa8d5d_353b42390f6f", c, 0, "n65beceb984aa8d5d_8fbd5c31c285").
+node[ast_ts]("n65beceb984aa8d5d_8fbd5c31c285", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8fbd5c31c285", 111).
+attr[ast_ts]("n65beceb984aa8d5d_8fbd5c31c285", text, "pid").
+child[ast_ts]("n65beceb984aa8d5d_353b42390f6f", c, 1, "n65beceb984aa8d5d_dc97e7432ef0").
+node[ast_ts]("n65beceb984aa8d5d_dc97e7432ef0", lua, number, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dc97e7432ef0", 111).
+attr[ast_ts]("n65beceb984aa8d5d_dc97e7432ef0", text, "15").
+child[ast_ts]("n65beceb984aa8d5d_22ab3ae9f71e", c, 3, "n65beceb984aa8d5d_2fca3504f8ef").
+node[ast_ts]("n65beceb984aa8d5d_2fca3504f8ef", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2fca3504f8ef", 112).
+child[ast_ts]("n65beceb984aa8d5d_2fca3504f8ef", c, 0, "n65beceb984aa8d5d_eaf9b7a3496a").
+node[ast_ts]("n65beceb984aa8d5d_eaf9b7a3496a", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eaf9b7a3496a", 112).
+child[ast_ts]("n65beceb984aa8d5d_eaf9b7a3496a", c, 0, "n65beceb984aa8d5d_eb62d5a5b0d9").
+node[ast_ts]("n65beceb984aa8d5d_eb62d5a5b0d9", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_eb62d5a5b0d9", 112).
+child[ast_ts]("n65beceb984aa8d5d_eb62d5a5b0d9", name, 0, "n65beceb984aa8d5d_5b61090d6687").
+node[ast_ts]("n65beceb984aa8d5d_5b61090d6687", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5b61090d6687", 112).
+child[ast_ts]("n65beceb984aa8d5d_5b61090d6687", table, 0, "n65beceb984aa8d5d_4a12ebb96c67").
+node[ast_ts]("n65beceb984aa8d5d_4a12ebb96c67", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4a12ebb96c67", 112).
+attr[ast_ts]("n65beceb984aa8d5d_4a12ebb96c67", text, "posix").
+child[ast_ts]("n65beceb984aa8d5d_5b61090d6687", field, 0, "n65beceb984aa8d5d_7ffbb9fef20b").
+node[ast_ts]("n65beceb984aa8d5d_7ffbb9fef20b", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7ffbb9fef20b", 112).
+attr[ast_ts]("n65beceb984aa8d5d_7ffbb9fef20b", text, "getenv").
+child[ast_ts]("n65beceb984aa8d5d_eb62d5a5b0d9", arguments, 0, "n65beceb984aa8d5d_16c45de24538").
+node[ast_ts]("n65beceb984aa8d5d_16c45de24538", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_16c45de24538", 112).
+child[ast_ts]("n65beceb984aa8d5d_16c45de24538", c, 0, "n65beceb984aa8d5d_1fda2331928d").
+node[ast_ts]("n65beceb984aa8d5d_1fda2331928d", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1fda2331928d", 112).
+attr[ast_ts]("n65beceb984aa8d5d_1fda2331928d", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_1fda2331928d", content, 0, "n65beceb984aa8d5d_e79b7f49f0cb").
+node[ast_ts]("n65beceb984aa8d5d_e79b7f49f0cb", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e79b7f49f0cb", 112).
+attr[ast_ts]("n65beceb984aa8d5d_e79b7f49f0cb", text, "HOME").
+attr[ast_ts]("n65beceb984aa8d5d_1fda2331928d", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 18, "n65beceb984aa8d5d_02db6fa763cb").
+node[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", 115).
+last[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", 120).
+child[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", name, 0, "n65beceb984aa8d5d_52d50c863434").
+node[ast_ts]("n65beceb984aa8d5d_52d50c863434", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_52d50c863434", 115).
+child[ast_ts]("n65beceb984aa8d5d_52d50c863434", table, 0, "n65beceb984aa8d5d_f4984620505d").
+node[ast_ts]("n65beceb984aa8d5d_f4984620505d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f4984620505d", 115).
+attr[ast_ts]("n65beceb984aa8d5d_f4984620505d", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_52d50c863434", field, 0, "n65beceb984aa8d5d_e27222ac1e77").
+node[ast_ts]("n65beceb984aa8d5d_e27222ac1e77", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e27222ac1e77", 115).
+attr[ast_ts]("n65beceb984aa8d5d_e27222ac1e77", text, "ask").
+child[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", parameters, 0, "n65beceb984aa8d5d_748a4441db8a").
+node[ast_ts]("n65beceb984aa8d5d_748a4441db8a", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_748a4441db8a", 115).
+attr[ast_ts]("n65beceb984aa8d5d_748a4441db8a", text, "()").
+child[ast_ts]("n65beceb984aa8d5d_02db6fa763cb", body, 0, "n65beceb984aa8d5d_3c8197dfc880").
+node[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", 116).
+last[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", 119).
+child[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", c, 0, "n65beceb984aa8d5d_91df08833cf8").
+node[ast_ts]("n65beceb984aa8d5d_91df08833cf8", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_91df08833cf8", 116).
+child[ast_ts]("n65beceb984aa8d5d_91df08833cf8", name, 0, "n65beceb984aa8d5d_27554ea03df7").
+node[ast_ts]("n65beceb984aa8d5d_27554ea03df7", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_27554ea03df7", 116).
+child[ast_ts]("n65beceb984aa8d5d_27554ea03df7", table, 0, "n65beceb984aa8d5d_df2068d30f47").
+node[ast_ts]("n65beceb984aa8d5d_df2068d30f47", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_df2068d30f47", 116).
+attr[ast_ts]("n65beceb984aa8d5d_df2068d30f47", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_27554ea03df7", field, 0, "n65beceb984aa8d5d_7fa58f002544").
+node[ast_ts]("n65beceb984aa8d5d_7fa58f002544", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7fa58f002544", 116).
+attr[ast_ts]("n65beceb984aa8d5d_7fa58f002544", text, "write").
+child[ast_ts]("n65beceb984aa8d5d_91df08833cf8", arguments, 0, "n65beceb984aa8d5d_5598b4e86ffe").
+node[ast_ts]("n65beceb984aa8d5d_5598b4e86ffe", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5598b4e86ffe", 116).
+child[ast_ts]("n65beceb984aa8d5d_5598b4e86ffe", c, 0, "n65beceb984aa8d5d_95055f9d9af1").
+node[ast_ts]("n65beceb984aa8d5d_95055f9d9af1", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_95055f9d9af1", 116).
+attr[ast_ts]("n65beceb984aa8d5d_95055f9d9af1", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_95055f9d9af1", content, 0, "n65beceb984aa8d5d_6523b9f84cec").
+node[ast_ts]("n65beceb984aa8d5d_6523b9f84cec", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6523b9f84cec", 116).
+attr[ast_ts]("n65beceb984aa8d5d_6523b9f84cec", text, "name: ").
+attr[ast_ts]("n65beceb984aa8d5d_95055f9d9af1", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", c, 1, "n65beceb984aa8d5d_5cf283b16fe6").
+node[ast_ts]("n65beceb984aa8d5d_5cf283b16fe6", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5cf283b16fe6", 117).
+child[ast_ts]("n65beceb984aa8d5d_5cf283b16fe6", name, 0, "n65beceb984aa8d5d_e4dd18934399").
+node[ast_ts]("n65beceb984aa8d5d_e4dd18934399", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e4dd18934399", 117).
+child[ast_ts]("n65beceb984aa8d5d_e4dd18934399", table, 0, "n65beceb984aa8d5d_e94f6f56c2ad").
+node[ast_ts]("n65beceb984aa8d5d_e94f6f56c2ad", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e94f6f56c2ad", 117).
+child[ast_ts]("n65beceb984aa8d5d_e94f6f56c2ad", table, 0, "n65beceb984aa8d5d_0498b2b65307").
+node[ast_ts]("n65beceb984aa8d5d_0498b2b65307", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0498b2b65307", 117).
+attr[ast_ts]("n65beceb984aa8d5d_0498b2b65307", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_e94f6f56c2ad", field, 0, "n65beceb984aa8d5d_3ec5b4b2693a").
+node[ast_ts]("n65beceb984aa8d5d_3ec5b4b2693a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ec5b4b2693a", 117).
+attr[ast_ts]("n65beceb984aa8d5d_3ec5b4b2693a", text, "stdout").
+child[ast_ts]("n65beceb984aa8d5d_e4dd18934399", method, 0, "n65beceb984aa8d5d_35ca8fde8c9f").
+node[ast_ts]("n65beceb984aa8d5d_35ca8fde8c9f", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_35ca8fde8c9f", 117).
+attr[ast_ts]("n65beceb984aa8d5d_35ca8fde8c9f", text, "write").
+child[ast_ts]("n65beceb984aa8d5d_5cf283b16fe6", arguments, 0, "n65beceb984aa8d5d_44577b456b78").
+node[ast_ts]("n65beceb984aa8d5d_44577b456b78", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_44577b456b78", 117).
+child[ast_ts]("n65beceb984aa8d5d_44577b456b78", c, 0, "n65beceb984aa8d5d_c1b6744c6702").
+node[ast_ts]("n65beceb984aa8d5d_c1b6744c6702", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c1b6744c6702", 117).
+attr[ast_ts]("n65beceb984aa8d5d_c1b6744c6702", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_c1b6744c6702", content, 0, "n65beceb984aa8d5d_7bf8e8e2bf83").
+node[ast_ts]("n65beceb984aa8d5d_7bf8e8e2bf83", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7bf8e8e2bf83", 117).
+attr[ast_ts]("n65beceb984aa8d5d_7bf8e8e2bf83", text, "x").
+attr[ast_ts]("n65beceb984aa8d5d_c1b6744c6702", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", c, 2, "n65beceb984aa8d5d_2e99422a9085").
+node[ast_ts]("n65beceb984aa8d5d_2e99422a9085", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2e99422a9085", 118).
+child[ast_ts]("n65beceb984aa8d5d_2e99422a9085", name, 0, "n65beceb984aa8d5d_628f5d70660d").
+node[ast_ts]("n65beceb984aa8d5d_628f5d70660d", lua, method_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_628f5d70660d", 118).
+child[ast_ts]("n65beceb984aa8d5d_628f5d70660d", table, 0, "n65beceb984aa8d5d_af43e2628a12").
+node[ast_ts]("n65beceb984aa8d5d_af43e2628a12", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_af43e2628a12", 118).
+child[ast_ts]("n65beceb984aa8d5d_af43e2628a12", table, 0, "n65beceb984aa8d5d_ae629ef27c65").
+node[ast_ts]("n65beceb984aa8d5d_ae629ef27c65", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ae629ef27c65", 118).
+attr[ast_ts]("n65beceb984aa8d5d_ae629ef27c65", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_af43e2628a12", field, 0, "n65beceb984aa8d5d_3a2d955fd341").
+node[ast_ts]("n65beceb984aa8d5d_3a2d955fd341", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3a2d955fd341", 118).
+attr[ast_ts]("n65beceb984aa8d5d_3a2d955fd341", text, "stderr").
+child[ast_ts]("n65beceb984aa8d5d_628f5d70660d", method, 0, "n65beceb984aa8d5d_7211a181b6a0").
+node[ast_ts]("n65beceb984aa8d5d_7211a181b6a0", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7211a181b6a0", 118).
+attr[ast_ts]("n65beceb984aa8d5d_7211a181b6a0", text, "write").
+child[ast_ts]("n65beceb984aa8d5d_2e99422a9085", arguments, 0, "n65beceb984aa8d5d_011e31c19468").
+node[ast_ts]("n65beceb984aa8d5d_011e31c19468", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_011e31c19468", 118).
+child[ast_ts]("n65beceb984aa8d5d_011e31c19468", c, 0, "n65beceb984aa8d5d_7e5e6c33e010").
+node[ast_ts]("n65beceb984aa8d5d_7e5e6c33e010", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7e5e6c33e010", 118).
+attr[ast_ts]("n65beceb984aa8d5d_7e5e6c33e010", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_7e5e6c33e010", content, 0, "n65beceb984aa8d5d_f5ffdd73e0f4").
+node[ast_ts]("n65beceb984aa8d5d_f5ffdd73e0f4", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f5ffdd73e0f4", 118).
+attr[ast_ts]("n65beceb984aa8d5d_f5ffdd73e0f4", text, "e").
+attr[ast_ts]("n65beceb984aa8d5d_7e5e6c33e010", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_3c8197dfc880", c, 3, "n65beceb984aa8d5d_bf6bff1e06f6").
+node[ast_ts]("n65beceb984aa8d5d_bf6bff1e06f6", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bf6bff1e06f6", 119).
+child[ast_ts]("n65beceb984aa8d5d_bf6bff1e06f6", c, 0, "n65beceb984aa8d5d_ac1716d4208a").
+node[ast_ts]("n65beceb984aa8d5d_ac1716d4208a", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ac1716d4208a", 119).
+child[ast_ts]("n65beceb984aa8d5d_ac1716d4208a", c, 0, "n65beceb984aa8d5d_549e4efd0702").
+node[ast_ts]("n65beceb984aa8d5d_549e4efd0702", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_549e4efd0702", 119).
+child[ast_ts]("n65beceb984aa8d5d_549e4efd0702", name, 0, "n65beceb984aa8d5d_934875e53455").
+node[ast_ts]("n65beceb984aa8d5d_934875e53455", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_934875e53455", 119).
+child[ast_ts]("n65beceb984aa8d5d_934875e53455", table, 0, "n65beceb984aa8d5d_2f7c6864bbfb").
+node[ast_ts]("n65beceb984aa8d5d_2f7c6864bbfb", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_2f7c6864bbfb", 119).
+attr[ast_ts]("n65beceb984aa8d5d_2f7c6864bbfb", text, "io").
+child[ast_ts]("n65beceb984aa8d5d_934875e53455", field, 0, "n65beceb984aa8d5d_650b3765a361").
+node[ast_ts]("n65beceb984aa8d5d_650b3765a361", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_650b3765a361", 119).
+attr[ast_ts]("n65beceb984aa8d5d_650b3765a361", text, "read").
+child[ast_ts]("n65beceb984aa8d5d_549e4efd0702", arguments, 0, "n65beceb984aa8d5d_902103edf6e2").
+node[ast_ts]("n65beceb984aa8d5d_902103edf6e2", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_902103edf6e2", 119).
+child[ast_ts]("n65beceb984aa8d5d_902103edf6e2", c, 0, "n65beceb984aa8d5d_5b02feb57073").
+node[ast_ts]("n65beceb984aa8d5d_5b02feb57073", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5b02feb57073", 119).
+attr[ast_ts]("n65beceb984aa8d5d_5b02feb57073", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_5b02feb57073", content, 0, "n65beceb984aa8d5d_4ecce48f67d3").
+node[ast_ts]("n65beceb984aa8d5d_4ecce48f67d3", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4ecce48f67d3", 119).
+attr[ast_ts]("n65beceb984aa8d5d_4ecce48f67d3", text, "*l").
+attr[ast_ts]("n65beceb984aa8d5d_5b02feb57073", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 19, "n65beceb984aa8d5d_b47a58b30d08").
+node[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", 122).
+last[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", 124).
+child[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", name, 0, "n65beceb984aa8d5d_3ee08b1133e4").
+node[ast_ts]("n65beceb984aa8d5d_3ee08b1133e4", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_3ee08b1133e4", 122).
+child[ast_ts]("n65beceb984aa8d5d_3ee08b1133e4", table, 0, "n65beceb984aa8d5d_073685ec9694").
+node[ast_ts]("n65beceb984aa8d5d_073685ec9694", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_073685ec9694", 122).
+attr[ast_ts]("n65beceb984aa8d5d_073685ec9694", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_3ee08b1133e4", field, 0, "n65beceb984aa8d5d_9e09b3297813").
+node[ast_ts]("n65beceb984aa8d5d_9e09b3297813", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_9e09b3297813", 122).
+attr[ast_ts]("n65beceb984aa8d5d_9e09b3297813", text, "show").
+child[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", parameters, 0, "n65beceb984aa8d5d_62348eff28f8").
+node[ast_ts]("n65beceb984aa8d5d_62348eff28f8", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_62348eff28f8", 122).
+child[ast_ts]("n65beceb984aa8d5d_62348eff28f8", name, 0, "n65beceb984aa8d5d_8c1e53b2f20a").
+node[ast_ts]("n65beceb984aa8d5d_8c1e53b2f20a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_8c1e53b2f20a", 122).
+attr[ast_ts]("n65beceb984aa8d5d_8c1e53b2f20a", text, "v").
+child[ast_ts]("n65beceb984aa8d5d_b47a58b30d08", body, 0, "n65beceb984aa8d5d_55c7f5ea89ca").
+node[ast_ts]("n65beceb984aa8d5d_55c7f5ea89ca", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_55c7f5ea89ca", 123).
+child[ast_ts]("n65beceb984aa8d5d_55c7f5ea89ca", c, 0, "n65beceb984aa8d5d_ef4f6d2dcde5").
+node[ast_ts]("n65beceb984aa8d5d_ef4f6d2dcde5", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ef4f6d2dcde5", 123).
+child[ast_ts]("n65beceb984aa8d5d_ef4f6d2dcde5", name, 0, "n65beceb984aa8d5d_49ef3d5eb409").
+node[ast_ts]("n65beceb984aa8d5d_49ef3d5eb409", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_49ef3d5eb409", 123).
+attr[ast_ts]("n65beceb984aa8d5d_49ef3d5eb409", text, "print").
+child[ast_ts]("n65beceb984aa8d5d_ef4f6d2dcde5", arguments, 0, "n65beceb984aa8d5d_4057c3d5aba5").
+node[ast_ts]("n65beceb984aa8d5d_4057c3d5aba5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_4057c3d5aba5", 123).
+child[ast_ts]("n65beceb984aa8d5d_4057c3d5aba5", c, 0, "n65beceb984aa8d5d_ab68a89c42dd").
+node[ast_ts]("n65beceb984aa8d5d_ab68a89c42dd", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ab68a89c42dd", 123).
+child[ast_ts]("n65beceb984aa8d5d_ab68a89c42dd", name, 0, "n65beceb984aa8d5d_c3809178628c").
+node[ast_ts]("n65beceb984aa8d5d_c3809178628c", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c3809178628c", 123).
+child[ast_ts]("n65beceb984aa8d5d_c3809178628c", table, 0, "n65beceb984aa8d5d_a48ff2570d88").
+node[ast_ts]("n65beceb984aa8d5d_a48ff2570d88", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_a48ff2570d88", 123).
+attr[ast_ts]("n65beceb984aa8d5d_a48ff2570d88", text, "cjson").
+child[ast_ts]("n65beceb984aa8d5d_c3809178628c", field, 0, "n65beceb984aa8d5d_091dd13dfa2d").
+node[ast_ts]("n65beceb984aa8d5d_091dd13dfa2d", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_091dd13dfa2d", 123).
+attr[ast_ts]("n65beceb984aa8d5d_091dd13dfa2d", text, "encode").
+child[ast_ts]("n65beceb984aa8d5d_ab68a89c42dd", arguments, 0, "n65beceb984aa8d5d_bfd11d071fb9").
+node[ast_ts]("n65beceb984aa8d5d_bfd11d071fb9", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_bfd11d071fb9", 123).
+child[ast_ts]("n65beceb984aa8d5d_bfd11d071fb9", c, 0, "n65beceb984aa8d5d_f63f8da04963").
+node[ast_ts]("n65beceb984aa8d5d_f63f8da04963", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_f63f8da04963", 123).
+attr[ast_ts]("n65beceb984aa8d5d_f63f8da04963", text, "v").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 20, "n65beceb984aa8d5d_227c6620841d").
+node[ast_ts]("n65beceb984aa8d5d_227c6620841d", lua, function_declaration, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_227c6620841d", 126).
+last[ast_ts]("n65beceb984aa8d5d_227c6620841d", 128).
+child[ast_ts]("n65beceb984aa8d5d_227c6620841d", name, 0, "n65beceb984aa8d5d_d6d1dc6b94b2").
+node[ast_ts]("n65beceb984aa8d5d_d6d1dc6b94b2", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d6d1dc6b94b2", 126).
+child[ast_ts]("n65beceb984aa8d5d_d6d1dc6b94b2", table, 0, "n65beceb984aa8d5d_6454cf55c2d7").
+node[ast_ts]("n65beceb984aa8d5d_6454cf55c2d7", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6454cf55c2d7", 126).
+attr[ast_ts]("n65beceb984aa8d5d_6454cf55c2d7", text, "M").
+child[ast_ts]("n65beceb984aa8d5d_d6d1dc6b94b2", field, 0, "n65beceb984aa8d5d_5375d5dab181").
+node[ast_ts]("n65beceb984aa8d5d_5375d5dab181", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_5375d5dab181", 126).
+attr[ast_ts]("n65beceb984aa8d5d_5375d5dab181", text, "pure").
+child[ast_ts]("n65beceb984aa8d5d_227c6620841d", parameters, 0, "n65beceb984aa8d5d_b45f16752304").
+node[ast_ts]("n65beceb984aa8d5d_b45f16752304", lua, parameters, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b45f16752304", 126).
+child[ast_ts]("n65beceb984aa8d5d_b45f16752304", name, 0, "n65beceb984aa8d5d_c5a21933e40c").
+node[ast_ts]("n65beceb984aa8d5d_c5a21933e40c", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_c5a21933e40c", 126).
+attr[ast_ts]("n65beceb984aa8d5d_c5a21933e40c", text, "a").
+child[ast_ts]("n65beceb984aa8d5d_b45f16752304", name, 1, "n65beceb984aa8d5d_52c730981389").
+node[ast_ts]("n65beceb984aa8d5d_52c730981389", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_52c730981389", 126).
+attr[ast_ts]("n65beceb984aa8d5d_52c730981389", text, "b").
+child[ast_ts]("n65beceb984aa8d5d_227c6620841d", body, 0, "n65beceb984aa8d5d_b0d55d826b1f").
+node[ast_ts]("n65beceb984aa8d5d_b0d55d826b1f", lua, block, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b0d55d826b1f", 127).
+child[ast_ts]("n65beceb984aa8d5d_b0d55d826b1f", c, 0, "n65beceb984aa8d5d_d87a2a72b37f").
+node[ast_ts]("n65beceb984aa8d5d_d87a2a72b37f", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d87a2a72b37f", 127).
+child[ast_ts]("n65beceb984aa8d5d_d87a2a72b37f", c, 0, "n65beceb984aa8d5d_d2203f248609").
+node[ast_ts]("n65beceb984aa8d5d_d2203f248609", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d2203f248609", 127).
+child[ast_ts]("n65beceb984aa8d5d_d2203f248609", c, 0, "n65beceb984aa8d5d_904e702fa8f6").
+node[ast_ts]("n65beceb984aa8d5d_904e702fa8f6", lua, binary_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_904e702fa8f6", 127).
+child[ast_ts]("n65beceb984aa8d5d_904e702fa8f6", left, 0, "n65beceb984aa8d5d_0911d5783c5c").
+node[ast_ts]("n65beceb984aa8d5d_0911d5783c5c", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0911d5783c5c", 127).
+child[ast_ts]("n65beceb984aa8d5d_0911d5783c5c", name, 0, "n65beceb984aa8d5d_d700005fd1c0").
+node[ast_ts]("n65beceb984aa8d5d_d700005fd1c0", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_d700005fd1c0", 127).
+child[ast_ts]("n65beceb984aa8d5d_d700005fd1c0", table, 0, "n65beceb984aa8d5d_e22f82b28305").
+node[ast_ts]("n65beceb984aa8d5d_e22f82b28305", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e22f82b28305", 127).
+attr[ast_ts]("n65beceb984aa8d5d_e22f82b28305", text, "string").
+child[ast_ts]("n65beceb984aa8d5d_d700005fd1c0", field, 0, "n65beceb984aa8d5d_23fc8ace38a1").
+node[ast_ts]("n65beceb984aa8d5d_23fc8ace38a1", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_23fc8ace38a1", 127).
+attr[ast_ts]("n65beceb984aa8d5d_23fc8ace38a1", text, "format").
+child[ast_ts]("n65beceb984aa8d5d_0911d5783c5c", arguments, 0, "n65beceb984aa8d5d_ee10ec7258d5").
+node[ast_ts]("n65beceb984aa8d5d_ee10ec7258d5", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_ee10ec7258d5", 127).
+child[ast_ts]("n65beceb984aa8d5d_ee10ec7258d5", c, 0, "n65beceb984aa8d5d_01c71328443a").
+node[ast_ts]("n65beceb984aa8d5d_01c71328443a", lua, string, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_01c71328443a", 127).
+attr[ast_ts]("n65beceb984aa8d5d_01c71328443a", start, "\"").
+child[ast_ts]("n65beceb984aa8d5d_01c71328443a", content, 0, "n65beceb984aa8d5d_e1ad2abc48ad").
+node[ast_ts]("n65beceb984aa8d5d_e1ad2abc48ad", lua, string_content, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_e1ad2abc48ad", 127).
+attr[ast_ts]("n65beceb984aa8d5d_e1ad2abc48ad", text, "%s%s").
+attr[ast_ts]("n65beceb984aa8d5d_01c71328443a", end, "\"").
+child[ast_ts]("n65beceb984aa8d5d_ee10ec7258d5", c, 1, "n65beceb984aa8d5d_fc0f15655a57").
+node[ast_ts]("n65beceb984aa8d5d_fc0f15655a57", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_fc0f15655a57", 127).
+attr[ast_ts]("n65beceb984aa8d5d_fc0f15655a57", text, "a").
+child[ast_ts]("n65beceb984aa8d5d_ee10ec7258d5", c, 2, "n65beceb984aa8d5d_99480dcdef2a").
+node[ast_ts]("n65beceb984aa8d5d_99480dcdef2a", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_99480dcdef2a", 127).
+attr[ast_ts]("n65beceb984aa8d5d_99480dcdef2a", text, "b").
+attr[ast_ts]("n65beceb984aa8d5d_904e702fa8f6", operator, "..").
+child[ast_ts]("n65beceb984aa8d5d_904e702fa8f6", right, 0, "n65beceb984aa8d5d_354883e22c7f").
+node[ast_ts]("n65beceb984aa8d5d_354883e22c7f", lua, function_call, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_354883e22c7f", 127).
+child[ast_ts]("n65beceb984aa8d5d_354883e22c7f", name, 0, "n65beceb984aa8d5d_422a453139d9").
+node[ast_ts]("n65beceb984aa8d5d_422a453139d9", lua, dot_index_expression, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_422a453139d9", 127).
+child[ast_ts]("n65beceb984aa8d5d_422a453139d9", table, 0, "n65beceb984aa8d5d_dfcc615d5145").
+node[ast_ts]("n65beceb984aa8d5d_dfcc615d5145", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_dfcc615d5145", 127).
+attr[ast_ts]("n65beceb984aa8d5d_dfcc615d5145", text, "table").
+child[ast_ts]("n65beceb984aa8d5d_422a453139d9", field, 0, "n65beceb984aa8d5d_78c11fa498fc").
+node[ast_ts]("n65beceb984aa8d5d_78c11fa498fc", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_78c11fa498fc", 127).
+attr[ast_ts]("n65beceb984aa8d5d_78c11fa498fc", text, "concat").
+child[ast_ts]("n65beceb984aa8d5d_354883e22c7f", arguments, 0, "n65beceb984aa8d5d_62241e2c86b7").
+node[ast_ts]("n65beceb984aa8d5d_62241e2c86b7", lua, arguments, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_62241e2c86b7", 127).
+child[ast_ts]("n65beceb984aa8d5d_62241e2c86b7", c, 0, "n65beceb984aa8d5d_cbc6c82815fc").
+node[ast_ts]("n65beceb984aa8d5d_cbc6c82815fc", lua, table_constructor, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_cbc6c82815fc", 127).
+child[ast_ts]("n65beceb984aa8d5d_cbc6c82815fc", c, 0, "n65beceb984aa8d5d_0dac40bbe960").
+node[ast_ts]("n65beceb984aa8d5d_0dac40bbe960", lua, field, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0dac40bbe960", 127).
+child[ast_ts]("n65beceb984aa8d5d_0dac40bbe960", value, 0, "n65beceb984aa8d5d_6f0002a149df").
+node[ast_ts]("n65beceb984aa8d5d_6f0002a149df", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_6f0002a149df", 127).
+attr[ast_ts]("n65beceb984aa8d5d_6f0002a149df", text, "a").
+child[ast_ts]("n65beceb984aa8d5d_cbc6c82815fc", c, 1, "n65beceb984aa8d5d_7925ebf04435").
+node[ast_ts]("n65beceb984aa8d5d_7925ebf04435", lua, field, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7925ebf04435", 127).
+child[ast_ts]("n65beceb984aa8d5d_7925ebf04435", value, 0, "n65beceb984aa8d5d_0069fdd78cce").
+node[ast_ts]("n65beceb984aa8d5d_0069fdd78cce", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_0069fdd78cce", 127).
+attr[ast_ts]("n65beceb984aa8d5d_0069fdd78cce", text, "b").
+child[ast_ts]("n65beceb984aa8d5d_root", c, 21, "n65beceb984aa8d5d_1f22da696640").
+node[ast_ts]("n65beceb984aa8d5d_1f22da696640", lua, return_statement, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_1f22da696640", 130).
+child[ast_ts]("n65beceb984aa8d5d_1f22da696640", c, 0, "n65beceb984aa8d5d_b6e725af8f2e").
+node[ast_ts]("n65beceb984aa8d5d_b6e725af8f2e", lua, expression_list, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_b6e725af8f2e", 130).
+child[ast_ts]("n65beceb984aa8d5d_b6e725af8f2e", c, 0, "n65beceb984aa8d5d_7dd726dfc366").
+node[ast_ts]("n65beceb984aa8d5d_7dd726dfc366", lua, identifier, "app.lua").
+line[ast_ts]("n65beceb984aa8d5d_7dd726dfc366", 130).
+attr[ast_ts]("n65beceb984aa8d5d_7dd726dfc366", text, "M").
