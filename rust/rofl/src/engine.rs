@@ -14848,8 +14848,12 @@ pub fn eval_str_op(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> StrOp {
             let Some(l) = int_operand(h, args[2], s, fail) else {
                 return StrOp::Refused;
             };
-            if a < 0 || l < 0 || (a + l) as usize > cp.len() {
+            // past the end there is no piece of that length, and no fault: the premise fails as `<` does (owner, 2026-12-03)
+            if a < 0 || l < 0 {
                 *fail = STR_INDEX;
+                return StrOp::Refused;
+            }
+            if (a + l) as usize > cp.len() {
                 return StrOp::Refused;
             }
             let sub: String = cp[a as usize..(a + l) as usize].iter().collect();
