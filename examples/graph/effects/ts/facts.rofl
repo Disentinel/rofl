@@ -1398,3 +1398,358 @@ child[ast_ts]("nba0e407b9321ab00_378e447d09ff", c, 0, "nba0e407b9321ab00_7901f68
 node[ast_ts]("nba0e407b9321ab00_7901f68e8dde", typescript, string_fragment, "app.ts").
 line[ast_ts]("nba0e407b9321ab00_7901f68e8dde", 73).
 attr[ast_ts]("nba0e407b9321ab00_7901f68e8dde", text, "http://x").
+file[ast_ts]("n3201f83454eef348_root", "legacy.js", javascript).
+node[ast_ts]("n3201f83454eef348_root", javascript, program, "legacy.js").
+line[ast_ts]("n3201f83454eef348_root", 1).
+last[ast_ts]("n3201f83454eef348_root", 10).
+child[ast_ts]("n3201f83454eef348_root", c, 0, "n3201f83454eef348_9b1c5a67a59d").
+node[ast_ts]("n3201f83454eef348_9b1c5a67a59d", javascript, lexical_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9b1c5a67a59d", 1).
+attr[ast_ts]("n3201f83454eef348_9b1c5a67a59d", kind, "const").
+child[ast_ts]("n3201f83454eef348_9b1c5a67a59d", c, 0, "n3201f83454eef348_ce686a48f182").
+node[ast_ts]("n3201f83454eef348_ce686a48f182", javascript, variable_declarator, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ce686a48f182", 1).
+child[ast_ts]("n3201f83454eef348_ce686a48f182", name, 0, "n3201f83454eef348_0f893af7eace").
+node[ast_ts]("n3201f83454eef348_0f893af7eace", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_0f893af7eace", 1).
+attr[ast_ts]("n3201f83454eef348_0f893af7eace", text, "fs").
+attr[ast_ts]("n3201f83454eef348_ce686a48f182", token, "=").
+child[ast_ts]("n3201f83454eef348_ce686a48f182", value, 0, "n3201f83454eef348_db74d572f252").
+node[ast_ts]("n3201f83454eef348_db74d572f252", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_db74d572f252", 1).
+child[ast_ts]("n3201f83454eef348_db74d572f252", function, 0, "n3201f83454eef348_8b4118209825").
+node[ast_ts]("n3201f83454eef348_8b4118209825", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8b4118209825", 1).
+attr[ast_ts]("n3201f83454eef348_8b4118209825", text, "require").
+child[ast_ts]("n3201f83454eef348_db74d572f252", arguments, 0, "n3201f83454eef348_85e9005de419").
+node[ast_ts]("n3201f83454eef348_85e9005de419", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_85e9005de419", 1).
+child[ast_ts]("n3201f83454eef348_85e9005de419", c, 0, "n3201f83454eef348_46ae600eafc3").
+node[ast_ts]("n3201f83454eef348_46ae600eafc3", javascript, string, "legacy.js").
+line[ast_ts]("n3201f83454eef348_46ae600eafc3", 1).
+child[ast_ts]("n3201f83454eef348_46ae600eafc3", c, 0, "n3201f83454eef348_d09b4fc29cc9").
+node[ast_ts]("n3201f83454eef348_d09b4fc29cc9", javascript, string_fragment, "legacy.js").
+line[ast_ts]("n3201f83454eef348_d09b4fc29cc9", 1).
+attr[ast_ts]("n3201f83454eef348_d09b4fc29cc9", text, "fs").
+child[ast_ts]("n3201f83454eef348_root", c, 1, "n3201f83454eef348_03d0f5ed4a1d").
+node[ast_ts]("n3201f83454eef348_03d0f5ed4a1d", javascript, lexical_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_03d0f5ed4a1d", 2).
+attr[ast_ts]("n3201f83454eef348_03d0f5ed4a1d", kind, "const").
+child[ast_ts]("n3201f83454eef348_03d0f5ed4a1d", c, 0, "n3201f83454eef348_40130b7a08ae").
+node[ast_ts]("n3201f83454eef348_40130b7a08ae", javascript, variable_declarator, "legacy.js").
+line[ast_ts]("n3201f83454eef348_40130b7a08ae", 2).
+child[ast_ts]("n3201f83454eef348_40130b7a08ae", name, 0, "n3201f83454eef348_02981d04f01d").
+node[ast_ts]("n3201f83454eef348_02981d04f01d", javascript, object_pattern, "legacy.js").
+line[ast_ts]("n3201f83454eef348_02981d04f01d", 2).
+child[ast_ts]("n3201f83454eef348_02981d04f01d", c, 0, "n3201f83454eef348_175ab76fc159").
+node[ast_ts]("n3201f83454eef348_175ab76fc159", javascript, shorthand_property_identifier_pattern, "legacy.js").
+line[ast_ts]("n3201f83454eef348_175ab76fc159", 2).
+attr[ast_ts]("n3201f83454eef348_175ab76fc159", text, "execSync").
+attr[ast_ts]("n3201f83454eef348_40130b7a08ae", token, "=").
+child[ast_ts]("n3201f83454eef348_40130b7a08ae", value, 0, "n3201f83454eef348_1c57ae8f9aa4").
+node[ast_ts]("n3201f83454eef348_1c57ae8f9aa4", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1c57ae8f9aa4", 2).
+child[ast_ts]("n3201f83454eef348_1c57ae8f9aa4", function, 0, "n3201f83454eef348_f70c98933666").
+node[ast_ts]("n3201f83454eef348_f70c98933666", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_f70c98933666", 2).
+attr[ast_ts]("n3201f83454eef348_f70c98933666", text, "require").
+child[ast_ts]("n3201f83454eef348_1c57ae8f9aa4", arguments, 0, "n3201f83454eef348_c1d7b168e7db").
+node[ast_ts]("n3201f83454eef348_c1d7b168e7db", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c1d7b168e7db", 2).
+child[ast_ts]("n3201f83454eef348_c1d7b168e7db", c, 0, "n3201f83454eef348_70c24974ca84").
+node[ast_ts]("n3201f83454eef348_70c24974ca84", javascript, string, "legacy.js").
+line[ast_ts]("n3201f83454eef348_70c24974ca84", 2).
+child[ast_ts]("n3201f83454eef348_70c24974ca84", c, 0, "n3201f83454eef348_0aded7a5df43").
+node[ast_ts]("n3201f83454eef348_0aded7a5df43", javascript, string_fragment, "legacy.js").
+line[ast_ts]("n3201f83454eef348_0aded7a5df43", 2).
+attr[ast_ts]("n3201f83454eef348_0aded7a5df43", text, "child_process").
+child[ast_ts]("n3201f83454eef348_root", c, 2, "n3201f83454eef348_2e01f197efbf").
+node[ast_ts]("n3201f83454eef348_2e01f197efbf", javascript, import_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_2e01f197efbf", 3).
+attr[ast_ts]("n3201f83454eef348_2e01f197efbf", token, "import").
+child[ast_ts]("n3201f83454eef348_2e01f197efbf", c, 0, "n3201f83454eef348_e09242290bd6").
+node[ast_ts]("n3201f83454eef348_e09242290bd6", javascript, import_clause, "legacy.js").
+line[ast_ts]("n3201f83454eef348_e09242290bd6", 3).
+child[ast_ts]("n3201f83454eef348_e09242290bd6", c, 0, "n3201f83454eef348_ec6d56144bf1").
+node[ast_ts]("n3201f83454eef348_ec6d56144bf1", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ec6d56144bf1", 3).
+attr[ast_ts]("n3201f83454eef348_ec6d56144bf1", text, "os").
+attr[ast_ts]("n3201f83454eef348_2e01f197efbf", token, "from").
+child[ast_ts]("n3201f83454eef348_2e01f197efbf", source, 0, "n3201f83454eef348_bddf51fb7fd6").
+node[ast_ts]("n3201f83454eef348_bddf51fb7fd6", javascript, string, "legacy.js").
+line[ast_ts]("n3201f83454eef348_bddf51fb7fd6", 3).
+child[ast_ts]("n3201f83454eef348_bddf51fb7fd6", c, 0, "n3201f83454eef348_082d24082f8e").
+node[ast_ts]("n3201f83454eef348_082d24082f8e", javascript, string_fragment, "legacy.js").
+line[ast_ts]("n3201f83454eef348_082d24082f8e", 3).
+attr[ast_ts]("n3201f83454eef348_082d24082f8e", text, "os").
+child[ast_ts]("n3201f83454eef348_root", c, 3, "n3201f83454eef348_2bce23c036e4").
+node[ast_ts]("n3201f83454eef348_2bce23c036e4", javascript, function_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_2bce23c036e4", 5).
+child[ast_ts]("n3201f83454eef348_2bce23c036e4", name, 0, "n3201f83454eef348_797612189f2a").
+node[ast_ts]("n3201f83454eef348_797612189f2a", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_797612189f2a", 5).
+attr[ast_ts]("n3201f83454eef348_797612189f2a", text, "readIt").
+child[ast_ts]("n3201f83454eef348_2bce23c036e4", parameters, 0, "n3201f83454eef348_ecc8651aac4c").
+node[ast_ts]("n3201f83454eef348_ecc8651aac4c", javascript, formal_parameters, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ecc8651aac4c", 5).
+child[ast_ts]("n3201f83454eef348_ecc8651aac4c", c, 0, "n3201f83454eef348_4945f74a6f22").
+node[ast_ts]("n3201f83454eef348_4945f74a6f22", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_4945f74a6f22", 5).
+attr[ast_ts]("n3201f83454eef348_4945f74a6f22", text, "p").
+child[ast_ts]("n3201f83454eef348_2bce23c036e4", body, 0, "n3201f83454eef348_744275e12b63").
+node[ast_ts]("n3201f83454eef348_744275e12b63", javascript, statement_block, "legacy.js").
+line[ast_ts]("n3201f83454eef348_744275e12b63", 5).
+child[ast_ts]("n3201f83454eef348_744275e12b63", c, 0, "n3201f83454eef348_9cc622ecfaec").
+node[ast_ts]("n3201f83454eef348_9cc622ecfaec", javascript, return_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9cc622ecfaec", 5).
+child[ast_ts]("n3201f83454eef348_9cc622ecfaec", c, 0, "n3201f83454eef348_78f8a24a0891").
+node[ast_ts]("n3201f83454eef348_78f8a24a0891", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_78f8a24a0891", 5).
+child[ast_ts]("n3201f83454eef348_78f8a24a0891", function, 0, "n3201f83454eef348_ca02f1e7b79d").
+node[ast_ts]("n3201f83454eef348_ca02f1e7b79d", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ca02f1e7b79d", 5).
+child[ast_ts]("n3201f83454eef348_ca02f1e7b79d", object, 0, "n3201f83454eef348_8319b1797963").
+node[ast_ts]("n3201f83454eef348_8319b1797963", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8319b1797963", 5).
+attr[ast_ts]("n3201f83454eef348_8319b1797963", text, "fs").
+child[ast_ts]("n3201f83454eef348_ca02f1e7b79d", property, 0, "n3201f83454eef348_c67c5eca1a1d").
+node[ast_ts]("n3201f83454eef348_c67c5eca1a1d", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c67c5eca1a1d", 5).
+attr[ast_ts]("n3201f83454eef348_c67c5eca1a1d", text, "readFileSync").
+child[ast_ts]("n3201f83454eef348_78f8a24a0891", arguments, 0, "n3201f83454eef348_ab87db175451").
+node[ast_ts]("n3201f83454eef348_ab87db175451", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ab87db175451", 5).
+child[ast_ts]("n3201f83454eef348_ab87db175451", c, 0, "n3201f83454eef348_6de1be03a1d0").
+node[ast_ts]("n3201f83454eef348_6de1be03a1d0", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_6de1be03a1d0", 5).
+attr[ast_ts]("n3201f83454eef348_6de1be03a1d0", text, "p").
+child[ast_ts]("n3201f83454eef348_root", c, 4, "n3201f83454eef348_1184b5b8bde0").
+node[ast_ts]("n3201f83454eef348_1184b5b8bde0", javascript, function_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1184b5b8bde0", 6).
+child[ast_ts]("n3201f83454eef348_1184b5b8bde0", name, 0, "n3201f83454eef348_96b8fc2cfe61").
+node[ast_ts]("n3201f83454eef348_96b8fc2cfe61", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_96b8fc2cfe61", 6).
+attr[ast_ts]("n3201f83454eef348_96b8fc2cfe61", text, "run").
+child[ast_ts]("n3201f83454eef348_1184b5b8bde0", parameters, 0, "n3201f83454eef348_990f74149d2d").
+node[ast_ts]("n3201f83454eef348_990f74149d2d", javascript, formal_parameters, "legacy.js").
+line[ast_ts]("n3201f83454eef348_990f74149d2d", 6).
+attr[ast_ts]("n3201f83454eef348_990f74149d2d", text, "()").
+child[ast_ts]("n3201f83454eef348_1184b5b8bde0", body, 0, "n3201f83454eef348_300eec33ecfd").
+node[ast_ts]("n3201f83454eef348_300eec33ecfd", javascript, statement_block, "legacy.js").
+line[ast_ts]("n3201f83454eef348_300eec33ecfd", 6).
+child[ast_ts]("n3201f83454eef348_300eec33ecfd", c, 0, "n3201f83454eef348_3b6e0c5a73e8").
+node[ast_ts]("n3201f83454eef348_3b6e0c5a73e8", javascript, expression_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_3b6e0c5a73e8", 6).
+child[ast_ts]("n3201f83454eef348_3b6e0c5a73e8", c, 0, "n3201f83454eef348_8bdceefe1e35").
+node[ast_ts]("n3201f83454eef348_8bdceefe1e35", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8bdceefe1e35", 6).
+child[ast_ts]("n3201f83454eef348_8bdceefe1e35", function, 0, "n3201f83454eef348_ef69c561c8e6").
+node[ast_ts]("n3201f83454eef348_ef69c561c8e6", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ef69c561c8e6", 6).
+attr[ast_ts]("n3201f83454eef348_ef69c561c8e6", text, "execSync").
+child[ast_ts]("n3201f83454eef348_8bdceefe1e35", arguments, 0, "n3201f83454eef348_5f37fb74be12").
+node[ast_ts]("n3201f83454eef348_5f37fb74be12", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_5f37fb74be12", 6).
+child[ast_ts]("n3201f83454eef348_5f37fb74be12", c, 0, "n3201f83454eef348_d2b1248bcc1e").
+node[ast_ts]("n3201f83454eef348_d2b1248bcc1e", javascript, string, "legacy.js").
+line[ast_ts]("n3201f83454eef348_d2b1248bcc1e", 6).
+child[ast_ts]("n3201f83454eef348_d2b1248bcc1e", c, 0, "n3201f83454eef348_ad3a1e4b2c23").
+node[ast_ts]("n3201f83454eef348_ad3a1e4b2c23", javascript, string_fragment, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ad3a1e4b2c23", 6).
+attr[ast_ts]("n3201f83454eef348_ad3a1e4b2c23", text, "ls").
+child[ast_ts]("n3201f83454eef348_root", c, 5, "n3201f83454eef348_7e0bdcb1b91d").
+node[ast_ts]("n3201f83454eef348_7e0bdcb1b91d", javascript, function_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_7e0bdcb1b91d", 7).
+child[ast_ts]("n3201f83454eef348_7e0bdcb1b91d", name, 0, "n3201f83454eef348_c7a9f64e1fb0").
+node[ast_ts]("n3201f83454eef348_c7a9f64e1fb0", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c7a9f64e1fb0", 7).
+attr[ast_ts]("n3201f83454eef348_c7a9f64e1fb0", text, "host").
+child[ast_ts]("n3201f83454eef348_7e0bdcb1b91d", parameters, 0, "n3201f83454eef348_1b8954b014dd").
+node[ast_ts]("n3201f83454eef348_1b8954b014dd", javascript, formal_parameters, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1b8954b014dd", 7).
+attr[ast_ts]("n3201f83454eef348_1b8954b014dd", text, "()").
+child[ast_ts]("n3201f83454eef348_7e0bdcb1b91d", body, 0, "n3201f83454eef348_7f7f69c6024d").
+node[ast_ts]("n3201f83454eef348_7f7f69c6024d", javascript, statement_block, "legacy.js").
+line[ast_ts]("n3201f83454eef348_7f7f69c6024d", 7).
+child[ast_ts]("n3201f83454eef348_7f7f69c6024d", c, 0, "n3201f83454eef348_1cb98959aca4").
+node[ast_ts]("n3201f83454eef348_1cb98959aca4", javascript, return_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1cb98959aca4", 7).
+child[ast_ts]("n3201f83454eef348_1cb98959aca4", c, 0, "n3201f83454eef348_5f56f77ce441").
+node[ast_ts]("n3201f83454eef348_5f56f77ce441", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_5f56f77ce441", 7).
+child[ast_ts]("n3201f83454eef348_5f56f77ce441", function, 0, "n3201f83454eef348_856b0d177458").
+node[ast_ts]("n3201f83454eef348_856b0d177458", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_856b0d177458", 7).
+child[ast_ts]("n3201f83454eef348_856b0d177458", object, 0, "n3201f83454eef348_75537d35826d").
+node[ast_ts]("n3201f83454eef348_75537d35826d", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_75537d35826d", 7).
+attr[ast_ts]("n3201f83454eef348_75537d35826d", text, "os").
+child[ast_ts]("n3201f83454eef348_856b0d177458", property, 0, "n3201f83454eef348_0a5f83c31b80").
+node[ast_ts]("n3201f83454eef348_0a5f83c31b80", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_0a5f83c31b80", 7).
+attr[ast_ts]("n3201f83454eef348_0a5f83c31b80", text, "hostname").
+child[ast_ts]("n3201f83454eef348_5f56f77ce441", arguments, 0, "n3201f83454eef348_8174621434a2").
+node[ast_ts]("n3201f83454eef348_8174621434a2", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8174621434a2", 7).
+attr[ast_ts]("n3201f83454eef348_8174621434a2", text, "()").
+child[ast_ts]("n3201f83454eef348_root", c, 6, "n3201f83454eef348_62de803a7c8a").
+node[ast_ts]("n3201f83454eef348_62de803a7c8a", javascript, function_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_62de803a7c8a", 8).
+child[ast_ts]("n3201f83454eef348_62de803a7c8a", name, 0, "n3201f83454eef348_33955bc92eee").
+node[ast_ts]("n3201f83454eef348_33955bc92eee", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_33955bc92eee", 8).
+attr[ast_ts]("n3201f83454eef348_33955bc92eee", text, "complain").
+child[ast_ts]("n3201f83454eef348_62de803a7c8a", parameters, 0, "n3201f83454eef348_48621d72f675").
+node[ast_ts]("n3201f83454eef348_48621d72f675", javascript, formal_parameters, "legacy.js").
+line[ast_ts]("n3201f83454eef348_48621d72f675", 8).
+child[ast_ts]("n3201f83454eef348_48621d72f675", c, 0, "n3201f83454eef348_413f0318a13c").
+node[ast_ts]("n3201f83454eef348_413f0318a13c", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_413f0318a13c", 8).
+attr[ast_ts]("n3201f83454eef348_413f0318a13c", text, "m").
+child[ast_ts]("n3201f83454eef348_62de803a7c8a", body, 0, "n3201f83454eef348_b4cee9bbf721").
+node[ast_ts]("n3201f83454eef348_b4cee9bbf721", javascript, statement_block, "legacy.js").
+line[ast_ts]("n3201f83454eef348_b4cee9bbf721", 8).
+child[ast_ts]("n3201f83454eef348_b4cee9bbf721", c, 0, "n3201f83454eef348_386648a121f1").
+node[ast_ts]("n3201f83454eef348_386648a121f1", javascript, expression_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_386648a121f1", 8).
+child[ast_ts]("n3201f83454eef348_386648a121f1", c, 0, "n3201f83454eef348_3844c3416cd8").
+node[ast_ts]("n3201f83454eef348_3844c3416cd8", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_3844c3416cd8", 8).
+child[ast_ts]("n3201f83454eef348_3844c3416cd8", function, 0, "n3201f83454eef348_1e7ee04b0f30").
+node[ast_ts]("n3201f83454eef348_1e7ee04b0f30", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1e7ee04b0f30", 8).
+child[ast_ts]("n3201f83454eef348_1e7ee04b0f30", object, 0, "n3201f83454eef348_da9c78cbb90d").
+node[ast_ts]("n3201f83454eef348_da9c78cbb90d", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_da9c78cbb90d", 8).
+attr[ast_ts]("n3201f83454eef348_da9c78cbb90d", text, "console").
+child[ast_ts]("n3201f83454eef348_1e7ee04b0f30", property, 0, "n3201f83454eef348_9ec354d71ebb").
+node[ast_ts]("n3201f83454eef348_9ec354d71ebb", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9ec354d71ebb", 8).
+attr[ast_ts]("n3201f83454eef348_9ec354d71ebb", text, "error").
+child[ast_ts]("n3201f83454eef348_3844c3416cd8", arguments, 0, "n3201f83454eef348_7ef526c5da12").
+node[ast_ts]("n3201f83454eef348_7ef526c5da12", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_7ef526c5da12", 8).
+child[ast_ts]("n3201f83454eef348_7ef526c5da12", c, 0, "n3201f83454eef348_c9c4bbd12fad").
+node[ast_ts]("n3201f83454eef348_c9c4bbd12fad", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c9c4bbd12fad", 8).
+attr[ast_ts]("n3201f83454eef348_c9c4bbd12fad", text, "m").
+child[ast_ts]("n3201f83454eef348_b4cee9bbf721", c, 1, "n3201f83454eef348_915e4235105b").
+node[ast_ts]("n3201f83454eef348_915e4235105b", javascript, expression_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_915e4235105b", 8).
+child[ast_ts]("n3201f83454eef348_915e4235105b", c, 0, "n3201f83454eef348_4c3fafb2d964").
+node[ast_ts]("n3201f83454eef348_4c3fafb2d964", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_4c3fafb2d964", 8).
+child[ast_ts]("n3201f83454eef348_4c3fafb2d964", function, 0, "n3201f83454eef348_358609be744d").
+node[ast_ts]("n3201f83454eef348_358609be744d", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_358609be744d", 8).
+child[ast_ts]("n3201f83454eef348_358609be744d", object, 0, "n3201f83454eef348_1580234f05d4").
+node[ast_ts]("n3201f83454eef348_1580234f05d4", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_1580234f05d4", 8).
+child[ast_ts]("n3201f83454eef348_1580234f05d4", object, 0, "n3201f83454eef348_965e144f61a8").
+node[ast_ts]("n3201f83454eef348_965e144f61a8", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_965e144f61a8", 8).
+attr[ast_ts]("n3201f83454eef348_965e144f61a8", text, "process").
+child[ast_ts]("n3201f83454eef348_1580234f05d4", property, 0, "n3201f83454eef348_9f19f098b0be").
+node[ast_ts]("n3201f83454eef348_9f19f098b0be", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9f19f098b0be", 8).
+attr[ast_ts]("n3201f83454eef348_9f19f098b0be", text, "stderr").
+child[ast_ts]("n3201f83454eef348_358609be744d", property, 0, "n3201f83454eef348_77f6c3efe73c").
+node[ast_ts]("n3201f83454eef348_77f6c3efe73c", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_77f6c3efe73c", 8).
+attr[ast_ts]("n3201f83454eef348_77f6c3efe73c", text, "write").
+child[ast_ts]("n3201f83454eef348_4c3fafb2d964", arguments, 0, "n3201f83454eef348_cabceb6da86d").
+node[ast_ts]("n3201f83454eef348_cabceb6da86d", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_cabceb6da86d", 8).
+child[ast_ts]("n3201f83454eef348_cabceb6da86d", c, 0, "n3201f83454eef348_c740f834a999").
+node[ast_ts]("n3201f83454eef348_c740f834a999", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c740f834a999", 8).
+attr[ast_ts]("n3201f83454eef348_c740f834a999", text, "m").
+child[ast_ts]("n3201f83454eef348_root", c, 7, "n3201f83454eef348_90d627e0e744").
+node[ast_ts]("n3201f83454eef348_90d627e0e744", javascript, function_declaration, "legacy.js").
+line[ast_ts]("n3201f83454eef348_90d627e0e744", 9).
+child[ast_ts]("n3201f83454eef348_90d627e0e744", name, 0, "n3201f83454eef348_bcd5c547dc88").
+node[ast_ts]("n3201f83454eef348_bcd5c547dc88", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_bcd5c547dc88", 9).
+attr[ast_ts]("n3201f83454eef348_bcd5c547dc88", text, "named").
+child[ast_ts]("n3201f83454eef348_90d627e0e744", parameters, 0, "n3201f83454eef348_b1f741e9f01a").
+node[ast_ts]("n3201f83454eef348_b1f741e9f01a", javascript, formal_parameters, "legacy.js").
+line[ast_ts]("n3201f83454eef348_b1f741e9f01a", 9).
+attr[ast_ts]("n3201f83454eef348_b1f741e9f01a", text, "()").
+child[ast_ts]("n3201f83454eef348_90d627e0e744", body, 0, "n3201f83454eef348_2f33c6497a8a").
+node[ast_ts]("n3201f83454eef348_2f33c6497a8a", javascript, statement_block, "legacy.js").
+line[ast_ts]("n3201f83454eef348_2f33c6497a8a", 9).
+child[ast_ts]("n3201f83454eef348_2f33c6497a8a", c, 0, "n3201f83454eef348_edb4bb57fecc").
+node[ast_ts]("n3201f83454eef348_edb4bb57fecc", javascript, return_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_edb4bb57fecc", 9).
+child[ast_ts]("n3201f83454eef348_edb4bb57fecc", c, 0, "n3201f83454eef348_541f472d5ea1").
+node[ast_ts]("n3201f83454eef348_541f472d5ea1", javascript, call_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_541f472d5ea1", 9).
+child[ast_ts]("n3201f83454eef348_541f472d5ea1", function, 0, "n3201f83454eef348_9ba7402e702d").
+node[ast_ts]("n3201f83454eef348_9ba7402e702d", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9ba7402e702d", 9).
+child[ast_ts]("n3201f83454eef348_9ba7402e702d", object, 0, "n3201f83454eef348_3ad5cf7c69be").
+node[ast_ts]("n3201f83454eef348_3ad5cf7c69be", javascript, array, "legacy.js").
+line[ast_ts]("n3201f83454eef348_3ad5cf7c69be", 9).
+child[ast_ts]("n3201f83454eef348_3ad5cf7c69be", c, 0, "n3201f83454eef348_9f3b4a7fe9ec").
+node[ast_ts]("n3201f83454eef348_9f3b4a7fe9ec", javascript, number, "legacy.js").
+line[ast_ts]("n3201f83454eef348_9f3b4a7fe9ec", 9).
+attr[ast_ts]("n3201f83454eef348_9f3b4a7fe9ec", text, "1").
+child[ast_ts]("n3201f83454eef348_9ba7402e702d", property, 0, "n3201f83454eef348_b5816c11ac65").
+node[ast_ts]("n3201f83454eef348_b5816c11ac65", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_b5816c11ac65", 9).
+attr[ast_ts]("n3201f83454eef348_b5816c11ac65", text, "map").
+child[ast_ts]("n3201f83454eef348_541f472d5ea1", arguments, 0, "n3201f83454eef348_13d9520f7725").
+node[ast_ts]("n3201f83454eef348_13d9520f7725", javascript, arguments, "legacy.js").
+line[ast_ts]("n3201f83454eef348_13d9520f7725", 9).
+child[ast_ts]("n3201f83454eef348_13d9520f7725", c, 0, "n3201f83454eef348_0faa790408c8").
+node[ast_ts]("n3201f83454eef348_0faa790408c8", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_0faa790408c8", 9).
+child[ast_ts]("n3201f83454eef348_0faa790408c8", object, 0, "n3201f83454eef348_2ad144e624a9").
+node[ast_ts]("n3201f83454eef348_2ad144e624a9", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_2ad144e624a9", 9).
+attr[ast_ts]("n3201f83454eef348_2ad144e624a9", text, "fs").
+child[ast_ts]("n3201f83454eef348_0faa790408c8", property, 0, "n3201f83454eef348_d94a7fd9f977").
+node[ast_ts]("n3201f83454eef348_d94a7fd9f977", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_d94a7fd9f977", 9).
+attr[ast_ts]("n3201f83454eef348_d94a7fd9f977", text, "readFileSync").
+child[ast_ts]("n3201f83454eef348_root", c, 8, "n3201f83454eef348_424a2e52e767").
+node[ast_ts]("n3201f83454eef348_424a2e52e767", javascript, expression_statement, "legacy.js").
+line[ast_ts]("n3201f83454eef348_424a2e52e767", 10).
+child[ast_ts]("n3201f83454eef348_424a2e52e767", c, 0, "n3201f83454eef348_8878a3e83b2b").
+node[ast_ts]("n3201f83454eef348_8878a3e83b2b", javascript, assignment_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8878a3e83b2b", 10).
+child[ast_ts]("n3201f83454eef348_8878a3e83b2b", left, 0, "n3201f83454eef348_6d6754f86d2c").
+node[ast_ts]("n3201f83454eef348_6d6754f86d2c", javascript, member_expression, "legacy.js").
+line[ast_ts]("n3201f83454eef348_6d6754f86d2c", 10).
+child[ast_ts]("n3201f83454eef348_6d6754f86d2c", object, 0, "n3201f83454eef348_2b2a23c03dd4").
+node[ast_ts]("n3201f83454eef348_2b2a23c03dd4", javascript, identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_2b2a23c03dd4", 10).
+attr[ast_ts]("n3201f83454eef348_2b2a23c03dd4", text, "module").
+child[ast_ts]("n3201f83454eef348_6d6754f86d2c", property, 0, "n3201f83454eef348_deeb7b3754fe").
+node[ast_ts]("n3201f83454eef348_deeb7b3754fe", javascript, property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_deeb7b3754fe", 10).
+attr[ast_ts]("n3201f83454eef348_deeb7b3754fe", text, "exports").
+attr[ast_ts]("n3201f83454eef348_8878a3e83b2b", token, "=").
+child[ast_ts]("n3201f83454eef348_8878a3e83b2b", right, 0, "n3201f83454eef348_8b778929b1be").
+node[ast_ts]("n3201f83454eef348_8b778929b1be", javascript, object, "legacy.js").
+line[ast_ts]("n3201f83454eef348_8b778929b1be", 10).
+child[ast_ts]("n3201f83454eef348_8b778929b1be", c, 0, "n3201f83454eef348_edf24cf95018").
+node[ast_ts]("n3201f83454eef348_edf24cf95018", javascript, shorthand_property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_edf24cf95018", 10).
+attr[ast_ts]("n3201f83454eef348_edf24cf95018", text, "readIt").
+child[ast_ts]("n3201f83454eef348_8b778929b1be", c, 1, "n3201f83454eef348_5d7e7fa84c19").
+node[ast_ts]("n3201f83454eef348_5d7e7fa84c19", javascript, shorthand_property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_5d7e7fa84c19", 10).
+attr[ast_ts]("n3201f83454eef348_5d7e7fa84c19", text, "run").
+child[ast_ts]("n3201f83454eef348_8b778929b1be", c, 2, "n3201f83454eef348_c575f7c075f8").
+node[ast_ts]("n3201f83454eef348_c575f7c075f8", javascript, shorthand_property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_c575f7c075f8", 10).
+attr[ast_ts]("n3201f83454eef348_c575f7c075f8", text, "host").
+child[ast_ts]("n3201f83454eef348_8b778929b1be", c, 3, "n3201f83454eef348_ec1b4a013592").
+node[ast_ts]("n3201f83454eef348_ec1b4a013592", javascript, shorthand_property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_ec1b4a013592", 10).
+attr[ast_ts]("n3201f83454eef348_ec1b4a013592", text, "complain").
+child[ast_ts]("n3201f83454eef348_8b778929b1be", c, 4, "n3201f83454eef348_5c5c3391208b").
+node[ast_ts]("n3201f83454eef348_5c5c3391208b", javascript, shorthand_property_identifier, "legacy.js").
+line[ast_ts]("n3201f83454eef348_5c5c3391208b", 10).
+attr[ast_ts]("n3201f83454eef348_5c5c3391208b", text, "named").

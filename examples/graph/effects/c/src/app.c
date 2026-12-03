@@ -111,3 +111,10 @@ int pure(const char *a, const char *b) {
     memcpy(buf, a, 3);
     return strcmp(a, b) + strlen(a);
 }
+
+void modes(const char *p) {
+    FILE *r = fopen(p, "rb");
+    FILE *a = fopen(p, "a+");
+    fprintf(stderr, "%s", p);
+    fputs(p, stdout);
+}

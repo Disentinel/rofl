@@ -2,8 +2,9 @@
 -- A call `std::a::b::f(x)` or `::f(x)` or `f(x)` is read as f of root "" by its last name: the root is the function's name and Key "" (`std::fopen`,
 -- `::open`, `std::filesystem::remove`, `std::this_thread::sleep_for` are fopen, open, remove, sleep_for of ""); a namespace alias (`fs::remove`) reads the same.
 -- `std::T(x)` and `new std::T(x)` is T of ""; a method of a value declared `std::T` is the key of root "T" and of "std.T".
--- Not read: a declaration that constructs (`std::ifstream in(p);`, `std::thread t(f);`, `std::random_device rd;`), `std::cout << x` (an operator),
--- a call of a variable (`rd()`), the type of a `auto`. The libc rows are those of c.rofl, so the notes there hold (fprintf is stdout, no argument read).
+-- A declaration that constructs (`std::ifstream in(p);`, `std::thread t(f);`, `std::random_device rd;`) is the constructor, T of "".
+-- Not read: `std::cout << x` (an operator), a call of a variable (`rd()`), the type of a `auto`. The libc rows are those of c.rofl,
+-- so the notes there hold (the mode of fopen and the stream of fprintf decide).
 -- A name the corpus defines anywhere hides the library's: `now`, `remove`, `exists`, `open` of a program that declares them.
 
 -- network
@@ -31,11 +32,17 @@ api_effect(cpp, "curl_multi_perform", "", net_request).
 
 -- disk: open, read, write
 api_effect(cpp, "fopen", "", disk_read).
+api_effect(cpp, "fopen", "", disk_write).
 api_effect(cpp, "fopen64", "", disk_read).
+api_effect(cpp, "fopen64", "", disk_write).
 api_effect(cpp, "freopen", "", disk_read).
+api_effect(cpp, "freopen", "", disk_write).
 api_effect(cpp, "open", "", disk_read).
+api_effect(cpp, "open", "", disk_write).
 api_effect(cpp, "open64", "", disk_read).
+api_effect(cpp, "open64", "", disk_write).
 api_effect(cpp, "openat", "", disk_read).
+api_effect(cpp, "openat", "", disk_write).
 api_effect(cpp, "creat", "", disk_write).
 api_effect(cpp, "mkstemp", "", disk_write).
 api_effect(cpp, "mkostemp", "", disk_write).
@@ -257,7 +264,9 @@ api_effect(cpp, "std.fstream", "read", disk_read).
 api_effect(cpp, "fstream", "write", disk_write).
 api_effect(cpp, "std.fstream", "write", disk_write).
 api_effect(cpp, "fstream", "open", disk_read).
+api_effect(cpp, "fstream", "open", disk_write).
 api_effect(cpp, "std.fstream", "open", disk_read).
+api_effect(cpp, "std.fstream", "open", disk_write).
 
 -- leveldb: its Env (the file system and clock it runs on), its files and its database
 api_effect(cpp, "Env", "NewSequentialFile", disk_read).
@@ -289,3 +298,12 @@ api_effect(cpp, "DB", "Write", disk_write).
 api_effect(cpp, "DB", "Get", disk_read).
 api_effect(cpp, "DestroyDB", "", disk_delete).
 api_effect(cpp, "RepairDB", "", disk_write).
+
+-- what effects.rofl reads besides rows: a declaration by value constructs; the mode of fopen and the stream of fprintf decide
+api_ctor_decl(cpp).
+api_mode(cpp, "fopen", "", 1, "", "").  api_mode(cpp, "fopen64", "", 1, "", "").  api_mode(cpp, "freopen", "", 1, "", "").  api_mode(cpp, "fdopen", "", 1, "", "").
+api_stream(cpp, "fprintf", "", 0, "").  api_stream(cpp, "vfprintf", "", 0, "").  api_stream(cpp, "fputs", "", 1, "").  api_stream(cpp, "fputc", "", 1, "").
+api_stream(cpp, "putc", "", 1, "").  api_stream(cpp, "fwrite", "", 3, "").
+api_effect(cpp, "stderr", "", stderr).  api_effect(cpp, "stdout", "", stdout).
+api_effect(cpp, "pthread_create", "", thread_start).  api_effect(cpp, "thread", "", thread_start).  api_effect(cpp, "jthread", "", thread_start).
+api_effect(cpp, "async", "", thread_start).

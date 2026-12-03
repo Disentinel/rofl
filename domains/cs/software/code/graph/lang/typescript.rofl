@@ -45,6 +45,7 @@ ts_return(typescript, return_statement).
 ts_wrapper(typescript, parenthesized_expression).  ts_wrapper(typescript, as_expression).  ts_wrapper(typescript, non_null_expression).
 ts_wrapper(typescript, await_expression).  ts_wrapper(typescript, satisfies_expression).
 ts_string(typescript, string).
+ts_args(typescript, call_expression, arguments).  ts_args(typescript, new_expression, arguments).  ts_index(typescript, subscript_expression, object, index).
 ts_import(typescript, import_statement).
 
 -- tsx
@@ -83,6 +84,7 @@ ts_return(tsx, return_statement).
 ts_wrapper(tsx, parenthesized_expression).  ts_wrapper(tsx, as_expression).  ts_wrapper(tsx, non_null_expression).
 ts_wrapper(tsx, await_expression).  ts_wrapper(tsx, satisfies_expression).
 ts_string(tsx, string).
+ts_args(tsx, call_expression, arguments).  ts_args(tsx, new_expression, arguments).  ts_index(tsx, subscript_expression, object, index).
 ts_import(tsx, import_statement).
 
 -- javascript
@@ -121,6 +123,7 @@ ts_return(javascript, return_statement).
 ts_wrapper(javascript, parenthesized_expression).  ts_wrapper(javascript, as_expression).  ts_wrapper(javascript, non_null_expression).
 ts_wrapper(javascript, await_expression).  ts_wrapper(javascript, satisfies_expression).
 ts_string(javascript, string).
+ts_args(javascript, call_expression, arguments).  ts_args(javascript, new_expression, arguments).  ts_index(javascript, subscript_expression, object, index).
 ts_import(javascript, import_statement).
 
 -- a file is the unit of its path without its last extension (`core/a.test.js` is `core/a.test`, not `core/a`)
