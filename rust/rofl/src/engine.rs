@@ -2512,6 +2512,13 @@ impl Eval {
         self.lat.pass.conflict_marks.insert(marker, parties);
     }
 
+    /// A lattice cell left unknown, reached by `rule` from the cell `from`, for an engine that evaluates elsewhere.
+    pub fn cell_reached(&mut self, cell: (Sym, Sym, &[Term]), from: (Sym, Sym, &[Term]), rule: Sym) {
+        let f = Unknown::Cell((from.0, from.1, from.2.into()));
+        self.lat.carry.unknown.entry(f.clone()).or_insert(None);
+        self.lat.carry.unknown.insert(Unknown::Cell((cell.0, cell.1, cell.2.into())), Some((f, rule)));
+    }
+
     pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
         self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
     }

@@ -283,6 +283,8 @@ pub struct Program {
     pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
     /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
     pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
+    /// Each lattice cell an unknown cell's contribution withdrew: (cell's relation, key, the cell it read, its key, rule).
+    pub reached: std::sync::Mutex<Vec<(usize, Vec<Val>, usize, Vec<Val>, Val)>>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
     pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.

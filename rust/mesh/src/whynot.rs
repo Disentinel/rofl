@@ -173,6 +173,16 @@ pub fn marks(s: &mut Session, prog: &Program) {
         let narrowed = narrowed.iter().map(|x| x.map(|y| term(s, y))).collect();
         s.eval.widened_mark(m, v, steps, narrowed);
     }
+    let reached = prog.reached.lock().unwrap().clone();
+    for (rel, key, from, fkey, rule) in reached {
+        let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.to_string(), b.to_string()));
+        let (Some((rn, rb)), Some((fn_, fb))) = (split(&prog.rels[rel].name), split(&prog.rels[from].name)) else { continue };
+        let (rs, rp, fs, fp) = (s.eval.h.intern(&rn), s.eval.h.intern(&rb), s.eval.h.intern(&fn_), s.eval.h.intern(&fb));
+        let key: Vec<Term> = key.iter().map(|v| term(s, *v)).collect();
+        let fkey: Vec<Term> = fkey.iter().map(|v| term(s, *v)).collect();
+        let rule = s.eval.h.intern(&val::dict().text(rule).unwrap_or_default());
+        s.eval.cell_reached((rs, rp, &key), (fs, fp, &fkey), rule);
+    }
     let conflicts: Vec<(u64, Vec<u64>)> = prog.conflicts.lock().unwrap().iter().map(|(c, ps)| (*c, ps.clone())).collect();
     for (c, ps) in conflicts {
         let m = term(s, c);

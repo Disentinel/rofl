@@ -163,6 +163,8 @@ pub struct Cx {
     wd: u32,
     /// How many unknowns not plain the solution at hand read.
     np: u32,
+    /// The lattice cells read unknown by the solution at hand.
+    ulat: Vec<(usize, Vec<Val>)>,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
     fault: Option<&'static str>,
     /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
@@ -226,6 +228,12 @@ fn plain(prog: &Program, rel: usize, row: &[Val]) -> bool {
 /// reached it, as the current engine carries a plain unknown with no hole on what reads it.
 fn withdraws(prog: &Program, rel: usize, row: &[Val]) -> u32 {
     (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row)) as u32
+}
+
+/// The lattice whose value `rel` holds, and its key's length.
+fn lat_of(prog: &Program, rel: usize) -> Option<(usize, usize)> {
+    let r = prog.rels.iter().position(|x| x.fin == Some(rel)).unwrap_or(rel);
+    prog.rels[r].lat.as_ref().and(prog.rels[r].own).map(|k| (r, k))
 }
 
 /// Whether every worker's arrangements hold `row` of `rel`.
@@ -871,6 +879,7 @@ impl Cx {
             unk: 0,
             wd: 0,
             np: 0,
+            ulat: Vec::new(),
             fault: None,
             usrc: Vec::new(),
             counts: std::collections::HashMap::new(),
@@ -1515,6 +1524,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if k < n && !row[..k].contains(&unk()) && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
                     let cell = lattice_term(&r.name, &row[..k]);
                     cx.hole_fact(prog, cell, "support_withdrawn", cur);
+                    if !cx.ulat.is_empty() {
+                        let mut reached = prog.reached.lock().unwrap();
+                        reached.extend(cx.ulat.iter().map(|(l, key)| (rule.head.rel, row[..k].to_vec(), *l, key.clone(), rule.rid)));
+                    }
                     if prog.edges_on {
                         edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
                     }
@@ -1620,7 +1633,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if prog.edges_on {
                         cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
                     }
+                    let lat = lat_of(prog, rel as usize).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk()));
+                    if let Some((l, k)) = lat {
+                        cx.ulat.push((l, row[..k].to_vec()));
+                    }
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    if lat.is_some() {
+                        cx.ulat.pop();
+                    }
                     if prog.edges_on {
                         cx.usrc.pop();
                     }
@@ -2202,6 +2222,10 @@ impl Worker {
             self.cx.unk = unknown as u32;
             self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
             self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
+            self.cx.ulat.clear();
+            if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| unknown && k <= row.len() && !row[..k].contains(&unk())) {
+                self.cx.ulat.push((l, row[..k].to_vec()));
+            }
             for &p in &prog.rels[rel].deltas {
                 let plan = &prog.plans[p];
                 if prog.rules[plan.rule].stratum != s {
@@ -2232,6 +2256,7 @@ impl Worker {
         self.cx.unk = 0;
         self.cx.wd = 0;
         self.cx.np = 0;
+        self.cx.ulat.clear();
     }
 
     /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
@@ -2367,6 +2392,10 @@ impl Worker {
                         if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                             self.cx.wd = withdraws(&prog, *rel, &row);
                             self.cx.np = !plain(&prog, *rel, &row) as u32;
+                            self.cx.ulat.clear();
+                            if let Some((l, k)) = lat_of(&prog, *rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
+                                self.cx.ulat.push((l, row[..k].to_vec()));
+                            }
                             self.cx.prem[plan.src_at] = Prem::None;
                             if prog.edges_on {
                                 self.cx.usrc.push(crate::shrug::node(&prog, *rel, &row));
@@ -2378,6 +2407,7 @@ impl Worker {
                     self.cx.unk = 0;
                     self.cx.wd = 0;
                     self.cx.np = 0;
+                    self.cx.ulat.clear();
                 }
             }
         }
@@ -2701,7 +2731,15 @@ impl Worker {
                 self.cx.hole_fact(&prog, cell, why, t);
             }
             let np = np_keys.contains(&(ai, row.clone()));
+            let rests: Vec<Val> = match &ag.cell {
+                Some(c) => vec![cell_term(c, &row)],
+                None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
+            };
             row.push(unk());
+            if prog.edges_on {
+                let n = crate::shrug::node(&prog, ag.into, &row);
+                prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
+            }
             if !np {
                 prog.plain.lock().unwrap().insert(fid(ag.into, &row));
             }
