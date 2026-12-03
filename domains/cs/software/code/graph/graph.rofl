@@ -106,6 +106,10 @@ denotes[graph](N, D) :- found[graph](N, D, _), is_symbol[graph](D).
 denotes[graph](B, X) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, Spec),
                         resolves_mod[graph](Spec, U), mod_member[graph](U, Key, X).
 denotes[graph](B, mod(U)) :- assign[value](_, B, M), module_ref[value](M, Spec), resolves_mod[graph](Spec, U).
+-- a module whose file returns a function is that function: a call of `require 'x'` or of a name bound to it calls it
+mod_returns[graph](U, F) :- unit[code](P, U), file_returns[value](P, F), symbol[graph](F, function, _).
+mod_returns[graph](U, X) :- unit[code](P, U), file_returns[value](P, V), denotes[graph](V, X), symbol[graph](X, function, _).
+denotes[graph](M, F) :- module_ref[value](M, Spec), resolves_mod[graph](Spec, U), mod_returns[graph](U, F).
 denotes[graph](N, X) :- found[graph](N, B, _), denotes[graph](B, X).
 -- a declaration stands for what its name holds: `r = Response(c)` makes r a value of Response
 denotes[graph](N, X) :- found[graph](N, D, _), target[value](D, B), denotes[graph](B, X).
@@ -173,6 +177,7 @@ how[graph](C, H)         :- mark[value](C, call), callee[value](C, F), found[gra
 how[graph](C, H)         :- mark[value](C, call), callee[value](C, E), passes[value](E, F), found[graph](F, _, H).
 how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
 how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), imported_place[graph](B).
+how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), module_ref[value](F, _).
 imported_place[graph](B) :- assign[value](I, I, _), pattern_prop[value](I, _, B).
 placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
                                not weaker[graph](C, How), not shadowed[graph](C, G).
@@ -255,6 +260,9 @@ call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](
 local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
 unresolved[graph](C, outside)   :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not named[graph](Name, _).
 unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not local_callee[graph](C).
+-- a call of the value a module outside the corpus is (`require 'lib'()`)
+unresolved[graph](C, outside)   :- site[graph](C), callee[value](C, F), module_ref[value](F, Spec), ext_spec[graph](Spec), not placed[graph](C),
+                                   not local_callee[graph](C).
 unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
                                    named[graph](Name, N), N > 1.
 

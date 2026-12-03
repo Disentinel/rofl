@@ -120,6 +120,12 @@ returns_type[code](D, T) :- ts_ret[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), not t
 ts_owned[ast_ts](D) :- ts_owner[ast_ts](_, D).
 ts_owned[ast_ts](D) :- ts_recv[ast_ts](D, _).
 
+-- the value a file returns at its top (`return function() end`, `return M`): a function written there is the function of the
+-- file's unit, named `(unit)` (no identifier, so nothing binds to it), so a module that is a function has a symbol to be called at
+file_returns[value](P, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_root(L, RK), ts_k[ast_ts](P, L, RK), child[ast_ts](P, _, _, R),
+                             ts_c[ast_ts](R, _, 0, E).
+ts_named[ast_ts](F, function, F, N) :- file_returns[value](P, F), ts_lambda(L, K, _), ts_k[ast_ts](F, L, K), unit[code](P, U),
+                                       N is concat("(", concat(U, ")")).
 decl[value](D, Kind) :- ts_named[ast_ts](D, W, _, _), ts_what(W, value, Kind).
 decl[type](D, Kind)  :- ts_named[ast_ts](D, W, _, _), ts_what(W, type, Kind).
 mark[value](D, class) :- ts_named[ast_ts](D, class, _, _).

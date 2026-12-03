@@ -6,3 +6,6 @@ function run()
   helper()
 end
 run()
+local make = require("maker")
+make()
+require("maker")()
