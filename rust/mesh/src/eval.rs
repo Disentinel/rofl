@@ -175,6 +175,8 @@ pub struct Cx {
     wdp: u32,
     /// The lattice cells read unknown by the solution at hand.
     ulat: Vec<(usize, Vec<Val>)>,
+    /// The unknown tuples the solution at hand read.
+    uread: Vec<(usize, Vec<Val>)>,
     /// The fault at hand came before its lattice head's key was bound: it holes every cell.
     fault_whole: bool,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
@@ -988,6 +990,7 @@ impl Cx {
             pp: 0,
             wdp: 0,
             ulat: Vec::new(),
+            uread: Vec::new(),
             fault_whole: false,
             fault: None,
             usrc: Vec::new(),
@@ -1627,6 +1630,28 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
             }
             cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
+            if cx.fault.is_none() && prog.hole.is_some() {
+                let r = &prog.rels[rule.head.rel];
+                let to = match (&r.lat, r.own) {
+                    (Some(_), Some(k)) if k < n && !row[..k].contains(&unk()) => (true, rule.head.rel, row[..k].to_vec()),
+                    _ => (false, rule.head.rel, row[..n].to_vec()),
+                };
+                let from = {
+                    cx.uread.first().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
+                        Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
+                        // every cell of a lattice
+                        Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
+                        _ => (false, *rel, row.clone()),
+                    })
+                };
+                if let Some(from) = from.filter(|f| *f != to) {
+                    let mut m = prog.unk_via.lock().unwrap();
+                    let v = m.entry(to).or_default();
+                    if !v.iter().any(|x| x.0 == from) {
+                        v.push((from, rule.rid));
+                    }
+                }
+            }
             let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
             let mut edges: Vec<(Val, Val)> = Vec::new();
             if let Some(h) = head {
@@ -1770,9 +1795,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     // a negation that an unknown could match is undecided: what it gives is unknown
                     let mut maybe = false;
                     let mut from = Vec::new();
+                    let mut first: Option<Vec<Val>> = None;
                     us.look(0, &[], Ver::All, 0, |row| {
                         if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
                             maybe = true;
+                            if first.is_none() {
+                                let mut r = row.to_vec();
+                                for (j, &c) in perm.iter().enumerate() {
+                                    r[c] = row[j];
+                                }
+                                first = Some(r);
+                            }
                             if prog.edges_on {
                                 from.push(crate::shrug::node(prog, rel as usize, row));
                             }
@@ -1780,10 +1813,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     });
                     let depth = cx.usrc.len();
                     cx.usrc.extend(from);
+                    let ud = cx.uread.len();
+                    cx.uread.extend(first.map(|r| (rel as usize, r)));
                     cx.unk += maybe as u32;
                     cx.wd += maybe as u32;
                     cx.unsure += maybe as u32;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.uread.truncate(ud);
                     cx.usrc.truncate(depth);
                     cx.unsure -= maybe as u32;
                     cx.unk -= maybe as u32;
@@ -1826,7 +1862,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     if let Some((l, k)) = lat {
                         cx.ulat.push((l, row[..k].to_vec()));
                     }
+                    cx.uread.push((rel as usize, row.to_vec()));
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.uread.pop();
                     if lat.is_some() {
                         cx.ulat.pop();
                     }
@@ -2198,6 +2236,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let perm = &prog.stores[st].perm;
             let mut holed = false;
             let mut np = 0;
+            let mut member: Option<Vec<Val>> = None;
             us.look(0, &[], Ver::All, 0, |row| {
                 if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::label::wild(row[perm[i]]) && crate::label::admits(row[perm[i]], kb[i])) {
                     return;
@@ -2213,6 +2252,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 np = !plain(prog, rel, row) as u32;
                 holed = true;
+                let mut r = row.to_vec();
+                for (j, &c) in perm.iter().enumerate() {
+                    r[c] = row[j];
+                }
+                member = Some(r);
             });
             let ag = &prog.aggs[*agg];
             if let (None, false, Some(pt)) = (found, holed, &ag.pct) {
@@ -2256,10 +2300,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                 }
                 cx.usrc.extend(src);
+                let ud = cx.uread.len();
+                cx.uread.extend(member.map(|r| (rel, r)));
                 cx.unk += 1;
                 cx.wd += np;
                 cx.np += np;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.uread.truncate(ud);
                 cx.np -= np;
                 cx.wd -= np;
                 cx.unk -= 1;
@@ -2521,6 +2568,10 @@ impl Worker {
             self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
             self.cx.pp = (unknown && plain(&prog, rel, &row)) as u32;
             self.cx.ulat.clear();
+            self.cx.uread.clear();
+            if unknown {
+                self.cx.uread.push((rel, row.clone()));
+            }
             let (sure, labs) = if unknown { row_labels(&prog, rel, &row) } else { (true, Vec::new()) };
             self.cx.ulabs = labs;
             if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| unknown && k <= row.len() && !row[..k].contains(&unk())) {
@@ -2560,6 +2611,7 @@ impl Worker {
         self.cx.np = 0;
         self.cx.pp = 0;
         self.cx.ulat.clear();
+        self.cx.uread.clear();
         self.cx.ulabs.clear();
         self.cx.unsure = 0;
     }
@@ -2700,6 +2752,8 @@ impl Worker {
                             self.cx.np = !plain(&prog, *rel, &row) as u32;
                             self.cx.pp = 1 - self.cx.np;
                             self.cx.ulat.clear();
+                            self.cx.uread.clear();
+                            self.cx.uread.push((*rel, row.clone()));
                             let (sure, labs) = row_labels(&prog, *rel, &row);
                             self.cx.ulabs = labs;
                             self.cx.unsure = !(sure && !src_cond(src, &row)) as u32;
@@ -2720,6 +2774,7 @@ impl Worker {
                     self.cx.np = 0;
                     self.cx.pp = 0;
                     self.cx.ulat.clear();
+                    self.cx.uread.clear();
                     self.cx.ulabs.clear();
                     self.cx.unsure = 0;
                 }

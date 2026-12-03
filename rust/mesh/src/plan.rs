@@ -288,6 +288,8 @@ pub struct Program {
     /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
     pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
     /// The unknowns concluded with their support withdrawn (by `fid`): what reads one is withdrawn too.
+    /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
+    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
     pub wd_rows: std::sync::Mutex<std::collections::HashSet<u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
     /// fault on a value since improved on leaves no hole.

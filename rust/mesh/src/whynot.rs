@@ -2,6 +2,7 @@
 //! this evaluation derived put into its store.
 
 use crate::plan::Program;
+use std::collections::HashMap;
 use crate::store::Set;
 use crate::val::{self, Entry, Val};
 use rofl::session::Session;
@@ -209,17 +210,85 @@ pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) 
 
 /// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
 pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
+    let vias = resolved(prog);
     for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
         let r = &prog.rels[i & !(3 << 40)];
-        // a hole of an aggregate's cell the whynot finds by its rule
-        let folded = prog.rules.iter().any(|ru| ru.head.rel == i & !(3 << 40) && ru.body.iter().any(|b| matches!(b, crate::plan::B::Agg(..))));
-        if folded || r.arity == 0 || r.name.starts_with('$') || r.name.contains("[$") {
+        let rel = i & !(3 << 40);
+        let folded = prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::plan::B::Agg(..))));
+        if r.arity == 0 || r.name.starts_with('$') || r.name.contains("[$") {
             continue;
         }
         let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
         for row in rs.chunks(r.arity) {
+            // a fold's own fault the whynot finds by its rule; one reached from another unknown is not known
+            if folded && !vias.contains_key(&(false, rel, row.to_vec())) {
+                continue;
+            }
             let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
             s.eval.give_unknown(name, book, &args);
         }
+    }
+}
+
+type U = (bool, usize, Vec<u64>);
+
+/// Where each unknown outside the engine's own relations was reached from: of the ways it was reached, the first
+/// that does not come back to it, followed through the engine's own relations (a fold's group to its members) to
+/// what they read.
+fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
+    let all: HashMap<U, Vec<(U, u64)>> = prog.unk_via.lock().unwrap().clone();
+    let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
+    let reaches = |from: &U, to: &U| {
+        let mut seen = std::collections::HashSet::new();
+        let mut todo = vec![from.clone()];
+        while let Some(u) = todo.pop() {
+            if u == *to {
+                return true;
+            }
+            if seen.insert(u.clone()) {
+                todo.extend(all.get(&u).into_iter().flatten().map(|x| x.0.clone()));
+            }
+        }
+        false
+    };
+    let mut chosen: HashMap<U, (U, u64)> = HashMap::new();
+    for (to, ways) in &all {
+        if let Some(w) = ways.iter().find(|w| !reaches(&w.0, to)).or(ways.first()) {
+            chosen.insert(to.clone(), w.clone());
+        }
+    }
+    let mut out = HashMap::new();
+    for (to, (mut from, rule)) in chosen.iter().filter(|(to, _)| !inner(to)).map(|(t, f)| (t.clone(), f.clone())) {
+        let mut hops = 0;
+        while inner(&from) && hops < 16 {
+            let next = chosen.get(&from).map(|f| f.0.clone()).or_else(|| {
+                let ag = prog.aggs.iter().find(|a| a.into == from.1)?;
+                let g = ag.group.min(from.2.len());
+                chosen.iter().filter(|(k, _)| k.1 == ag.of && k.2.len() >= g && k.2[..g] == from.2[..g]).map(|(_, f)| f.0.clone()).min()
+            });
+            match next {
+                Some(f) => from = f,
+                None => break,
+            }
+            hops += 1;
+        }
+        if !inner(&from) {
+            out.insert(to, (from, rule));
+        }
+    }
+    out
+}
+
+/// Where each unknown was reached from, so that a whynot walks back to the fault.
+pub fn vias(s: &mut Session, prog: &Program) {
+    let d = val::dict();
+    let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
+    for (to, (from, rule)) in resolved(prog) {
+        let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
+        let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
+        let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
+        let fa: Vec<Term> = from.2.iter().map(|v| term(s, *v)).collect();
+        let rule = s.eval.h.intern(&d.text(rule).unwrap_or_default());
+        s.eval.unknown_via((to.0, tn, tb, &ta), (from.0, fname, fb, &fa), rule);
     }
 }

@@ -2519,6 +2519,21 @@ impl Eval {
         self.lat.carry.unknown.insert(Unknown::Cell((cell.0, cell.1, cell.2.into())), Some((f, rule)));
     }
 
+    /// An unknown (a cell, or a tuple) reached by `rule` from another, for an engine that evaluates elsewhere.
+    pub fn unknown_via(&mut self, to: (bool, Sym, Sym, &[Term]), from: (bool, Sym, Sym, &[Term]), rule: Sym) {
+        let mk = |(c, r, b, a): (bool, Sym, Sym, &[Term])| match (c, a.is_empty()) {
+            (true, true) => Unknown::Rel(r),
+            (true, false) => Unknown::Cell((r, b, a.into())),
+            _ => Unknown::Tuple(r, b, a.into()),
+        };
+        let f = mk(from);
+        self.lat.carry.unknown.entry(f.clone()).or_insert(None);
+        let e = self.lat.carry.unknown.entry(mk(to)).or_insert(None);
+        if e.is_none() {
+            *e = Some((f, rule));
+        }
+    }
+
     pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
         self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
     }
