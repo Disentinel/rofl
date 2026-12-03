@@ -1323,6 +1323,9 @@ impl Program {
                 }
             }
         }
+        // the hole sits above every layer that may say one, reading none of its rows
+        let hole_from = edges.len();
+        let mut hole_to = None;
         if let Some(hr) = self.hole {
             let mut reads = vec![false; n];
             reads[hr] = true;
@@ -1348,6 +1351,7 @@ impl Program {
                     edges.push((hr, a.into, 1));
                 }
             }
+            hole_to = Some(edges.len());
         }
         for round in 0..=n {
             let mut moved = false;
@@ -1368,8 +1372,11 @@ impl Program {
             r.stratum = s[i];
             r.last_read = s[i];
         }
-        for &(h, b, _) in &edges {
-            self.rels[b].last_read = self.rels[b].last_read.max(s[h]);
+        let hole_to = hole_to.unwrap_or(hole_from);
+        for (i, &(h, b, _)) in edges.iter().enumerate() {
+            if !(hole_from..hole_to).contains(&i) {
+                self.rels[b].last_read = self.rels[b].last_read.max(s[h]);
+            }
         }
         for t in &self.trees {
             self.rels[t.of].last_read = self.rels[t.of].last_read.max(self.rels[t.rel].last_read);
