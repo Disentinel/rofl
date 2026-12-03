@@ -4363,3 +4363,7 @@ work_state(w_libraries_by_domain_with_versions, done).
 work(w_drop_the_train_scanner_link,
   "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/lang/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
 work_state(w_drop_the_train_scanner_link, done).
+
+work(w_keywise_copy_one_summary,
+  "From f_a_default_object_is_read_at_its_members (2026-12-03): a key-wise copy, `t[k] = s[k]` over the keys of s (Chart.js's merge/_merger), is summarised per key with the key read from every source ever merged, so each call writes every key onto every target (125 keys, wput x3.5 when the registry's calls are placed). Summarise it as one row, the target takes the source's members, read where a rule asks; then an instance exported as default (`export default new Registry()`) can be read at its members as the object literal is, and Chart.js keeps its time.").
+work_state(w_keywise_copy_one_summary, open).

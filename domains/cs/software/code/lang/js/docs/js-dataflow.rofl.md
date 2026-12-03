@@ -6564,8 +6564,21 @@ In the flow:
   - [`may_be`](js-callgraph.rofl.md#may_be)(X, VK, V);
   - VK differs from `node`.
 
-> an object exported as default is open where it is imported: carried as a node, Chart.js's took their members to every
-> importer and the run went from 8 s to over 115 s; a function or a class is carried (exports_default), as a named export is
+> an object literal exported as default is read at its members where it is imported (`utils.isFunction(x)` calls the
+> function the object holds); handed on whole it is open, and so is any other object exported as default. Carried whole
+> as a node, Chart.js's plugin objects and `export default new Registry()` went into every hook's parameters and the run
+> went from 8 s to over 115 s; the registry alone, read at its members, to 49 s, as the calls it places run `merge`,
+> whose summary writes every key any source of it holds onto every target (f_a_default_object_is_read_at_its_members)
+
+<a id="default_object"></a>`default_object`(E, D) if all of:
+  - [`default_import`](#default_import)(E, X);
+  - [`node_of`](#node_of)(X, D);
+  - [`obj_lit`](#obj_lit)(D).
+
+`member_cp`(a [member access](#member_node_v) N, D, Key) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(N, E);
+  - [`default_object`](#default_object)(E, D);
+  - N [selects](#selects) Key.
 
 `may_be`(E, `open`, `open`) if all of:
   - [`default_import`](#default_import)(E, X);

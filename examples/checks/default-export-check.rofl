@@ -1,7 +1,9 @@
 -- default-export-check.rofl — a function or a class reaches its importer however it is exported (world
 -- js_default_export over examples/default-export/src): `export default A;` after the class, `export default class D`,
 -- `export default function g`, `export default g2;` after the function, beside the named `export class E` and
--- `export { h }`. Each call of b.js runs the constructor or the function the other file declares; dx_unplaced is empty.
+-- `export { h }`; an object literal exported as default, `export default { k }` and `export default u;` after
+-- `const u = {...}`, read at its member (`o.k()`, `u.m()`). Each call of b.js runs the constructor or the function the other
+-- file declares; dx_unplaced is empty.
 dx_site(C, Name, Line) :- callee[value](C, E), ref[value](E, Name), at[tree](C, "src/b.js", Line).
 dx_site(C, Name, Line) :- callee[value](C, E), member[value](E, _, Name), at[tree](C, "src/b.js", Line).
 dx_runs(Line, Name, File, To) :- dx_site(C, Name, Line), runs[code](C, G), at[tree](G, File, To).

@@ -675,6 +675,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", walks_
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", unseen_module).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", import_local).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", default_value).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", default_object).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", default_import).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-model.rofl", imports).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-model.rofl", edb).
