@@ -5,6 +5,7 @@ mod join;
 mod dscycle;
 mod label;
 mod plan;
+mod prof;
 mod shrug;
 mod store;
 mod survey;
@@ -64,6 +65,8 @@ fn main() {
     // evaluation whose rules read them
     let mut shrug_child: Option<(String, String)> = None;
     let mut cells_child: Option<(String, String)> = None;
+    // `--profile-round OUT`: the evaluation whose profile the rules that read the book `profile` read, written to OUT
+    let mut profile_child: Option<String> = None;
     // `--widen-round GIVEN OUT`: an evaluation that widens the hulls declared `widen N`, or under a descent holds
     // the widened cells GIVEN names and gathers what the rules give them; OUT says which and what
     let mut widen_child: Option<(String, String)> = None;
@@ -108,6 +111,7 @@ fn main() {
             "--shrug-round" => shrug_child = Some((args.next().expect("--shrug-round IN OUT"), args.next().expect("--shrug-round IN OUT"))),
             "--cells-round" => cells_child = Some((args.next().expect("--cells-round IN OUT"), args.next().expect("--cells-round IN OUT"))),
             "--widen-round" => widen_child = Some((args.next().expect("--widen-round GIVEN OUT"), args.next().expect("--widen-round GIVEN OUT"))),
+            "--profile-round" => profile_child = Some(args.next().expect("--profile-round OUT")),
             "--holed" => holed = Some(args.next().expect("--holed FILE")),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
@@ -179,7 +183,7 @@ fn main() {
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 asks_out = w.rules.iter().any(|r| r.head.rel.starts_with("want_key[") || r.head.rel.starts_with("scan_request["));
-                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || strata || asks_out {
+                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -296,6 +300,26 @@ fn main() {
             facts.push(("hole[$kernel]".to_string(), 2, Vec::new()));
         }
     }
+    // a rule that reads the book `profile` of a world given none: the world is evaluated once to be profiled, and
+    // again with its profile as facts, as `rofl load` writes it after the evaluation and reads it in the round after
+    let given_profile = facts.iter().any(|f| prof::asked(&f.0) && !f.2.is_empty());
+    let reads_profile = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if prof::asked(&l.rel))));
+    if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
+        let out = std::env::temp_dir().join(format!("mesh-profile-{}.rofl", std::process::id()));
+        let me = std::env::current_exe().unwrap();
+        let st = std::process::Command::new(&me).args(std::env::args().skip(1)).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
+        if !st.as_ref().is_ok_and(|s| s.success()) {
+            eprintln!("refused: the evaluation to be profiled failed ({st:?})");
+            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        }
+        let st = std::process::Command::new(&me).args(std::env::args().skip(1)).arg(&out).status();
+        let _ = std::fs::remove_file(&out);
+        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+    }
+    let base_rows: BTreeMap<String, usize> = facts.iter().map(|(n, a, rows)| (n.clone(), if *a == 0 { 1 } else { rows.len() / a })).collect();
+    if profile_child.is_some() {
+        eval::PROFILE.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     // the cells as facts, for the rules that read them: written from an evaluation of the world before them; the
     // cells of the rules that conclude `@next` are the next tick's
     let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..wfs::NOW].iter().any(|c| c.0 == l.rel))));
@@ -393,7 +417,7 @@ fn main() {
             p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || !sealed);
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
-            p.wit |= !p.widen.is_empty();
+            p.wit |= !p.widen.is_empty() || profile_child.is_some();
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
@@ -589,6 +613,9 @@ fn main() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
         shown[i] |= (shrug_child.is_some() || judge_shrug) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
         shown[i] |= widen_child.is_some() && prog.hole == Some(i);
+    }
+    if profile_child.is_some() {
+        shown.iter_mut().for_each(|x| *x = true);
     }
     let ds_comp = if ds_first { dscycle::comp(&prog) } else { Vec::new() };
     if ds_child.is_some() {
@@ -897,6 +924,16 @@ fn main() {
         sum(|s| s.reads),
         sum(|s| s.seal_ns) as f64 / 1e9
     );
+    if let Some(out) = &profile_child {
+        let profs: Vec<&eval::Prof> = stats.iter().filter_map(|s| s.prof.as_deref()).collect();
+        let walked: Vec<String> = trees.iter().flat_map(|t| [t.2.clone(), t.3.clone()]).filter(|x| !x.is_empty()).collect();
+        let mut text = prof::text(&prog, &profs, &results.lock().unwrap(), &base_rows, &walked);
+        if let Some(s) = session.as_mut() {
+            text.push_str(&s.eval.kernel_profile());
+        }
+        std::fs::write(out, text).expect("--profile-round OUT");
+        std::process::exit(0);
+    }
     if eval::trace() {
         let mut by = vec![0u64; prog.plans.len()];
         for st in stats.iter() {

@@ -127,6 +127,35 @@ pub struct Stats {
     pub seal_ns: u64,
     /// Rows read by each plan, under MESH_TRACE.
     pub by_plan: Vec<u64>,
+    /// What each rule and premise cost, where a rule reads the book `profile`.
+    pub prof: Option<Box<Prof>>,
+}
+
+/// The profile's counts: per plan and step the partial rows that reached it, the rows read there and its widest
+/// read; per plan the solutions concluded; per rule the rows new and the solutions that added nothing; the rounds
+/// each rule fired in, and whether over the whole store.
+#[derive(Default, Clone)]
+pub struct Prof {
+    pub steps: Vec<Vec<[u64; 3]>>,
+    pub conc: Vec<u64>,
+    pub fresh: Vec<u64>,
+    pub again: Vec<u64>,
+    pub fired: std::collections::HashSet<(usize, u64, bool)>,
+    pub whole: bool,
+}
+
+pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+impl Prof {
+    pub fn new(prog: &Program) -> Prof {
+        Prof {
+            steps: prog.plans.iter().map(|p| vec![[0; 3]; p.steps.len()]).collect(),
+            conc: vec![0; prog.plans.len()],
+            fresh: vec![0; prog.rules.len()],
+            again: vec![0; prog.rules.len()],
+            ..Prof::default()
+        }
+    }
 }
 
 pub struct Cx {
@@ -982,7 +1011,11 @@ impl Cx {
             inserts: BTreeMap::new(),
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
-            stats: Stats { by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() }, ..Stats::default() },
+            stats: Stats {
+                by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() },
+                prof: PROFILE.load(std::sync::atomic::Ordering::Relaxed).then(|| Box::new(Prof::new(prog))),
+                ..Stats::default()
+            },
             row: Vec::new(),
             wbuf: Vec::new(),
             usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
@@ -1200,6 +1233,11 @@ impl Cx {
         let i = match self.sets[rel].insert(row) {
             Ins::New(i) => i,
             Ins::Held(i) => {
+                if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
+                    if let Some(a) = pf.again.get_mut(r as usize) {
+                        *a += 1;
+                    }
+                }
                 if prog.wit {
                     self.sets[rel].witness(i, wit);
                 }
@@ -1215,6 +1253,11 @@ impl Cx {
             self.sets[rel].witness(i, wit);
         }
         self.stats.derived += 1;
+        if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
+            if let Some(a) = pf.fresh.get_mut(r as usize) {
+                *a += 1;
+            }
+        }
         // a join's contribution makes the cell's new value, which is the fact
         let joined;
         let row = if matches!(prog.rels[rel].lat.as_deref(), Some("union" | "hull" | "bitor")) {
@@ -1507,6 +1550,13 @@ impl Cx {
         self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
+    fn note_read(&mut self, p: usize, k: usize, n: u64) {
+        if let Some(c) = self.stats.prof.as_deref_mut().and_then(|pf| pf.steps[p].get_mut(k)) {
+            c[1] += n;
+            c[2] = c[2].max(n);
+        }
+    }
+
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
         // a lattice's cell is owned by its key, so one worker holds its value; a threshold's members by their group
         let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
@@ -1598,6 +1648,16 @@ fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usiz
 
 pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64) {
     let plan = &prog.plans[p];
+    if let Some(pf) = cx.stats.prof.as_deref_mut() {
+        if k == 0 {
+            pf.fired.insert((plan.rule, round_of(cur), pf.whole));
+        }
+        match pf.steps[p].get_mut(k) {
+            Some(c) => c[0] += 1,
+            None if cx.unk == 0 => pf.conc[p] += 1,
+            None => {}
+        }
+    }
     if k == plan.steps.len() {
         let rule = &prog.rules[plan.rule];
         let mut row = [0u64; 32];
@@ -2025,8 +2085,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                 }
             }
+            let mut nr = 0u64;
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
+                nr += 1;
                 if open && row.contains(&any()) {
                     return;
                 }
@@ -2038,6 +2100,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             });
+            cx.note_read(p, k, nr);
         }
         Step::Tree { tree, args, known, acts, neg, at } => {
             let ix = prog.tree(*tree, arrs);
@@ -2057,13 +2120,16 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 return;
             }
+            let mut nr = 0u64;
             ix.each(up, down, |pv, dv| {
                 cx.stats.reads += 1;
+                nr += 1;
                 if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
                     cx.prem[*at] = Prem::Pair(*tree as u32, pv, dv);
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             });
+            cx.note_read(p, k, nr);
             // an edge open below a known parent: the parent and its ancestors reach every node
             if !tree_open(prog, arrs, *tree).is_empty() {
                 let opens = tree_open(prog, arrs, *tree);
@@ -2725,6 +2791,9 @@ impl Worker {
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
+        if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
+            pf.whole = true;
+        }
         for &p in &prog.naive[s as usize] {
             let plan = &prog.plans[p];
             // what layer 0 starts from comes in as new in its first round
@@ -2794,6 +2863,9 @@ impl Worker {
                     self.cx.unsure = 0;
                 }
             }
+        }
+        if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
+            pf.whole = false;
         }
     }
 
