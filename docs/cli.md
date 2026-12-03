@@ -866,6 +866,13 @@ rofl load --ask 'effect_named[effect](Q, E)' @cs/software/code/graph \
   domains/cs/software/code/graph/effects.rofl domains/cs/software/code/graph/effects/*.rofl code.rofl
 ```
 
+The JS model writes the same words over the same table (`effects/vocabulary.rofl`, `effects/typescript.rofl`) with
+`domains/cs/software/code/lang/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
+of values (the module a value came out of, a name an import takes from it, a runtime global), so
+`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
+`area_of[effect]`, `api_unknown[effect](Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
+`graph_effects`'s TypeScript.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

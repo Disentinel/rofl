@@ -1,0 +1,53 @@
+-- js-api-effects.rofl — WHAT A JS FUNCTION DOES OUTSIDE ITS PROGRAM, in the words of @graph's effects
+-- (graph/effects/vocabulary.rofl) and by its table for the family (graph/effects/typescript.rofl): the network, the disk,
+-- the operating system, the clock. The root of a call is found by the flow of values, not by the name: the module a value
+-- came out of (external_value), the name an import takes from it, a global of the runtime; then the member called on
+-- it, or a method of a value an outside call made ("Root.Key"). A function has the effects of the outside calls it
+-- makes and of the corpus functions it calls (calls[code]).
+--
+--   api_at[effect](C, Root, Key)   the outside call C is Key of Root as the table writes it ("fs", "readFile")
+--   call_effect[effect](C, E)      the call C has the effect E
+--   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
+--   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
+--   api_unknown[effect](R, K, N)   the outside APIs no row covers, with how often they are called
+
+imports(effect, value). imports(effect, code). imports(effect, flow). imports(effect, tree). imports(effect, main).
+imports(code, effect). imports(main, effect).
+
+-- the module as the table names it: `node:fs` is fs
+lib_spec[effect](S, S) :- external_module[code](S).
+lib_spec[effect](S, R) :- external_module[code](S), H is str_pre(S, ":"), H = "node", LS is str_len(S), N is LS - 5,
+                          R is str_sub(S, 5, N).
+api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
+api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
+                              lib_spec[effect](S, R).
+api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
+api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
+api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
+
+ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _).
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
+                               api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+-- a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
+made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
+made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), node_of[flow](X, V),
+                              made_as[effect](V, T), not api_call[effect](C, _, _).
+-- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
+may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
+
+api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E).
+call_effect[effect](C, E) :- api_at[effect](C, R, _), api_effect(javascript, R, "*", E).
+effect_of[effect](F, E) :- nearest_fn[code](F, C), call_effect[effect](C, E).
+effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
+effect_of[effect](F, E) :- calls[code](F, G), effect_of[effect](G, E).
+area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+
+api_said[effect](C) :- call_effect[effect](C, _).
+api_unknown[effect](R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C), N is count(C2 : api_at[effect](C2, R, K)).

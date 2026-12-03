@@ -1,0 +1,11 @@
+-- effects/vocabulary.rofl — WHAT A FUNCTION MAY DO OUTSIDE ITS PROGRAM, the words every model of effects writes in
+-- [effect] (call_effect, effect_of, area_of): @graph's effects.rofl for any tree-sitter language and the JS model's
+-- js-api-effects.rofl, both over the tables of this folder. effect(E, Area): Area is what a person asks about.
+edb(effect). edb(api_effect).
+effect(net_connect, net).   effect(net_listen, net).   effect(net_request, net).  effect(dns, net).
+effect(disk_read, disk).    effect(disk_write, disk).  effect(disk_delete, disk). effect(disk_meta, disk).
+effect(proc_spawn, os).     effect(proc_exit, os).     effect(proc_signal, os).   effect(env_read, os).
+effect(env_write, os).      effect(os_info, os).
+effect(clock, time).        effect(sleep, time).
+effect(random, random).
+effect(stdin, io).          effect(stdout, io).

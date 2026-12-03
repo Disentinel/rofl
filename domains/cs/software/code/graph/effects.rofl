@@ -21,14 +21,7 @@
 
 imports(effect, graph). imports(effect, value). imports(effect, code). imports(effect, ast_ts). imports(effect, main).
 
-edb(effect). edb(api_effect).
-effect(net_connect, net).   effect(net_listen, net).   effect(net_request, net).  effect(dns, net).
-effect(disk_read, disk).    effect(disk_write, disk).  effect(disk_delete, disk). effect(disk_meta, disk).
-effect(proc_spawn, os).     effect(proc_exit, os).     effect(proc_signal, os).   effect(env_read, os).
-effect(env_write, os).      effect(os_info, os).
-effect(clock, time).        effect(sleep, time).
-effect(random, random).
-effect(stdin, io).          effect(stdout, io).
+-- the vocabulary and the tables' declarations are effects/vocabulary.rofl, shared with the JS model
 
 -- THE ROOT A VALUE IS READ FROM ---------------------------------------------------------------------------------------
 -- a place an import binds: the module itself (`import os`, `const fs = require('fs')`) or one of its names
