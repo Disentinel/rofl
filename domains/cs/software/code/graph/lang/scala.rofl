@@ -114,11 +114,14 @@ sc_unit[ast_ts](U) :- unit[code](_, U).
 sc_binds_in[ast_ts](Name, F) :- binds[value](B, Name), node[ast_ts](B, _, _, F).
 sc_free[ast_ts](N, Name, P) :- ref[value](N, Name), ts_k[ast_ts](N, scala, identifier), node[ast_ts](N, _, _, F), file[ast_ts](P, F, _),
                                not sc_binds_in[ast_ts](Name, F).
-sc_pkg_ref[ast_ts](N, Name) :- sc_free[ast_ts](N, Name, _), sc_root[ast_ts](Name).
+sc_rel[ast_ts](N) :- sc_free[ast_ts](N, Name, P), unit[code](P, U), Spec is concat(U, concat("/", Name)), sc_unit[ast_ts](Spec).
+sc_pkg_ref[ast_ts](N, Name) :- sc_free[ast_ts](N, Name, _), sc_root[ast_ts](Name), not sc_rel[ast_ts](N).
 sc_pkg_ref[ast_ts](N, Spec) :- sc_free[ast_ts](N, Name, P), unit[code](P, U), Spec is concat(U, concat("/", Name)), sc_unit[ast_ts](Spec).
 module_ref[value](N, Spec) :- sc_pkg_ref[ast_ts](N, Spec).
 -- a package path is read from the root: `os` is the package os, not the tail of `test/os`
-exact_file[code](P) :- file[ast_ts](P, _, scala).
+-- unless the file nests its packages (`package a` then `package b`), where a name may be relative to a path no unit is
+sc_nested[ast_ts](P) :- sc_pkg[ast_ts](P, U1), sc_pkg[ast_ts](P, U2), U1 != U2.
+exact_file[code](P) :- file[ast_ts](P, _, scala), not sc_nested[ast_ts](P).
 assign[value](N, N, N)     :- sc_pkg_ref[ast_ts](N, _).
 
 -- AN IMPORT'S PATH IS A CHAIN OF MEMBERS: `a.b.C` reads a, then b of it, then C of that, as a package, an object or a class has
