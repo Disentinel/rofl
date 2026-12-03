@@ -81,8 +81,23 @@ api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member
                                 not api_mcall[effect](C, _, _).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
 lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file[ast_ts](P, _, L).
-call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E).
-call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E).
+-- JS writes a package `pkg:fs` or `pkg:node:fs` and a default import `pkg:fs.default`: a table names the module as Node
+-- does (`fs`), so a root of such a language is read also without them (`pkg:axios.default.create` is axios.create)
+root_bare(javascript). root_bare(typescript).
+root_seen[effect](L, R) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), root_bare(L).
+root_pkg[effect](L, R, R) :- root_seen[effect](L, R).
+root_pkg[effect](L, R, R2) :- root_seen[effect](L, R), 2 is str_segs(R, "pkg:"), "" is str_seg(R, "pkg:", 0),
+                              R2 is str_seg(R, "pkg:", 1).
+root_node[effect](L, R, X) :- root_pkg[effect](L, R, X).
+root_node[effect](L, R, X2) :- root_pkg[effect](L, R, X), 2 is str_segs(X, "node:"), "" is str_seg(X, "node:", 0),
+                               X2 is str_seg(X, "node:", 1).
+root_as[effect](L, R, X) :- root_node[effect](L, R, X).
+root_as[effect](L, R, X2) :- root_node[effect](L, R, X), 2 is str_segs(X, ".default"), A is str_seg(X, ".default", 0),
+                             B is str_seg(X, ".default", 1), X2 is concat(A, B).
+api_key[effect](C, L, R, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, L).
+api_key[effect](C, L, R2, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), root_as[effect](L, R, R2), R2 != R.
+call_effect[effect](C, E) :- api_key[effect](C, L, R, K), api_effect(L, R, K, E).
+call_effect[effect](C, E) :- api_key[effect](C, L, R, _), api_effect(L, R, "*", E).
 effect_of[effect](F, E) :- caller[graph](F, C), call_effect[effect](C, E).
 -- through the calls the graph places by a proof (scope, import, member, this, construct); a call it found only by
 -- name may be another function of that name, so it carries no effect
