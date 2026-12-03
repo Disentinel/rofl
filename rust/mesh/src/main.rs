@@ -652,7 +652,9 @@ fn main() {
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| r.name.split('[').next() == Some(p.rel.as_str())))).collect();
+    // a declared function's rows are set against its promise as they are let go; a tree's are kept for its walk
+    let keep_promises = std::env::var("MESH_KEEP_PROMISES").is_ok();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| (keep_promises || p.tree) && r.name.split('[').next() == Some(p.rel.as_str())))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -849,6 +851,9 @@ fn main() {
                                         let mut res = results.lock().unwrap();
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
+                                            if wk.cx.gone[r].is_none() && !shown[r] {
+                                                eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
+                                            }
                                             if let Some((n, h)) = wk.cx.gone[r] {
                                                 e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
                                                 e.1 = e.1.wrapping_add(h);
@@ -1121,6 +1126,10 @@ fn main() {
         }
     }
     // a declared function or tree that the evaluation broke refuses the world
+    if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && std::env::var("MESH_KEEP_PROMISES").is_err() {
+        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_KEEP_PROMISES", "1").status();
+        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+    }
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
         eprintln!("refused: {e}");
         std::process::exit(2);

@@ -1579,6 +1579,40 @@ impl Cx {
     }
 }
 
+/// A declared function's key with two values among the rows the workers let go: the world is then evaluated again
+/// with every such row kept, for the refusal to name them.
+pub static PROMISE_BROKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+type Seen = std::collections::HashMap<usize, (usize, std::collections::HashMap<u64, u64>)>;
+static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None);
+
+/// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
+/// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
+pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
+    let Some(p) = crate::world::PROMISES.get().and_then(|ps| ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str()))) else { return };
+    let mut g = PROMISE_SEEN.lock().unwrap();
+    let all = g.get_or_insert_with(Default::default);
+    let (n, by) = all.entry(rel).or_default();
+    let mut kb = Vec::with_capacity(p.key.len());
+    let mut vb = Vec::with_capacity(p.to.len());
+    for row in set.rows[..set.n * set.w].chunks(set.w.max(1)) {
+        if row.contains(&any()) {
+            continue;
+        }
+        kb.clear();
+        kb.extend(p.key.iter().map(|&i| row[i]));
+        vb.clear();
+        vb.extend(p.to.iter().map(|&i| row[i]));
+        let v = val::hash_row(5, &vb);
+        if *by.entry(val::hash_row(4, &kb)).or_insert(v) != v {
+            PROMISE_BROKE.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+    *n += 1;
+    if *n == peers {
+        all.remove(&rel);
+    }
+}
+
 /// Bind the premise a plan starts at from one of its rows; false if the row does not match.
 #[inline]
 fn bind(src: &[M], row: &[Val], slots: &mut [Val]) -> bool {
@@ -2917,6 +2951,7 @@ impl Worker {
             if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
+            promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);
             let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
             for &st in &rel.stores {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
