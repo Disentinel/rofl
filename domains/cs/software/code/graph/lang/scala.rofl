@@ -62,3 +62,6 @@ passes[value](G, F) :- ts_k[ast_ts](G, scala, generic_function), child[ast_ts](G
 member[value](N, O, Key) :- ts_k[ast_ts](N, scala, stable_type_identifier), child[ast_ts](N, c, 0, O), child[ast_ts](N, c, 1, K), ts_text[ast_ts](K, Key).
 ts_type_at[ast_ts](T, T) :- ts_k[ast_ts](T, scala, stable_type_identifier).
 ts_type_at[ast_ts](G, S) :- ts_k[ast_ts](G, scala, generic_type), child[ast_ts](G, type, 0, S), ts_k[ast_ts](S, scala, stable_type_identifier).
+
+ts_returns(scala, function_definition, return_type).  ts_returns(scala, function_declaration, return_type).
+ts_tparams(scala, type_parameters).

@@ -53,3 +53,8 @@ member[value](P, P, Key) :- sw_implicit[ast_ts](P, Key).
 sw_op_call[ast_ts](P, T) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, P), ts_k[ast_ts](P, swift, prefix_expression),
                             not attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, T).
 callee[value](C, T) :- sw_op_call[ast_ts](P, T), child[ast_ts](C, c, 0, P).
+
+-- the type written after the name, the second `name` of the declaration
+ts_qualified(swift, user_type).
+ts_ret[ast_ts](D, T) :- ts_k[ast_ts](D, swift, function_declaration), child[ast_ts](D, name, 1, T), ts_k[ast_ts](T, swift, user_type).
+ts_tparams(swift, type_parameters).

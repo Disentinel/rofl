@@ -125,6 +125,17 @@ denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, inst(D)), me
 denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, D), holder[graph](D), method_of[graph](D, Key, G).
 -- a value: what a construction or the call of a class makes; a name or a member that holds one
 denotes_value[graph](C, inst(D)) :- callee[value](C, F), denotes[graph](F, D), holder[graph](D).
+-- the value a call returns: an instance of the class its function declares it returns, where what it calls is known by what
+-- it names (not by_name: that reads `not placed`, so it cannot feed what places, nor placed_to, which reads `not weaker`). A function overloaded in its own holder with
+-- another return type, or none, returns nothing here: that is settled on the names written, before any call is placed
+fn_returns[graph](F, D) :- returns_type[code](F, T), denotes[graph](T, D), holder[graph](D).
+ret_name[graph](F, Name) :- returns_type[code](F, T), reads[graph](T, Name).
+ret_clash[graph](F) :- contains[graph](O, F), contains[graph](O, F2), F != F2, name_of[graph](F, N), name_of[graph](F2, N),
+                       ret_name[graph](F, R), not ret_name[graph](F2, R).
+denotes_value[graph](C, inst(D)) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), fn_returns[graph](F, D), not ret_clash[graph](F).
+-- a call or a construction stands for the value it makes: `Checker.make().check()` reads a member of it
+denotes[graph](C, inst(D)) :- mark[value](C, call), denotes_value[graph](C, inst(D)).
+denotes[graph](C, inst(D)) :- mark[value](C, construct), denotes_value[graph](C, inst(D)).
 denotes_value[graph](V, inst(D)) :- denotes[graph](V, inst(D)).
 denotes_value[graph](V, mod(U))  :- denotes[graph](V, mod(U)).
 denotes_value[graph](V, D) :- denotes[graph](V, D), is_symbol[graph](D).

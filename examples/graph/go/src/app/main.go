@@ -18,4 +18,5 @@ func main() {
 	s := &Server{name: "x"}
 	s.Start()
 	helper()
+	u.New().Open()
 }

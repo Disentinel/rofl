@@ -65,3 +65,12 @@ module_ref[value](Pre, S) :- kt_import[ast_ts](_, _, _, Pre), kt_path[ast_ts](Pr
 assign[value](I, I, Pre)  :- kt_import[ast_ts](I, _, _, Pre).
 pattern_prop[value](I, Key, B) :- kt_import[ast_ts](I, _, X, _), ts_text[ast_ts](X, Key), kt_bound_as[ast_ts](I, B).
 binds[value](B, Name)     :- kt_bound_as[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+-- a function returns the type written after its parameters: its c-th child after function_value_parameters (before it is the
+-- receiver type of an extension); a type of a path `a.B` is no simple name
+ts_qualified(kotlin, user_type).
+ts_ret[ast_ts](D, T) :- ts_k[ast_ts](D, kotlin, function_declaration), child[ast_ts](D, c, I, P), ts_k[ast_ts](P, kotlin, function_value_parameters),
+                        J is I + 1, child[ast_ts](D, c, J, T), ts_k[ast_ts](T, kotlin, K), kt_type_kind(K).
+kt_type_kind(user_type). kt_type_kind(nullable_type).
+edb(kt_type_kind).
+ts_tparams(kotlin, type_parameters).

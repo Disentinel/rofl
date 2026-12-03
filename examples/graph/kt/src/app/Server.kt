@@ -7,7 +7,7 @@ class Server : Base() {
     fun run() {
         start(1)
         checker.check("x")
-        Checker.make()
+        Checker.make().check("y")
         helper()
         this.start(2)
     }

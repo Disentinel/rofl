@@ -71,3 +71,7 @@ ts_import(csharp, using_directive).
 cs_using[ast_ts](I, Q) :- ts_k[ast_ts](I, csharp, using_directive), child[ast_ts](I, c, 0, Q), not child[ast_ts](I, name, _, _).
 module_ref[value](Q, S) :- cs_using[ast_ts](_, Q), cs_path[ast_ts](Q, S).
 spread_props[value](I, 0, Q) :- cs_using[ast_ts](I, Q).
+
+ts_returns(csharp, method_declaration, returns).  ts_returns(csharp, local_function_statement, returns).
+ts_tparams(csharp, type_parameter_list).
+ts_path_type(csharp, qualified_name).

@@ -499,24 +499,41 @@ child[ast_ts]("n01624f358c2040fb_5e8e841ce076", c, 0, "n01624f358c2040fb_e910655
 node[ast_ts]("n01624f358c2040fb_e91065523742", scala, string, "app/Server.scala").
 line[ast_ts]("n01624f358c2040fb_e91065523742", 9).
 attr[ast_ts]("n01624f358c2040fb_e91065523742", text, "\"x\"").
-child[ast_ts]("n01624f358c2040fb_3df93e85e523", c, 2, "n01624f358c2040fb_d2d259d0f210").
-node[ast_ts]("n01624f358c2040fb_d2d259d0f210", scala, call_expression, "app/Server.scala").
-line[ast_ts]("n01624f358c2040fb_d2d259d0f210", 10).
-child[ast_ts]("n01624f358c2040fb_d2d259d0f210", function, 0, "n01624f358c2040fb_ca52851e8cc4").
-node[ast_ts]("n01624f358c2040fb_ca52851e8cc4", scala, field_expression, "app/Server.scala").
-line[ast_ts]("n01624f358c2040fb_ca52851e8cc4", 10).
-child[ast_ts]("n01624f358c2040fb_ca52851e8cc4", value, 0, "n01624f358c2040fb_0954253837c2").
-node[ast_ts]("n01624f358c2040fb_0954253837c2", scala, identifier, "app/Server.scala").
-line[ast_ts]("n01624f358c2040fb_0954253837c2", 10).
-attr[ast_ts]("n01624f358c2040fb_0954253837c2", text, "Checker").
-child[ast_ts]("n01624f358c2040fb_ca52851e8cc4", field, 0, "n01624f358c2040fb_195064833744").
-node[ast_ts]("n01624f358c2040fb_195064833744", scala, identifier, "app/Server.scala").
-line[ast_ts]("n01624f358c2040fb_195064833744", 10).
-attr[ast_ts]("n01624f358c2040fb_195064833744", text, "make").
-child[ast_ts]("n01624f358c2040fb_d2d259d0f210", arguments, 0, "n01624f358c2040fb_9d8f8d8aaa23").
-node[ast_ts]("n01624f358c2040fb_9d8f8d8aaa23", scala, arguments, "app/Server.scala").
-line[ast_ts]("n01624f358c2040fb_9d8f8d8aaa23", 10).
-attr[ast_ts]("n01624f358c2040fb_9d8f8d8aaa23", text, "()").
+child[ast_ts]("n01624f358c2040fb_3df93e85e523", c, 2, "n01624f358c2040fb_b0209dd0f053").
+node[ast_ts]("n01624f358c2040fb_b0209dd0f053", scala, call_expression, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_b0209dd0f053", 10).
+child[ast_ts]("n01624f358c2040fb_b0209dd0f053", function, 0, "n01624f358c2040fb_1887b3c9cd8b").
+node[ast_ts]("n01624f358c2040fb_1887b3c9cd8b", scala, field_expression, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_1887b3c9cd8b", 10).
+child[ast_ts]("n01624f358c2040fb_1887b3c9cd8b", value, 0, "n01624f358c2040fb_4d1ed96e77d2").
+node[ast_ts]("n01624f358c2040fb_4d1ed96e77d2", scala, call_expression, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_4d1ed96e77d2", 10).
+child[ast_ts]("n01624f358c2040fb_4d1ed96e77d2", function, 0, "n01624f358c2040fb_2968dd016aeb").
+node[ast_ts]("n01624f358c2040fb_2968dd016aeb", scala, field_expression, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_2968dd016aeb", 10).
+child[ast_ts]("n01624f358c2040fb_2968dd016aeb", value, 0, "n01624f358c2040fb_14dcff3d9014").
+node[ast_ts]("n01624f358c2040fb_14dcff3d9014", scala, identifier, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_14dcff3d9014", 10).
+attr[ast_ts]("n01624f358c2040fb_14dcff3d9014", text, "Checker").
+child[ast_ts]("n01624f358c2040fb_2968dd016aeb", field, 0, "n01624f358c2040fb_a08a8b664432").
+node[ast_ts]("n01624f358c2040fb_a08a8b664432", scala, identifier, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_a08a8b664432", 10).
+attr[ast_ts]("n01624f358c2040fb_a08a8b664432", text, "make").
+child[ast_ts]("n01624f358c2040fb_4d1ed96e77d2", arguments, 0, "n01624f358c2040fb_7b338949123e").
+node[ast_ts]("n01624f358c2040fb_7b338949123e", scala, arguments, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_7b338949123e", 10).
+attr[ast_ts]("n01624f358c2040fb_7b338949123e", text, "()").
+child[ast_ts]("n01624f358c2040fb_1887b3c9cd8b", field, 0, "n01624f358c2040fb_43eb271f6601").
+node[ast_ts]("n01624f358c2040fb_43eb271f6601", scala, identifier, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_43eb271f6601", 10).
+attr[ast_ts]("n01624f358c2040fb_43eb271f6601", text, "check").
+child[ast_ts]("n01624f358c2040fb_b0209dd0f053", arguments, 0, "n01624f358c2040fb_d547fc29e226").
+node[ast_ts]("n01624f358c2040fb_d547fc29e226", scala, arguments, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_d547fc29e226", 10).
+child[ast_ts]("n01624f358c2040fb_d547fc29e226", c, 0, "n01624f358c2040fb_8585ee400355").
+node[ast_ts]("n01624f358c2040fb_8585ee400355", scala, string, "app/Server.scala").
+line[ast_ts]("n01624f358c2040fb_8585ee400355", 10).
+attr[ast_ts]("n01624f358c2040fb_8585ee400355", text, "\"y\"").
 child[ast_ts]("n01624f358c2040fb_3df93e85e523", c, 3, "n01624f358c2040fb_b8e4359fb87f").
 node[ast_ts]("n01624f358c2040fb_b8e4359fb87f", scala, call_expression, "app/Server.scala").
 line[ast_ts]("n01624f358c2040fb_b8e4359fb87f", 11).

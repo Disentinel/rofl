@@ -7,7 +7,7 @@ class Server extends Base {
   def run(): Unit = {
     start(1)
     checker.check("x")
-    Checker.make()
+    Checker.make().check("y")
     Helpers.helper()
     this.start(2)
   }

@@ -152,3 +152,10 @@ js_whole[ast_ts](I, B) :- js_src[ast_ts](I, _, _), child[ast_ts](I, c, _, C), ts
                           ts_k[ast_ts](NS, _, namespace_import), child[ast_ts](NS, c, 0, B).
 assign[value](I, B, S) :- js_whole[ast_ts](I, B), js_src[ast_ts](I, S, _).
 binds[value](B, Name)  :- js_whole[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+ts_returns(typescript, function_declaration, return_type).  ts_returns(typescript, method_definition, return_type).
+ts_returns(typescript, method_signature, return_type).  ts_returns(typescript, abstract_method_signature, return_type).
+ts_returns(tsx, function_declaration, return_type).  ts_returns(tsx, method_definition, return_type).
+ts_returns(tsx, method_signature, return_type).  ts_returns(tsx, abstract_method_signature, return_type).
+ts_tparams(typescript, type_parameters).  ts_tparams(tsx, type_parameters).
+ts_path_type(typescript, nested_type_identifier).  ts_path_type(tsx, nested_type_identifier).

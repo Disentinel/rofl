@@ -51,3 +51,10 @@ spread_props[value](I, 0, U) :- dart_uri[ast_ts](I, U, _), not child[ast_ts](I, 
 
 -- `f<int>(x)`, `util.helper<int>()`: the call is of what the instantiation's `function` names; its type arguments are not the callee
 passes[value](I, F) :- ts_k[ast_ts](I, dart, instantiation_expression), ts_c[ast_ts](I, function, 0, F).
+
+-- the return type is written in the signature of the declaration (a method's is one wrapper deeper)
+dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, function_declaration), child[ast_ts](D, signature, 0, S).
+dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, 0, S),
+                          ts_k[ast_ts](S, dart, function_signature).
+ts_ret[ast_ts](D, T) :- dart_sig[ast_ts](D, S), child[ast_ts](S, return_type, 0, T).
+ts_tparams(dart, type_parameters).

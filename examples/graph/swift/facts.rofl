@@ -742,143 +742,172 @@ child[ast_ts]("n190a6bd434b56940_f8600cc60c9e", body, 0, "n190a6bd434b56940_4b65
 node[ast_ts]("n190a6bd434b56940_4b65fb94a439", swift, function_body, "Server.swift").
 line[ast_ts]("n190a6bd434b56940_4b65fb94a439", 3).
 last[ast_ts]("n190a6bd434b56940_4b65fb94a439", 9).
-child[ast_ts]("n190a6bd434b56940_4b65fb94a439", c, 0, "n190a6bd434b56940_15d7bee6b7a7").
-node[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", swift, statements, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", 4).
-last[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", 9).
-child[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", c, 0, "n190a6bd434b56940_5cc16ba807bf").
-node[ast_ts]("n190a6bd434b56940_5cc16ba807bf", swift, call_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_5cc16ba807bf", 4).
-child[ast_ts]("n190a6bd434b56940_5cc16ba807bf", c, 0, "n190a6bd434b56940_c7a6f4f8f421").
-node[ast_ts]("n190a6bd434b56940_c7a6f4f8f421", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_c7a6f4f8f421", 4).
-attr[ast_ts]("n190a6bd434b56940_c7a6f4f8f421", text, "start").
-child[ast_ts]("n190a6bd434b56940_5cc16ba807bf", c, 1, "n190a6bd434b56940_2f39e866fc72").
-node[ast_ts]("n190a6bd434b56940_2f39e866fc72", swift, call_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_2f39e866fc72", 4).
-child[ast_ts]("n190a6bd434b56940_2f39e866fc72", c, 0, "n190a6bd434b56940_5618383533f7").
-node[ast_ts]("n190a6bd434b56940_5618383533f7", swift, value_arguments, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_5618383533f7", 4).
-child[ast_ts]("n190a6bd434b56940_5618383533f7", c, 0, "n190a6bd434b56940_5a2bbd5bf113").
-node[ast_ts]("n190a6bd434b56940_5a2bbd5bf113", swift, value_argument, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_5a2bbd5bf113", 4).
-child[ast_ts]("n190a6bd434b56940_5a2bbd5bf113", value, 0, "n190a6bd434b56940_c2a16b885ce2").
-node[ast_ts]("n190a6bd434b56940_c2a16b885ce2", swift, integer_literal, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_c2a16b885ce2", 4).
-attr[ast_ts]("n190a6bd434b56940_c2a16b885ce2", text, "1").
-child[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", c, 1, "n190a6bd434b56940_a49dc1e726a6").
-node[ast_ts]("n190a6bd434b56940_a49dc1e726a6", swift, call_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_a49dc1e726a6", 5).
-child[ast_ts]("n190a6bd434b56940_a49dc1e726a6", c, 0, "n190a6bd434b56940_78e5bdc38222").
-node[ast_ts]("n190a6bd434b56940_78e5bdc38222", swift, navigation_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_78e5bdc38222", 5).
-child[ast_ts]("n190a6bd434b56940_78e5bdc38222", target, 0, "n190a6bd434b56940_aa102cc96ba4").
-node[ast_ts]("n190a6bd434b56940_aa102cc96ba4", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_aa102cc96ba4", 5).
-attr[ast_ts]("n190a6bd434b56940_aa102cc96ba4", text, "checker").
-child[ast_ts]("n190a6bd434b56940_78e5bdc38222", suffix, 0, "n190a6bd434b56940_d0a87d64a963").
-node[ast_ts]("n190a6bd434b56940_d0a87d64a963", swift, navigation_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_d0a87d64a963", 5).
-child[ast_ts]("n190a6bd434b56940_d0a87d64a963", suffix, 0, "n190a6bd434b56940_6eb7411d6bb4").
-node[ast_ts]("n190a6bd434b56940_6eb7411d6bb4", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_6eb7411d6bb4", 5).
-attr[ast_ts]("n190a6bd434b56940_6eb7411d6bb4", text, "check").
-child[ast_ts]("n190a6bd434b56940_a49dc1e726a6", c, 1, "n190a6bd434b56940_e236e8bc745d").
-node[ast_ts]("n190a6bd434b56940_e236e8bc745d", swift, call_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_e236e8bc745d", 5).
-child[ast_ts]("n190a6bd434b56940_e236e8bc745d", c, 0, "n190a6bd434b56940_55070d3ea9ee").
-node[ast_ts]("n190a6bd434b56940_55070d3ea9ee", swift, value_arguments, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_55070d3ea9ee", 5).
-child[ast_ts]("n190a6bd434b56940_55070d3ea9ee", c, 0, "n190a6bd434b56940_5a74b13228f4").
-node[ast_ts]("n190a6bd434b56940_5a74b13228f4", swift, value_argument, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_5a74b13228f4", 5).
-child[ast_ts]("n190a6bd434b56940_5a74b13228f4", value, 0, "n190a6bd434b56940_889f943a5315").
-node[ast_ts]("n190a6bd434b56940_889f943a5315", swift, line_string_literal, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_889f943a5315", 5).
-child[ast_ts]("n190a6bd434b56940_889f943a5315", text, 0, "n190a6bd434b56940_28d905494daf").
-node[ast_ts]("n190a6bd434b56940_28d905494daf", swift, line_str_text, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_28d905494daf", 5).
-attr[ast_ts]("n190a6bd434b56940_28d905494daf", text, "x").
-child[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", c, 2, "n190a6bd434b56940_7cb631bc4886").
-node[ast_ts]("n190a6bd434b56940_7cb631bc4886", swift, call_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_7cb631bc4886", 6).
-child[ast_ts]("n190a6bd434b56940_7cb631bc4886", c, 0, "n190a6bd434b56940_8f8311f463b9").
-node[ast_ts]("n190a6bd434b56940_8f8311f463b9", swift, navigation_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_8f8311f463b9", 6).
-child[ast_ts]("n190a6bd434b56940_8f8311f463b9", target, 0, "n190a6bd434b56940_88612201b90e").
-node[ast_ts]("n190a6bd434b56940_88612201b90e", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_88612201b90e", 6).
-attr[ast_ts]("n190a6bd434b56940_88612201b90e", text, "Checker").
-child[ast_ts]("n190a6bd434b56940_8f8311f463b9", suffix, 0, "n190a6bd434b56940_96eed9966a5b").
-node[ast_ts]("n190a6bd434b56940_96eed9966a5b", swift, navigation_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_96eed9966a5b", 6).
-child[ast_ts]("n190a6bd434b56940_96eed9966a5b", suffix, 0, "n190a6bd434b56940_99b28950a59d").
-node[ast_ts]("n190a6bd434b56940_99b28950a59d", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_99b28950a59d", 6).
-attr[ast_ts]("n190a6bd434b56940_99b28950a59d", text, "make").
-child[ast_ts]("n190a6bd434b56940_7cb631bc4886", c, 1, "n190a6bd434b56940_2ffc1d726b8c").
-node[ast_ts]("n190a6bd434b56940_2ffc1d726b8c", swift, call_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_2ffc1d726b8c", 6).
-child[ast_ts]("n190a6bd434b56940_2ffc1d726b8c", c, 0, "n190a6bd434b56940_4fbaf654ef51").
-node[ast_ts]("n190a6bd434b56940_4fbaf654ef51", swift, value_arguments, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_4fbaf654ef51", 6).
-attr[ast_ts]("n190a6bd434b56940_4fbaf654ef51", text, "()").
-child[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", c, 3, "n190a6bd434b56940_47188f7ca25e").
-node[ast_ts]("n190a6bd434b56940_47188f7ca25e", swift, assignment, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_47188f7ca25e", 7).
-child[ast_ts]("n190a6bd434b56940_47188f7ca25e", target, 0, "n190a6bd434b56940_fbd322a00425").
-node[ast_ts]("n190a6bd434b56940_fbd322a00425", swift, directly_assignable_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_fbd322a00425", 7).
-child[ast_ts]("n190a6bd434b56940_fbd322a00425", c, 0, "n190a6bd434b56940_678bd05a9aae").
-node[ast_ts]("n190a6bd434b56940_678bd05a9aae", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_678bd05a9aae", 7).
-attr[ast_ts]("n190a6bd434b56940_678bd05a9aae", text, "_").
-attr[ast_ts]("n190a6bd434b56940_47188f7ca25e", operator, "=").
-child[ast_ts]("n190a6bd434b56940_47188f7ca25e", result, 0, "n190a6bd434b56940_dfb8d8b4cae0").
-node[ast_ts]("n190a6bd434b56940_dfb8d8b4cae0", swift, call_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_dfb8d8b4cae0", 7).
-child[ast_ts]("n190a6bd434b56940_dfb8d8b4cae0", c, 0, "n190a6bd434b56940_3dc91b6b0785").
-node[ast_ts]("n190a6bd434b56940_3dc91b6b0785", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_3dc91b6b0785", 7).
-attr[ast_ts]("n190a6bd434b56940_3dc91b6b0785", text, "helper").
-child[ast_ts]("n190a6bd434b56940_dfb8d8b4cae0", c, 1, "n190a6bd434b56940_ab1ba9839aec").
-node[ast_ts]("n190a6bd434b56940_ab1ba9839aec", swift, call_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_ab1ba9839aec", 7).
-child[ast_ts]("n190a6bd434b56940_ab1ba9839aec", c, 0, "n190a6bd434b56940_62cb0afb82d0").
-node[ast_ts]("n190a6bd434b56940_62cb0afb82d0", swift, value_arguments, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_62cb0afb82d0", 7).
-attr[ast_ts]("n190a6bd434b56940_62cb0afb82d0", text, "()").
-child[ast_ts]("n190a6bd434b56940_15d7bee6b7a7", c, 4, "n190a6bd434b56940_840ae5cd8e70").
-node[ast_ts]("n190a6bd434b56940_840ae5cd8e70", swift, call_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_840ae5cd8e70", 8).
-child[ast_ts]("n190a6bd434b56940_840ae5cd8e70", c, 0, "n190a6bd434b56940_dc2a96cd0810").
-node[ast_ts]("n190a6bd434b56940_dc2a96cd0810", swift, navigation_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_dc2a96cd0810", 8).
-child[ast_ts]("n190a6bd434b56940_dc2a96cd0810", target, 0, "n190a6bd434b56940_01ce61eff516").
-node[ast_ts]("n190a6bd434b56940_01ce61eff516", swift, self_expression, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_01ce61eff516", 8).
-attr[ast_ts]("n190a6bd434b56940_01ce61eff516", text, "self").
-attr[ast_ts]("n190a6bd434b56940_01ce61eff516", token, "self").
-child[ast_ts]("n190a6bd434b56940_dc2a96cd0810", suffix, 0, "n190a6bd434b56940_58d88a69b71f").
-node[ast_ts]("n190a6bd434b56940_58d88a69b71f", swift, navigation_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_58d88a69b71f", 8).
-child[ast_ts]("n190a6bd434b56940_58d88a69b71f", suffix, 0, "n190a6bd434b56940_610b7becd426").
-node[ast_ts]("n190a6bd434b56940_610b7becd426", swift, simple_identifier, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_610b7becd426", 8).
-attr[ast_ts]("n190a6bd434b56940_610b7becd426", text, "start").
-child[ast_ts]("n190a6bd434b56940_840ae5cd8e70", c, 1, "n190a6bd434b56940_af0f16f518c9").
-node[ast_ts]("n190a6bd434b56940_af0f16f518c9", swift, call_suffix, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_af0f16f518c9", 8).
-child[ast_ts]("n190a6bd434b56940_af0f16f518c9", c, 0, "n190a6bd434b56940_7c619a9e2aa7").
-node[ast_ts]("n190a6bd434b56940_7c619a9e2aa7", swift, value_arguments, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_7c619a9e2aa7", 8).
-child[ast_ts]("n190a6bd434b56940_7c619a9e2aa7", c, 0, "n190a6bd434b56940_cc8bc132a750").
-node[ast_ts]("n190a6bd434b56940_cc8bc132a750", swift, value_argument, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_cc8bc132a750", 8).
-child[ast_ts]("n190a6bd434b56940_cc8bc132a750", value, 0, "n190a6bd434b56940_f60ecdbb3395").
-node[ast_ts]("n190a6bd434b56940_f60ecdbb3395", swift, integer_literal, "Server.swift").
-line[ast_ts]("n190a6bd434b56940_f60ecdbb3395", 8).
-attr[ast_ts]("n190a6bd434b56940_f60ecdbb3395", text, "2").
+child[ast_ts]("n190a6bd434b56940_4b65fb94a439", c, 0, "n190a6bd434b56940_1b9eee533759").
+node[ast_ts]("n190a6bd434b56940_1b9eee533759", swift, statements, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_1b9eee533759", 4).
+last[ast_ts]("n190a6bd434b56940_1b9eee533759", 9).
+child[ast_ts]("n190a6bd434b56940_1b9eee533759", c, 0, "n190a6bd434b56940_9e4157bdcf3e").
+node[ast_ts]("n190a6bd434b56940_9e4157bdcf3e", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_9e4157bdcf3e", 4).
+child[ast_ts]("n190a6bd434b56940_9e4157bdcf3e", c, 0, "n190a6bd434b56940_66f572280943").
+node[ast_ts]("n190a6bd434b56940_66f572280943", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_66f572280943", 4).
+attr[ast_ts]("n190a6bd434b56940_66f572280943", text, "start").
+child[ast_ts]("n190a6bd434b56940_9e4157bdcf3e", c, 1, "n190a6bd434b56940_d5ca88ac2fa4").
+node[ast_ts]("n190a6bd434b56940_d5ca88ac2fa4", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_d5ca88ac2fa4", 4).
+child[ast_ts]("n190a6bd434b56940_d5ca88ac2fa4", c, 0, "n190a6bd434b56940_316d6b70488e").
+node[ast_ts]("n190a6bd434b56940_316d6b70488e", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_316d6b70488e", 4).
+child[ast_ts]("n190a6bd434b56940_316d6b70488e", c, 0, "n190a6bd434b56940_157341fc1b05").
+node[ast_ts]("n190a6bd434b56940_157341fc1b05", swift, value_argument, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_157341fc1b05", 4).
+child[ast_ts]("n190a6bd434b56940_157341fc1b05", value, 0, "n190a6bd434b56940_1226083144d0").
+node[ast_ts]("n190a6bd434b56940_1226083144d0", swift, integer_literal, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_1226083144d0", 4).
+attr[ast_ts]("n190a6bd434b56940_1226083144d0", text, "1").
+child[ast_ts]("n190a6bd434b56940_1b9eee533759", c, 1, "n190a6bd434b56940_80e081bcb37d").
+node[ast_ts]("n190a6bd434b56940_80e081bcb37d", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_80e081bcb37d", 5).
+child[ast_ts]("n190a6bd434b56940_80e081bcb37d", c, 0, "n190a6bd434b56940_7185317aacc0").
+node[ast_ts]("n190a6bd434b56940_7185317aacc0", swift, navigation_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_7185317aacc0", 5).
+child[ast_ts]("n190a6bd434b56940_7185317aacc0", target, 0, "n190a6bd434b56940_6998da645293").
+node[ast_ts]("n190a6bd434b56940_6998da645293", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_6998da645293", 5).
+attr[ast_ts]("n190a6bd434b56940_6998da645293", text, "checker").
+child[ast_ts]("n190a6bd434b56940_7185317aacc0", suffix, 0, "n190a6bd434b56940_87925f6a6a5e").
+node[ast_ts]("n190a6bd434b56940_87925f6a6a5e", swift, navigation_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_87925f6a6a5e", 5).
+child[ast_ts]("n190a6bd434b56940_87925f6a6a5e", suffix, 0, "n190a6bd434b56940_f5ef4bfdf0ce").
+node[ast_ts]("n190a6bd434b56940_f5ef4bfdf0ce", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_f5ef4bfdf0ce", 5).
+attr[ast_ts]("n190a6bd434b56940_f5ef4bfdf0ce", text, "check").
+child[ast_ts]("n190a6bd434b56940_80e081bcb37d", c, 1, "n190a6bd434b56940_8f1a274053f7").
+node[ast_ts]("n190a6bd434b56940_8f1a274053f7", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_8f1a274053f7", 5).
+child[ast_ts]("n190a6bd434b56940_8f1a274053f7", c, 0, "n190a6bd434b56940_85e078264950").
+node[ast_ts]("n190a6bd434b56940_85e078264950", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_85e078264950", 5).
+child[ast_ts]("n190a6bd434b56940_85e078264950", c, 0, "n190a6bd434b56940_df0ea767f1c8").
+node[ast_ts]("n190a6bd434b56940_df0ea767f1c8", swift, value_argument, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_df0ea767f1c8", 5).
+child[ast_ts]("n190a6bd434b56940_df0ea767f1c8", value, 0, "n190a6bd434b56940_8bff51116394").
+node[ast_ts]("n190a6bd434b56940_8bff51116394", swift, line_string_literal, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_8bff51116394", 5).
+child[ast_ts]("n190a6bd434b56940_8bff51116394", text, 0, "n190a6bd434b56940_5cbfe12b1cef").
+node[ast_ts]("n190a6bd434b56940_5cbfe12b1cef", swift, line_str_text, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_5cbfe12b1cef", 5).
+attr[ast_ts]("n190a6bd434b56940_5cbfe12b1cef", text, "x").
+child[ast_ts]("n190a6bd434b56940_1b9eee533759", c, 2, "n190a6bd434b56940_f05e5d025d5c").
+node[ast_ts]("n190a6bd434b56940_f05e5d025d5c", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_f05e5d025d5c", 6).
+child[ast_ts]("n190a6bd434b56940_f05e5d025d5c", c, 0, "n190a6bd434b56940_75dbf994db07").
+node[ast_ts]("n190a6bd434b56940_75dbf994db07", swift, navigation_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_75dbf994db07", 6).
+child[ast_ts]("n190a6bd434b56940_75dbf994db07", target, 0, "n190a6bd434b56940_5fb421bcc9c9").
+node[ast_ts]("n190a6bd434b56940_5fb421bcc9c9", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_5fb421bcc9c9", 6).
+child[ast_ts]("n190a6bd434b56940_5fb421bcc9c9", c, 0, "n190a6bd434b56940_cee90aacb885").
+node[ast_ts]("n190a6bd434b56940_cee90aacb885", swift, navigation_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_cee90aacb885", 6).
+child[ast_ts]("n190a6bd434b56940_cee90aacb885", target, 0, "n190a6bd434b56940_f6e93d6bb39d").
+node[ast_ts]("n190a6bd434b56940_f6e93d6bb39d", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_f6e93d6bb39d", 6).
+attr[ast_ts]("n190a6bd434b56940_f6e93d6bb39d", text, "Checker").
+child[ast_ts]("n190a6bd434b56940_cee90aacb885", suffix, 0, "n190a6bd434b56940_6f34f9991d94").
+node[ast_ts]("n190a6bd434b56940_6f34f9991d94", swift, navigation_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_6f34f9991d94", 6).
+child[ast_ts]("n190a6bd434b56940_6f34f9991d94", suffix, 0, "n190a6bd434b56940_bc9ee1ddfcd0").
+node[ast_ts]("n190a6bd434b56940_bc9ee1ddfcd0", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_bc9ee1ddfcd0", 6).
+attr[ast_ts]("n190a6bd434b56940_bc9ee1ddfcd0", text, "make").
+child[ast_ts]("n190a6bd434b56940_5fb421bcc9c9", c, 1, "n190a6bd434b56940_29c8de232ad8").
+node[ast_ts]("n190a6bd434b56940_29c8de232ad8", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_29c8de232ad8", 6).
+child[ast_ts]("n190a6bd434b56940_29c8de232ad8", c, 0, "n190a6bd434b56940_5bee8e78498a").
+node[ast_ts]("n190a6bd434b56940_5bee8e78498a", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_5bee8e78498a", 6).
+attr[ast_ts]("n190a6bd434b56940_5bee8e78498a", text, "()").
+child[ast_ts]("n190a6bd434b56940_75dbf994db07", suffix, 0, "n190a6bd434b56940_bc35d720e6ad").
+node[ast_ts]("n190a6bd434b56940_bc35d720e6ad", swift, navigation_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_bc35d720e6ad", 6).
+child[ast_ts]("n190a6bd434b56940_bc35d720e6ad", suffix, 0, "n190a6bd434b56940_fa1eb88e904d").
+node[ast_ts]("n190a6bd434b56940_fa1eb88e904d", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_fa1eb88e904d", 6).
+attr[ast_ts]("n190a6bd434b56940_fa1eb88e904d", text, "check").
+child[ast_ts]("n190a6bd434b56940_f05e5d025d5c", c, 1, "n190a6bd434b56940_e34dfdc81fc2").
+node[ast_ts]("n190a6bd434b56940_e34dfdc81fc2", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_e34dfdc81fc2", 6).
+child[ast_ts]("n190a6bd434b56940_e34dfdc81fc2", c, 0, "n190a6bd434b56940_fe4f5da56487").
+node[ast_ts]("n190a6bd434b56940_fe4f5da56487", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_fe4f5da56487", 6).
+child[ast_ts]("n190a6bd434b56940_fe4f5da56487", c, 0, "n190a6bd434b56940_da216c7e078d").
+node[ast_ts]("n190a6bd434b56940_da216c7e078d", swift, value_argument, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_da216c7e078d", 6).
+child[ast_ts]("n190a6bd434b56940_da216c7e078d", value, 0, "n190a6bd434b56940_843bd73dc9cd").
+node[ast_ts]("n190a6bd434b56940_843bd73dc9cd", swift, line_string_literal, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_843bd73dc9cd", 6).
+child[ast_ts]("n190a6bd434b56940_843bd73dc9cd", text, 0, "n190a6bd434b56940_91edb46cf451").
+node[ast_ts]("n190a6bd434b56940_91edb46cf451", swift, line_str_text, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_91edb46cf451", 6).
+attr[ast_ts]("n190a6bd434b56940_91edb46cf451", text, "y").
+child[ast_ts]("n190a6bd434b56940_1b9eee533759", c, 3, "n190a6bd434b56940_dd515a567379").
+node[ast_ts]("n190a6bd434b56940_dd515a567379", swift, assignment, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_dd515a567379", 7).
+child[ast_ts]("n190a6bd434b56940_dd515a567379", target, 0, "n190a6bd434b56940_7dc756018095").
+node[ast_ts]("n190a6bd434b56940_7dc756018095", swift, directly_assignable_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_7dc756018095", 7).
+child[ast_ts]("n190a6bd434b56940_7dc756018095", c, 0, "n190a6bd434b56940_1e0b72374a7c").
+node[ast_ts]("n190a6bd434b56940_1e0b72374a7c", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_1e0b72374a7c", 7).
+attr[ast_ts]("n190a6bd434b56940_1e0b72374a7c", text, "_").
+attr[ast_ts]("n190a6bd434b56940_dd515a567379", operator, "=").
+child[ast_ts]("n190a6bd434b56940_dd515a567379", result, 0, "n190a6bd434b56940_3f580b6446b0").
+node[ast_ts]("n190a6bd434b56940_3f580b6446b0", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_3f580b6446b0", 7).
+child[ast_ts]("n190a6bd434b56940_3f580b6446b0", c, 0, "n190a6bd434b56940_d7be228ddd46").
+node[ast_ts]("n190a6bd434b56940_d7be228ddd46", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_d7be228ddd46", 7).
+attr[ast_ts]("n190a6bd434b56940_d7be228ddd46", text, "helper").
+child[ast_ts]("n190a6bd434b56940_3f580b6446b0", c, 1, "n190a6bd434b56940_6602f5daf9a9").
+node[ast_ts]("n190a6bd434b56940_6602f5daf9a9", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_6602f5daf9a9", 7).
+child[ast_ts]("n190a6bd434b56940_6602f5daf9a9", c, 0, "n190a6bd434b56940_e68f8034525e").
+node[ast_ts]("n190a6bd434b56940_e68f8034525e", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_e68f8034525e", 7).
+attr[ast_ts]("n190a6bd434b56940_e68f8034525e", text, "()").
+child[ast_ts]("n190a6bd434b56940_1b9eee533759", c, 4, "n190a6bd434b56940_1d0295fce305").
+node[ast_ts]("n190a6bd434b56940_1d0295fce305", swift, call_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_1d0295fce305", 8).
+child[ast_ts]("n190a6bd434b56940_1d0295fce305", c, 0, "n190a6bd434b56940_b402682afea7").
+node[ast_ts]("n190a6bd434b56940_b402682afea7", swift, navigation_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_b402682afea7", 8).
+child[ast_ts]("n190a6bd434b56940_b402682afea7", target, 0, "n190a6bd434b56940_0c41887f9cdb").
+node[ast_ts]("n190a6bd434b56940_0c41887f9cdb", swift, self_expression, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_0c41887f9cdb", 8).
+attr[ast_ts]("n190a6bd434b56940_0c41887f9cdb", text, "self").
+attr[ast_ts]("n190a6bd434b56940_0c41887f9cdb", token, "self").
+child[ast_ts]("n190a6bd434b56940_b402682afea7", suffix, 0, "n190a6bd434b56940_120a08b3bb82").
+node[ast_ts]("n190a6bd434b56940_120a08b3bb82", swift, navigation_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_120a08b3bb82", 8).
+child[ast_ts]("n190a6bd434b56940_120a08b3bb82", suffix, 0, "n190a6bd434b56940_8ffeb3ac6970").
+node[ast_ts]("n190a6bd434b56940_8ffeb3ac6970", swift, simple_identifier, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_8ffeb3ac6970", 8).
+attr[ast_ts]("n190a6bd434b56940_8ffeb3ac6970", text, "start").
+child[ast_ts]("n190a6bd434b56940_1d0295fce305", c, 1, "n190a6bd434b56940_81cf629fab46").
+node[ast_ts]("n190a6bd434b56940_81cf629fab46", swift, call_suffix, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_81cf629fab46", 8).
+child[ast_ts]("n190a6bd434b56940_81cf629fab46", c, 0, "n190a6bd434b56940_37fd1c894dd5").
+node[ast_ts]("n190a6bd434b56940_37fd1c894dd5", swift, value_arguments, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_37fd1c894dd5", 8).
+child[ast_ts]("n190a6bd434b56940_37fd1c894dd5", c, 0, "n190a6bd434b56940_2aebda04c52e").
+node[ast_ts]("n190a6bd434b56940_2aebda04c52e", swift, value_argument, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_2aebda04c52e", 8).
+child[ast_ts]("n190a6bd434b56940_2aebda04c52e", value, 0, "n190a6bd434b56940_524b276cf321").
+node[ast_ts]("n190a6bd434b56940_524b276cf321", swift, integer_literal, "Server.swift").
+line[ast_ts]("n190a6bd434b56940_524b276cf321", 8).
+attr[ast_ts]("n190a6bd434b56940_524b276cf321", text, "2").
 child[ast_ts]("n190a6bd434b56940_5d2c46ff4388", c, 2, "n190a6bd434b56940_2330f49f3179").
 node[ast_ts]("n190a6bd434b56940_2330f49f3179", swift, function_declaration, "Server.swift").
 line[ast_ts]("n190a6bd434b56940_2330f49f3179", 10).
