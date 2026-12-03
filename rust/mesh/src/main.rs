@@ -41,6 +41,7 @@ fn main() {
     // the last is evaluated as the harness's tickAdvance leaves it
     let mut ticks = 0u32;
     let mut staged: Option<String> = None;
+    let mut carried: Option<String> = None;
     let mut last_evaluated = false;
     let mut explained: Option<String> = None;
     // under `semantics(well_founded)`: a round of the alternation, its assumption read from a file and what it
@@ -51,6 +52,7 @@ fn main() {
     // `--shrug-round IN OUT`: the evaluation whose holes and unknowns the shrug rows are written from, for the
     // evaluation whose rules read them
     let mut shrug_child: Option<(String, String)> = None;
+    let mut cells_child: Option<(String, String)> = None;
     // `--widen-round GIVEN OUT`: an evaluation that widens the hulls declared `widen N`, or under a descent holds
     // the widened cells GIVEN names and gathers what the rules give them; OUT says which and what
     let mut widen_child: Option<(String, String)> = None;
@@ -77,12 +79,16 @@ fn main() {
             "--retract" => retract.push(args.next().expect("--retract FACT")),
             "--ticks" => ticks = args.next().and_then(|n| n.parse().ok()).expect("--ticks N"),
             "--staged" => staged = Some(args.next().expect("--staged FILE")),
+            // the tick a staged world is, and the holes the tick before it left in what it staged
+            "--tick-at" => eval::TICK.store(args.next().expect("--tick-at N").parse().expect("--tick-at N"), std::sync::atomic::Ordering::Relaxed),
+            "--carried" => carried = Some(args.next().expect("--carried FILE")),
             // the harness's tickAdvance leaves the last tick evaluated where rofl load prints it unevaluated
             "--last-evaluated" => last_evaluated = true,
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
             "--wfs-lower" => wfs_lower = true,
             "--shrug-round" => shrug_child = Some((args.next().expect("--shrug-round IN OUT"), args.next().expect("--shrug-round IN OUT"))),
+            "--cells-round" => cells_child = Some((args.next().expect("--cells-round IN OUT"), args.next().expect("--cells-round IN OUT"))),
             "--widen-round" => widen_child = Some((args.next().expect("--widen-round GIVEN OUT"), args.next().expect("--widen-round GIVEN OUT"))),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
@@ -133,7 +139,7 @@ fn main() {
                 let_go = w.let_go;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
-                if !whys.is_empty() || !whynots.is_empty() || explain {
+                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -146,6 +152,13 @@ fn main() {
     } else {
         read_texts(&files, workers)
     };
+    if let Some(f) = &carried {
+        let d = val::dict();
+        let (why, rest): (Vec<_>, Vec<_>) = wfs::read(f).into_iter().partition(|x| x.0 == "$why");
+        let past = why.iter().flat_map(|x| x.2.chunks(2).filter_map(|r| Some((d.text(r[0])?, d.text(r[1])?)))).collect();
+        let _ = why::PAST.set(past);
+        facts.extend(rest);
+    }
     let mut fed_below = Vec::new();
     for f in below.iter().filter(|_| wfs_child.is_none()) {
         match wfs::below(&files, f, &rules) {
@@ -209,7 +222,7 @@ fn main() {
     let reads_shrug = asks_why || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
-        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
+        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none() {
             match wfs::shrug_round() {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
@@ -224,6 +237,33 @@ fn main() {
         // the holes are what the rows are written from
         if !facts.iter().any(|f| f.0 == "hole[$kernel]" && f.1 == 2) {
             facts.push(("hole[$kernel]".to_string(), 2, Vec::new()));
+        }
+    }
+    // the cells as facts, for the rules that read them: written from an evaluation of the world before them; the
+    // cells of the rules that conclude `@next` are the next tick's
+    let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..4].iter().any(|c| c.0 == l.rel))));
+    let mut next_cells: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    if reads_cells {
+        if cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
+            match wfs::cells_round() {
+                Ok(more) => {
+                    for (n, a, rows) in more {
+                        match wfs::CELLS.iter().position(|c| c.0 == n) {
+                            Some(i) if i >= 4 => next_cells.push((wfs::CELLS[i - 4].0.to_string(), a, rows)),
+                            _ => facts.push((n, a, rows)),
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("refused: {e}");
+                    std::process::exit(2);
+                }
+            }
+        }
+        for (n, a) in &wfs::CELLS[..4] {
+            if !facts.iter().any(|f| f.0 == *n) {
+                facts.push((n.to_string(), *a, Vec::new()));
+            }
         }
     }
     let given_shrugs: Vec<u64> = facts.iter().filter(|f| f.0 == "shrug[$kernel]").flat_map(|f| f.2.iter().copied()).collect();
@@ -250,6 +290,7 @@ fn main() {
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.clone(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
             p.budget = budget;
+            p.asked_cells = cells_child.is_some();
             // provenance is kept unless the world seals it away
             let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;
@@ -385,8 +426,8 @@ fn main() {
     // a lattice is answered by its closed values
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
-    let judge_shrug = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && r.name.contains("@next["))).collect();
+    let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]"))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -424,8 +465,12 @@ fn main() {
     type Steps = Vec<(usize, Vec<u64>, Vec<[u64; 4]>)>;
     let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
+    let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Vec::new()));
+    let next_holes2 = Arc::clone(&next_holes);
+    let asked: Arc<Mutex<std::collections::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
+    let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
-    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain;
+    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some();
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -454,6 +499,8 @@ fn main() {
         let stats = Arc::clone(&stats2);
         let unk_rows = Arc::clone(&unk_rows2);
         let wide = Arc::clone(&wide2);
+        let next_holes = Arc::clone(&next_holes2);
+        let asked = Arc::clone(&asked2);
         let all_unk = shrug_writes;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
@@ -601,6 +648,8 @@ fn main() {
                                                 w.1.push((*r, k.clone(), *v, 0));
                                             }
                                         }
+                                        next_holes.lock().unwrap().extend(std::mem::take(&mut wk.cx.next_holes));
+                                        asked.lock().unwrap().extend(std::mem::take(&mut wk.cx.asked));
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
@@ -769,6 +818,15 @@ fn main() {
         wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);
         std::process::exit(0);
     }
+    if let Some((_, out)) = &cells_child {
+        let sets = kept_sets.lock().unwrap();
+        let asked = asked.lock().unwrap();
+        let mut w = why::Why::new(&prog, &sets, session.as_mut());
+        let now = w.cells(false, &asked);
+        let next = w.cells(true, &asked);
+        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
+        std::process::exit(0);
+    }
     if let Some((_, out)) = &shrug_child {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
@@ -894,13 +952,65 @@ fn main() {
         let mut it = std::env::args().skip(1);
         while let Some(a) = it.next() {
             match a.as_str() {
-                "--ticks" | "--staged" => {
+                "--ticks" | "--staged" | "--tick-at" | "--carried" => {
                     it.next();
                 }
                 _ => args.push(a),
             }
         }
-        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--ticks").arg((ticks - 1).to_string()).arg("--staged").arg(&f).status();
+        // what a hole left unknown of the next tick's facts: a hole there, named by the tick it is of
+        let at = eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
+        let mut holes: Vec<u64> = Vec::new();
+        for (rel, row, fault) in next_holes.lock().unwrap().iter() {
+            let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
+            let list = row.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+            let t = d.func(d.atom("$next"), &[d.atom(&name), d.atom(&book), val::int(at + 1), list]);
+            holes.extend([t, d.atom(if *fault { "fault_left_out" } else { "support_withdrawn" })]);
+        }
+        let mut seen = std::collections::HashSet::new();
+        let holes: Vec<u64> = holes.chunks(2).filter(|x| seen.insert(x[0])).flatten().copied().collect();
+        // a why asked of a staged fact in the next tick is said as this tick derived it
+        let mut whys_past: Vec<u64> = Vec::new();
+        if explain || !whys.is_empty() {
+            let sets = kept_sets.lock().unwrap();
+            for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("@next[")) {
+                for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
+                    let t = why::text(&prog, i, row);
+                    let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).ask(&t, false);
+                    if let Some((k, c)) = why::carried(&txt, at) {
+                        whys_past.extend([d.str(&k), d.str(&c)]);
+                    }
+                }
+            }
+        }
+        // the cells of this tick's aggregates stay, named by their tick
+        let cf = std::env::temp_dir().join(format!("mesh-carried-{}-{ticks}", std::process::id()));
+        // and the facts themselves, unknown in the next tick
+        let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
+        for (rel, row, _) in next_holes.lock().unwrap().iter() {
+            if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
+                unknown.entry((format!("?{n}[{b}"), row.len())).or_default().extend_from_slice(row);
+            }
+        }
+        wfs::write(
+            cf.to_str().unwrap(),
+            [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past)]
+                .into_iter()
+                .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
+                .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
+        );
+        let st = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(&args)
+            .arg("--ticks")
+            .arg((ticks - 1).to_string())
+            .arg("--staged")
+            .arg(&f)
+            .arg("--tick-at")
+            .arg((at + 1).to_string())
+            .arg("--carried")
+            .arg(&cf)
+            .status();
+        let _ = std::fs::remove_file(&cf);
         let _ = std::fs::remove_file(&f);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }

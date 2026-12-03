@@ -25,6 +25,13 @@ const UNKBIT: u64 = 1 << 59;
 /// In a news entry: the row is of the relation's unknowns.
 const UNEWS: u32 = 1 << 31;
 
+/// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
+pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+fn tick() -> i64 {
+    TICK.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The value a hole left unknown: where a tuple's argument was not bound, or a group's value could not be had.
 pub fn unk() -> Val {
     static U: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
@@ -125,6 +132,10 @@ pub struct Cx {
     pub fresh: std::collections::HashMap<(usize, Vec<Val>), Val>,
     /// In a descent, the relations whose rules faulted: what they would have given is unknown.
     pub faulted: std::collections::HashSet<usize>,
+    /// The conclusions for the next tick a hole left unknown, and whether a fault did.
+    pub next_holes: Vec<(usize, Vec<Val>, bool)>,
+    /// The groups each aggregate was asked for, found or not, where the cells are reflected.
+    pub asked: std::collections::HashSet<(usize, Vec<Val>, bool)>,
     pub me: usize,
     pub peers: usize,
     pub sets: Vec<Set>,
@@ -775,6 +786,8 @@ impl Cx {
             wlog: Default::default(),
             fresh: Default::default(),
             faulted: Default::default(),
+            next_holes: Vec::new(),
+            asked: Default::default(),
         }
     }
 
@@ -1039,6 +1052,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         if cx.unk > 0 {
             if prog.narrowing && cx.fault.is_some() {
                 cx.faulted.insert(rule.head.rel);
+            }
+            if prog.rels[rule.head.rel].name.contains("@next[") {
+                cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
             }
             if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with("literal") {
                 eprintln!("  unknown by {} unk {} wd {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.fault);
@@ -1443,6 +1459,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                 }
             }
+            if prog.asked_cells {
+                let mut by = vec![0; n];
+                (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                cx.asked.insert((*agg, by, holed));
+            }
             if let Some(v) = found.map(|f| f.0).or(if holed { None } else { *empty }) {
                 if matches(result, v, slots) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
@@ -1486,13 +1507,13 @@ pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
     let list = key.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
-    d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(0), list])
+    d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(tick()), list])
 }
 
-fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
+pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
     let list = key.iter().rev().fold(d.atom("$nil"), |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
-    d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(0), list])
+    d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(tick()), list])
 }
 
 /// A builtin of step `k` could not compute: the head under the solution so far is unknown, what is not bound yet

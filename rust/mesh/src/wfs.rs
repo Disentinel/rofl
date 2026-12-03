@@ -144,7 +144,7 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
             "--below" => {
                 args.next();
             }
-            "--below-of" => {
+            "--below-of" | "--cells-round" => {
                 args.next();
                 args.next();
             }
@@ -338,6 +338,24 @@ pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     // an evaluation that is refused or walled writes none: the world itself says why
     Ok(round_by("--shrug-round", false, &Rows::new(), 0).map(|r| facts_of(&r)).unwrap_or_default())
 }
+
+/// The cells as facts (why::Why::cells), from an evaluation of the world before them: this tick's, and apart, the
+/// `@next` rules' cells the next tick reads.
+pub fn cells_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    round_by("--cells-round", false, &Rows::new(), 0).map(|r| facts_of(&r))
+}
+
+/// The names the cells are written under: this tick's, then the next's.
+pub const CELLS: [(&str, usize); 8] = [
+    ("agg_cell[$kernel]", 3),
+    ("agg_sealed[$kernel]", 3),
+    ("agg_member[$kernel]", 4),
+    ("agg_member_prem[$kernel]", 3),
+    ("$next_cell", 3),
+    ("$next_sealed", 3),
+    ("$next_member", 4),
+    ("$next_member_prem", 3),
+];
 
 const NARROW_PASSES: usize = 4;
 

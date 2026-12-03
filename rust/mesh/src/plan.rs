@@ -195,6 +195,14 @@ pub struct ThrDef {
     pub of: usize,
     pub group: usize,
     pub text: String,
+    /// Its cell as an aggregate's (`AggDef::cell`), keyed besides by the number it needs, and how many of its
+    /// members' premises are the rule's before it.
+    pub cell: (Val, i64, Vec<usize>),
+    pub skip: usize,
+    /// The group's terms and the number needed, as the rule writes them: where it needs none, a rule of its own
+    /// holds it with no member (`add_rule`), and its cell is said from them.
+    pub by: Vec<T>,
+    pub need: T,
 }
 
 /// A dominance rule (`lo <= hi :- body`): its two facts' terms over one numbering of variables, and its body.
@@ -210,6 +218,8 @@ pub struct Dom {
 
 #[derive(Default)]
 pub struct Program {
+    /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
+    pub asked_cells: bool,
     /// A subsumptive relation's dominance rules, by the relation.
     pub doms: HashMap<usize, Vec<Dom>>,
     /// What a dominance body reads, by the subsumptive relation: done before it, read whole where it compares.
@@ -764,6 +774,7 @@ impl Program {
                         if corr.iter().any(|v| !own.contains(v)) {
                             of_body.extend(bound_prefix(&r.body[..k]));
                         }
+                        let skip = of_body.len();
                         of_body.extend(a.body.iter().cloned());
                         let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
                         self.add_rule(&of_rule)?;
@@ -771,7 +782,18 @@ impl Program {
                         let cnt = self.rel(&format!("$thrc{tk}"), by.len() + 1);
                         self.rels[of].own = Some(by.len());
                         self.rels[of].thr = Some(cnt);
-                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least") });
+                        let mut shared = Vec::new();
+                        a.vals.iter().for_each(|t| t.vars(&mut shared));
+                        a.body.iter().for_each(|x| rb_vars(x, &mut shared));
+                        let mut key: Vec<usize> = Vec::new();
+                        for v in shared {
+                            if let Some(i) = corr.iter().chain(group.iter()).position(|x| *x == v) {
+                                if !key.contains(&i) {
+                                    key.push(i);
+                                }
+                            }
+                        }
+                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least"), cell: (rule_id(&r.text), k as i64 + 1, key), skip, by: by.clone(), need: a.result.clone() });
                         let mut args = by;
                         args.push(a.result.clone());
                         body.push(B::Pos(Atom { rel: cnt, args }));
@@ -870,6 +892,11 @@ impl Program {
                     todo.push(t.of);
                 }
             }
+        }
+        // a relation the kernel writes of every rule's evaluation holds what every rule did: every rule is kept
+        const BLIND: [&str; 14] = ["agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem", "dominated_by", "shrug", "unknown", "stratum", "unstratified", "edb", "derived_by", "hole"];
+        if self.rels.iter().zip(&need).any(|(r, &n)| n && BLIND.contains(&r.name.split('[').next().unwrap_or(""))) {
+            return;
         }
         self.rules.retain(|r| need[r.head.rel]);
     }

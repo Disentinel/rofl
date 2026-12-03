@@ -42,6 +42,36 @@ pub fn text(prog: &Program, rel: usize, row: &[val::Val]) -> String {
 }
 
 /// The asked fact in that text: spaces gone, `[main]` where it names no book.
+/// The why of each fact a past tick staged, as that tick said it: read where it is asked again.
+pub static PAST: std::sync::OnceLock<HashMap<String, String>> = std::sync::OnceLock::new();
+
+/// A staged fact's why at the tick that staged it (`at`), as the next tick says it: the fact concluded at the next
+/// tick, each premise of the past tick so marked, and nothing below a premise of the past.
+pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
+    let mut lines = text.trim_end().lines();
+    let first = lines.next()?.replacen("@next[", "[", 1);
+    let key = normal(first.split("  <=").next()?);
+    let now = format!(" @tick {at}");
+    let mut out = vec![first.replacen(&now, &format!(" @tick {}", at + 1), 1)];
+    let mut past: Option<usize> = None;
+    for l in lines {
+        let ind = l.len() - l.trim_start().len();
+        if past.is_some_and(|p| ind > p) {
+            continue;
+        }
+        past = None;
+        if l.ends_with(&now) {
+            out.push(format!("{l} [past tick]"));
+            past = Some(ind);
+        } else if let Some(f) = l.strip_suffix(" [axiom]") {
+            out.push(format!("{f} [past tick]"));
+        } else {
+            out.push(l.to_string());
+        }
+    }
+    Some((key, out.join("\n") + "\n"))
+}
+
 fn normal(ask: &str) -> String {
     let s: String = ask.chars().filter(|c| !c.is_whitespace()).collect();
     let s = s.trim_end_matches('.').to_string();
@@ -76,6 +106,7 @@ impl<'a> Why<'a> {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
         }).map(|(f, _, rel, _)| (f, rel));
         match found {
+            Some(_) if PAST.get().is_some_and(|m| m.contains_key(&want)) => (PAST.get().unwrap()[&want].clone() + "\n", true),
             Some((f, _)) => {
                 self.tell(f, 0, all);
                 self.out.push('\n');
@@ -211,7 +242,24 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        let mut members: Vec<(u32, String, u64)> = members.into_iter().map(|(m, f)| (self.height(f), m, f)).collect();
+        // an extreme's members are the derivations that reach its value, each its own
+        let mut members: Vec<(u32, String, u64, usize)> = if extreme_of(&ag.op) {
+            let mut out = Vec::new();
+            for (m, f) in members {
+                let Some(row) = self.row(f) else { continue };
+                if row.get(ag.group + ag.params) != Some(&v) {
+                    continue;
+                }
+                let &(mw, mr, mi) = self.at.get(&f).unwrap();
+                let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                for (wi, wt) in wits.iter().enumerate() {
+                    out.push((self.wit_height(wt), m.clone(), f, wi));
+                }
+            }
+            out
+        } else {
+            members.into_iter().map(|(m, f)| (self.height(f), m, f, 0)).collect()
+        };
         members.sort();
         let mut vs = String::new();
         val::dict().show(v, &mut vs);
@@ -220,18 +268,293 @@ impl<'a> Why<'a> {
         let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
         let text = self.agg_text.take().unwrap_or_else(|| ag.text.clone());
         self.line(depth, &format!("{text} = {vs} [aggregate: {what}, sealed {}]", seals.join(", ")));
-        for (k, (h, m, f)) in members.into_iter().enumerate() {
+        for (k, (h, m, f, wi)) in members.into_iter().enumerate() {
             if k == 5 && !all {
                 self.line(depth + 1, &format!("[{} more members: why all {}]", n - 5, self.query));
                 break;
             }
             self.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
             let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
-            let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+            let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
             if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                 self.body(ag.skip, &wit, depth + 2, all);
             }
         }
+    }
+
+    /// THE CELLS AS FACTS, as the current engine reflects them for rules to read: `agg_cell` (cell, value, height),
+    /// `agg_sealed` (cell, relation, round), `agg_member` (cell, n, projection, height) and `agg_member_prem` (cell, n,
+    /// premise). `next` picks the cells of the rules that conclude `@next`, which are data in the tick after.
+    pub fn cells(&mut self, next: bool, asked: &HashSet<(usize, Vec<val::Val>, bool)>) -> [Vec<val::Val>; 4] {
+        let prog = self.prog;
+        let d = val::dict();
+        let mut out: [Vec<val::Val>; 4] = Default::default();
+        for (ai, ag) in prog.aggs.iter().enumerate() {
+            let Some(cell) = &ag.cell else { continue };
+            let reader = |r: &&crate::plan::Rule| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai));
+            if prog.rules.iter().filter(reader).any(|r| prog.rels[r.head.rel].name.contains("@next[")) != next {
+                continue;
+            }
+            let mut members: Vec<(Vec<val::Val>, u64)> = Vec::new();
+            for sh in self.sets {
+                let set = &sh[ag.of];
+                for j in 0..set.n {
+                    let row = if set.w == 0 { &[][..] } else { set.row(j) };
+                    members.push((row.to_vec(), crate::eval::fid(ag.of, row)));
+                }
+            }
+            // a group whose value is a hole is a cell with no value, its members and seals said all the same
+            let mut groups: Vec<(Vec<val::Val>, Option<val::Val>)> = Vec::new();
+            let mut seen = HashSet::new();
+            for sh in self.sets {
+                let set = &sh[ag.into];
+                for i in 0..set.n {
+                    let key = set.row(i);
+                    if seen.insert(key[..ag.group].to_vec()) {
+                        groups.push((key[..ag.group].to_vec(), Some(key[ag.group]).filter(|&v| v != crate::eval::unk())));
+                    }
+                }
+            }
+            for (row, _) in &members {
+                if seen.insert(row[..ag.group].to_vec()) {
+                    groups.push((row[..ag.group].to_vec(), None));
+                }
+            }
+            // a group asked and found empty, or held by a hole, is a cell all the same
+            let mut more: Vec<(&Vec<val::Val>, bool)> = asked.iter().filter(|a| a.0 == ai).map(|a| (&a.1, a.2)).collect();
+            more.sort();
+            for (g, holed) in more {
+                if seen.insert(g.clone()) {
+                    groups.push((g.clone(), if holed { None } else { ag.empty }));
+                }
+            }
+            // an empty group has no row: the rules that read it say which, in the derivations that read none
+            for (ri, r) in prog.rules.iter().enumerate().filter(|(_, r)| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai))) {
+                for sh in self.sets {
+                    let set = &sh[r.head.rel];
+                    for i in 0..set.n {
+                        for wit in set.witnesses(i) {
+                            if (wit[0] & 0xffff_ffff) as usize == ri {
+                                if let Some(g) = empty_group(prog, &*self, ai, wit) {
+                                    if seen.insert(g.clone()) {
+                                        groups.push((g, ag.empty));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            {
+                for (g, v) in &groups {
+                    let g = &g[..];
+                    let c = crate::eval::cell_term(cell, g);
+                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
+                        let proj = row[ag.group + ag.params..].to_vec();
+                        let mut s = String::from("(");
+                        for (k, x) in proj.iter().enumerate() {
+                            if k > 0 {
+                                s.push(',');
+                            }
+                            d.show(*x, &mut s);
+                        }
+                        s.push(')');
+                        (0, s, proj, *f)
+                    }).collect();
+                    for m in &mut ms {
+                        m.0 = self.height(m.3);
+                    }
+                    // an extreme's members are the derivations that reach its value, each its own
+                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
+                        let mut out = Vec::new();
+                        for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
+                            let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                            let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                            for (wi, wt) in wits.iter().enumerate() {
+                                out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
+                            }
+                        }
+                        out
+                    } else {
+                        ms.into_iter().map(|(h, s, p, f)| (h, s, p, f, 0)).collect()
+                    };
+                    // a rank over a tuple lists them in its order, each key its own way
+                    ms.sort_by(|a, b| {
+                        let keys = a.2.iter().zip(&b.2).enumerate().map(|(i, (&x, &y))| {
+                            let c = term_key(x).cmp(&term_key(y));
+                            if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
+                        });
+                        a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(a.4.cmp(&b.4))
+                    });
+                    let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
+                    if let Some(v) = v {
+                        out[0].extend([c, *v, val::int(h as i64)]);
+                    }
+                    for r in &ag.reads {
+                        let n = self.stratum(r);
+                        out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
+                    }
+                    for (k, (h, _, proj, f, wi)) in ms.into_iter().enumerate() {
+                        let n = val::int(k as i64 + 1);
+                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        out[2].extend([c, n, list, val::int(h as i64)]);
+                        let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                        let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                        // one derivation of a member stands for it: the one reached, or the least by its premises' keys
+                        let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
+                        let sig = |ps: &Vec<val::Val>| {
+                            let mut k: Vec<String> = ps.iter().map(|&p| {
+                                let mut s = String::new();
+                                d.show(p, &mut s);
+                                s
+                            }).collect();
+                            k.sort();
+                            k
+                        };
+                        if let Some(ps) = pick.into_iter().min_by_key(sig) {
+                            for p in ps {
+                                out[3].extend([c, n, p]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // a threshold's cell is each quorum a rule read: the first N members, its height the N-th's
+        for (t, def) in prog.thrs.iter().enumerate() {
+            let mut seen = HashSet::new();
+            for (ri, r) in prog.rules.iter().enumerate().filter(|(_, r)| r.body.iter().any(|b| matches!(b, B::Pos(a) if a.rel == def.cnt))) {
+                if prog.rels[r.head.rel].name.contains("@next[") != next {
+                    continue;
+                }
+                let mut quorums = Vec::new();
+                let mut zero = Vec::new();
+                // where it needs none, the rule of its own that holds it: a quorum of no member
+                for (zi, z) in prog.rules.iter().enumerate().filter(|(_, z)| z.rid == r.rid && z.head.rel == r.head.rel && !z.body.iter().any(|b| matches!(b, B::Pos(a) if a.rel == def.cnt))) {
+                    for sh in self.sets {
+                        let set = &sh[z.head.rel];
+                        for i in 0..set.n {
+                            for wit in set.witnesses(i) {
+                                if (wit[0] & 0xffff_ffff) as usize == zi {
+                                    let slots = slots_of(prog, &*self, wit);
+                                    let mut row: Vec<val::Val> = def.by.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                                    row.push(crate::eval::build(&def.need, &slots));
+                                    if seen.insert(row.clone()) {
+                                        zero.push(row);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                for sh in self.sets {
+                    let set = &sh[r.head.rel];
+                    for i in 0..set.n {
+                        for wit in set.witnesses(i) {
+                            if (wit[0] & 0xffff_ffff) as usize == ri {
+                                if let Some(row) = premise_of(prog, ri, wit, |b| matches!(b, B::Pos(a) if a.rel == def.cnt)).and_then(|p| self.row(p)) {
+                                    if seen.insert(row.clone()) {
+                                        quorums.push(row);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                for row in quorums.into_iter().chain(zero) {
+                    let (g, n) = (&row[..def.group], val::as_int(row[def.group]).unwrap_or(0).max(0) as usize);
+                    let mut key = def.cell.2.clone();
+                    key.push(def.group);
+                    let c = crate::eval::cell_term(&(def.cell.0, def.cell.1, key), &row);
+                    let ms: Vec<_> = self.thr_members(t, g).into_iter().take(n).collect();
+                    let h = ms.last().map(|m| m.0).unwrap_or(0);
+                    out[0].extend([c, d.atom("true"), val::int(h as i64)]);
+                    for (k, (h, proj, f)) in ms.into_iter().enumerate() {
+                        let k = val::int(k as i64 + 1);
+                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        out[2].extend([c, k, list, val::int(h as i64)]);
+                        let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                        let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+                        if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
+                            for p in self.prem_terms(def.skip, &wit) {
+                                out[3].extend([c, k, p]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// A member's premises as terms, as the current engine reflects them: `$fact(rel, book, args)`, `$neg("fact")`,
+    /// `$bi("l op r")`.
+    fn prem_terms(&mut self, skip: usize, wit: &[u64]) -> Vec<val::Val> {
+        let prog = self.prog;
+        let d = val::dict();
+        let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
+        let ps = &wit[1..];
+        let mut slots = vec![0u64; rule.nvars.max(1)];
+        let mut bound = vec![false; rule.nvars.max(1)];
+        let mut out = Vec::new();
+        let mut i = 0;
+        for (bi, b) in rule.body.iter().enumerate() {
+            match b {
+                B::Pos(_) | B::Agg(..) => {
+                    let args = match b {
+                        B::Pos(a) => &a.args,
+                        B::Agg(_, args) => args,
+                        _ => unreachable!(),
+                    };
+                    let Some(&p) = ps.get(i) else { continue };
+                    if p == NONE {
+                        i += 1;
+                        continue;
+                    }
+                    if p & PAIR != 0 {
+                        unify(args, &[ps[i + 1], ps[i + 2]], &mut slots, &mut bound);
+                        i += 3;
+                        continue;
+                    }
+                    i += 1;
+                    let Some(row) = self.row(p) else { continue };
+                    unify(args, &row, &mut slots, &mut bound);
+                    if bi >= skip {
+                        let &(_, rel, _) = self.at.get(&p).unwrap();
+                        let name = &prog.rels[rel as usize].name;
+                        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+                        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        out.push(d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]));
+                    }
+                }
+                B::Neg(a) if bi >= skip => {
+                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                    out.push(d.func(d.atom("$neg"), &[d.str(&text(prog, a.rel, &row))]));
+                }
+                B::Neg(_) => {}
+                B::Op(op, l, r) => {
+                    if op == "is" || op == "=" {
+                        if let T::Var(v) = l {
+                            if !bound[*v as usize] {
+                                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                                if let Some(x) = x {
+                                    slots[*v as usize] = x;
+                                    bound[*v as usize] = true;
+                                }
+                            }
+                        }
+                    }
+                    if bi >= skip {
+                        let mut s = String::new();
+                        render(l, &slots, &mut s);
+                        s.push_str(&format!(" {op} "));
+                        render(r, &slots, &mut s);
+                        out.push(d.func(d.atom("$bi"), &[d.str(&s)]));
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// The premises of a derivation by rule `wit[0]`, in the body's order: each fact read, each builtin with its
@@ -283,6 +606,18 @@ impl<'a> Why<'a> {
                     let Some(&p) = ps.get(i) else { continue };
                     if p == NONE {
                         i += 1;
+                        // an empty group: the value it has where no member is
+                        if let B::Agg(n, args) = b {
+                            let ag = &prog.aggs[*n];
+                            if let Some(v) = ag.empty {
+                                unify(&args[ag.group..], &[v], &mut slots, &mut bound);
+                                let text = subst(&ag.text, &rule.names, &slots, &bound);
+                                let mut vs = String::new();
+                                val::dict().show(v, &mut vs);
+                                let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
+                                self.line(depth, &format!("{text} = {vs} [aggregate: empty group, sealed {}]", seals.join(", ")));
+                            }
+                        }
                     } else if p & PAIR != 0 {
                         let (t, x, y) = ((p & !PAIR) as usize, ps[i + 1], ps[i + 2]);
                         unify(args, &[x, y], &mut slots, &mut bound);
@@ -408,6 +743,17 @@ impl<'a> Why<'a> {
             let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(1) as usize;
             let ms = self.thr_members(t, &row[..row.len() - 1]);
             let h = ms.get(n - 1).map(|m| m.0).unwrap_or(0);
+            self.heights.insert(f, h);
+            return h;
+        }
+        // an aggregate's value stands as high as its cell: its highest member
+        if let Some(ag) = self.prog.aggs.iter().find(|a| a.into == rel as usize) {
+            let g = self.sets[w as usize][rel as usize].row(i as usize)[..ag.group].to_vec();
+            let fs: Vec<u64> = self.sets.iter().flat_map(|sh| {
+                let set = &sh[ag.of];
+                (0..set.n).map(move |j| if set.w == 0 { &[][..] } else { set.row(j) }).filter(|r| r[..ag.group] == g[..]).map(|r| crate::eval::fid(ag.of, r)).collect::<Vec<_>>()
+            }).collect();
+            let h = fs.into_iter().map(|f| self.height(f)).max().unwrap_or(0);
             self.heights.insert(f, h);
             return h;
         }
@@ -736,4 +1082,125 @@ fn fits(pat: &str, s: &str) -> bool {
         }
     }
     pat.contains('_') && go(&p, &t)
+}
+
+/// The group of aggregate `ai` that a derivation read empty, if it read one.
+fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<val::Val>> {
+    let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
+    let ps = &wit[1..];
+    let mut slots = vec![0u64; rule.nvars.max(1)];
+    let mut bound = vec![false; rule.nvars.max(1)];
+    let mut i = 0;
+    for b in &rule.body {
+        match b {
+            B::Pos(_) | B::Agg(..) => {
+                let args = match b {
+                    B::Pos(a) => &a.args,
+                    B::Agg(_, args) => args,
+                    _ => unreachable!(),
+                };
+                let &p = ps.get(i)?;
+                if p == NONE {
+                    if matches!(b, B::Agg(n, _) if *n == ai) {
+                        return Some(args[..prog.aggs[ai].group].iter().map(|t| crate::eval::build(t, &slots)).collect());
+                    }
+                    i += 1;
+                } else if p & PAIR != 0 {
+                    unify(args, &[ps[i + 1], ps[i + 2]], &mut slots, &mut bound);
+                    i += 3;
+                } else {
+                    if let Some(row) = w.row(p) {
+                        unify(args, &row, &mut slots, &mut bound);
+                    }
+                    i += 1;
+                }
+            }
+            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
+                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                if let Some(x) = x {
+                    slots[*v as usize] = x;
+                    bound[*v as usize] = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The premise of a derivation by rule `ri` at the first body element `at` picks.
+fn premise_of(prog: &Program, ri: usize, wit: &[u64], at: impl Fn(&B) -> bool) -> Option<u64> {
+    let ps = &wit[1..];
+    let mut i = 0;
+    for b in &prog.rules[ri].body {
+        if !matches!(b, B::Pos(_) | B::Agg(..)) {
+            continue;
+        }
+        let &p = ps.get(i)?;
+        if at(b) {
+            return Some(p);
+        }
+        i += if p != NONE && p & PAIR != 0 { 3 } else { 1 };
+    }
+    None
+}
+
+/// The values a derivation bound: its premises unified with what they read, and each `is` and `=` it computed.
+fn slots_of(prog: &Program, w: &Why, wit: &[u64]) -> Vec<val::Val> {
+    let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
+    let ps = &wit[1..];
+    let mut slots = vec![0u64; rule.nvars.max(1)];
+    let mut bound = vec![false; rule.nvars.max(1)];
+    let mut i = 0;
+    for b in &rule.body {
+        match b {
+            B::Pos(_) | B::Agg(..) => {
+                let args = match b {
+                    B::Pos(a) => &a.args,
+                    B::Agg(_, args) => args,
+                    _ => unreachable!(),
+                };
+                let Some(&p) = ps.get(i) else { break };
+                if p != NONE && p & PAIR != 0 {
+                    unify(args, &[ps[i + 1], ps[i + 2]], &mut slots, &mut bound);
+                    i += 3;
+                } else {
+                    if let Some(row) = w.row(p) {
+                        unify(args, &row, &mut slots, &mut bound);
+                    }
+                    i += 1;
+                }
+            }
+            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
+                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                if let Some(x) = x {
+                    slots[*v as usize] = x;
+                    bound[*v as usize] = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    slots
+}
+
+/// A value's place in the order the current engine lists members in: an integer before an atom before a string
+/// before any other term, integers by value, the rest by their text in UTF-16 order.
+fn term_key(v: val::Val) -> (u8, i64, Vec<u16>) {
+    let d = val::dict();
+    if let Some(i) = val::as_int(v) {
+        return (0, i, Vec::new());
+    }
+    let k = if val::is_atom(v) { 1 } else if val::is_str(v) { 2 } else { 3 };
+    let mut s = String::new();
+    match d.text(v) {
+        Some(t) if k < 3 => s = t,
+        _ => d.show(v, &mut s),
+    }
+    (k, 0, s.encode_utf16().collect())
+}
+
+/// An aggregate whose members are the derivations that reach its value.
+fn extreme_of(op: &str) -> bool {
+    matches!(op, "min" | "max" | "or" | "and")
 }
