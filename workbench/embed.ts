@@ -5,7 +5,9 @@
 // shown is `at_step(T, N)`, its marks lit and its code and notes in panes over the page (workbench/kit.ts). The vocabularies, the code a tour
 // shows and ROFL's grammar come from `base`, by default the directory this module is served from, one level up.
 import { Bench, esc, said, split, type Cell, type Near, type Ran } from './bench.ts';
-import { draw, graphLibs } from '../vscode/visual/pictures.ts';
+import { draw, graphLibs, register } from '../vscode/visual/pictures.ts';
+import type { Picture } from '../vscode/visual/picture.ts';
+export { register, type Picture };
 import { clicked, done, filled, type Part } from '../notebook/screen.ts';
 import type { View } from '../notebook/draw.ts';
 import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, light, markAt, moveStep, notePane, Panes, stepOf, toursOf, tourBar, notebookTools, type Answered, type AskHook, type Tool, type Asked, type PaneSpec, type Tour } from './kit.ts';
@@ -13,7 +15,8 @@ import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
 /** `ask`: who answers a question the notebook's rules do not (domains/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
-export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[]; near?: Near };
+/** `pictures`: pictures the page brings (`register`): one named as a kind of the notebook's own (@kind) draws it, one named as a shipped kind replaces it. */
+export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[]; near?: Near; pictures?: Picture[] };
 export type Embed = {
   /** the notebook replaced, what was done on it kept */
   update(text: string): Promise<Ran>;
@@ -32,28 +35,33 @@ export type Embed = {
   readonly ran: Ran | undefined;
 };
 
-const CSS = `.rofl-embed { display: grid; gap: 10px; font: 14px/1.45 system-ui, sans-serif; }
-.rofl-embed .err { color: #b3261e; } .rofl-embed .note { color: #6b6b6b; font-size: 13px; }
+const CSS = `/* the page's own tokens restyle it, as they do the pictures (vscode/visual/picture.ts): --fg, --mute, --line, --accent, --pass, --fail, --warn */
+.rofl-embed { --e-mute: var(--mute, #6b6b6b); --e-line: var(--line, #d4d1c8); --e-fail: var(--fail, #b3261e); --e-pass: var(--pass, #1f8a5a); --e-accent: var(--accent, #2b5fd9); --e-warn: var(--warn, #c08a00);
+  display: grid; gap: 10px; font: 14px/1.45 system-ui, sans-serif; }
+.rofl-embed .err { color: var(--e-fail); } .rofl-embed .note { color: var(--e-mute); font-size: 13px; }
 .rofl-embed .screen { display: grid; gap: 8px; } .rofl-embed .screen h2 { margin: 0; font-size: 17px; }
-.rofl-embed .ui-card { border: 1px solid #d4d1c8; border-radius: 6px; padding: 7px 11px; } .rofl-embed .ui-card b { display: block; }
+.rofl-embed .ui-card { border: 1px solid var(--e-line); border-radius: 6px; padding: 7px 11px; } .rofl-embed .ui-card b { display: block; }
 .rofl-embed .screen label { display: grid; gap: 3px; font-size: 13px; } .rofl-embed .ui-button { justify-self: start; }
 .rofl-embed .rows { list-style: none; margin: 0; padding: 0; } .rofl-embed .rows li { display: flex; gap: 8px; align-items: baseline; }
 .rofl-embed .rows .s { flex: 1; } .rofl-embed .why-tree { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 2px 0 6px; }
-.rofl-embed .verdict { font: 600 12px ui-monospace, monospace; margin-left: 8px; } .rofl-embed .verdict.pass { color: #1f8a5a; } .rofl-embed .verdict.fail { color: #b3261e; }
-.rofl-embed dialog.rofl-ask { border: 1px solid #d4d1c8; border-radius: 10px; padding: 14px 16px; width: min(760px, calc(100% - 32px)); font: 14px/1.45 system-ui, sans-serif; }
+.rofl-embed .verdict { font: 600 12px ui-monospace, monospace; margin-left: 8px; } .rofl-embed .verdict.pass { color: var(--e-pass); } .rofl-embed .verdict.fail { color: var(--e-fail); }
+.rofl-embed dialog.rofl-ask { border: 1px solid var(--e-line); border-radius: 10px; padding: 14px 16px; width: min(760px, calc(100% - 32px)); font: 14px/1.45 system-ui, sans-serif; }
 .rofl-embed dialog.rofl-ask h3 { margin: 0 0 6px; font-size: 16px; } .rofl-embed dialog.rofl-ask textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
-.rofl-embed dialog.rofl-ask .said p { margin: 0 0 8px; } .rofl-embed dialog.rofl-ask .board:not(:empty) { margin: 6px 0 10px; border: 1px solid #e3e0d8; border-radius: 8px; padding: 6px; max-height: 60vh; overflow: auto; }
-.rofl-embed dialog.rofl-ask .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rofl-embed dialog.rofl-ask .row span { flex: 1; color: #6b6b6b; font-size: 12.5px; }
-.rofl-embed .picked { outline: 2px solid #2b5fd9; outline-offset: 2px; }
+.rofl-embed dialog.rofl-ask .said p { margin: 0 0 8px; } .rofl-embed dialog.rofl-ask .board:not(:empty) { margin: 6px 0 10px; border: 1px solid var(--e-line); border-radius: 8px; padding: 6px; max-height: 60vh; overflow: auto; }
+.rofl-embed dialog.rofl-ask .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rofl-embed dialog.rofl-ask .row span { flex: 1; color: var(--e-mute); font-size: 12.5px; }
+.rofl-embed .picked { outline: 2px solid var(--e-accent); outline-offset: 2px; }
 .rofl-embed .tour { display: grid; gap: 8px; } .rofl-embed .tour button { font: 12.5px ui-monospace, monospace; padding: 3px 9px; }
-.rofl-embed .kit-narrative { border-left: 3px solid #d9a400; padding: 4px 10px; } .rofl-embed .kit-tours button.on { border-color: #c08a00; color: #c08a00; }`;
+.rofl-embed .kit-narrative { border-left: 3px solid var(--e-warn); padding: 4px 10px; } .rofl-embed .kit-tours button.on { border-color: var(--e-warn); color: var(--e-warn); }`;
 
 const PICKED = /^picked\(/;
 
 export async function mount(el: HTMLElement, text: string, opts: Options = {}): Promise<Embed> {
   const base = opts.base ?? new URL('../', import.meta.url).href;
+  if (opts.pictures?.length) register(...opts.pictures);
   const bench = new Bench((p) => fetch(new URL(p, base)).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
   const doc = el.ownerDocument;
+  // a vocabulary of the page's own (`reads: ["./corp.rofl.md"]`) is fetched beside the page
+  const near: Near = opts.near ?? { path: '', read: (p) => fetch(new URL(p, doc.baseURI)).then((r) => r.ok ? r.text() : undefined, () => undefined), list: async () => [] };
   kitStyle(doc);
   if (!doc.getElementById('rofl-embed-css')) { const s = doc.createElement('style'); s.id = 'rofl-embed-css'; s.textContent = CSS; doc.head.append(s); }
   el.classList.add('rofl-embed');
@@ -74,7 +82,7 @@ export async function mount(el: HTMLElement, text: string, opts: Options = {}): 
   async function run(): Promise<Ran> {
     const state = [given, step ? `at_step(${step[0]}, ${step[1]}).` : '', ...asks.flatMap(askFacts), ...answers.values()].join('\n');
     const extra: Cell[] = [...state.trim() ? [{ id: 'given', kind: 'datalog' as const, text: state }] : [], ...asks.length ? [{ id: 'asks', kind: 'rofl' as const, text: ASK_CELL }] : []];
-    ran = await bench.run([...cells, ...extra], opts.near, events);
+    ran = await bench.run([...cells, ...extra], near, events);
     await paint(ran);
     return ran;
   }

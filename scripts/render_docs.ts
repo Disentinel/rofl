@@ -154,7 +154,7 @@ function modelUnits(): string {
  *  a kind with no example is seen here and a sentence is never documented apart from the file that declares it. */
 function visualReference(): string {
   const draw = read('notebook/draw.ts');
-  const family = Object.fromEntries([...draw.match(/export const FAMILY[^{]*\{([^}]*)\}/)![1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+  const family = Object.fromEntries([...draw.match(/export const FAMILY[^{]*\{([^}]*)\}/)![1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]).filter(([k]) => k !== 'own'));
   const libs = fs.readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'viewpoints').map((e) => e.name).sort();
   const notebooks = (fs.readdirSync(path.join(ROOT, 'examples'), { recursive: true }) as string[]).filter((f) => f.endsWith('.rofl.md')).sort().map((f) => [`examples/${f}`, read(`examples/${f}`)] as const);
   const drawing = read('guide/DRAWING.md');

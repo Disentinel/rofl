@@ -1,0 +1,4 @@
+-- KIND: a picture kind of a notebook's own, drawn without a release of ROFL
+library(kind, "1.0.0").
+needs_engine(kind, "1.8.1").
+files(kind, "kind.files").
