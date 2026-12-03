@@ -632,3 +632,50 @@ api_dotted_pkg(java).
 
 -- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
 api_argc(java, "java/util", "Random", 0, random).  api_seed(java, "java/util", "Random", 1).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(java, "com/google/common/truth/Truth", "assertThat").  api_none(java, "com/google/common/truth/Truth.assertThat", "isEqualTo").
+api_none(java, "org/junit/Assert", "assertThrows").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasMessageThat").
+api_none(java, "StringBuilder", "append").  api_none(java, "com/google/common/truth/Truth.assertThat", "isTrue").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isFalse").  api_none(java, "Map", "put").
+api_none(java, "com/google/common/truth/Truth.assertThat", "contains").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNull").  api_none(java, "List", "add").
+api_none(java, "java/io", "StringWriter").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasSize").
+api_none(java, "java/math", "BigDecimal").  api_none(java, "java/io", "StringReader").  api_none(java, "ArrayList", "add").
+api_none(java, "Map", "get").  api_none(java, "List", "get").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasCauseThat").
+api_none(java, "java/io.StringWriter", "toString").  api_none(java, "StringBuilder", "toString").  api_none(java, "String", "length").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNotNull").
+api_none(java, "com/google/common/truth/Truth.assertThat", "containsExactly").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isInstanceOf").  api_none(java, "String", "charAt").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isSameInstanceAs").  api_none(java, "java/math", "BigInteger").
+api_none(java, "getClass", "").  api_none(java, "com/google/common/truth/Truth.assertThat", "isEmpty").  api_none(java, "Calendar", "get").
+api_none(java, "com/google/common/truth/Truth.assertThat", "doesNotContain").  api_none(java, "Class", "getName").
+api_none(java, "com/google/common/truth/extensions/proto/ProtoTruth", "assertThat").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNotEqualTo").  api_none(java, "Object", "getClass").
+api_none(java, "Integer", "toString").  api_none(java, "java/lang/Math", "toIntExact").  api_none(java, "Map", "getValue").
+api_none(java, "com/google/common/truth/extensions/proto/ProtoTruth.assertThat", "isEqualTo").
+api_none(java, "java/util/AbstractMap", "SimpleEntry").  api_none(java, "com/google/common/truth/Truth.assertWithMessage", "that").
+api_none(java, "String", "substring").  api_none(java, "Date", "getTime").  api_none(java, "Class", "isAssignableFrom").
+api_none(java, "String", "format").  api_none(java, "String", "equals").  api_none(java, "ParameterizedType", "getActualTypeArguments").
+api_none(java, "List", "size").  api_none(java, "com/google/protobuf.Value", "newBuilder").
+api_none(java, "com/google/common/truth/Truth", "assertWithMessage").  api_none(java, "getClass", "getSimpleName").
+api_none(java, "PriorityQueue", "poll").  api_none(java, "Map", "getKey").
+api_none(java, "Collection", "add").  api_none(java, "Calendar", "set").  api_none(java, "Set", "add").
+api_none(java, "java/text.DateFormat", "getDateTimeInstance").  api_none(java, "com/google/protobuf.Struct", "newBuilder").
+api_none(java, "String", "startsWith").  api_none(java, "ParameterizedType", "getRawType").
+api_none(java, "com/google/common/truth/Truth.assertThat", "containsKey").
+api_none(java, "com/google/common/truth/Truth.assertThat", "asList").  api_none(java, "com/google/common/truth.Expect.create", "that").
+api_none(java, "Map", "entrySet").  api_none(java, "Long", "toString").
+api_none(java, "List", "isEmpty").  api_none(java, "Integer", "parseInt").  api_none(java, "Double", "isNaN").
+api_none(java, "java/util/Objects", "requireNonNull").  api_none(java, "java/text.DateFormat.getDateTimeInstance", "format").
+api_none(java, "java/text", "SimpleDateFormat").  api_none(java, "java/io", "CharArrayReader").
+api_none(java, "com/google/protobuf.Struct.newBuilder", "putFields").  api_none(java, "String", "valueOf").
+api_none(java, "Number", "longValue").  api_none(java, "Class", "equals").  api_none(java, "java/time.LocalTime", "of").
+api_none(java, "java/lang/reflect.ParameterizedType", "getActualTypeArguments").
+api_none(java, "com/google/common/truth/Truth.assertThat", "matches").  api_none(java, "Map", "containsKey").
+api_none(java, "Double", "valueOf").  api_none(java, "Double", "toString").  api_none(java, "java/time.ZoneId", "of").
+api_none(java, "java/time.LocalDate", "of").  api_none(java, "java/time.Duration", "ofSeconds").  api_none(java, "java/io", "IOException").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNaN").  api_none(java, "com/google/common/collect.ImmutableMap", "builder").
+api_none(java, "Type", "hashCode").  api_none(java, "ParameterizedType", "getOwnerType").
+api_none(java, "Math", "max").  api_none(java, "List", "set").  api_none(java, "List", "removeIf").  api_none(java, "List", "remove").
+api_none(java, "Double", "isInfinite").  api_none(java, "BitSet", "set").

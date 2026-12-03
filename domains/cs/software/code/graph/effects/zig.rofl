@@ -601,3 +601,17 @@ api_effect(zig, "std.log.scoped", "warn", stderr).
 api_effect(zig, "std.log.scoped", "info", stderr).
 api_effect(zig, "std.log.scoped", "debug", stderr).
 api_effect(zig, "std.Io.now", "untilNow", clock).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(zig, "Allocator", "alloc").  api_none(zig, "Allocator", "create").  api_none(zig, "Allocator", "destroy").
+api_none(zig, "Allocator", "free").  api_none(zig, "ArrayList", "append").  api_none(zig, "std", "ArrayList").
+api_none(zig, "std", "StringHashMap").  api_none(zig, "std.StringHashMap", "init").  api_none(zig, "std.ascii", "eqlIgnoreCase").
+api_none(zig, "std.ascii", "startsWithIgnoreCase").  api_none(zig, "std.atomic", "Value").  api_none(zig, "std.debug", "assert").
+api_none(zig, "std.fmt", "allocPrint").  api_none(zig, "std.fmt", "comptimePrint").  api_none(zig, "std.fmt", "format").
+api_none(zig, "std.fmt", "parseInt").  api_none(zig, "std.heap", "MemoryPool").  api_none(zig, "std.json", "fmt").
+api_none(zig, "std.json", "parseFromSliceLeaky").  api_none(zig, "std.json.fmt", "format").  api_none(zig, "std.math", "cast").
+api_none(zig, "std.math", "maxInt").  api_none(zig, "std.mem", "asBytes").  api_none(zig, "std.mem", "endsWith").
+api_none(zig, "std.mem", "eql").  api_none(zig, "std.mem", "indexOf").  api_none(zig, "std.mem", "indexOfScalar").
+api_none(zig, "std.mem", "indexOfScalarPos").  api_none(zig, "std.mem", "splitScalar").  api_none(zig, "std.mem", "toBytes").
+api_none(zig, "std.mem.splitScalar", "next").  api_none(zig, "std.mem.splitSequence", "next").  api_none(zig, "std.meta", "hasFn").
+api_none(zig, "std.posix", "errno").  api_none(zig, "std.splitScalar", "next").  api_none(zig, "std.splitSequence", "next").

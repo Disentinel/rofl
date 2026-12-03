@@ -55,6 +55,7 @@ edb(api_arg_lit).   -- api_arg_lit(L, R, K, I, V, E): the call K of R whose I-th
 edb(api_arg_map).   -- api_arg_map(L, R, K, I): the call K of R writes into the mapping its I-th argument is (`monkeypatch.setitem(os.environ, k, v)`)
 edb(api_param).     -- api_param(L, Name, R): a parameter named Name is the value R (pytest gives a test its fixtures by their names)
 edb(api_seed).      -- api_seed(L, R, K, N): the call K of R given N arguments makes a generator that repeats (`Random(42)`): its methods say nothing
+edb(api_none).      -- api_none(L, R, K): the call K of R does nothing outside the program (`len(x)`, `sprintf`, `tostring`): said, with no effect
 mode_letter("r", disk_read). mode_letter("w", disk_write). mode_letter("a", disk_write). mode_letter("x", disk_write).
 mode_letter("+", disk_read). mode_letter("+", disk_write).
 
@@ -277,13 +278,29 @@ sub_mod[effect](U, V) :- submodule[graph](U, _, V).
 sub_mod[effect](U, W) :- sub_mod[effect](U, V), submodule[graph](V, _, W).
 effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+-- WHERE THE MODEL STOPS: a call it neither places in the corpus nor finds in a table (a library API no row says, a call
+-- of a value, a name several symbols could mean, a name found only by name) may do anything, and so may every function
+-- that reaches it by a proof; `rofl why effect_open(F)` names the call. A function with no effect and none open is
+-- effect_free: every call it makes is placed, or said by a row to do nothing outside
+open_site[effect](C) :- site[graph](C), not placed[graph](C), not api_said[effect](C), not open_mod_call[effect](C, _).
+effect_open[effect](F) :- caller[graph](F, C), open_site[effect](C).
+effect_open[effect](F) :- proven_call[effect](F, G), effect_open[effect](G).
+effect_open[effect](F) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_open[effect](G).
+has_effect[effect](F) :- effect_of[effect](F, _).
+effect_free[effect](F) :- symbol[graph](F, K, _), fn_kind[effect](K), not has_effect[effect](F), not effect_open[effect](F).
+fn_kind[effect](function). fn_kind[effect](method).
 -- by name, for a person: the qualified name of the function and the effect
 effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
 
 -- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
 api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
+-- a call said to do nothing and also to have an effect
+api_none_clash[audit](L, R, K, E) :- api_none(L, R, K), api_effect(L, R, K, E).
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- decided[effect](C).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_none(L, R, K).
+-- a call of a function a corpus module fills at load time is the corpus's (open_mod_call), not a library call unknown
+api_said[effect](C) :- open_mod_call[effect](C, _).
 -- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, _, _).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, _).

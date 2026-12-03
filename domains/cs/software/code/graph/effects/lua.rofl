@@ -614,3 +614,18 @@ api_effect(lua, "luasql.postgres.postgres", "connect", net_connect).
 api_mode(lua, "io", "open", 1, "", "r").
 -- posix umask() reads the mask, umask(m) sets it
 api_argc(lua, "posix", "umask", 0, os_info).  api_argc(lua, "posix", "umask", 1, proc_state).  api_argc(lua, "posix.sys.stat", "umask", 0, os_info).  api_argc(lua, "posix.sys.stat", "umask", 1, proc_state).
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(lua, "it", "").  api_none(lua, "assert", "equal").  api_none(lua, "assert", "same").  api_none(lua, "describe", "").
+api_none(lua, "assert", "truthy").  api_none(lua, "assert", "").  api_none(lua, "assert", "is_true").  api_none(lua, "table", "insert").
+api_none(lua, "assert", "falsy").  api_none(lua, "type", "").  api_none(lua, "assert", "is_false").  api_none(lua, "tostring", "").
+api_none(lua, "ipairs", "").  api_none(lua, "tonumber", "").  api_none(lua, "assert", "match").  api_none(lua, "before_each", "").
+api_none(lua, "table", "concat").  api_none(lua, "error", "").  api_none(lua, "assert", "is_nil").  api_none(lua, "after_each", "").
+api_none(lua, "setmetatable", "").  api_none(lua, "pairs", "").  api_none(lua, "getmetatable", "").  api_none(lua, "finally", "").
+api_none(lua, "next", "").  api_none(lua, "assert", "matches").  api_none(lua, "lazy_setup", "").  api_none(lua, "select", "").
+api_none(lua, "rawget", "").  api_none(lua, "string", "char").  api_none(lua, "lazy_teardown", "").
+api_none(lua, "string", "rep").  api_none(lua, "pending", "").  api_none(lua, "rawset", "").  api_none(lua, "table", "remove").
+api_none(lua, "lpeg", "Cc").  api_none(lua, "assert", "is_not_nil").  api_none(lua, "setup", "").
+api_none(lua, "assert", "equals").  api_none(lua, "lpeg", "Carg").
+api_none(lua, "debug", "getinfo").  api_none(lua, "assert", "is_truthy").  api_none(lua, "_G", "newproxy").
+api_none(lua, "string", "format").  api_none(lua, "coroutine", "create").  api_none(lua, "assert", "not_equal").
+api_none(lua, "teardown", "").  api_none(lua, "table", "sort").  api_none(lua, "string", "gsub").

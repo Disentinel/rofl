@@ -712,3 +712,43 @@ api_effect(python, "os", "setpgid", proc_state).  api_effect(python, "os", "setp
 api_effect(python, "os", "chroot", proc_state).  api_effect(python, "os", "fchdir", proc_state).  api_effect(python, "os", "setgroups", proc_state).
 api_effect(python, "os", "initgroups", proc_state).  api_effect(python, "os", "setpriority", proc_state).  api_effect(python, "os", "setreuid", proc_state).
 api_effect(python, "os", "setregid", proc_state).  api_effect(python, "os", "setresuid", proc_state).  api_effect(python, "os", "setresgid", proc_state).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(python, "pytest", "parametrize").  api_none(python, "isinstance", "").  api_none(python, "len", "").  api_none(python, "str", "").
+api_none(python, "pytest", "raises").  api_none(python, "list", "").  api_none(python, "getattr", "").
+api_none(python, "hasattr", "").  api_none(python, "int", "").  api_none(python, "enum", "auto").
+api_none(python, "type", "").  api_none(python, "re", "compile").  api_none(python, "pytest", "skipif").  api_none(python, "frozenset", "").
+api_none(python, "threading", "Event").  api_none(python, "iter", "").  api_none(python, "dict", "").
+api_none(python, "threading.Event", "set").  api_none(python, "rich/text", "Text").  api_none(python, "typing", "cast").
+api_none(python, "set", "").  api_none(python, "pytest", "fixture").  api_none(python, "io", "BytesIO").  api_none(python, "sorted", "").
+api_none(python, "argparse.ArgumentParser", "add_argument").  api_none(python, "ValueError", "").  api_none(python, "setattr", "").
+api_none(python, "next", "").  api_none(python, "typing", "TypeVar").  api_none(python, "str", "split").  api_none(python, "repr", "").
+api_none(python, "rich/padding", "Padding").  api_none(python, "str", "lower").  api_none(python, "rich/text.Text", "append").
+api_none(python, "os", "basename").  api_none(python, "bool", "").  api_none(python, "any", "").  api_none(python, "textwrap", "dedent").
+api_none(python, "range", "").  api_none(python, "pytest", "skip").  api_none(python, "map", "").
+api_none(python, "pytest", "fail").
+api_none(python, "pickle", "dumps").  api_none(python, "dataclasses", "field").  api_none(python, "argparse", "Namespace").
+api_none(python, "argparse", "ArgumentTypeError").  api_none(python, "Exception", "").  api_none(python, "urllib3/util", "Timeout").
+api_none(python, "tuple", "").  api_none(python, "str", "strip").  api_none(python, "pygments", "bygroups").  api_none(python, "float", "").
+api_none(python, "contextlib", "suppress").  api_none(python, "collections", "OrderedDict").  api_none(python, "all", "").
+api_none(python, "TypeError", "").  api_none(python, "NotImplementedError", "").  api_none(python, "zip", "").
+api_none(python, "socket", "inet_aton").  api_none(python, "os", "dirname").  api_none(python, "issubclass", "").
+api_none(python, "enumerate", "").  api_none(python, "OSError", "").  api_none(python, "urllib3/util", "parse_url").
+api_none(python, "str", "encode").  api_none(python, "set", "add").  api_none(python, "rich/table.Table", "add_row").
+api_none(python, "re.compile", "sub").  api_none(python, "re", "match").  api_none(python, "pytest", "warns").  api_none(python, "os", "split").
+api_none(python, "os", "join").  api_none(python, "datetime", "timedelta").  api_none(python, "collections", "defaultdict").
+api_none(python, "base64", "b64encode").  api_none(python, "argparse", "ArgumentParser").  api_none(python, "unittest/mock", "Mock").
+api_none(python, "unittest.mock", "Mock").  api_none(python, "struct", "unpack").  api_none(python, "str", "startswith").
+api_none(python, "str", "replace").  api_none(python, "re.search", "group").  api_none(python, "re.compile", "findall").
+api_none(python, "os", "splitext").  api_none(python, "object", "").  api_none(python, "list", "append").
+api_none(python, "json", "dumps").  api_none(python, "io.BytesIO", "read").  api_none(python, "filter", "").
+api_none(python, "copy", "deepcopy").  api_none(python, "copy", "copy").  api_none(python, "collections.defaultdict", "items").
+api_none(python, "collections.OrderedDict", "values").  api_none(python, "collections.OrderedDict", "update").
+api_none(python, "collections.OrderedDict", "items").  api_none(python, "bytes", "").  api_none(python, "bytearray", "extend").
+api_none(python, "bytearray", "").  api_none(python, "base64.b64encode", "strip").  api_none(python, "Word", "setResultsName").
+api_none(python, "KeyboardInterrupt", "").  api_none(python, "AttributeError", "").
+-- builtins that only compute
+api_none(python, "abs", "").  api_none(python, "bin", "").  api_none(python, "callable", "").  api_none(python, "chr", "").  api_none(python, "divmod", "").
+api_none(python, "format", "").  api_none(python, "hash", "").  api_none(python, "hex", "").  api_none(python, "max", "").  api_none(python, "min", "").
+api_none(python, "oct", "").  api_none(python, "ord", "").  api_none(python, "pow", "").  api_none(python, "reversed", "").  api_none(python, "round", "").
+api_none(python, "slice", "").  api_none(python, "sum", "").

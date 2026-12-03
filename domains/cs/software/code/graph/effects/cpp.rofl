@@ -308,3 +308,20 @@ api_stream(cpp, "putc", "", 1, "").  api_stream(cpp, "fwrite", "", 3, "").
 api_effect(cpp, "stderr", "", stderr).  api_effect(cpp, "stdout", "", stdout).
 api_effect(cpp, "pthread_create", "", thread_start).  api_effect(cpp, "thread", "", thread_start).  api_effect(cpp, "jthread", "", thread_start).
 api_effect(cpp, "async", "", thread_start).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(cpp, "BENCHMARK", "").  api_none(cpp, "DECLARE_CHECK_STROP_IMPL", "").  api_none(cpp, "DECLARE_bool", "").
+api_none(cpp, "DECLARE_int32", "").  api_none(cpp, "DECLARE_string", "").  api_none(cpp, "DEFINE_CHECK_OP_IMPL", "").
+api_none(cpp, "DEFINE_CHECK_STROP_IMPL", "").  api_none(cpp, "EXPECT_CALL", "").  api_none(cpp, "EXPECT_EQ", "").
+api_none(cpp, "EXPECT_FALSE", "").  api_none(cpp, "EXPECT_STREQ", "").  api_none(cpp, "EXPECT_TRUE", "").
+api_none(cpp, "HasSubstr", "").  api_none(cpp, "begin", "").  api_none(cpp, "end", "").  api_none(cpp, "exchange", "").
+api_none(cpp, "free", "").  api_none(cpp, "logging_directories_list", "push_back").  api_none(cpp, "malloc", "").
+api_none(cpp, "memcmp", "").  api_none(cpp, "memset", "").  api_none(cpp, "min", "").  api_none(cpp, "move", "").
+api_none(cpp, "ostringstream", "str").  api_none(cpp, "setfill", "").  api_none(cpp, "setw", "").  api_none(cpp, "sigemptyset", "").
+api_none(cpp, "snprintf", "").  api_none(cpp, "std", "begin").  api_none(cpp, "std", "end").  api_none(cpp, "std", "exchange").
+api_none(cpp, "std", "move").  api_none(cpp, "std", "snprintf").  api_none(cpp, "strchr", "").  api_none(cpp, "strcmp", "").
+api_none(cpp, "string", "").  api_none(cpp, "string", "append").  api_none(cpp, "string", "assign").  api_none(cpp, "string", "c_str").
+api_none(cpp, "string", "data").  api_none(cpp, "string", "empty").  api_none(cpp, "string", "find").  api_none(cpp, "string", "size").
+api_none(cpp, "string", "substr").  api_none(cpp, "strlen", "").  api_none(cpp, "strncpy", "").  api_none(cpp, "strrchr", "").
+api_none(cpp, "strstr", "").  api_none(cpp, "unique_ptr", "get").  api_none(cpp, "unique_ptr", "reset").  api_none(cpp, "vector", "clear").
+api_none(cpp, "vector", "data").  api_none(cpp, "vector", "push_back").  api_none(cpp, "vector", "size").

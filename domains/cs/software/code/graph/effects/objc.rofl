@@ -449,3 +449,41 @@ api_effect(objc, "task_info", "", os_info).
 api_effect(objc, "usleep", "", sleep).
 api_effect(objc, "uuid_generate", "", random).
 api_effect(objc, "uuid_generate_random", "", random).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(objc, "CFRelease", "").  api_none(objc, "CGImageRelease", "").  api_none(objc, "CGRectMake", "").  api_none(objc, "MIN", "").
+api_none(objc, "NSArray", "arrayWithArray:").  api_none(objc, "NSArray", "count").  api_none(objc, "NSCAssert", "").
+api_none(objc, "NSClassFromString", "").  api_none(objc, "NSData", "data").  api_none(objc, "NSData", "length").
+api_none(objc, "NSError", "alloc").  api_none(objc, "NSError", "errorWithDomain:code:userInfo:").
+api_none(objc, "NSError", "initWithDomain:code:userInfo:").  api_none(objc, "NSHTTPURLResponse", "alloc").
+api_none(objc, "NSHTTPURLResponse", "initWithURL:statusCode:HTTPVersion:headerFields:").
+api_none(objc, "NSIndexSet", "indexSetWithIndex:").  api_none(objc, "NSJSONSerialization", "dataWithJSONObject:options:error:").
+api_none(objc, "NSMakeRange", "").  api_none(objc, "NSMutableArray", "addObject:").  api_none(objc, "NSMutableArray", "array").
+api_none(objc, "NSMutableArray.array", "addObject:").  api_none(objc, "NSMutableDictionary", "dictionary").
+api_none(objc, "NSMutableDictionary", "setValue:forKey:").  api_none(objc, "NSMutableDictionary.dictionary", "setValue:forKey:").
+api_none(objc, "NSMutableString", "appendString:").  api_none(objc, "NSMutableString", "lengthOfBytesUsingEncoding:").
+api_none(objc, "NSMutableString", "stringWithString:").  api_none(objc, "NSMutableString.stringWithString:", "appendString:").
+api_none(objc, "NSMutableString.stringWithString:", "lengthOfBytesUsingEncoding:").
+api_none(objc, "NSMutableURLRequest", "requestWithURL:").  api_none(objc, "NSMutableURLRequest", "setValue:forHTTPHeaderField:").
+api_none(objc, "NSNotificationCenter", "addObserver:selector:name:object:").  api_none(objc, "NSNotificationCenter", "defaultCenter").
+api_none(objc, "NSNotificationCenter", "removeObserver:name:object:").
+api_none(objc, "NSNotificationCenter.defaultCenter", "addObserver:selector:name:object:").
+api_none(objc, "NSNotificationCenter.defaultCenter", "removeObserver:name:object:").  api_none(objc, "NSNull", "null").
+api_none(objc, "NSParameterAssert", "").  api_none(objc, "NSSet", "alloc").  api_none(objc, "NSSet", "initWithObjects:").
+api_none(objc, "NSSet", "set").  api_none(objc, "NSSet", "setWithObject:").  api_none(objc, "NSSet", "setWithObjects:").
+api_none(objc, "NSString", "alloc").  api_none(objc, "NSString", "dataUsingEncoding:").  api_none(objc, "NSString", "isEqualToString:").
+api_none(objc, "NSString", "stringWithFormat:").  api_none(objc, "NSStringFromClass", "").
+api_none(objc, "NSStringFromClass", "isEqualToString:").  api_none(objc, "NSStringFromSelector", "").
+api_none(objc, "NSURL", "URLByAppendingPathComponent:").  api_none(objc, "NSURL", "URLWithString:").
+api_none(objc, "NSURL", "URLWithString:relativeToURL:").  api_none(objc, "NSURL", "absoluteString").  api_none(objc, "NSURLRequest", "URL").
+api_none(objc, "NSURLRequest", "alloc").  api_none(objc, "NSURLRequest", "initWithURL:").  api_none(objc, "NSURLRequest", "mutableCopy").
+api_none(objc, "NSURLRequest", "requestWithURL:").  api_none(objc, "NSUUID", "UUIDString").  api_none(objc, "NSUUID", "isEqual:").
+api_none(objc, "SecCertificateCopyData", "").  api_none(objc, "SecCertificateCreateWithData", "").
+api_none(objc, "SecPolicyCreateBasicX509", "").  api_none(objc, "SecTrustCreateWithCertificates", "").  api_none(objc, "XCTAssert", "").
+api_none(objc, "XCTAssertEqual", "").  api_none(objc, "XCTAssertEqualObjects", "").  api_none(objc, "XCTAssertFalse", "").
+api_none(objc, "XCTAssertNil", "").  api_none(objc, "XCTAssertNoThrow", "").  api_none(objc, "XCTAssertNotEqual", "").
+api_none(objc, "XCTAssertNotNil", "").  api_none(objc, "XCTAssertThrowsSpecificNamed", "").  api_none(objc, "XCTAssertTrue", "").
+api_none(objc, "XCTFail", "").  api_none(objc, "XCTestExpectation", "fulfill").  api_none(objc, "class_getInstanceMethod", "").
+api_none(objc, "dispatch_get_main_queue", "").  api_none(objc, "dispatch_queue_create", "").
+api_none(objc, "method_getImplementation", "").  api_none(objc, "objc_getAssociatedObject", "").
+api_none(objc, "objc_setAssociatedObject", "").

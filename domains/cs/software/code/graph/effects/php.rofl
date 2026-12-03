@@ -597,3 +597,86 @@ api_mode(php, "fopen", "", 1, "", "").  api_mode(php, "\\fopen", "", 1, "", "").
 api_mode_letter(php, "c", disk_write).
 api_stream(php, "fwrite", "", 0, "").  api_stream(php, "\\fwrite", "", 0, "").  api_stream(php, "fputs", "", 0, "").  api_stream(php, "\\fputs", "", 0, "").
 api_effect(php, "STDERR", "", stderr).  api_effect(php, "STDOUT", "", stdout).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(php, "isset", "").  api_none(php, "InputInterface", "getOption").  api_none(php, "sprintf", "").  api_none(php, "RuntimeException", "").
+api_none(php, "implode", "").  api_none(php, "count", "").  api_none(php, "trim", "").  api_none(php, "\\count", "").
+api_none(php, "array_merge", "").  api_none(php, "in_array", "").  api_none(php, "strpos", "").  api_none(php, "is_array", "").
+api_none(php, "substr", "").  api_none(php, "empty", "").  api_none(php, "is_string", "").  api_none(php, "dirname", "").
+api_none(php, "str_replace", "").  api_none(php, "array_map", "").  api_none(php, "json_decode", "").  api_none(php, "array_keys", "").
+api_none(php, "strtolower", "").  api_none(php, "LogicException", "").  api_none(php, "explode", "").
+api_none(php, "InvalidArgumentException", "").  api_none(php, "UnexpectedValueException", "").  api_none(php, "json_encode", "").
+api_none(php, "Symfony/Component/Console/Formatter.OutputFormatter", "escape").  api_none(php, "function_exists", "").
+api_none(php, "strlen", "").  api_none(php, "extension_loaded", "").  api_none(php, "strtr", "").  api_none(php, "preg_quote", "").
+api_none(php, "\\strlen", "").  api_none(php, "assert", "").  api_none(php, "str_repeat", "").  api_none(php, "rtrim", "").
+api_none(php, "\\is_array", "").  api_none(php, "stdClass", "").  api_none(php, "spl_object_id", "").
+api_none(php, "Symfony/Component/Console/Exception", "InvalidArgumentException").  api_none(php, "array_filter", "").
+api_none(php, "array_values", "").  api_none(php, "ReflectionMethod", "").
+api_none(php, "InputInterface", "getArgument").  api_none(php, "str_starts_with", "").  api_none(php, "str_contains", "").
+api_none(php, "curl_setopt", "").  api_none(php, "parse_url", "").  api_none(php, "array_key_exists", "").
+api_none(php, "ReflectionProperty", "").  api_none(php, "get_class", "").  api_none(php, "max", "").  api_none(php, "defined", "").
+api_none(php, "ReflectionMethod", "setAccessible").  api_none(php, "DateTimeZone", "").  api_none(php, "get_debug_type", "").
+api_none(php, "\\is_string", "").  api_none(php, "Symfony/Component/Process/Exception", "RuntimeException").
+api_none(php, "Symfony/Component/Console/Input", "ArrayInput").  api_none(php, "Symfony/Component/Console/Output", "BufferedOutput").
+api_none(php, "Symfony/Component/Console/Input", "InputOption").  api_none(php, "array_shift", "").  api_none(php, "method_exists", "").
+api_none(php, "stripos", "").  api_none(php, "\\function_exists", "").  api_none(php, "\\dirname", "").  api_none(php, "substr_count", "").
+api_none(php, "\\in_array", "").  api_none(php, "base64_encode", "").  api_none(php, "array_search", "").  api_none(php, "abs", "").
+api_none(php, "Symfony/Component/Console/Output.BufferedOutput", "fetch").  api_none(php, "\\extension_loaded", "").
+api_none(php, "ReflectionProperty", "setValue").  api_none(php, "version_compare", "").  api_none(php, "reset", "").
+api_none(php, "\\is_resource", "").  api_none(php, "\\defined", "").  api_none(php, "set_error_handler", "").  api_none(php, "rawurlencode", "").
+api_none(php, "ltrim", "").  api_none(php, "basename", "").  api_none(php, "ReflectionProperty", "setAccessible").  api_none(php, "ksort", "").
+api_none(php, "array_slice", "").  api_none(php, "sort", "").  api_none(php, "preg_match", "").  api_none(php, "hash", "").
+api_none(php, "is_int", "").  api_none(php, "\\get_class", "").  api_none(php, "InputInterface", "setOption").
+api_none(php, "restore_error_handler", "").  api_none(php, "InputInterface", "hasOption").  api_none(php, "usort", "").
+api_none(php, "array_unshift", "").  api_none(php, "array_unique", "").
+api_none(php, "Symfony/Component/Console/Input.ArrayInput", "getOption").  api_none(php, "ReflectionProperty", "getValue").
+api_none(php, "array_is_list", "").  api_none(php, "Symfony/Component/Console/Helper", "HelperSet").  api_none(php, "http_build_query", "").
+api_none(php, "filter_var", "").  api_none(php, "bin2hex", "").  api_none(php, "array_reverse", "").  api_none(php, "array_pop", "").
+api_none(php, "PHPStan/Type/Constant", "ConstantStringType").  api_none(php, "Exception", "").  api_none(php, "is_numeric", "").
+api_none(php, "Throwable", "getMessage").  api_none(php, "ConstraintInterface", "matches").  api_none(php, "strrpos", "").
+api_none(php, "Symfony/Component/Console/Command.Command", "addOption").  api_none(php, "ReflectionClass", "").
+api_none(php, "OutOfBoundsException", "").  api_none(php, "InputInterface", "hasParameterOption").  api_none(php, "strcmp", "").
+api_none(php, "preg_replace", "").  api_none(php, "is_object", "").  api_none(php, "end", "").
+api_none(php, "ucfirst", "").  api_none(php, "strip_tags", "").  api_none(php, "min", "").
+api_none(php, "is_callable", "").  api_none(php, "array_replace_recursive", "").  api_none(php, "array_intersect_key", "").
+api_none(php, "DateTimeInterface", "format").  api_none(php, "DateTime", "format").  api_none(php, "ConstraintInterface", "getPrettyString").
+api_none(php, "urlencode", "").  api_none(php, "strtoupper", "").  api_none(php, "round", "").  api_none(php, "is_bool", "").
+api_none(php, "array_flip", "").  api_none(php, "\\is_object", "").  api_none(php, "ArrayObject", "").  api_none(php, "str_pad", "").
+api_none(php, "array_intersect", "").  api_none(php, "array_diff", "").  api_none(php, "\\sprintf", "").
+api_none(php, "PHPUnit/Framework", "AssertionFailedError").  api_none(php, "InputInterface", "isInteractive").  api_none(php, "unpack", "").
+api_none(php, "range", "").  api_none(php, "chr", "").  api_none(php, "Psr/Log", "InvalidArgumentException").
+api_none(php, "CompletionInput", "getCompletionValue").  api_none(php, "rawurldecode", "").  api_none(php, "key", "").
+api_none(php, "func_num_args", "").  api_none(php, "addcslashes", "").  api_none(php, "\\is_scalar", "").
+api_none(php, "PHPStan/Type.TypeCombinator", "union").  api_none(php, "PHPStan/Type", "ObjectType").  api_none(php, "Error", "").
+api_none(php, "CompletionInput", "getOption").  api_none(php, "unserialize", "").  api_none(php, "str_ends_with", "").
+api_none(php, "serialize", "").  api_none(php, "preg_last_error_msg", "").  api_none(php, "number_format", "").
+api_none(php, "is_resource", "").  api_none(php, "floor", "").  api_none(php, "current", "").  api_none(php, "base64_decode", "").
+api_none(php, "array_diff_key", "").  api_none(php, "ReflectionClass", "getProperty").  api_none(php, "PHPUnit/Framework.Assert", "assertSame").
+api_none(php, "strpbrk", "").  api_none(php, "preg_last_error", "").  api_none(php, "json_last_error", "").  api_none(php, "is_a", "").
+api_none(php, "intval", "").  api_none(php, "array_walk_recursive", "").  api_none(php, "array_splice", "").  api_none(php, "\\is_int", "").
+api_none(php, "\\is_callable", "").  api_none(php, "Symfony/Component/Console/Formatter", "OutputFormatterStyle").
+api_none(php, "Symfony/Component/Console/Formatter", "OutputFormatter").  api_none(php, "PHPStan/Type", "StringType").
+api_none(php, "DateTimeImmutable", "setTime").  api_none(php, "DateTimeImmutable", "format").  api_none(php, "Constraint", "setPrettyString").
+api_none(php, "CompletionInput", "getArgument").  api_none(php, "uksort", "").  api_none(php, "uasort", "").
+api_none(php, "strtok", "").  api_none(php, "spl_object_hash", "").  api_none(php, "restore_exception_handler", "").
+api_none(php, "krsort", "").  api_none(php, "iterator_to_array", "").  api_none(php, "is_scalar", "").  api_none(php, "is_null", "").
+api_none(php, "htmlspecialchars", "").  api_none(php, "array_fill", "").  api_none(php, "array_column", "").  api_none(php, "array_chunk", "").
+api_none(php, "\\is_bool", "").  api_none(php, "\\func_get_args", "").
+api_none(php, "\\array_slice", "").  api_none(php, "\\array_key_exists", "").  api_none(php, "Throwable", "getLine").
+api_none(php, "Throwable", "getFile").  api_none(php, "Symfony/Component/Console/Input", "StringInput").
+api_none(php, "Symfony/Component/Console/Helper", "Table").  api_none(php, "SplFileInfo", "").  api_none(php, "SoapFault", "").
+api_none(php, "ReflectionClass", "getMethod").  api_none(php, "PHPStan/Type/Constant", "ConstantArrayType").
+api_none(php, "PHPStan/Type", "MixedType").  api_none(php, "MatchAllConstraint", "setPrettyString").
+api_none(php, "InputInterface", "setArgument").  api_none(php, "Exception", "getMessage").  api_none(php, "ErrorException", "").
+api_none(php, "substr_replace", "").  api_none(php, "preg_replace_callback", "").  api_none(php, "preg_match_all", "").
+api_none(php, "pack", "").  api_none(php, "mb_convert_encoding", "").  api_none(php, "html_entity_decode", "").
+api_none(php, "debug_backtrace", "").  api_none(php, "ctype_digit", "").  api_none(php, "array_replace", "").
+api_none(php, "array_fill_keys", "").  api_none(php, "array_combine", "").  api_none(php, "\\gettype", "").
+api_none(php, "Throwable", "getCode").  api_none(php, "Symfony/Component/Console/Question", "Question").
+api_none(php, "Symfony/Component/Console/Helper", "ProgressBar").  api_none(php, "Symfony/Component/Console/Exception", "LogicException").
+api_none(php, "SplQueue", "enqueue").  api_none(php, "Seld/JsonLint", "ParsingException").
+api_none(php, "ReflectionClass", "newInstanceWithoutConstructor").  api_none(php, "ProgressBar", "getMaxSteps").
+api_none(php, "PHPUnit/Framework.Assert", "assertTrue").  api_none(php, "PHPStan/Type.TypeCombinator", "addNull").
+api_none(php, "PHPStan/Type", "IntegerType").  api_none(php, "PHPStan/Type", "ArrayType").  api_none(php, "Exception", "getLine").
+api_none(php, "Exception", "getFile").  api_none(php, "DateTimeImmutable", "modify").  api_none(php, "ConstraintInterface", "getLowerBound").
+api_none(php, "BadMethodCallException", "").

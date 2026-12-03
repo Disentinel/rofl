@@ -865,3 +865,19 @@ api_dotted_pkg(kotlin).
 
 -- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
 api_seed(kotlin, "java/util", "Random", 1).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(kotlin, "io/kotest/data", "row").  api_none(kotlin, "listOf", "").  api_none(kotlin, "io/kotest/data/blocking", "forAll").
+api_none(kotlin, "io/kotest/assertions/throwables", "shouldThrow").  api_none(kotlin, "emptyList", "").  api_none(kotlin, "require", "").
+api_none(kotlin, "String", "trimMargin").  api_none(kotlin, "mapOf", "").  api_none(kotlin, "emptyMap", "").  api_none(kotlin, "fail", "").
+api_none(kotlin, "setOf", "").  api_none(kotlin, "mutableListOf", "").  api_none(kotlin, "Regex", "").
+api_none(kotlin, "String", "trimIndent").  api_none(kotlin, "List", "joinToString").  api_none(kotlin, "emptySet", "").
+api_none(kotlin, "arrayOf", "").  api_none(kotlin, "String", "substring").  api_none(kotlin, "Array", "asList").
+api_none(kotlin, "List", "map").  api_none(kotlin, "buildString", "").  api_none(kotlin, "String", "isEmpty").
+api_none(kotlin, "Pair", "toMap").  api_none(kotlin, "String", "split").  api_none(kotlin, "String", "drop").
+api_none(kotlin, "List", "isNotEmpty").  api_none(kotlin, "List", "filterIsInstance").  api_none(kotlin, "Triple", "").
+api_none(kotlin, "mutableSetOf", "").  api_none(kotlin, "mutableListOf", "toList").  api_none(kotlin, "StringBuilder", "append").
+api_none(kotlin, "String", "lowercase").  api_none(kotlin, "Regex", "find").  api_none(kotlin, "Map", "isNotEmpty").
+api_none(kotlin, "generateSequence", "").  api_none(kotlin, "buildList", "").  api_none(kotlin, "kotlin/properties", "ReadOnlyProperty").
+api_none(kotlin, "java/util", "Properties").  api_none(kotlin, "ReplaceWith", "").
+api_none(kotlin, "io/kotest/assertions/throwables.shouldThrow", "let").

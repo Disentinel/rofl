@@ -1194,3 +1194,31 @@ api_effect(ruby, "$stderr", "*", stderr).  api_effect(ruby, "STDERR", "*", stder
 api_effect(ruby, "STDOUT", "*", stdout).  api_effect(ruby, "$stdin", "*", stdin).  api_effect(ruby, "STDIN", "*", stdin).
 api_mode(ruby, "File", "open", 1, "mode", "r").  api_mode(ruby, "File", "new", 1, "mode", "r").
 api_effect(ruby, "Thread", "", thread_start).  api_effect(ruby, "Thread", "start", thread_start).  api_effect(ruby, "Thread", "fork", thread_start).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(ruby, "it", "").  api_none(ruby, "assert_equal", "").  api_none(ruby, "expect", "").  api_none(ruby, "expect", "to").
+api_none(ruby, "assert", "").  api_none(ruby, "eq", "").  api_none(ruby, "describe", "").  api_none(ruby, "raise", "").
+api_none(ruby, "before", "").  api_none(ruby, "expect", "not_to").  api_none(ruby, "include", "").  api_none(ruby, "File", "basename").
+api_none(ruby, "be", "").  api_none(ruby, "RSpec", "describe").  api_none(ruby, "proc", "").
+api_none(ruby, "assert_raises", "").  api_none(ruby, "specify", "").  api_none(ruby, "assert_nil", "").  api_none(ruby, "Class", "").
+api_none(ruby, "block_given?", "").  api_none(ruby, "File", "join").  api_none(ruby, "after", "").
+api_none(ruby, "it_behaves_like", "").  api_none(ruby, "Array", "include?").  api_none(ruby, "extend", "").
+api_none(ruby, "Regexp", "last_match").  api_none(ruby, "let", "").  api_none(ruby, "fail", "").  api_none(ruby, "assert_match", "").
+api_none(ruby, "StringIO", "string").  api_none(ruby, "StringIO", "").  api_none(ruby, "File", "dirname").  api_none(ruby, "raise_error", "").
+api_none(ruby, "lambda", "").  api_none(ruby, "Object", "").  api_none(ruby, "Module", "").  api_none(ruby, "attr_reader", "").
+api_none(ruby, "attr_accessor", "").  api_none(ruby, "alias_method", "").  api_none(ruby, "subject", "").
+api_none(ruby, "method", "").  api_none(ruby, "match", "").  api_none(ruby, "Time", "at").  api_none(ruby, "StringIO", "print").
+api_none(ruby, "Array", "").  api_none(ruby, "skip", "").  api_none(ruby, "enum_for", "").  api_none(ruby, "define_method", "").
+api_none(ruby, "assert_operator", "").  api_none(ruby, "assert_instance_of", "").  api_none(ruby, "Struct", "").
+api_none(ruby, "Hash", "method_defined?").  api_none(ruby, "superclass", "").  api_none(ruby, "method_defined?", "").
+api_none(ruby, "def_delegators", "").  api_none(ruby, "change", "").  api_none(ruby, "Integer", "").
+api_none(ruby, "receive", "").  api_none(ruby, "expect", "to_not").  api_none(ruby, "dup", "").  api_none(ruby, "__method__", "").
+api_none(ruby, "Regexp.last_match", "to_i").  api_none(ruby, "Proc", "").  api_none(ruby, "Hash", "").  api_none(ruby, "throw", "").
+api_none(ruby, "be_a", "").  api_none(ruby, "OpenStruct", "").  api_none(ruby, "Gem", "Version").  api_none(ruby, "loop", "").
+api_none(ruby, "it_should_behave_like", "").  api_none(ruby, "is_expected", "to").
+api_none(ruby, "have_key", "").  api_none(ruby, "__FILE__", "").  api_none(ruby, "superclass", "respond_to?").
+api_none(ruby, "refute_operator", "").  api_none(ruby, "refute_equal", "").  api_none(ruby, "receive", "with").  api_none(ruby, "format", "").
+api_none(ruby, "change", "by").  api_none(ruby, "attr_writer", "").  api_none(ruby, "YAML", "load").
+api_none(ruby, "ruby2_keywords", "").  api_none(ruby, "refute", "").  api_none(ruby, "have_value", "").  api_none(ruby, "catch", "").
+api_none(ruby, "caller_locations", "").  api_none(ruby, "caller", "").  api_none(ruby, "URI", "parse").  api_none(ruby, "StringIO", "putc").
+api_none(ruby, "Regexp", "").  api_none(ruby, "File", "extname").  api_none(ruby, "Base64", "strict_encode64").  api_none(ruby, "Array", "each").

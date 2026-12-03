@@ -125,3 +125,11 @@ def test_env(monkeypatch):
     monkeypatch.setitem({}, "k", "v")
     monkeypatch.chdir("/tmp")
     os.umask(0o22)
+
+
+def width(s):
+    return len(s) + max(len(s), 1)
+
+
+def apply(f, x):
+    return f(x)

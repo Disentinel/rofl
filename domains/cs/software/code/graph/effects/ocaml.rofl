@@ -236,3 +236,28 @@ api_effect(ocaml, "lwt_io", "open_file", disk_read).
 api_effect(ocaml, "lwt_io", "open_file", disk_write).
 api_effect(ocaml, "lwt_io", "with_file", disk_read).
 api_effect(ocaml, "lwt_io", "with_file", disk_write).
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(ocaml, "uri", "of_string").  api_none(ocaml, "lwt", "return").  api_none(ocaml, "string", "length").
+api_none(ocaml, "return", "").  api_none(ocaml, "assert_equal", "").  api_none(ocaml, "list", "map").  api_none(ocaml, "alcotest", "check").
+api_none(ocaml, "ref", "").  api_none(ocaml, "printf", "sprintf").  api_none(ocaml, "raise", "").  api_none(ocaml, "failwith", "").
+api_none(ocaml, "sprintf", "").  api_none(ocaml, "uri", "to_string").  api_none(ocaml, "not", "").  api_none(ocaml, "string", "concat").
+api_none(ocaml, "lazy", "force").  api_none(ocaml, "buffer", "add_string").  api_none(ocaml, "lwt", "catch").
+api_none(ocaml, "list", "rev").  api_none(ocaml, "buffer", "create").  api_none(ocaml, "alcotest", "testable").
+api_none(ocaml, "raise_notrace", "").  api_none(ocaml, "uri", "with_path").  api_none(ocaml, "option", "").  api_none(ocaml, "some", "").
+api_none(ocaml, "min", "").  api_none(ocaml, "list", "iter").  api_none(ocaml, "buffer", "contents").
+api_none(ocaml, "alcotest", "option").  api_none(ocaml, "string_of_int", "").  api_none(ocaml, "lwt", "reraise").
+api_none(ocaml, "invalid_arg", "").  api_none(ocaml, "int64", "of_int").  api_none(ocaml, "string", "unsafe_get").
+api_none(ocaml, "list", "fold_left").  api_none(ocaml, "hashtbl", "add").  api_none(ocaml, "alcotest", "check'").
+api_none(ocaml, "uri", "scheme").  api_none(ocaml, "string", "lowercase_ascii").  api_none(ocaml, "printexc", "to_string").
+api_none(ocaml, "option", "value").  api_none(ocaml, "lwt", "try_bind").  api_none(ocaml, "hashtbl", "create").
+api_none(ocaml, "string", "make").  api_none(ocaml, "ignore", "").
+api_none(ocaml, "hashtbl", "remove").  api_none(ocaml, "hashtbl", "find_opt").  api_none(ocaml, "uri", "path").
+api_none(ocaml, "string", "split_on_char").  api_none(ocaml, "stdlib", "compare").  api_none(ocaml, "option", "map").
+api_none(ocaml, "lwt_stream", "of_list").  api_none(ocaml, "lwt_bytes", "of_string").  api_none(ocaml, "incr", "").
+api_none(ocaml, "string", "trim").  api_none(ocaml, "string", "compare").  api_none(ocaml, "int", "to_string").
+api_none(ocaml, "char", "code").  api_none(ocaml, "uri", "host").  api_none(ocaml, "uri", "encoded_of_query").
+api_none(ocaml, "stringext", "find_from").  api_none(ocaml, "sexp", "to_string_hum").  api_none(ocaml, "lwt", "wait").
+api_none(ocaml, "lwt", "finalize").  api_none(ocaml, "list", "init").  api_none(ocaml, "deferred", "map").
+api_none(ocaml, "uri", "host_with_default").  api_none(ocaml, "stringext", "split").
+api_none(ocaml, "string", "equal").  api_none(ocaml, "sexplib0", "to_string_hum").
+api_none(ocaml, "pair", "").  api_none(ocaml, "lwt_condition", "broadcast").

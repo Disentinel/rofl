@@ -482,3 +482,115 @@ api_effect(javascript, "process", "stdin", stdin).  api_effect(typescript, "proc
 
 -- process.umask() reads the mask, process.umask(m) sets it
 api_argc(javascript, "process", "umask", 0, os_info).  api_argc(javascript, "process", "umask", 1, proc_state).  api_argc(typescript, "process", "umask", 0, os_info).  api_argc(typescript, "process", "umask", 1, proc_state).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(javascript, "vitest", "expect").  api_none(typescript, "vitest", "expect").  api_none(javascript, "vitest", "it").
+api_none(typescript, "vitest", "it").  api_none(javascript, "vitest", "describe").  api_none(typescript, "vitest", "describe").
+api_none(javascript, "vitest", "afterEach").  api_none(typescript, "vitest", "afterEach").  api_none(javascript, "vitest", "beforeEach").
+api_none(typescript, "vitest", "beforeEach").  api_none(javascript, "vitest.expect", "toBe").
+api_none(typescript, "vitest.expect", "toBe").  api_none(javascript, "vitest.expect", "toEqual").
+api_none(typescript, "vitest.expect", "toEqual").  api_none(javascript, "vitest.expect", "toHaveLength").
+api_none(typescript, "vitest.expect", "toHaveLength").  api_none(javascript, "vitest.expect", "toHaveBeenCalledTimes").
+api_none(typescript, "vitest.expect", "toHaveBeenCalledTimes").  api_none(javascript, "vitest.expect", "toBeUndefined").
+api_none(typescript, "vitest.expect", "toBeUndefined").  api_none(javascript, "vitest.expect", "toBeInstanceOf").
+api_none(typescript, "vitest.expect", "toBeInstanceOf").  api_none(javascript, "vitest.expect", "toContain").
+api_none(typescript, "vitest.expect", "toContain").  api_none(javascript, "vitest.expect", "toHaveBeenCalledWith").
+api_none(typescript, "vitest.expect", "toHaveBeenCalledWith").  api_none(javascript, "vitest.expect", "toBeDefined").
+api_none(typescript, "vitest.expect", "toBeDefined").  api_none(javascript, "vitest.expect", "toHaveBeenCalled").
+api_none(typescript, "vitest.expect", "toHaveBeenCalled").  api_none(javascript, "vitest.expect", "toHaveBeenCalledOnce").
+api_none(typescript, "vitest.expect", "toHaveBeenCalledOnce").  api_none(javascript, "vitest.vi", "fn").
+api_none(typescript, "vitest.vi", "fn").  api_none(javascript, "vitest.vi", "spyOn").  api_none(typescript, "vitest.vi", "spyOn").
+api_none(javascript, "vitest.vi", "stubGlobal").  api_none(typescript, "vitest.vi", "stubGlobal").
+api_none(javascript, "vitest.vi", "getTimerCount").  api_none(typescript, "vitest.vi", "getTimerCount").
+api_none(javascript, "vitest.vi", "useFakeTimers").  api_none(typescript, "vitest.vi", "useFakeTimers").
+api_none(javascript, "vitest.vi", "advanceTimersByTimeAsync").  api_none(typescript, "vitest.vi", "advanceTimersByTimeAsync").
+api_none(javascript, "vitest.vi", "restoreAllMocks").  api_none(typescript, "vitest.vi", "restoreAllMocks").
+api_none(javascript, "vitest.vi", "useRealTimers").  api_none(typescript, "vitest.vi", "useRealTimers").
+api_none(javascript, "vitest.vi", "unstubAllGlobals").  api_none(typescript, "vitest.vi", "unstubAllGlobals").
+api_none(javascript, "vitest.vi.spyOn", "mockImplementation").  api_none(typescript, "vitest.vi.spyOn", "mockImplementation").
+api_none(javascript, "vitest.it", "each").  api_none(typescript, "vitest.it", "each").  api_none(javascript, "vitest.it", "skipIf").
+api_none(typescript, "vitest.it", "skipIf").  api_none(javascript, "vitest.describe", "each").
+api_none(typescript, "vitest.describe", "each").  api_none(javascript, "assert", "strictEqual").
+api_none(typescript, "assert", "strictEqual").  api_none(javascript, "assert", "deepStrictEqual").
+api_none(typescript, "assert", "deepStrictEqual").  api_none(javascript, "assert", "ok").  api_none(typescript, "assert", "ok").
+api_none(javascript, "assert", "rejects").  api_none(typescript, "assert", "rejects").  api_none(javascript, "assert", "equal").
+api_none(typescript, "assert", "equal").  api_none(javascript, "assert", "notStrictEqual").
+api_none(typescript, "assert", "notStrictEqual").  api_none(javascript, "assert", "match").  api_none(typescript, "assert", "match").
+api_none(javascript, "assert", "fail").  api_none(typescript, "assert", "fail").  api_none(javascript, "assert", "throws").
+api_none(typescript, "assert", "throws").  api_none(javascript, "assert", "doesNotThrow").  api_none(typescript, "assert", "doesNotThrow").
+api_none(javascript, "assert/strict", "equal").  api_none(typescript, "assert/strict", "equal").  api_none(javascript, "chai", "expect").
+api_none(typescript, "chai", "expect").  api_none(javascript, "mocha", "it").  api_none(typescript, "mocha", "it").
+api_none(javascript, "mocha", "describe").  api_none(typescript, "mocha", "describe").  api_none(javascript, "Error", "").
+api_none(typescript, "Error", "").  api_none(javascript, "TypeError", "").  api_none(typescript, "TypeError", "").
+api_none(javascript, "Promise", "").  api_none(typescript, "Promise", "").  api_none(javascript, "Promise", "resolve").
+api_none(typescript, "Promise", "resolve").  api_none(javascript, "Promise", "reject").  api_none(typescript, "Promise", "reject").
+api_none(javascript, "Promise", "all").  api_none(typescript, "Promise", "all").  api_none(javascript, "JSON", "stringify").
+api_none(typescript, "JSON", "stringify").  api_none(javascript, "JSON", "parse").  api_none(typescript, "JSON", "parse").
+api_none(javascript, "Object", "create").  api_none(typescript, "Object", "create").  api_none(javascript, "Object", "keys").
+api_none(typescript, "Object", "keys").  api_none(javascript, "Object", "defineProperty").
+api_none(typescript, "Object", "defineProperty").  api_none(javascript, "Object", "assign").  api_none(typescript, "Object", "assign").
+api_none(javascript, "Object", "getPrototypeOf").
+api_none(typescript, "Object", "getPrototypeOf").  api_none(javascript, "Object", "getOwnPropertyDescriptor").
+api_none(typescript, "Object", "getOwnPropertyDescriptor").  api_none(javascript, "Object", "entries").
+api_none(typescript, "Object", "entries").  api_none(javascript, "Buffer", "from").  api_none(typescript, "Buffer", "from").
+api_none(javascript, "Buffer", "byteLength").  api_none(typescript, "Buffer", "byteLength").  api_none(javascript, "Buffer", "concat").
+api_none(typescript, "Buffer", "concat").  api_none(javascript, "Buffer", "alloc").  api_none(typescript, "Buffer", "alloc").
+api_none(javascript, "Buffer", "isBuffer").  api_none(typescript, "Buffer", "isBuffer").  api_none(javascript, "Buffer.from", "toString").
+api_none(typescript, "Buffer.from", "toString").  api_none(javascript, "String", "").  api_none(typescript, "String", "").
+api_none(javascript, "Number", "").  api_none(typescript, "Number", "").  api_none(javascript, "Symbol", "").
+api_none(typescript, "Symbol", "").  api_none(javascript, "Array", "").  api_none(typescript, "Array", "").
+api_none(javascript, "Array", "isArray").  api_none(typescript, "Array", "isArray").  api_none(javascript, "Array", "from").
+api_none(typescript, "Array", "from").  api_none(javascript, "Set", "").  api_none(typescript, "Set", "").
+api_none(javascript, "Set", "add").  api_none(typescript, "Set", "add").  api_none(javascript, "Set", "has").
+api_none(typescript, "Set", "has").  api_none(javascript, "Map", "").  api_none(typescript, "Map", "").  api_none(javascript, "RegExp", "").
+api_none(typescript, "RegExp", "").  api_none(javascript, "RegExp", "test").  api_none(typescript, "RegExp", "test").
+api_none(javascript, "RegExp", "exec").  api_none(typescript, "RegExp", "exec").  api_none(javascript, "Uint8Array", "").
+api_none(typescript, "Uint8Array", "").  api_none(javascript, "URL", "").  api_none(typescript, "URL", "").
+api_none(javascript, "URLSearchParams", "append").  api_none(typescript, "URLSearchParams", "append").
+api_none(javascript, "Response", "").  api_none(typescript, "Response", "").  api_none(javascript, "FormData", "").
+api_none(typescript, "FormData", "").  api_none(javascript, "FormData", "append").  api_none(typescript, "FormData", "append").
+api_none(javascript, "AbortController", "").  api_none(typescript, "AbortController", "").
+api_none(javascript, "AbortController", "abort").  api_none(typescript, "AbortController", "abort").  api_none(javascript, "path", "join").
+api_none(typescript, "path", "join").    
+api_none(javascript, "parseInt", "").  api_none(typescript, "parseInt", "").  api_none(javascript, "parseFloat", "").
+api_none(typescript, "parseFloat", "").  api_none(javascript, "encodeURIComponent", "").  api_none(typescript, "encodeURIComponent", "").
+api_none(javascript, "Math", "max").  api_none(typescript, "Math", "max").  api_none(javascript, "Math", "floor").
+api_none(typescript, "Math", "floor").
+api_none(javascript, "axios", "create").
+api_none(typescript, "axios", "create").  api_none(javascript, "axios", "isAxiosError").  api_none(typescript, "axios", "isAxiosError").
+api_none(javascript, "axios", "isCancel").  api_none(typescript, "axios", "isCancel").  api_none(javascript, "events", "EventEmitter").
+api_none(typescript, "events", "EventEmitter").  api_none(javascript, "stream", "PassThrough").
+api_none(typescript, "stream", "PassThrough").  api_none(javascript, "stream", "from").  api_none(typescript, "stream", "from").
+api_none(javascript, "stream.PassThrough", "end").  api_none(typescript, "stream.PassThrough", "end").
+api_none(javascript, "ReadableStream", "").  api_none(typescript, "ReadableStream", "").  api_none(javascript, "form-data", "").
+api_none(typescript, "form-data", "").
+api_none(javascript, "abortcontroller-polyfill/dist/cjs-ponyfill.AbortController", "abort").
+api_none(typescript, "abortcontroller-polyfill/dist/cjs-ponyfill.AbortController", "abort").
+api_none(javascript, "abortcontroller-polyfill/dist/cjs-ponyfill", "AbortController").
+api_none(typescript, "abortcontroller-polyfill/dist/cjs-ponyfill", "AbortController").  api_none(javascript, "bun:test", "expect").
+api_none(typescript, "bun:test", "expect").  api_none(javascript, "@std/assert", "assertEquals").
+api_none(typescript, "@std/assert", "assertEquals").  api_none(javascript, "bun:test.expect", "toBe").
+api_none(typescript, "bun:test.expect", "toBe").  api_none(javascript, "axios", "getAdapter").  api_none(typescript, "axios", "getAdapter").
+api_none(javascript, "bun:test", "test").  api_none(typescript, "bun:test", "test").  api_none(javascript, "axios", "AxiosHeaders").
+api_none(typescript, "axios", "AxiosHeaders").  api_none(javascript, "Deno", "test").  api_none(typescript, "Deno", "test").
+api_none(javascript, "bun:test.expect", "toContain").  api_none(typescript, "bun:test.expect", "toContain").
+api_none(javascript, "bun:test", "describe").  api_none(typescript, "bun:test", "describe").
+api_none(javascript, "axios.AxiosHeaders", "getContentEncoding").  api_none(typescript, "axios.AxiosHeaders", "getContentEncoding").
+api_none(javascript, "axios.AxiosHeaders", "getAcceptEncoding").  api_none(typescript, "axios.AxiosHeaders", "getAcceptEncoding").
+api_none(javascript, "axios", "source").  api_none(typescript, "axios", "source").  api_none(javascript, "axios", "eject").
+api_none(typescript, "axios", "eject").  api_none(javascript, "URLSearchParams", "").  api_none(typescript, "URLSearchParams", "").
+api_none(javascript, "stream", "Writable").  api_none(typescript, "stream", "Writable").  api_none(javascript, "ArrayBuffer", "").
+api_none(typescript, "ArrayBuffer", "").  api_none(javascript, "form-data", "append").  api_none(typescript, "form-data", "append").
+api_none(javascript, "axios.source", "cancel").  api_none(typescript, "axios.source", "cancel").
+api_none(javascript, "axios", "toFormData").  api_none(typescript, "axios", "toFormData").  api_none(javascript, "TextEncoder", "encode").
+api_none(typescript, "TextEncoder", "encode").  api_none(javascript, "TextEncoder", "").  api_none(typescript, "TextEncoder", "").
+api_none(javascript, "Blob", "").  api_none(typescript, "Blob", "").  api_none(javascript, "expectType", "").
+api_none(typescript, "expectType", "").  api_none(javascript, "Request", "").  api_none(typescript, "Request", "").
+api_none(javascript, "bun:test.expect", "toHaveLength").  api_none(typescript, "bun:test.expect", "toHaveLength").
+api_none(javascript, "axios.AxiosHeaders", "set").  api_none(typescript, "axios.AxiosHeaders", "set").
+api_none(javascript, "axios.AxiosHeaders", "get").  api_none(typescript, "axios.AxiosHeaders", "get").
+api_none(javascript, "axios", "clear").  api_none(typescript, "axios", "clear").  api_none(javascript, "DOMException", "").
+api_none(typescript, "DOMException", "").  api_none(javascript, "bun:test.expect", "toEqual").
+api_none(typescript, "bun:test.expect", "toEqual").  api_none(javascript, "axios", "spread").  api_none(typescript, "axios", "spread").
+api_none(javascript, "axios", "all").  api_none(typescript, "axios", "all").  api_none(javascript, "DataView", "").
+api_none(typescript, "DataView", "").  api_none(javascript, "ArrayBuffer", "isView").  api_none(typescript, "ArrayBuffer", "isView").

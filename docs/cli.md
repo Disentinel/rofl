@@ -897,6 +897,13 @@ where its handle says. A generator made with a seed (`Random(42)`, `api_seed`)
 and its methods say nothing. pytest's `monkeypatch` parameter is a MonkeyPatch
 (`api_param`): `setenv` is env_write, `setitem(os.environ, k, v)` writes the
 mapping its argument is (`api_arg_map`).
+Where the model stops is said too: `effect_open[effect](F)` holds when F, or
+a function it reaches by a proof, makes a call the model neither places nor
+finds in a table (a library API no row says, a call of a value, a name several
+symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+`effect_free[effect](F)` is a function with no effect and none open: every
+call it makes is placed, or said by an `api_none` row to do nothing outside
+(`len`, `sprintf`, `tostring`, test assertions).
 `api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
 most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.

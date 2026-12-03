@@ -271,3 +271,25 @@ api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_read).  api_label(s
 api_label(swift, "FileHandle", "", "forUpdating", disk_read).  api_label(swift, "FileHandle", "", "forUpdating", disk_write).
 api_label(swift, "InputStream", "", "fileAtPath", disk_read).  api_label(swift, "OutputStream", "", "toFileAtPath", disk_write).
 api_label(swift, "InputStream", "", "url", disk_read).  api_label(swift, "OutputStream", "", "url", disk_write).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(swift, "Array", "").  api_none(swift, "Array", "append").  api_none(swift, "Array", "compactMap").
+api_none(swift, "Array", "contains").  api_none(swift, "Array", "enumerated").  api_none(swift, "Array", "index").
+api_none(swift, "Array", "joined").  api_none(swift, "Array", "map").  api_none(swift, "Array", "reduce").
+api_none(swift, "Array", "removeFirst").  api_none(swift, "Array", "sorted").  api_none(swift, "Data", "append").
+api_none(swift, "Dictionary", "removeValue").  api_none(swift, "Double", "").  api_none(swift, "HTTPURLResponse", "").
+api_none(swift, "Hasher", "combine").  api_none(swift, "Int", "").  api_none(swift, "Issue", "record").  api_none(swift, "JSONDecoder", "").
+api_none(swift, "JSONEncoder", "").  api_none(swift, "JSONSerialization", "data").  api_none(swift, "JSONSerialization", "jsonObject").
+api_none(swift, "KeyedEncodingContainer", "").  api_none(swift, "NSNull", "").  api_none(swift, "NSNumber", "").
+api_none(swift, "Notification", "Name").  api_none(swift, "ObjectIdentifier", "").  api_none(swift, "Result", "").
+api_none(swift, "Result", "mapError").  api_none(swift, "SecCertificateCreateWithData", "").
+api_none(swift, "SecPolicyCreateBasicX509", "").  api_none(swift, "SecPolicyCreateSSL", "").  api_none(swift, "SecTrustSetPolicies", "").
+api_none(swift, "Set", "").  api_none(swift, "Set", "contains").  api_none(swift, "SourceLocation", "").
+api_none(swift, "String", "consoleStylized").  api_none(swift, "String", "consoleText").  api_none(swift, "String", "index").
+api_none(swift, "String", "lowercased").  api_none(swift, "String", "replacingOccurrences").  api_none(swift, "UInt32", "").
+api_none(swift, "UInt64", "").  api_none(swift, "URL", "").  api_none(swift, "URL", "appendingPathComponent").
+api_none(swift, "URLComponents", "").  api_none(swift, "URLCredential", "").  api_none(swift, "URLError", "").
+api_none(swift, "URLQueryItem", "").  api_none(swift, "URLRequest", "").  api_none(swift, "contains", "").
+api_none(swift, "dispatchPrecondition", "").  api_none(swift, "max", "").  api_none(swift, "min", "").
+api_none(swift, "precondition", "").  api_none(swift, "unsafeBitCast", "").  api_none(swift, "withKnownIssue", "").
+api_none(swift, "zip", "").

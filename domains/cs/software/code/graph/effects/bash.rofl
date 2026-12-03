@@ -175,3 +175,9 @@ api_effect(bash, "yes", "", stdout).
 api_effect(bash, "tput", "", stdout).
 api_effect(bash, "clear", "", stdout).
 api_effect(bash, "reset", "", stdout).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(bash, "return", "").  api_none(bash, "set", "").  api_none(bash, "shift", "").  api_none(bash, ":", "").
+api_none(bash, "continue", "").  api_none(bash, "break", "").
+api_none(bash, "setopt", "").  api_none(bash, "true", "").
+
