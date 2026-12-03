@@ -5441,7 +5441,31 @@ In the code:
 
 <a id="imports_default"></a>Local imports the default at a site D in File if D [binds the name](js-modules.rofl.md#binding) Local to "default" at a specifier Sp and [`at`](#at)(D, File, something).
 
-<a id="exports_default"></a>A [function](js-callgraph.rofl.md#fn_node) is the default export of File if [the default declaration](js-modules.rofl.md#default_declaration) of a node E is it and [`at`](#at)(E, File, something).
+<a id="exports_default"></a>F is the default export of File either:
+
+1. if all of:
+   - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is F;
+   - [`at`](#at)(E, File, something);
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+2. if all of:
+   - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is F;
+   - [`at`](#at)(E, File, something);
+   - [`class_or_namespace`](#class_or_namespace)(F).
+
+> `export default g;` and `export default C;`: the function or the class the name stands for
+
+F is the default export of File either:
+
+1. if all of:
+   - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is a node X;
+   - [`at`](#at)(E, File, something);
+   - [`node_of`](#node_of)(X, F);
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+2. if all of:
+   - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is a node X;
+   - [`at`](#at)(E, File, something);
+   - [`node_of`](#node_of)(X, F);
+   - [`class_or_namespace`](#class_or_namespace)(F).
 
 In the flow:
 
@@ -6540,10 +6564,14 @@ In the flow:
   - [`may_be`](js-callgraph.rofl.md#may_be)(X, VK, V);
   - VK differs from `node`.
 
-> an object or a class exported as default is open where it is imported: carried as a node, Chart.js's classes took
-> their instances' members to every importer and the run went from 17 s to 108 s (sx_mset 0.35 -> 2.9 million rows)
+> an object exported as default is open where it is imported: carried as a node, Chart.js's took their members to every
+> importer and the run went from 8 s to over 115 s; a function or a class is carried (exports_default), as a named export is
 
-`may_be`(E, `open`, `open`) if [`default_import`](#default_import)(E, X) and [`node_of`](#node_of)(X, something).
+`may_be`(E, `open`, `open`) if all of:
+  - [`default_import`](#default_import)(E, X);
+  - [`node_of`](#node_of)(X, N);
+  - unless N is a [function](js-callgraph.rofl.md#fn_node);
+  - unless [`class_or_namespace`](#class_or_namespace)(N).
 
 <a id="default_import"></a>`default_import`(E, X) if all of:
   - Local [imports the default](#imports_default) at a site D in File;
