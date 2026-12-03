@@ -13,6 +13,44 @@ const ROOT = new URL('..', import.meta.url).pathname, MODEL = `${ROOT}site/site.
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
 const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : `${ROOT}_site`);
 
+/** the words of the main page outside its notebooks, each in English and in Russian */
+const WORDS: Record<string, [string, string]> = {
+  title: ['ROFL: a database for mental models', 'ROFL: база данных для ментальных моделей'],
+  about: ['ROFL is a database for mental models: a toolchain to externalize a model, query it, explain it and keep it up to date with reality.', 'ROFL это база данных для ментальных моделей: инструменты, чтобы вынести модель из головы, задавать ей вопросы, получать объяснения и держать её в согласии с реальностью.'],
+  other: ['RU', 'EN'],
+  try: ['Try it →', 'Попробовать →'],
+  h1: ['A database for <em>mental models</em>.', 'База данных для <em>ментальных моделей</em>.'],
+  lead: ['A toolchain to externalize a model, query it, explain it and keep it up to date with reality.', 'Набор инструментов, чтобы вынести модель из головы, задавать ей вопросы, получать объяснения и держать её в согласии с реальностью.'],
+  tryNow: ['Try it now →', 'Попробовать →'],
+  loop: ['// the loop · drawn by ROFL', '// цикл · нарисован самим ROFL'],
+  runK: ['A first run', 'Первый запуск'],
+  runH: ['Say it. Read it back. <em>See it.</em>', 'Расскажи. Перечитай. <em>Посмотри.</em>'],
+  runL: ['You explain the system in your own words. An agent writes it down in sentences the engine reads as they stand, and ROFL draws it back. Then the scan of the code has its say.', 'Ты объясняешь систему своими словами. Агент записывает это предложениями, которые движок читает как есть, а ROFL рисует модель в ответ. Потом своё слово говорит скан кода.'],
+  r1: ['// 01 · what you said', '// 01 · что ты сказал'],
+  r2: ['// 02 · the model, in sentences', '// 02 · модель, предложениями'],
+  r3: ['// 02 · the same model, in datalog', '// 02 · та же модель на datalog'],
+  r4: ['// 03 · the live picture · press next', '// 03 · живая картинка · жми next'],
+  noteK: ['A note from the author', 'От автора'],
+  doorsK: ['Six doors', 'Шесть дверей'],
+  doorsH: ['What you do with a model', 'Что делают с моделью'],
+  rangeK: ['Range', 'Размах'],
+  rangeH: ['From a single diagram to a <em>whole company</em>', 'От одной диаграммы до <em>целой компании</em>'],
+  rangeL: ['From a single architecture diagram to a federation of ontologies across a company: its code, infrastructure and business rules. Each picture below is a notebook: facts, a few rules, and checks that keep the picture true.', 'От одной архитектурной диаграммы до федерации онтологий на всю компанию: код, инфраструктура и бизнес-правила. Каждая картинка ниже это ноутбук: факты, несколько правил и проверки, которые держат картинку правдивой.'],
+  s1: ['// one thing · the states of a payment', '// одна вещь · состояния платежа'],
+  s2: ['// a product · latency across two datacentres, from 100 traces', '// продукт · задержки между двумя датацентрами, по 100 трассам'],
+  s3: ['// a company · two products on one platform, in five layers · drag to turn', '// компания · два продукта на одной платформе, пять слоёв · крути мышью'],
+  soon: ['Next on this line: many such models federated across a company. In progress.', 'Дальше по этой линии: много таких моделей, связанных в федерацию на всю компанию. В работе.'],
+  endK: ['Your move', 'Твой ход'],
+  endH: ['Write your system down. <em>ROFL at what it really does.</em>', 'Запиши, как устроена твоя система.<br><em>И порофли над тем, что она делает на самом деле.</em>'],
+  e1: ['// in the browser · nothing to install', '// в браузере · ничего не ставить'],
+  e1s: ['Open the workbench, pick an example and change a fact. The picture and the checks follow.', 'Открой воркбенч, выбери пример и поменяй факт. Картинка и проверки пойдут следом.'],
+  e2: ['// with your agent · one line', '// с агентом · одна строка'],
+  e2b: ['What to tell your agent →', 'Что сказать агенту →'],
+  course: ['Course', 'Курс'],
+  from: ['Built from site/site.rofl.md', 'Собрано из site/site.rofl.md'],
+  e1b: ['Open the workbench →', 'Открыть воркбенч →'],
+};
+
 /** the rows of a question of the notebook, each as its terms: a name bare, a string unquoted; `held`: its checks must hold (not before the snapshots are taken) */
 function ask(question: string, held = true): string[][] {
   const r = runFile(MODEL);
@@ -41,12 +79,14 @@ await snapshots(ask('snap(P, D, A)', false).filter(([p]) => built.includes(p) &&
 const shot = pages.map(([p]) => p).filter((p) => existsSync(`${SHOTS}${p}.jpg`));
 observe(built, shot);
 
-const doors = ask('door_card(N, W, S, P, D, T)').sort((a, b) => Number(a[0]) - Number(b[0]));
+const doors = ask('door_card(N, W, S, R, P, D)').sort((a, b) => Number(a[0]) - Number(b[0]));
 const bottom = ask('bottom(P, D, T)');
 mkdirSync(`${OUT}/shots`, { recursive: true });
-for (const [, w, , p] of doors) if (!existsSync(`${LAND}door-${w}.txt`)) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
+for (const [, w, , , p] of doors) if (!existsSync(`${LAND}door-${w}.txt`)) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
 cpSync(LAND, `${OUT}/land`, { recursive: true });
-writeFileSync(`${OUT}/index.html`, page(doors, bottom));
+writeFileSync(`${OUT}/index.html`, page(doors, bottom, 'en'));
+mkdirSync(`${OUT}/ru`, { recursive: true });
+writeFileSync(`${OUT}/ru/index.html`, page(doors, bottom, 'ru'));
 writeFileSync(`${OUT}/.nojekyll`, '');
 console.log(`${OUT}: ${built.length} pages, ${doors.length} doors`);
 
@@ -82,20 +122,24 @@ function part(file: string, name: string): string {
   return t.slice(from + name.length + 9, to).replace(/<a id="[^"]*"><\/a>/g, '').replace(/^> ?/gm, '').replace(/^```\w*$/gm, '').trim();
 }
 
-function page(doors: string[][], bottom: string[][]): string {
+/** the main page in a language; the Russian one lies in ru/ over the same files (`<base>`), with its notebooks told `shown_in(ru)` */
+function page(doors: string[][], bottom: string[][], lang: 'en' | 'ru'): string {
+  const ru = lang === 'ru', say = (k: string) => WORDS[k][ru ? 1 : 0];
+  /** a file of site/land, its `.ru.` twin on the Russian page where there is one */
+  const land = (name: string) => { const twin = `${LAND}${name.replace(/\.(\w+)$/, '.ru.$1')}`; return ru && existsSync(twin) ? twin : `${LAND}${name}`; };
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   /** a door's text (site/land/door-VERB.txt) as a terminal: `$` a command, `#` a comment, `!` and FAILS red, `~` struck out */
-  const term = (w: string) => `<pre class="term">${readFileSync(`${LAND}door-${w}.txt`, 'utf8').trimEnd().split('\n').map((l) =>
+  const term = (w: string) => `<pre class="term">${readFileSync(land(`door-${w}.txt`), 'utf8').trimEnd().split('\n').map((l) =>
     `<span class="${l.startsWith('$') ? 'cmd' : l.startsWith('#') ? 'rem' : l.startsWith('!') || /FAILS|exit 1/.test(l) ? 'bad' : l.startsWith('~') ? 'gone' : ''}">${esc(l.replace(/^[!~] /, ''))}</span>`).join('\n')}</pre>`;
-  const door = ([n, verb, says, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span>${existsSync(`${LAND}door-${verb}.txt`) ? term(verb) : `<img src="shots/${esc(p)}.jpg" alt="" loading="lazy">`}<span class="t">${esc(verb)} <i>→</i></span><span class="b">${esc(says)}</span></a>`;
+  const door = ([n, verb, says, saysRu, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span>${existsSync(`${LAND}door-${verb}.txt`) ? term(verb) : `<img src="shots/${esc(p)}.jpg" alt="" loading="lazy">`}<span class="t">${esc(verb)} <i>→</i></span><span class="b">${esc(ru ? saysRu : says)}</span></a>`;
   const code = (name: string) => esc(part('first-run.rofl.md', name)).replace(/`([^`]+)`/g, '<b>$1</b>').replace(/\b(if|unless|not)\b|:-/g, '<s>$&</s>').replace(/^([A-Z][^\n]*:)$/gm, '<u>$1</u>');
   const nb = (file: string, cls = '', tour = '') => `<div class="nb ${cls}" data-nb="land/${file}" data-tour="${tour}"></div>`;
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">${ru ? '\n<base href="../">' : ''}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROFL: a database for mental models</title>
-<meta name="description" content="ROFL is a database for mental models: a toolchain to externalize a model, query it, explain it and keep it up to date with reality.">
+<title>${say('title')}</title>
+<meta name="description" content="${say('about')}">
 <script>if (location.search) location.replace('workbench/' + location.search + location.hash);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -158,70 +202,65 @@ footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top:
 @media (max-width: 860px) { .hero, .run { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { header { padding: 12px 16px; } nav a:not(.cta) { display: none; } main { padding: 0 16px 40px; } section { padding-top: 48px; } footer { padding: 24px 16px 40px; } .note { padding-left: 16px; } }
 </style>
-<header><a class="logo" href="./">ROFL<small>RELATION-ORIENTED FIXPOINT LANGUAGE</small></a>
-<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a class="cta" href="${esc(doors[0][4])}/">Try it →</a></nav></header>
+<header><a class="logo" href="${ru ? 'ru/' : './'}">ROFL<small>RELATION-ORIENTED FIXPOINT LANGUAGE</small></a>
+<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="${ru ? './' : 'ru/'}">${say('other')}</a><a class="cta" href="${esc(doors[0][5])}/">${say('try')}</a></nav></header>
 <main>
 <section class="hero">
 <div>
 <p class="kicker">Reality → Ontology → Facts → Logic</p>
-<h1>A database for <em>mental models</em>.</h1>
-<p class="lead">A toolchain to externalize a model, query it, explain it and keep it up to date with reality.</p>
-<a class="cta" href="${esc(doors[0][4])}/">Try it now →</a>
+<h1>${say('h1')}</h1>
+<p class="lead">${say('lead')}</p>
+<a class="cta" href="${esc(doors[0][5])}/">${say('tryNow')}</a>
 </div>
-<div class="panel"><span class="eye">// the loop · drawn by ROFL</span>${nb('loop.rofl.md', 'bare')}</div>
+<div class="panel"><span class="eye">${say('loop')}</span>${nb('loop.rofl.md', 'bare')}</div>
 </section>
 <section>
-<p class="kicker">A first run</p>
-<h2>Say it. Read it back. <em>See it.</em></h2>
-<p class="lead">You explain the system in your own words. An agent writes it down in sentences the engine reads as they stand, and ROFL draws it back. Then the scan of the code has its say.</p>
+<p class="kicker">${say('runK')}</p>
+<h2>${say('runH')}</h2>
+<p class="lead">${say('runL')}</p>
 <div class="run">
-<div class="panel wide"><span class="eye">// 01 · what you said</span><p class="said">${esc(part('first-run.rofl.md', 'said')).replace(/\n/g, ' ')}</p></div>
-<div class="panel"><span class="eye">// 02 · the model, in sentences</span><pre class="model">${code('model')}</pre></div>
-<div class="panel"><span class="eye">// 02 · the same model, in datalog</span><pre class="model">${code('datalog')}</pre></div>
-<div class="panel wide"><span class="eye">// 03 · the live picture · press next</span>${nb('first-run.rofl.md', '', 'run')}</div>
+<div class="panel wide"><span class="eye">${say('r1')}</span><p class="said">${esc(part('first-run.rofl.md', ru ? 'said-ru' : 'said')).replace(/\n/g, ' ')}</p></div>
+<div class="panel"><span class="eye">${say('r2')}</span><pre class="model">${code('model')}</pre></div>
+<div class="panel"><span class="eye">${say('r3')}</span><pre class="model">${code('datalog')}</pre></div>
+<div class="panel wide"><span class="eye">${say('r4')}</span>${nb('first-run.rofl.md', '', 'run')}</div>
 </div>
 </section>
 <section>
-<p class="kicker">A note from the author</p>
+<p class="kicker">${say('noteK')}</p>
 <div class="note">
-<p>The name ROFL looks like a bad joke. It is.</p>
-<p>But here's the thing. Every system has two descriptions: <em>how we think it works</em>, and <em>what it really does</em>. Code is now generated faster than anyone can understand it, and the gap between your understanding and reality keeps growing. It's called <a href="https://arxiv.org/abs/2603.22106">cognitive debt</a>.</p>
-<p>ROFL exists to <em>make that gap visible</em>. You write down how you understand the system: you name things and say how they relate, interact and depend on each other, and what the rules are. ROFL helps you check this against your reality: code, infrastructure, anything that can be turned into a set of facts. And if you say something must never happen and the facts show it does, ROFL will show it to you, <mark>loud and red</mark>, with the proof attached.</p>
-<p>That's where the <em>"Aha!"</em> or the <em>"Hmm..."</em> starts. If you're alone. Then you draw what you've found and show it to your peers, so you can <em>ROFL at the findings together</em> and decide what to do next.</p>
-<p>The best part: you don't have to learn logic programming or any sophisticated concepts. ROFL is built to be used <em>with an AI agent from the first run</em>. You explain things in your own words, look at the model drawn back to you, and correct whatever doesn't make sense. Every "Hmm..." is a step: either the model is wrong, or the system is. You fix one of them and look again. That loop is the whole method.</p>
-<p class="sig">Vadim, author of Reshetnikov's Opinionated Formal Language</p>
+${readFileSync(`${LAND}note.${lang}.html`, 'utf8').trim()}
 </div>
 </section>
 <section>
-<p class="kicker">Six doors</p>
-<h2>What you do with a model</h2>
+<p class="kicker">${say('doorsK')}</p>
+<h2>${say('doorsH')}</h2>
 <div class="grid">${doors.map(door).join('')}</div>
 </section>
 <section>
-<p class="kicker">Range</p>
-<h2>From a single diagram to a <em>whole company</em></h2>
-<p class="lead">From a single architecture diagram to a federation of ontologies across a company: its code, infrastructure and business rules. Each picture below is a notebook: facts, a few rules, and checks that keep the picture true.</p>
+<p class="kicker">${say('rangeK')}</p>
+<h2>${say('rangeH')}</h2>
+<p class="lead">${say('rangeL')}</p>
 <div class="scale">
-<div class="panel"><span class="eye">// one thing · the states of a payment</span>${nb('scale-states.rofl.md', 'bare')}</div>
-<div class="panel"><span class="eye">// a product · latency across two datacentres, from 100 traces</span>${nb('scale-latency.rofl.md', '', 'profile')}</div>
-<div class="panel"><span class="eye">// a company · two products on one platform, in five layers · drag to turn</span>${nb('scale-platform.rofl.md', '', 'borders')}</div>
+<div class="panel"><span class="eye">${say('s1')}</span>${nb('scale-states.rofl.md', 'bare')}</div>
+<div class="panel"><span class="eye">${say('s2')}</span>${nb('scale-latency.rofl.md', '', 'profile')}</div>
+<div class="panel"><span class="eye">${say('s3')}</span>${nb('scale-platform.rofl.md', '', 'borders')}</div>
 </div>
-<p class="soon">Next on this line: many such models federated across a company. In progress.</p>
+<p class="soon">${say('soon')}</p>
 </section>
 <section class="end">
-<p class="kicker">Your move</p>
-<h2>Write your system down. <em>ROFL at what it really does.</em></h2>
+<p class="kicker">${say('endK')}</p>
+<h2>${say('endH')}</h2>
 <div class="run">
-<div class="panel"><span class="eye">// in the browser · nothing to install</span><p class="said">Open the workbench, pick an example and change a fact. The picture and the checks follow.</p><p class="go"><a class="cta" href="${esc(doors[0][4])}/">Open the workbench →</a></p></div>
-<div class="panel"><span class="eye">// with your agent · one line</span><pre class="model"><b>$</b> npm install -g @grafema/rofl
-<b>$</b> rofl-nb model.rofl.md</pre><p class="go"><a class="cta ghost" href="guide/AGENTS.html">What to tell your agent →</a></p></div>
+<div class="panel"><span class="eye">${say('e1')}</span><p class="said">${say('e1s')}</p><p class="go"><a class="cta" href="${esc(doors[0][5])}/">${say('e1b')}</a></p></div>
+<div class="panel"><span class="eye">${say('e2')}</span><pre class="model"><b>$</b> npm install -g @grafema/rofl
+<b>$</b> rofl-nb model.rofl.md</pre><p class="go"><a class="cta ghost" href="guide/AGENTS.html">${say('e2b')}</a></p></div>
 </div>
 </section>
 </main>
-<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="course/">Course</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">Built from site/site.rofl.md</a></footer>
+<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="course/">${say('course')}</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">${say('from')}</a></footer>
 <script type="module">
 import { mount } from './workbench/lib/embed.js';
-for (const el of document.querySelectorAll('[data-nb]')) fetch(el.dataset.nb).then((r) => r.text()).then((t) => mount(el, t)).then((m) => el.dataset.tour && m.go([el.dataset.tour, 1])).catch((e) => { el.textContent = String(e); });
+for (const el of document.querySelectorAll('[data-nb]')) fetch(el.dataset.nb).then((r) => r.text()).then((t) => mount(el, ${ru ? "t.replace('shown_in(en).', 'shown_in(ru).')" : 't'})).then((m) => el.dataset.tour && m.go([el.dataset.tour, 1])).catch((e) => { el.textContent = String(e); });
 </script>
 </html>
 `;

@@ -17,6 +17,7 @@ Declared as facts:
 - <a id="blurb"></a>A page P is described as B
 - <a id="door"></a>A door D stands N on the main page
 - <a id="door_says"></a>A door D says S
+- <a id="door_says_ru"></a>A door D says S in russian
 - <a id="door_into"></a>A door D leads into the page P
 - <a id="snap_at"></a>A page P is snapped at A
 - <a id="footer"></a>A page P stands in the footer as T
@@ -57,23 +58,29 @@ Declared as facts:
 `guide` is described as "Книга про ноутбук на английском: что ROFL отвечает, как спрашивать, как писать модели и рисовать картинки.".
 `externalize` stands 1 on the main page.
 `externalize` says "Write the model down in sentences, or tell an agent and read what it wrote.".
+`externalize` says "Запиши модель предложениями или расскажи агенту и прочитай, что он записал." in russian.
 `externalize` leads into the page `workbench`.
 `explore` stands 2 on the main page.
 `explore` says "Click a part of the map and ask it: what is this, what uses it, what a change would touch.".
+`explore` says "Ткни в часть карты и спроси: что это, кто этим пользуется, что заденет изменение." in russian.
 `explore` leads into the page `atlas`.
 `explain` stands 3 on the main page.
 `explain` says "Draw what the model concludes: graphs, lessons, scenes in 3D. Every mark has its proof.".
+`explain` says "Нарисуй, что выводит модель: графы, уроки, сцены в 3D. У каждой отметки есть доказательство." in russian.
 `explain` leads into the page `showcase`.
 `enforce` stands 4 on the main page.
 `enforce` says "Say what must never happen. A commit that breaks it does not get in.".
+`enforce` says "Скажи, чего не должно быть никогда. Коммит, который это ломает, не пройдёт." in russian.
 `enforce` leads into the page `playground`.
 `enforce` shows a text.
 `evolve` stands 5 on the main page.
 `evolve` says "The model follows the code. Every merge is taken by delta, and the answers move with it.".
+`evolve` says "Модель идёт за кодом. Каждый мерж берётся дельтой, и ответы двигаются вместе с ним." in russian.
 `evolve` leads into the page `guide`.
 `evolve` shows a text.
 `exterminate` stands 6 on the main page.
 `exterminate` says "What lives only because nobody could see it. Learn how, from lesson one.".
+`exterminate` says "Всё, что живёт только потому, что его никто не видел. Как это делать: с первого урока." in russian.
 `exterminate` leads into the page `course`.
 `exterminate` shows a text.
 `showcase` is snapped at "#scene-datacenter.rofl.md".
@@ -110,7 +117,7 @@ build(P, S, D) :- builder(P, S), dir(P, D).
 snap(P, D, A) :- carded(P), dir(P, D), snap_at(P, A).
 snap(P, D, "") :- carded(P), dir(P, D), not snapped(P).
 snapped(P) :- snap_at(P, _).
-door_card(N, W, S, P, D, T) :- door(W, N), door_says(W, S), door_into(W, P), dir(P, D), title(P, T).
+door_card(N, W, S, R, P, D) :- door(W, N), door_says(W, S), door_says_ru(W, R), door_into(W, P), dir(P, D).
 unbuilt(P) :- page(P), not built(P).
 carded(P) :- door_into(W, P), not door_text(W).
 doored(P) :- door_into(_, P).
@@ -125,7 +132,7 @@ unplaced(P) :- page(P), not doored(P), not footed(P).
 
 ? build(P, S, D)
 ? snap(P, D, A)
-? door_card(N, W, S, P, D, T)
+? door_card(N, W, S, R, P, D)
 ? bottom(P, D, T)
 
 never unbuilt(P)

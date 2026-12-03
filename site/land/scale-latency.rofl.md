@@ -18,8 +18,9 @@ reads:
 part(users, crowd, 1, 9, 1). part(edge, balancer, 6, 9, 1). part(api, server, 11, 9, 1).
 part(cache, cache, 11, 3, 1). part(replica, database, 16, 5, 2).
 part(primary, database, 23, 12, 3). part(queue, queue, 16, 15, 5).
-name(api, "API"). name(queue, "write queue").
-site(users, "EU"). site(api, "Frankfurt"). site(primary, "Virginia").
+name(en, queue, "write queue"). name(ru, queue, "очередь записи").
+site(en, users, "EU"). site(en, api, "Frankfurt"). site(en, primary, "Virginia").
+site(ru, users, "ЕС"). site(ru, api, "Франкфурт"). site(ru, primary, "Вирджиния").
 hop(edge, users, edge). hop(api, edge, api). hop(cache, api, cache). hop(replica, api, replica). hop(ocean, api, primary). hop(queue, api, queue).
 takes(1, edge). takes(1, api). takes(1, cache).
 takes(2, edge). takes(2, api). takes(2, cache). takes(2, replica).
@@ -144,8 +145,11 @@ meter_from(p99, S, V) :- step(S), V is quantile(99, X ; T : total(S, T, X)).
 meter_from(worst, S, V) :- step(S), V is max(X : total(S, _, X)).
 meter_unit(K, "ms") :- meter_order(K, _).
 meter_order(mean, 1). meter_order(p99, 2). meter_order(worst, 3).
-name(mean, "mean"). name(p99, "p99"). name(worst, "worst of 100").
-labelled(K, S) :- name(K, S).
+name(en, mean, "mean"). name(en, p99, "p99"). name(en, worst, "worst of 100"). name(en, api, "API").
+name(ru, mean, "среднее"). name(ru, p99, "p99"). name(ru, worst, "худший из 100"). name(ru, api, "API").
+word(en, ocean, "the ocean"). word(en, later, "later, off the request").
+word(ru, ocean, "океан"). word(ru, later, "позже, уже не в запросе").
+labelled(K, S) :- name(L, K, S), shown_in(L).
 thing(M, B) :- part(M, B, _, _, _).
 placed(M, X, Y) :- part(M, _, X, Y, _).
 appears_at(M, S) :- part(M, _, _, _, S).
@@ -157,22 +161,31 @@ flows(A, B, request) :- hop(H, A, B), now(S), takes(S, H).
 link(A, B) :- drains(A, B, _).
 link_appears_at(A, B, S) :- drains(A, B, S).
 flows(A, B, handshake) :- drains(A, B, F), now(S), S >= F.
-link_says(api, primary, "the ocean") :- now(S), takes(S, ocean).
-link_says(queue, primary, "later, off the request") :- now(S), S >= 5.
-badge(M, S) :- site(M, S).
+link_says(api, primary, W) :- now(S), takes(S, ocean), word(L, ocean, W), shown_in(L).
+link_says(queue, primary, W) :- now(S), S >= 5, word(L, later, W), shown_in(L).
+badge(M, S) :- site(L, M, S), shown_in(L).
 tagged(primary, slow) :- now(S), takes(S, ocean).
 tag_colour(slow, "#ff2a6d").
+tour_title(ru, profile, "Куда уходит время").
+tour_text(ru, profile, 1, "Чтение из кэша", "Большинство чтений остаётся во Франкфурте и заканчивается в кэше.").
+tour_text(ru, profile, 2, "Промах кэша", "Промах идёт дальше, в местную реплику. Среднее сдвигается чуть-чуть, хвост заметнее.").
+tour_text(ru, profile, 3, "Запись", "Запись должна дойти до основной базы, а она за океаном.").
+tour_text(ru, profile, 4, "Прочитать свою запись", "Чтение, которому нужна только что сделанная запись, тоже идёт в основную базу.").
+tour_text(ru, profile, 5, "Запись через очередь", "Запрос заканчивается в очереди во Франкфурте, а океан пересекается уже после ответа пользователю.").
+tour(T, S) :- tour_title(L, T, S), shown_in(L).
+tour_step(T, N, A, B) :- tour_text(L, T, N, A, B), shown_in(L).
+shown_in(en).
 looks_like(all, grafema).
-tour(profile, "Where the latency goes").
-tour_step(profile, 1, "A read, cached", "Most reads stay in Frankfurt and end at the cache.").
+tour_title(en, profile, "Where the latency goes").
+tour_text(en, profile, 1, "A read, cached", "Most reads stay in Frankfurt and end at the cache.").
 step_lights(profile, 1, users). step_lights(profile, 1, edge). step_lights(profile, 1, api). step_lights(profile, 1, cache).
-tour_step(profile, 2, "A cache miss", "A miss goes on to the local replica. The mean moves a little, the tail more.").
+tour_text(en, profile, 2, "A cache miss", "A miss goes on to the local replica. The mean moves a little, the tail more.").
 step_lights(profile, 2, cache). step_lights(profile, 2, replica).
-tour_step(profile, 3, "A write", "A write must reach the primary, and the primary is across the ocean.").
+tour_text(en, profile, 3, "A write", "A write must reach the primary, and the primary is across the ocean.").
 step_lights(profile, 3, api). step_lights(profile, 3, primary).
-tour_step(profile, 4, "Read your own write", "A read that must see the write just made goes to the primary too.").
+tour_text(en, profile, 4, "Read your own write", "A read that must see the write just made goes to the primary too.").
 step_lights(profile, 4, cache). step_lights(profile, 4, api). step_lights(profile, 4, primary).
-tour_step(profile, 5, "Writes through a queue", "The request ends at a queue in Frankfurt; the ocean is crossed after the user has the answer.").
+tour_text(en, profile, 5, "Writes through a queue", "The request ends at a queue in Frankfurt; the ocean is crossed after the user has the answer.").
 step_lights(profile, 5, queue). step_lights(profile, 5, primary).
 ```
 

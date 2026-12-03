@@ -243,6 +243,7 @@ no example shows **none**.
 - `frame`: A mark M is in the frame F
 - `shape`: A mark M is drawn as the shape S
 - `node_height`: A node M is H high
+- `stands_at`: A node M stands at the rank R
 - `odd_shape`: A mark M has a shape the scene cannot draw
 - `over_itself`: A layer L lies above itself
 - `off_layers`: A node M is on no layer

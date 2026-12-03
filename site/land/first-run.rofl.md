@@ -21,6 +21,15 @@ reads:
 
 <!-- /said -->
 
+<!-- said-ru -->
+
+> Веб и мобильное приложение ходят в gateway. Gateway передаёт заказы
+> сервису orders, тот списывает деньги через billing и ставит уведомления
+> в очередь. У orders своя таблица. В таблицу payments может писать только
+> billing. Reports тоже стоит за gateway и только читает.
+
+<!-- /said-ru -->
+
 <!-- model -->
 
 Declared as facts:
@@ -94,9 +103,9 @@ link_appears_at(A, T, 2) :- oversteps(A, T).
 flows(A, B, request) :- calls(A, B).
 flows(A, T, request) :- writes(A, T), may_write(A, T).
 flows(A, T, leak) :- oversteps(A, T), now(S), S >= 2.
-link_says(A, T, "may write") :- may_write(A, T), writes(A, T).
-link_says(A, T, "writes too") :- oversteps(A, T), now(S), S >= 2.
-badge(A, "oversteps") :- oversteps(A, _), now(S), S >= 3.
+link_says(A, T, S) :- may_write(A, T), writes(A, T), word(L, may, S), shown_in(L).
+link_says(A, T, W) :- oversteps(A, T), now(S), S >= 2, word(L, too, W), shown_in(L).
+badge(A, W) :- oversteps(A, _), now(S), S >= 3, word(L, over, W), shown_in(L).
 tagged(A, red) :- oversteps(A, _), now(S), S >= 3.
 tag_colour(red, "#ff2a6d").
 meter_from(said, 1, N) :- N is count(A, T : may_write(A, T)).
@@ -104,17 +113,26 @@ meter_from(found, 1, 0).
 meter_from(found, 2, N) :- N is count(A, T : writes(A, T)).
 meter_from(broken, 1, 0).
 meter_from(broken, 3, N) :- N is count(A, T : oversteps(A, T)).
-name(said, "writers you named"). name(found, "writers in the code"). name(broken, "rules broken").
-name(orders_table, "orders table"). name(nightly_fixup, "nightly_fixup.sh").
-labelled(K, S) :- name(K, S).
+name(en, said, "writers you named"). name(en, found, "writers in the code"). name(en, broken, "rules broken"). name(en, orders_table, "orders table"). name(en, nightly_fixup, "nightly_fixup.sh").
+name(ru, said, "кому ты разрешил писать"). name(ru, found, "кто пишет в коде"). name(ru, broken, "нарушено правил"). name(ru, orders_table, "таблица orders"). name(ru, nightly_fixup, "nightly_fixup.sh").
+word(en, may, "may write"). word(en, too, "writes too"). word(en, over, "oversteps").
+word(ru, may, "может писать"). word(ru, too, "тоже пишет"). word(ru, over, "нарушает").
+labelled(K, S) :- name(L, K, S), shown_in(L).
 meter_order(said, 1). meter_order(found, 2). meter_order(broken, 3).
+tour_title(ru, run, "Первый запуск").
+tour_text(ru, run, 1, "Что ты сказал", "Это твоя картина системы: кто кого вызывает и кто куда может писать. Писать могут два сервиса, каждый в свою таблицу.").
+tour_text(ru, run, 2, "Что делает код", "Сканер читает код в факты теми же словами. Пишут четверо, а не двое: reports пишет в payments, и ещё ночной скрипт, о котором никто не говорил.").
+tour_text(ru, run, 3, "Хм", "Твоё правило и код расходятся, и проверка показывает, где именно. Неправа либо модель, либо система.").
+tour(T, S) :- tour_title(L, T, S), shown_in(L).
+tour_step(T, N, A, B) :- tour_text(L, T, N, A, B), shown_in(L).
+shown_in(en).
 looks_like(all, grafema).
-tour(run, "A first run").
-tour_step(run, 1, "What you said", "This is your picture of the system: who calls whom, and who may write where. Two services may write, each to its own table.").
+tour_title(en, run, "A first run").
+tour_text(en, run, 1, "What you said", "This is your picture of the system: who calls whom, and who may write where. Two services may write, each to its own table.").
 step_lights(run, 1, billing). step_lights(run, 1, payments). step_lights(run, 1, orders). step_lights(run, 1, orders_table).
-tour_step(run, 2, "What the code does", "The scan reads the code into facts of the same words. Four things write, not two: reports writes to payments, and so does a nightly script nobody mentioned.").
+tour_text(en, run, 2, "What the code does", "The scan reads the code into facts of the same words. Four things write, not two: reports writes to payments, and so does a nightly script nobody mentioned.").
 step_lights(run, 2, reports). step_lights(run, 2, nightly_fixup). step_lights(run, 2, payments).
-tour_step(run, 3, "Hmm", "Your rule and the code disagree, and the check says exactly where. Either the model is wrong or the system is.").
+tour_text(en, run, 3, "Hmm", "Your rule and the code disagree, and the check says exactly where. Either the model is wrong or the system is.").
 step_lights(run, 3, reports). step_lights(run, 3, nightly_fixup). step_lights(run, 3, payments).
 ```
 

@@ -28,7 +28,8 @@ part(clickstream, pipelines, shared, data). part(recommend_job, pipelines, shop,
 part(orders_db, storage, shop, storefront). part(catalog_db, storage, shop, storefront). part(campaigns_db, storage, ads, growth).
 part(warehouse, storage, shared, data). part(object_store, storage, shared, platform).
 floor(client, logic). floor(logic, integration). floor(integration, pipelines). floor(pipelines, storage).
-named(client, "client"). named(logic, "business logic"). named(integration, "integration"). named(pipelines, "data pipelines"). named(storage, "storage"). named(bill, "the bill").
+named(en, client, "client"). named(en, logic, "business logic"). named(en, integration, "integration"). named(en, pipelines, "data pipelines"). named(en, storage, "storage"). named(en, bill, "the bill").
+named(ru, client, "клиент"). named(ru, logic, "бизнес-логика"). named(ru, integration, "интеграция"). named(ru, pipelines, "пайплайны данных"). named(ru, storage, "хранение"). named(ru, bill, "счёт").
 uses(shop_web, gateway). uses(shop_app, gateway). uses(ads_console, gateway).
 uses(gateway, catalog). uses(gateway, checkout). uses(gateway, campaigns). uses(gateway, identity).
 uses(checkout, pricing). uses(checkout, payments_adapter). uses(checkout, orders_db). uses(checkout, event_bus).
@@ -64,7 +65,7 @@ unowned(S) :- owner(S, shared), all_users(S, 0).
 node(M) :- part(M, _, _, _).
 on_layer(M, L) :- part(M, L, _, _).
 layer_above(L, K) :- floor(L, K).
-labelled(L, S) :- named(L, S).
+labelled(K, S) :- named(L, K, S), shown_in(L).
 shape(M, S) :- looks(M, S).
 link(M, N) :- uses(M, N).
 tagged(M, P) :- owner(M, P).
@@ -76,24 +77,35 @@ on_layer(pays(P), bill) :- product(P).
 layer_side(bill).
 tagged(pays(P), P) :- product(P).
 node_height(pays(P), H) :- bill(P, V), H is V / 100.
-bill_name(shop, "the shop's bill"). bill_name(ads, "the ads bill").
-labelled(pays(P), S) :- bill_name(P, S).
+bill_name(en, shop, "the shop's bill"). bill_name(en, ads, "the ads bill").
+bill_name(ru, shop, "счёт магазина"). bill_name(ru, ads, "счёт рекламы").
+labelled(pays(P), S) :- bill_name(L, P, S), shown_in(L).
 column(shop, 0). column(shared, 1). column(ads, 2).
 stands_at(M, R) :- owner(M, P), column(P, R).
+tour_title(ru, borders, "Границы и счёт").
+tour_text(ru, borders, 1, "Магазин", "Всё, чем владеет продукт «магазин», от страниц до таблиц.").
+tour_text(ru, borders, 2, "Реклама", "Второй продукт, в тех же пяти слоях.").
+tour_text(ru, borders, 3, "Общая земля", "Шлюз, identity, шина событий, clickstream, хранилище и object store служат обоим.").
+tour_text(ru, borders, 4, "Кто отвечает", "Ответственность команды режет продукты поперёк: команда данных ведёт пайплайны обоих и хранилище под ними.").
+tour_text(ru, borders, 5, "Граница нарушена", "Одна связь идёт из части одного продукта прямо в хранилище другого. Её нашло правило, никто её не рисовал.").
+tour_text(ru, borders, 6, "Счёт", "Стоимость каждой общей части делится по тому, сколько частей каждого продукта ей пользуются, напрямую или через другие общие части. Два столбика показывают, сколько платит каждый продукт.").
+tour(T, S) :- tour_title(L, T, S), shown_in(L).
+tour_step(T, N, A, B) :- tour_text(L, T, N, A, B), shown_in(L).
+shown_in(en).
 looks_like(all, grafema).
-tour(borders, "Borders and the bill").
-tour_step(borders, 1, "The shop", "Everything the shop product owns, from its pages down to its tables.").
+tour_title(en, borders, "Borders and the bill").
+tour_text(en, borders, 1, "The shop", "Everything the shop product owns, from its pages down to its tables.").
 step_lights(borders, 1, M) :- owner(M, shop).
-tour_step(borders, 2, "The ads business", "The second product, in the same five layers.").
+tour_text(en, borders, 2, "The ads business", "The second product, in the same five layers.").
 step_lights(borders, 2, M) :- owner(M, ads).
-tour_step(borders, 3, "Shared ground", "The gateway, identity, the event bus, the clickstream, the warehouse and the object store serve both.").
+tour_text(en, borders, 3, "Shared ground", "The gateway, identity, the event bus, the clickstream, the warehouse and the object store serve both.").
 step_lights(borders, 3, M) :- owner(M, shared).
-tour_step(borders, 4, "Who answers for it", "A team's responsibility cuts across products: the data team runs the pipelines of both and the warehouse under them.").
+tour_text(en, borders, 4, "Who answers for it", "A team's responsibility cuts across products: the data team runs the pipelines of both and the warehouse under them.").
 step_lights(borders, 4, M) :- part(M, _, _, data).
-tour_step(borders, 5, "A border crossed", "One link goes from a part of one product straight into the other's storage. The rule found it; nobody drew it.").
+tour_text(en, borders, 5, "A border crossed", "One link goes from a part of one product straight into the other's storage. The rule found it; nobody drew it.").
 step_lights(borders, 5, M) :- crosses(M, _).
 step_lights(borders, 5, N) :- crosses(_, N).
-tour_step(borders, 6, "The bill", "Each shared part's cost is split by how many parts of each product use it, directly or through other shared parts. The two bars are what each product pays.").
+tour_text(en, borders, 6, "The bill", "Each shared part's cost is split by how many parts of each product use it, directly or through other shared parts. The two bars are what each product pays.").
 step_lights(borders, 6, pays(P)) :- product(P).
 ```
 
