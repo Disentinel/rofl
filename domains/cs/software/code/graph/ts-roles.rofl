@@ -21,10 +21,13 @@
 --   ext_ns[code](G)                 the extension G, written in a holder, is seen by whoever sees its unit (C#'s static class)
 --   lit_open[code](P)                a literal is as open as a place of a type the corpus does not declare (an extension of any other such type keeps it ambiguous)
 --   partial[code](D), part_member[code](G, T)   the type D is written in parts, and G is a member of one part of the type named T
---   arity_lib[code](P)               a call no symbol of its name takes the count of its arguments for is the library's overload (C#)
 --   literal_type[code](N, T), literal_super[code](T, R), type_var[code](T), narrowed[code](F, Name)   what a literal is, the
 --                                    supertypes an extension may be declared on, a type parameter, a place a type test narrows in F
+--   (a placement by an overload set, or by what a mismatch leaves, is a superset of the true target)
+--   call_mismatch[code](C, G)        the call C cannot be a call of the function G, by the labels or the number of its arguments
+--                                    (Swift picks among overloads by labels): G is no target of C, no rival of it, and no clash in a return type
 --   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
+--   lib_supers[code](P)              a member no type of the corpus up a value's chain holds is its library supertype's (Dart, C#)
 --   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
 --                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
 --   field_fn[code](D)                the function D is written as a field of a table (Lua's `function t.f()`): its name is no top-level name
@@ -263,6 +266,7 @@ ts_wanted[ast_ts](N) :- ts_decl[ast_ts](N).
 ts_wanted[ast_ts](N) :- mark[value](N, call).
 ts_wanted[ast_ts](N) :- mark[value](N, construct).
 ts_wanted[ast_ts](N) :- mark[value](N, this).
+ts_wanted[ast_ts](N) :- mark[value](N, super).
 ts_wanted[ast_ts](N) :- member[value](N, _, _).
 ts_wanted[ast_ts](N) :- module_ref[value](N, _).
 ts_wanted[ast_ts](N) :- decl[value](N, import).
