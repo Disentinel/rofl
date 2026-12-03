@@ -368,6 +368,7 @@ fn ops() -> &'static Ops {
 }
 
 /// A term's value: a compound term is built, never computed.
+#[inline]
 pub fn build(t: &T, slots: &[Val]) -> Val {
     match t {
         T::Var(v) => slots[*v as usize],
@@ -1154,7 +1155,7 @@ impl Cx {
             }
         }
         // a cell left a hole takes no known value
-        if !prog.doms.contains_key(&rel) && !prog.held_holes.is_empty() {
+        if !prog.held_holes.is_empty() && !prog.doms.contains_key(&rel) {
             if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
                 if k < row.len() && (prog.held_holes.contains(&(rel, row[..k].to_vec())) || prog.held_holes.contains(&(rel, Vec::new()))) {
                     return;
@@ -1163,7 +1164,7 @@ impl Cx {
         }
         // a subsumptive relation: a value its key's front dominates starts nothing; one that dominates a member of
         // the front takes its place there
-        if let Some(doms) = prog.doms.get(&rel) {
+        if let Some(doms) = (!prog.doms.is_empty()).then(|| prog.doms.get(&rel)).flatten() {
             let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
             let front = self.fronts.entry((rel, key.clone())).or_default();
             // a comparison over no number faults: the cell is a hole, its value unknown
@@ -1225,7 +1226,7 @@ impl Cx {
             }
         }
         let wrow;
-        let row = match prog.widen.get(&rel) {
+        let row = match (!prog.widen.is_empty()).then(|| prog.widen.get(&rel)).flatten() {
             Some(wd) => match self.widen(prog, rel, row, wit, wd) {
                 None => return,
                 Some(Some(r)) => {
@@ -1704,6 +1705,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let n = rule.head.args.len();
         for (i, a) in rule.head.args.iter().enumerate() {
             row[i] = match a {
+                _ if cx.unk == 0 && !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) => build(a, slots),
                 T::Var(v) if crate::label::is_label(slots[*v as usize]) => slots[*v as usize],
                 _ if has_unk(a, slots) => unk(),
                 _ => build(a, slots),
