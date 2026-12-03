@@ -4,6 +4,7 @@
 
 ts_root(csharp, compilation_unit).
 ts_ident(csharp, identifier).
+ts_ident(csharp, predefined_type). ts_type_ident(csharp, predefined_type).
 
 ts_def(csharp, class_declaration, class, name).       ts_def(csharp, interface_declaration, interface, name).
 ts_def(csharp, struct_declaration, struct, name).     ts_def(csharp, enum_declaration, enum, name).
@@ -75,3 +76,50 @@ spread_props[value](I, 0, Q) :- cs_using[ast_ts](I, Q).
 ts_returns(csharp, method_declaration, returns).  ts_returns(csharp, local_function_statement, returns).
 ts_tparams(csharp, type_parameter_list).
 ts_path_type(csharp, qualified_name).
+
+-- EXTENSION METHODS: `static R M(this X x, ...)` is a member of the type X written from outside it. A type written optional
+-- (`int?`, `Foo?`) is no type the graph can name: an extension of it says nothing, and neither does a place declared with it
+edb(cs_digit).
+cs_digit("0"). cs_digit("1"). cs_digit("2"). cs_digit("3"). cs_digit("4"). cs_digit("5"). cs_digit("6"). cs_digit("7"). cs_digit("8"). cs_digit("9").
+cs_ext[ast_ts](M, T0) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, c, 0, P),
+                         child[ast_ts](P, c, 0, Mo), ts_k[ast_ts](Mo, csharp, modifier), ts_text[ast_ts](Mo, "this"),
+                         child[ast_ts](P, type, 0, T0).
+cs_optional[ast_ts](T) :- ts_k[ast_ts](N, csharp, nullable_type), child[ast_ts](N, type, 0, Y), ts_leaf[ast_ts](Y, T).
+opt_type[code](T) :- cs_optional[ast_ts](T).
+ext_member[code](M) :- cs_ext[ast_ts](M, _).
+receiver[code](M, Name) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), not cs_optional[ast_ts](T),
+                           not ts_tp_name[ast_ts](M, Name).
+
+-- the type of a literal: a string, an integer of the width of an int, a real by its suffix
+edb(cs_real_end).
+cs_real_end("m", "decimal"). cs_real_end("M", "decimal"). cs_real_end("f", "float"). cs_real_end("F", "float").
+cs_real_end("d", "double"). cs_real_end("D", "double").
+cs_real_end("0", "double"). cs_real_end("1", "double"). cs_real_end("2", "double"). cs_real_end("3", "double").
+cs_real_end("4", "double"). cs_real_end("5", "double"). cs_real_end("6", "double"). cs_real_end("7", "double").
+cs_real_end("8", "double"). cs_real_end("9", "double").
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, string_literal).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, interpolated_string_expression).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, verbatim_string_literal).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, raw_string_literal).
+literal_type[code](N, "int") :- ts_k[ast_ts](N, csharp, integer_literal), ts_text[ast_ts](N, T), L is str_len(T), L < 10, E is L - 1,
+                                D is str_sub(T, E, 1), cs_digit(D).
+literal_type[code](N, R) :- ts_k[ast_ts](N, csharp, real_literal), ts_text[ast_ts](N, T), L is str_len(T), E is L - 1,
+                            D is str_sub(T, E, 1), cs_real_end(D, R).
+
+-- HOW MANY ARGUMENTS: a method takes from Lo (those with no default value, no `params`) to Hi parameters, without the `this`
+-- of an extension; a call gives as many as it has arguments
+edb(cs_not_default).
+cs_not_default(modifier). cs_not_default(attribute_list).
+cs_p[ast_ts](M, P) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, c, _, P),
+                      ts_k[ast_ts](P, csharp, parameter).
+cs_pdefault[ast_ts](P) :- ts_k[ast_ts](P, csharp, parameter), child[ast_ts](P, c, _, D), ts_k[ast_ts](D, csharp, K), not cs_not_default(K).
+-- the grammar gives a `params T[] x` no node of its own: its type and name stand directly in the list
+cs_open[ast_ts](M) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, type, _, _).
+cs_lo[ast_ts](M, N) :- cs_p[ast_ts](M, _), N is count(P : cs_p[ast_ts](M, P), not cs_pdefault[ast_ts](P)).
+cs_hi[ast_ts](M, N) :- cs_p[ast_ts](M, _), not cs_open[ast_ts](M), N is count(P : cs_p[ast_ts](M, P)).
+cs_hi[ast_ts](M, 1000) :- cs_open[ast_ts](M).
+cs_skip[ast_ts](M, 1) :- cs_ext[ast_ts](M, _).
+cs_skip[ast_ts](M, 0) :- ts_k[ast_ts](M, csharp, method_declaration), not cs_ext[ast_ts](M, _).
+arity[code](M, Lo, Hi) :- cs_lo[ast_ts](M, L), cs_hi[ast_ts](M, H), cs_skip[ast_ts](M, S), Lo is L - S, Hi is H - S.
+argc[code](C, N) :- ts_k[ast_ts](C, csharp, invocation_expression), child[ast_ts](C, arguments, 0, AL),
+                    N is count(A : child[ast_ts](AL, _, _, A), ts_k[ast_ts](A, csharp, argument)).
