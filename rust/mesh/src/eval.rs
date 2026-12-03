@@ -335,11 +335,17 @@ macro_rules! read_all {
 #[inline]
 /// The worker a store's rows of `key` are kept by: cut by its shortest key.
 fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
+    if peers == 1 {
+        return 0;
+    }
     let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
     (val::hash_row(store as u64 + 1, &key[..k]) % peers as u64) as usize
 }
 #[inline]
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
+    if peers == 1 {
+        return 0;
+    }
     (val::hash_row((rel as u64) << 32 | 7, row) % peers as u64) as usize
 }
 
@@ -1670,149 +1676,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             };
         }
         cx.stats.firings += 1;
-        if cx.unk > 0 && crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
-            // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
-            if cx.unsure > 0 {
-                for v in row[..n].iter_mut() {
-                    *v = crate::label::desure(*v);
-                }
-            }
-            let mut labs = crate::label::unks_in(&row[..n]);
-            labs.extend(cx.ulabs.iter().copied());
-            if !labs.is_empty() {
-                labs.sort_unstable();
-                labs.dedup();
-                let sure = cx.unsure == 0 && (crate::label::unks_in(&row[..n]).is_empty() || crate::label::sure_row(&row[..n]));
-                prog.row_labels.lock().unwrap().insert(fid(rule.head.rel, &row[..n]), (labs, sure));
-            }
-        }
         if cx.unk > 0 {
-            if prog.narrowing && cx.fault.is_some() {
-                cx.faulted.insert(rule.head.rel);
-            }
-            if prog.rels[rule.head.rel].name.contains("@next[") {
-                cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
-            }
-            if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
-                eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
-            }
-            // a lattice's fault over a value it read withdraws that value: no plain unknown
-            let read_lat = cx.fault.is_some() && prog.rels[rule.head.rel].lat.is_some() && !cx.lattice_reads(prog, plan.rule).is_empty();
-            if cx.fault.is_none() && cx.wdp > 0 && cx.pp == 0 {
-                prog.wd_rows.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
-            }
-            if cx.wd == 0 && cx.np == 0 && !read_lat {
-                prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
-            }
-            cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
-            if cx.fault.is_none() && prog.hole.is_some() {
-                let r = &prog.rels[rule.head.rel];
-                let to = match (&r.lat, r.own) {
-                    (Some(_), Some(k)) if k < n && !row[..k].contains(&unk()) => (true, rule.head.rel, row[..k].to_vec()),
-                    _ => (false, rule.head.rel, row[..n].to_vec()),
-                };
-                let from = {
-                    cx.uread.first().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
-                        Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
-                        // every cell of a lattice
-                        Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
-                        _ => (false, *rel, row.clone()),
-                    })
-                };
-                if let Some(from) = from.filter(|f| *f != to) {
-                    let mut m = prog.unk_via.lock().unwrap();
-                    let v = m.entry(to).or_default();
-                    if !v.iter().any(|x| x.0 == from) {
-                        v.push((from, rule.rid));
-                    }
-                }
-            }
-            let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
-            let mut edges: Vec<(Val, Val)> = Vec::new();
-            if let Some(h) = head {
-                edges.extend(cx.usrc.iter().map(|s| (h, *s)));
-            }
-            if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
-                // in an aggregate's members the hole is its group's cell's, else the rule's
-                let d = val::dict();
-                let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref().map(|c| (a, c))) {
-                    Some((ag, c)) => {
-                        let cell = cell_term(c, &row[..n]);
-                        cell_hole(prog, cx, ag, cell, why, cur);
-                        let at = d.func(d.atom("$rule"), &[c.0]);
-                        cx.hole_fact(prog, at, why, cur);
-                        edges.push((at, cell));
-                        cell
-                    }
-                    None => {
-                        let at = d.func(d.atom("$rule"), &[rule.rid]);
-                        cx.hole_fact(prog, at, why, cur);
-                        at
-                    }
-                };
-                // a lattice's contribution that faulted: its cell's hole too, which the unknown rests on
-                let r = &prog.rels[rule.head.rel];
-                let mut root = at;
-                if let (Some(_), Some(k)) = (&r.lat, r.own) {
-                    // a fault before the key is bound: every cell of the lattice
-                    if cx.fault_whole || row[..k].contains(&unk()) {
-                        let cell = lattice_whole(&r.name);
-                        cx.hole_fact(prog, cell, why, cur);
-                        edges.push((at, cell));
-                        root = cell;
-                    } else {
-                        let cell = lattice_term(&r.name, &row[..k]);
-                        let reads = cx.lattice_reads(prog, plan.rule);
-                        prog.lat_faults.lock().unwrap().push((cell, rule.rid, why, reads, (rule.head.rel, row[..k].to_vec())));
-                        cx.hole_fact(prog, cell, why, cur);
-                        edges.push((at, cell));
-                        root = cell;
-                    }
-                }
-                if let Some(h) = head {
-                    edges.push((h, root));
-                }
-            }
-            // a rule that read an unknown: its support is withdrawn
-            // (or that carries one to the next tick)
-            if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
-                let d = val::dict();
-                let at = d.func(d.atom("$rule"), &[rule.rid]);
-                // a conclusion that holds another way withdraws nothing: said once its layer is done
-                if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
-                    cx.hole_fact(prog, at, "support_withdrawn", cur);
-                } else if !known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
-                    cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
-                }
-                if prog.edges_on {
-                    edges.extend(cx.usrc.iter().map(|s| (at, *s)));
-                }
-            }
-            // an unknown contribution to a lattice withdraws its cell's value: the cell is a hole
-            let r = &prog.rels[rule.head.rel];
-            if let (None, Some(_), Some(_), Some(k)) = (cx.fault, prog.hole, &r.lat, r.own) {
-                if k < n && row[..k].contains(&unk()) {
-                    // what the key is not known: every cell
-                    let cell = lattice_whole(&r.name);
-                    cx.hole_fact(prog, cell, "support_withdrawn", cur);
-                    if prog.edges_on {
-                        edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
-                    }
-                } else if k < n && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
-                    let cell = lattice_term(&r.name, &row[..k]);
-                    cx.hole_fact(prog, cell, "support_withdrawn", cur);
-                    if !cx.ulat.is_empty() {
-                        let mut reached = prog.reached.lock().unwrap();
-                        reached.extend(cx.ulat.iter().map(|(l, key)| (rule.head.rel, row[..k].to_vec(), *l, key.clone(), rule.rid)));
-                    }
-                    if prog.edges_on {
-                        edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
-                    }
-                }
-            }
-            if !edges.is_empty() {
-                prog.edges.lock().unwrap().extend(edges);
-            }
+            conclude_unknown(prog, arrs, cx, p, cur, &mut row, n);
             return;
         }
         let mut wit = std::mem::take(&mut cx.wbuf);
@@ -1843,248 +1708,19 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 *c += 1;
             }
             let a = &arrs[o][st];
-            let rel = prog.arrs[*arr].rel as u32;
-            let us = &arrs[owner_key(prog, ustore(prog, rel as usize), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel as usize)];
-            let perm = &prog.stores[st].perm;
-            // an open relation's row with an open key column is where any key may be: read by every key it could be
-            let open = prog.rels[rel as usize].open;
-            let open_key = |row: &[Val]| row.contains(&any()) && (0..n).all(|i| row[i] == any() || row[i] == kb[i]);
-            if *neg {
-                let mut held = false;
-                if open {
-                    for shard in arrs.iter() {
-                        shard[st].look(0, &[], Ver::All, 0, |row| held |= open_key(row));
-                    }
-                }
-                if !held && !acts.is_empty() {
-                    // the rows of the key, each matched where a column is partly bound
-                    let mut s2 = slots.to_vec();
-                    a.look(ki, &kb[..n], Ver::All, 0, |row| {
-                        if !held {
-                            s2.copy_from_slice(slots);
-                            held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], &mut s2));
-                        }
-                    });
-                }
-                if !held && (!acts.is_empty() || !a.any(ki, &kb[..n])) {
-                    // a negation that an unknown could match is undecided: what it gives is unknown
-                    let mut maybe = false;
-                    let mut from = Vec::new();
-                    let mut first: Option<Vec<Val>> = None;
-                    us.look(0, &[], Ver::All, 0, |row| {
-                        if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
-                            maybe = true;
-                            if first.is_none() {
-                                let mut r = row.to_vec();
-                                for (j, &c) in perm.iter().enumerate() {
-                                    r[c] = row[j];
-                                }
-                                first = Some(r);
-                            }
-                            if prog.edges_on {
-                                from.push(crate::shrug::node(prog, rel as usize, row));
-                            }
-                        }
-                    });
-                    let depth = cx.usrc.len();
-                    cx.usrc.extend(from);
-                    let ud = cx.uread.len();
-                    cx.uread.extend(first.map(|r| (rel as usize, r)));
-                    cx.unk += maybe as u32;
-                    cx.wd += maybe as u32;
-                    cx.unsure += maybe as u32;
-                    exec(prog, arrs, cx, p, k + 1, slots, cur);
-                    cx.uread.truncate(ud);
-                    cx.usrc.truncate(depth);
-                    cx.unsure -= maybe as u32;
-                    cx.unk -= maybe as u32;
-                    cx.wd -= maybe as u32;
-                }
+            let rel = prog.arrs[*arr].rel;
+            let open = prog.rels[rel].open;
+            let side = *neg || open || {
+                let (u, an) = (unk(), any());
+                kb[..n].iter().any(|&v| v == u || v == an || crate::label::is_label(v))
+            } || {
+                let us = ustore(prog, rel);
+                !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches.is_empty()
+            };
+            if side && look_side(prog, arrs, cx, p, k, slots, cur, (key, acts, *ver, *neg, *at), &kb, st, ki, a, rel) {
                 return;
             }
             let ver = *ver;
-            if !us.batches.is_empty() {
-                us.look(0, &[], ver, cur, |row| {
-                    if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
-                        return;
-                    }
-                    for (i, m) in acts.iter().enumerate() {
-                        if !matches_unk(m, row[perm[n + i]], slots) {
-                            return;
-                        }
-                    }
-                    cx.prem[*at] = Prem::None;
-                    cx.unk += 1;
-                    // a fold's value read unknown withdraws the support, as an undecided negation does
-                    let folded = withdraws(prog, rel as usize, row);
-                    let np = !plain(prog, rel as usize, row) as u32;
-                    cx.wd += folded;
-                    cx.wdp += folded;
-                    cx.np += np;
-                    cx.pp += 1 - np;
-                    if prog.edges_on {
-                        cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
-                    }
-                    // a value asked met by a labeled one holds only where the label is that value
-                    let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::label::is_label(row[perm[i]]) || crate::label::is_label(kb[i])))
-                        || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::label::is_label(row[perm[n + i]])));
-                    let (sure, labs) = row_labels(prog, rel as usize, row);
-                    let sure = sure && !cond;
-                    let depth = cx.ulabs.len();
-                    cx.ulabs.extend(labs);
-                    cx.unsure += !sure as u32;
-                    let lat = lat_of(prog, rel as usize).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk()));
-                    if let Some((l, k)) = lat {
-                        cx.ulat.push((l, row[..k].to_vec()));
-                    }
-                    cx.uread.push((rel as usize, row.to_vec()));
-                    exec(prog, arrs, cx, p, k + 1, slots, cur);
-                    cx.uread.pop();
-                    if lat.is_some() {
-                        cx.ulat.pop();
-                    }
-                    if prog.edges_on {
-                        cx.usrc.pop();
-                    }
-                    cx.ulabs.truncate(depth);
-                    cx.unsure -= !sure as u32;
-                    cx.wd -= folded;
-                    cx.wdp -= folded;
-                    cx.np -= np;
-                    cx.pp -= 1 - np;
-                    cx.unk -= 1;
-                });
-            }
-            // a key an open place of the answer the plan started from binds: the instances the rows there name
-            if kb[..n].contains(&any()) && !*neg {
-                if let Some((orel, orow, places)) = cx.open_src.clone() {
-                    let at: Vec<(usize, usize)> = key.iter().enumerate().filter_map(|(i, t)| match t {
-                        T::Var(v) if kb[i] == any() => places.iter().find(|(w, _)| w == v).map(|&(_, j)| (i, j)),
-                        _ => None,
-                    }).collect();
-                    let mut inst: std::collections::BTreeSet<Vec<Val>> = Default::default();
-                    for shard in arrs.iter() {
-                        shard[st].look(0, &[], Ver::All, 0, |row| {
-                            if !(0..n).all(|i| kb[i] == any() || row[i] == kb[i]) {
-                                return;
-                            }
-                            if at.iter().all(|&(i, _)| row[i] != any()) {
-                                inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
-                            }
-                        });
-                    }
-                    // a call that binds the open place asks that instance of the answer; any other premise reads
-                    // the answer at each value it has there
-                    let call = prog.rels[rel as usize].name.starts_with("$call");
-                    // no open place binds the key: read as any other open read
-                    let none = inst.is_empty() || at.is_empty();
-                    for vs in inst.into_iter().filter(|_| !at.is_empty()) {
-                        if call {
-                            let mut it = orow.clone();
-                            for (&(_, j), v) in at.iter().zip(&vs) {
-                                it[j] = *v;
-                            }
-                            cx.emit(prog, orel, &it, cur, &[AXIOM]);
-                        } else {
-                            for (&(i, _), v) in at.iter().zip(&vs) {
-                                if let T::Var(w) = &key[i] {
-                                    slots[*w as usize] = *v;
-                                }
-                            }
-                            exec(prog, arrs, cx, p, k, slots, cur);
-                            for &(i, _) in &at {
-                                if let T::Var(w) = &key[i] {
-                                    slots[*w as usize] = any();
-                                }
-                            }
-                        }
-                    }
-                    if !none {
-                        return;
-                    }
-                }
-            }
-            // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's
-            if !*neg && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
-                for shard in arrs.iter() {
-                    shard[st].look(0, &[], ver, cur, |row| {
-                        if !(0..n).all(|i| row[i] == kb[i] || crate::label::is_label(kb[i]) && crate::label::admits(kb[i], row[i])) {
-                            return;
-                        }
-                        let mut s2 = slots.to_vec();
-                        for (i, m) in acts.iter().enumerate() {
-                            if !matches_unk(m, row[n + i], &mut s2) {
-                                return;
-                            }
-                        }
-                        cx.prem[*at] = Prem::None;
-                        cx.unk += 1;
-                        cx.unsure += 1;
-                        exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
-                        cx.unsure -= 1;
-                        cx.unk -= 1;
-                    });
-                }
-            }
-            // a key an unknown binds reads every row it could be: each what it gives, unknown
-            if kb[..n].contains(&unk()) {
-                for shard in arrs.iter() {
-                    shard[st].look(0, &[], ver, cur, |row| {
-                        if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
-                            return;
-                        }
-                        for (i, m) in acts.iter().enumerate() {
-                            if !matches_unk(m, row[n + i], slots) {
-                                return;
-                            }
-                        }
-                        cx.prem[*at] = Prem::None;
-                        cx.unk += 1;
-                        exec(prog, arrs, cx, p, k + 1, slots, cur);
-                        cx.unk -= 1;
-                    });
-                }
-                return;
-            }
-            if open {
-                for shard in arrs.iter() {
-                    let mut inst: Vec<Vec<Val>> = Vec::new();
-                    shard[st].look(0, &[], ver, cur, |row| {
-                        if !open_key(row) {
-                            return;
-                        }
-                        for (i, m) in acts.iter().enumerate() {
-                            if !matches(m, row[n + i], slots) {
-                                return;
-                            }
-                        }
-                        // the instance this read takes of the open answer is a fact of its own
-                        let mut it = vec![0; row.len()];
-                        for (j, &c) in perm.iter().enumerate() {
-                            it[c] = if row[j] != any() {
-                                row[j]
-                            } else if j < n {
-                                kb[j]
-                            } else {
-                                match &acts[j - n] {
-                                    M::Eq(s) => slots[*s as usize],
-                                    M::Is(c) => *c,
-                                    _ => any(),
-                                }
-                            };
-                        }
-                        if it.contains(&any()) {
-                            cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
-                            exec(prog, arrs, cx, p, k + 1, slots, cur);
-                        } else {
-                            inst.push(it);
-                        }
-                    });
-                    for it in inst {
-                        cx.emit(prog, rel as usize, &it, cur, &[AXIOM]);
-                    }
-                }
-            }
             let mut nr = 0u64;
             a.look(ki, &kb[..n], ver, cur, |row| {
                 cx.stats.reads += 1;
@@ -2097,7 +1733,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         return;
                     }
                 }
-                cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
+                cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel as u32);
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             });
             cx.note_read(p, k, nr);
@@ -2541,6 +2177,410 @@ fn label_fault(prog: &Program, p: usize, k: usize, before: &[bool], slots: &[Val
     }
 }
 
+/// The reads of a premise past the plain one: a negation, an open relation, an unknown or labeled key, the unknowns
+/// stored of its relation. True when the plain read is not to follow.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64, look: (&[T], &[M], Ver, bool, usize), kb: &[Val; 32], st: usize, ki: usize, a: &Arrangement, rel: usize) -> bool {
+    let rel = rel as u32;
+    let (key, acts, ver, neg, at) = look;
+    let n = key.len();
+    let neg = &neg;
+    let at = &at;
+    let us = &arrs[owner_key(prog, ustore(prog, rel as usize), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel as usize)];
+    let perm = &prog.stores[st].perm;
+    // an open relation's row with an open key column is where any key may be: read by every key it could be
+    let open = prog.rels[rel as usize].open;
+    let open_key = |row: &[Val]| row.contains(&any()) && (0..n).all(|i| row[i] == any() || row[i] == kb[i]);
+    if *neg {
+        let mut held = false;
+        if open {
+            for shard in arrs.iter() {
+                shard[st].look(0, &[], Ver::All, 0, |row| held |= open_key(row));
+            }
+        }
+        if !held && !acts.is_empty() {
+            // the rows of the key, each matched where a column is partly bound
+            let mut s2 = slots.to_vec();
+            a.look(ki, &kb[..n], Ver::All, 0, |row| {
+                if !held {
+                    s2.copy_from_slice(slots);
+                    held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], &mut s2));
+                }
+            });
+        }
+        if !held && (!acts.is_empty() || !a.any(ki, &kb[..n])) {
+            // a negation that an unknown could match is undecided: what it gives is unknown
+            let mut maybe = false;
+            let mut from = Vec::new();
+            let mut first: Option<Vec<Val>> = None;
+            us.look(0, &[], Ver::All, 0, |row| {
+                if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
+                    maybe = true;
+                    if first.is_none() {
+                        let mut r = row.to_vec();
+                        for (j, &c) in perm.iter().enumerate() {
+                            r[c] = row[j];
+                        }
+                        first = Some(r);
+                    }
+                    if prog.edges_on {
+                        from.push(crate::shrug::node(prog, rel as usize, row));
+                    }
+                }
+            });
+            let depth = cx.usrc.len();
+            cx.usrc.extend(from);
+            let ud = cx.uread.len();
+            cx.uread.extend(first.map(|r| (rel as usize, r)));
+            cx.unk += maybe as u32;
+            cx.wd += maybe as u32;
+            cx.unsure += maybe as u32;
+            exec(prog, arrs, cx, p, k + 1, slots, cur);
+            cx.uread.truncate(ud);
+            cx.usrc.truncate(depth);
+            cx.unsure -= maybe as u32;
+            cx.unk -= maybe as u32;
+            cx.wd -= maybe as u32;
+        }
+        return true;
+    }
+    if !us.batches.is_empty() {
+        us.look(0, &[], ver, cur, |row| {
+            if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
+                return;
+            }
+            for (i, m) in acts.iter().enumerate() {
+                if !matches_unk(m, row[perm[n + i]], slots) {
+                    return;
+                }
+            }
+            cx.prem[*at] = Prem::None;
+            cx.unk += 1;
+            // a fold's value read unknown withdraws the support, as an undecided negation does
+            let folded = withdraws(prog, rel as usize, row);
+            let np = !plain(prog, rel as usize, row) as u32;
+            cx.wd += folded;
+            cx.wdp += folded;
+            cx.np += np;
+            cx.pp += 1 - np;
+            if prog.edges_on {
+                cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
+            }
+            // a value asked met by a labeled one holds only where the label is that value
+            let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::label::is_label(row[perm[i]]) || crate::label::is_label(kb[i])))
+                || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::label::is_label(row[perm[n + i]])));
+            let (sure, labs) = row_labels(prog, rel as usize, row);
+            let sure = sure && !cond;
+            let depth = cx.ulabs.len();
+            cx.ulabs.extend(labs);
+            cx.unsure += !sure as u32;
+            let lat = lat_of(prog, rel as usize).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk()));
+            if let Some((l, k)) = lat {
+                cx.ulat.push((l, row[..k].to_vec()));
+            }
+            cx.uread.push((rel as usize, row.to_vec()));
+            exec(prog, arrs, cx, p, k + 1, slots, cur);
+            cx.uread.pop();
+            if lat.is_some() {
+                cx.ulat.pop();
+            }
+            if prog.edges_on {
+                cx.usrc.pop();
+            }
+            cx.ulabs.truncate(depth);
+            cx.unsure -= !sure as u32;
+            cx.wd -= folded;
+            cx.wdp -= folded;
+            cx.np -= np;
+            cx.pp -= 1 - np;
+            cx.unk -= 1;
+        });
+    }
+    // a key an open place of the answer the plan started from binds: the instances the rows there name
+    if kb[..n].contains(&any()) && !*neg {
+        if let Some((orel, orow, places)) = cx.open_src.clone() {
+            let at: Vec<(usize, usize)> = key.iter().enumerate().filter_map(|(i, t)| match t {
+                T::Var(v) if kb[i] == any() => places.iter().find(|(w, _)| w == v).map(|&(_, j)| (i, j)),
+                _ => None,
+            }).collect();
+            let mut inst: std::collections::BTreeSet<Vec<Val>> = Default::default();
+            for shard in arrs.iter() {
+                shard[st].look(0, &[], Ver::All, 0, |row| {
+                    if !(0..n).all(|i| kb[i] == any() || row[i] == kb[i]) {
+                        return;
+                    }
+                    if at.iter().all(|&(i, _)| row[i] != any()) {
+                        inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
+                    }
+                });
+            }
+            // a call that binds the open place asks that instance of the answer; any other premise reads
+            // the answer at each value it has there
+            let call = prog.rels[rel as usize].name.starts_with("$call");
+            // no open place binds the key: read as any other open read
+            let none = inst.is_empty() || at.is_empty();
+            for vs in inst.into_iter().filter(|_| !at.is_empty()) {
+                if call {
+                    let mut it = orow.clone();
+                    for (&(_, j), v) in at.iter().zip(&vs) {
+                        it[j] = *v;
+                    }
+                    cx.emit(prog, orel, &it, cur, &[AXIOM]);
+                } else {
+                    for (&(i, _), v) in at.iter().zip(&vs) {
+                        if let T::Var(w) = &key[i] {
+                            slots[*w as usize] = *v;
+                        }
+                    }
+                    exec(prog, arrs, cx, p, k, slots, cur);
+                    for &(i, _) in &at {
+                        if let T::Var(w) = &key[i] {
+                            slots[*w as usize] = any();
+                        }
+                    }
+                }
+            }
+            if !none {
+                return true;
+            }
+        }
+    }
+    // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's
+    if !*neg && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
+        for shard in arrs.iter() {
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !(0..n).all(|i| row[i] == kb[i] || crate::label::is_label(kb[i]) && crate::label::admits(kb[i], row[i])) {
+                    return;
+                }
+                let mut s2 = slots.to_vec();
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches_unk(m, row[n + i], &mut s2) {
+                        return;
+                    }
+                }
+                cx.prem[*at] = Prem::None;
+                cx.unk += 1;
+                cx.unsure += 1;
+                exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                cx.unsure -= 1;
+                cx.unk -= 1;
+            });
+        }
+    }
+    // a key an unknown binds reads every row it could be: each what it gives, unknown
+    if kb[..n].contains(&unk()) {
+        for shard in arrs.iter() {
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
+                    return;
+                }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches_unk(m, row[n + i], slots) {
+                        return;
+                    }
+                }
+                cx.prem[*at] = Prem::None;
+                cx.unk += 1;
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.unk -= 1;
+            });
+        }
+        return true;
+    }
+    if open {
+        for shard in arrs.iter() {
+            let mut inst: Vec<Vec<Val>> = Vec::new();
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !open_key(row) {
+                    return;
+                }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches(m, row[n + i], slots) {
+                        return;
+                    }
+                }
+                // the instance this read takes of the open answer is a fact of its own
+                let mut it = vec![0; row.len()];
+                for (j, &c) in perm.iter().enumerate() {
+                    it[c] = if row[j] != any() {
+                        row[j]
+                    } else if j < n {
+                        kb[j]
+                    } else {
+                        match &acts[j - n] {
+                            M::Eq(s) => slots[*s as usize],
+                            M::Is(c) => *c,
+                            _ => any(),
+                        }
+                    };
+                }
+                if it.contains(&any()) {
+                    cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                } else {
+                    inst.push(it);
+                }
+            });
+            for it in inst {
+                cx.emit(prog, rel as usize, &it, cur, &[AXIOM]);
+            }
+        }
+    }
+    false
+}
+
+/// A conclusion reached through an unknown: kept apart with what it rests on.
+#[cold]
+#[inline(never)]
+fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
+    let plan = &prog.plans[p];
+    let rule = &prog.rules[plan.rule];
+    if cx.unk > 0 && crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+        // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
+        if cx.unsure > 0 {
+            for v in row[..n].iter_mut() {
+                *v = crate::label::desure(*v);
+            }
+        }
+        let mut labs = crate::label::unks_in(&row[..n]);
+        labs.extend(cx.ulabs.iter().copied());
+        if !labs.is_empty() {
+            labs.sort_unstable();
+            labs.dedup();
+            let sure = cx.unsure == 0 && (crate::label::unks_in(&row[..n]).is_empty() || crate::label::sure_row(&row[..n]));
+            prog.row_labels.lock().unwrap().insert(fid(rule.head.rel, &row[..n]), (labs, sure));
+        }
+    }
+    if prog.narrowing && cx.fault.is_some() {
+        cx.faulted.insert(rule.head.rel);
+    }
+    if prog.rels[rule.head.rel].name.contains("@next[") {
+        cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
+    }
+    if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
+        eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
+    }
+    // a lattice's fault over a value it read withdraws that value: no plain unknown
+    let read_lat = cx.fault.is_some() && prog.rels[rule.head.rel].lat.is_some() && !cx.lattice_reads(prog, plan.rule).is_empty();
+    if cx.fault.is_none() && cx.wdp > 0 && cx.pp == 0 {
+        prog.wd_rows.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+    }
+    if cx.wd == 0 && cx.np == 0 && !read_lat {
+        prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+    }
+    cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
+    if cx.fault.is_none() && prog.hole.is_some() {
+        let r = &prog.rels[rule.head.rel];
+        let to = match (&r.lat, r.own) {
+            (Some(_), Some(k)) if k < n && !row[..k].contains(&unk()) => (true, rule.head.rel, row[..k].to_vec()),
+            _ => (false, rule.head.rel, row[..n].to_vec()),
+        };
+        let from = {
+            cx.uread.first().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
+                Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
+                // every cell of a lattice
+                Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
+                _ => (false, *rel, row.clone()),
+            })
+        };
+        if let Some(from) = from.filter(|f| *f != to) {
+            let mut m = prog.unk_via.lock().unwrap();
+            let v = m.entry(to).or_default();
+            if !v.iter().any(|x| x.0 == from) {
+                v.push((from, rule.rid));
+            }
+        }
+    }
+    let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
+    let mut edges: Vec<(Val, Val)> = Vec::new();
+    if let Some(h) = head {
+        edges.extend(cx.usrc.iter().map(|s| (h, *s)));
+    }
+    if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
+        // in an aggregate's members the hole is its group's cell's, else the rule's
+        let d = val::dict();
+        let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref().map(|c| (a, c))) {
+            Some((ag, c)) => {
+                let cell = cell_term(c, &row[..n]);
+                cell_hole(prog, cx, ag, cell, why, cur);
+                let at = d.func(d.atom("$rule"), &[c.0]);
+                cx.hole_fact(prog, at, why, cur);
+                edges.push((at, cell));
+                cell
+            }
+            None => {
+                let at = d.func(d.atom("$rule"), &[rule.rid]);
+                cx.hole_fact(prog, at, why, cur);
+                at
+            }
+        };
+        // a lattice's contribution that faulted: its cell's hole too, which the unknown rests on
+        let r = &prog.rels[rule.head.rel];
+        let mut root = at;
+        if let (Some(_), Some(k)) = (&r.lat, r.own) {
+            // a fault before the key is bound: every cell of the lattice
+            if cx.fault_whole || row[..k].contains(&unk()) {
+                let cell = lattice_whole(&r.name);
+                cx.hole_fact(prog, cell, why, cur);
+                edges.push((at, cell));
+                root = cell;
+            } else {
+                let cell = lattice_term(&r.name, &row[..k]);
+                let reads = cx.lattice_reads(prog, plan.rule);
+                prog.lat_faults.lock().unwrap().push((cell, rule.rid, why, reads, (rule.head.rel, row[..k].to_vec())));
+                cx.hole_fact(prog, cell, why, cur);
+                edges.push((at, cell));
+                root = cell;
+            }
+        }
+        if let Some(h) = head {
+            edges.push((h, root));
+        }
+    }
+    // a rule that read an unknown: its support is withdrawn
+    // (or that carries one to the next tick)
+    if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
+        let d = val::dict();
+        let at = d.func(d.atom("$rule"), &[rule.rid]);
+        // a conclusion that holds another way withdraws nothing: said once its layer is done
+        if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
+            cx.hole_fact(prog, at, "support_withdrawn", cur);
+        } else if !known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
+            cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+        }
+        if prog.edges_on {
+            edges.extend(cx.usrc.iter().map(|s| (at, *s)));
+        }
+    }
+    // an unknown contribution to a lattice withdraws its cell's value: the cell is a hole
+    let r = &prog.rels[rule.head.rel];
+    if let (None, Some(_), Some(_), Some(k)) = (cx.fault, prog.hole, &r.lat, r.own) {
+        if k < n && row[..k].contains(&unk()) {
+            // what the key is not known: every cell
+            let cell = lattice_whole(&r.name);
+            cx.hole_fact(prog, cell, "support_withdrawn", cur);
+            if prog.edges_on {
+                edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+            }
+        } else if k < n && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
+            let cell = lattice_term(&r.name, &row[..k]);
+            cx.hole_fact(prog, cell, "support_withdrawn", cur);
+            if !cx.ulat.is_empty() {
+                let mut reached = prog.reached.lock().unwrap();
+                reached.extend(cx.ulat.iter().map(|(l, key)| (rule.head.rel, row[..k].to_vec(), *l, key.clone(), rule.rid)));
+            }
+            if prog.edges_on {
+                edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+            }
+        }
+    }
+    if !edges.is_empty() {
+        prog.edges.lock().unwrap().extend(edges);
+    }
+}
+
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
@@ -2655,7 +2695,7 @@ impl Worker {
             }
             let (sure, labs) = if unknown { row_labels(&prog, rel, &row) } else { (true, Vec::new()) };
             self.cx.ulabs = labs;
-            if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| unknown && k <= row.len() && !row[..k].contains(&unk())) {
+            if let Some((l, k)) = unknown.then(|| lat_of(&prog, rel)).flatten().filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
                 self.cx.ulat.push((l, row[..k].to_vec()));
             }
             for &p in &prog.rels[rel].deltas {
@@ -3068,6 +3108,8 @@ impl Worker {
                 // holed by the first worker
                 let uo = owner_key(&prog, ustore(&prog, ag.of), &[], self.cx.peers);
                 let sti = prog.arrs[ag.arr].store;
+                // the groups a member of a known group could be in: its own, and a group of an unknown key
+                let unk_keys: Vec<&Vec<Val>> = acc.keys().filter(|k| k.iter().any(|v| crate::label::wild(*v) || *v == unk())).collect();
                 sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
                     // a member both unknown and known is known
                     if (ag.exact || by_projection(&ag.op)) && !row.iter().any(|v| crate::label::wild(*v)) {
@@ -3091,7 +3133,12 @@ impl Worker {
                     let fits = |k: &Vec<Val>| crate::label::fits(uk, k);
                     let np = !plain(&prog, ag.of, row);
                     let mut any = false;
-                    for k in acc.keys().filter(|k| fits(k)) {
+                    let cands: Vec<&Vec<Val>> = if open {
+                        acc.keys().filter(|k| fits(k)).collect()
+                    } else {
+                        acc.get_key_value(uk).map(|(k, _)| k).into_iter().chain(unk_keys.iter().copied().filter(|k| k.as_slice() != uk && fits(k))).collect()
+                    };
+                    for k in cands {
                         // a rank over a tuple is moved only by a tuple that sorts before its subject, or that is it
                         if !ag.desc.is_empty() && !rank_moved(&ag.desc, tups.get(k), &row[g..]) {
                             any = true;
