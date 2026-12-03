@@ -4909,6 +4909,11 @@ impl Eval {
         Ok(self.run()?.partial)
     }
 
+    /// The rules of the aliases read from their sources, kept aside and not fired here.
+    pub fn alias_rules(&self) -> &[Rc<ERule>] {
+        &self.alias_rules
+    }
+
     /// The relations answered on demand: a fact for each call, so a row is what some rule asked of it.
     pub fn demand_relations(&self) -> HashSet<Sym> {
         self.answer.demand_rels.iter().copied().collect()

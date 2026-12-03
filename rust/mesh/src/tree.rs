@@ -30,6 +30,24 @@ pub struct Tree {
     order: Vec<Val>,
 }
 
+/// A promise broken refuses the world, loudly: worded as the current engine words it where the edges say how.
+fn refuse(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize], how: &str) -> ! {
+    let mut rows: Vec<Val> = Vec::new();
+    let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+    for sh in shards {
+        for b in &sh[store].batches {
+            for e in b.rows.chunks(2) {
+                rows.extend([e[pc], e[cc]]);
+            }
+        }
+    }
+    match crate::world::broken(&[(name, 2, &rows)]) {
+        Some(e) => eprintln!("refused: {e}"),
+        None => eprintln!("refused: the tree {name} is broken: {how}"),
+    }
+    std::process::exit(2);
+}
+
 impl Tree {
     /// The tree of the edges (child, parent) every shard holds; refused, loudly, where the edges are no forest.
     pub fn build(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize]) -> Tree {
@@ -40,11 +58,14 @@ impl Tree {
             for b in &sh[store].batches {
                 for e in b.rows.chunks(2) {
                     let (c, p) = (e[cc], e[pc]);
+                    // an edge open at an end is read beside the tree (`eval::tree_open`)
+                    if c == crate::eval::any() || p == crate::eval::any() {
+                        continue;
+                    }
                     if let Some(&q) = up.get(&c) {
                         if q != p {
                             // a promise broken refuses the world, loudly
-                            eprintln!("refused: the tree {name} is broken: {} has two parents, {} and {}", show(c), show(q), show(p));
-                            std::process::exit(3);
+                            refuse(name, shards, store, perm, &format!("{} has two parents, {} and {}", show(c), show(q), show(p)));
                         }
                         continue;
                     }
@@ -92,10 +113,28 @@ impl Tree {
             pos.get_mut(n).unwrap().0 = i as u32;
         }
         if order.len() != pos.len() || up.keys().any(|c| !pos.contains_key(c)) {
-            eprintln!("refused: the tree {name} is broken: a node is its own ancestor");
-            std::process::exit(3);
+            refuse(name, shards, store, perm, "a node is its own ancestor");
         }
         Tree { up, pos, order }
+    }
+
+    /// The node and every ancestor of it.
+    pub fn and_up(&self, n: Val) -> Vec<Val> {
+        let mut out = vec![n];
+        let mut x = n;
+        while let Some(&u) = self.up.get(&x) {
+            out.push(u);
+            x = u;
+        }
+        out
+    }
+
+    /// The node and every descendant of it.
+    pub fn and_down(&self, n: Val) -> Vec<Val> {
+        match self.pos.get(&n) {
+            Some(&(a, b)) => self.order[a as usize..b as usize].to_vec(),
+            None => vec![n],
+        }
     }
 
     pub fn parent(&self, n: Val) -> Option<Val> {

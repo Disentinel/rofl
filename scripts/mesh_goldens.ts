@@ -21,9 +21,9 @@ const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(\$|ast_)/.test(rel);
 
 // a fixture written to be refused is offered alone, as the golden harness offers it, and left out of the world when refused
-function alone(f: string, retract: string[], want: string): Promise<string> {
+function alone(f: string, retract: string[], want: string, ticks?: number): Promise<string> {
   return new Promise((done) => {
-    const p = spawn(BIN, ['-w', '1', '--world', ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
+    const p = spawn(BIN, ['-w', '1', '--world', ...(ticks ? ['--ticks', String(ticks)] : []), ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
     let err = '';
     p.stdout.on('data', () => {});
     p.stderr.on('data', (d) => (err += d));
@@ -47,8 +47,8 @@ async function run(w: World): Promise<string> {
     const want = expectedRefusal(f);
     if (!want) { kept.push(f); continue; }
     // a world in sentences is offered as written: the reader's report says what it could not read
-    let said = await alone(f, w.retract ?? [], want);
-    if (!said && w.files[i].endsWith('.rofl.md')) said = await alone(path.resolve(ROOT, w.files[i]), w.retract ?? [], want);
+    let said = await alone(f, w.retract ?? [], want, w.ticks);
+    if (!said && w.files[i].endsWith('.rofl.md')) said = await alone(path.resolve(ROOT, w.files[i]), w.retract ?? [], want, w.ticks);
     if (!said) { kept.push(f); notes.push(`${path.basename(f)} was to be refused and loaded`); }
     else if (!said.includes(want)) notes.push(`${path.basename(f)} refused, not for '${want}': ${said}`);
   }

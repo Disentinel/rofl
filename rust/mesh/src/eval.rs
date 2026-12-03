@@ -167,6 +167,8 @@ pub struct Cx {
     usrc: Vec<Val>,
     /// Each threshold group's members so far.
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
+    /// Each threshold group's members not known to be there.
+    ucounts: std::collections::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
     fronts: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The values each cell's front dominated, as they came.
@@ -788,6 +790,7 @@ impl Cx {
             fault: None,
             usrc: Vec::new(),
             counts: std::collections::HashMap::new(),
+            ucounts: std::collections::HashMap::new(),
             fronts: std::collections::HashMap::new(),
             dom_seen: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
@@ -945,9 +948,15 @@ impl Cx {
             let g = prog.rels[rel].own.unwrap_or(0);
             let n = self.counts.entry((rel, row[..g].to_vec())).or_insert(0);
             *n += 1;
+            let n = *n;
             let mut cnt = row[..g].to_vec();
-            cnt.push(val::int(*n));
+            cnt.push(val::int(n));
             self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
+            // with the members that may be there, the count may reach further
+            if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())) {
+                cnt[g] = val::int(n + u);
+                self.emit_unknown(prog, c, &cnt, cur);
+            }
         }
     }
 
@@ -1019,6 +1028,18 @@ impl Cx {
             if prog.edges_on {
                 let t = crate::shrug::node(prog, rel, row);
                 prog.edges.lock().unwrap().push((crate::shrug::node(prog, *u, &[a]), t));
+            }
+        }
+        // a member that may be there: its group's count may be one more
+        if let Some(c) = prog.rels[rel].thr {
+            let g = prog.rels[rel].own.unwrap_or(0);
+            if !row[..g].contains(&unk()) {
+                let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
+                *u += 1;
+                let n = *u + self.counts.get(&(rel, row[..g].to_vec())).copied().unwrap_or(0);
+                let mut cnt = row[..g].to_vec();
+                cnt.push(val::int(n));
+                self.emit_unknown(prog, c, &cnt, cur);
             }
         }
         let r = next_round(cur);
@@ -1142,6 +1163,51 @@ fn instance(src: &[M], row: &[Val], slots: &[Val]) -> Option<Vec<Val>> {
         it.get_or_insert_with(|| row.to_vec())[j] = c;
     }
     it
+}
+
+/// The parents of a walked closure's edges open below: each reaches any node.
+fn tree_open(prog: &Program, arrs: &[&Vec<Arrangement>], tree: usize) -> Vec<Val> {
+    let d = &prog.trees[tree];
+    if !prog.rels[d.of].open {
+        return Vec::new();
+    }
+    let st = prog.arrs[d.arr].store;
+    let perm = &prog.stores[st].perm;
+    let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+    let mut out = Vec::new();
+    for sh in arrs {
+        sh[st].look(0, &[], Ver::All, 0, |row| {
+            if row[cc] == any() && row[pc] != any() {
+                out.push(row[pc]);
+            }
+        });
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The pairs of a walked closure an edge with an unknown end makes, the unknown end `unk()`.
+fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::tree::Tree) -> Vec<(Val, Val)> {
+    let of = prog.trees[tree].of;
+    let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
+    let mut out = Vec::new();
+    if us.batches.is_empty() {
+        return out;
+    }
+    us.look(0, &[], Ver::All, 0, |row| {
+        let (pp, cc) = (row[0], row[1]);
+        if pp != unk() && cc == unk() {
+            out.extend(ix.and_up(pp).into_iter().map(|a| (a, unk())));
+        } else if pp == unk() && cc != unk() {
+            out.extend(ix.and_down(cc).into_iter().map(|d| (unk(), d)));
+        } else {
+            out.push((unk(), unk()));
+        }
+    });
+    out.sort_unstable();
+    out.dedup();
+    out
 }
 
 pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64) {
@@ -1445,7 +1511,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 let mut any = false;
                 ix.each(up, down, |_, _| any = true);
                 if !any {
+                    // a pair an unknown edge could make: undecided
+                    let maybe = tree_unknowns(prog, arrs, cx, *tree, ix).iter().any(|&(pv, dv)| (pv == unk() || up.is_none_or(|u| u == pv)) && (dv == unk() || down.is_none_or(|d| d == dv))) as u32;
+                    cx.unk += maybe;
+                    cx.wd += maybe;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= maybe;
+                    cx.wd -= maybe;
                 }
                 return;
             }
@@ -1456,6 +1528,53 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             });
+            // an edge open below a known parent: the parent and its ancestors reach every node
+            if !tree_open(prog, arrs, *tree).is_empty() {
+                let opens = tree_open(prog, arrs, *tree);
+                let mut s2 = slots.to_vec();
+                let pairs: Vec<(Val, Val)> = match (up, down) {
+                    (Some(u), Some(d)) if opens.iter().any(|o| ix.and_up(*o).contains(&u)) => vec![(u, d)],
+                    (Some(u), None) if opens.iter().any(|o| ix.and_up(*o).contains(&u)) => vec![(u, any())],
+                    (None, d) => opens.iter().flat_map(|o| ix.and_up(*o)).map(|a| (a, d.unwrap_or(any()))).collect(),
+                    _ => Vec::new(),
+                };
+                for (pv, dv) in pairs {
+                    s2.copy_from_slice(slots);
+                    if matches(&acts[0], pv, &mut s2) && matches(&acts[1], dv, &mut s2) {
+                        cx.prem[*at] = Prem::None;
+                        exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                    }
+                }
+            }
+            // an edge with an unknown end: every ancestor of its known parent reaches an unknown descendant, every
+            // descendant of its known child an unknown ancestor
+            for (pv, dv) in tree_unknowns(prog, arrs, cx, *tree, ix) {
+                if up.is_some_and(|u| pv != unk() && u != pv) || down.is_some_and(|d| dv != unk() && d != dv) {
+                    continue;
+                }
+                let mut s2 = slots.to_vec();
+                if matches_unk(&acts[0], pv, &mut s2) && matches_unk(&acts[1], dv, &mut s2) {
+                    cx.prem[*at] = Prem::None;
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                    cx.unk -= 1;
+                }
+            }
+        }
+        Step::Test { op, l, r, .. } if op == "<=thr" => {
+            // a threshold that needs no member: its need is none or less, or no number at all and its cell a hole
+            let (T::Func(_, key), T::Const(at)) = (l, r) else { return };
+            let vals: Vec<Val> = key.iter().map(|t| build(t, slots)).collect();
+            match val::as_int(*vals.last().unwrap()) {
+                Some(n) if n <= 0 => exec(prog, arrs, cx, p, k + 1, slots, cur),
+                Some(_) => {}
+                None => {
+                    let d = val::dict();
+                    let list = vals.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let cell = d.func(d.atom("$cell"), &[prog.rules[plan.rule].rid, *at, val::int(tick()), list]);
+                    cx.hole_fact(prog, cell, "agg_type_error", cur);
+                }
+            }
         }
         Step::Test { op, l, r, .. } => {
             // a builtin reading an unknown passes, unknown
@@ -1827,6 +1946,27 @@ impl Worker {
         self.fold(s, t);
         if prog.dominated_by.is_some_and(|db| prog.rels[db].stratum as u64 == s) {
             self.cx.dominated_all(&prog, t);
+        }
+        // a walked closure's facts were derived too: by its edge rule from a parent, by its step rule further up
+        if let Some(db) = prog.derived_by.filter(|&db| prog.rels[db].stratum as u64 == s && self.cx.me == 0 && !prog.trees.is_empty()) {
+            let d = val::dict();
+            let mut out: Vec<[Val; 3]> = Vec::new();
+            {
+                read_all!(self.shards, g, sh);
+                for (i, def) in prog.trees.iter().enumerate() {
+                    let ix = prog.tree(i, &sh);
+                    let name = &prog.rels[def.rel].name;
+                    let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+                    let (edge, step) = (d.atom(&def.edge), d.atom(&def.step));
+                    ix.each(None, None, |a, x| {
+                        let list = [a, x].iter().rev().fold(d.atom("$nil"), |l, &v| d.func(d.atom("$cons"), &[v, l]));
+                        out.push([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), if ix.parent(x) == Some(a) { edge } else { step }, val::int(tick())]);
+                    });
+                }
+            }
+            for row in out {
+                self.cx.emit(&prog, db, &row, t, &[AXIOM]);
+            }
         }
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];

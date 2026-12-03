@@ -352,7 +352,10 @@ fn main() {
             // provenance is kept unless the world seals it away
             let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;
-            p.wit = std::env::var("MESH_NOWIT").is_err() && !facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
+            // a why asked of a sealed world is answered all the same, as the current engine derives it again
+            let sealed = facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
+            why::SEALED.store(sealed, std::sync::atomic::Ordering::Relaxed);
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || !sealed);
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty();
@@ -503,7 +506,7 @@ fn main() {
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| r.name.split('[').next() == Some(p.rel.as_str())))).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -904,6 +907,11 @@ fn main() {
             }
         }
         *e = (n, h, kept);
+    }
+    // a declared function or tree that the evaluation broke refuses the world
+    if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
+        eprintln!("refused: {e}");
+        std::process::exit(2);
     }
     // a closure walked holds no rows: its census is read off its tree
     {

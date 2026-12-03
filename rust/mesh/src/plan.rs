@@ -734,7 +734,10 @@ impl Program {
             // only where the threshold binds nothing the rest needs
             if inner.iter().all(|v| !elsewhere.contains(v) || before.contains(v)) {
                 let mut v = r.clone();
-                v.body[k] = RB::Op("<=".into(), a.result.clone(), T::Const(val::int(0)));
+                // a need that is no number is its cell's type error: the group's shared values and the need name it
+                let mut key: Vec<T> = before.iter().filter(|x| inner.contains(x)).map(|x| T::Var(*x)).collect();
+                key.push(a.result.clone());
+                v.body[k] = RB::Op("<=thr".into(), T::Func(val::dict().atom("$thr"), key), T::Const(val::int(k as i64 + 1)));
                 self.add_rule(&v)?;
             }
         }

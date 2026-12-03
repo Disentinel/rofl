@@ -157,6 +157,9 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
     Some((key, out.join("\n") + "\n"))
 }
 
+/// The world seals its provenance and a why is answered all the same: the closure's rows have no height.
+pub static SEALED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn normal(ask: &str) -> String {
     let s: String = ask.chars().filter(|c| !c.is_whitespace()).collect();
     let s = s.trim_end_matches('.').to_string();
@@ -205,6 +208,12 @@ impl<'a> Why<'a> {
             Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => (PAST.get().unwrap()[&past_key(&want, all)].clone() + "\n", true),
             Some((f, _)) => {
                 self.tell(f, 0, all);
+                self.out.push('\n');
+                (self.out, true)
+            }
+            None if self.walked(&want).is_some() => {
+                let (t, p, d) = self.walked(&want).unwrap();
+                self.pair(t, p, d, 0, all);
                 self.out.push('\n');
                 (self.out, true)
             }
@@ -1345,6 +1354,10 @@ impl<'a> Why<'a> {
     }
 
     fn pair_height(&mut self, t: usize, p: val::Val, d: val::Val) -> u32 {
+        // a sealed world keeps no row of the closure: each is read off the tree, at no height
+        if SEALED.load(std::sync::atomic::Ordering::Relaxed) {
+            return 0;
+        }
         let def = &self.prog.trees[t];
         let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else { return 0 };
         let e = self.height(crate::eval::fid(def.of, &[q, d]));
@@ -1607,6 +1620,20 @@ impl<'a> Why<'a> {
         self.path.insert(c);
         self.body(0, &wt, depth + 1, all);
         self.path.remove(&c);
+    }
+
+    /// The pair of a walked closure a question names.
+    fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
+        let name = want.split('(').next()?;
+        let (t, def) = self.prog.trees.iter().enumerate().find(|(_, d)| self.prog.rels[d.rel].name == name)?;
+        let ix = def.ix.get()?;
+        let mut hit = None;
+        ix.each(None, None, |p, d| {
+            if hit.is_none() && text(self.prog, def.rel, &[p, d]) == want {
+                hit = Some((t, p, d));
+            }
+        });
+        hit
     }
 
     /// A pair of a tree's closure, by the edges up from the descendant to the ancestor.

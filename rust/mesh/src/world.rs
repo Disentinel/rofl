@@ -41,6 +41,102 @@ pub struct Wfs {
     pub cone: BTreeSet<String>,
 }
 
+/// A declared function (its key and value places) or tree (parent, child): a promise the evaluation must keep.
+pub struct Promise {
+    pub rel: String,
+    pub key: Vec<usize>,
+    pub to: Vec<usize>,
+    pub tree: bool,
+}
+
+pub static PROMISES: std::sync::OnceLock<Vec<Promise>> = std::sync::OnceLock::new();
+
+/// THE PROMISES BROKEN, as the current engine words the first (`rofl::structure`): a function's key with two values,
+/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
+pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
+    let d = val::dict();
+    let canon = |v: Val| {
+        let mut s = String::new();
+        d.canon(v, &mut s);
+        s
+    };
+    let more = |n: usize, one: &str, many: &str| match n {
+        1 => String::new(),
+        2 => format!("; 1 more {one}"),
+        m => format!("; {} more {many}", m - 1),
+    };
+    let mut ps: Vec<&Promise> = PROMISES.get()?.iter().collect();
+    ps.sort_by(|a, b| a.rel.cmp(&b.rel));
+    for p in ps {
+        let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, _, _)| n.split('[').next() == Some(p.rel.as_str())).copied().collect();
+        books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
+        for (name, ar, rows) in books {
+            let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
+            let rows: Vec<&[Val]> = rows.chunks(ar.max(1)).collect();
+            let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
+            if !p.tree {
+                let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+                for r in &rows {
+                    by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
+                }
+                let bad: Vec<(&String, &BTreeSet<String>)> = by.iter().filter(|(_, v)| v.len() > 1).collect();
+                if let Some((k, v)) = bad.first() {
+                    let v: Vec<&String> = v.iter().collect();
+                    return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
+                }
+                continue;
+            }
+            if ar != 2 {
+                continue;
+            }
+            let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for r in &rows {
+                up.entry(canon(r[1])).or_default().insert(canon(r[0]));
+            }
+            let two: Vec<(&String, &BTreeSet<String>)> = up.iter().filter(|(_, v)| v.len() > 1).collect();
+            if let Some((c, v)) = two.first() {
+                let v: Vec<&String> = v.iter().collect();
+                return Some(format!("program rejected: tree {}: node ({c}) has two parents in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(two.len(), "child breaks it too", "children break it too")));
+            }
+            let up: BTreeMap<&String, &String> = up.iter().map(|(c, v)| (c, v.iter().next().unwrap())).collect();
+            let mut mark: BTreeMap<&String, u32> = BTreeMap::new();
+            let mut cycles: Vec<Vec<&String>> = Vec::new();
+            for (stamp, n) in up.keys().enumerate() {
+                if mark.contains_key(n) {
+                    continue;
+                }
+                let mut path = Vec::new();
+                let mut x = Some(*n);
+                while let Some(y) = x {
+                    if mark.contains_key(y) {
+                        break;
+                    }
+                    mark.insert(y, stamp as u32);
+                    path.push(y);
+                    x = up.get(y).copied();
+                }
+                if let Some(y) = x {
+                    if mark[y] == stamp as u32 {
+                        let at = path.iter().position(|z| *z == y).unwrap();
+                        cycles.push(path[at..].to_vec());
+                    }
+                }
+            }
+            if cycles.is_empty() {
+                continue;
+            }
+            let least = |cy: &Vec<&String>| (*cy.iter().min().unwrap()).clone();
+            cycles.sort_by_key(least);
+            let cy = &cycles[0];
+            let l = least(cy);
+            let i = cy.iter().position(|x| **x == l).unwrap();
+            let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({x})")).collect();
+            return Some(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {book}: through {}{}", p.rel, through.join(", "), more(cycles.len(), "cycle", "cycles")));
+        }
+    }
+    None
+}
+
 pub fn wfs_name(rel: &str) -> String {
     rel.replacen('[', "$wfs[", 1)
 }
@@ -208,12 +304,12 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         let (n, b) = name.split_once('[').unwrap();
         books.entry(n.to_string()).or_default().insert(b.trim_end_matches(']').to_string());
     }
-    for r in &e.rules {
+    for r in e.rules.iter().chain(e.alias_rules()) {
         if let TermK::Atom(b) = r.clause.head.persp.kind() {
             books.entry(h.name(r.clause.head.rel).to_string()).or_default().insert(h.name(b).to_string());
         }
     }
-    for r in &e.rules {
+    for r in e.rules.iter().chain(e.alias_rules()) {
         if let Some((_, bs)) = data_books(h, &r.clause, &by) {
             books.entry(h.name(r.clause.head.rel).to_string()).or_default().extend(bs);
         }
@@ -221,7 +317,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a head whose book is a variable is in every book its premises with that variable are in
     loop {
         let mut grew = false;
-        for r in &e.rules {
+        for r in e.rules.iter().chain(e.alias_rules()) {
             let c = &r.clause;
             let Some(hv) = book_var(&c.head) else { continue };
             let mut ls = Vec::new();
@@ -246,6 +342,22 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let text = |v: &Val| d.text(*v).unwrap_or_default();
     let kernel = |n: &'static str| by.iter().filter(move |((x, _), _)| x.starts_with(n) && x.ends_with("[$kernel]")).flat_map(|((_, a), rows)| rows.chunks(*a));
     let trees_of: BTreeSet<String> = kernel("structure_decl[").filter(|r| text(&r[2]) == "tree").map(|r| text(&r[0])).collect();
+    // the promises a declared function or tree makes, judged over what the evaluation left
+    let roles: Vec<(String, i64, String)> = kernel("structure_role[").map(|r| (text(&r[0]), val::as_int(r[1]).unwrap_or(0), text(&r[2]))).collect();
+    let promises: Vec<Promise> = kernel("structure_decl[")
+        .filter_map(|r| {
+            let (rel, n, kind) = (text(&r[0]), val::as_int(r[1])? as usize, text(&r[2]));
+            match kind.as_str() {
+                "tree" => Some(Promise { rel, key: Vec::new(), to: Vec::new(), tree: true }),
+                "function" => {
+                    let to: Vec<usize> = (0..n).filter(|i| roles.iter().any(|x| x.0 == rel && x.1 == *i as i64 + 1 && x.2 == "to")).collect();
+                    Some(Promise { key: (0..n).filter(|i| !to.contains(i)).collect(), to, rel, tree: false })
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    let _ = PROMISES.set(promises);
     let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
     // the closure's two rules by their ids, which a why names: the edge and the step
     let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();
@@ -338,8 +450,16 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let on_demand = e.demand_relations();
     let plain_demand = std::env::var("MESH_DEMAND_PLAIN");
     let demand_names: BTreeSet<&str> = on_demand.iter().filter(|r| !e.demand.of(**r).closed).map(|r| h.name(*r)).collect();
-    for r in &e.rules {
-        let c = &r.clause;
+    // an alias the current engine reads from its source where no witness is kept: its rule, kept aside, is a rule here
+    struct Of<'a> {
+        id: rofl::term::Sym,
+        clause: &'a rofl::reflect::Clause,
+        canon: &'a str,
+        safe: bool,
+    }
+    let all: Vec<Of> = e.rules.iter().map(|r| Of { id: r.id, clause: &r.clause, canon: &r.canon, safe: r.safe }).chain(e.alias_rules().iter().map(|r| Of { id: r.id, clause: &r.clause, canon: &r.canon, safe: true })).collect();
+    for r in &all {
+        let c = r.clause;
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
@@ -407,7 +527,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
-    skipped += demand(&mut rules, unsafe_rules);
+    skipped += demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
     let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
     if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
         refused.push(e);
@@ -476,7 +596,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
 /// A reader's literal with the positions its premises before it bind is a call, `$call<mask>|<rel>(those)`, concluded
 /// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
 /// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
-fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
+fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
     use crate::plan::pos_binds;
     if unsafe_rules.is_empty() {
         return 0;
@@ -519,16 +639,18 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>) -> usize {
         out
     };
     let mut todo: Vec<RRule> = rules.iter().flat_map(|r| calls_of(r, &[], None)).collect();
+    // a tree walked reads its edges whole: asked with nothing bound
+    for t in walked.iter().filter(|t| on_demand.contains(*t)) {
+        let name = call_name(t, 0, &[]);
+        todo.push(RRule { text: format!("{name} of the walk"), head: RawLit { rel: name, args: Vec::new() }, body: Vec::new(), nvars: 0, names: Vec::new() });
+    }
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut made: Vec<RRule> = Vec::new();
     let mut answered: BTreeSet<(String, String)> = BTreeSet::new();
     while let Some(c) = todo.pop() {
-        // one call rule for each call it is made under: the same reader under another call asks other values
-        let under = match c.body.first() {
-            Some(RB::Pos(l)) if l.rel.starts_with("$call") => l.rel.clone(),
-            _ => String::new(),
-        };
-        if !seen.insert(format!("{}|{}|{}", c.head.rel, c.text, under)) {
+        // one call rule for each body it is made from: the same reader under another call, or in another book,
+        // asks other values
+        if !seen.insert(format!("{}|{}|{:?}", c.head.rel, c.text, c.body)) {
             continue;
         }
         let (name, mask) = (c.head.rel.clone(), c.head.args.len());
