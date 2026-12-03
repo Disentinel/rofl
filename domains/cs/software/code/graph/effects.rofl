@@ -41,7 +41,7 @@ ext_bind[effect](D, Spec, "")  :- zig_place(D, B), assign[value](_, B, M), modul
 api_root[effect](O, Spec, K) :- found[graph](O, B, _), ext_bind[effect](B, Spec, K).
 api_root[effect](O, Spec, "") :- module_ref[value](O, Spec), ext_spec[graph](Spec).
 -- a name no declaration and no import of the corpus binds: a global of the language or its runtime
-api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _).
+api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not module_ident[effect](O).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
 -- a member of a member keeps its root: `os.path.exists` is read as exists of os
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
