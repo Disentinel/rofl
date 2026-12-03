@@ -844,6 +844,13 @@ by the call sites or nodes it would move; `cover_next[audit](L, What, Target,
 Gain)` is the item of each language that moves the most calls. Checked by
 `npm test` as `graph_work` over the twenty fixtures together.
 
+What a function does outside its program is `domains/cs/software/code/graph/effects.rofl`, loaded beside the
+model with the tables of `effects/` (C, C++, C#, Dart, Go, Java, Kotlin, PHP, Python, Ruby, Swift,
+TypeScript): `effect_named[effect](Function, Effect)` (network, disk, process, environment, clock, sleep,
+random, console), each with its proof through the library call or the corpus calls that reach it;
+`api_unknown[effect](Lang, Root, Key, N)` the library calls no row covers, most called first. Checked by
+`npm test` as `graph_effects`.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

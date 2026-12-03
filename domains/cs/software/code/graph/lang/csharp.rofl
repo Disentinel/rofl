@@ -238,3 +238,6 @@ any_type[code](Name) :- cs_any(Name).
 -- a cast, and `x as T`, is a value of the type it names, not the value it casts
 declared[value](N, T) :- ts_k[ast_ts](N, csharp, cast_expression), child[ast_ts](N, type, 0, T0), ts_leaf[ast_ts](T0, T).
 declared[value](N, T) :- ts_k[ast_ts](N, csharp, as_expression), child[ast_ts](N, right, 0, T0), ts_leaf[ast_ts](T0, T).
+
+-- a member no type of the corpus up the chain holds is the library supertype's (graph.rofl, super_lib)
+lib_supers[code](P) :- file[ast_ts](P, _, csharp).

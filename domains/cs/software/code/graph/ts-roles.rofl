@@ -27,6 +27,7 @@
 --   call_mismatch[code](C, G)        the call C cannot be a call of the function G, by the labels or the number of its arguments
 --                                    (Swift picks among overloads by labels): G is no target of C, no rival of it, and no clash in a return type
 --   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
+--   lib_supers[code](P)              a member no type of the corpus up a value's chain holds is its library supertype's (Dart, C#)
 --   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
 --                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
 --   receiver_scope[code](P)          a method declared outside its type reads the members of that type by their bare names (C++)

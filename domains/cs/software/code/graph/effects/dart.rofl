@@ -1,0 +1,231 @@
+-- effects/dart.rofl — what Dart's dart:io, dart:async, dart:math and package:http do outside the program (effects.rofl).
+-- A `dart:` import names no module of the corpus (lang/dart.rofl), so its names are global roots as the code writes them:
+-- `File(p).readAsStringSync()` is readAsStringSync of "File" (a method of a value an outside call made), as is
+-- `f.readAsStringSync()` with `File f`; `Process.run(..)` is run of "Process"; `exit(1)` is "exit" with key "".
+
+-- dart:io files: `File(p)` reads nothing, its methods do; `File(p).readAsStringSync()` and `f.readAsStringSync()` with `File f`
+-- are both of "File"
+api_effect(dart, "File", "readAsString", disk_read).
+api_effect(dart, "File", "readAsStringSync", disk_read).
+api_effect(dart, "File", "readAsBytes", disk_read).
+api_effect(dart, "File", "readAsBytesSync", disk_read).
+api_effect(dart, "File", "readAsLines", disk_read).
+api_effect(dart, "File", "readAsLinesSync", disk_read).
+api_effect(dart, "File", "openRead", disk_read).
+api_effect(dart, "File", "writeAsString", disk_write).
+api_effect(dart, "File", "writeAsStringSync", disk_write).
+api_effect(dart, "File", "writeAsBytes", disk_write).
+api_effect(dart, "File", "writeAsBytesSync", disk_write).
+api_effect(dart, "File", "openWrite", disk_write).
+api_effect(dart, "File", "create", disk_write).
+api_effect(dart, "File", "createSync", disk_write).
+api_effect(dart, "File", "rename", disk_write).
+api_effect(dart, "File", "renameSync", disk_write).
+api_effect(dart, "File", "setLastModified", disk_write).
+api_effect(dart, "File", "setLastModifiedSync", disk_write).
+api_effect(dart, "File", "setLastAccessed", disk_write).
+api_effect(dart, "File", "setLastAccessedSync", disk_write).
+api_effect(dart, "File", "open", disk_read).
+api_effect(dart, "File", "open", disk_write).
+api_effect(dart, "File", "openSync", disk_read).
+api_effect(dart, "File", "openSync", disk_write).
+api_effect(dart, "File", "copy", disk_read).
+api_effect(dart, "File", "copy", disk_write).
+api_effect(dart, "File", "copySync", disk_read).
+api_effect(dart, "File", "copySync", disk_write).
+api_effect(dart, "File", "delete", disk_delete).
+api_effect(dart, "File", "deleteSync", disk_delete).
+api_effect(dart, "File", "exists", disk_meta).
+api_effect(dart, "File", "existsSync", disk_meta).
+api_effect(dart, "File", "length", disk_meta).
+api_effect(dart, "File", "lengthSync", disk_meta).
+api_effect(dart, "File", "lastModified", disk_meta).
+api_effect(dart, "File", "lastModifiedSync", disk_meta).
+api_effect(dart, "File", "lastAccessed", disk_meta).
+api_effect(dart, "File", "lastAccessedSync", disk_meta).
+api_effect(dart, "File", "stat", disk_meta).
+api_effect(dart, "File", "statSync", disk_meta).
+api_effect(dart, "File", "resolveSymbolicLinks", disk_meta).
+api_effect(dart, "File", "resolveSymbolicLinksSync", disk_meta).
+api_effect(dart, "Directory", "list", disk_read).
+api_effect(dart, "Directory", "listSync", disk_read).
+api_effect(dart, "Directory", "create", disk_write).
+api_effect(dart, "Directory", "createSync", disk_write).
+api_effect(dart, "Directory", "createTemp", disk_write).
+api_effect(dart, "Directory", "createTempSync", disk_write).
+api_effect(dart, "Directory", "rename", disk_write).
+api_effect(dart, "Directory", "renameSync", disk_write).
+api_effect(dart, "Directory", "delete", disk_delete).
+api_effect(dart, "Directory", "deleteSync", disk_delete).
+api_effect(dart, "Directory", "exists", disk_meta).
+api_effect(dart, "Directory", "existsSync", disk_meta).
+api_effect(dart, "Directory", "stat", disk_meta).
+api_effect(dart, "Directory", "statSync", disk_meta).
+api_effect(dart, "Directory", "resolveSymbolicLinks", disk_meta).
+api_effect(dart, "Directory", "resolveSymbolicLinksSync", disk_meta).
+api_effect(dart, "Link", "create", disk_write).
+api_effect(dart, "Link", "createSync", disk_write).
+api_effect(dart, "Link", "update", disk_write).
+api_effect(dart, "Link", "updateSync", disk_write).
+api_effect(dart, "Link", "rename", disk_write).
+api_effect(dart, "Link", "renameSync", disk_write).
+api_effect(dart, "Link", "delete", disk_delete).
+api_effect(dart, "Link", "deleteSync", disk_delete).
+api_effect(dart, "Link", "exists", disk_meta).
+api_effect(dart, "Link", "existsSync", disk_meta).
+api_effect(dart, "Link", "target", disk_meta).
+api_effect(dart, "Link", "targetSync", disk_meta).
+api_effect(dart, "Link", "stat", disk_meta).
+api_effect(dart, "Link", "statSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "delete", disk_delete).
+api_effect(dart, "FileSystemEntity", "deleteSync", disk_delete).
+api_effect(dart, "FileSystemEntity", "exists", disk_meta).
+api_effect(dart, "FileSystemEntity", "existsSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "stat", disk_meta).
+api_effect(dart, "FileSystemEntity", "statSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "isDirectory", disk_meta).
+api_effect(dart, "FileSystemEntity", "isDirectorySync", disk_meta).
+api_effect(dart, "FileSystemEntity", "isFile", disk_meta).
+api_effect(dart, "FileSystemEntity", "isFileSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "isLink", disk_meta).
+api_effect(dart, "FileSystemEntity", "isLinkSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "type", disk_meta).
+api_effect(dart, "FileSystemEntity", "typeSync", disk_meta).
+api_effect(dart, "FileSystemEntity", "identical", disk_meta).
+api_effect(dart, "FileSystemEntity", "identicalSync", disk_meta).
+api_effect(dart, "FileStat", "stat", disk_meta).
+api_effect(dart, "FileStat", "statSync", disk_meta).
+api_effect(dart, "RandomAccessFile", "read", disk_read).
+api_effect(dart, "RandomAccessFile", "readSync", disk_read).
+api_effect(dart, "RandomAccessFile", "readByte", disk_read).
+api_effect(dart, "RandomAccessFile", "readByteSync", disk_read).
+api_effect(dart, "RandomAccessFile", "readInto", disk_read).
+api_effect(dart, "RandomAccessFile", "readIntoSync", disk_read).
+api_effect(dart, "RandomAccessFile", "writeFrom", disk_write).
+api_effect(dart, "RandomAccessFile", "writeFromSync", disk_write).
+api_effect(dart, "RandomAccessFile", "writeString", disk_write).
+api_effect(dart, "RandomAccessFile", "writeStringSync", disk_write).
+api_effect(dart, "RandomAccessFile", "writeByte", disk_write).
+api_effect(dart, "RandomAccessFile", "writeByteSync", disk_write).
+api_effect(dart, "RandomAccessFile", "truncate", disk_write).
+api_effect(dart, "RandomAccessFile", "truncateSync", disk_write).
+api_effect(dart, "RandomAccessFile", "flush", disk_write).
+api_effect(dart, "RandomAccessFile", "flushSync", disk_write).
+-- dart:io processes and the platform: Platform.environment is a property read by index, no call, and reaches no row
+api_effect(dart, "Process", "run", proc_spawn).
+api_effect(dart, "Process", "runSync", proc_spawn).
+api_effect(dart, "Process", "start", proc_spawn).
+api_effect(dart, "Process", "killPid", proc_signal).
+api_effect(dart, "Process", "kill", proc_signal).
+api_effect(dart, "exit", "", proc_exit).
+api_effect(dart, "sleep", "", sleep).
+-- dart:io network
+api_effect(dart, "Socket", "connect", net_connect).
+api_effect(dart, "Socket", "startConnect", net_connect).
+api_effect(dart, "Socket", "write", net_request).
+api_effect(dart, "Socket", "writeln", net_request).
+api_effect(dart, "Socket", "writeAll", net_request).
+api_effect(dart, "Socket", "add", net_request).
+api_effect(dart, "Socket", "addStream", net_request).
+api_effect(dart, "RawSocket", "connect", net_connect).
+api_effect(dart, "RawSocket", "startConnect", net_connect).
+api_effect(dart, "SecureSocket", "connect", net_connect).
+api_effect(dart, "SecureSocket", "startConnect", net_connect).
+api_effect(dart, "SecureSocket", "secure", net_connect).
+api_effect(dart, "WebSocket", "connect", net_connect).
+api_effect(dart, "WebSocket", "add", net_request).
+api_effect(dart, "WebSocket", "addStream", net_request).
+api_effect(dart, "ServerSocket", "bind", net_listen).
+api_effect(dart, "RawServerSocket", "bind", net_listen).
+api_effect(dart, "SecureServerSocket", "bind", net_listen).
+api_effect(dart, "RawDatagramSocket", "bind", net_listen).
+api_effect(dart, "RawDatagramSocket", "send", net_request).
+api_effect(dart, "RawDatagramSocket", "receive", net_request).
+api_effect(dart, "HttpServer", "bind", net_listen).
+api_effect(dart, "HttpServer", "bindSecure", net_listen).
+api_effect(dart, "HttpServer", "listen", net_listen).
+api_effect(dart, "WebSocketTransformer", "upgrade", net_listen).
+api_effect(dart, "HttpClient", "open", net_request).
+api_effect(dart, "HttpClient", "openUrl", net_request).
+api_effect(dart, "HttpClient", "get", net_request).
+api_effect(dart, "HttpClient", "getUrl", net_request).
+api_effect(dart, "HttpClient", "post", net_request).
+api_effect(dart, "HttpClient", "postUrl", net_request).
+api_effect(dart, "HttpClient", "put", net_request).
+api_effect(dart, "HttpClient", "putUrl", net_request).
+api_effect(dart, "HttpClient", "delete", net_request).
+api_effect(dart, "HttpClient", "deleteUrl", net_request).
+api_effect(dart, "HttpClient", "patch", net_request).
+api_effect(dart, "HttpClient", "patchUrl", net_request).
+api_effect(dart, "HttpClient", "head", net_request).
+api_effect(dart, "HttpClient", "headUrl", net_request).
+api_effect(dart, "InternetAddress", "lookup", dns).
+api_effect(dart, "InternetAddress", "reverse", dns).
+api_effect(dart, "NetworkInterface", "list", os_info).
+-- time and randomness: DateTime.now() reads the clock; `Random()` and `Random.secure()` are generators, `Random(seed)` too
+api_effect(dart, "DateTime", "now", clock).
+api_effect(dart, "Stopwatch", "start", clock).
+api_effect(dart, "Future", "delayed", sleep).
+api_effect(dart, "Timer", "", sleep).
+api_effect(dart, "Timer", "periodic", sleep).
+api_effect(dart, "Random", "", random).
+api_effect(dart, "Random", "secure", random).
+api_effect(dart, "Random", "nextInt", random).
+api_effect(dart, "Random", "nextDouble", random).
+api_effect(dart, "Random", "nextBool", random).
+api_effect(dart, "Random.secure", "nextInt", random).
+api_effect(dart, "Random.secure", "nextDouble", random).
+api_effect(dart, "Random.secure", "nextBool", random).
+-- the console: print, and the stdout, stderr and stdin of dart:io
+api_effect(dart, "print", "", stdout).
+api_effect(dart, "stdout", "write", stdout).
+api_effect(dart, "stdout", "writeln", stdout).
+api_effect(dart, "stdout", "writeAll", stdout).
+api_effect(dart, "stdout", "writeCharCode", stdout).
+api_effect(dart, "stdout", "add", stdout).
+api_effect(dart, "stdout", "addStream", stdout).
+api_effect(dart, "stderr", "write", stdout).
+api_effect(dart, "stderr", "writeln", stdout).
+api_effect(dart, "stderr", "writeAll", stdout).
+api_effect(dart, "stderr", "writeCharCode", stdout).
+api_effect(dart, "stderr", "add", stdout).
+api_effect(dart, "stderr", "addStream", stdout).
+api_effect(dart, "stdin", "readLineSync", stdin).
+api_effect(dart, "stdin", "readByteSync", stdin).
+api_effect(dart, "stdin", "listen", stdin).
+
+-- package:http (`import 'package:http/http.dart' as http;`, the spec http/lib/http): the functions at its top, and a Client
+-- made by `http.Client()`
+api_effect(dart, "http/lib/http", "get", net_request).
+api_effect(dart, "http/lib/http", "post", net_request).
+api_effect(dart, "http/lib/http", "put", net_request).
+api_effect(dart, "http/lib/http", "patch", net_request).
+api_effect(dart, "http/lib/http", "delete", net_request).
+api_effect(dart, "http/lib/http", "head", net_request).
+api_effect(dart, "http/lib/http", "read", net_request).
+api_effect(dart, "http/lib/http", "readBytes", net_request).
+api_effect(dart, "http/lib/http.Client", "get", net_request).
+api_effect(dart, "http/lib/http.Client", "post", net_request).
+api_effect(dart, "http/lib/http.Client", "put", net_request).
+api_effect(dart, "http/lib/http.Client", "patch", net_request).
+api_effect(dart, "http/lib/http.Client", "delete", net_request).
+api_effect(dart, "http/lib/http.Client", "head", net_request).
+api_effect(dart, "http/lib/http.Client", "read", net_request).
+api_effect(dart, "http/lib/http.Client", "readBytes", net_request).
+api_effect(dart, "http/lib/http.Client", "send", net_request).
+api_effect(dart, "stdout", "flush", stdout).
+api_effect(dart, "stderr", "flush", stdout).
+
+-- A PLACE TYPED BY A TYPE OF AN IMPORT TAKEN WITH A PREFIX (`final http.Client client;`, `void f(http.Client c)`): the grammar
+-- writes the prefix and the name as two type identifiers side by side, so the place is a value of the name at the prefix's
+-- root (http/lib/http.Client), as `http.Client()` makes one
+dart_ptype[ast_ts](P, X, Name) :- child[ast_ts](P, c, 0, X), ts_k[ast_ts](X, dart, type_identifier), child[ast_ts](P, c, 1, Y),
+                                  ts_k[ast_ts](Y, dart, type_identifier), ts_text[ast_ts](Y, Name).
+dart_pplace[ast_ts](N, X, K) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, T0), dart_ptype[ast_ts](T0, X, K),
+                               child[ast_ts](D, c, _, IL), ts_k[ast_ts](IL, dart, initialized_identifier_list),
+                               child[ast_ts](IL, c, _, I), child[ast_ts](I, name, 0, N).
+dart_pplace[ast_ts](N, X, K) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, 0, T0), dart_ptype[ast_ts](T0, X, K),
+                               child[ast_ts](P, name, 0, N).
+dart_lib_place[effect](N, R, K) :- dart_pplace[ast_ts](N, X, K), api_root[effect](X, R, "").
+api_obj[effect](O, R, K) :- found[graph](O, B, _), dart_lib_place[effect](B, R, K).
+api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), dart_lib_place[effect](B, R, K).

@@ -400,8 +400,8 @@ ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), ca
 
 call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
                                  not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
-                                 named[graph](Name, 1), live[graph](G, _, Name).
-call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C).
+                                 named[graph](Name, 1), live[graph](G, _, Name), not super_lib[graph](C).
+call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C), not super_lib[graph](C).
 local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
 unresolved[graph](C, outside)   :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not named[graph](Name, _).
 unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not local_callee[graph](C).
@@ -409,7 +409,21 @@ unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not
 unresolved[graph](C, outside)   :- site[graph](C), callee[value](C, F), module_ref[value](F, Spec), ext_spec[graph](Spec), not placed[graph](C),
                                    not local_callee[graph](C).
 unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
-                                   not lit_recv[graph](C, _), not imported_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C), not rival_none[graph](C).
+                                   not lit_recv[graph](C, _), not imported_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C), not rival_none[graph](C),
+                                   not super_lib[graph](C).
+-- A MEMBER A LIBRARY SUPERTYPE LENDS, where the language says a member is its type's or its supertypes' (lib_supers[code]): a value of a
+-- type of the corpus whose types up the chain hold no member of the name, no extension of the corpus adding it, while one of them
+-- extends or implements a type no symbol of the corpus is (`class C extends Codec`, `c.decode(x)`), calls the library's member. The
+-- supertype is read by its last name (a dotted one is a type of the corpus when its last name is), and is no type every value is
+lib_parent[graph](D) :- extends[value](D, E), reads[graph](E, T), not type_decl[graph](T), not denotes[graph](E, _),
+                        not any_type[code](T).
+lib_parent[graph](D) :- implements[value](D, E), reads[graph](E, T), not type_decl[graph](T), not denotes[graph](E, _),
+                        not any_type[code](T).
+lib_anc[graph](D) :- lib_parent[graph](D).
+lib_anc[graph](D) :- inherits[graph](D, B, _), lib_anc[graph](B).
+super_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), denotes[graph](O, inst(D)), lib_anc[graph](D),
+                       not method_of[graph](D, Key, _), not ext_adds[graph](Key), file_of[code](C, P), lib_supers[code](P).
+unresolved[graph](C, outside)   :- super_lib[graph](C), not placed[graph](C), not local_callee[graph](C).
 unresolved[graph](C, outside)   :- rival_none[graph](C), not placed[graph](C), not local_callee[graph](C).
 unresolved[graph](C, outside)   :- imported_lib[graph](C), not placed[graph](C), not local_callee[graph](C), not lit_recv[graph](C, _).
 unresolved[graph](C, ambiguous) :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), lit_ext_more[graph](C).
