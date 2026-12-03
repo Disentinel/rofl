@@ -32201,6 +32201,7 @@ golden_rel("graph_audit", "mode[main]", 19).
 golden_rel("graph_audit", "module_ref[value]", 4).
 golden_rel("graph_audit", "name_of[graph]", 11).
 golden_rel("graph_audit", "named[graph]", 9).
+golden_rel("graph_audit", "named_anywhere[code]", 9).
 golden_rel("graph_audit", "named_raw[graph]", 9).
 golden_rel("graph_audit", "negated_under[main]", 169).
 golden_rel("graph_audit", "neutral_head[main]", 82).
@@ -32420,6 +32421,7 @@ golden_rel("graph_c", "mode[main]", 19).
 golden_rel("graph_c", "more_than_alias[graph]", 1).
 golden_rel("graph_c", "name_of[graph]", 11).
 golden_rel("graph_c", "named[graph]", 8).
+golden_rel("graph_c", "named_anywhere[code]", 2).
 golden_rel("graph_c", "named_raw[graph]", 8).
 golden_rel("graph_c", "negated_under[main]", 162).
 golden_rel("graph_c", "oc_lc[main]", 26).
@@ -33809,6 +33811,7 @@ golden_rel("graph_go", "module_ref[value]", 2).
 golden_rel("graph_go", "more_than_alias[graph]", 2).
 golden_rel("graph_go", "name_of[graph]", 10).
 golden_rel("graph_go", "named[graph]", 9).
+golden_rel("graph_go", "named_anywhere[code]", 15).
 golden_rel("graph_go", "named_raw[graph]", 9).
 golden_rel("graph_go", "negated_under[main]", 162).
 golden_rel("graph_go", "oc_lc[main]", 26).
@@ -34015,6 +34018,7 @@ golden_rel("graph_hs", "mode[main]", 19).
 golden_rel("graph_hs", "module_ref[value]", 4).
 golden_rel("graph_hs", "name_of[graph]", 6).
 golden_rel("graph_hs", "named[graph]", 6).
+golden_rel("graph_hs", "named_anywhere[code]", 6).
 golden_rel("graph_hs", "named_raw[graph]", 6).
 golden_rel("graph_hs", "negated_under[main]", 162).
 golden_rel("graph_hs", "oc_lc[main]", 26).
@@ -34238,6 +34242,7 @@ golden_rel("graph_java", "mode[main]", 19).
 golden_rel("graph_java", "module_ref[value]", 2).
 golden_rel("graph_java", "name_of[graph]", 11).
 golden_rel("graph_java", "named[graph]", 10).
+golden_rel("graph_java", "named_anywhere[code]", 16).
 golden_rel("graph_java", "named_raw[graph]", 10).
 golden_rel("graph_java", "negated_under[main]", 162).
 golden_rel("graph_java", "oc_lc[main]", 26).
@@ -34484,6 +34489,7 @@ golden_rel("graph_kt", "mode[main]", 19).
 golden_rel("graph_kt", "module_ref[value]", 2).
 golden_rel("graph_kt", "name_of[graph]", 33).
 golden_rel("graph_kt", "named[graph]", 22).
+golden_rel("graph_kt", "named_anywhere[code]", 22).
 golden_rel("graph_kt", "named_raw[graph]", 22).
 golden_rel("graph_kt", "negated_under[main]", 162).
 golden_rel("graph_kt", "oc_lc[main]", 26).
@@ -34697,6 +34703,7 @@ golden_rel("graph_lua", "mode[main]", 19).
 golden_rel("graph_lua", "module_ref[value]", 3).
 golden_rel("graph_lua", "name_of[graph]", 5).
 golden_rel("graph_lua", "named[graph]", 5).
+golden_rel("graph_lua", "named_anywhere[code]", 7).
 golden_rel("graph_lua", "named_raw[graph]", 5).
 golden_rel("graph_lua", "negated_under[main]", 162).
 golden_rel("graph_lua", "oc_lc[main]", 26).
@@ -34896,6 +34903,7 @@ golden_rel("graph_ml", "mode[main]", 19).
 golden_rel("graph_ml", "module_ref[value]", 4).
 golden_rel("graph_ml", "name_of[graph]", 9).
 golden_rel("graph_ml", "named[graph]", 9).
+golden_rel("graph_ml", "named_anywhere[code]", 2).
 golden_rel("graph_ml", "named_raw[graph]", 9).
 golden_rel("graph_ml", "negated_under[main]", 162).
 golden_rel("graph_ml", "oc_lc[main]", 26).
@@ -35319,6 +35327,7 @@ golden_rel("graph_php", "module_ref[value]", 1).
 golden_rel("graph_php", "more_than_alias[graph]", 1).
 golden_rel("graph_php", "name_of[graph]", 14).
 golden_rel("graph_php", "named[graph]", 12).
+golden_rel("graph_php", "named_anywhere[code]", 13).
 golden_rel("graph_php", "named_raw[graph]", 12).
 golden_rel("graph_php", "negated_under[main]", 162).
 golden_rel("graph_php", "oc_lc[main]", 26).
@@ -35542,6 +35551,7 @@ golden_rel("graph_py", "mode[main]", 19).
 golden_rel("graph_py", "module_ref[value]", 4).
 golden_rel("graph_py", "name_of[graph]", 11).
 golden_rel("graph_py", "named[graph]", 9).
+golden_rel("graph_py", "named_anywhere[code]", 9).
 golden_rel("graph_py", "named_raw[graph]", 9).
 golden_rel("graph_py", "negated_under[main]", 162).
 golden_rel("graph_py", "oc_lc[main]", 26).
@@ -35758,6 +35768,7 @@ golden_rel("graph_rb", "mod_member[graph]", 8).
 golden_rel("graph_rb", "mode[main]", 19).
 golden_rel("graph_rb", "name_of[graph]", 20).
 golden_rel("graph_rb", "named[graph]", 17).
+golden_rel("graph_rb", "named_anywhere[code]", 17).
 golden_rel("graph_rb", "named_raw[graph]", 17).
 golden_rel("graph_rb", "negated_under[main]", 162).
 golden_rel("graph_rb", "oc_lc[main]", 26).
@@ -36186,6 +36197,7 @@ golden_rel("graph_sh", "mod_member[graph]", 3).
 golden_rel("graph_sh", "mode[main]", 19).
 golden_rel("graph_sh", "name_of[graph]", 3).
 golden_rel("graph_sh", "named[graph]", 3).
+golden_rel("graph_sh", "named_anywhere[code]", 3).
 golden_rel("graph_sh", "named_raw[graph]", 3).
 golden_rel("graph_sh", "negated_under[main]", 162).
 golden_rel("graph_sh", "oc_lc[main]", 26).
@@ -36385,6 +36397,7 @@ golden_rel("graph_swift", "mod_member[graph]", 10).
 golden_rel("graph_swift", "mode[main]", 19).
 golden_rel("graph_swift", "name_of[graph]", 20).
 golden_rel("graph_swift", "named[graph]", 16).
+golden_rel("graph_swift", "named_anywhere[code]", 21).
 golden_rel("graph_swift", "named_raw[graph]", 16).
 golden_rel("graph_swift", "negated_under[main]", 162).
 golden_rel("graph_swift", "oc_lc[main]", 26).
@@ -37200,6 +37213,7 @@ golden_rel("graph_zig", "mode[main]", 19).
 golden_rel("graph_zig", "module_ref[value]", 1).
 golden_rel("graph_zig", "name_of[graph]", 20).
 golden_rel("graph_zig", "named[graph]", 7).
+golden_rel("graph_zig", "named_anywhere[code]", 9).
 golden_rel("graph_zig", "named_raw[graph]", 7).
 golden_rel("graph_zig", "negated_under[main]", 162).
 golden_rel("graph_zig", "oc_lc[main]", 26).
