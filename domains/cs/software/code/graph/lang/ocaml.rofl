@@ -16,9 +16,12 @@ ts_binder(ocaml, parameter, pattern).
 oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, constructor_path).
 oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, tag).
 mark[value](C, call) :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C).
--- a bare name is the callee itself, so that a parameter or a local it names is found as such
-callee[value](C, N)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), oc_vp[ast_ts](F, N).
+-- a bare name is the callee itself, so that a parameter or a local it names is found as such; inside `M.(e)` it may be M's, which the scopes around cannot say
+oc_lobody[ast_ts](Y) :- ts_k[ast_ts](X, ocaml, local_open_expression), child[ast_ts](X, _, _, Y).
+oc_lobody[ast_ts](Y) :- oc_lobody[ast_ts](X), child[ast_ts](X, _, _, Y).
+callee[value](C, N)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), oc_vp[ast_ts](F, N), not oc_lobody[ast_ts](F).
 callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), not oc_vp[ast_ts](F, _).
+callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F), oc_lobody[ast_ts](F).
 ts_wrapper(ocaml, parenthesized_expression).
 ts_string(ocaml, string).
 
