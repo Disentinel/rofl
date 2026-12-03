@@ -34,6 +34,41 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
     // a value of a subsumptive relation the front dominated is no fact
     let beaten: std::collections::HashSet<(usize, Vec<Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
+    // a threshold's members, each a fact of its own its count stands on, as the current engine's cell holds them
+    let mut members: std::collections::HashMap<u64, Vec<u32>> = std::collections::HashMap::new();
+    let mut member_firings: Vec<(u32, usize, Vec<u64>)> = Vec::new();
+    let mut thr_rels = std::collections::HashSet::new();
+    for def in &prog.thrs {
+        if !thr_rels.insert(def.of) {
+            continue;
+        }
+        let (rs, ps) = (s.eval.h.intern(&format!("{}", prog.rels[def.of].name)), s.eval.h.intern("$kernel"));
+        for sh in sets {
+            let set = &sh[def.of];
+            for i in 0..set.n {
+                let row = set.row(i).to_vec();
+                let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
+                let h = std::mem::take(&mut s.eval.h);
+                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
+                s.eval.h = h;
+                let cnt = def.cnt;
+                for sh2 in sets {
+                    let c = &sh2[cnt];
+                    for j in 0..c.n {
+                        let cr = c.row(j);
+                        if cr[..def.group] == row[..def.group] {
+                            members.entry(crate::eval::fid(cnt, cr)).or_default().push(id);
+                        }
+                    }
+                }
+                for w in set.witnesses(i) {
+                    if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() {
+                        member_firings.push((id, def.skip, w.to_vec()));
+                    }
+                }
+            }
+        }
+    }
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
         if name.starts_with('$') {
@@ -104,19 +139,25 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         let rule = s.eval.h.intern(&format!("{}@next", rel.split('[').next().unwrap_or(&rel)));
         s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems: vec![rofl::store::PremRef::Fact(p)] });
     }
-    for (id, w) in firings {
+    for (id, skip, w) in member_firings.into_iter().map(|(i, k, w)| (i, k, w)).chain(firings.into_iter().map(|(i, w)| (i, 0, w))) {
         let rule = s.eval.h.intern(prog.rules[(w[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?"));
         let mut prems = Vec::new();
         let mut k = 1;
+        let mut n = 0;
         while k < w.len() {
             if w[k] != crate::eval::NONE && w[k] & crate::eval::PAIR != 0 {
                 k += 3;
+                n += 1;
                 continue;
             }
-            if let Some(&p) = ids.get(&w[k]) {
-                prems.push(rofl::store::PremRef::Fact(p));
+            if n >= skip {
+                if let Some(&p) = ids.get(&w[k]) {
+                    prems.push(rofl::store::PremRef::Fact(p));
+                }
+                prems.extend(members.get(&w[k]).into_iter().flatten().map(|&p| rofl::store::PremRef::Fact(p)));
             }
             k += 1;
+            n += 1;
         }
         s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems });
     }

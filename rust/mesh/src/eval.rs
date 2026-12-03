@@ -3,7 +3,7 @@
 //! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
-use crate::plan::{Program, Step, Ver, M, T};
+use crate::plan::{AggDef, Program, Step, Ver, M, T};
 use crate::store::{Arrangement, Ins, Order, Set};
 use crate::val::{self, Val};
 use serde::{Deserialize, Serialize};
@@ -161,6 +161,8 @@ pub struct Cx {
     unk: u32,
     /// How many undecided negations the solution at hand passed: its conclusion's support is withdrawn.
     wd: u32,
+    /// How many unknowns not plain the solution at hand read.
+    np: u32,
     /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
     fault: Option<&'static str>,
     /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
@@ -213,6 +215,17 @@ pub const NONE: u64 = PAIR | 0xffff_ffff;
 /// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
 fn folded(prog: &Program, rel: usize) -> bool {
     prog.rels[rel].lat.is_some() || prog.aggs.iter().any(|a| a.into == rel) || prog.rels.iter().any(|r| r.thr == Some(rel)) || prog.agg_heads.contains(&rel)
+}
+
+/// Whether the unknown `row` of `rel` only faults reached.
+fn plain(prog: &Program, rel: usize, row: &[Val]) -> bool {
+    prog.plain.lock().unwrap().contains(&fid(rel, row))
+}
+
+/// What reading the unknown `row` of `rel` withdraws: a lattice's value always, a fold's where not only faults
+/// reached it, as the current engine carries a plain unknown with no hole on what reads it.
+fn withdraws(prog: &Program, rel: usize, row: &[Val]) -> u32 {
+    (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row)) as u32
 }
 
 /// Whether every worker's arrangements hold `row` of `rel`.
@@ -857,6 +870,7 @@ impl Cx {
             usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
             unk: 0,
             wd: 0,
+            np: 0,
             fault: None,
             usrc: Vec::new(),
             counts: std::collections::HashMap::new(),
@@ -1436,7 +1450,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
             }
             if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
-                eprintln!("  unknown by {} unk {} wd {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.fault);
+                eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
+            }
+            if cx.wd == 0 && cx.np == 0 {
+                prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
             }
             cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
             let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
@@ -1447,11 +1464,21 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
                 // in an aggregate's members the hole is its group's cell's, else the rule's
                 let d = val::dict();
-                let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref()) {
-                    Some(c) => cell_term(c, &row[..n]),
-                    None => d.func(d.atom("$rule"), &[rule.rid]),
+                let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref().map(|c| (a, c))) {
+                    Some((ag, c)) => {
+                        let cell = cell_term(c, &row[..n]);
+                        cell_hole(prog, cx, ag, cell, why, cur);
+                        let at = d.func(d.atom("$rule"), &[c.0]);
+                        cx.hole_fact(prog, at, why, cur);
+                        edges.push((at, cell));
+                        cell
+                    }
+                    None => {
+                        let at = d.func(d.atom("$rule"), &[rule.rid]);
+                        cx.hole_fact(prog, at, why, cur);
+                        at
+                    }
                 };
-                cx.hole_fact(prog, at, why, cur);
                 // a lattice's contribution that faulted: its cell's hole too, which the unknown rests on
                 let r = &prog.rels[rule.head.rel];
                 let mut root = at;
@@ -1586,8 +1613,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     cx.prem[*at] = Prem::None;
                     cx.unk += 1;
                     // a fold's value read unknown withdraws the support, as an undecided negation does
-                    let folded = folded(prog, rel as usize) as u32;
+                    let folded = withdraws(prog, rel as usize, row);
+                    let np = !plain(prog, rel as usize, row) as u32;
                     cx.wd += folded;
+                    cx.np += np;
                     if prog.edges_on {
                         cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
                     }
@@ -1596,6 +1625,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         cx.usrc.pop();
                     }
                     cx.wd -= folded;
+                    cx.np -= np;
                     cx.unk -= 1;
                 });
             }
@@ -1799,7 +1829,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if has_unk(l, slots) || has_unk(r, slots) {
                 // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
                 // support is withdrawn
-                let wd = cx.fault.is_none() as u32;
+                let wd = (cx.fault.is_none() && cx.np > 0) as u32;
                 cx.unk += 1;
                 cx.wd += wd;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
@@ -1886,6 +1916,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
         }
         Step::Agg { arr, key, result, empty, at, agg } => {
+            // past an unknown an aggregate is not asked: its value is unknown, as the current engine carries it
+            if cx.unk > 0 {
+                if matches_unk(result, unk(), slots) {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+                return;
+            }
             let mut kb = [0u64; 32];
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
@@ -1911,6 +1948,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
             let perm = &prog.stores[st].perm;
             let mut holed = false;
+            let mut np = 0;
             us.look(0, &[], Ver::All, 0, |row| {
                 if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || row[perm[i]] == unk()) {
                     return;
@@ -1924,6 +1962,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         return;
                     }
                 }
+                np = !plain(prog, rel, row) as u32;
                 holed = true;
             });
             let ag = &prog.aggs[*agg];
@@ -1958,11 +1997,22 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                     _ => None,
                 };
+                if let Some(c) = &ag.cell {
+                    let mut by = vec![0; n];
+                    (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                    let cell = cell_term(c, &by);
+                    let whys = prog.cell_holes.lock().unwrap().get(&cell).cloned().unwrap_or_default();
+                    for why in whys {
+                        cx.hole_fact(prog, cell, &why, cur);
+                    }
+                }
                 cx.usrc.extend(src);
                 cx.unk += 1;
-                cx.wd += 1;
+                cx.wd += np;
+                cx.np += np;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
-                cx.wd -= 1;
+                cx.np -= np;
+                cx.wd -= np;
                 cx.unk -= 1;
                 if src.is_some() {
                     cx.usrc.pop();
@@ -1993,6 +2043,19 @@ fn bound_at(prog: &Program, p: usize, k: usize) -> Vec<bool> {
         }
     }
     bound
+}
+
+/// A hole of an aggregate's cell, said when its rule asks the cell: at once for the first of its rule's body.
+fn cell_hole(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, why: &str, cur: u64) {
+    if !ag.after {
+        cx.hole_fact(prog, cell, why, cur);
+    } else if prog.hole.is_some() {
+        let mut m = prog.cell_holes.lock().unwrap();
+        let v = m.entry(cell).or_default();
+        if !v.iter().any(|w| w == why) {
+            v.push(why.to_string());
+        }
+    }
 }
 
 /// `$cell(Id, At, 0, Key)`: an aggregate's group as a hole names it.
@@ -2137,7 +2200,8 @@ impl Worker {
             row.clear();
             row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
             self.cx.unk = unknown as u32;
-            self.cx.wd = (unknown && folded(&prog, rel)) as u32;
+            self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
+            self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
             for &p in &prog.rels[rel].deltas {
                 let plan = &prog.plans[p];
                 if prog.rules[plan.rule].stratum != s {
@@ -2167,6 +2231,7 @@ impl Worker {
         }
         self.cx.unk = 0;
         self.cx.wd = 0;
+        self.cx.np = 0;
     }
 
     /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
@@ -2296,11 +2361,12 @@ impl Worker {
                         }
                     }
                     self.cx.unk = 1;
-                    self.cx.wd = folded(&prog, *rel) as u32;
                     for i in 0..self.cx.usets[*rel].n {
                         row.clear();
                         row.extend_from_slice(self.cx.usets[*rel].row(i));
                         if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
+                            self.cx.wd = withdraws(&prog, *rel, &row);
+                            self.cx.np = !plain(&prog, *rel, &row) as u32;
                             self.cx.prem[plan.src_at] = Prem::None;
                             if prog.edges_on {
                                 self.cx.usrc.push(crate::shrug::node(&prog, *rel, &row));
@@ -2311,6 +2377,7 @@ impl Worker {
                     }
                     self.cx.unk = 0;
                     self.cx.wd = 0;
+                    self.cx.np = 0;
                 }
             }
         }
@@ -2389,6 +2456,10 @@ impl Worker {
         }
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
         let mut holes: Vec<(usize, Vec<Val>, &str)> = Vec::new();
+        // the groups an unknown not plain holed
+        let mut np_keys: std::collections::HashSet<(usize, Vec<Val>)> = std::collections::HashSet::new();
+        // per hole, the unknown members it rests on
+        let mut srcs: std::collections::HashMap<(usize, Vec<Val>), Vec<Val>> = std::collections::HashMap::new();
         let mut named: std::collections::HashSet<Val> = std::collections::HashSet::new();
         {
             read_all!(self.shards, g_h, sh_h);
@@ -2514,6 +2585,7 @@ impl Worker {
                     }
                     let uk = &row[..g];
                     let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
+                    let np = !plain(&prog, ag.of, row);
                     let mut any = false;
                     for k in acc.keys().filter(|k| fits(k)) {
                         // a rank over a tuple is moved only by a tuple that sorts before its subject, or that is it
@@ -2522,10 +2594,22 @@ impl Worker {
                             continue;
                         }
                         bad.entry(k.clone()).or_insert("support_withdrawn");
+                        if np {
+                            np_keys.insert((ai, k.clone()));
+                        }
+                        if prog.edges_on {
+                            srcs.entry((ai, k.clone())).or_default().push(crate::shrug::node(&prog, ag.of, row));
+                        }
                         any = true;
                     }
                     if !any && self.cx.me == 0 && (ag.desc.is_empty() || uk.contains(&unk()) || rank_moved(&ag.desc, None, &row[g..])) {
                         holes.push((ai, uk.to_vec(), "support_withdrawn"));
+                        if np {
+                            np_keys.insert((ai, uk.to_vec()));
+                        }
+                        if prog.edges_on {
+                            srcs.entry((ai, uk.to_vec())).or_default().push(crate::shrug::node(&prog, ag.of, row));
+                        }
                     }
                 });
                 for (k, why) in &bad {
@@ -2605,15 +2689,22 @@ impl Worker {
             if let Some(c) = &ag.cell {
                 let cell = cell_term(c, &row);
                 // a member's own fault named the cell already
-                if why != "support_withdrawn" || !named.contains(&cell) {
-                    self.cx.hole_fact(&prog, cell, why, t);
+                if why != "support_withdrawn" || !named.contains(&cell) && !prog.cell_holes.lock().unwrap().contains_key(&cell) {
+                    cell_hole(&prog, &mut self.cx, ag, cell, why, t);
+                }
+                if let Some(ns) = srcs.get(&(ai, row.clone())) {
+                    prog.edges.lock().unwrap().extend(ns.iter().map(|n| (cell, *n)));
                 }
             } else if why == "agg_type_error" && prog.rels[ag.of].fin == Some(ag.into) && prog.rels[ag.of].lat.is_some() {
                 // a value off a lattice's carrier holes its cell
                 let cell = lattice_term(&prog.rels[ag.of].name, &row);
                 self.cx.hole_fact(&prog, cell, why, t);
             }
+            let np = np_keys.contains(&(ai, row.clone()));
             row.push(unk());
+            if !np {
+                prog.plain.lock().unwrap().insert(fid(ag.into, &row));
+            }
             self.cx.emit_unknown(&prog, ag.into, &row, t);
         }
     }

@@ -162,6 +162,8 @@ pub struct Store {
 
 /// A body aggregate: the members of `of`, grouped by its first `group` columns, folded into `into`.
 pub struct AggDef {
+    /// An aggregate after another in its rule's body: its cell is asked only where the rule reaches it.
+    pub after: bool,
     pub op: String,
     pub of: usize,
     pub into: usize,
@@ -277,6 +279,10 @@ pub struct Program {
     pub agg_heads: std::collections::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
     pub conflicts: std::sync::Mutex<HashMap<Val, Vec<Val>>>,
+    /// An aggregate's cell holes, said only where its rule asks the cell, as the current engine folds a cell when asked.
+    pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
+    /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
+    pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
     pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.
@@ -879,7 +885,8 @@ impl Program {
                     a.body.iter().for_each(|x| rb_vars(x, &mut bv));
                     of_rule.head.args.iter().for_each(|t| t.vars(&mut hv));
                     let exact = bv.iter().all(|v| hv.contains(v));
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact });
+                    let after = r.body[..k].iter().any(|b| matches!(b, RB::Agg(_)));
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -1097,7 +1104,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;

@@ -111,16 +111,17 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // a rule's fault into a lattice is its cell's: the cell is the root
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
-    let cell_causes: HashSet<&str> = holes.iter().filter(|(t, _)| is(*t, "$lattice") || is(*t, "$cell")).map(|(_, c)| c.as_str()).collect();
-    let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !(is(*t, "$rule") && cell_causes.contains(c.as_str()))).map(|(t, _)| t).copied().collect());
-    let from_all = d.func(d.atom("from"), &[list(&roots)]);
-    // the roots of a node: every target it reaches back to that nothing reached
     let mut by: std::collections::HashMap<Val, Vec<Val>> = Default::default();
     for (a, b) in prog.edges.lock().unwrap().iter() {
         if a != b {
             by.entry(*a).or_default().push(*b);
         }
     }
+    let cause: HashSet<(Val, &str)> = holes.iter().map(|(t, c)| (*t, c.as_str())).collect();
+    let onto_cell = |t: Val, c: &str| is(t, "$rule") && by.get(&t).is_some_and(|n| n.iter().any(|x| (is(*x, "$lattice") || is(*x, "$cell")) && cause.contains(&(*x, c))));
+    let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
+    let from_all = d.func(d.atom("from"), &[list(&roots)]);
+    // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
         if !by.contains_key(&n) {
             return from_all;
