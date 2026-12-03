@@ -79,10 +79,10 @@ await snapshots(ask('snap(P, D, A)', false).filter(([p]) => built.includes(p) &&
 const shot = pages.map(([p]) => p).filter((p) => existsSync(`${SHOTS}${p}.jpg`));
 observe(built, shot);
 
-const doors = ask('door_card(N, W, S, R, P, D)').sort((a, b) => Number(a[0]) - Number(b[0]));
+const doors = ask('door_card(N, W, S, R, V, P, D)').sort((a, b) => Number(a[0]) - Number(b[0]));
 const bottom = ask('bottom(P, D, T)');
 mkdirSync(`${OUT}/shots`, { recursive: true });
-for (const [, w, , , p] of doors) if (!existsSync(`${LAND}door-${w}.txt`)) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
+for (const [, w, , , , p] of doors) if (!existsSync(`${LAND}door-${w}.txt`)) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
 cpSync(LAND, `${OUT}/land`, { recursive: true });
 writeFileSync(`${OUT}/index.html`, page(doors, bottom, 'en'));
 mkdirSync(`${OUT}/ru`, { recursive: true });
@@ -131,7 +131,7 @@ function page(doors: string[][], bottom: string[][], lang: 'en' | 'ru'): string 
   /** a door's text (site/land/door-VERB.txt) as a terminal: `$` a command, `#` a comment, `!` and FAILS red, `~` struck out */
   const term = (w: string) => `<pre class="term">${readFileSync(land(`door-${w}.txt`), 'utf8').trimEnd().split('\n').map((l) =>
     `<span class="${l.startsWith('$') ? 'cmd' : l.startsWith('#') ? 'rem' : l.startsWith('!') || /FAILS|exit 1/.test(l) ? 'bad' : l.startsWith('~') ? 'gone' : ''}">${esc(l.replace(/^[!~] /, ''))}</span>`).join('\n')}</pre>`;
-  const door = ([n, verb, says, saysRu, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span>${existsSync(`${LAND}door-${verb}.txt`) ? term(verb) : `<img src="shots/${esc(p)}.jpg" alt="" loading="lazy">`}<span class="t">${esc(verb)} <i>→</i></span><span class="b">${esc(ru ? saysRu : says)}</span></a>`;
+  const door = ([n, verb, says, saysRu, verbRu, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span>${existsSync(`${LAND}door-${verb}.txt`) ? term(verb) : `<img src="shots/${esc(p)}.jpg" alt="" loading="lazy">`}<span class="t">${ru ? `<i>${esc(verbRu[0])}</i>${esc(verbRu.slice(1))}` : esc(verb)} <i>→</i></span><span class="b">${esc(ru ? saysRu : says)}</span></a>`;
   const code = (name: string) => esc(part('first-run.rofl.md', name)).replace(/`([^`]+)`/g, '<b>$1</b>').replace(/\b(if|unless|not)\b|:-/g, '<s>$&</s>').replace(/^([A-Z][^\n]*:)$/gm, '<u>$1</u>');
   const nb = (file: string, cls = '', tour = '') => `<div class="nb ${cls}" data-nb="land/${file}" data-tour="${tour}"></div>`;
   return `<!doctype html>
@@ -203,14 +203,14 @@ footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top:
 @media (max-width: 640px) { header { padding: 12px 16px; } nav a:not(.cta) { display: none; } main { padding: 0 16px 40px; } section { padding-top: 48px; } footer { padding: 24px 16px 40px; } .note { padding-left: 16px; } }
 </style>
 <header><a class="logo" href="${ru ? 'ru/' : './'}">ROFL<small>RELATION-ORIENTED FIXPOINT LANGUAGE</small></a>
-<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="${ru ? './' : 'ru/'}">${say('other')}</a><a class="cta" href="${esc(doors[0][5])}/">${say('try')}</a></nav></header>
+<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="${ru ? './' : 'ru/'}">${say('other')}</a><a class="cta" href="${esc(doors[0][6])}/">${say('try')}</a></nav></header>
 <main>
 <section class="hero">
 <div>
 <p class="kicker">Reality → Ontology → Facts → Logic</p>
 <h1>${say('h1')}</h1>
 <p class="lead">${say('lead')}</p>
-<a class="cta" href="${esc(doors[0][5])}/">${say('tryNow')}</a>
+<a class="cta" href="${esc(doors[0][6])}/">${say('tryNow')}</a>
 </div>
 <div class="panel"><span class="eye">${say('loop')}</span>${nb('loop.rofl.md', 'bare')}</div>
 </section>
@@ -251,7 +251,7 @@ ${readFileSync(`${LAND}note.${lang}.html`, 'utf8').trim()}
 <p class="kicker">${say('endK')}</p>
 <h2>${say('endH')}</h2>
 <div class="run">
-<div class="panel"><span class="eye">${say('e1')}</span><p class="said">${say('e1s')}</p><p class="go"><a class="cta" href="${esc(doors[0][5])}/">${say('e1b')}</a></p></div>
+<div class="panel"><span class="eye">${say('e1')}</span><p class="said">${say('e1s')}</p><p class="go"><a class="cta" href="${esc(doors[0][6])}/">${say('e1b')}</a></p></div>
 <div class="panel"><span class="eye">${say('e2')}</span><pre class="model"><b>$</b> npm install -g @grafema/rofl
 <b>$</b> rofl-nb model.rofl.md</pre><p class="go"><a class="cta ghost" href="guide/AGENTS.html">${say('e2b')}</a></p></div>
 </div>
