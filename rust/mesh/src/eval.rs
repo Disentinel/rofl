@@ -1079,7 +1079,7 @@ impl Cx {
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
         // the budget counts steps: past it a firing derives nothing
-        if prog.budget > 0 && prog.wall == "budget_exhausted" {
+        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
             use std::sync::atomic::Ordering::Relaxed;
             self.stats.charged += 1;
             if self.stats.charged == 64 {

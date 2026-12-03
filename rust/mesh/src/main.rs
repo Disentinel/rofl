@@ -370,13 +370,16 @@ fn main() {
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
-            // the space is the rows held, the budget the facts derived: one wall, at the nearer
-            if space > 0 && (budget == 0 || space < budget) {
+            // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
+            // kernel's own rules
+            if space > 0 || budget > 0 {
                 if let Some(f) = files.iter().find(|f| std::path::Path::new(f).file_name().is_some_and(|n| n == "boot.rofl")) {
                     let _ = KERNEL_HEADS.set(kernel_heads(f, &rules));
                 }
-                (p.budget, p.wall) = (space, "space_exhausted");
                 p.unspaced = p.rels.iter().map(|r| r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
+            }
+            if space > 0 && (budget == 0 || space < budget) {
+                (p.budget, p.wall) = (space, "space_exhausted");
             } else {
                 (p.budget, p.wall) = (budget, "budget_exhausted");
             }

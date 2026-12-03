@@ -751,7 +751,13 @@ impl<'a> Why<'a> {
                     let own_past = |s: &Self, p: u64| s.at.get(&p).is_some_and(|&(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
                     let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::new()))).cloned().collect();
                     let wits: Vec<Vec<u64>> = if fresh.is_empty() {
-                        wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::new()) })).collect()
+                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::new()) })).cloned().collect();
+                        // a value reached only through another lattice's earlier value keeps that history
+                        if past.is_empty() {
+                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.rests_on(p, me, &mut HashSet::new()))).collect()
+                        } else {
+                            past
+                        }
                     } else {
                         fresh
                     };
