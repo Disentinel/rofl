@@ -770,6 +770,12 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
             open.retain(|v| !all.contains(v));
             open.sort();
             open.dedup();
+            // an open place inside a term of the head has no instance a reader can take: left out for this call
+            let mut nested = Vec::new();
+            u.head.args.iter().filter(|t| !matches!(t, T::Var(_))).for_each(|t| t.vars(&mut nested));
+            if open.iter().any(|v| nested.contains(v)) {
+                continue;
+            }
             for v in open {
                 answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::eval::any())));
             }

@@ -2410,8 +2410,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             }
         }
     }
-    // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's
-    if !*neg && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
+    // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's; a label
+    // a known row holds is a value told, as `shrug` tells it, and is read as itself
+    if !*neg && cx.unk > 0 && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
         for shard in arrs.iter() {
             shard[st].look(0, &[], ver, cur, |row| {
                 if !(0..n).all(|i| row[i] == kb[i] || crate::label::is_label(kb[i]) && crate::label::admits(kb[i], row[i])) {
@@ -2907,6 +2908,9 @@ impl Worker {
         if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
             pf.whole = true;
         }
+        // a first pass reads what the layer started with: a row another first pass derives comes in as new
+        let ns: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
+        let us: Vec<usize> = self.cx.usets.iter().map(|x| x.n).collect();
         for &p in &prog.naive[s as usize] {
             let plan = &prog.plans[p];
             // what layer 0 starts from comes in as new in its first round
@@ -2924,8 +2928,7 @@ impl Worker {
                     }
                 }
                 Some((rel, src)) => {
-                    let n = self.cx.sets[*rel].n;
-                    for i in 0..n {
+                    for i in 0..ns[*rel] {
                         row.clear();
                         row.extend_from_slice(self.cx.sets[*rel].row(i));
                         if bind(src, &row, &mut slots) {
@@ -2948,7 +2951,7 @@ impl Worker {
                         }
                     }
                     self.cx.unk = 1;
-                    for i in 0..self.cx.usets[*rel].n {
+                    for i in 0..us[*rel] {
                         row.clear();
                         row.extend_from_slice(self.cx.usets[*rel].row(i));
                         if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {

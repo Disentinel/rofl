@@ -1355,6 +1355,14 @@ impl Program {
             }
             hole_to = Some(edges.len());
         }
+        // each component of the reading graph a layer of its own, after every one it reads: a rule whose premises
+        // are all done runs once, over everything, instead of again at each round of theirs; a reader of an open answer writes the instances it takes into it, so it stays in its layer
+        let comp = components(n, &edges);
+        for e in edges.iter_mut() {
+            if e.2 == 0 && comp[e.0] != comp[e.1] && !self.rels[e.1].open {
+                e.2 = 1;
+            }
+        }
         for round in 0..=n {
             let mut moved = false;
             for &(h, b, d) in &edges {
@@ -1721,4 +1729,54 @@ impl Program {
         }
         Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), steps })
     }
+}
+
+/// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.
+fn components(n: usize, edges: &[(usize, usize, u32)]) -> Vec<usize> {
+    let mut adj = vec![Vec::new(); n];
+    for &(h, b, _) in edges {
+        adj[h].push(b);
+    }
+    let (mut index, mut low, mut on) = (vec![usize::MAX; n], vec![0; n], vec![false; n]);
+    let (mut comp, mut stack, mut next, mut ncomp) = (vec![usize::MAX; n], Vec::new(), 0, 0);
+    for root in 0..n {
+        if index[root] != usize::MAX {
+            continue;
+        }
+        let mut work = vec![(root, 0usize)];
+        while let Some(&mut (v, ref mut i)) = work.last_mut() {
+            if *i == 0 && index[v] == usize::MAX {
+                index[v] = next;
+                low[v] = next;
+                next += 1;
+                stack.push(v);
+                on[v] = true;
+            }
+            if *i < adj[v].len() {
+                let w = adj[v][*i];
+                *i += 1;
+                if index[w] == usize::MAX {
+                    work.push((w, 0));
+                } else if on[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            work.pop();
+            if let Some(&(u, _)) = work.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if low[v] == index[v] {
+                while let Some(w) = stack.pop() {
+                    on[w] = false;
+                    comp[w] = ncomp;
+                    if w == v {
+                        break;
+                    }
+                }
+                ncomp += 1;
+            }
+        }
+    }
+    comp
 }
