@@ -1,0 +1,366 @@
+-- graph.rofl — THE GRAPH OF CODE IN ANY LANGUAGE: its symbols, what holds what, what calls, constructs and inherits
+-- what, and through which name. Read from the roles (domains/cs/software/code/roles/roles.rofl) and the two facts of
+-- code a converter writes (unit[code], receiver[code]); nothing here reads a parser's tree, so a language comes in by
+-- its description alone (ts-roles.rofl, lang/*.rofl).
+--
+--   symbol[graph](D, Kind, Name)    D declares Name: a function, method, class, interface, struct, enum, trait,
+--                                   record, type, module or var (a var only outside functions: a field or a global)
+--   contains[graph](O, D)           the symbol or the file O holds the symbol D directly
+--   denotes[graph](E, X)            the expression E stands for X: a symbol, mod(U) the module U, inst(D) a value of D
+--   call_to[graph](C, G, How)       the call site C runs or constructs the symbol G, found by How: `scope` (its name is
+--                                   declared where the call is read), `import`, `member` (of a module, a class or a
+--                                   value whose class is known), `construct`; `by_name` where nothing above holds and
+--                                   one symbol of the corpus has the name
+--   calls[code](F, G)               the function F (or the file, for code at the top) calls G: the word every
+--                                   language model writes
+--                                   `this` (a bare name a method reads, a member of its own type, where the
+--                                   language says so: implicit_this[code])
+--   inherits[graph](C, B, How)      the type C extends or implements B
+--   depends[graph](P, Q)            the file of root P imports a name of the file of root Q
+--   unresolved[graph](C, Why)       a call this model cannot place, and why: `outside` (the name is declared nowhere in
+--                                   the corpus: a library), `ambiguous` (more than one symbol could be meant),
+--                                   `unknown` (a member of a value whose class is not known)
+
+imports(graph, value). imports(graph, type). imports(graph, tree). imports(graph, code). imports(graph, main).
+imports(code, graph). imports(main, graph). imports(code, value). imports(code, tree).
+
+-- SYMBOLS -------------------------------------------------------------------------------------------------------------
+
+fn[graph](D) :- decl[value](D, function).
+holder[graph](D) :- decl[value](D, class).
+holder[graph](D) :- decl[value](D, namespace).
+holder[graph](D) :- decl[type](D, K), K != param.
+-- where a node stands (file_of, scope_of, scope_up, fn_of, decl_up) a converter works out, one file at a time
+
+name_of[graph](D, Name) :- target[value](D, B), binds[value](B, Name), not has[value](_, D).
+name_of[graph](D, Name) :- target[type](D, B), binds[type](B, Name).
+name_of[graph](D, Name) :- key[value](D, Name), decl[value](D, _).
+name_of[graph](D, Name) :- key[value](D, Name), decl[type](D, _).
+member_fn[graph](D) :- fn[graph](D), has[value](_, D).
+member_fn[graph](D) :- fn[graph](D), receiver[code](D, _).
+local[graph](D) :- decl[value](D, var), fn_of[code](D, _).
+local[graph](D) :- decl[value](D, const), fn_of[code](D, _).
+
+symbol[graph](D, method, N)   :- member_fn[graph](D), name_of[graph](D, N).
+symbol[graph](D, function, N) :- fn[graph](D), not member_fn[graph](D), name_of[graph](D, N).
+symbol[graph](D, class, N)    :- decl[value](D, class), name_of[graph](D, N).
+symbol[graph](D, module, N)   :- decl[value](D, namespace), name_of[graph](D, N).
+symbol[graph](D, K, N)        :- decl[type](D, K), K != param, K != alias, name_of[graph](D, N).
+symbol[graph](D, type, N)     :- decl[type](D, alias), not more_than_alias[graph](D), name_of[graph](D, N).
+more_than_alias[graph](D)     :- decl[type](D, K), K != alias, K != param.
+symbol[graph](D, var, N)      :- decl[value](D, var), not local[graph](D), name_of[graph](D, N).
+symbol[graph](D, var, N)      :- decl[value](D, const), not local[graph](D), name_of[graph](D, N).
+is_symbol[graph](D) :- symbol[graph](D, _, _).
+-- the symbol around a declaration: the nearest declaration above it that is one
+sym_up[graph](D, O) :- decl_up[code](D, O), is_symbol[graph](O).
+sym_up[graph](D, O) :- decl_up[code](D, X), not is_symbol[graph](X), sym_up[graph](X, O).
+contains[graph](O, D) :- is_symbol[graph](D), sym_up[graph](D, O).
+contains[graph](P, D) :- is_symbol[graph](D), not sym_up[graph](D, _), file_of[code](D, P).
+
+-- MODULES: a spec names the unit it is a suffix of, or (a spec that carries its host, as Go's) that is a suffix of it
+spec[graph](S) :- module_ref[value](_, S).
+unit_name[graph](U) :- unit[code](_, U).
+-- every tail of a path, at a boundary of its segments: tail("a/b/c", "b/c")
+tail[graph](U, U) :- unit_name[graph](U).
+tail[graph](S, S) :- spec[graph](S).
+tail[graph](X, T2) :- tail[graph](X, T), N is str_segs(T, "/"), N > 1, H is str_seg(T, "/", 0), LH is str_len(H), A is LH + 1,
+                      LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U).
+mod_hits[graph](Spec, N) :- mod_hit[graph](Spec, _), N is count(U : mod_hit[graph](Spec, U)).
+resolves_mod[graph](Spec, U) :- mod_hit[graph](Spec, U), mod_hits[graph](Spec, 1).
+
+-- what a module declares at its top: the names a file of the unit binds in its root scope
+top_decl[graph](U, Name, X) :- unit[code](P, U), declares[graph](P, Name, X).
+
+-- NAMES: the scope that declares a name, from the reading place outward ---------------------------------------------
+
+is_target[graph](B) :- target[value](_, B).
+-- a member is no name of a scope: it is read through its owner
+is_target[graph](B) :- target[type](_, B).
+declares[graph](S, Name, D) :- target[value](D, B), binds[value](B, Name), not has[value](_, D), scope_of[code](D, S).
+declares[graph](S, Name, D) :- target[type](D, B), binds[type](B, Name), scope_of[code](D, S).
+declares[graph](S, Name, B) :- binds[value](B, Name), not is_target[graph](B), scope_of[code](B, S).
+declared_in[graph](S, Name) :- declares[graph](S, Name, _).
+
+reads[graph](N, Name) :- ref[value](N, Name).
+reads[graph](N, Name) :- ref[type](N, Name).
+look[graph](N, S)  :- reads[graph](N, _), scope_of[code](N, S).
+look[graph](N, S2) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), scope_up[code](S, S2).
+found[graph](N, X, scope) :- look[graph](N, S), reads[graph](N, Name), declares[graph](S, Name, X).
+-- at the root of a file and not declared there: a name another file of its unit declares, or a module opened whole
+at_root[graph](N, P) :- look[graph](N, P), program[tree](P, _), reads[graph](N, Name), not declared_in[graph](P, Name).
+found[graph](N, X, scope)  :- at_root[graph](N, P), reads[graph](N, Name), unit[code](P, U), top_decl[graph](U, Name, X).
+found[graph](N, X, import) :- at_root[graph](N, P), reads[graph](N, Name), opens[graph](P, U), top_decl[graph](U, Name, X).
+-- the modules a file opens whole
+opens[graph](P, U) :- spread_props[value](I, _, M), file_of[code](I, P), module_ref[value](M, Spec), resolves_mod[graph](Spec, U).
+
+-- in a language where a method reads its type's members bare, a scope that is a type answers by its members
+found[graph](N, G, this) :- look[graph](N, S), holder[graph](S), reads[graph](N, Name), not declared_in[graph](S, Name),
+                            file_of[code](S, P), implicit_this[code](P), method_of[graph](S, Name, G).
+
+-- WHAT AN EXPRESSION STANDS FOR --------------------------------------------------------------------------------------
+
+denotes[graph](N, D) :- found[graph](N, D, _), is_symbol[graph](D).
+-- a name an import binds: a member of the module, or the module
+denotes[graph](B, X) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, Spec),
+                        resolves_mod[graph](Spec, U), mod_member[graph](U, Key, X).
+denotes[graph](B, mod(U)) :- assign[value](_, B, M), module_ref[value](M, Spec), resolves_mod[graph](Spec, U).
+-- a module whose file returns a function is that function: a call of `require 'x'` or of a name bound to it calls it
+mod_returns[graph](U, F) :- unit[code](P, U), file_returns[value](P, F), symbol[graph](F, function, _).
+mod_returns[graph](U, X) :- unit[code](P, U), file_returns[value](P, V), denotes[graph](V, X), symbol[graph](X, function, _).
+denotes[graph](M, F) :- module_ref[value](M, Spec), resolves_mod[graph](Spec, U), mod_returns[graph](U, F).
+denotes[graph](N, X) :- found[graph](N, B, _), denotes[graph](B, X).
+-- a declaration stands for what its name holds: `r = Response(c)` makes r a value of Response
+denotes[graph](N, X) :- found[graph](N, D, _), target[value](D, B), denotes[graph](B, X).
+-- a place takes the value put in it, and the type written at it gives a value of that type
+denotes[graph](B, X) :- assign[value](_, B, V), denotes_value[graph](V, X).
+denotes[graph](B, inst(D)) :- declared[value](B, T), denotes[graph](T, D), holder[graph](D).
+-- the receiver is a value of the type around it
+denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), has[value](D, F), holder[graph](D).
+denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D).
+-- a member that is a field stands for what the field holds
+denotes[graph](N, X) :- member[value](N, _, _), denotes[graph](N, G), decl[value](G, var), target[value](G, B), denotes[graph](B, X).
+-- syntax that is its child: what the child stands for
+denotes[graph](E, X) :- passes[value](E, Y), denotes[graph](Y, X).
+-- a member of a module, of a class, of a value of a class
+denotes[graph](N, X) :- member[value](N, O, Key), denotes[graph](O, mod(U)), mod_member[graph](U, Key, X).
+denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, inst(D)), method_of[graph](D, Key, G).
+denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, D), holder[graph](D), method_of[graph](D, Key, G).
+-- a value: what a construction or the call of a class makes; a name or a member that holds one
+denotes_value[graph](C, inst(D)) :- callee[value](C, F), denotes[graph](F, D), holder[graph](D).
+-- the value a call returns: an instance of the class its function declares it returns, where what it calls is known by what
+-- it names (not by_name: that reads `not placed`, so it cannot feed what places, nor placed_to, which reads `not weaker`). A function overloaded in its own holder with
+-- another return type, or none, returns nothing here: that is settled on the names written, before any call is placed
+fn_returns[graph](F, D) :- returns_type[code](F, T), denotes[graph](T, D), holder[graph](D).
+ret_name[graph](F, Name) :- returns_type[code](F, T), reads[graph](T, Name).
+ret_clash[graph](F) :- contains[graph](O, F), contains[graph](O, F2), F != F2, name_of[graph](F, N), name_of[graph](F2, N),
+                       ret_name[graph](F, R), not ret_name[graph](F2, R).
+denotes_value[graph](C, inst(D)) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), fn_returns[graph](F, D), not ret_clash[graph](F).
+-- a call or a construction stands for the value it makes: `Checker.make().check()` reads a member of it
+denotes[graph](C, inst(D)) :- mark[value](C, call), denotes_value[graph](C, inst(D)).
+denotes[graph](C, inst(D)) :- mark[value](C, construct), denotes_value[graph](C, inst(D)).
+denotes_value[graph](V, inst(D)) :- denotes[graph](V, inst(D)).
+denotes_value[graph](V, mod(U))  :- denotes[graph](V, mod(U)).
+denotes_value[graph](V, D) :- denotes[graph](V, D), is_symbol[graph](D).
+
+mod_member[graph](U, Key, X) :- top_decl[graph](U, Key, X), is_symbol[graph](X).
+mod_member[graph](U, Key, X) :- top_decl[graph](U, Key, B), not is_symbol[graph](B), denotes[graph](B, X).
+mod_member[graph](U, Key, mod(V)) :- submodule[graph](U, Key, V).
+submodule[graph](U, Key, V) :- unit[code](_, V), N is str_segs(V, "/"), N > 1, K is N - 1, Key is str_seg(V, "/", K),
+                               LV is str_len(V), LK is str_len(Key), Len is LV - LK - 1, U is str_sub(V, 0, Len).
+
+-- the members of a type: its own, those of the types it inherits, and the methods declared on it from outside
+own_member[graph](D, Key, G) :- has[value](D, G), key[value](G, Key).
+-- an extension declared inside a holder is seen from there only, where the language scopes them: not a member of its type
+own_member[graph](D, Key, G) :- receiver[code](G, TName), key[value](G, Key), name_of[graph](D, TName), holder[graph](D),
+                                file_of[code](D, P), file_of[code](G, Q), unit[code](P, U), unit[code](Q, U), not scoped_ext[graph](G).
+scoped_ext[graph](G) :- ext_member[code](G), sym_up[graph](G, _), file_of[code](G, Q), overloaded[code](Q).
+-- asked for, not listed: a member is looked up the types D inherits only where something reads Key of a D
+asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, inst(D)).
+asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, D), holder[graph](D).
+asks_member[graph](S, Name) :- look[graph](N, S), holder[graph](S), reads[graph](N, Name), not declared_in[graph](S, Name),
+                               file_of[code](S, P), implicit_this[code](P).
+member_look[graph](D, Key, D) :- asks_member[graph](D, Key).
+member_look[graph](D, Key, B) :- member_look[graph](D, Key, C), not own_key[graph](C, Key), inherits[graph](C, B, _).
+method_of[graph](D, Key, G) :- member_look[graph](D, Key, C), own_member[graph](C, Key, G).
+own_key[graph](D, Key) :- own_member[graph](D, Key, _).
+
+inherits[graph](C, B, extends)    :- extends[value](C, E), denotes[graph](E, B), holder[graph](B).
+inherits[graph](C, B, implements) :- implements[value](C, E), denotes[graph](E, B), holder[graph](B).
+
+-- CALLS -------------------------------------------------------------------------------------------------------------
+
+site[graph](C) :- mark[value](C, call).
+site[graph](C) :- mark[value](C, construct).
+how[graph](C, construct) :- mark[value](C, construct).
+how[graph](C, member)    :- mark[value](C, call), callee[value](C, F), member[value](F, _, _).
+how[graph](C, H)         :- mark[value](C, call), callee[value](C, F), found[graph](F, _, H).
+how[graph](C, H)         :- mark[value](C, call), callee[value](C, E), passes[value](E, F), found[graph](F, _, H).
+how[graph](C, member)    :- mark[value](C, call), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
+how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), found[graph](F, B, _), imported_place[graph](B).
+how[graph](C, import)    :- mark[value](C, call), callee[value](C, F), module_ref[value](F, _).
+imported_place[graph](B) :- assign[value](I, I, _), pattern_prop[value](I, _, B).
+placed_to[graph](C, G, How) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), is_symbol[graph](G), how[graph](C, How),
+                               not weaker[graph](C, How), not shadowed[graph](C, G).
+weaker[graph](C, scope) :- how[graph](C, import).
+-- a member of the type the call is read in, bare, hides a name of the unit's root or of a module opened whole, where the
+-- language hides by name (member_hides[code]; not Kotlin, which picks by the arguments): the far symbol is no target, and
+-- the far way no label of the near one. found does not read placed_to: no negation through a cycle
+weaker[graph](C, scope)  :- how[graph](C, this), file_of[code](C, P), member_hides[code](P).
+weaker[graph](C, import) :- how[graph](C, this), file_of[code](C, P), member_hides[code](P).
+far[graph](F, G) :- found[graph](F, _, this), found[graph](F, G, scope), not found[graph](F, G, this), file_of[code](F, P), member_hides[code](P).
+far[graph](F, G) :- found[graph](F, _, this), found[graph](F, G, import), not found[graph](F, G, this), file_of[code](F, P), member_hides[code](P).
+shadowed[graph](C, G) :- site[graph](C), callee[value](C, F), far[graph](F, G).
+placed[graph](C) :- placed_to[graph](C, _, _).
+call_to[graph](C, G, How) :- placed_to[graph](C, G, How).
+
+-- A VALUE OF A TYPE THE CORPUS DOES NOT DECLARE, by the name its literal, its place or the function that made it writes
+-- (literal_type[code], declared[value], what a function declares it returns): `"x".Humanize()` calls the extension of the
+-- corpus declared on a type of that name (ext_member[code]: only a language with extension methods writes it; receiver[code] names the type) when it is the only one of that name for that type. A type written
+-- optional (`int?`, opt_type[code]) is not the type it names, so it names nothing here
+tname[graph](N, T) :- literal_type[code](N, T).
+tname[graph](B, T) :- declared[value](B, X), reads[graph](X, T), not opt_type[code](X).
+tname[graph](B, T) :- assign[value](_, B, V), tname[graph](V, T), not declared[value](B, _).
+tname[graph](N, T) :- found[graph](N, X, _), tname[graph](X, T).
+tname[graph](N, T) :- found[graph](N, D, _), target[value](D, B), tname[graph](B, T).
+tname[graph](C, T) :- mark[value](C, construct), callee[value](C, E), reads[graph](E, T).
+tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), returns_type[code](F, X), reads[graph](X, T),
+                      not opt_type[code](X), not ret_clash[graph](F).
+type_decl[graph](T) :- name_of[graph](D, T), holder[graph](D).
+ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T), not type_decl[graph](T),
+                         ext_member[code](G), receiver[code](G, T), key[value](G, Key), not rival_actual[graph](G).
+-- where the language scopes extensions (overloaded[code]): a top-level one is seen from the files of its own unit and from those
+-- that import its name or its unit (imports_unit[code], imports_name[code]); a member one inside its holder, or by its imported name
+ext_cand[graph](C, G) :- ext_any[graph](C, G), file_of[code](C, P), not overloaded[code](P).
+ext_cand[graph](C, G) :- ext_any[graph](C, G), file_of[code](C, P), overloaded[code](P), not sym_up[graph](G, _), file_of[code](G, Q),
+                         unit[code](P, U), unit[code](Q, U).
+ext_cand[graph](C, G) :- ext_any[graph](C, G), file_of[code](C, P), overloaded[code](P), not sym_up[graph](G, _), file_of[code](G, Q),
+                         unit[code](Q, U), imports_unit[code](P, U).
+ext_cand[graph](C, G) :- ext_any[graph](C, G), file_of[code](C, P), overloaded[code](P), key[value](G, Key), imports_name[code](P, Key).
+ext_cand[graph](C, G) :- ext_any[graph](C, G), overloaded[code](P), file_of[code](C, P), sym_up[graph](G, H), holder_chain[graph](C, H).
+holder_chain[graph](X, H) :- sym_up[graph](X, H).
+holder_chain[graph](X, H) :- sym_up[graph](X, O), holder_chain[graph](O, H).
+-- among the extensions of that type, those that take as many arguments as the call gives (argc[code], arity[code]: the fewest
+-- and the most a function takes), where both are written
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), argc[code](C, N), arity[code](G, Lo, Hi), N >= Lo, N <= Hi.
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), argc[code](C, N), arity_from[code](G, Lo), N >= Lo.
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), not argc[code](C, _).
+ext_ok[graph](C, G) :- ext_cand[graph](C, G), not arity[code](G, _, _), not arity_from[code](G, _).
+ext_n[graph](C, N) :- ext_ok[graph](C, _), N is count(G : ext_ok[graph](C, G)).
+placed_to[graph](C, G, member) :- ext_ok[graph](C, G), ext_n[graph](C, 1).
+
+-- where nothing above places the call: the one symbol of the corpus of that name, or an honest unknown
+callee_name[graph](C, Name) :- site[graph](C), callee[value](C, F), reads[graph](F, Name).
+callee_name[graph](C, Name) :- site[graph](C), callee[value](C, E), passes[value](E, F), reads[graph](F, Name).
+callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, Key).
+callee_name[graph](C, Key)  :- site[graph](C), callee[value](C, F), member[value](F, _, Key).
+-- A MULTIPLATFORM declaration: the `actual` symbol of an `expect` one (actual[code], expect[code], on it or on a symbol around it)
+-- of the same name in the same chain of holders is that function written again for a platform, not a rival of it
+chain[graph](D, S) :- is_symbol[graph](D), qname[graph](D, Q), S is str_seg(Q, ":", 1).
+actual_side[graph](D) :- actual[code](D), is_symbol[graph](D).
+actual_side[graph](D) :- sym_up[graph](D, O), actual_side[graph](O).
+expect_side[graph](D) :- expect[code](D), is_symbol[graph](D).
+expect_side[graph](D) :- sym_up[graph](D, O), expect_side[graph](O).
+rival_actual[graph](G) :- actual_side[graph](G), chain[graph](G, S), chain[graph](H, S), expect_side[graph](H).
+live[graph](D, K, Name) :- symbol[graph](D, K, Name), K != var, not rival_actual[graph](D).
+named[graph](Name, N) :- live[graph](_, _, Name), N is count(D : live[graph](D, _, Name)).
+-- a member of a literal (`"x".f()`), or of a place declared of a type the corpus does not declare (typed_lib; not a type
+-- parameter, nor a place an `is` check or a cast takes as subject: narrowed[code]), where the language overloads (overloaded[code], below) and types its
+-- literals, is an extension of that type or the library's: no member of another type of the corpus is meant. An extension of
+-- another type the corpus does not declare may be of a supertype (literal_super[code] says which, for a literal; type_var[code]
+-- a type parameter), and then the call stays ambiguous
+lit_recv[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), literal_type[code](O, T), not type_decl[graph](T),
+                         file_of[code](C, P), overloaded[code](P).
+typed_lib[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), tname[graph](O, T), not literal_type[code](O, _),
+                          not type_decl[graph](T), not type_var[code](T), not narrowed_place[graph](O), file_of[code](C, P), overloaded[code](P).
+narrowed_place[graph](O) :- reads[graph](O, Name), fn_of[code](O, F), narrowed[code](F, Name).
+lit_recv[graph](C, T) :- typed_lib[graph](C, T).
+lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
+                          R != T, not type_decl[graph](R).
+lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
+                          R != T, literal_super[code](T, R).
+lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
+                          type_var[code](R).
+lit_ext_more[graph](C) :- ext_n[graph](C, N), N > 1.
+lit_ext_else[graph](C) :- lit_recv[graph](C, _), ext_any[graph](C, G), not ext_cand[graph](C, G).
+-- a name imported whole from a package outside the corpus (`import kotlin.concurrent.withLock`), where the language overloads
+-- and imports extensions by name, is that package's in this file: the corpus's function of that name is not meant
+imp_lib[graph](P, Name) :- pattern_prop[value](I, _, B), assign[value](I, I, M), module_ref[value](M, Spec), ext_spec[graph](Spec),
+                           binds[value](B, Name), file_of[code](B, P), overloaded[code](P).
+imported_lib[graph](C) :- site[graph](C), callee_name[graph](C, Name), file_of[code](C, P), imp_lib[graph](P, Name).
+-- by the arguments, where the language overloads on them (overloaded[code]), among the symbols of the name those that take as many
+-- arguments as the call gives (argc[code], arity[code]); a symbol with no arity written takes any number
+rival[graph](C, G) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+                      not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), overloaded[code](P), live[graph](G, _, Name).
+rival_ok[graph](C, G) :- rival[graph](C, G), argc[code](C, N), arity[code](G, Lo, Hi), N >= Lo, N <= Hi.
+rival_ok[graph](C, G) :- rival[graph](C, G), argc[code](C, N), arity_from[code](G, Lo), N >= Lo.
+rival_ok[graph](C, G) :- rival[graph](C, G), not argc[code](C, _).
+rival_ok[graph](C, G) :- rival[graph](C, G), not arity[code](G, _, _), not arity_from[code](G, _).
+rival_n[graph](C, N) :- rival_ok[graph](C, _), N is count(G : rival_ok[graph](C, G)).
+-- a receiver bound by an import of a module outside the corpus, and what is read of it (a member, a wrapper): a call on
+-- it is that library's. A spec is outside where it is no relative path, no unit matches it, and no unit ends with its
+-- tail after the first segment (a path alias, `@app/lib/util`, `#lib/util`, is the corpus's `src/lib/util`); a name the
+-- corpus itself declares is no library's; a member some extension of the corpus adds is read as before
+ext_spec[graph](Spec) :- spec[graph](Spec), not mod_hit[graph](Spec, _), not rel_spec[graph](Spec), not alias_hit[graph](Spec),
+                         not in_unit[graph](Spec), not pkg_hit[graph](Spec).
+rel_spec[graph](Spec) :- spec[graph](Spec), P is str_sub(Spec, 0, 1), P = ".".
+-- a spec under a unit (Kotlin's `p/Color` of the package `p`), or a workspace package by its name (`@me/util`, `util`
+-- of packages/util/src/index)
+spec_up[graph](S, H) :- spec[graph](S), N is str_segs(S, "/"), N > 1, M is N - 1, L is str_seg(S, "/", M), LL is str_len(L),
+                        LS is str_len(S), B is LS - LL - 1, H is str_sub(S, 0, B).
+spec_up[graph](S, H2) :- spec_up[graph](S, H), N is str_segs(H, "/"), N > 1, M is N - 1, L is str_seg(H, "/", M),
+                         LL is str_len(L), LH is str_len(H), B is LH - LL - 1, H2 is str_sub(H, 0, B).
+in_unit[graph](Spec) :- spec_up[graph](Spec, H), unit_name[graph](H).
+pkg_name[graph](Spec, P) :- spec[graph](Spec), F is str_sub(Spec, 0, 1), F = "@", N is str_segs(Spec, "/"), N > 1, P is str_seg(Spec, "/", 1).
+pkg_name[graph](Spec, Spec) :- spec[graph](Spec), N is str_segs(Spec, "/"), N = 1.
+unit_dir[graph](D) :- tail[graph](U, T), unit_name[graph](U), N is str_segs(T, "/"), N > 1, D is str_seg(T, "/", 0).
+pkg_hit[graph](Spec) :- pkg_name[graph](Spec, P), unit_dir[graph](P).
+alias_hit[graph](Spec) :- alias_rest[graph](Spec, R), tail[graph](U, R), unit_name[graph](U).
+alias_rest[graph](Spec, R) :- spec[graph](Spec), N is str_segs(Spec, "/"), N > 1, H is str_seg(Spec, "/", 0), LH is str_len(H),
+                              A is LH + 1, LS is str_len(Spec), B is LS - A, R is str_sub(Spec, A, B).
+ext_place[graph](B) :- assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec),
+                       binds[value](B, Name), not symbol[graph](_, _, Name).
+ext_place[graph](B) :- pattern_prop[value](I, _, B), assign[value](I, I, M), module_ref[value](M, Spec), ext_spec[graph](Spec),
+                       binds[value](B, Name), not symbol[graph](_, _, Name).
+ext_adds[graph](Key) :- receiver[code](G, _), key[value](G, Key).
+ext_val[graph](O) :- found[graph](O, B, _), ext_place[graph](B).
+ext_val[graph](O) :- member[value](O, P, Key), ext_val[graph](P), not ext_adds[graph](Key).
+ext_val[graph](O) :- passes[value](O, Y), ext_val[graph](Y).
+ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), callee[value](C, F), member[value](F, O, _), ext_val[graph](O).
+ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), callee[value](C, E), passes[value](E, F),
+                      member[value](F, O, _), ext_val[graph](O).
+
+call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+                                 not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
+                                 named[graph](Name, 1), live[graph](G, _, Name).
+call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C).
+local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
+unresolved[graph](C, outside)   :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not named[graph](Name, _).
+unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not local_callee[graph](C).
+-- a call of the value a module outside the corpus is (`require 'lib'()`)
+unresolved[graph](C, outside)   :- site[graph](C), callee[value](C, F), module_ref[value](F, Spec), ext_spec[graph](Spec), not placed[graph](C),
+                                   not local_callee[graph](C).
+unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C),
+                                   not lit_recv[graph](C, _), not imported_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C).
+unresolved[graph](C, outside)   :- imported_lib[graph](C), not placed[graph](C), not local_callee[graph](C), not lit_recv[graph](C, _).
+unresolved[graph](C, ambiguous) :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), lit_ext_more[graph](C).
+unresolved[graph](C, ambiguous) :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), lit_ext_else[graph](C), not ext_n[graph](C, _).
+unresolved[graph](C, outside)   :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), not lit_ext_else[graph](C), not lit_ext_more[graph](C).
+-- a call with a receiver of a type the model does not know is not placed by the names of the corpus alone, whatever the
+-- arguments or the platforms say: it may be the library's. It is, where only one symbol of the corpus has the name
+explicit_recv[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, _, _).
+explicit_recv[graph](C) :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
+named_raw[graph](Name, N) :- symbol[graph](_, K, Name), K != var, N is count(D : symbol[graph](D, K2, Name), K2 != var).
+by_arity[graph](C) :- rival_n[graph](C, 1), not explicit_recv[graph](C).
+by_arity[graph](C) :- rival_n[graph](C, 1), explicit_recv[graph](C), callee_name[graph](C, Name), named_raw[graph](Name, 1).
+
+caller[graph](F, C) :- site[graph](C), fn_of[code](C, F).
+caller[graph](P, C) :- site[graph](C), not fn_of[code](C, _), file_of[code](C, P).
+calls[code](F, G) :- caller[graph](F, C), call_to[graph](C, G, _).
+
+-- FILES -------------------------------------------------------------------------------------------------------------
+
+depends[graph](P, Q) :- module_ref[value](M, Spec), file_of[code](M, P), resolves_mod[graph](Spec, U), unit[code](Q, U), P != Q.
+
+-- NAMES TO READ -----------------------------------------------------------------------------------------------------
+
+--   qname[graph](X, Q)   a symbol by its file and the names that hold it (`pkg/models.py:Response.ok`), a file by its path
+tree contains(O, D).
+qname[graph](P, F) :- program[tree](P, F).
+qname[graph](D, Q) :- contains[graph](P, D), program[tree](P, F), name_of[graph](D, N), Q is concat(F, concat(":", N)).
+qname[graph](D, Q) :- qname[graph](O, QO), contains[graph](O, D), is_symbol[graph](O), name_of[graph](D, N), Q is concat(QO, concat(".", N)).
+--   call_named[graph](From, To, How, Line)   a call, by the names of its caller and its callee
+call_named[graph](A, B, How, Line) :- caller[graph](F, C), call_to[graph](C, G, How), qname[graph](F, A), qname[graph](G, B), at[tree](C, _, Line).
+
+-- HOW MUCH OF THE CORPUS IS JOINED -----------------------------------------------------------------------------------
+
+--   uses_file[graph](P, Q)     the file P imports, calls or names a symbol of another file Q
+--   coverage[graph](In, All)   of the files that declare a symbol, how many another file uses: the measure codegraph
+--                              calls fair coverage, so the two are set side by side on the same corpus
+uses_file[graph](P, Q) :- depends[graph](P, Q).
+uses_file[graph](P, Q) :- denotes[graph](N, G), is_symbol[graph](G), file_of[code](N, P), file_of[code](G, Q), P != Q.
+uses_file[graph](P, Q) :- call_to[graph](C, G, _), file_of[code](C, P), file_of[code](G, Q), P != Q.
+sym_file[graph](Q) :- is_symbol[graph](D), file_of[code](D, Q).
+used_file[graph](Q) :- sym_file[graph](Q), uses_file[graph](_, Q).
+coverage[graph](In, All) :- In is count(Q : used_file[graph](Q)), All is count(Q2 : sym_file[graph](Q2)).

@@ -1,0 +1,67 @@
+-- scala.rofl — SCALA, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-scala's grammar do what.
+-- A file's unit is the package it declares (its directory where it declares none); `import a.b.C` binds C to the member
+-- C of the package a/b. An object is a holder of members as a class is, and a method reads its class's members bare.
+
+ts_root(scala, compilation_unit).
+ts_ident(scala, identifier). ts_ident(scala, type_identifier).
+ts_type_ident(scala, type_identifier).
+ts_def(scala, class_definition, class, name).  ts_def(scala, object_definition, class, name).
+ts_def(scala, trait_definition, trait, name).  ts_def(scala, enum_definition, enum, name).
+ts_def(scala, function_definition, function, name).  ts_def(scala, function_declaration, function, name).
+ts_def(scala, val_definition, var, pattern).  ts_def(scala, var_definition, var, pattern).
+ts_body(scala, function_definition, body).
+ts_lambda(scala, lambda_expression, body).
+ts_scope(scala, block).
+ts_call(scala, call_expression, function).
+ts_new(scala, instance_expression, c).
+ts_member(scala, field_expression, value, field).
+ts_self(scala, identifier, "this").
+ts_extends(scala, class_definition, extend, extends).  ts_extends(scala, object_definition, extend, extends).
+ts_extends(scala, trait_definition, extend, extends).
+ts_list(scala, extends_clause).
+ts_name_via(scala, generic_type, type).  ts_name_via(scala, stable_type_identifier, name).
+ts_binder(scala, parameter, name).  ts_binder(scala, class_parameter, name).  ts_binder(scala, binding, name).
+ts_typed(scala, parameter, name, type).  ts_typed(scala, class_parameter, name, type).
+ts_typed(scala, val_definition, pattern, type).  ts_typed(scala, var_definition, pattern, type).
+ts_assign(scala, val_definition, pattern, value).  ts_assign(scala, var_definition, pattern, value).
+ts_assign(scala, assignment_expression, left, right).
+ts_return(scala, return_expression).
+ts_wrapper(scala, parenthesized_expression).
+ts_string(scala, string).
+ts_implicit_this(scala). ts_member_hides(scala).
+
+-- a dotted name as a path: the identifiers of a package, the path of an import
+tree sc_next(A, B).
+sc_next[ast_ts](X, Y) :- ts_k[ast_ts](Q, scala, package_identifier), child[ast_ts](Q, c, I, X), J is I + 1, child[ast_ts](Q, c, J, Y).
+sc_next[ast_ts](X, Y) :- ts_k[ast_ts](Q, scala, import_declaration), child[ast_ts](Q, path, I, X), J is I + 1, child[ast_ts](Q, path, J, Y).
+sc_first[ast_ts](Y) :- ts_k[ast_ts](Q, scala, package_identifier), child[ast_ts](Q, c, 0, Y).
+sc_first[ast_ts](Y) :- ts_k[ast_ts](Q, scala, import_declaration), child[ast_ts](Q, path, 0, Y).
+sc_path[ast_ts](Y, S)  :- sc_first[ast_ts](Y), ts_text[ast_ts](Y, S).
+sc_path[ast_ts](Y, S2) :- sc_path[ast_ts](X, S), sc_next[ast_ts](X, Y), ts_text[ast_ts](Y, T), S2 is concat(S, concat("/", T)).
+
+-- THE UNIT: the package a file declares, else its directory
+sc_pkg[ast_ts](P, U) :- file[ast_ts](P, _, scala), child[ast_ts](P, c, _, H), ts_k[ast_ts](H, scala, package_clause),
+                        child[ast_ts](H, name, 0, Q), child[ast_ts](Q, c, I, X), J is I + 1, not child[ast_ts](Q, c, J, _),
+                        sc_path[ast_ts](X, U).
+sc_has_pkg[ast_ts](P) :- sc_pkg[ast_ts](P, _).
+unit[code](P, U) :- sc_pkg[ast_ts](P, U).
+unit[code](P, D) :- file[ast_ts](P, _, scala), not sc_has_pkg[ast_ts](P), ts_dir[ast_ts](P, D, _).
+
+-- IMPORTS: `import a.b.C` binds C to the member C of the package a/b
+ts_import(scala, package_clause).  ts_import(scala, import_declaration).
+sc_import[ast_ts](I, X, Pre) :- ts_k[ast_ts](I, scala, import_declaration), child[ast_ts](I, path, K, X), K > 0, J is K + 1,
+                                not child[ast_ts](I, path, J, _), ts_k[ast_ts](X, scala, identifier), H is K - 1, child[ast_ts](I, path, H, Pre).
+module_ref[value](Pre, S) :- sc_import[ast_ts](_, _, Pre), sc_path[ast_ts](Pre, S).
+assign[value](I, I, Pre)  :- sc_import[ast_ts](I, _, Pre).
+pattern_prop[value](I, Key, X) :- sc_import[ast_ts](I, X, _), ts_text[ast_ts](X, Key).
+binds[value](X, Name)     :- sc_import[ast_ts](_, X, _), ts_text[ast_ts](X, Name).
+
+-- `f[T](x)`, `obj.m[T](x)`: the callee is the generic function's function child, its type arguments are no callee
+passes[value](G, F) :- ts_k[ast_ts](G, scala, generic_function), child[ast_ts](G, function, 0, F).
+-- `a.b.C` as a type is the member C of what a.b is, as `new a.b.C(..)` reads it
+member[value](N, O, Key) :- ts_k[ast_ts](N, scala, stable_type_identifier), child[ast_ts](N, c, 0, O), child[ast_ts](N, c, 1, K), ts_text[ast_ts](K, Key).
+ts_type_at[ast_ts](T, T) :- ts_k[ast_ts](T, scala, stable_type_identifier).
+ts_type_at[ast_ts](G, S) :- ts_k[ast_ts](G, scala, generic_type), child[ast_ts](G, type, 0, S), ts_k[ast_ts](S, scala, stable_type_identifier).
+
+ts_returns(scala, function_definition, return_type).  ts_returns(scala, function_declaration, return_type).
+ts_tparams(scala, type_parameters).

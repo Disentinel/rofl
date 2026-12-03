@@ -1,0 +1,60 @@
+-- dart.rofl — DART, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-dart's grammar do what.
+-- A file is a library: `import 'm.dart';` opens the library whole, `import 'm.dart' as m;` binds m to it; a spec is
+-- matched by its path without the `package:name/` and the `.dart`. A method reads its class's members bare.
+
+ts_root(dart, source_file).
+ts_ident(dart, identifier). ts_ident(dart, type_identifier).
+ts_type_ident(dart, type_identifier).
+ts_unit(dart, file).
+ts_def(dart, class_declaration, class, name).  ts_def(dart, mixin_declaration, class, name).  ts_def(dart, enum_declaration, enum, name).
+ts_def(dart, method_declaration, function, signature).  ts_def(dart, function_declaration, function, signature).
+ts_def(dart, initialized_identifier, var, name).
+ts_name_via(dart, method_signature, c).  ts_name_via(dart, function_signature, name).  ts_name_via(dart, getter_signature, name).
+ts_name_via(dart, type, c).
+ts_body(dart, method_declaration, body).  ts_body(dart, function_declaration, body).
+ts_lambda(dart, function_expression, body).
+ts_scope(dart, block).
+ts_call(dart, call_expression, function).
+ts_member(dart, member_expression, object, property).
+ts_member(dart, null_aware_member_expression, object, property).
+
+ts_extends(dart, class_declaration, superclass, extends).  ts_extends(dart, class_declaration, interfaces, implements).
+ts_list(dart, superclass).  ts_list(dart, interfaces).
+ts_binder(dart, formal_parameter, name).
+ts_typed(dart, formal_parameter, name, c).
+ts_assign(dart, initialized_identifier, name, value).
+ts_assign(dart, assignment_expression, left, right).
+ts_return(dart, return_statement).
+ts_wrapper(dart, parenthesized_expression).
+ts_implicit_this(dart). ts_member_hides(dart).
+
+-- `final T a = v, b;`: each name has the type T
+declared[value](N, T) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, T0), ts_k[ast_ts](T0, dart, type), ts_leaf[ast_ts](T0, T),
+                         child[ast_ts](D, c, _, IL), ts_k[ast_ts](IL, dart, initialized_identifier_list),
+                         child[ast_ts](IL, c, _, I), child[ast_ts](I, name, 0, N).
+-- `this.start(2)`: the grammar writes `this` as a token of the member access; it stands for the bare name start
+dart_this_dot[ast_ts](M, N) :- attr[ast_ts](M, object, "this"), ts_k[ast_ts](M, dart, member_expression), child[ast_ts](M, property, 0, N).
+ref[value](N, Name) :- dart_this_dot[ast_ts](_, N), ts_text[ast_ts](N, Name).
+passes[value](M, N) :- dart_this_dot[ast_ts](M, N).
+
+-- IMPORTS: the spec without `package:name/` and `.dart`
+ts_import(dart, import_specification).
+dart_uri[ast_ts](I, U, T) :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, uri, 0, U), child[ast_ts](U, c, 0, X),
+                             child[ast_ts](X, c, 0, S), child[ast_ts](S, c, 0, Q), child[ast_ts](Q, c, 0, Ch), ts_text[ast_ts](Ch, T).
+dart_path[ast_ts](U, T)  :- dart_uri[ast_ts](_, U, T), P is str_pre(T, ":"), P = "".
+dart_path[ast_ts](U, T2) :- dart_uri[ast_ts](_, U, T), P is str_pre(T, ":"), P != "", H is str_pre(T, "/"), LH is str_len(H), A is LH + 1,
+                            LT is str_len(T), B is LT - A, T2 is str_sub(T, A, B).
+module_ref[value](U, S) :- dart_path[ast_ts](U, T), LT is str_len(T), B is LT - 5, S is str_sub(T, 0, B).
+assign[value](I, B, U)  :- dart_uri[ast_ts](I, U, _), child[ast_ts](I, alias, 0, B).
+binds[value](B, Name)   :- ts_k[ast_ts](I, dart, import_specification), child[ast_ts](I, alias, 0, B), ts_text[ast_ts](B, Name).
+spread_props[value](I, 0, U) :- dart_uri[ast_ts](I, U, _), not child[ast_ts](I, alias, _, _).
+
+-- `f<int>(x)`, `util.helper<int>()`: the call is of what the instantiation's `function` names; its type arguments are not the callee
+passes[value](I, F) :- ts_k[ast_ts](I, dart, instantiation_expression), ts_c[ast_ts](I, function, 0, F).
+
+-- the return type is written in the signature of the declaration (a method's is one wrapper deeper)
+dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, function_declaration), child[ast_ts](D, signature, 0, S).
+dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, 0, S),
+                          ts_k[ast_ts](S, dart, function_signature).
+ts_ret[ast_ts](D, T) :- dart_sig[ast_ts](D, S), child[ast_ts](S, return_type, 0, T).
+ts_tparams(dart, type_parameters).

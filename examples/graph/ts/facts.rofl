@@ -1,0 +1,681 @@
+file[ast_ts]("ne1d25db49f941f8f_root", "alias.ts", typescript).
+node[ast_ts]("ne1d25db49f941f8f_root", typescript, program, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_root", 1).
+last[ast_ts]("ne1d25db49f941f8f_root", 8).
+child[ast_ts]("ne1d25db49f941f8f_root", c, 0, "ne1d25db49f941f8f_7007a08e19b8").
+node[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", typescript, import_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", 1).
+attr[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", token, "import").
+child[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", c, 0, "ne1d25db49f941f8f_053805d8c282").
+node[ast_ts]("ne1d25db49f941f8f_053805d8c282", typescript, import_clause, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_053805d8c282", 1).
+child[ast_ts]("ne1d25db49f941f8f_053805d8c282", c, 0, "ne1d25db49f941f8f_dd97ebf5e326").
+node[ast_ts]("ne1d25db49f941f8f_dd97ebf5e326", typescript, namespace_import, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_dd97ebf5e326", 1).
+attr[ast_ts]("ne1d25db49f941f8f_dd97ebf5e326", token, "*").
+attr[ast_ts]("ne1d25db49f941f8f_dd97ebf5e326", token, "as").
+child[ast_ts]("ne1d25db49f941f8f_dd97ebf5e326", c, 0, "ne1d25db49f941f8f_ac174497e12e").
+node[ast_ts]("ne1d25db49f941f8f_ac174497e12e", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_ac174497e12e", 1).
+attr[ast_ts]("ne1d25db49f941f8f_ac174497e12e", text, "u").
+attr[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", token, "from").
+child[ast_ts]("ne1d25db49f941f8f_7007a08e19b8", source, 0, "ne1d25db49f941f8f_1678a9a0d71e").
+node[ast_ts]("ne1d25db49f941f8f_1678a9a0d71e", typescript, string, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_1678a9a0d71e", 1).
+child[ast_ts]("ne1d25db49f941f8f_1678a9a0d71e", c, 0, "ne1d25db49f941f8f_33e1cb33785c").
+node[ast_ts]("ne1d25db49f941f8f_33e1cb33785c", typescript, string_fragment, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_33e1cb33785c", 1).
+attr[ast_ts]("ne1d25db49f941f8f_33e1cb33785c", text, "@app/lib/util").
+child[ast_ts]("ne1d25db49f941f8f_root", c, 1, "ne1d25db49f941f8f_1f68e6b9caa8").
+node[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", typescript, import_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", 2).
+attr[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", token, "import").
+child[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", c, 0, "ne1d25db49f941f8f_3cd08370f8ea").
+node[ast_ts]("ne1d25db49f941f8f_3cd08370f8ea", typescript, import_clause, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_3cd08370f8ea", 2).
+child[ast_ts]("ne1d25db49f941f8f_3cd08370f8ea", c, 0, "ne1d25db49f941f8f_1825183acb90").
+node[ast_ts]("ne1d25db49f941f8f_1825183acb90", typescript, namespace_import, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_1825183acb90", 2).
+attr[ast_ts]("ne1d25db49f941f8f_1825183acb90", token, "*").
+attr[ast_ts]("ne1d25db49f941f8f_1825183acb90", token, "as").
+child[ast_ts]("ne1d25db49f941f8f_1825183acb90", c, 0, "ne1d25db49f941f8f_7dab7d4547d8").
+node[ast_ts]("ne1d25db49f941f8f_7dab7d4547d8", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_7dab7d4547d8", 2).
+attr[ast_ts]("ne1d25db49f941f8f_7dab7d4547d8", text, "w").
+attr[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", token, "from").
+child[ast_ts]("ne1d25db49f941f8f_1f68e6b9caa8", source, 0, "ne1d25db49f941f8f_e837cf028876").
+node[ast_ts]("ne1d25db49f941f8f_e837cf028876", typescript, string, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_e837cf028876", 2).
+child[ast_ts]("ne1d25db49f941f8f_e837cf028876", c, 0, "ne1d25db49f941f8f_e23a403093f4").
+node[ast_ts]("ne1d25db49f941f8f_e23a403093f4", typescript, string_fragment, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_e23a403093f4", 2).
+attr[ast_ts]("ne1d25db49f941f8f_e23a403093f4", text, "#lib/util").
+child[ast_ts]("ne1d25db49f941f8f_root", c, 2, "ne1d25db49f941f8f_759f1bdcb61c").
+node[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", typescript, import_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", 3).
+attr[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", token, "import").
+child[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", c, 0, "ne1d25db49f941f8f_bc2b2bf962b0").
+node[ast_ts]("ne1d25db49f941f8f_bc2b2bf962b0", typescript, import_clause, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_bc2b2bf962b0", 3).
+child[ast_ts]("ne1d25db49f941f8f_bc2b2bf962b0", c, 0, "ne1d25db49f941f8f_acf8391c2b99").
+node[ast_ts]("ne1d25db49f941f8f_acf8391c2b99", typescript, namespace_import, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_acf8391c2b99", 3).
+attr[ast_ts]("ne1d25db49f941f8f_acf8391c2b99", token, "*").
+attr[ast_ts]("ne1d25db49f941f8f_acf8391c2b99", token, "as").
+child[ast_ts]("ne1d25db49f941f8f_acf8391c2b99", c, 0, "ne1d25db49f941f8f_76f81a83acc5").
+node[ast_ts]("ne1d25db49f941f8f_76f81a83acc5", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_76f81a83acc5", 3).
+attr[ast_ts]("ne1d25db49f941f8f_76f81a83acc5", text, "z").
+attr[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", token, "from").
+child[ast_ts]("ne1d25db49f941f8f_759f1bdcb61c", source, 0, "ne1d25db49f941f8f_54cdb8b8019a").
+node[ast_ts]("ne1d25db49f941f8f_54cdb8b8019a", typescript, string, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_54cdb8b8019a", 3).
+child[ast_ts]("ne1d25db49f941f8f_54cdb8b8019a", c, 0, "ne1d25db49f941f8f_12b0911f087f").
+node[ast_ts]("ne1d25db49f941f8f_12b0911f087f", typescript, string_fragment, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_12b0911f087f", 3).
+attr[ast_ts]("ne1d25db49f941f8f_12b0911f087f", text, "lodash").
+child[ast_ts]("ne1d25db49f941f8f_root", c, 3, "ne1d25db49f941f8f_7f915ebcd6d7").
+node[ast_ts]("ne1d25db49f941f8f_7f915ebcd6d7", typescript, export_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_7f915ebcd6d7", 4).
+last[ast_ts]("ne1d25db49f941f8f_7f915ebcd6d7", 8).
+attr[ast_ts]("ne1d25db49f941f8f_7f915ebcd6d7", token, "export").
+child[ast_ts]("ne1d25db49f941f8f_7f915ebcd6d7", declaration, 0, "ne1d25db49f941f8f_bba3e0867045").
+node[ast_ts]("ne1d25db49f941f8f_bba3e0867045", typescript, function_declaration, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_bba3e0867045", 4).
+last[ast_ts]("ne1d25db49f941f8f_bba3e0867045", 8).
+child[ast_ts]("ne1d25db49f941f8f_bba3e0867045", name, 0, "ne1d25db49f941f8f_f635777da8a1").
+node[ast_ts]("ne1d25db49f941f8f_f635777da8a1", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_f635777da8a1", 4).
+attr[ast_ts]("ne1d25db49f941f8f_f635777da8a1", text, "run").
+child[ast_ts]("ne1d25db49f941f8f_bba3e0867045", parameters, 0, "ne1d25db49f941f8f_325d04b5b0ed").
+node[ast_ts]("ne1d25db49f941f8f_325d04b5b0ed", typescript, formal_parameters, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_325d04b5b0ed", 4).
+attr[ast_ts]("ne1d25db49f941f8f_325d04b5b0ed", text, "()").
+child[ast_ts]("ne1d25db49f941f8f_bba3e0867045", body, 0, "ne1d25db49f941f8f_5a582cc6b63d").
+node[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", typescript, statement_block, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", 4).
+last[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", 8).
+child[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", c, 0, "ne1d25db49f941f8f_f6b07d333ff0").
+node[ast_ts]("ne1d25db49f941f8f_f6b07d333ff0", typescript, expression_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_f6b07d333ff0", 5).
+child[ast_ts]("ne1d25db49f941f8f_f6b07d333ff0", c, 0, "ne1d25db49f941f8f_2f249a136500").
+node[ast_ts]("ne1d25db49f941f8f_2f249a136500", typescript, call_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_2f249a136500", 5).
+child[ast_ts]("ne1d25db49f941f8f_2f249a136500", function, 0, "ne1d25db49f941f8f_e06e493d8aba").
+node[ast_ts]("ne1d25db49f941f8f_e06e493d8aba", typescript, member_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_e06e493d8aba", 5).
+child[ast_ts]("ne1d25db49f941f8f_e06e493d8aba", object, 0, "ne1d25db49f941f8f_0c050c4e5fee").
+node[ast_ts]("ne1d25db49f941f8f_0c050c4e5fee", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_0c050c4e5fee", 5).
+attr[ast_ts]("ne1d25db49f941f8f_0c050c4e5fee", text, "u").
+child[ast_ts]("ne1d25db49f941f8f_e06e493d8aba", property, 0, "ne1d25db49f941f8f_1f40a33b8000").
+node[ast_ts]("ne1d25db49f941f8f_1f40a33b8000", typescript, property_identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_1f40a33b8000", 5).
+attr[ast_ts]("ne1d25db49f941f8f_1f40a33b8000", text, "aid").
+child[ast_ts]("ne1d25db49f941f8f_2f249a136500", arguments, 0, "ne1d25db49f941f8f_868fffe4943f").
+node[ast_ts]("ne1d25db49f941f8f_868fffe4943f", typescript, arguments, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_868fffe4943f", 5).
+attr[ast_ts]("ne1d25db49f941f8f_868fffe4943f", text, "()").
+child[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", c, 1, "ne1d25db49f941f8f_050d3ba46947").
+node[ast_ts]("ne1d25db49f941f8f_050d3ba46947", typescript, expression_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_050d3ba46947", 6).
+child[ast_ts]("ne1d25db49f941f8f_050d3ba46947", c, 0, "ne1d25db49f941f8f_105f32d8b68f").
+node[ast_ts]("ne1d25db49f941f8f_105f32d8b68f", typescript, call_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_105f32d8b68f", 6).
+child[ast_ts]("ne1d25db49f941f8f_105f32d8b68f", function, 0, "ne1d25db49f941f8f_1bea5b08a91a").
+node[ast_ts]("ne1d25db49f941f8f_1bea5b08a91a", typescript, member_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_1bea5b08a91a", 6).
+child[ast_ts]("ne1d25db49f941f8f_1bea5b08a91a", object, 0, "ne1d25db49f941f8f_80e47f62b48b").
+node[ast_ts]("ne1d25db49f941f8f_80e47f62b48b", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_80e47f62b48b", 6).
+attr[ast_ts]("ne1d25db49f941f8f_80e47f62b48b", text, "w").
+child[ast_ts]("ne1d25db49f941f8f_1bea5b08a91a", property, 0, "ne1d25db49f941f8f_e81e7f792ce0").
+node[ast_ts]("ne1d25db49f941f8f_e81e7f792ce0", typescript, property_identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_e81e7f792ce0", 6).
+attr[ast_ts]("ne1d25db49f941f8f_e81e7f792ce0", text, "aid").
+child[ast_ts]("ne1d25db49f941f8f_105f32d8b68f", arguments, 0, "ne1d25db49f941f8f_a66c6a431883").
+node[ast_ts]("ne1d25db49f941f8f_a66c6a431883", typescript, arguments, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_a66c6a431883", 6).
+attr[ast_ts]("ne1d25db49f941f8f_a66c6a431883", text, "()").
+child[ast_ts]("ne1d25db49f941f8f_5a582cc6b63d", c, 2, "ne1d25db49f941f8f_7264ee9c00d6").
+node[ast_ts]("ne1d25db49f941f8f_7264ee9c00d6", typescript, expression_statement, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_7264ee9c00d6", 7).
+child[ast_ts]("ne1d25db49f941f8f_7264ee9c00d6", c, 0, "ne1d25db49f941f8f_518a647dfbb1").
+node[ast_ts]("ne1d25db49f941f8f_518a647dfbb1", typescript, call_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_518a647dfbb1", 7).
+child[ast_ts]("ne1d25db49f941f8f_518a647dfbb1", function, 0, "ne1d25db49f941f8f_9aa0892dd641").
+node[ast_ts]("ne1d25db49f941f8f_9aa0892dd641", typescript, member_expression, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_9aa0892dd641", 7).
+child[ast_ts]("ne1d25db49f941f8f_9aa0892dd641", object, 0, "ne1d25db49f941f8f_102107211bcc").
+node[ast_ts]("ne1d25db49f941f8f_102107211bcc", typescript, identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_102107211bcc", 7).
+attr[ast_ts]("ne1d25db49f941f8f_102107211bcc", text, "z").
+child[ast_ts]("ne1d25db49f941f8f_9aa0892dd641", property, 0, "ne1d25db49f941f8f_5ed8549a2a47").
+node[ast_ts]("ne1d25db49f941f8f_5ed8549a2a47", typescript, property_identifier, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_5ed8549a2a47", 7).
+attr[ast_ts]("ne1d25db49f941f8f_5ed8549a2a47", text, "aid").
+child[ast_ts]("ne1d25db49f941f8f_518a647dfbb1", arguments, 0, "ne1d25db49f941f8f_d90b331dd2df").
+node[ast_ts]("ne1d25db49f941f8f_d90b331dd2df", typescript, arguments, "alias.ts").
+line[ast_ts]("ne1d25db49f941f8f_d90b331dd2df", 7).
+attr[ast_ts]("ne1d25db49f941f8f_d90b331dd2df", text, "()").
+file[ast_ts]("n711d20c7d82e3154_root", "base.ts", typescript).
+node[ast_ts]("n711d20c7d82e3154_root", typescript, program, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_root", 1).
+child[ast_ts]("n711d20c7d82e3154_root", c, 0, "n711d20c7d82e3154_2cca72c03e74").
+node[ast_ts]("n711d20c7d82e3154_2cca72c03e74", typescript, export_statement, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_2cca72c03e74", 1).
+attr[ast_ts]("n711d20c7d82e3154_2cca72c03e74", token, "export").
+child[ast_ts]("n711d20c7d82e3154_2cca72c03e74", declaration, 0, "n711d20c7d82e3154_f100672ba9a5").
+node[ast_ts]("n711d20c7d82e3154_f100672ba9a5", typescript, class_declaration, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_f100672ba9a5", 1).
+child[ast_ts]("n711d20c7d82e3154_f100672ba9a5", name, 0, "n711d20c7d82e3154_4961b1c22670").
+node[ast_ts]("n711d20c7d82e3154_4961b1c22670", typescript, type_identifier, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_4961b1c22670", 1).
+attr[ast_ts]("n711d20c7d82e3154_4961b1c22670", text, "Base").
+child[ast_ts]("n711d20c7d82e3154_f100672ba9a5", body, 0, "n711d20c7d82e3154_58734d80b8fb").
+node[ast_ts]("n711d20c7d82e3154_58734d80b8fb", typescript, class_body, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_58734d80b8fb", 1).
+child[ast_ts]("n711d20c7d82e3154_58734d80b8fb", c, 0, "n711d20c7d82e3154_68338a18db9c").
+node[ast_ts]("n711d20c7d82e3154_68338a18db9c", typescript, method_definition, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_68338a18db9c", 1).
+child[ast_ts]("n711d20c7d82e3154_68338a18db9c", name, 0, "n711d20c7d82e3154_fc35114cc54d").
+node[ast_ts]("n711d20c7d82e3154_fc35114cc54d", typescript, property_identifier, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_fc35114cc54d", 1).
+attr[ast_ts]("n711d20c7d82e3154_fc35114cc54d", text, "log").
+child[ast_ts]("n711d20c7d82e3154_68338a18db9c", parameters, 0, "n711d20c7d82e3154_6ecfaabcf0ba").
+node[ast_ts]("n711d20c7d82e3154_6ecfaabcf0ba", typescript, formal_parameters, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_6ecfaabcf0ba", 1).
+child[ast_ts]("n711d20c7d82e3154_6ecfaabcf0ba", c, 0, "n711d20c7d82e3154_f8ecb0154ff6").
+node[ast_ts]("n711d20c7d82e3154_f8ecb0154ff6", typescript, required_parameter, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_f8ecb0154ff6", 1).
+child[ast_ts]("n711d20c7d82e3154_f8ecb0154ff6", pattern, 0, "n711d20c7d82e3154_ac990273e10d").
+node[ast_ts]("n711d20c7d82e3154_ac990273e10d", typescript, identifier, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_ac990273e10d", 1).
+attr[ast_ts]("n711d20c7d82e3154_ac990273e10d", text, "m").
+child[ast_ts]("n711d20c7d82e3154_f8ecb0154ff6", type, 0, "n711d20c7d82e3154_3a1432adac75").
+node[ast_ts]("n711d20c7d82e3154_3a1432adac75", typescript, type_annotation, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_3a1432adac75", 1).
+child[ast_ts]("n711d20c7d82e3154_3a1432adac75", c, 0, "n711d20c7d82e3154_a985534efe63").
+node[ast_ts]("n711d20c7d82e3154_a985534efe63", typescript, predefined_type, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_a985534efe63", 1).
+attr[ast_ts]("n711d20c7d82e3154_a985534efe63", text, "number").
+child[ast_ts]("n711d20c7d82e3154_68338a18db9c", body, 0, "n711d20c7d82e3154_e8417aa28041").
+node[ast_ts]("n711d20c7d82e3154_e8417aa28041", typescript, statement_block, "base.ts").
+line[ast_ts]("n711d20c7d82e3154_e8417aa28041", 1).
+attr[ast_ts]("n711d20c7d82e3154_e8417aa28041", text, "{}").
+file[ast_ts]("n2c5652f0ac4dc591_root", "lib/util.ts", typescript).
+node[ast_ts]("n2c5652f0ac4dc591_root", typescript, program, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_root", 1).
+child[ast_ts]("n2c5652f0ac4dc591_root", c, 0, "n2c5652f0ac4dc591_521ceddc3dd3").
+node[ast_ts]("n2c5652f0ac4dc591_521ceddc3dd3", typescript, export_statement, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_521ceddc3dd3", 1).
+attr[ast_ts]("n2c5652f0ac4dc591_521ceddc3dd3", token, "export").
+child[ast_ts]("n2c5652f0ac4dc591_521ceddc3dd3", declaration, 0, "n2c5652f0ac4dc591_1f1c160a1811").
+node[ast_ts]("n2c5652f0ac4dc591_1f1c160a1811", typescript, function_declaration, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_1f1c160a1811", 1).
+child[ast_ts]("n2c5652f0ac4dc591_1f1c160a1811", name, 0, "n2c5652f0ac4dc591_d01ac1abd679").
+node[ast_ts]("n2c5652f0ac4dc591_d01ac1abd679", typescript, identifier, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_d01ac1abd679", 1).
+attr[ast_ts]("n2c5652f0ac4dc591_d01ac1abd679", text, "aid").
+child[ast_ts]("n2c5652f0ac4dc591_1f1c160a1811", parameters, 0, "n2c5652f0ac4dc591_a89e51b86f5f").
+node[ast_ts]("n2c5652f0ac4dc591_a89e51b86f5f", typescript, formal_parameters, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_a89e51b86f5f", 1).
+attr[ast_ts]("n2c5652f0ac4dc591_a89e51b86f5f", text, "()").
+child[ast_ts]("n2c5652f0ac4dc591_1f1c160a1811", body, 0, "n2c5652f0ac4dc591_be4c0099c7d7").
+node[ast_ts]("n2c5652f0ac4dc591_be4c0099c7d7", typescript, statement_block, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_be4c0099c7d7", 1).
+child[ast_ts]("n2c5652f0ac4dc591_be4c0099c7d7", c, 0, "n2c5652f0ac4dc591_25c1d666df10").
+node[ast_ts]("n2c5652f0ac4dc591_25c1d666df10", typescript, return_statement, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_25c1d666df10", 1).
+child[ast_ts]("n2c5652f0ac4dc591_25c1d666df10", c, 0, "n2c5652f0ac4dc591_d831c0c35a98").
+node[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", typescript, number, "lib/util.ts").
+line[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", 1).
+attr[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", text, "1").
+file[ast_ts]("n86f44838f737e9a2_root", "server.ts", typescript).
+node[ast_ts]("n86f44838f737e9a2_root", typescript, program, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_root", 1).
+last[ast_ts]("n86f44838f737e9a2_root", 14).
+child[ast_ts]("n86f44838f737e9a2_root", c, 0, "n86f44838f737e9a2_609b2b3e7a6d").
+node[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", typescript, import_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", 1).
+attr[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", token, "import").
+child[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", c, 0, "n86f44838f737e9a2_0daca4ed82e2").
+node[ast_ts]("n86f44838f737e9a2_0daca4ed82e2", typescript, import_clause, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_0daca4ed82e2", 1).
+child[ast_ts]("n86f44838f737e9a2_0daca4ed82e2", c, 0, "n86f44838f737e9a2_d1e52c911023").
+node[ast_ts]("n86f44838f737e9a2_d1e52c911023", typescript, named_imports, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_d1e52c911023", 1).
+child[ast_ts]("n86f44838f737e9a2_d1e52c911023", c, 0, "n86f44838f737e9a2_5875494d7e5b").
+node[ast_ts]("n86f44838f737e9a2_5875494d7e5b", typescript, import_specifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_5875494d7e5b", 1).
+child[ast_ts]("n86f44838f737e9a2_5875494d7e5b", name, 0, "n86f44838f737e9a2_aabf666accf4").
+node[ast_ts]("n86f44838f737e9a2_aabf666accf4", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_aabf666accf4", 1).
+attr[ast_ts]("n86f44838f737e9a2_aabf666accf4", text, "Base").
+attr[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", token, "from").
+child[ast_ts]("n86f44838f737e9a2_609b2b3e7a6d", source, 0, "n86f44838f737e9a2_cb27b9c0efab").
+node[ast_ts]("n86f44838f737e9a2_cb27b9c0efab", typescript, string, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_cb27b9c0efab", 1).
+child[ast_ts]("n86f44838f737e9a2_cb27b9c0efab", c, 0, "n86f44838f737e9a2_9be077a80721").
+node[ast_ts]("n86f44838f737e9a2_9be077a80721", typescript, string_fragment, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_9be077a80721", 1).
+attr[ast_ts]("n86f44838f737e9a2_9be077a80721", text, "./base").
+child[ast_ts]("n86f44838f737e9a2_root", c, 1, "n86f44838f737e9a2_083ae983ab97").
+node[ast_ts]("n86f44838f737e9a2_083ae983ab97", typescript, import_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_083ae983ab97", 2).
+attr[ast_ts]("n86f44838f737e9a2_083ae983ab97", token, "import").
+child[ast_ts]("n86f44838f737e9a2_083ae983ab97", c, 0, "n86f44838f737e9a2_8be6c8ffcec9").
+node[ast_ts]("n86f44838f737e9a2_8be6c8ffcec9", typescript, import_clause, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_8be6c8ffcec9", 2).
+child[ast_ts]("n86f44838f737e9a2_8be6c8ffcec9", c, 0, "n86f44838f737e9a2_b8532721c410").
+node[ast_ts]("n86f44838f737e9a2_b8532721c410", typescript, named_imports, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_b8532721c410", 2).
+child[ast_ts]("n86f44838f737e9a2_b8532721c410", c, 0, "n86f44838f737e9a2_1b1405bc8dcb").
+node[ast_ts]("n86f44838f737e9a2_1b1405bc8dcb", typescript, import_specifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1b1405bc8dcb", 2).
+child[ast_ts]("n86f44838f737e9a2_1b1405bc8dcb", name, 0, "n86f44838f737e9a2_02de86dbd5ee").
+node[ast_ts]("n86f44838f737e9a2_02de86dbd5ee", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_02de86dbd5ee", 2).
+attr[ast_ts]("n86f44838f737e9a2_02de86dbd5ee", text, "Checker").
+attr[ast_ts]("n86f44838f737e9a2_083ae983ab97", token, "from").
+child[ast_ts]("n86f44838f737e9a2_083ae983ab97", source, 0, "n86f44838f737e9a2_1e3356bb8090").
+node[ast_ts]("n86f44838f737e9a2_1e3356bb8090", typescript, string, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1e3356bb8090", 2).
+child[ast_ts]("n86f44838f737e9a2_1e3356bb8090", c, 0, "n86f44838f737e9a2_b279494be3ec").
+node[ast_ts]("n86f44838f737e9a2_b279494be3ec", typescript, string_fragment, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_b279494be3ec", 2).
+attr[ast_ts]("n86f44838f737e9a2_b279494be3ec", text, "./util/checker").
+child[ast_ts]("n86f44838f737e9a2_root", c, 2, "n86f44838f737e9a2_11f0add92387").
+node[ast_ts]("n86f44838f737e9a2_11f0add92387", typescript, import_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_11f0add92387", 3).
+attr[ast_ts]("n86f44838f737e9a2_11f0add92387", token, "import").
+child[ast_ts]("n86f44838f737e9a2_11f0add92387", c, 0, "n86f44838f737e9a2_cba6a127f0cc").
+node[ast_ts]("n86f44838f737e9a2_cba6a127f0cc", typescript, import_clause, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_cba6a127f0cc", 3).
+child[ast_ts]("n86f44838f737e9a2_cba6a127f0cc", c, 0, "n86f44838f737e9a2_432f95256287").
+node[ast_ts]("n86f44838f737e9a2_432f95256287", typescript, namespace_import, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_432f95256287", 3).
+attr[ast_ts]("n86f44838f737e9a2_432f95256287", token, "*").
+attr[ast_ts]("n86f44838f737e9a2_432f95256287", token, "as").
+child[ast_ts]("n86f44838f737e9a2_432f95256287", c, 0, "n86f44838f737e9a2_4ec5e8f41fbc").
+node[ast_ts]("n86f44838f737e9a2_4ec5e8f41fbc", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_4ec5e8f41fbc", 3).
+attr[ast_ts]("n86f44838f737e9a2_4ec5e8f41fbc", text, "util").
+attr[ast_ts]("n86f44838f737e9a2_11f0add92387", token, "from").
+child[ast_ts]("n86f44838f737e9a2_11f0add92387", source, 0, "n86f44838f737e9a2_c2e3880c8508").
+node[ast_ts]("n86f44838f737e9a2_c2e3880c8508", typescript, string, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_c2e3880c8508", 3).
+child[ast_ts]("n86f44838f737e9a2_c2e3880c8508", c, 0, "n86f44838f737e9a2_085200d13f59").
+node[ast_ts]("n86f44838f737e9a2_085200d13f59", typescript, string_fragment, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_085200d13f59", 3).
+attr[ast_ts]("n86f44838f737e9a2_085200d13f59", text, "./util/checker").
+child[ast_ts]("n86f44838f737e9a2_root", c, 3, "n86f44838f737e9a2_af0e13249b94").
+node[ast_ts]("n86f44838f737e9a2_af0e13249b94", typescript, export_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_af0e13249b94", 5).
+last[ast_ts]("n86f44838f737e9a2_af0e13249b94", 14).
+attr[ast_ts]("n86f44838f737e9a2_af0e13249b94", token, "export").
+child[ast_ts]("n86f44838f737e9a2_af0e13249b94", declaration, 0, "n86f44838f737e9a2_ae8c6712cb4f").
+node[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", typescript, class_declaration, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", 5).
+last[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", 14).
+child[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", name, 0, "n86f44838f737e9a2_e3942c7ee0eb").
+node[ast_ts]("n86f44838f737e9a2_e3942c7ee0eb", typescript, type_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_e3942c7ee0eb", 5).
+attr[ast_ts]("n86f44838f737e9a2_e3942c7ee0eb", text, "Server").
+child[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", c, 0, "n86f44838f737e9a2_f1ada6676133").
+node[ast_ts]("n86f44838f737e9a2_f1ada6676133", typescript, class_heritage, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_f1ada6676133", 5).
+child[ast_ts]("n86f44838f737e9a2_f1ada6676133", c, 0, "n86f44838f737e9a2_3411c78ba355").
+node[ast_ts]("n86f44838f737e9a2_3411c78ba355", typescript, extends_clause, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_3411c78ba355", 5).
+child[ast_ts]("n86f44838f737e9a2_3411c78ba355", value, 0, "n86f44838f737e9a2_b70860474512").
+node[ast_ts]("n86f44838f737e9a2_b70860474512", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_b70860474512", 5).
+attr[ast_ts]("n86f44838f737e9a2_b70860474512", text, "Base").
+child[ast_ts]("n86f44838f737e9a2_ae8c6712cb4f", body, 0, "n86f44838f737e9a2_38148b709bdf").
+node[ast_ts]("n86f44838f737e9a2_38148b709bdf", typescript, class_body, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_38148b709bdf", 5).
+last[ast_ts]("n86f44838f737e9a2_38148b709bdf", 14).
+child[ast_ts]("n86f44838f737e9a2_38148b709bdf", c, 0, "n86f44838f737e9a2_9bd4493ead5f").
+node[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", typescript, public_field_definition, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", 6).
+child[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", c, 0, "n86f44838f737e9a2_04395a09c54e").
+node[ast_ts]("n86f44838f737e9a2_04395a09c54e", typescript, accessibility_modifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_04395a09c54e", 6).
+attr[ast_ts]("n86f44838f737e9a2_04395a09c54e", text, "private").
+attr[ast_ts]("n86f44838f737e9a2_04395a09c54e", token, "private").
+child[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", name, 0, "n86f44838f737e9a2_43cac8f868bb").
+node[ast_ts]("n86f44838f737e9a2_43cac8f868bb", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_43cac8f868bb", 6).
+attr[ast_ts]("n86f44838f737e9a2_43cac8f868bb", text, "checker").
+attr[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", token, "=").
+child[ast_ts]("n86f44838f737e9a2_9bd4493ead5f", value, 0, "n86f44838f737e9a2_db2117e5342a").
+node[ast_ts]("n86f44838f737e9a2_db2117e5342a", typescript, new_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_db2117e5342a", 6).
+attr[ast_ts]("n86f44838f737e9a2_db2117e5342a", token, "new").
+child[ast_ts]("n86f44838f737e9a2_db2117e5342a", constructor, 0, "n86f44838f737e9a2_0a14077c89c1").
+node[ast_ts]("n86f44838f737e9a2_0a14077c89c1", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_0a14077c89c1", 6).
+attr[ast_ts]("n86f44838f737e9a2_0a14077c89c1", text, "Checker").
+child[ast_ts]("n86f44838f737e9a2_db2117e5342a", arguments, 0, "n86f44838f737e9a2_ad0019da5dda").
+node[ast_ts]("n86f44838f737e9a2_ad0019da5dda", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_ad0019da5dda", 6).
+attr[ast_ts]("n86f44838f737e9a2_ad0019da5dda", text, "()").
+child[ast_ts]("n86f44838f737e9a2_38148b709bdf", c, 1, "n86f44838f737e9a2_8f7ae5f9fde6").
+node[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", typescript, method_definition, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", 7).
+last[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", 12).
+child[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", name, 0, "n86f44838f737e9a2_5fcfb27ccc61").
+node[ast_ts]("n86f44838f737e9a2_5fcfb27ccc61", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_5fcfb27ccc61", 7).
+attr[ast_ts]("n86f44838f737e9a2_5fcfb27ccc61", text, "run").
+child[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", parameters, 0, "n86f44838f737e9a2_c6084937936b").
+node[ast_ts]("n86f44838f737e9a2_c6084937936b", typescript, formal_parameters, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_c6084937936b", 7).
+attr[ast_ts]("n86f44838f737e9a2_c6084937936b", text, "()").
+child[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", return_type, 0, "n86f44838f737e9a2_4088e26daede").
+node[ast_ts]("n86f44838f737e9a2_4088e26daede", typescript, type_annotation, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_4088e26daede", 7).
+child[ast_ts]("n86f44838f737e9a2_4088e26daede", c, 0, "n86f44838f737e9a2_565676e37a67").
+node[ast_ts]("n86f44838f737e9a2_565676e37a67", typescript, predefined_type, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_565676e37a67", 7).
+attr[ast_ts]("n86f44838f737e9a2_565676e37a67", text, "void").
+child[ast_ts]("n86f44838f737e9a2_8f7ae5f9fde6", body, 0, "n86f44838f737e9a2_b60b96adf47b").
+node[ast_ts]("n86f44838f737e9a2_b60b96adf47b", typescript, statement_block, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_b60b96adf47b", 7).
+last[ast_ts]("n86f44838f737e9a2_b60b96adf47b", 12).
+child[ast_ts]("n86f44838f737e9a2_b60b96adf47b", c, 0, "n86f44838f737e9a2_6597ec91bcc2").
+node[ast_ts]("n86f44838f737e9a2_6597ec91bcc2", typescript, expression_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_6597ec91bcc2", 8).
+child[ast_ts]("n86f44838f737e9a2_6597ec91bcc2", c, 0, "n86f44838f737e9a2_2f84f2771cb6").
+node[ast_ts]("n86f44838f737e9a2_2f84f2771cb6", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_2f84f2771cb6", 8).
+child[ast_ts]("n86f44838f737e9a2_2f84f2771cb6", function, 0, "n86f44838f737e9a2_e5e14f35ac69").
+node[ast_ts]("n86f44838f737e9a2_e5e14f35ac69", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_e5e14f35ac69", 8).
+child[ast_ts]("n86f44838f737e9a2_e5e14f35ac69", object, 0, "n86f44838f737e9a2_ac1f4bfc87b9").
+node[ast_ts]("n86f44838f737e9a2_ac1f4bfc87b9", typescript, this, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_ac1f4bfc87b9", 8).
+attr[ast_ts]("n86f44838f737e9a2_ac1f4bfc87b9", text, "this").
+child[ast_ts]("n86f44838f737e9a2_e5e14f35ac69", property, 0, "n86f44838f737e9a2_8bfb05192396").
+node[ast_ts]("n86f44838f737e9a2_8bfb05192396", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_8bfb05192396", 8).
+attr[ast_ts]("n86f44838f737e9a2_8bfb05192396", text, "start").
+child[ast_ts]("n86f44838f737e9a2_2f84f2771cb6", arguments, 0, "n86f44838f737e9a2_f4c3783a8d2e").
+node[ast_ts]("n86f44838f737e9a2_f4c3783a8d2e", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_f4c3783a8d2e", 8).
+child[ast_ts]("n86f44838f737e9a2_f4c3783a8d2e", c, 0, "n86f44838f737e9a2_8010e45fad5a").
+node[ast_ts]("n86f44838f737e9a2_8010e45fad5a", typescript, number, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_8010e45fad5a", 8).
+attr[ast_ts]("n86f44838f737e9a2_8010e45fad5a", text, "1").
+child[ast_ts]("n86f44838f737e9a2_b60b96adf47b", c, 1, "n86f44838f737e9a2_db2ce678d2cd").
+node[ast_ts]("n86f44838f737e9a2_db2ce678d2cd", typescript, expression_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_db2ce678d2cd", 9).
+child[ast_ts]("n86f44838f737e9a2_db2ce678d2cd", c, 0, "n86f44838f737e9a2_7ddfdd2f7e88").
+node[ast_ts]("n86f44838f737e9a2_7ddfdd2f7e88", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_7ddfdd2f7e88", 9).
+child[ast_ts]("n86f44838f737e9a2_7ddfdd2f7e88", function, 0, "n86f44838f737e9a2_d804033d6892").
+node[ast_ts]("n86f44838f737e9a2_d804033d6892", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_d804033d6892", 9).
+child[ast_ts]("n86f44838f737e9a2_d804033d6892", object, 0, "n86f44838f737e9a2_fccd5726b80b").
+node[ast_ts]("n86f44838f737e9a2_fccd5726b80b", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_fccd5726b80b", 9).
+child[ast_ts]("n86f44838f737e9a2_fccd5726b80b", object, 0, "n86f44838f737e9a2_c8d018acfcc4").
+node[ast_ts]("n86f44838f737e9a2_c8d018acfcc4", typescript, this, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_c8d018acfcc4", 9).
+attr[ast_ts]("n86f44838f737e9a2_c8d018acfcc4", text, "this").
+child[ast_ts]("n86f44838f737e9a2_fccd5726b80b", property, 0, "n86f44838f737e9a2_41245462e927").
+node[ast_ts]("n86f44838f737e9a2_41245462e927", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_41245462e927", 9).
+attr[ast_ts]("n86f44838f737e9a2_41245462e927", text, "checker").
+child[ast_ts]("n86f44838f737e9a2_d804033d6892", property, 0, "n86f44838f737e9a2_1f22e4071a9e").
+node[ast_ts]("n86f44838f737e9a2_1f22e4071a9e", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1f22e4071a9e", 9).
+attr[ast_ts]("n86f44838f737e9a2_1f22e4071a9e", text, "check").
+child[ast_ts]("n86f44838f737e9a2_7ddfdd2f7e88", arguments, 0, "n86f44838f737e9a2_dec92395489d").
+node[ast_ts]("n86f44838f737e9a2_dec92395489d", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_dec92395489d", 9).
+child[ast_ts]("n86f44838f737e9a2_dec92395489d", c, 0, "n86f44838f737e9a2_1db574e24219").
+node[ast_ts]("n86f44838f737e9a2_1db574e24219", typescript, string, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1db574e24219", 9).
+child[ast_ts]("n86f44838f737e9a2_1db574e24219", c, 0, "n86f44838f737e9a2_02583f117cec").
+node[ast_ts]("n86f44838f737e9a2_02583f117cec", typescript, string_fragment, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_02583f117cec", 9).
+attr[ast_ts]("n86f44838f737e9a2_02583f117cec", text, "x").
+child[ast_ts]("n86f44838f737e9a2_b60b96adf47b", c, 2, "n86f44838f737e9a2_c9bc5d48d38f").
+node[ast_ts]("n86f44838f737e9a2_c9bc5d48d38f", typescript, expression_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_c9bc5d48d38f", 10).
+child[ast_ts]("n86f44838f737e9a2_c9bc5d48d38f", c, 0, "n86f44838f737e9a2_7e9a6bac50a1").
+node[ast_ts]("n86f44838f737e9a2_7e9a6bac50a1", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_7e9a6bac50a1", 10).
+child[ast_ts]("n86f44838f737e9a2_7e9a6bac50a1", function, 0, "n86f44838f737e9a2_cbdc8c420c80").
+node[ast_ts]("n86f44838f737e9a2_cbdc8c420c80", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_cbdc8c420c80", 10).
+child[ast_ts]("n86f44838f737e9a2_cbdc8c420c80", object, 0, "n86f44838f737e9a2_e0a0158fad5f").
+node[ast_ts]("n86f44838f737e9a2_e0a0158fad5f", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_e0a0158fad5f", 10).
+child[ast_ts]("n86f44838f737e9a2_e0a0158fad5f", function, 0, "n86f44838f737e9a2_ce0fb39e1452").
+node[ast_ts]("n86f44838f737e9a2_ce0fb39e1452", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_ce0fb39e1452", 10).
+child[ast_ts]("n86f44838f737e9a2_ce0fb39e1452", object, 0, "n86f44838f737e9a2_47798acc3288").
+node[ast_ts]("n86f44838f737e9a2_47798acc3288", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_47798acc3288", 10).
+attr[ast_ts]("n86f44838f737e9a2_47798acc3288", text, "Checker").
+child[ast_ts]("n86f44838f737e9a2_ce0fb39e1452", property, 0, "n86f44838f737e9a2_2ae715296967").
+node[ast_ts]("n86f44838f737e9a2_2ae715296967", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_2ae715296967", 10).
+attr[ast_ts]("n86f44838f737e9a2_2ae715296967", text, "make").
+child[ast_ts]("n86f44838f737e9a2_e0a0158fad5f", arguments, 0, "n86f44838f737e9a2_19e85015e949").
+node[ast_ts]("n86f44838f737e9a2_19e85015e949", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_19e85015e949", 10).
+attr[ast_ts]("n86f44838f737e9a2_19e85015e949", text, "()").
+child[ast_ts]("n86f44838f737e9a2_cbdc8c420c80", property, 0, "n86f44838f737e9a2_05afe85bf8c1").
+node[ast_ts]("n86f44838f737e9a2_05afe85bf8c1", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_05afe85bf8c1", 10).
+attr[ast_ts]("n86f44838f737e9a2_05afe85bf8c1", text, "check").
+child[ast_ts]("n86f44838f737e9a2_7e9a6bac50a1", arguments, 0, "n86f44838f737e9a2_fd9bc44f3d2d").
+node[ast_ts]("n86f44838f737e9a2_fd9bc44f3d2d", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_fd9bc44f3d2d", 10).
+child[ast_ts]("n86f44838f737e9a2_fd9bc44f3d2d", c, 0, "n86f44838f737e9a2_0e778c4bda46").
+node[ast_ts]("n86f44838f737e9a2_0e778c4bda46", typescript, string, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_0e778c4bda46", 10).
+child[ast_ts]("n86f44838f737e9a2_0e778c4bda46", c, 0, "n86f44838f737e9a2_9ab1c0677d1b").
+node[ast_ts]("n86f44838f737e9a2_9ab1c0677d1b", typescript, string_fragment, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_9ab1c0677d1b", 10).
+attr[ast_ts]("n86f44838f737e9a2_9ab1c0677d1b", text, "y").
+child[ast_ts]("n86f44838f737e9a2_b60b96adf47b", c, 3, "n86f44838f737e9a2_23ec89af22ff").
+node[ast_ts]("n86f44838f737e9a2_23ec89af22ff", typescript, expression_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_23ec89af22ff", 11).
+child[ast_ts]("n86f44838f737e9a2_23ec89af22ff", c, 0, "n86f44838f737e9a2_10983d4cb803").
+node[ast_ts]("n86f44838f737e9a2_10983d4cb803", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_10983d4cb803", 11).
+child[ast_ts]("n86f44838f737e9a2_10983d4cb803", function, 0, "n86f44838f737e9a2_1487d15fba9e").
+node[ast_ts]("n86f44838f737e9a2_1487d15fba9e", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1487d15fba9e", 11).
+child[ast_ts]("n86f44838f737e9a2_1487d15fba9e", object, 0, "n86f44838f737e9a2_dfb30c10cea8").
+node[ast_ts]("n86f44838f737e9a2_dfb30c10cea8", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_dfb30c10cea8", 11).
+attr[ast_ts]("n86f44838f737e9a2_dfb30c10cea8", text, "util").
+child[ast_ts]("n86f44838f737e9a2_1487d15fba9e", property, 0, "n86f44838f737e9a2_488a4ecb8885").
+node[ast_ts]("n86f44838f737e9a2_488a4ecb8885", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_488a4ecb8885", 11).
+attr[ast_ts]("n86f44838f737e9a2_488a4ecb8885", text, "helper").
+child[ast_ts]("n86f44838f737e9a2_10983d4cb803", arguments, 0, "n86f44838f737e9a2_ed8e97330800").
+node[ast_ts]("n86f44838f737e9a2_ed8e97330800", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_ed8e97330800", 11).
+attr[ast_ts]("n86f44838f737e9a2_ed8e97330800", text, "()").
+child[ast_ts]("n86f44838f737e9a2_38148b709bdf", c, 2, "n86f44838f737e9a2_81ad02644691").
+node[ast_ts]("n86f44838f737e9a2_81ad02644691", typescript, method_definition, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_81ad02644691", 13).
+child[ast_ts]("n86f44838f737e9a2_81ad02644691", name, 0, "n86f44838f737e9a2_62357f24eaf3").
+node[ast_ts]("n86f44838f737e9a2_62357f24eaf3", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_62357f24eaf3", 13).
+attr[ast_ts]("n86f44838f737e9a2_62357f24eaf3", text, "start").
+child[ast_ts]("n86f44838f737e9a2_81ad02644691", parameters, 0, "n86f44838f737e9a2_9cf3501ebb13").
+node[ast_ts]("n86f44838f737e9a2_9cf3501ebb13", typescript, formal_parameters, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_9cf3501ebb13", 13).
+child[ast_ts]("n86f44838f737e9a2_9cf3501ebb13", c, 0, "n86f44838f737e9a2_6f466f7d079f").
+node[ast_ts]("n86f44838f737e9a2_6f466f7d079f", typescript, required_parameter, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_6f466f7d079f", 13).
+child[ast_ts]("n86f44838f737e9a2_6f466f7d079f", pattern, 0, "n86f44838f737e9a2_e8ec41026100").
+node[ast_ts]("n86f44838f737e9a2_e8ec41026100", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_e8ec41026100", 13).
+attr[ast_ts]("n86f44838f737e9a2_e8ec41026100", text, "n").
+child[ast_ts]("n86f44838f737e9a2_6f466f7d079f", type, 0, "n86f44838f737e9a2_8689094a081e").
+node[ast_ts]("n86f44838f737e9a2_8689094a081e", typescript, type_annotation, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_8689094a081e", 13).
+child[ast_ts]("n86f44838f737e9a2_8689094a081e", c, 0, "n86f44838f737e9a2_cbfcddf8715b").
+node[ast_ts]("n86f44838f737e9a2_cbfcddf8715b", typescript, predefined_type, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_cbfcddf8715b", 13).
+attr[ast_ts]("n86f44838f737e9a2_cbfcddf8715b", text, "number").
+child[ast_ts]("n86f44838f737e9a2_81ad02644691", body, 0, "n86f44838f737e9a2_571192d13521").
+node[ast_ts]("n86f44838f737e9a2_571192d13521", typescript, statement_block, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_571192d13521", 13).
+child[ast_ts]("n86f44838f737e9a2_571192d13521", c, 0, "n86f44838f737e9a2_aae43a94a99c").
+node[ast_ts]("n86f44838f737e9a2_aae43a94a99c", typescript, expression_statement, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_aae43a94a99c", 13).
+child[ast_ts]("n86f44838f737e9a2_aae43a94a99c", c, 0, "n86f44838f737e9a2_b15b15b2d730").
+node[ast_ts]("n86f44838f737e9a2_b15b15b2d730", typescript, call_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_b15b15b2d730", 13).
+child[ast_ts]("n86f44838f737e9a2_b15b15b2d730", function, 0, "n86f44838f737e9a2_1fa51b5a9bb1").
+node[ast_ts]("n86f44838f737e9a2_1fa51b5a9bb1", typescript, member_expression, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_1fa51b5a9bb1", 13).
+child[ast_ts]("n86f44838f737e9a2_1fa51b5a9bb1", object, 0, "n86f44838f737e9a2_2c6b302cebae").
+node[ast_ts]("n86f44838f737e9a2_2c6b302cebae", typescript, this, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_2c6b302cebae", 13).
+attr[ast_ts]("n86f44838f737e9a2_2c6b302cebae", text, "this").
+child[ast_ts]("n86f44838f737e9a2_1fa51b5a9bb1", property, 0, "n86f44838f737e9a2_6d1e4084290b").
+node[ast_ts]("n86f44838f737e9a2_6d1e4084290b", typescript, property_identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_6d1e4084290b", 13).
+attr[ast_ts]("n86f44838f737e9a2_6d1e4084290b", text, "log").
+child[ast_ts]("n86f44838f737e9a2_b15b15b2d730", arguments, 0, "n86f44838f737e9a2_13ee2443112b").
+node[ast_ts]("n86f44838f737e9a2_13ee2443112b", typescript, arguments, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_13ee2443112b", 13).
+child[ast_ts]("n86f44838f737e9a2_13ee2443112b", c, 0, "n86f44838f737e9a2_6b3e501dd06b").
+node[ast_ts]("n86f44838f737e9a2_6b3e501dd06b", typescript, identifier, "server.ts").
+line[ast_ts]("n86f44838f737e9a2_6b3e501dd06b", 13).
+attr[ast_ts]("n86f44838f737e9a2_6b3e501dd06b", text, "n").
+file[ast_ts]("n7712863b6e245f81_root", "util/checker.ts", typescript).
+node[ast_ts]("n7712863b6e245f81_root", typescript, program, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_root", 1).
+last[ast_ts]("n7712863b6e245f81_root", 5).
+child[ast_ts]("n7712863b6e245f81_root", c, 0, "n7712863b6e245f81_7e3a8332ce2d").
+node[ast_ts]("n7712863b6e245f81_7e3a8332ce2d", typescript, export_statement, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_7e3a8332ce2d", 1).
+last[ast_ts]("n7712863b6e245f81_7e3a8332ce2d", 4).
+attr[ast_ts]("n7712863b6e245f81_7e3a8332ce2d", token, "export").
+child[ast_ts]("n7712863b6e245f81_7e3a8332ce2d", declaration, 0, "n7712863b6e245f81_9a780f25c7d5").
+node[ast_ts]("n7712863b6e245f81_9a780f25c7d5", typescript, class_declaration, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_9a780f25c7d5", 1).
+last[ast_ts]("n7712863b6e245f81_9a780f25c7d5", 4).
+child[ast_ts]("n7712863b6e245f81_9a780f25c7d5", name, 0, "n7712863b6e245f81_1fde5fdb4e97").
+node[ast_ts]("n7712863b6e245f81_1fde5fdb4e97", typescript, type_identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_1fde5fdb4e97", 1).
+attr[ast_ts]("n7712863b6e245f81_1fde5fdb4e97", text, "Checker").
+child[ast_ts]("n7712863b6e245f81_9a780f25c7d5", body, 0, "n7712863b6e245f81_9a0217341ef0").
+node[ast_ts]("n7712863b6e245f81_9a0217341ef0", typescript, class_body, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_9a0217341ef0", 1).
+last[ast_ts]("n7712863b6e245f81_9a0217341ef0", 4).
+child[ast_ts]("n7712863b6e245f81_9a0217341ef0", c, 0, "n7712863b6e245f81_c22b8c2b2470").
+node[ast_ts]("n7712863b6e245f81_c22b8c2b2470", typescript, method_definition, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_c22b8c2b2470", 2).
+child[ast_ts]("n7712863b6e245f81_c22b8c2b2470", name, 0, "n7712863b6e245f81_bb9108b43ce4").
+node[ast_ts]("n7712863b6e245f81_bb9108b43ce4", typescript, property_identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_bb9108b43ce4", 2).
+attr[ast_ts]("n7712863b6e245f81_bb9108b43ce4", text, "check").
+child[ast_ts]("n7712863b6e245f81_c22b8c2b2470", parameters, 0, "n7712863b6e245f81_1a601071b309").
+node[ast_ts]("n7712863b6e245f81_1a601071b309", typescript, formal_parameters, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_1a601071b309", 2).
+child[ast_ts]("n7712863b6e245f81_1a601071b309", c, 0, "n7712863b6e245f81_aa0627237f9b").
+node[ast_ts]("n7712863b6e245f81_aa0627237f9b", typescript, required_parameter, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_aa0627237f9b", 2).
+child[ast_ts]("n7712863b6e245f81_aa0627237f9b", pattern, 0, "n7712863b6e245f81_8a92887d1497").
+node[ast_ts]("n7712863b6e245f81_8a92887d1497", typescript, identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_8a92887d1497", 2).
+attr[ast_ts]("n7712863b6e245f81_8a92887d1497", text, "s").
+child[ast_ts]("n7712863b6e245f81_aa0627237f9b", type, 0, "n7712863b6e245f81_512931448b9b").
+node[ast_ts]("n7712863b6e245f81_512931448b9b", typescript, type_annotation, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_512931448b9b", 2).
+child[ast_ts]("n7712863b6e245f81_512931448b9b", c, 0, "n7712863b6e245f81_2b8fd59c5d61").
+node[ast_ts]("n7712863b6e245f81_2b8fd59c5d61", typescript, predefined_type, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_2b8fd59c5d61", 2).
+attr[ast_ts]("n7712863b6e245f81_2b8fd59c5d61", text, "string").
+child[ast_ts]("n7712863b6e245f81_c22b8c2b2470", return_type, 0, "n7712863b6e245f81_68da7ba8a33e").
+node[ast_ts]("n7712863b6e245f81_68da7ba8a33e", typescript, type_annotation, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_68da7ba8a33e", 2).
+child[ast_ts]("n7712863b6e245f81_68da7ba8a33e", c, 0, "n7712863b6e245f81_f766774e8f98").
+node[ast_ts]("n7712863b6e245f81_f766774e8f98", typescript, predefined_type, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_f766774e8f98", 2).
+attr[ast_ts]("n7712863b6e245f81_f766774e8f98", text, "boolean").
+child[ast_ts]("n7712863b6e245f81_c22b8c2b2470", body, 0, "n7712863b6e245f81_f7d952d41254").
+node[ast_ts]("n7712863b6e245f81_f7d952d41254", typescript, statement_block, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_f7d952d41254", 2).
+child[ast_ts]("n7712863b6e245f81_f7d952d41254", c, 0, "n7712863b6e245f81_9b4d1789b2aa").
+node[ast_ts]("n7712863b6e245f81_9b4d1789b2aa", typescript, return_statement, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_9b4d1789b2aa", 2).
+child[ast_ts]("n7712863b6e245f81_9b4d1789b2aa", c, 0, "n7712863b6e245f81_247371a02c27").
+node[ast_ts]("n7712863b6e245f81_247371a02c27", typescript, true, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_247371a02c27", 2).
+attr[ast_ts]("n7712863b6e245f81_247371a02c27", text, "true").
+child[ast_ts]("n7712863b6e245f81_9a0217341ef0", c, 1, "n7712863b6e245f81_23113f004a08").
+node[ast_ts]("n7712863b6e245f81_23113f004a08", typescript, method_definition, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_23113f004a08", 3).
+attr[ast_ts]("n7712863b6e245f81_23113f004a08", token, "static").
+child[ast_ts]("n7712863b6e245f81_23113f004a08", name, 0, "n7712863b6e245f81_2859fba6033d").
+node[ast_ts]("n7712863b6e245f81_2859fba6033d", typescript, property_identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_2859fba6033d", 3).
+attr[ast_ts]("n7712863b6e245f81_2859fba6033d", text, "make").
+child[ast_ts]("n7712863b6e245f81_23113f004a08", parameters, 0, "n7712863b6e245f81_b1030e3b7a82").
+node[ast_ts]("n7712863b6e245f81_b1030e3b7a82", typescript, formal_parameters, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_b1030e3b7a82", 3).
+attr[ast_ts]("n7712863b6e245f81_b1030e3b7a82", text, "()").
+child[ast_ts]("n7712863b6e245f81_23113f004a08", return_type, 0, "n7712863b6e245f81_93ba38f164d9").
+node[ast_ts]("n7712863b6e245f81_93ba38f164d9", typescript, type_annotation, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_93ba38f164d9", 3).
+child[ast_ts]("n7712863b6e245f81_93ba38f164d9", c, 0, "n7712863b6e245f81_b0444ffaaade").
+node[ast_ts]("n7712863b6e245f81_b0444ffaaade", typescript, type_identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_b0444ffaaade", 3).
+attr[ast_ts]("n7712863b6e245f81_b0444ffaaade", text, "Checker").
+child[ast_ts]("n7712863b6e245f81_23113f004a08", body, 0, "n7712863b6e245f81_6f1085b74822").
+node[ast_ts]("n7712863b6e245f81_6f1085b74822", typescript, statement_block, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_6f1085b74822", 3).
+child[ast_ts]("n7712863b6e245f81_6f1085b74822", c, 0, "n7712863b6e245f81_19dfd7094aac").
+node[ast_ts]("n7712863b6e245f81_19dfd7094aac", typescript, return_statement, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_19dfd7094aac", 3).
+child[ast_ts]("n7712863b6e245f81_19dfd7094aac", c, 0, "n7712863b6e245f81_5b56713f0e59").
+node[ast_ts]("n7712863b6e245f81_5b56713f0e59", typescript, new_expression, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_5b56713f0e59", 3).
+attr[ast_ts]("n7712863b6e245f81_5b56713f0e59", token, "new").
+child[ast_ts]("n7712863b6e245f81_5b56713f0e59", constructor, 0, "n7712863b6e245f81_44c601b8f5fa").
+node[ast_ts]("n7712863b6e245f81_44c601b8f5fa", typescript, identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_44c601b8f5fa", 3).
+attr[ast_ts]("n7712863b6e245f81_44c601b8f5fa", text, "Checker").
+child[ast_ts]("n7712863b6e245f81_5b56713f0e59", arguments, 0, "n7712863b6e245f81_e4a280da5275").
+node[ast_ts]("n7712863b6e245f81_e4a280da5275", typescript, arguments, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_e4a280da5275", 3).
+attr[ast_ts]("n7712863b6e245f81_e4a280da5275", text, "()").
+child[ast_ts]("n7712863b6e245f81_root", c, 1, "n7712863b6e245f81_8d493844198c").
+node[ast_ts]("n7712863b6e245f81_8d493844198c", typescript, export_statement, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_8d493844198c", 5).
+attr[ast_ts]("n7712863b6e245f81_8d493844198c", token, "export").
+child[ast_ts]("n7712863b6e245f81_8d493844198c", declaration, 0, "n7712863b6e245f81_bcff842bcf3b").
+node[ast_ts]("n7712863b6e245f81_bcff842bcf3b", typescript, function_declaration, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_bcff842bcf3b", 5).
+child[ast_ts]("n7712863b6e245f81_bcff842bcf3b", name, 0, "n7712863b6e245f81_d55abbb1f865").
+node[ast_ts]("n7712863b6e245f81_d55abbb1f865", typescript, identifier, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_d55abbb1f865", 5).
+attr[ast_ts]("n7712863b6e245f81_d55abbb1f865", text, "helper").
+child[ast_ts]("n7712863b6e245f81_bcff842bcf3b", parameters, 0, "n7712863b6e245f81_70ca5ca2039a").
+node[ast_ts]("n7712863b6e245f81_70ca5ca2039a", typescript, formal_parameters, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_70ca5ca2039a", 5).
+attr[ast_ts]("n7712863b6e245f81_70ca5ca2039a", text, "()").
+child[ast_ts]("n7712863b6e245f81_bcff842bcf3b", body, 0, "n7712863b6e245f81_c40a18db720a").
+node[ast_ts]("n7712863b6e245f81_c40a18db720a", typescript, statement_block, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_c40a18db720a", 5).
+child[ast_ts]("n7712863b6e245f81_c40a18db720a", c, 0, "n7712863b6e245f81_9ecbc19831a2").
+node[ast_ts]("n7712863b6e245f81_9ecbc19831a2", typescript, return_statement, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_9ecbc19831a2", 5).
+child[ast_ts]("n7712863b6e245f81_9ecbc19831a2", c, 0, "n7712863b6e245f81_b584a33f041f").
+node[ast_ts]("n7712863b6e245f81_b584a33f041f", typescript, number, "util/checker.ts").
+line[ast_ts]("n7712863b6e245f81_b584a33f041f", 5).
+attr[ast_ts]("n7712863b6e245f81_b584a33f041f", text, "1").

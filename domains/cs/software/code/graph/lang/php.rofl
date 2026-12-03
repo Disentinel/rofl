@@ -1,0 +1,79 @@
+-- php.rofl — PHP, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-php's grammar do what.
+-- A file's unit is the namespace it declares (the global one where it declares none), so the files of one namespace
+-- see each other's classes and functions; `use A\B\C;` binds C to the member C of A\B. A method reaches its class
+-- only through $this.
+
+ts_root(php, program).
+ts_ident(php, name).
+ts_wrapper(php, variable_name).  ts_wrapper(php, parenthesized_expression).  ts_wrapper(php, argument).
+ts_self(php, name, "this").
+
+ts_def(php, class_declaration, class, name).      ts_def(php, interface_declaration, interface, name).
+ts_def(php, trait_declaration, trait, name).      ts_def(php, enum_declaration, enum, name).
+ts_def(php, method_declaration, function, name).  ts_def(php, function_definition, function, name).
+ts_def(php, property_element, var, name).         ts_def(php, const_element, const, c).
+ts_def(php, enum_case, const, name).
+ts_body(php, method_declaration, body).  ts_body(php, function_definition, body).
+ts_lambda(php, anonymous_function, body).  ts_lambda(php, arrow_function, body).
+
+ts_call(php, function_call_expression, function).
+ts_call_on(php, member_call_expression, object, name).  ts_call_on(php, nullsafe_member_call_expression, object, name).
+ts_call_on(php, scoped_call_expression, scope, name).
+ts_new(php, object_creation_expression, c).
+ts_member(php, member_access_expression, object, name).  ts_member(php, nullsafe_member_access_expression, object, name).
+ts_member(php, class_constant_access_expression, c, c).
+ts_extends(php, class_declaration, c, extends).  ts_extends(php, interface_declaration, c, extends).
+ts_extends(php, enum_declaration, c, implements).
+ts_list(php, base_clause).  ts_list(php, class_interface_clause).
+ts_name_via(php, named_type, c).  ts_name_via(php, optional_type, c).  ts_name_via(php, qualified_name, c).
+ts_name_via(php, property_element, name).
+
+ts_binder(php, simple_parameter, name).  ts_binder(php, variadic_parameter, name).
+ts_binder(php, property_promotion_parameter, name).  ts_binder(php, assignment_expression, left).
+ts_binder(php, foreach_statement, c).  ts_binder(php, pair, c).
+ts_typed(php, simple_parameter, name, type).  ts_typed(php, property_promotion_parameter, name, type).
+ts_typed(php, property_declaration, c, type).
+ts_assign(php, assignment_expression, left, right).
+ts_return(php, return_statement).
+ts_string(php, string).  ts_string(php, encapsed_string).
+
+-- a namespace's name as a path: `A\B` is "A/B"
+tree php_next(A, B).
+php_next[ast_ts](X, Y) :- ts_k[ast_ts](NN, php, namespace_name), child[ast_ts](NN, c, I, X), J is I + 1, child[ast_ts](NN, c, J, Y).
+php_path[ast_ts](Y, S)  :- ts_k[ast_ts](NN, php, namespace_name), child[ast_ts](NN, c, 0, Y), ts_text[ast_ts](Y, S).
+php_path[ast_ts](Y, S2) :- php_path[ast_ts](X, S), php_next[ast_ts](X, Y), ts_text[ast_ts](Y, T), S2 is concat(S, concat("/", T)).
+php_ns_path[ast_ts](NN, S) :- ts_k[ast_ts](NN, php, namespace_name), child[ast_ts](NN, c, I, X), php_path[ast_ts](X, S),
+                              J is I + 1, not child[ast_ts](NN, c, J, _).
+
+-- THE UNIT: the namespace a file declares, as a path; a file that declares none is in the global one
+php_ns[ast_ts](P, U) :- file[ast_ts](P, _, php), child[ast_ts](P, c, _, D), ts_k[ast_ts](D, php, namespace_definition),
+                        child[ast_ts](D, name, 0, NN), php_ns_path[ast_ts](NN, U).
+php_has_ns[ast_ts](P) :- php_ns[ast_ts](P, _).
+unit[code](P, U)  :- php_ns[ast_ts](P, U).
+unit[code](P, "") :- file[ast_ts](P, _, php), not php_has_ns[ast_ts](P).
+php_ns_name[ast_ts](X) :- ts_k[ast_ts](D, php, namespace_definition), child[ast_ts](D, name, 0, NN), child[ast_ts](NN, c, _, X).
+ts_place[ast_ts](N) :- php_ns_name[ast_ts](N).
+
+-- IMPORTS: `use A\B\C;` and `use A\B\C as D;` bind the member C of the namespace A/B
+ts_import(php, namespace_use_declaration).
+php_use[ast_ts](U, Q, N) :- ts_k[ast_ts](U, php, namespace_use_clause), child[ast_ts](U, c, 0, Q), ts_k[ast_ts](Q, php, qualified_name),
+                            child[ast_ts](Q, c, 0, N).
+php_use_as[ast_ts](U, B) :- ts_k[ast_ts](U, php, namespace_use_clause), child[ast_ts](U, alias, 0, B).
+php_use_as[ast_ts](U, N) :- php_use[ast_ts](U, _, N), not child[ast_ts](U, alias, _, _).
+module_ref[value](NN, S)  :- php_use[ast_ts](_, Q, _), child[ast_ts](Q, prefix, 0, NN), php_ns_path[ast_ts](NN, S).
+assign[value](U, U, NN)   :- php_use[ast_ts](U, Q, _), child[ast_ts](Q, prefix, 0, NN).
+pattern_prop[value](U, Key, B) :- php_use[ast_ts](U, _, N), ts_text[ast_ts](N, Key), php_use_as[ast_ts](U, B).
+binds[value](B, Name)     :- php_use_as[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+-- A QUALIFIED CALLEE. `\f()` is the global function f. A builtin reads the name `\f`, which no scope or symbol carries,
+-- so it is outside and never a method of the corpus that shares its name; one the corpus declares in a file of no
+-- namespace stays open. `A\f()` stays open: it is f of the namespace A relative to the file's, which is not read yet.
+-- `new class {..}` has no name to read: it stays open.
+php_qcall[ast_ts](Q) :- ts_k[ast_ts](C, php, function_call_expression), child[ast_ts](C, function, 0, Q), ts_k[ast_ts](Q, php, qualified_name).
+php_global_fn[ast_ts](S) :- file[ast_ts](P, _, php), not php_has_ns[ast_ts](P), child[ast_ts](P, c, _, D),
+                            ts_k[ast_ts](D, php, function_definition), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, S).
+ref[value](Q, S) :- php_qcall[ast_ts](Q), not child[ast_ts](Q, prefix, _, _), child[ast_ts](Q, c, 0, N), ts_text[ast_ts](N, T),
+                    not php_global_fn[ast_ts](T), S is concat("\\", T).
+
+ts_returns(php, method_declaration, return_type).  ts_returns(php, function_definition, return_type).
+ts_path_type(php, qualified_name).

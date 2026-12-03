@@ -14,6 +14,26 @@ use std::sync::Arc as Rc;
 /// Only for `#[repr(C)]` or primitive types whose every bit pattern is valid and which hold no padding bytes.
 pub unsafe trait Pod: Copy + 'static {}
 
+thread_local! {
+    static APPENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the block being allocated is a column's that is written once at its end and only read after: what the
+/// binary's allocator puts on disk past the memory wall (`engine::DATA_ON_DISK`). A table written anywhere stays in
+/// the heap, as its pages written again and again would be written back again and again.
+pub fn appending() -> bool {
+    APPENDING.with(|a| a.get())
+}
+
+/// `f`, whose allocations are a column's growing at its end.
+#[inline]
+pub fn appended<R>(f: impl FnOnce() -> R) -> R {
+    let was = APPENDING.with(|a| a.replace(true));
+    let r = f();
+    APPENDING.with(|a| a.set(was));
+    r
+}
+
 unsafe impl Pod for u8 {}
 unsafe impl Pod for u32 {}
 unsafe impl Pod for u64 {}
@@ -468,6 +488,8 @@ impl Sum {
 pub struct VolW {
     out: std::io::BufWriter<std::fs::File>,
     at: usize,
+    /// the bytes up to here are on disk
+    synced: usize,
     err: Option<std::io::Error>,
     sum: Sum,
     /// the most bytes the file may reach: past it nothing more is written and the volume fails as `TooLarge`
@@ -476,6 +498,9 @@ pub struct VolW {
     /// from and what changed since
     chain: Vec<u64>,
 }
+
+/// The bytes a volume is written in at a time.
+const BUF: usize = 1 << 20;
 
 /// The high bit of an arena's length: what follows is what it was made from in the volumes the overlay is kept over,
 /// and what changed since (`VolW::layered`).
@@ -497,7 +522,7 @@ impl VolW {
     }
     /// A volume that never grows past `bound` bytes on disk: written up to it, then failed.
     pub fn bounded(path: &str, bound: Option<usize>) -> std::io::Result<VolW> {
-        Ok(VolW { out: std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?), at: 0, err: None, sum: Sum::default(), bound, chain: Vec::new() })
+        Ok(VolW { out: std::io::BufWriter::with_capacity(BUF, std::fs::File::create(path)?), at: 0, synced: 0, err: None, sum: Sum::default(), bound, chain: Vec::new() })
     }
     /// A volume that names, instead of writing, every arena made from the volumes `chain` (their sums) and what
     /// changed in it since.
@@ -510,10 +535,16 @@ impl VolW {
             self.err = Some(std::io::Error::other(TOO_LARGE));
         }
         if self.err.is_none() {
-            self.err = self.out.write_all(b).err();
+            self.err = b.chunks(BUF).try_for_each(|c| self.out.write_all(c)).err();
         }
         self.sum.add(b);
         self.at += b.len();
+        // (what is written waits in the page cache, which a cgroup counts: a volume of gigabytes written at the memory
+        // wall had the kernel kill the process. What waits goes to disk before it takes half the room left before the edge)
+        if self.err.is_none() && crate::engine::no_room_for(self.at - self.synced) {
+            self.err = self.out.flush().and_then(|_| self.out.get_ref().sync_data()).err();
+            self.synced = self.at;
+        }
     }
     pub fn u32(&mut self, x: u32) {
         self.bytes(&x.to_ne_bytes());
@@ -1028,13 +1059,6 @@ pub fn spill<T: Pod>(v: &[T]) -> Option<Arena<T>> {
     Arena::mapped(&s.region, off, v.len())
 }
 
-/// `v` as an arena: in the spill when `cold`, where it can be, else on the heap.
-pub fn spilled<T: Pod>(v: Vec<T>, cold: bool) -> Arena<T> {
-    match cold.then(|| spill(&v)).flatten() {
-        Some(a) => a,
-        None => Arena::Heap(v),
-    }
-}
 
 pub fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
     let f = std::fs::File::open(path)?;

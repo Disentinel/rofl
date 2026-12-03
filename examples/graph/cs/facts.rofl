@@ -1,0 +1,1321 @@
+file[ast_ts]("n03290d1ab7b27e6a_root", "App/BaseServer.cs", csharp).
+node[ast_ts]("n03290d1ab7b27e6a_root", csharp, compilation_unit, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_root", 1).
+last[ast_ts]("n03290d1ab7b27e6a_root", 5).
+child[ast_ts]("n03290d1ab7b27e6a_root", c, 0, "n03290d1ab7b27e6a_3e94eb1c9030").
+node[ast_ts]("n03290d1ab7b27e6a_3e94eb1c9030", csharp, namespace_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_3e94eb1c9030", 1).
+last[ast_ts]("n03290d1ab7b27e6a_3e94eb1c9030", 5).
+child[ast_ts]("n03290d1ab7b27e6a_3e94eb1c9030", name, 0, "n03290d1ab7b27e6a_24cd373eebe1").
+node[ast_ts]("n03290d1ab7b27e6a_24cd373eebe1", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_24cd373eebe1", 1).
+attr[ast_ts]("n03290d1ab7b27e6a_24cd373eebe1", text, "App").
+child[ast_ts]("n03290d1ab7b27e6a_3e94eb1c9030", body, 0, "n03290d1ab7b27e6a_07a6d0593b80").
+node[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", csharp, declaration_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", 1).
+last[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", 5).
+child[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", c, 0, "n03290d1ab7b27e6a_b5087261d5d9").
+node[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", csharp, class_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", 2).
+child[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", c, 0, "n03290d1ab7b27e6a_db23d77c8a00").
+node[ast_ts]("n03290d1ab7b27e6a_db23d77c8a00", csharp, modifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_db23d77c8a00", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_db23d77c8a00", text, "public").
+attr[ast_ts]("n03290d1ab7b27e6a_db23d77c8a00", token, "public").
+child[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", c, 1, "n03290d1ab7b27e6a_c8725c35aa13").
+node[ast_ts]("n03290d1ab7b27e6a_c8725c35aa13", csharp, modifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_c8725c35aa13", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_c8725c35aa13", text, "abstract").
+attr[ast_ts]("n03290d1ab7b27e6a_c8725c35aa13", token, "abstract").
+child[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", name, 0, "n03290d1ab7b27e6a_9bed64e007fa").
+node[ast_ts]("n03290d1ab7b27e6a_9bed64e007fa", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_9bed64e007fa", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_9bed64e007fa", text, "BaseServer").
+child[ast_ts]("n03290d1ab7b27e6a_b5087261d5d9", body, 0, "n03290d1ab7b27e6a_08c43d513193").
+node[ast_ts]("n03290d1ab7b27e6a_08c43d513193", csharp, declaration_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_08c43d513193", 2).
+child[ast_ts]("n03290d1ab7b27e6a_08c43d513193", c, 0, "n03290d1ab7b27e6a_7d34fba54435").
+node[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", csharp, method_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", 2).
+child[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", c, 0, "n03290d1ab7b27e6a_78200e4a1e8f").
+node[ast_ts]("n03290d1ab7b27e6a_78200e4a1e8f", csharp, modifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_78200e4a1e8f", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_78200e4a1e8f", text, "protected").
+attr[ast_ts]("n03290d1ab7b27e6a_78200e4a1e8f", token, "protected").
+child[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", returns, 0, "n03290d1ab7b27e6a_10fe0e009c7e").
+node[ast_ts]("n03290d1ab7b27e6a_10fe0e009c7e", csharp, predefined_type, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_10fe0e009c7e", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_10fe0e009c7e", text, "void").
+child[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", name, 0, "n03290d1ab7b27e6a_64088a17d799").
+node[ast_ts]("n03290d1ab7b27e6a_64088a17d799", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_64088a17d799", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_64088a17d799", text, "Log").
+child[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", parameters, 0, "n03290d1ab7b27e6a_39466f020fdc").
+node[ast_ts]("n03290d1ab7b27e6a_39466f020fdc", csharp, parameter_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_39466f020fdc", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_39466f020fdc", text, "()").
+child[ast_ts]("n03290d1ab7b27e6a_7d34fba54435", body, 0, "n03290d1ab7b27e6a_a1ad48a86dfa").
+node[ast_ts]("n03290d1ab7b27e6a_a1ad48a86dfa", csharp, block, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_a1ad48a86dfa", 2).
+attr[ast_ts]("n03290d1ab7b27e6a_a1ad48a86dfa", text, "{}").
+child[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", c, 1, "n03290d1ab7b27e6a_b6a2bfc794a1").
+node[ast_ts]("n03290d1ab7b27e6a_b6a2bfc794a1", csharp, interface_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_b6a2bfc794a1", 3).
+child[ast_ts]("n03290d1ab7b27e6a_b6a2bfc794a1", c, 0, "n03290d1ab7b27e6a_4a7e53105299").
+node[ast_ts]("n03290d1ab7b27e6a_4a7e53105299", csharp, modifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_4a7e53105299", 3).
+attr[ast_ts]("n03290d1ab7b27e6a_4a7e53105299", text, "public").
+attr[ast_ts]("n03290d1ab7b27e6a_4a7e53105299", token, "public").
+child[ast_ts]("n03290d1ab7b27e6a_b6a2bfc794a1", name, 0, "n03290d1ab7b27e6a_05d9179cb9cd").
+node[ast_ts]("n03290d1ab7b27e6a_05d9179cb9cd", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_05d9179cb9cd", 3).
+attr[ast_ts]("n03290d1ab7b27e6a_05d9179cb9cd", text, "IRunner").
+child[ast_ts]("n03290d1ab7b27e6a_b6a2bfc794a1", body, 0, "n03290d1ab7b27e6a_06b5bb0f25f6").
+node[ast_ts]("n03290d1ab7b27e6a_06b5bb0f25f6", csharp, declaration_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_06b5bb0f25f6", 3).
+child[ast_ts]("n03290d1ab7b27e6a_06b5bb0f25f6", c, 0, "n03290d1ab7b27e6a_3cb4ced81f96").
+node[ast_ts]("n03290d1ab7b27e6a_3cb4ced81f96", csharp, method_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_3cb4ced81f96", 3).
+child[ast_ts]("n03290d1ab7b27e6a_3cb4ced81f96", returns, 0, "n03290d1ab7b27e6a_fe3d6bbdaa84").
+node[ast_ts]("n03290d1ab7b27e6a_fe3d6bbdaa84", csharp, predefined_type, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_fe3d6bbdaa84", 3).
+attr[ast_ts]("n03290d1ab7b27e6a_fe3d6bbdaa84", text, "void").
+child[ast_ts]("n03290d1ab7b27e6a_3cb4ced81f96", name, 0, "n03290d1ab7b27e6a_3ba2bc716274").
+node[ast_ts]("n03290d1ab7b27e6a_3ba2bc716274", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_3ba2bc716274", 3).
+attr[ast_ts]("n03290d1ab7b27e6a_3ba2bc716274", text, "Run").
+child[ast_ts]("n03290d1ab7b27e6a_3cb4ced81f96", parameters, 0, "n03290d1ab7b27e6a_5c70dd3e0f5a").
+node[ast_ts]("n03290d1ab7b27e6a_5c70dd3e0f5a", csharp, parameter_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_5c70dd3e0f5a", 3).
+attr[ast_ts]("n03290d1ab7b27e6a_5c70dd3e0f5a", text, "()").
+child[ast_ts]("n03290d1ab7b27e6a_07a6d0593b80", c, 2, "n03290d1ab7b27e6a_5dc345018833").
+node[ast_ts]("n03290d1ab7b27e6a_5dc345018833", csharp, class_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_5dc345018833", 4).
+child[ast_ts]("n03290d1ab7b27e6a_5dc345018833", name, 0, "n03290d1ab7b27e6a_2de21d0c6bc3").
+node[ast_ts]("n03290d1ab7b27e6a_2de21d0c6bc3", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_2de21d0c6bc3", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_2de21d0c6bc3", text, "Helper").
+child[ast_ts]("n03290d1ab7b27e6a_5dc345018833", body, 0, "n03290d1ab7b27e6a_941d20070adb").
+node[ast_ts]("n03290d1ab7b27e6a_941d20070adb", csharp, declaration_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_941d20070adb", 4).
+child[ast_ts]("n03290d1ab7b27e6a_941d20070adb", c, 0, "n03290d1ab7b27e6a_239088500f51").
+node[ast_ts]("n03290d1ab7b27e6a_239088500f51", csharp, method_declaration, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_239088500f51", 4).
+child[ast_ts]("n03290d1ab7b27e6a_239088500f51", c, 0, "n03290d1ab7b27e6a_79389599bbd2").
+node[ast_ts]("n03290d1ab7b27e6a_79389599bbd2", csharp, modifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_79389599bbd2", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_79389599bbd2", text, "public").
+attr[ast_ts]("n03290d1ab7b27e6a_79389599bbd2", token, "public").
+child[ast_ts]("n03290d1ab7b27e6a_239088500f51", returns, 0, "n03290d1ab7b27e6a_9e8752985d0f").
+node[ast_ts]("n03290d1ab7b27e6a_9e8752985d0f", csharp, predefined_type, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_9e8752985d0f", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_9e8752985d0f", text, "void").
+child[ast_ts]("n03290d1ab7b27e6a_239088500f51", name, 0, "n03290d1ab7b27e6a_080c1c1567c9").
+node[ast_ts]("n03290d1ab7b27e6a_080c1c1567c9", csharp, identifier, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_080c1c1567c9", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_080c1c1567c9", text, "Go").
+child[ast_ts]("n03290d1ab7b27e6a_239088500f51", parameters, 0, "n03290d1ab7b27e6a_64c2028651c3").
+node[ast_ts]("n03290d1ab7b27e6a_64c2028651c3", csharp, parameter_list, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_64c2028651c3", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_64c2028651c3", text, "()").
+child[ast_ts]("n03290d1ab7b27e6a_239088500f51", body, 0, "n03290d1ab7b27e6a_9746439fcf9f").
+node[ast_ts]("n03290d1ab7b27e6a_9746439fcf9f", csharp, block, "App/BaseServer.cs").
+line[ast_ts]("n03290d1ab7b27e6a_9746439fcf9f", 4).
+attr[ast_ts]("n03290d1ab7b27e6a_9746439fcf9f", text, "{}").
+file[ast_ts]("n4d6407994dd10e25_root", "App/Ext.cs", csharp).
+node[ast_ts]("n4d6407994dd10e25_root", csharp, compilation_unit, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_root", 1).
+last[ast_ts]("n4d6407994dd10e25_root", 24).
+child[ast_ts]("n4d6407994dd10e25_root", c, 0, "n4d6407994dd10e25_b5f321d2aaf8").
+node[ast_ts]("n4d6407994dd10e25_b5f321d2aaf8", csharp, namespace_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b5f321d2aaf8", 1).
+last[ast_ts]("n4d6407994dd10e25_b5f321d2aaf8", 24).
+child[ast_ts]("n4d6407994dd10e25_b5f321d2aaf8", name, 0, "n4d6407994dd10e25_8413a5d6081c").
+node[ast_ts]("n4d6407994dd10e25_8413a5d6081c", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8413a5d6081c", 1).
+attr[ast_ts]("n4d6407994dd10e25_8413a5d6081c", text, "App").
+child[ast_ts]("n4d6407994dd10e25_b5f321d2aaf8", body, 0, "n4d6407994dd10e25_3f631c865e9f").
+node[ast_ts]("n4d6407994dd10e25_3f631c865e9f", csharp, declaration_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3f631c865e9f", 1).
+last[ast_ts]("n4d6407994dd10e25_3f631c865e9f", 24).
+child[ast_ts]("n4d6407994dd10e25_3f631c865e9f", c, 0, "n4d6407994dd10e25_c3c18d2fb4ba").
+node[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", csharp, class_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", 2).
+last[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", 11).
+child[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", c, 0, "n4d6407994dd10e25_d86dd3e8ffb4").
+node[ast_ts]("n4d6407994dd10e25_d86dd3e8ffb4", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d86dd3e8ffb4", 2).
+attr[ast_ts]("n4d6407994dd10e25_d86dd3e8ffb4", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_d86dd3e8ffb4", token, "public").
+child[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", c, 1, "n4d6407994dd10e25_eab063cac305").
+node[ast_ts]("n4d6407994dd10e25_eab063cac305", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_eab063cac305", 2).
+attr[ast_ts]("n4d6407994dd10e25_eab063cac305", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_eab063cac305", token, "static").
+child[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", name, 0, "n4d6407994dd10e25_4bc0be608e75").
+node[ast_ts]("n4d6407994dd10e25_4bc0be608e75", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4bc0be608e75", 2).
+attr[ast_ts]("n4d6407994dd10e25_4bc0be608e75", text, "Ext").
+child[ast_ts]("n4d6407994dd10e25_c3c18d2fb4ba", body, 0, "n4d6407994dd10e25_c3159c0cf7b7").
+node[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", csharp, declaration_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", 2).
+last[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", 11).
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 0, "n4d6407994dd10e25_708dba3d917f").
+node[ast_ts]("n4d6407994dd10e25_708dba3d917f", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_708dba3d917f", 3).
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", c, 0, "n4d6407994dd10e25_6cd83734f2e5").
+node[ast_ts]("n4d6407994dd10e25_6cd83734f2e5", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_6cd83734f2e5", 3).
+attr[ast_ts]("n4d6407994dd10e25_6cd83734f2e5", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_6cd83734f2e5", token, "public").
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", c, 1, "n4d6407994dd10e25_a53be2d4c6e0").
+node[ast_ts]("n4d6407994dd10e25_a53be2d4c6e0", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a53be2d4c6e0", 3).
+attr[ast_ts]("n4d6407994dd10e25_a53be2d4c6e0", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_a53be2d4c6e0", token, "static").
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", returns, 0, "n4d6407994dd10e25_5c9e3c5d3000").
+node[ast_ts]("n4d6407994dd10e25_5c9e3c5d3000", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5c9e3c5d3000", 3).
+attr[ast_ts]("n4d6407994dd10e25_5c9e3c5d3000", text, "string").
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", name, 0, "n4d6407994dd10e25_f0d2a4fb4a48").
+node[ast_ts]("n4d6407994dd10e25_f0d2a4fb4a48", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f0d2a4fb4a48", 3).
+attr[ast_ts]("n4d6407994dd10e25_f0d2a4fb4a48", text, "Shout").
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", parameters, 0, "n4d6407994dd10e25_3c26d704ca7a").
+node[ast_ts]("n4d6407994dd10e25_3c26d704ca7a", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3c26d704ca7a", 3).
+child[ast_ts]("n4d6407994dd10e25_3c26d704ca7a", c, 0, "n4d6407994dd10e25_286ce9bd9c86").
+node[ast_ts]("n4d6407994dd10e25_286ce9bd9c86", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_286ce9bd9c86", 3).
+child[ast_ts]("n4d6407994dd10e25_286ce9bd9c86", c, 0, "n4d6407994dd10e25_2e82c05800db").
+node[ast_ts]("n4d6407994dd10e25_2e82c05800db", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_2e82c05800db", 3).
+attr[ast_ts]("n4d6407994dd10e25_2e82c05800db", text, "this").
+child[ast_ts]("n4d6407994dd10e25_286ce9bd9c86", type, 0, "n4d6407994dd10e25_6d09673803fe").
+node[ast_ts]("n4d6407994dd10e25_6d09673803fe", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_6d09673803fe", 3).
+attr[ast_ts]("n4d6407994dd10e25_6d09673803fe", text, "string").
+child[ast_ts]("n4d6407994dd10e25_286ce9bd9c86", name, 0, "n4d6407994dd10e25_d5c95afc8b6c").
+node[ast_ts]("n4d6407994dd10e25_d5c95afc8b6c", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d5c95afc8b6c", 3).
+attr[ast_ts]("n4d6407994dd10e25_d5c95afc8b6c", text, "s").
+child[ast_ts]("n4d6407994dd10e25_708dba3d917f", body, 0, "n4d6407994dd10e25_a1d784063c0a").
+node[ast_ts]("n4d6407994dd10e25_a1d784063c0a", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a1d784063c0a", 3).
+child[ast_ts]("n4d6407994dd10e25_a1d784063c0a", c, 0, "n4d6407994dd10e25_eaae7c0395d0").
+node[ast_ts]("n4d6407994dd10e25_eaae7c0395d0", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_eaae7c0395d0", 3).
+child[ast_ts]("n4d6407994dd10e25_eaae7c0395d0", c, 0, "n4d6407994dd10e25_d75dab56a8d4").
+node[ast_ts]("n4d6407994dd10e25_d75dab56a8d4", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d75dab56a8d4", 3).
+attr[ast_ts]("n4d6407994dd10e25_d75dab56a8d4", text, "s").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 1, "n4d6407994dd10e25_29573746f3ec").
+node[ast_ts]("n4d6407994dd10e25_29573746f3ec", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_29573746f3ec", 4).
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", c, 0, "n4d6407994dd10e25_ec25e184f629").
+node[ast_ts]("n4d6407994dd10e25_ec25e184f629", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ec25e184f629", 4).
+attr[ast_ts]("n4d6407994dd10e25_ec25e184f629", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_ec25e184f629", token, "public").
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", c, 1, "n4d6407994dd10e25_ba2ebf46987c").
+node[ast_ts]("n4d6407994dd10e25_ba2ebf46987c", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ba2ebf46987c", 4).
+attr[ast_ts]("n4d6407994dd10e25_ba2ebf46987c", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_ba2ebf46987c", token, "static").
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", returns, 0, "n4d6407994dd10e25_131b53aa398b").
+node[ast_ts]("n4d6407994dd10e25_131b53aa398b", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_131b53aa398b", 4).
+attr[ast_ts]("n4d6407994dd10e25_131b53aa398b", text, "int").
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", name, 0, "n4d6407994dd10e25_8602bca2771d").
+node[ast_ts]("n4d6407994dd10e25_8602bca2771d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8602bca2771d", 4).
+attr[ast_ts]("n4d6407994dd10e25_8602bca2771d", text, "Twice").
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", parameters, 0, "n4d6407994dd10e25_10fb5e93e3b8").
+node[ast_ts]("n4d6407994dd10e25_10fb5e93e3b8", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_10fb5e93e3b8", 4).
+child[ast_ts]("n4d6407994dd10e25_10fb5e93e3b8", c, 0, "n4d6407994dd10e25_9a174e80dc95").
+node[ast_ts]("n4d6407994dd10e25_9a174e80dc95", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9a174e80dc95", 4).
+child[ast_ts]("n4d6407994dd10e25_9a174e80dc95", c, 0, "n4d6407994dd10e25_ea9b3998b1d6").
+node[ast_ts]("n4d6407994dd10e25_ea9b3998b1d6", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ea9b3998b1d6", 4).
+attr[ast_ts]("n4d6407994dd10e25_ea9b3998b1d6", text, "this").
+child[ast_ts]("n4d6407994dd10e25_9a174e80dc95", type, 0, "n4d6407994dd10e25_fa26b5ad1f3e").
+node[ast_ts]("n4d6407994dd10e25_fa26b5ad1f3e", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_fa26b5ad1f3e", 4).
+attr[ast_ts]("n4d6407994dd10e25_fa26b5ad1f3e", text, "int").
+child[ast_ts]("n4d6407994dd10e25_9a174e80dc95", name, 0, "n4d6407994dd10e25_1c974ca017b7").
+node[ast_ts]("n4d6407994dd10e25_1c974ca017b7", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_1c974ca017b7", 4).
+attr[ast_ts]("n4d6407994dd10e25_1c974ca017b7", text, "n").
+child[ast_ts]("n4d6407994dd10e25_29573746f3ec", body, 0, "n4d6407994dd10e25_7c826a52f93e").
+node[ast_ts]("n4d6407994dd10e25_7c826a52f93e", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7c826a52f93e", 4).
+child[ast_ts]("n4d6407994dd10e25_7c826a52f93e", c, 0, "n4d6407994dd10e25_44f7ee20af68").
+node[ast_ts]("n4d6407994dd10e25_44f7ee20af68", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_44f7ee20af68", 4).
+child[ast_ts]("n4d6407994dd10e25_44f7ee20af68", c, 0, "n4d6407994dd10e25_71bfa402ef77").
+node[ast_ts]("n4d6407994dd10e25_71bfa402ef77", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_71bfa402ef77", 4).
+attr[ast_ts]("n4d6407994dd10e25_71bfa402ef77", text, "n").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 2, "n4d6407994dd10e25_d68b4871f1cc").
+node[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", 5).
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", c, 0, "n4d6407994dd10e25_66afc7a7f9ba").
+node[ast_ts]("n4d6407994dd10e25_66afc7a7f9ba", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_66afc7a7f9ba", 5).
+attr[ast_ts]("n4d6407994dd10e25_66afc7a7f9ba", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_66afc7a7f9ba", token, "public").
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", c, 1, "n4d6407994dd10e25_137ec997732b").
+node[ast_ts]("n4d6407994dd10e25_137ec997732b", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_137ec997732b", 5).
+attr[ast_ts]("n4d6407994dd10e25_137ec997732b", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_137ec997732b", token, "static").
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", returns, 0, "n4d6407994dd10e25_844b074426c5").
+node[ast_ts]("n4d6407994dd10e25_844b074426c5", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_844b074426c5", 5).
+attr[ast_ts]("n4d6407994dd10e25_844b074426c5", text, "string").
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", name, 0, "n4d6407994dd10e25_b89dfca1add0").
+node[ast_ts]("n4d6407994dd10e25_b89dfca1add0", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b89dfca1add0", 5).
+attr[ast_ts]("n4d6407994dd10e25_b89dfca1add0", text, "Twice").
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", parameters, 0, "n4d6407994dd10e25_0cf2cdef97fb").
+node[ast_ts]("n4d6407994dd10e25_0cf2cdef97fb", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_0cf2cdef97fb", 5).
+child[ast_ts]("n4d6407994dd10e25_0cf2cdef97fb", c, 0, "n4d6407994dd10e25_ba60436c4c94").
+node[ast_ts]("n4d6407994dd10e25_ba60436c4c94", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ba60436c4c94", 5).
+child[ast_ts]("n4d6407994dd10e25_ba60436c4c94", c, 0, "n4d6407994dd10e25_e98ec1ce153d").
+node[ast_ts]("n4d6407994dd10e25_e98ec1ce153d", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e98ec1ce153d", 5).
+attr[ast_ts]("n4d6407994dd10e25_e98ec1ce153d", text, "this").
+child[ast_ts]("n4d6407994dd10e25_ba60436c4c94", type, 0, "n4d6407994dd10e25_efa17667abf8").
+node[ast_ts]("n4d6407994dd10e25_efa17667abf8", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_efa17667abf8", 5).
+attr[ast_ts]("n4d6407994dd10e25_efa17667abf8", text, "string").
+child[ast_ts]("n4d6407994dd10e25_ba60436c4c94", name, 0, "n4d6407994dd10e25_b6e157b98cba").
+node[ast_ts]("n4d6407994dd10e25_b6e157b98cba", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b6e157b98cba", 5).
+attr[ast_ts]("n4d6407994dd10e25_b6e157b98cba", text, "s").
+child[ast_ts]("n4d6407994dd10e25_d68b4871f1cc", body, 0, "n4d6407994dd10e25_d02bc6ac0b17").
+node[ast_ts]("n4d6407994dd10e25_d02bc6ac0b17", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d02bc6ac0b17", 5).
+child[ast_ts]("n4d6407994dd10e25_d02bc6ac0b17", c, 0, "n4d6407994dd10e25_78a6dfed9425").
+node[ast_ts]("n4d6407994dd10e25_78a6dfed9425", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_78a6dfed9425", 5).
+child[ast_ts]("n4d6407994dd10e25_78a6dfed9425", c, 0, "n4d6407994dd10e25_34a4f1d82afe").
+node[ast_ts]("n4d6407994dd10e25_34a4f1d82afe", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_34a4f1d82afe", 5).
+attr[ast_ts]("n4d6407994dd10e25_34a4f1d82afe", text, "s").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 3, "n4d6407994dd10e25_d6573eafc229").
+node[ast_ts]("n4d6407994dd10e25_d6573eafc229", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d6573eafc229", 6).
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", c, 0, "n4d6407994dd10e25_36e57988c33c").
+node[ast_ts]("n4d6407994dd10e25_36e57988c33c", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_36e57988c33c", 6).
+attr[ast_ts]("n4d6407994dd10e25_36e57988c33c", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_36e57988c33c", token, "public").
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", c, 1, "n4d6407994dd10e25_49965f5cbf9d").
+node[ast_ts]("n4d6407994dd10e25_49965f5cbf9d", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_49965f5cbf9d", 6).
+attr[ast_ts]("n4d6407994dd10e25_49965f5cbf9d", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_49965f5cbf9d", token, "static").
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", returns, 0, "n4d6407994dd10e25_685c09cb4c48").
+node[ast_ts]("n4d6407994dd10e25_685c09cb4c48", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_685c09cb4c48", 6).
+attr[ast_ts]("n4d6407994dd10e25_685c09cb4c48", text, "int").
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", name, 0, "n4d6407994dd10e25_473afc11b444").
+node[ast_ts]("n4d6407994dd10e25_473afc11b444", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_473afc11b444", 6).
+attr[ast_ts]("n4d6407994dd10e25_473afc11b444", text, "Half").
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", parameters, 0, "n4d6407994dd10e25_330fa9ea7738").
+node[ast_ts]("n4d6407994dd10e25_330fa9ea7738", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_330fa9ea7738", 6).
+child[ast_ts]("n4d6407994dd10e25_330fa9ea7738", c, 0, "n4d6407994dd10e25_cf505e0555a9").
+node[ast_ts]("n4d6407994dd10e25_cf505e0555a9", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_cf505e0555a9", 6).
+child[ast_ts]("n4d6407994dd10e25_cf505e0555a9", c, 0, "n4d6407994dd10e25_bcd472d17e01").
+node[ast_ts]("n4d6407994dd10e25_bcd472d17e01", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_bcd472d17e01", 6).
+attr[ast_ts]("n4d6407994dd10e25_bcd472d17e01", text, "this").
+child[ast_ts]("n4d6407994dd10e25_cf505e0555a9", type, 0, "n4d6407994dd10e25_5910dea29f67").
+node[ast_ts]("n4d6407994dd10e25_5910dea29f67", csharp, nullable_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5910dea29f67", 6).
+child[ast_ts]("n4d6407994dd10e25_5910dea29f67", type, 0, "n4d6407994dd10e25_559e6d77fc4d").
+node[ast_ts]("n4d6407994dd10e25_559e6d77fc4d", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_559e6d77fc4d", 6).
+attr[ast_ts]("n4d6407994dd10e25_559e6d77fc4d", text, "int").
+attr[ast_ts]("n4d6407994dd10e25_5910dea29f67", token, "?").
+child[ast_ts]("n4d6407994dd10e25_cf505e0555a9", name, 0, "n4d6407994dd10e25_be553db921ba").
+node[ast_ts]("n4d6407994dd10e25_be553db921ba", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_be553db921ba", 6).
+attr[ast_ts]("n4d6407994dd10e25_be553db921ba", text, "n").
+child[ast_ts]("n4d6407994dd10e25_d6573eafc229", body, 0, "n4d6407994dd10e25_d9f559488461").
+node[ast_ts]("n4d6407994dd10e25_d9f559488461", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d9f559488461", 6).
+child[ast_ts]("n4d6407994dd10e25_d9f559488461", c, 0, "n4d6407994dd10e25_a079e2059044").
+node[ast_ts]("n4d6407994dd10e25_a079e2059044", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a079e2059044", 6).
+child[ast_ts]("n4d6407994dd10e25_a079e2059044", c, 0, "n4d6407994dd10e25_956817e3e450").
+node[ast_ts]("n4d6407994dd10e25_956817e3e450", csharp, integer_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_956817e3e450", 6).
+attr[ast_ts]("n4d6407994dd10e25_956817e3e450", text, "0").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 4, "n4d6407994dd10e25_dbbe562740e7").
+node[ast_ts]("n4d6407994dd10e25_dbbe562740e7", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_dbbe562740e7", 7).
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", c, 0, "n4d6407994dd10e25_c6fda762401e").
+node[ast_ts]("n4d6407994dd10e25_c6fda762401e", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c6fda762401e", 7).
+attr[ast_ts]("n4d6407994dd10e25_c6fda762401e", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_c6fda762401e", token, "public").
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", c, 1, "n4d6407994dd10e25_71b21d5ecc87").
+node[ast_ts]("n4d6407994dd10e25_71b21d5ecc87", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_71b21d5ecc87", 7).
+attr[ast_ts]("n4d6407994dd10e25_71b21d5ecc87", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_71b21d5ecc87", token, "static").
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", returns, 0, "n4d6407994dd10e25_30085f11daa9").
+node[ast_ts]("n4d6407994dd10e25_30085f11daa9", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_30085f11daa9", 7).
+attr[ast_ts]("n4d6407994dd10e25_30085f11daa9", text, "string").
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", name, 0, "n4d6407994dd10e25_c432b77c411f").
+node[ast_ts]("n4d6407994dd10e25_c432b77c411f", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c432b77c411f", 7).
+attr[ast_ts]("n4d6407994dd10e25_c432b77c411f", text, "Pad").
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", parameters, 0, "n4d6407994dd10e25_332d76a3b9ff").
+node[ast_ts]("n4d6407994dd10e25_332d76a3b9ff", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_332d76a3b9ff", 7).
+child[ast_ts]("n4d6407994dd10e25_332d76a3b9ff", c, 0, "n4d6407994dd10e25_9b7ed63ddc7b").
+node[ast_ts]("n4d6407994dd10e25_9b7ed63ddc7b", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9b7ed63ddc7b", 7).
+child[ast_ts]("n4d6407994dd10e25_9b7ed63ddc7b", c, 0, "n4d6407994dd10e25_72eb544d0a0a").
+node[ast_ts]("n4d6407994dd10e25_72eb544d0a0a", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_72eb544d0a0a", 7).
+attr[ast_ts]("n4d6407994dd10e25_72eb544d0a0a", text, "this").
+child[ast_ts]("n4d6407994dd10e25_9b7ed63ddc7b", type, 0, "n4d6407994dd10e25_13dabf6ebd11").
+node[ast_ts]("n4d6407994dd10e25_13dabf6ebd11", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_13dabf6ebd11", 7).
+attr[ast_ts]("n4d6407994dd10e25_13dabf6ebd11", text, "string").
+child[ast_ts]("n4d6407994dd10e25_9b7ed63ddc7b", name, 0, "n4d6407994dd10e25_3d466e185067").
+node[ast_ts]("n4d6407994dd10e25_3d466e185067", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3d466e185067", 7).
+attr[ast_ts]("n4d6407994dd10e25_3d466e185067", text, "s").
+child[ast_ts]("n4d6407994dd10e25_dbbe562740e7", body, 0, "n4d6407994dd10e25_3188942040ab").
+node[ast_ts]("n4d6407994dd10e25_3188942040ab", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3188942040ab", 7).
+child[ast_ts]("n4d6407994dd10e25_3188942040ab", c, 0, "n4d6407994dd10e25_ebf9c0e7c6dc").
+node[ast_ts]("n4d6407994dd10e25_ebf9c0e7c6dc", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ebf9c0e7c6dc", 7).
+child[ast_ts]("n4d6407994dd10e25_ebf9c0e7c6dc", c, 0, "n4d6407994dd10e25_361b5bf25930").
+node[ast_ts]("n4d6407994dd10e25_361b5bf25930", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_361b5bf25930", 7).
+attr[ast_ts]("n4d6407994dd10e25_361b5bf25930", text, "s").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 5, "n4d6407994dd10e25_672ae56fbedb").
+node[ast_ts]("n4d6407994dd10e25_672ae56fbedb", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_672ae56fbedb", 8).
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", c, 0, "n4d6407994dd10e25_58f3adf9f79a").
+node[ast_ts]("n4d6407994dd10e25_58f3adf9f79a", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_58f3adf9f79a", 8).
+attr[ast_ts]("n4d6407994dd10e25_58f3adf9f79a", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_58f3adf9f79a", token, "public").
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", c, 1, "n4d6407994dd10e25_01e172f43b0b").
+node[ast_ts]("n4d6407994dd10e25_01e172f43b0b", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_01e172f43b0b", 8).
+attr[ast_ts]("n4d6407994dd10e25_01e172f43b0b", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_01e172f43b0b", token, "static").
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", returns, 0, "n4d6407994dd10e25_a6bc3ed088e5").
+node[ast_ts]("n4d6407994dd10e25_a6bc3ed088e5", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a6bc3ed088e5", 8).
+attr[ast_ts]("n4d6407994dd10e25_a6bc3ed088e5", text, "string").
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", name, 0, "n4d6407994dd10e25_fc6afbfc4d4b").
+node[ast_ts]("n4d6407994dd10e25_fc6afbfc4d4b", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_fc6afbfc4d4b", 8).
+attr[ast_ts]("n4d6407994dd10e25_fc6afbfc4d4b", text, "Pad").
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", parameters, 0, "n4d6407994dd10e25_86339b17de65").
+node[ast_ts]("n4d6407994dd10e25_86339b17de65", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_86339b17de65", 8).
+child[ast_ts]("n4d6407994dd10e25_86339b17de65", c, 0, "n4d6407994dd10e25_658b9acff2e0").
+node[ast_ts]("n4d6407994dd10e25_658b9acff2e0", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_658b9acff2e0", 8).
+child[ast_ts]("n4d6407994dd10e25_658b9acff2e0", c, 0, "n4d6407994dd10e25_521af21184b5").
+node[ast_ts]("n4d6407994dd10e25_521af21184b5", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_521af21184b5", 8).
+attr[ast_ts]("n4d6407994dd10e25_521af21184b5", text, "this").
+child[ast_ts]("n4d6407994dd10e25_658b9acff2e0", type, 0, "n4d6407994dd10e25_65447dd146e0").
+node[ast_ts]("n4d6407994dd10e25_65447dd146e0", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_65447dd146e0", 8).
+attr[ast_ts]("n4d6407994dd10e25_65447dd146e0", text, "string").
+child[ast_ts]("n4d6407994dd10e25_658b9acff2e0", name, 0, "n4d6407994dd10e25_68b597468002").
+node[ast_ts]("n4d6407994dd10e25_68b597468002", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_68b597468002", 8).
+attr[ast_ts]("n4d6407994dd10e25_68b597468002", text, "s").
+child[ast_ts]("n4d6407994dd10e25_86339b17de65", c, 1, "n4d6407994dd10e25_658b9b05d6d5").
+node[ast_ts]("n4d6407994dd10e25_658b9b05d6d5", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_658b9b05d6d5", 8).
+child[ast_ts]("n4d6407994dd10e25_658b9b05d6d5", type, 0, "n4d6407994dd10e25_0d13c96a9bd2").
+node[ast_ts]("n4d6407994dd10e25_0d13c96a9bd2", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_0d13c96a9bd2", 8).
+attr[ast_ts]("n4d6407994dd10e25_0d13c96a9bd2", text, "int").
+child[ast_ts]("n4d6407994dd10e25_658b9b05d6d5", name, 0, "n4d6407994dd10e25_4996ca39b093").
+node[ast_ts]("n4d6407994dd10e25_4996ca39b093", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4996ca39b093", 8).
+attr[ast_ts]("n4d6407994dd10e25_4996ca39b093", text, "n").
+child[ast_ts]("n4d6407994dd10e25_672ae56fbedb", body, 0, "n4d6407994dd10e25_5b5e782575f7").
+node[ast_ts]("n4d6407994dd10e25_5b5e782575f7", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5b5e782575f7", 8).
+child[ast_ts]("n4d6407994dd10e25_5b5e782575f7", c, 0, "n4d6407994dd10e25_0eebc94604cc").
+node[ast_ts]("n4d6407994dd10e25_0eebc94604cc", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_0eebc94604cc", 8).
+child[ast_ts]("n4d6407994dd10e25_0eebc94604cc", c, 0, "n4d6407994dd10e25_d296b0103e99").
+node[ast_ts]("n4d6407994dd10e25_d296b0103e99", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d296b0103e99", 8).
+attr[ast_ts]("n4d6407994dd10e25_d296b0103e99", text, "s").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 6, "n4d6407994dd10e25_e1de320ff09a").
+node[ast_ts]("n4d6407994dd10e25_e1de320ff09a", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e1de320ff09a", 9).
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", c, 0, "n4d6407994dd10e25_9a7fa51d057d").
+node[ast_ts]("n4d6407994dd10e25_9a7fa51d057d", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9a7fa51d057d", 9).
+attr[ast_ts]("n4d6407994dd10e25_9a7fa51d057d", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_9a7fa51d057d", token, "public").
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", c, 1, "n4d6407994dd10e25_f25f2c124b08").
+node[ast_ts]("n4d6407994dd10e25_f25f2c124b08", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f25f2c124b08", 9).
+attr[ast_ts]("n4d6407994dd10e25_f25f2c124b08", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_f25f2c124b08", token, "static").
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", returns, 0, "n4d6407994dd10e25_03fec45961e8").
+node[ast_ts]("n4d6407994dd10e25_03fec45961e8", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_03fec45961e8", 9).
+attr[ast_ts]("n4d6407994dd10e25_03fec45961e8", text, "string").
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", name, 0, "n4d6407994dd10e25_7d16b4855a29").
+node[ast_ts]("n4d6407994dd10e25_7d16b4855a29", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7d16b4855a29", 9).
+attr[ast_ts]("n4d6407994dd10e25_7d16b4855a29", text, "Join").
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", parameters, 0, "n4d6407994dd10e25_3388428a0a2b").
+node[ast_ts]("n4d6407994dd10e25_3388428a0a2b", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3388428a0a2b", 9).
+child[ast_ts]("n4d6407994dd10e25_3388428a0a2b", c, 0, "n4d6407994dd10e25_3a3fae19636f").
+node[ast_ts]("n4d6407994dd10e25_3a3fae19636f", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3a3fae19636f", 9).
+child[ast_ts]("n4d6407994dd10e25_3a3fae19636f", c, 0, "n4d6407994dd10e25_44de7276f5ae").
+node[ast_ts]("n4d6407994dd10e25_44de7276f5ae", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_44de7276f5ae", 9).
+attr[ast_ts]("n4d6407994dd10e25_44de7276f5ae", text, "this").
+child[ast_ts]("n4d6407994dd10e25_3a3fae19636f", type, 0, "n4d6407994dd10e25_4a9a056fb305").
+node[ast_ts]("n4d6407994dd10e25_4a9a056fb305", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4a9a056fb305", 9).
+attr[ast_ts]("n4d6407994dd10e25_4a9a056fb305", text, "string").
+child[ast_ts]("n4d6407994dd10e25_3a3fae19636f", name, 0, "n4d6407994dd10e25_179cdb96503b").
+node[ast_ts]("n4d6407994dd10e25_179cdb96503b", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_179cdb96503b", 9).
+attr[ast_ts]("n4d6407994dd10e25_179cdb96503b", text, "s").
+child[ast_ts]("n4d6407994dd10e25_3388428a0a2b", type, 0, "n4d6407994dd10e25_8f0d0822d0bf").
+node[ast_ts]("n4d6407994dd10e25_8f0d0822d0bf", csharp, array_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8f0d0822d0bf", 9).
+child[ast_ts]("n4d6407994dd10e25_8f0d0822d0bf", type, 0, "n4d6407994dd10e25_394093f1b892").
+node[ast_ts]("n4d6407994dd10e25_394093f1b892", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_394093f1b892", 9).
+attr[ast_ts]("n4d6407994dd10e25_394093f1b892", text, "int").
+child[ast_ts]("n4d6407994dd10e25_8f0d0822d0bf", rank, 0, "n4d6407994dd10e25_79f180dc999c").
+node[ast_ts]("n4d6407994dd10e25_79f180dc999c", csharp, array_rank_specifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_79f180dc999c", 9).
+attr[ast_ts]("n4d6407994dd10e25_79f180dc999c", text, "[]").
+child[ast_ts]("n4d6407994dd10e25_3388428a0a2b", name, 0, "n4d6407994dd10e25_ce53c46c1233").
+node[ast_ts]("n4d6407994dd10e25_ce53c46c1233", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ce53c46c1233", 9).
+attr[ast_ts]("n4d6407994dd10e25_ce53c46c1233", text, "xs").
+child[ast_ts]("n4d6407994dd10e25_e1de320ff09a", body, 0, "n4d6407994dd10e25_ea71bb0165d2").
+node[ast_ts]("n4d6407994dd10e25_ea71bb0165d2", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ea71bb0165d2", 9).
+child[ast_ts]("n4d6407994dd10e25_ea71bb0165d2", c, 0, "n4d6407994dd10e25_8d7dbace283a").
+node[ast_ts]("n4d6407994dd10e25_8d7dbace283a", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8d7dbace283a", 9).
+child[ast_ts]("n4d6407994dd10e25_8d7dbace283a", c, 0, "n4d6407994dd10e25_2d2b6e3fd34d").
+node[ast_ts]("n4d6407994dd10e25_2d2b6e3fd34d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_2d2b6e3fd34d", 9).
+attr[ast_ts]("n4d6407994dd10e25_2d2b6e3fd34d", text, "s").
+child[ast_ts]("n4d6407994dd10e25_c3159c0cf7b7", c, 7, "n4d6407994dd10e25_5a15d14800be").
+node[ast_ts]("n4d6407994dd10e25_5a15d14800be", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5a15d14800be", 10).
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", c, 0, "n4d6407994dd10e25_58a501bbe92d").
+node[ast_ts]("n4d6407994dd10e25_58a501bbe92d", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_58a501bbe92d", 10).
+attr[ast_ts]("n4d6407994dd10e25_58a501bbe92d", text, "public").
+attr[ast_ts]("n4d6407994dd10e25_58a501bbe92d", token, "public").
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", c, 1, "n4d6407994dd10e25_d97d585ccd78").
+node[ast_ts]("n4d6407994dd10e25_d97d585ccd78", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d97d585ccd78", 10).
+attr[ast_ts]("n4d6407994dd10e25_d97d585ccd78", text, "static").
+attr[ast_ts]("n4d6407994dd10e25_d97d585ccd78", token, "static").
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", returns, 0, "n4d6407994dd10e25_dbe27bd00778").
+node[ast_ts]("n4d6407994dd10e25_dbe27bd00778", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_dbe27bd00778", 10).
+attr[ast_ts]("n4d6407994dd10e25_dbe27bd00778", text, "string").
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", name, 0, "n4d6407994dd10e25_fa008d32ec59").
+node[ast_ts]("n4d6407994dd10e25_fa008d32ec59", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_fa008d32ec59", 10).
+attr[ast_ts]("n4d6407994dd10e25_fa008d32ec59", text, "Join").
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", parameters, 0, "n4d6407994dd10e25_1b76658d5511").
+node[ast_ts]("n4d6407994dd10e25_1b76658d5511", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_1b76658d5511", 10).
+child[ast_ts]("n4d6407994dd10e25_1b76658d5511", c, 0, "n4d6407994dd10e25_024b888e534e").
+node[ast_ts]("n4d6407994dd10e25_024b888e534e", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_024b888e534e", 10).
+child[ast_ts]("n4d6407994dd10e25_024b888e534e", c, 0, "n4d6407994dd10e25_e2d65f87d0ac").
+node[ast_ts]("n4d6407994dd10e25_e2d65f87d0ac", csharp, modifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e2d65f87d0ac", 10).
+attr[ast_ts]("n4d6407994dd10e25_e2d65f87d0ac", text, "this").
+child[ast_ts]("n4d6407994dd10e25_024b888e534e", type, 0, "n4d6407994dd10e25_35a205bcfbeb").
+node[ast_ts]("n4d6407994dd10e25_35a205bcfbeb", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_35a205bcfbeb", 10).
+attr[ast_ts]("n4d6407994dd10e25_35a205bcfbeb", text, "string").
+child[ast_ts]("n4d6407994dd10e25_024b888e534e", name, 0, "n4d6407994dd10e25_f91f2619364d").
+node[ast_ts]("n4d6407994dd10e25_f91f2619364d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f91f2619364d", 10).
+attr[ast_ts]("n4d6407994dd10e25_f91f2619364d", text, "s").
+child[ast_ts]("n4d6407994dd10e25_1b76658d5511", c, 1, "n4d6407994dd10e25_be4dae3fc5fd").
+node[ast_ts]("n4d6407994dd10e25_be4dae3fc5fd", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_be4dae3fc5fd", 10).
+child[ast_ts]("n4d6407994dd10e25_be4dae3fc5fd", type, 0, "n4d6407994dd10e25_c8375cb5ef4f").
+node[ast_ts]("n4d6407994dd10e25_c8375cb5ef4f", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c8375cb5ef4f", 10).
+attr[ast_ts]("n4d6407994dd10e25_c8375cb5ef4f", text, "string").
+child[ast_ts]("n4d6407994dd10e25_be4dae3fc5fd", name, 0, "n4d6407994dd10e25_f00a528a8fb3").
+node[ast_ts]("n4d6407994dd10e25_f00a528a8fb3", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f00a528a8fb3", 10).
+attr[ast_ts]("n4d6407994dd10e25_f00a528a8fb3", text, "sep").
+child[ast_ts]("n4d6407994dd10e25_5a15d14800be", body, 0, "n4d6407994dd10e25_b654160258c2").
+node[ast_ts]("n4d6407994dd10e25_b654160258c2", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b654160258c2", 10).
+child[ast_ts]("n4d6407994dd10e25_b654160258c2", c, 0, "n4d6407994dd10e25_40a1c6557710").
+node[ast_ts]("n4d6407994dd10e25_40a1c6557710", csharp, return_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_40a1c6557710", 10).
+child[ast_ts]("n4d6407994dd10e25_40a1c6557710", c, 0, "n4d6407994dd10e25_d1fe63f9aca7").
+node[ast_ts]("n4d6407994dd10e25_d1fe63f9aca7", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d1fe63f9aca7", 10).
+attr[ast_ts]("n4d6407994dd10e25_d1fe63f9aca7", text, "s").
+child[ast_ts]("n4d6407994dd10e25_3f631c865e9f", c, 1, "n4d6407994dd10e25_343e2da00186").
+node[ast_ts]("n4d6407994dd10e25_343e2da00186", csharp, class_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_343e2da00186", 12).
+last[ast_ts]("n4d6407994dd10e25_343e2da00186", 23).
+child[ast_ts]("n4d6407994dd10e25_343e2da00186", name, 0, "n4d6407994dd10e25_31847d360007").
+node[ast_ts]("n4d6407994dd10e25_31847d360007", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_31847d360007", 12).
+attr[ast_ts]("n4d6407994dd10e25_31847d360007", text, "Use").
+child[ast_ts]("n4d6407994dd10e25_343e2da00186", body, 0, "n4d6407994dd10e25_f99036613a77").
+node[ast_ts]("n4d6407994dd10e25_f99036613a77", csharp, declaration_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f99036613a77", 12).
+last[ast_ts]("n4d6407994dd10e25_f99036613a77", 23).
+child[ast_ts]("n4d6407994dd10e25_f99036613a77", c, 0, "n4d6407994dd10e25_e16187e0e5cd").
+node[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", csharp, method_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", 13).
+last[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", 22).
+child[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", returns, 0, "n4d6407994dd10e25_3ced5ba4b17a").
+node[ast_ts]("n4d6407994dd10e25_3ced5ba4b17a", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3ced5ba4b17a", 13).
+attr[ast_ts]("n4d6407994dd10e25_3ced5ba4b17a", text, "void").
+child[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", name, 0, "n4d6407994dd10e25_a924adfc3fa0").
+node[ast_ts]("n4d6407994dd10e25_a924adfc3fa0", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a924adfc3fa0", 13).
+attr[ast_ts]("n4d6407994dd10e25_a924adfc3fa0", text, "Go").
+child[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", parameters, 0, "n4d6407994dd10e25_dfa0053f9883").
+node[ast_ts]("n4d6407994dd10e25_dfa0053f9883", csharp, parameter_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_dfa0053f9883", 13).
+child[ast_ts]("n4d6407994dd10e25_dfa0053f9883", c, 0, "n4d6407994dd10e25_5abc70c4f626").
+node[ast_ts]("n4d6407994dd10e25_5abc70c4f626", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5abc70c4f626", 13).
+child[ast_ts]("n4d6407994dd10e25_5abc70c4f626", type, 0, "n4d6407994dd10e25_76cc22b4b8a0").
+node[ast_ts]("n4d6407994dd10e25_76cc22b4b8a0", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_76cc22b4b8a0", 13).
+attr[ast_ts]("n4d6407994dd10e25_76cc22b4b8a0", text, "string").
+child[ast_ts]("n4d6407994dd10e25_5abc70c4f626", name, 0, "n4d6407994dd10e25_9de76958780b").
+node[ast_ts]("n4d6407994dd10e25_9de76958780b", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9de76958780b", 13).
+attr[ast_ts]("n4d6407994dd10e25_9de76958780b", text, "name").
+child[ast_ts]("n4d6407994dd10e25_dfa0053f9883", c, 1, "n4d6407994dd10e25_4ce6667ea0b7").
+node[ast_ts]("n4d6407994dd10e25_4ce6667ea0b7", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4ce6667ea0b7", 13).
+child[ast_ts]("n4d6407994dd10e25_4ce6667ea0b7", type, 0, "n4d6407994dd10e25_5c286e12cd0c").
+node[ast_ts]("n4d6407994dd10e25_5c286e12cd0c", csharp, nullable_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5c286e12cd0c", 13).
+child[ast_ts]("n4d6407994dd10e25_5c286e12cd0c", type, 0, "n4d6407994dd10e25_161b8f1ccaa2").
+node[ast_ts]("n4d6407994dd10e25_161b8f1ccaa2", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_161b8f1ccaa2", 13).
+attr[ast_ts]("n4d6407994dd10e25_161b8f1ccaa2", text, "int").
+attr[ast_ts]("n4d6407994dd10e25_5c286e12cd0c", token, "?").
+child[ast_ts]("n4d6407994dd10e25_4ce6667ea0b7", name, 0, "n4d6407994dd10e25_72595dbf8708").
+node[ast_ts]("n4d6407994dd10e25_72595dbf8708", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_72595dbf8708", 13).
+attr[ast_ts]("n4d6407994dd10e25_72595dbf8708", text, "maybe").
+child[ast_ts]("n4d6407994dd10e25_dfa0053f9883", c, 2, "n4d6407994dd10e25_e99e054098a6").
+node[ast_ts]("n4d6407994dd10e25_e99e054098a6", csharp, parameter, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e99e054098a6", 13).
+child[ast_ts]("n4d6407994dd10e25_e99e054098a6", type, 0, "n4d6407994dd10e25_329edd21cb77").
+node[ast_ts]("n4d6407994dd10e25_329edd21cb77", csharp, predefined_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_329edd21cb77", 13).
+attr[ast_ts]("n4d6407994dd10e25_329edd21cb77", text, "int").
+child[ast_ts]("n4d6407994dd10e25_e99e054098a6", name, 0, "n4d6407994dd10e25_12cab70bf27d").
+node[ast_ts]("n4d6407994dd10e25_12cab70bf27d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_12cab70bf27d", 13).
+attr[ast_ts]("n4d6407994dd10e25_12cab70bf27d", text, "count").
+child[ast_ts]("n4d6407994dd10e25_e16187e0e5cd", body, 0, "n4d6407994dd10e25_1504cf1bb036").
+node[ast_ts]("n4d6407994dd10e25_1504cf1bb036", csharp, block, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_1504cf1bb036", 13).
+last[ast_ts]("n4d6407994dd10e25_1504cf1bb036", 22).
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 0, "n4d6407994dd10e25_b8cba36ec2a4").
+node[ast_ts]("n4d6407994dd10e25_b8cba36ec2a4", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b8cba36ec2a4", 14).
+child[ast_ts]("n4d6407994dd10e25_b8cba36ec2a4", c, 0, "n4d6407994dd10e25_8c500f8cefb2").
+node[ast_ts]("n4d6407994dd10e25_8c500f8cefb2", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8c500f8cefb2", 14).
+child[ast_ts]("n4d6407994dd10e25_8c500f8cefb2", function, 0, "n4d6407994dd10e25_4f02f171710b").
+node[ast_ts]("n4d6407994dd10e25_4f02f171710b", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4f02f171710b", 14).
+child[ast_ts]("n4d6407994dd10e25_4f02f171710b", expression, 0, "n4d6407994dd10e25_71a23e94cc66").
+node[ast_ts]("n4d6407994dd10e25_71a23e94cc66", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_71a23e94cc66", 14).
+attr[ast_ts]("n4d6407994dd10e25_71a23e94cc66", text, "name").
+child[ast_ts]("n4d6407994dd10e25_4f02f171710b", name, 0, "n4d6407994dd10e25_59d0c4bbee7d").
+node[ast_ts]("n4d6407994dd10e25_59d0c4bbee7d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_59d0c4bbee7d", 14).
+attr[ast_ts]("n4d6407994dd10e25_59d0c4bbee7d", text, "Shout").
+child[ast_ts]("n4d6407994dd10e25_8c500f8cefb2", arguments, 0, "n4d6407994dd10e25_4b73c12999cc").
+node[ast_ts]("n4d6407994dd10e25_4b73c12999cc", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4b73c12999cc", 14).
+attr[ast_ts]("n4d6407994dd10e25_4b73c12999cc", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 1, "n4d6407994dd10e25_af4df0439a6a").
+node[ast_ts]("n4d6407994dd10e25_af4df0439a6a", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_af4df0439a6a", 15).
+child[ast_ts]("n4d6407994dd10e25_af4df0439a6a", c, 0, "n4d6407994dd10e25_7387b15b27b9").
+node[ast_ts]("n4d6407994dd10e25_7387b15b27b9", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7387b15b27b9", 15).
+child[ast_ts]("n4d6407994dd10e25_7387b15b27b9", function, 0, "n4d6407994dd10e25_58be277da682").
+node[ast_ts]("n4d6407994dd10e25_58be277da682", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_58be277da682", 15).
+child[ast_ts]("n4d6407994dd10e25_58be277da682", expression, 0, "n4d6407994dd10e25_ee0ab4107470").
+node[ast_ts]("n4d6407994dd10e25_ee0ab4107470", csharp, string_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_ee0ab4107470", 15).
+child[ast_ts]("n4d6407994dd10e25_ee0ab4107470", c, 0, "n4d6407994dd10e25_e802217c4a2c").
+node[ast_ts]("n4d6407994dd10e25_e802217c4a2c", csharp, string_literal_content, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e802217c4a2c", 15).
+attr[ast_ts]("n4d6407994dd10e25_e802217c4a2c", text, "lit").
+child[ast_ts]("n4d6407994dd10e25_58be277da682", name, 0, "n4d6407994dd10e25_440c2078db63").
+node[ast_ts]("n4d6407994dd10e25_440c2078db63", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_440c2078db63", 15).
+attr[ast_ts]("n4d6407994dd10e25_440c2078db63", text, "Shout").
+child[ast_ts]("n4d6407994dd10e25_7387b15b27b9", arguments, 0, "n4d6407994dd10e25_110b5b263c71").
+node[ast_ts]("n4d6407994dd10e25_110b5b263c71", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_110b5b263c71", 15).
+attr[ast_ts]("n4d6407994dd10e25_110b5b263c71", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 2, "n4d6407994dd10e25_c09ce521fe0a").
+node[ast_ts]("n4d6407994dd10e25_c09ce521fe0a", csharp, local_declaration_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c09ce521fe0a", 16).
+child[ast_ts]("n4d6407994dd10e25_c09ce521fe0a", c, 0, "n4d6407994dd10e25_a07dc908c0b6").
+node[ast_ts]("n4d6407994dd10e25_a07dc908c0b6", csharp, variable_declaration, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a07dc908c0b6", 16).
+child[ast_ts]("n4d6407994dd10e25_a07dc908c0b6", type, 0, "n4d6407994dd10e25_9d341a5e1e68").
+node[ast_ts]("n4d6407994dd10e25_9d341a5e1e68", csharp, implicit_type, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9d341a5e1e68", 16).
+attr[ast_ts]("n4d6407994dd10e25_9d341a5e1e68", text, "var").
+attr[ast_ts]("n4d6407994dd10e25_9d341a5e1e68", token, "var").
+child[ast_ts]("n4d6407994dd10e25_a07dc908c0b6", c, 0, "n4d6407994dd10e25_a4ed1827af46").
+node[ast_ts]("n4d6407994dd10e25_a4ed1827af46", csharp, variable_declarator, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a4ed1827af46", 16).
+child[ast_ts]("n4d6407994dd10e25_a4ed1827af46", name, 0, "n4d6407994dd10e25_c5240f1c043d").
+node[ast_ts]("n4d6407994dd10e25_c5240f1c043d", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c5240f1c043d", 16).
+attr[ast_ts]("n4d6407994dd10e25_c5240f1c043d", text, "v").
+attr[ast_ts]("n4d6407994dd10e25_a4ed1827af46", token, "=").
+child[ast_ts]("n4d6407994dd10e25_a4ed1827af46", c, 0, "n4d6407994dd10e25_7f9f18b5a02a").
+node[ast_ts]("n4d6407994dd10e25_7f9f18b5a02a", csharp, string_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7f9f18b5a02a", 16).
+child[ast_ts]("n4d6407994dd10e25_7f9f18b5a02a", c, 0, "n4d6407994dd10e25_bef1924a71ec").
+node[ast_ts]("n4d6407994dd10e25_bef1924a71ec", csharp, string_literal_content, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_bef1924a71ec", 16).
+attr[ast_ts]("n4d6407994dd10e25_bef1924a71ec", text, "x").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 3, "n4d6407994dd10e25_db4adb91255d").
+node[ast_ts]("n4d6407994dd10e25_db4adb91255d", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_db4adb91255d", 16).
+child[ast_ts]("n4d6407994dd10e25_db4adb91255d", c, 0, "n4d6407994dd10e25_34629a94803f").
+node[ast_ts]("n4d6407994dd10e25_34629a94803f", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_34629a94803f", 16).
+child[ast_ts]("n4d6407994dd10e25_34629a94803f", function, 0, "n4d6407994dd10e25_82fc69f30b57").
+node[ast_ts]("n4d6407994dd10e25_82fc69f30b57", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_82fc69f30b57", 16).
+child[ast_ts]("n4d6407994dd10e25_82fc69f30b57", expression, 0, "n4d6407994dd10e25_3de63430034e").
+node[ast_ts]("n4d6407994dd10e25_3de63430034e", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3de63430034e", 16).
+attr[ast_ts]("n4d6407994dd10e25_3de63430034e", text, "v").
+child[ast_ts]("n4d6407994dd10e25_82fc69f30b57", name, 0, "n4d6407994dd10e25_feb5a93fe47e").
+node[ast_ts]("n4d6407994dd10e25_feb5a93fe47e", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_feb5a93fe47e", 16).
+attr[ast_ts]("n4d6407994dd10e25_feb5a93fe47e", text, "Twice").
+child[ast_ts]("n4d6407994dd10e25_34629a94803f", arguments, 0, "n4d6407994dd10e25_3e0d22e9f453").
+node[ast_ts]("n4d6407994dd10e25_3e0d22e9f453", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3e0d22e9f453", 16).
+attr[ast_ts]("n4d6407994dd10e25_3e0d22e9f453", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 4, "n4d6407994dd10e25_fe97d23efb61").
+node[ast_ts]("n4d6407994dd10e25_fe97d23efb61", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_fe97d23efb61", 17).
+child[ast_ts]("n4d6407994dd10e25_fe97d23efb61", c, 0, "n4d6407994dd10e25_3b3046819ac0").
+node[ast_ts]("n4d6407994dd10e25_3b3046819ac0", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_3b3046819ac0", 17).
+child[ast_ts]("n4d6407994dd10e25_3b3046819ac0", function, 0, "n4d6407994dd10e25_f7a9e7433c72").
+node[ast_ts]("n4d6407994dd10e25_f7a9e7433c72", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f7a9e7433c72", 17).
+child[ast_ts]("n4d6407994dd10e25_f7a9e7433c72", expression, 0, "n4d6407994dd10e25_a0b5f7d3dba8").
+node[ast_ts]("n4d6407994dd10e25_a0b5f7d3dba8", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a0b5f7d3dba8", 17).
+attr[ast_ts]("n4d6407994dd10e25_a0b5f7d3dba8", text, "count").
+child[ast_ts]("n4d6407994dd10e25_f7a9e7433c72", name, 0, "n4d6407994dd10e25_9ce22f496700").
+node[ast_ts]("n4d6407994dd10e25_9ce22f496700", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9ce22f496700", 17).
+attr[ast_ts]("n4d6407994dd10e25_9ce22f496700", text, "Twice").
+child[ast_ts]("n4d6407994dd10e25_3b3046819ac0", arguments, 0, "n4d6407994dd10e25_d6261352a05e").
+node[ast_ts]("n4d6407994dd10e25_d6261352a05e", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d6261352a05e", 17).
+attr[ast_ts]("n4d6407994dd10e25_d6261352a05e", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 5, "n4d6407994dd10e25_8651bdc5e6af").
+node[ast_ts]("n4d6407994dd10e25_8651bdc5e6af", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_8651bdc5e6af", 18).
+child[ast_ts]("n4d6407994dd10e25_8651bdc5e6af", c, 0, "n4d6407994dd10e25_be74a544e589").
+node[ast_ts]("n4d6407994dd10e25_be74a544e589", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_be74a544e589", 18).
+child[ast_ts]("n4d6407994dd10e25_be74a544e589", function, 0, "n4d6407994dd10e25_7cb55708e35b").
+node[ast_ts]("n4d6407994dd10e25_7cb55708e35b", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7cb55708e35b", 18).
+child[ast_ts]("n4d6407994dd10e25_7cb55708e35b", expression, 0, "n4d6407994dd10e25_094fa30d2b4f").
+node[ast_ts]("n4d6407994dd10e25_094fa30d2b4f", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_094fa30d2b4f", 18).
+attr[ast_ts]("n4d6407994dd10e25_094fa30d2b4f", text, "maybe").
+child[ast_ts]("n4d6407994dd10e25_7cb55708e35b", name, 0, "n4d6407994dd10e25_e713b698729f").
+node[ast_ts]("n4d6407994dd10e25_e713b698729f", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e713b698729f", 18).
+attr[ast_ts]("n4d6407994dd10e25_e713b698729f", text, "Twice").
+child[ast_ts]("n4d6407994dd10e25_be74a544e589", arguments, 0, "n4d6407994dd10e25_c50f12820c9f").
+node[ast_ts]("n4d6407994dd10e25_c50f12820c9f", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c50f12820c9f", 18).
+attr[ast_ts]("n4d6407994dd10e25_c50f12820c9f", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 6, "n4d6407994dd10e25_d22bee734471").
+node[ast_ts]("n4d6407994dd10e25_d22bee734471", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_d22bee734471", 19).
+child[ast_ts]("n4d6407994dd10e25_d22bee734471", c, 0, "n4d6407994dd10e25_4a0977aa6f02").
+node[ast_ts]("n4d6407994dd10e25_4a0977aa6f02", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_4a0977aa6f02", 19).
+child[ast_ts]("n4d6407994dd10e25_4a0977aa6f02", function, 0, "n4d6407994dd10e25_5a2e0df47f65").
+node[ast_ts]("n4d6407994dd10e25_5a2e0df47f65", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5a2e0df47f65", 19).
+child[ast_ts]("n4d6407994dd10e25_5a2e0df47f65", expression, 0, "n4d6407994dd10e25_81dbcda77de4").
+node[ast_ts]("n4d6407994dd10e25_81dbcda77de4", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_81dbcda77de4", 19).
+attr[ast_ts]("n4d6407994dd10e25_81dbcda77de4", text, "name").
+child[ast_ts]("n4d6407994dd10e25_5a2e0df47f65", name, 0, "n4d6407994dd10e25_7514b472a041").
+node[ast_ts]("n4d6407994dd10e25_7514b472a041", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_7514b472a041", 19).
+attr[ast_ts]("n4d6407994dd10e25_7514b472a041", text, "Pad").
+child[ast_ts]("n4d6407994dd10e25_4a0977aa6f02", arguments, 0, "n4d6407994dd10e25_6230f830aec6").
+node[ast_ts]("n4d6407994dd10e25_6230f830aec6", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_6230f830aec6", 19).
+attr[ast_ts]("n4d6407994dd10e25_6230f830aec6", text, "()").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 7, "n4d6407994dd10e25_e2c290f5d077").
+node[ast_ts]("n4d6407994dd10e25_e2c290f5d077", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e2c290f5d077", 20).
+child[ast_ts]("n4d6407994dd10e25_e2c290f5d077", c, 0, "n4d6407994dd10e25_562cd0ceeb80").
+node[ast_ts]("n4d6407994dd10e25_562cd0ceeb80", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_562cd0ceeb80", 20).
+child[ast_ts]("n4d6407994dd10e25_562cd0ceeb80", function, 0, "n4d6407994dd10e25_a15ed1d7d4d1").
+node[ast_ts]("n4d6407994dd10e25_a15ed1d7d4d1", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a15ed1d7d4d1", 20).
+child[ast_ts]("n4d6407994dd10e25_a15ed1d7d4d1", expression, 0, "n4d6407994dd10e25_f14ae26d29d8").
+node[ast_ts]("n4d6407994dd10e25_f14ae26d29d8", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_f14ae26d29d8", 20).
+attr[ast_ts]("n4d6407994dd10e25_f14ae26d29d8", text, "name").
+child[ast_ts]("n4d6407994dd10e25_a15ed1d7d4d1", name, 0, "n4d6407994dd10e25_9d5b5b448b58").
+node[ast_ts]("n4d6407994dd10e25_9d5b5b448b58", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_9d5b5b448b58", 20).
+attr[ast_ts]("n4d6407994dd10e25_9d5b5b448b58", text, "Join").
+child[ast_ts]("n4d6407994dd10e25_562cd0ceeb80", arguments, 0, "n4d6407994dd10e25_775b7ac0d53f").
+node[ast_ts]("n4d6407994dd10e25_775b7ac0d53f", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_775b7ac0d53f", 20).
+child[ast_ts]("n4d6407994dd10e25_775b7ac0d53f", c, 0, "n4d6407994dd10e25_48caab23e18f").
+node[ast_ts]("n4d6407994dd10e25_48caab23e18f", csharp, argument, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_48caab23e18f", 20).
+child[ast_ts]("n4d6407994dd10e25_48caab23e18f", c, 0, "n4d6407994dd10e25_a6f4c3e4a77a").
+node[ast_ts]("n4d6407994dd10e25_a6f4c3e4a77a", csharp, integer_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a6f4c3e4a77a", 20).
+attr[ast_ts]("n4d6407994dd10e25_a6f4c3e4a77a", text, "1").
+child[ast_ts]("n4d6407994dd10e25_775b7ac0d53f", c, 1, "n4d6407994dd10e25_480d386b6336").
+node[ast_ts]("n4d6407994dd10e25_480d386b6336", csharp, argument, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_480d386b6336", 20).
+child[ast_ts]("n4d6407994dd10e25_480d386b6336", c, 0, "n4d6407994dd10e25_c985eb81652c").
+node[ast_ts]("n4d6407994dd10e25_c985eb81652c", csharp, integer_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_c985eb81652c", 20).
+attr[ast_ts]("n4d6407994dd10e25_c985eb81652c", text, "2").
+child[ast_ts]("n4d6407994dd10e25_775b7ac0d53f", c, 2, "n4d6407994dd10e25_5eeb05f85a64").
+node[ast_ts]("n4d6407994dd10e25_5eeb05f85a64", csharp, argument, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_5eeb05f85a64", 20).
+child[ast_ts]("n4d6407994dd10e25_5eeb05f85a64", c, 0, "n4d6407994dd10e25_e5f6a48eff5d").
+node[ast_ts]("n4d6407994dd10e25_e5f6a48eff5d", csharp, integer_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e5f6a48eff5d", 20).
+attr[ast_ts]("n4d6407994dd10e25_e5f6a48eff5d", text, "3").
+child[ast_ts]("n4d6407994dd10e25_1504cf1bb036", c, 8, "n4d6407994dd10e25_072e861157da").
+node[ast_ts]("n4d6407994dd10e25_072e861157da", csharp, expression_statement, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_072e861157da", 21).
+child[ast_ts]("n4d6407994dd10e25_072e861157da", c, 0, "n4d6407994dd10e25_e54ed8973934").
+node[ast_ts]("n4d6407994dd10e25_e54ed8973934", csharp, invocation_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_e54ed8973934", 21).
+child[ast_ts]("n4d6407994dd10e25_e54ed8973934", function, 0, "n4d6407994dd10e25_31472ef41e78").
+node[ast_ts]("n4d6407994dd10e25_31472ef41e78", csharp, member_access_expression, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_31472ef41e78", 21).
+child[ast_ts]("n4d6407994dd10e25_31472ef41e78", expression, 0, "n4d6407994dd10e25_92f4df55c8ee").
+node[ast_ts]("n4d6407994dd10e25_92f4df55c8ee", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_92f4df55c8ee", 21).
+attr[ast_ts]("n4d6407994dd10e25_92f4df55c8ee", text, "name").
+child[ast_ts]("n4d6407994dd10e25_31472ef41e78", name, 0, "n4d6407994dd10e25_43106a7d134e").
+node[ast_ts]("n4d6407994dd10e25_43106a7d134e", csharp, identifier, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_43106a7d134e", 21).
+attr[ast_ts]("n4d6407994dd10e25_43106a7d134e", text, "Join").
+child[ast_ts]("n4d6407994dd10e25_e54ed8973934", arguments, 0, "n4d6407994dd10e25_b503362eeae2").
+node[ast_ts]("n4d6407994dd10e25_b503362eeae2", csharp, argument_list, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_b503362eeae2", 21).
+child[ast_ts]("n4d6407994dd10e25_b503362eeae2", c, 0, "n4d6407994dd10e25_092e5de8e595").
+node[ast_ts]("n4d6407994dd10e25_092e5de8e595", csharp, argument, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_092e5de8e595", 21).
+child[ast_ts]("n4d6407994dd10e25_092e5de8e595", c, 0, "n4d6407994dd10e25_a6b05606938e").
+node[ast_ts]("n4d6407994dd10e25_a6b05606938e", csharp, string_literal, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_a6b05606938e", 21).
+child[ast_ts]("n4d6407994dd10e25_a6b05606938e", c, 0, "n4d6407994dd10e25_932c5facdfd4").
+node[ast_ts]("n4d6407994dd10e25_932c5facdfd4", csharp, string_literal_content, "App/Ext.cs").
+line[ast_ts]("n4d6407994dd10e25_932c5facdfd4", 21).
+attr[ast_ts]("n4d6407994dd10e25_932c5facdfd4", text, ",").
+file[ast_ts]("nc18b6d4c8b47edc3_root", "App/Server.cs", csharp).
+node[ast_ts]("nc18b6d4c8b47edc3_root", csharp, compilation_unit, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_root", 1).
+last[ast_ts]("nc18b6d4c8b47edc3_root", 12).
+child[ast_ts]("nc18b6d4c8b47edc3_root", c, 0, "nc18b6d4c8b47edc3_e980fc2b9743").
+node[ast_ts]("nc18b6d4c8b47edc3_e980fc2b9743", csharp, using_directive, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_e980fc2b9743", 1).
+child[ast_ts]("nc18b6d4c8b47edc3_e980fc2b9743", c, 0, "nc18b6d4c8b47edc3_344798370af6").
+node[ast_ts]("nc18b6d4c8b47edc3_344798370af6", csharp, qualified_name, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_344798370af6", 1).
+child[ast_ts]("nc18b6d4c8b47edc3_344798370af6", qualifier, 0, "nc18b6d4c8b47edc3_c96eed129781").
+node[ast_ts]("nc18b6d4c8b47edc3_c96eed129781", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_c96eed129781", 1).
+attr[ast_ts]("nc18b6d4c8b47edc3_c96eed129781", text, "App").
+child[ast_ts]("nc18b6d4c8b47edc3_344798370af6", name, 0, "nc18b6d4c8b47edc3_d6cbfcf04e27").
+node[ast_ts]("nc18b6d4c8b47edc3_d6cbfcf04e27", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_d6cbfcf04e27", 1).
+attr[ast_ts]("nc18b6d4c8b47edc3_d6cbfcf04e27", text, "Util").
+child[ast_ts]("nc18b6d4c8b47edc3_root", c, 1, "nc18b6d4c8b47edc3_91476a294f8d").
+node[ast_ts]("nc18b6d4c8b47edc3_91476a294f8d", csharp, namespace_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_91476a294f8d", 2).
+last[ast_ts]("nc18b6d4c8b47edc3_91476a294f8d", 12).
+child[ast_ts]("nc18b6d4c8b47edc3_91476a294f8d", name, 0, "nc18b6d4c8b47edc3_c83f822107a3").
+node[ast_ts]("nc18b6d4c8b47edc3_c83f822107a3", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_c83f822107a3", 2).
+attr[ast_ts]("nc18b6d4c8b47edc3_c83f822107a3", text, "App").
+child[ast_ts]("nc18b6d4c8b47edc3_91476a294f8d", body, 0, "nc18b6d4c8b47edc3_5f4c2c2c0b76").
+node[ast_ts]("nc18b6d4c8b47edc3_5f4c2c2c0b76", csharp, declaration_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_5f4c2c2c0b76", 2).
+last[ast_ts]("nc18b6d4c8b47edc3_5f4c2c2c0b76", 12).
+child[ast_ts]("nc18b6d4c8b47edc3_5f4c2c2c0b76", c, 0, "nc18b6d4c8b47edc3_22bd417d9b71").
+node[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", csharp, class_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", 3).
+last[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", 11).
+child[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", c, 0, "nc18b6d4c8b47edc3_13706fbbd56d").
+node[ast_ts]("nc18b6d4c8b47edc3_13706fbbd56d", csharp, modifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_13706fbbd56d", 3).
+attr[ast_ts]("nc18b6d4c8b47edc3_13706fbbd56d", text, "public").
+attr[ast_ts]("nc18b6d4c8b47edc3_13706fbbd56d", token, "public").
+child[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", name, 0, "nc18b6d4c8b47edc3_f55700a8ad2d").
+node[ast_ts]("nc18b6d4c8b47edc3_f55700a8ad2d", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f55700a8ad2d", 3).
+attr[ast_ts]("nc18b6d4c8b47edc3_f55700a8ad2d", text, "Server").
+child[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", c, 1, "nc18b6d4c8b47edc3_f0b837208e23").
+node[ast_ts]("nc18b6d4c8b47edc3_f0b837208e23", csharp, base_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f0b837208e23", 3).
+child[ast_ts]("nc18b6d4c8b47edc3_f0b837208e23", c, 0, "nc18b6d4c8b47edc3_b734a2df2fb2").
+node[ast_ts]("nc18b6d4c8b47edc3_b734a2df2fb2", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_b734a2df2fb2", 3).
+attr[ast_ts]("nc18b6d4c8b47edc3_b734a2df2fb2", text, "BaseServer").
+child[ast_ts]("nc18b6d4c8b47edc3_f0b837208e23", c, 1, "nc18b6d4c8b47edc3_3bcb3b4f2cae").
+node[ast_ts]("nc18b6d4c8b47edc3_3bcb3b4f2cae", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_3bcb3b4f2cae", 3).
+attr[ast_ts]("nc18b6d4c8b47edc3_3bcb3b4f2cae", text, "IRunner").
+child[ast_ts]("nc18b6d4c8b47edc3_22bd417d9b71", body, 0, "nc18b6d4c8b47edc3_1aa315439c8a").
+node[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", csharp, declaration_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", 3).
+last[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", 11).
+child[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", c, 0, "nc18b6d4c8b47edc3_3e437680c2ac").
+node[ast_ts]("nc18b6d4c8b47edc3_3e437680c2ac", csharp, field_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_3e437680c2ac", 4).
+child[ast_ts]("nc18b6d4c8b47edc3_3e437680c2ac", c, 0, "nc18b6d4c8b47edc3_6fd825497790").
+node[ast_ts]("nc18b6d4c8b47edc3_6fd825497790", csharp, modifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_6fd825497790", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_6fd825497790", text, "private").
+attr[ast_ts]("nc18b6d4c8b47edc3_6fd825497790", token, "private").
+child[ast_ts]("nc18b6d4c8b47edc3_3e437680c2ac", c, 1, "nc18b6d4c8b47edc3_29533c233b06").
+node[ast_ts]("nc18b6d4c8b47edc3_29533c233b06", csharp, variable_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_29533c233b06", 4).
+child[ast_ts]("nc18b6d4c8b47edc3_29533c233b06", type, 0, "nc18b6d4c8b47edc3_26f6667dc091").
+node[ast_ts]("nc18b6d4c8b47edc3_26f6667dc091", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_26f6667dc091", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_26f6667dc091", text, "Checker").
+child[ast_ts]("nc18b6d4c8b47edc3_29533c233b06", c, 0, "nc18b6d4c8b47edc3_fda9885bcc4e").
+node[ast_ts]("nc18b6d4c8b47edc3_fda9885bcc4e", csharp, variable_declarator, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_fda9885bcc4e", 4).
+child[ast_ts]("nc18b6d4c8b47edc3_fda9885bcc4e", name, 0, "nc18b6d4c8b47edc3_c018f1b3e82b").
+node[ast_ts]("nc18b6d4c8b47edc3_c018f1b3e82b", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_c018f1b3e82b", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_c018f1b3e82b", text, "checker").
+attr[ast_ts]("nc18b6d4c8b47edc3_fda9885bcc4e", token, "=").
+child[ast_ts]("nc18b6d4c8b47edc3_fda9885bcc4e", c, 0, "nc18b6d4c8b47edc3_2020420996d9").
+node[ast_ts]("nc18b6d4c8b47edc3_2020420996d9", csharp, object_creation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_2020420996d9", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_2020420996d9", token, "new").
+child[ast_ts]("nc18b6d4c8b47edc3_2020420996d9", type, 0, "nc18b6d4c8b47edc3_2c7a46fdfaff").
+node[ast_ts]("nc18b6d4c8b47edc3_2c7a46fdfaff", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_2c7a46fdfaff", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_2c7a46fdfaff", text, "Checker").
+child[ast_ts]("nc18b6d4c8b47edc3_2020420996d9", arguments, 0, "nc18b6d4c8b47edc3_d6ade1c9b2be").
+node[ast_ts]("nc18b6d4c8b47edc3_d6ade1c9b2be", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_d6ade1c9b2be", 4).
+attr[ast_ts]("nc18b6d4c8b47edc3_d6ade1c9b2be", text, "()").
+child[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", c, 1, "nc18b6d4c8b47edc3_dd70e4d3b98b").
+node[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", csharp, method_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", 5).
+last[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", 9).
+child[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", c, 0, "nc18b6d4c8b47edc3_f0a5dd5416e2").
+node[ast_ts]("nc18b6d4c8b47edc3_f0a5dd5416e2", csharp, modifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f0a5dd5416e2", 5).
+attr[ast_ts]("nc18b6d4c8b47edc3_f0a5dd5416e2", text, "public").
+attr[ast_ts]("nc18b6d4c8b47edc3_f0a5dd5416e2", token, "public").
+child[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", returns, 0, "nc18b6d4c8b47edc3_9f051c8990df").
+node[ast_ts]("nc18b6d4c8b47edc3_9f051c8990df", csharp, predefined_type, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_9f051c8990df", 5).
+attr[ast_ts]("nc18b6d4c8b47edc3_9f051c8990df", text, "void").
+child[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", name, 0, "nc18b6d4c8b47edc3_acebeedcade3").
+node[ast_ts]("nc18b6d4c8b47edc3_acebeedcade3", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_acebeedcade3", 5).
+attr[ast_ts]("nc18b6d4c8b47edc3_acebeedcade3", text, "Run").
+child[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", parameters, 0, "nc18b6d4c8b47edc3_c9a5355b9eb3").
+node[ast_ts]("nc18b6d4c8b47edc3_c9a5355b9eb3", csharp, parameter_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_c9a5355b9eb3", 5).
+attr[ast_ts]("nc18b6d4c8b47edc3_c9a5355b9eb3", text, "()").
+child[ast_ts]("nc18b6d4c8b47edc3_dd70e4d3b98b", body, 0, "nc18b6d4c8b47edc3_dfd5866826ef").
+node[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", csharp, block, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", 5).
+last[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", 9).
+child[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", c, 0, "nc18b6d4c8b47edc3_fd3ed6dda896").
+node[ast_ts]("nc18b6d4c8b47edc3_fd3ed6dda896", csharp, expression_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_fd3ed6dda896", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_fd3ed6dda896", c, 0, "nc18b6d4c8b47edc3_d893b388dd37").
+node[ast_ts]("nc18b6d4c8b47edc3_d893b388dd37", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_d893b388dd37", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_d893b388dd37", function, 0, "nc18b6d4c8b47edc3_b9b0b7f1d29e").
+node[ast_ts]("nc18b6d4c8b47edc3_b9b0b7f1d29e", csharp, member_access_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_b9b0b7f1d29e", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_b9b0b7f1d29e", expression, "this").
+child[ast_ts]("nc18b6d4c8b47edc3_b9b0b7f1d29e", name, 0, "nc18b6d4c8b47edc3_7b28d45fd42d").
+node[ast_ts]("nc18b6d4c8b47edc3_7b28d45fd42d", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_7b28d45fd42d", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_7b28d45fd42d", text, "Start").
+child[ast_ts]("nc18b6d4c8b47edc3_d893b388dd37", arguments, 0, "nc18b6d4c8b47edc3_1497148a2b53").
+node[ast_ts]("nc18b6d4c8b47edc3_1497148a2b53", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_1497148a2b53", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_1497148a2b53", c, 0, "nc18b6d4c8b47edc3_47a0a6e300c7").
+node[ast_ts]("nc18b6d4c8b47edc3_47a0a6e300c7", csharp, argument, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_47a0a6e300c7", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_47a0a6e300c7", c, 0, "nc18b6d4c8b47edc3_9f1704527880").
+node[ast_ts]("nc18b6d4c8b47edc3_9f1704527880", csharp, integer_literal, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_9f1704527880", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_9f1704527880", text, "1").
+child[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", c, 1, "nc18b6d4c8b47edc3_49ce85a71093").
+node[ast_ts]("nc18b6d4c8b47edc3_49ce85a71093", csharp, expression_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_49ce85a71093", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_49ce85a71093", c, 0, "nc18b6d4c8b47edc3_ba1b2fb91124").
+node[ast_ts]("nc18b6d4c8b47edc3_ba1b2fb91124", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_ba1b2fb91124", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_ba1b2fb91124", function, 0, "nc18b6d4c8b47edc3_3a43235d5ffc").
+node[ast_ts]("nc18b6d4c8b47edc3_3a43235d5ffc", csharp, member_access_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_3a43235d5ffc", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_3a43235d5ffc", expression, 0, "nc18b6d4c8b47edc3_fffe7f77decd").
+node[ast_ts]("nc18b6d4c8b47edc3_fffe7f77decd", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_fffe7f77decd", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_fffe7f77decd", text, "checker").
+child[ast_ts]("nc18b6d4c8b47edc3_3a43235d5ffc", name, 0, "nc18b6d4c8b47edc3_bd6bea57a229").
+node[ast_ts]("nc18b6d4c8b47edc3_bd6bea57a229", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_bd6bea57a229", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_bd6bea57a229", text, "Check").
+child[ast_ts]("nc18b6d4c8b47edc3_ba1b2fb91124", arguments, 0, "nc18b6d4c8b47edc3_2193607fed0d").
+node[ast_ts]("nc18b6d4c8b47edc3_2193607fed0d", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_2193607fed0d", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_2193607fed0d", c, 0, "nc18b6d4c8b47edc3_49175086bad1").
+node[ast_ts]("nc18b6d4c8b47edc3_49175086bad1", csharp, argument, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_49175086bad1", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_49175086bad1", c, 0, "nc18b6d4c8b47edc3_ded0c4619bfc").
+node[ast_ts]("nc18b6d4c8b47edc3_ded0c4619bfc", csharp, string_literal, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_ded0c4619bfc", 6).
+child[ast_ts]("nc18b6d4c8b47edc3_ded0c4619bfc", c, 0, "nc18b6d4c8b47edc3_7d90c2605808").
+node[ast_ts]("nc18b6d4c8b47edc3_7d90c2605808", csharp, string_literal_content, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_7d90c2605808", 6).
+attr[ast_ts]("nc18b6d4c8b47edc3_7d90c2605808", text, "x").
+child[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", c, 2, "nc18b6d4c8b47edc3_f27e77cc21a9").
+node[ast_ts]("nc18b6d4c8b47edc3_f27e77cc21a9", csharp, expression_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f27e77cc21a9", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_f27e77cc21a9", c, 0, "nc18b6d4c8b47edc3_e6c2db9f2ab0").
+node[ast_ts]("nc18b6d4c8b47edc3_e6c2db9f2ab0", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_e6c2db9f2ab0", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_e6c2db9f2ab0", function, 0, "nc18b6d4c8b47edc3_179f7a739001").
+node[ast_ts]("nc18b6d4c8b47edc3_179f7a739001", csharp, member_access_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_179f7a739001", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_179f7a739001", expression, 0, "nc18b6d4c8b47edc3_ae8b4f9ab3b0").
+node[ast_ts]("nc18b6d4c8b47edc3_ae8b4f9ab3b0", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_ae8b4f9ab3b0", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_ae8b4f9ab3b0", function, 0, "nc18b6d4c8b47edc3_80030dba6b76").
+node[ast_ts]("nc18b6d4c8b47edc3_80030dba6b76", csharp, member_access_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_80030dba6b76", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_80030dba6b76", expression, 0, "nc18b6d4c8b47edc3_191564328589").
+node[ast_ts]("nc18b6d4c8b47edc3_191564328589", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_191564328589", 7).
+attr[ast_ts]("nc18b6d4c8b47edc3_191564328589", text, "Checker").
+child[ast_ts]("nc18b6d4c8b47edc3_80030dba6b76", name, 0, "nc18b6d4c8b47edc3_566175f6dbaa").
+node[ast_ts]("nc18b6d4c8b47edc3_566175f6dbaa", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_566175f6dbaa", 7).
+attr[ast_ts]("nc18b6d4c8b47edc3_566175f6dbaa", text, "Make").
+child[ast_ts]("nc18b6d4c8b47edc3_ae8b4f9ab3b0", arguments, 0, "nc18b6d4c8b47edc3_0cf01cf71a9e").
+node[ast_ts]("nc18b6d4c8b47edc3_0cf01cf71a9e", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_0cf01cf71a9e", 7).
+attr[ast_ts]("nc18b6d4c8b47edc3_0cf01cf71a9e", text, "()").
+child[ast_ts]("nc18b6d4c8b47edc3_179f7a739001", name, 0, "nc18b6d4c8b47edc3_3015125e20c1").
+node[ast_ts]("nc18b6d4c8b47edc3_3015125e20c1", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_3015125e20c1", 7).
+attr[ast_ts]("nc18b6d4c8b47edc3_3015125e20c1", text, "Check").
+child[ast_ts]("nc18b6d4c8b47edc3_e6c2db9f2ab0", arguments, 0, "nc18b6d4c8b47edc3_7ea135af8f84").
+node[ast_ts]("nc18b6d4c8b47edc3_7ea135af8f84", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_7ea135af8f84", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_7ea135af8f84", c, 0, "nc18b6d4c8b47edc3_6c1d7e8b53d8").
+node[ast_ts]("nc18b6d4c8b47edc3_6c1d7e8b53d8", csharp, argument, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_6c1d7e8b53d8", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_6c1d7e8b53d8", c, 0, "nc18b6d4c8b47edc3_a3569cd42c37").
+node[ast_ts]("nc18b6d4c8b47edc3_a3569cd42c37", csharp, string_literal, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_a3569cd42c37", 7).
+child[ast_ts]("nc18b6d4c8b47edc3_a3569cd42c37", c, 0, "nc18b6d4c8b47edc3_706888c2d709").
+node[ast_ts]("nc18b6d4c8b47edc3_706888c2d709", csharp, string_literal_content, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_706888c2d709", 7).
+attr[ast_ts]("nc18b6d4c8b47edc3_706888c2d709", text, "y").
+child[ast_ts]("nc18b6d4c8b47edc3_dfd5866826ef", c, 3, "nc18b6d4c8b47edc3_8af183d781bb").
+node[ast_ts]("nc18b6d4c8b47edc3_8af183d781bb", csharp, expression_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_8af183d781bb", 8).
+child[ast_ts]("nc18b6d4c8b47edc3_8af183d781bb", c, 0, "nc18b6d4c8b47edc3_fe716960c8a0").
+node[ast_ts]("nc18b6d4c8b47edc3_fe716960c8a0", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_fe716960c8a0", 8).
+child[ast_ts]("nc18b6d4c8b47edc3_fe716960c8a0", function, 0, "nc18b6d4c8b47edc3_cfe6bf494681").
+node[ast_ts]("nc18b6d4c8b47edc3_cfe6bf494681", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_cfe6bf494681", 8).
+attr[ast_ts]("nc18b6d4c8b47edc3_cfe6bf494681", text, "Log").
+child[ast_ts]("nc18b6d4c8b47edc3_fe716960c8a0", arguments, 0, "nc18b6d4c8b47edc3_25b40b0ff2b1").
+node[ast_ts]("nc18b6d4c8b47edc3_25b40b0ff2b1", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_25b40b0ff2b1", 8).
+attr[ast_ts]("nc18b6d4c8b47edc3_25b40b0ff2b1", text, "()").
+child[ast_ts]("nc18b6d4c8b47edc3_1aa315439c8a", c, 2, "nc18b6d4c8b47edc3_286349f53e7c").
+node[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", csharp, method_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", returns, 0, "nc18b6d4c8b47edc3_fc689f9974d6").
+node[ast_ts]("nc18b6d4c8b47edc3_fc689f9974d6", csharp, predefined_type, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_fc689f9974d6", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_fc689f9974d6", text, "void").
+child[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", name, 0, "nc18b6d4c8b47edc3_171125968239").
+node[ast_ts]("nc18b6d4c8b47edc3_171125968239", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_171125968239", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_171125968239", text, "Start").
+child[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", parameters, 0, "nc18b6d4c8b47edc3_b55c70a06611").
+node[ast_ts]("nc18b6d4c8b47edc3_b55c70a06611", csharp, parameter_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_b55c70a06611", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_b55c70a06611", c, 0, "nc18b6d4c8b47edc3_22f52c98931c").
+node[ast_ts]("nc18b6d4c8b47edc3_22f52c98931c", csharp, parameter, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_22f52c98931c", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_22f52c98931c", type, 0, "nc18b6d4c8b47edc3_de9cac01b524").
+node[ast_ts]("nc18b6d4c8b47edc3_de9cac01b524", csharp, predefined_type, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_de9cac01b524", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_de9cac01b524", text, "int").
+child[ast_ts]("nc18b6d4c8b47edc3_22f52c98931c", name, 0, "nc18b6d4c8b47edc3_f9cb1bc79951").
+node[ast_ts]("nc18b6d4c8b47edc3_f9cb1bc79951", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f9cb1bc79951", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_f9cb1bc79951", text, "n").
+child[ast_ts]("nc18b6d4c8b47edc3_286349f53e7c", body, 0, "nc18b6d4c8b47edc3_70f9ffdfabe2").
+node[ast_ts]("nc18b6d4c8b47edc3_70f9ffdfabe2", csharp, block, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_70f9ffdfabe2", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_70f9ffdfabe2", c, 0, "nc18b6d4c8b47edc3_914a8b5aa93d").
+node[ast_ts]("nc18b6d4c8b47edc3_914a8b5aa93d", csharp, local_declaration_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_914a8b5aa93d", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_914a8b5aa93d", c, 0, "nc18b6d4c8b47edc3_0df77eadb2e2").
+node[ast_ts]("nc18b6d4c8b47edc3_0df77eadb2e2", csharp, variable_declaration, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_0df77eadb2e2", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_0df77eadb2e2", type, 0, "nc18b6d4c8b47edc3_4620e7f2b8ad").
+node[ast_ts]("nc18b6d4c8b47edc3_4620e7f2b8ad", csharp, implicit_type, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_4620e7f2b8ad", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_4620e7f2b8ad", text, "var").
+attr[ast_ts]("nc18b6d4c8b47edc3_4620e7f2b8ad", token, "var").
+child[ast_ts]("nc18b6d4c8b47edc3_0df77eadb2e2", c, 0, "nc18b6d4c8b47edc3_a40df9c685c5").
+node[ast_ts]("nc18b6d4c8b47edc3_a40df9c685c5", csharp, variable_declarator, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_a40df9c685c5", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_a40df9c685c5", name, 0, "nc18b6d4c8b47edc3_2b9de766d0d5").
+node[ast_ts]("nc18b6d4c8b47edc3_2b9de766d0d5", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_2b9de766d0d5", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_2b9de766d0d5", text, "h").
+attr[ast_ts]("nc18b6d4c8b47edc3_a40df9c685c5", token, "=").
+child[ast_ts]("nc18b6d4c8b47edc3_a40df9c685c5", c, 0, "nc18b6d4c8b47edc3_7f87848642a2").
+node[ast_ts]("nc18b6d4c8b47edc3_7f87848642a2", csharp, object_creation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_7f87848642a2", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_7f87848642a2", token, "new").
+child[ast_ts]("nc18b6d4c8b47edc3_7f87848642a2", type, 0, "nc18b6d4c8b47edc3_07e90f90a1cb").
+node[ast_ts]("nc18b6d4c8b47edc3_07e90f90a1cb", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_07e90f90a1cb", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_07e90f90a1cb", text, "Helper").
+child[ast_ts]("nc18b6d4c8b47edc3_7f87848642a2", arguments, 0, "nc18b6d4c8b47edc3_37935ed69b90").
+node[ast_ts]("nc18b6d4c8b47edc3_37935ed69b90", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_37935ed69b90", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_37935ed69b90", text, "()").
+child[ast_ts]("nc18b6d4c8b47edc3_70f9ffdfabe2", c, 1, "nc18b6d4c8b47edc3_2f6996335175").
+node[ast_ts]("nc18b6d4c8b47edc3_2f6996335175", csharp, expression_statement, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_2f6996335175", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_2f6996335175", c, 0, "nc18b6d4c8b47edc3_5a57ca2e6e10").
+node[ast_ts]("nc18b6d4c8b47edc3_5a57ca2e6e10", csharp, invocation_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_5a57ca2e6e10", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_5a57ca2e6e10", function, 0, "nc18b6d4c8b47edc3_a3bc5f3701c4").
+node[ast_ts]("nc18b6d4c8b47edc3_a3bc5f3701c4", csharp, member_access_expression, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_a3bc5f3701c4", 10).
+child[ast_ts]("nc18b6d4c8b47edc3_a3bc5f3701c4", expression, 0, "nc18b6d4c8b47edc3_88aaa32ff4c8").
+node[ast_ts]("nc18b6d4c8b47edc3_88aaa32ff4c8", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_88aaa32ff4c8", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_88aaa32ff4c8", text, "h").
+child[ast_ts]("nc18b6d4c8b47edc3_a3bc5f3701c4", name, 0, "nc18b6d4c8b47edc3_f7deb61e0bf3").
+node[ast_ts]("nc18b6d4c8b47edc3_f7deb61e0bf3", csharp, identifier, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_f7deb61e0bf3", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_f7deb61e0bf3", text, "Go").
+child[ast_ts]("nc18b6d4c8b47edc3_5a57ca2e6e10", arguments, 0, "nc18b6d4c8b47edc3_7e70855ef7c8").
+node[ast_ts]("nc18b6d4c8b47edc3_7e70855ef7c8", csharp, argument_list, "App/Server.cs").
+line[ast_ts]("nc18b6d4c8b47edc3_7e70855ef7c8", 10).
+attr[ast_ts]("nc18b6d4c8b47edc3_7e70855ef7c8", text, "()").
+file[ast_ts]("n880bc1b2c2b15e04_root", "App/Util/Checker.cs", csharp).
+node[ast_ts]("n880bc1b2c2b15e04_root", csharp, compilation_unit, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_root", 1).
+last[ast_ts]("n880bc1b2c2b15e04_root", 3).
+child[ast_ts]("n880bc1b2c2b15e04_root", c, 0, "n880bc1b2c2b15e04_d768d50b5d6d").
+node[ast_ts]("n880bc1b2c2b15e04_d768d50b5d6d", csharp, namespace_declaration, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_d768d50b5d6d", 1).
+last[ast_ts]("n880bc1b2c2b15e04_d768d50b5d6d", 3).
+child[ast_ts]("n880bc1b2c2b15e04_d768d50b5d6d", name, 0, "n880bc1b2c2b15e04_5a43d1952bfe").
+node[ast_ts]("n880bc1b2c2b15e04_5a43d1952bfe", csharp, qualified_name, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_5a43d1952bfe", 1).
+child[ast_ts]("n880bc1b2c2b15e04_5a43d1952bfe", qualifier, 0, "n880bc1b2c2b15e04_770a44fcea2f").
+node[ast_ts]("n880bc1b2c2b15e04_770a44fcea2f", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_770a44fcea2f", 1).
+attr[ast_ts]("n880bc1b2c2b15e04_770a44fcea2f", text, "App").
+child[ast_ts]("n880bc1b2c2b15e04_5a43d1952bfe", name, 0, "n880bc1b2c2b15e04_afb40275ddd9").
+node[ast_ts]("n880bc1b2c2b15e04_afb40275ddd9", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_afb40275ddd9", 1).
+attr[ast_ts]("n880bc1b2c2b15e04_afb40275ddd9", text, "Util").
+child[ast_ts]("n880bc1b2c2b15e04_d768d50b5d6d", body, 0, "n880bc1b2c2b15e04_8348313376b3").
+node[ast_ts]("n880bc1b2c2b15e04_8348313376b3", csharp, declaration_list, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_8348313376b3", 1).
+last[ast_ts]("n880bc1b2c2b15e04_8348313376b3", 3).
+child[ast_ts]("n880bc1b2c2b15e04_8348313376b3", c, 0, "n880bc1b2c2b15e04_b6721b198dce").
+node[ast_ts]("n880bc1b2c2b15e04_b6721b198dce", csharp, class_declaration, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_b6721b198dce", 2).
+child[ast_ts]("n880bc1b2c2b15e04_b6721b198dce", c, 0, "n880bc1b2c2b15e04_81057b44948f").
+node[ast_ts]("n880bc1b2c2b15e04_81057b44948f", csharp, modifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_81057b44948f", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_81057b44948f", text, "public").
+attr[ast_ts]("n880bc1b2c2b15e04_81057b44948f", token, "public").
+child[ast_ts]("n880bc1b2c2b15e04_b6721b198dce", name, 0, "n880bc1b2c2b15e04_f5e1952fb3f0").
+node[ast_ts]("n880bc1b2c2b15e04_f5e1952fb3f0", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_f5e1952fb3f0", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_f5e1952fb3f0", text, "Checker").
+child[ast_ts]("n880bc1b2c2b15e04_b6721b198dce", body, 0, "n880bc1b2c2b15e04_0bb94cda0148").
+node[ast_ts]("n880bc1b2c2b15e04_0bb94cda0148", csharp, declaration_list, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_0bb94cda0148", 2).
+child[ast_ts]("n880bc1b2c2b15e04_0bb94cda0148", c, 0, "n880bc1b2c2b15e04_dd22b1da632b").
+node[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", csharp, method_declaration, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", 2).
+child[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", c, 0, "n880bc1b2c2b15e04_a1e38fe26a60").
+node[ast_ts]("n880bc1b2c2b15e04_a1e38fe26a60", csharp, modifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_a1e38fe26a60", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_a1e38fe26a60", text, "public").
+attr[ast_ts]("n880bc1b2c2b15e04_a1e38fe26a60", token, "public").
+child[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", returns, 0, "n880bc1b2c2b15e04_42410845c872").
+node[ast_ts]("n880bc1b2c2b15e04_42410845c872", csharp, predefined_type, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_42410845c872", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_42410845c872", text, "bool").
+child[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", name, 0, "n880bc1b2c2b15e04_b5c6529f63d8").
+node[ast_ts]("n880bc1b2c2b15e04_b5c6529f63d8", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_b5c6529f63d8", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_b5c6529f63d8", text, "Check").
+child[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", parameters, 0, "n880bc1b2c2b15e04_126d0c0af45e").
+node[ast_ts]("n880bc1b2c2b15e04_126d0c0af45e", csharp, parameter_list, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_126d0c0af45e", 2).
+child[ast_ts]("n880bc1b2c2b15e04_126d0c0af45e", c, 0, "n880bc1b2c2b15e04_d5eafb2516ae").
+node[ast_ts]("n880bc1b2c2b15e04_d5eafb2516ae", csharp, parameter, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_d5eafb2516ae", 2).
+child[ast_ts]("n880bc1b2c2b15e04_d5eafb2516ae", type, 0, "n880bc1b2c2b15e04_ad41d9fac5b4").
+node[ast_ts]("n880bc1b2c2b15e04_ad41d9fac5b4", csharp, predefined_type, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_ad41d9fac5b4", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_ad41d9fac5b4", text, "string").
+child[ast_ts]("n880bc1b2c2b15e04_d5eafb2516ae", name, 0, "n880bc1b2c2b15e04_7517497f5096").
+node[ast_ts]("n880bc1b2c2b15e04_7517497f5096", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_7517497f5096", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_7517497f5096", text, "s").
+child[ast_ts]("n880bc1b2c2b15e04_dd22b1da632b", body, 0, "n880bc1b2c2b15e04_368668f80d95").
+node[ast_ts]("n880bc1b2c2b15e04_368668f80d95", csharp, block, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_368668f80d95", 2).
+child[ast_ts]("n880bc1b2c2b15e04_368668f80d95", c, 0, "n880bc1b2c2b15e04_44c0d89b8c7f").
+node[ast_ts]("n880bc1b2c2b15e04_44c0d89b8c7f", csharp, return_statement, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_44c0d89b8c7f", 2).
+child[ast_ts]("n880bc1b2c2b15e04_44c0d89b8c7f", c, 0, "n880bc1b2c2b15e04_d39039560cde").
+node[ast_ts]("n880bc1b2c2b15e04_d39039560cde", csharp, boolean_literal, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_d39039560cde", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_d39039560cde", text, "true").
+attr[ast_ts]("n880bc1b2c2b15e04_d39039560cde", token, "true").
+child[ast_ts]("n880bc1b2c2b15e04_0bb94cda0148", c, 1, "n880bc1b2c2b15e04_efd82ea9a539").
+node[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", csharp, method_declaration, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", 2).
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", c, 0, "n880bc1b2c2b15e04_ca77bb2996bd").
+node[ast_ts]("n880bc1b2c2b15e04_ca77bb2996bd", csharp, modifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_ca77bb2996bd", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_ca77bb2996bd", text, "public").
+attr[ast_ts]("n880bc1b2c2b15e04_ca77bb2996bd", token, "public").
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", c, 1, "n880bc1b2c2b15e04_39e3b6a54b48").
+node[ast_ts]("n880bc1b2c2b15e04_39e3b6a54b48", csharp, modifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_39e3b6a54b48", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_39e3b6a54b48", text, "static").
+attr[ast_ts]("n880bc1b2c2b15e04_39e3b6a54b48", token, "static").
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", returns, 0, "n880bc1b2c2b15e04_9bd084ef3ad0").
+node[ast_ts]("n880bc1b2c2b15e04_9bd084ef3ad0", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_9bd084ef3ad0", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_9bd084ef3ad0", text, "Checker").
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", name, 0, "n880bc1b2c2b15e04_72772d5bd082").
+node[ast_ts]("n880bc1b2c2b15e04_72772d5bd082", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_72772d5bd082", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_72772d5bd082", text, "Make").
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", parameters, 0, "n880bc1b2c2b15e04_8fe2904134d4").
+node[ast_ts]("n880bc1b2c2b15e04_8fe2904134d4", csharp, parameter_list, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_8fe2904134d4", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_8fe2904134d4", text, "()").
+child[ast_ts]("n880bc1b2c2b15e04_efd82ea9a539", body, 0, "n880bc1b2c2b15e04_681ba2185792").
+node[ast_ts]("n880bc1b2c2b15e04_681ba2185792", csharp, block, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_681ba2185792", 2).
+child[ast_ts]("n880bc1b2c2b15e04_681ba2185792", c, 0, "n880bc1b2c2b15e04_3e58ea389ac6").
+node[ast_ts]("n880bc1b2c2b15e04_3e58ea389ac6", csharp, return_statement, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_3e58ea389ac6", 2).
+child[ast_ts]("n880bc1b2c2b15e04_3e58ea389ac6", c, 0, "n880bc1b2c2b15e04_d011283801ef").
+node[ast_ts]("n880bc1b2c2b15e04_d011283801ef", csharp, object_creation_expression, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_d011283801ef", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_d011283801ef", token, "new").
+child[ast_ts]("n880bc1b2c2b15e04_d011283801ef", type, 0, "n880bc1b2c2b15e04_7bbd14121c06").
+node[ast_ts]("n880bc1b2c2b15e04_7bbd14121c06", csharp, identifier, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_7bbd14121c06", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_7bbd14121c06", text, "Checker").
+child[ast_ts]("n880bc1b2c2b15e04_d011283801ef", arguments, 0, "n880bc1b2c2b15e04_5f3ab4ebeae9").
+node[ast_ts]("n880bc1b2c2b15e04_5f3ab4ebeae9", csharp, argument_list, "App/Util/Checker.cs").
+line[ast_ts]("n880bc1b2c2b15e04_5f3ab4ebeae9", 2).
+attr[ast_ts]("n880bc1b2c2b15e04_5f3ab4ebeae9", text, "()").

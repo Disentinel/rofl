@@ -1,0 +1,39 @@
+-- ocaml.rofl — OCAML, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-ocaml's grammar do what.
+-- A file is a module named by its file (util.ml is Util); `open Util` opens it whole, `Util.f` reads its member f; a
+-- `module M = struct ... end` inside is a holder of its own. `let f x = ...` declares f, `f x y` is one call of f.
+
+ts_root(ocaml, compilation_unit).
+ts_ident(ocaml, value_name). ts_ident(ocaml, value_pattern). ts_ident(ocaml, module_name).
+ts_unit(ocaml, file).
+ts_def(ocaml, let_binding, function, pattern).
+ts_def(ocaml, module_binding, module, c).
+ts_lambda(ocaml, fun_expression, body).
+ts_binder(ocaml, parameter, pattern).
+-- an application is a call unless its function is a constructor (`Some x`, `M.Foo x`) or a polymorphic variant tag
+-- (`Assoc l): those build a value and are no site.
+oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, constructor_path).
+oc_builds[ast_ts](A) :- ts_k[ast_ts](A, ocaml, application_expression), child[ast_ts](A, function, 0, F), ts_k[ast_ts](F, ocaml, tag).
+mark[value](C, call) :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C).
+callee[value](C, F)  :- ts_k[ast_ts](C, ocaml, application_expression), not oc_builds[ast_ts](C), child[ast_ts](C, function, 0, F).
+ts_wrapper(ocaml, parenthesized_expression).
+ts_string(ocaml, string).
+
+-- a value path: `f` is the name f, `M.f` the member f of M
+oc_vp[ast_ts](VP, N) :- ts_k[ast_ts](VP, ocaml, value_path), child[ast_ts](VP, c, 0, N), ts_k[ast_ts](N, ocaml, value_name).
+passes[value](VP, N) :- oc_vp[ast_ts](VP, N).
+oc_qp[ast_ts](VP, MP, K) :- ts_k[ast_ts](VP, ocaml, value_path), child[ast_ts](VP, c, 0, MP), ts_k[ast_ts](MP, ocaml, module_path),
+                            child[ast_ts](VP, c, 1, K).
+member[value](VP, MP, Key) :- oc_qp[ast_ts](VP, MP, K), ts_text[ast_ts](K, Key).
+ts_place[ast_ts](K) :- oc_qp[ast_ts](_, _, K).
+-- a module path names a module of the program (its file, the name in lower case) or a module declared in one
+oc_mp[ast_ts](MP, N, Name) :- ts_k[ast_ts](MP, ocaml, module_path), child[ast_ts](MP, c, I, N), J is I + 1, not child[ast_ts](MP, c, J, _),
+                              ts_text[ast_ts](N, Name).
+passes[value](MP, N) :- oc_mp[ast_ts](MP, N, _).
+module_ref[value](N, S) :- oc_mp[ast_ts](_, N, Name), F is str_sub(Name, 0, 1), oc_lc(F, L), LN is str_len(Name), R is LN - 1,
+                           Rest is str_sub(Name, 1, R), S is concat(L, Rest).
+assign[value](N, N, N) :- module_ref[value](N, _), ts_k[ast_ts](N, ocaml, module_name).
+-- `open M`: the module whole
+spread_props[value](I, 0, N) :- ts_k[ast_ts](I, ocaml, open_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
+ts_import(ocaml, open_module).
+edb(oc_lc).
+oc_lc("A", "a"). oc_lc("B", "b"). oc_lc("C", "c"). oc_lc("D", "d"). oc_lc("E", "e"). oc_lc("F", "f"). oc_lc("G", "g"). oc_lc("H", "h"). oc_lc("I", "i"). oc_lc("J", "j"). oc_lc("K", "k"). oc_lc("L", "l"). oc_lc("M", "m"). oc_lc("N", "n"). oc_lc("O", "o"). oc_lc("P", "p"). oc_lc("Q", "q"). oc_lc("R", "r"). oc_lc("S", "s"). oc_lc("T", "t"). oc_lc("U", "u"). oc_lc("V", "v"). oc_lc("W", "w"). oc_lc("X", "x"). oc_lc("Y", "y"). oc_lc("Z", "z").

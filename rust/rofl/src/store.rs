@@ -64,8 +64,6 @@ use crate::arena::{Arena, Pod};
 use std::sync::Arc as Rc;
 
 mod volume;
-mod wire;
-pub use wire::WIRE_PARTS;
 
 pub type FactId = u32;
 pub type CellId = u32;
@@ -192,6 +190,9 @@ pub struct PremRef(u32);
 const PREM_OTHER: u32 = 1 << 31;
 const PREM_SHIFT: u32 = 29;
 const PREM_LOW: u32 = (1 << PREM_SHIFT) - 1;
+/// The name of a negated or builtin premise no key spells: the rule's element at its position, said again from the
+/// facts the rule's positive premises matched (`Lazy`).
+pub const LAZY: Sym = PREM_LOW;
 
 #[allow(non_snake_case)]
 impl PremRef {
@@ -428,6 +429,14 @@ impl Heights {
     }
     pub fn bytes(&self) -> usize {
         self.v.capacity() * 4
+    }
+    /// By fact id, `u32::MAX` where none is known: as a volume writes them.
+    pub fn raw(&self) -> &[u32] {
+        &self.v
+    }
+    pub fn from_raw(v: Vec<u32>) -> Heights {
+        let n = v.iter().filter(|h| **h != Self::NONE).count();
+        Heights { v, n }
     }
     pub fn retain(&mut self, mut keep: impl FnMut(&FactId, &mut u32) -> bool) {
         for (i, h) in self.v.iter_mut().enumerate() {
@@ -715,6 +724,19 @@ pub type TupId = u32;
 
 const TUP_EMPTY: u32 = u32::MAX;
 
+/// Asks the cache for the line at `p` ahead of a read of it.
+#[inline(always)]
+fn prefetch<T>(p: *const T) {
+    #[cfg(target_arch = "x86_64")]
+    unsafe {
+        core::arch::x86_64::_mm_prefetch(p as *const i8, core::arch::x86_64::_MM_HINT_T0)
+    };
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        core::arch::asm!("prfm pldl1keep, [{0}]", in(reg) p, options(nostack, readonly, preserves_flags))
+    };
+}
+
 fn tup_hash(args: &[Term]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for a in args {
@@ -743,6 +765,134 @@ struct TupSeg {
     sks: Arena<u64>,
     args: Arena<Term>,
     cons: Arena<u32>,
+    /// Beside each slot of `cons`, seven bits of its tuple's hash and a high bit, or 0 where it is empty: a probe
+    /// passes a slot of another tuple without reading its arguments. Built with `cons` here, not kept in a volume (a
+    /// table mapped from one is probed by the arguments until it grows).
+    tags: Vec<u8>,
+}
+
+/// Seven bits of a hash and a high bit: what a table keeps beside a slot, 0 where it is empty.
+fn tag(hash: u64) -> u8 {
+    (hash >> 57) as u8 | 0x80
+}
+
+/// Entries new to an open table (each its value and hash) placed where a probe from the hash finds them: the table
+/// cut in stretches, each filled on a thread in the order of the entries' first slots, and what would run past its
+/// stretch placed after, in order; so the table is the same on any number of threads.
+fn place_all(threads: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, new: &[(u32, u64)]) {
+    const CUTS: usize = 64;
+    let mask = keys.len() - 1;
+    let tagged = tags.len() == keys.len();
+    if threads < 2 || new.len() < 1 << 12 || keys.len() < CUTS * 64 {
+        for &(v, h) in new {
+            let mut i = h as usize & mask;
+            while keys[i] != empty {
+                i = (i + 1) & mask;
+            }
+            keys[i] = v;
+            if tagged {
+                tags[i] = tag(h);
+            }
+        }
+        return;
+    }
+    let len = keys.len() / CUTS;
+    // (each thread cuts its share of the entries; each stretch gathers its own from every share)
+    let step = new.len().div_ceil(threads);
+    let by: Vec<Vec<Vec<(usize, u32, u8)>>> = crate::engine::par::spread(threads, threads, true, |j| {
+        let mut by = vec![Vec::new(); CUTS];
+        for &(v, h) in &new[(j * step).min(new.len())..((j + 1) * step).min(new.len())] {
+            let i = h as usize & mask;
+            by[i / len].push((i, v, tag(h)));
+        }
+        by
+    });
+    let tags_cut: Vec<&mut [u8]> = if tagged { tags.chunks_mut(len).collect() } else { (0..CUTS).map(|_| &mut [][..]).collect() };
+    let jobs: Vec<_> = keys.chunks_mut(len).zip(tags_cut).map(std::sync::Mutex::new).collect();
+    let spill: Vec<Vec<(usize, u32, u8)>> = crate::engine::par::spread(threads, CUTS, true, |c| {
+        let mut j = jobs[c].lock().unwrap();
+        let (keys, tags) = &mut *j;
+        let mut es: Vec<(usize, u32, u8)> = by.iter().flat_map(|b| b[c].iter().copied()).collect();
+        es.sort_unstable();
+        let mut spill = Vec::new();
+        for &(i, v, t) in es.iter() {
+            let mut i = i - c * len;
+            while i < len && keys[i] != empty {
+                i += 1;
+            }
+            if i == len {
+                spill.push((c * len + len - 1, v, t));
+                continue;
+            }
+            keys[i] = v;
+            if tagged {
+                tags[i] = t;
+            }
+        }
+        spill
+    });
+    drop(jobs);
+    for (i, v, t) in spill.into_iter().flatten() {
+        let mut i = (i + 1) & mask;
+        while keys[i] != empty {
+            i = (i + 1) & mask;
+        }
+        keys[i] = v;
+        if tagged {
+            tags[i] = t;
+        }
+    }
+}
+
+/// The threads a table is built on.
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
+}
+
+/// The `n` entries `f` gives (each its value and hash) placed in an empty table, hashed on threads a million at a
+/// time.
+fn rehash(n: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, f: impl Fn(usize) -> (u32, u64) + Sync) {
+    const PIECE: usize = 1 << 14;
+    for lo in (0..n).step_by(1 << 20) {
+        let hi = (lo + (1 << 20)).min(n);
+        let some: Vec<(u32, u64)> = crate::engine::par::spread(cores(), (hi - lo).div_ceil(PIECE), hi - lo > PIECE, |c| (lo + c * PIECE..(lo + (c + 1) * PIECE).min(hi)).map(&f).collect::<Vec<_>>()).concat();
+        place_all(cores(), keys, tags, empty, &some);
+    }
+}
+
+/// Of `n` instances, where `key` gives a hash, each one's first instance of the same key (`same`), the instances cut
+/// by the hash over threads; an instance without a hash is its own.
+fn firsts(threads: usize, n: usize, key: impl Fn(usize) -> Option<u64> + Sync, same: impl Fn(usize, usize) -> bool + Sync) -> Vec<u32> {
+    const PIECE: usize = 1 << 12;
+    let cuts = if threads > 1 { 64 } else { 1 };
+    // (each piece of the keys cut on a thread; a cut then reads its part of every piece, in order)
+    let by: Vec<Vec<Vec<(u32, u64)>>> = crate::engine::par::spread(threads, n.div_ceil(PIECE), threads > 1, |p| {
+        let mut by = vec![Vec::new(); cuts];
+        for k in p * PIECE..((p + 1) * PIECE).min(n) {
+            if let Some(h) = key(k) {
+                by[(h >> 32) as usize % cuts].push((k as u32, h));
+            }
+        }
+        by
+    });
+    let dup: Vec<Vec<(u32, u32)>> = crate::engine::par::spread(threads, cuts, threads > 1, |c| {
+        let mut t: hashbrown::HashTable<(u32, u64)> = hashbrown::HashTable::with_capacity(by.iter().map(|b| b[c].len()).sum());
+        let mut dup = Vec::new();
+        for &(k, h) in by.iter().flat_map(|b| &b[c]) {
+            match t.entry(h, |&(j, g)| g == h && same(j as usize, k as usize), |e| e.1) {
+                hashbrown::hash_table::Entry::Occupied(o) => dup.push((k, o.get().0)),
+                hashbrown::hash_table::Entry::Vacant(v) => {
+                    v.insert((k, h));
+                }
+            }
+        }
+        dup
+    });
+    let mut first: Vec<u32> = (0..n as u32).collect();
+    for (k, j) in dup.into_iter().flatten() {
+        first[k as usize] = j;
+    }
+    first
 }
 
 impl TupSeg {
@@ -765,6 +915,16 @@ impl TupSeg {
     fn len(&self) -> usize {
         self.ends.len()
     }
+    #[inline]
+    fn ahead(&self, hash: u64) {
+        if !self.cons.is_empty() {
+            let i = (hash as usize) & (self.cons.len() - 1);
+            prefetch(&self.cons[i]);
+            if let Some(g) = self.tags.get(i) {
+                prefetch(g);
+            }
+        }
+    }
     fn find(&self, args: &[Term], hash: u64) -> Option<TupId> {
         if self.cons.is_empty() {
             return None;
@@ -776,6 +936,19 @@ impl TupSeg {
     fn slot(&self, args: &[Term], hash: u64) -> usize {
         let mask = self.cons.len() - 1;
         let mut i = (hash as usize) & mask;
+        if self.tags.len() == self.cons.len() {
+            let t = tag(hash);
+            loop {
+                let g = self.tags[i];
+                if g == 0 {
+                    return i;
+                }
+                if g == t && self.args(self.cons[i]) == args {
+                    return i;
+                }
+                i = (i + 1) & mask;
+            }
+        }
         loop {
             let s = self.cons[i];
             if s == TUP_EMPTY || self.args(s) == args {
@@ -789,29 +962,27 @@ impl TupSeg {
     /// a tuple for nothing this table's probe lengths need.
     fn grow(&mut self) {
         let want = ((self.ends.len() + 1) * 2).next_power_of_two().max(64);
-        let mut cons = vec![TUP_EMPTY; want];
-        let mask = want - 1;
-        for k in 0..self.ends.len() {
-            let a = self.args(k as TupId);
-            let mut i = (tup_hash(a) as usize) & mask;
-            while cons[i] != TUP_EMPTY {
-                i = (i + 1) & mask;
-            }
-            cons[i] = k as u32;
-        }
+        let (mut cons, mut tags) = (vec![TUP_EMPTY; want], vec![0u8; want]);
+        let read = crate::engine::par::Read(&*self);
+        rehash(self.ends.len(), &mut cons, &mut tags, TUP_EMPTY, |k| (k as u32, tup_hash(read.get().args(k as TupId))));
         self.cons = cons.into();
+        self.tags = tags;
     }
     /// Room for `n` more tuples of about `n_args` arguments, so a bulk load grows nothing.
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.ends.to_mut().reserve(n);
-        self.sks.to_mut().reserve(n);
-        self.args.to_mut().reserve(n_args);
+        crate::arena::appended(|| {
+            self.ends.to_mut().reserve(n);
+            self.args.to_mut().reserve(n_args);
+        });
         let want = ((self.ends.len() + n + 1) * 2).next_power_of_two().max(self.cons.len());
         if want > self.cons.len() {
             self.cons = vec![TUP_EMPTY; want].into();
+            self.tags = vec![0; want];
             for k in 0..self.ends.len() {
-                let i = self.slot(self.args(k as TupId), tup_hash(self.args(k as TupId)));
+                let h = tup_hash(self.args(k as TupId));
+                let i = self.slot(self.args(k as TupId), h);
                 self.cons.to_mut()[i] = k as u32;
+                self.tags[i] = tag(h);
             }
         }
     }
@@ -823,12 +994,37 @@ impl TupSeg {
         if self.cons[slot] != TUP_EMPTY {
             return self.cons[slot];
         }
-        self.args.to_mut().extend_from_slice(args);
-        let i = self.ends.len() as TupId;
-        self.ends.to_mut().push(self.args.len() as u32);
-        self.sks.to_mut().push(sk());
+        let i = self.push(args, sk());
         self.cons.to_mut()[slot] = i;
+        if let Some(t) = self.tags.get_mut(slot) {
+            *t = tag(hash);
+        }
         i
+    }
+    /// A tuple appended, with its sort key where it has one (not 0): a store whose order nothing observes keeps none.
+    fn push(&mut self, args: &[Term], sk: u64) -> TupId {
+        let i = self.ends.len() as TupId;
+        crate::arena::appended(|| {
+            self.args.to_mut().extend_from_slice(args);
+            self.ends.to_mut().push(self.args.len() as u32);
+            if sk != 0 {
+                let sks = self.sks.to_mut();
+                sks.resize(i as usize, 0);
+                sks.push(sk);
+            }
+        });
+        i
+    }
+    fn sk(&self, t: TupId) -> u64 {
+        self.sks.get(t as usize).copied().unwrap_or(0)
+    }
+    /// The tuples `new` pushed (each its id and hash) placed in the table, or the table grown over them.
+    fn place(&mut self, threads: usize, new: &[(TupId, u64)]) {
+        if self.ends.len() * 4 >= self.cons.len() * 3 {
+            self.grow();
+        } else if !new.is_empty() {
+            place_all(threads, self.cons.to_mut(), &mut self.tags, TUP_EMPTY, new);
+        }
     }
     /// FOUR NUMBERS AND NOT TWO, because the two hid a claim. Rolled up as one
     /// `tups` figure, this table reads as 16 bytes of metadata per tuple and
@@ -840,7 +1036,7 @@ impl TupSeg {
         (
             self.ends.capacity() * 4,
             self.sks.capacity() * 8,
-            self.cons.capacity() * 4,
+            self.cons.capacity() * 4 + self.tags.capacity(),
             self.args.capacity() * 8,
         )
     }
@@ -880,15 +1076,34 @@ impl Tuples {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
+    #[inline]
+    fn ahead(&self, hash: u64) {
+        if self.t0 > 0 {
+            self.base.ahead(hash);
+        }
+        self.top.ahead(hash);
+    }
+    fn find(&self, args: &[Term], hash: u64) -> Option<TupId> {
+        if self.t0 > 0 {
+            if let Some(t) = self.base.find(args, hash) {
+                return Some(t);
+            }
+        }
+        self.top.find(args, hash).map(|t| self.t0 + t)
+    }
+    /// A new tuple appended, its place in the table left to `TupSeg::place`.
+    fn push(&mut self, args: &[Term], sk: u64) -> TupId {
+        self.t0 + self.top.push(args, sk)
+    }
     /// The tuple's identity, created if this is the first fact to carry it.
-    fn intern(&mut self, h: &Heap, args: &[Term]) -> TupId {
+    fn intern(&mut self, h: &Heap, args: &[Term], ordered: bool) -> TupId {
         let hash = tup_hash(args);
         if self.t0 > 0 {
             if let Some(t) = self.base.find(args, hash) {
                 return t;
             }
         }
-        self.t0 + self.top.intern(args, hash, || args_sortkey(h, args))
+        self.t0 + self.top.intern(args, hash, || if ordered { args_sortkey(h, args) } else { 0 })
     }
     fn reserve(&mut self, n: usize, n_args: usize) {
         self.top.reserve(n, n_args);
@@ -897,7 +1112,7 @@ impl Tuples {
         freeze_layer(&mut self.base, &mut self.top, TupSeg::len, |top, b| {
             for t in 0..top.len() as TupId {
                 let a = top.args(t);
-                b.intern(a, tup_hash(a), || top.sks[t as usize]);
+                b.intern(a, tup_hash(a), || top.sk(t));
             }
         });
         self.t0 = self.base.len() as TupId;
@@ -1057,1342 +1272,11 @@ pub struct Facts {
     recs: Col<FactRec>,
     bflags: Rc<Arena<u8>>,
     tups: Tuples,
-    near: Option<Rc<Near>>,
+    /// A fact is found by its tuple: the last fact put of each tuple, and before each fact the one put of its tuple
+    /// before it (EMPTY ends the chain). A tuple is carried by a fact and a half on average.
+    by_tup: Col<u32>,
+    next: Col<u32>,
 }
-
-/// A STRETCH OF THE SCROLL: a store settled and not written again, its own facts at `lo..hi` for every reader.
-pub struct Stretch {
-    /// unfolded when first read
-    store: std::sync::OnceLock<Store>,
-    kept: Option<Kept>,
-    pub lo: FactId,
-    pub hi: FactId,
-    /// kept: its own facts read where they lie, until it is unfolded
-    raw: std::sync::OnceLock<Raw>,
-    /// of a file's own unit kept: its trees, as they were kept
-    forests: std::sync::OnceLock<Vec<Rc<[(Sym, Rc<crate::forest::Forest>)]>>>,
-    /// kept: its firings read where they lie, until it is unfolded
-    wits: std::sync::OnceLock<Wits>,
-    /// kept: something read it where it lies (`Stretch::bodies_read`)
-    opened: std::sync::atomic::AtomicBool,
-    /// the relations it wrote a fact of, and the facts lying elsewhere it holds a firing of: both in order
-    rels: Vec<Sym>,
-    far: Vec<FactId>,
-    /// the relations it wrote a fact of with the book of each, in order
-    books: Vec<(Sym, Sym)>,
-    /// kept: the stretches its firings cite, by their `lo`, as the head names them (`Stretch::cites`)
-    cites: Option<Vec<FactId>>,
-    /// laid again at the ids of a stretch kept: the body that one stood on, which it is written as a patch over
-    base: Option<Body>,
-    /// its own facts of a relation by the value at one argument, made when first read so
-    keyed: Keyed,
-    /// of a unit another node holds: its facts come a relation at a time from there, as asked
-    held: Option<Box<HeldThere>>,
-    /// what readers of other nodes asked the planner's counts of, counted here once
-    counted: std::sync::Mutex<FxMap<GroupsKey, Rc<Counts>>>,
-}
-
-/// A STRETCH ANOTHER NODE HOLDS, as a reader sees it: what it wrote (the relations, its ids) is known, its facts
-/// come from there a relation at a time when a premise first asks one, or one fact where a proof names it; what a
-/// proof reads of its firings comes from there too.
-struct HeldThere {
-    lo: FactId,
-    hi: FactId,
-    rels: Vec<Sym>,
-    /// the stretch read whole from there, where a proof's firings or a tree ask it
-    whole: std::sync::OnceLock<Rc<Stretch>>,
-    trees: std::sync::Mutex<FxMap<usize, Forests>>,
-    /// the firings of its facts asked there, each kept while the view lives
-    fired: std::sync::Mutex<FxMap<FactId, Box<(Vec<Firing>, Store)>>>,
-    pages: Box<[std::sync::OnceLock<Page>]>,
-    /// by id less `lo`: 0 not come; the page's place in `pages` and the fact's in the page; or a fact come alone
-    at: std::sync::OnceLock<Box<[std::sync::atomic::AtomicU64]>>,
-    /// what this reader asks the node that holds it, asked once for all that node's units the reader sees
-    trip: Rc<Trip>,
-    /// whether it kept the firings of the rows of its trees, as its node said it (in this process, its own)
-    vwit: Option<bool>,
-}
-
-/// What a reader asks one node that holds units: a relation's facts, or the planner's counts of it (every shape the
-/// reader's rules read), come for all that node's units the reader sees in one answer.
-pub struct Trip {
-    ask: Rc<dyn Ask>,
-    units: std::sync::Mutex<Vec<std::sync::Weak<Stretch>>>,
-    pages: std::sync::Mutex<FxSet<Sym>>,
-}
-// SAFETY: as `Stretch`: filled under its locks, then read
-unsafe impl Send for Trip {}
-unsafe impl Sync for Trip {}
-
-/// A fact as another node says it: its id, record and arguments.
-pub type Fact = (FactId, FactRec, Box<[Term]>);
-
-/// WHERE A NODE IS ASKED: the questions a reader asks of the units it holds, each stretch named by its `lo`; the
-/// terms in the reader's names.
-pub trait Ask: Send + Sync {
-    /// the facts of `rel` of each stretch `los` names
-    fn pages(&self, rel: Sym, los: &[FactId]) -> Vec<Vec<Fact>>;
-    fn fact(&self, lo: FactId, id: FactId) -> Fact;
-    /// the planner's counts of a premise's shape over the stretches `los`, summed
-    fn counts(&self, los: &[FactId], key: &GroupsKey) -> Counts;
-    /// the forests of the closure `ci` the stretch answers with
-    fn forests(&self, lo: FactId, ci: usize) -> Forests;
-    /// the firings of a fact of the stretch: its rule, tick and premises, and the rows of a tree they read, in a
-    /// store of their own
-    fn firings(&self, lo: FactId, id: FactId) -> (Vec<Firing>, Store);
-    /// the stretch itself, where it is in this process
-    fn here(&self, lo: FactId) -> Option<Rc<Stretch>>;
-    /// the stretch whole, with its firings
-    fn whole(&self, lo: FactId) -> Rc<Stretch>;
-}
-
-pub type Firing = (Sym, u32, Box<[PremRef]>);
-
-
-/// The units of a node of this process, asked in place: the oracle of the seam (`ROFL_HELD`).
-pub struct Here {
-    h: Heap,
-    by_lo: std::sync::Mutex<FxMap<FactId, Rc<Stretch>>>,
-}
-// SAFETY: as `Stretch`
-unsafe impl Send for Here {}
-unsafe impl Sync for Here {}
-
-impl Here {
-    pub fn new(h: Heap) -> Here {
-        Here { h, by_lo: Default::default() }
-    }
-    pub fn put(&self, s: &Rc<Stretch>) {
-        if s.lo == s.hi {
-            return;
-        }
-        self.by_lo.lock().unwrap().insert(s.lo, s.clone());
-    }
-    fn at(&self, lo: FactId) -> Rc<Stretch> {
-        self.by_lo.lock().unwrap().get(&lo).expect("a unit the node holds").clone()
-    }
-}
-
-/// A fact of a stretch, as it is said.
-pub fn fact_of(s: &Stretch, id: FactId) -> Fact {
-    (id, s.rec(id), s.args(id).into())
-}
-
-impl Ask for Here {
-    fn pages(&self, rel: Sym, los: &[FactId]) -> Vec<Vec<Fact>> {
-        los.iter().map(|&lo| { let s = self.at(lo); s.of_rel(rel).into_iter().map(|k| fact_of(&s, k)).collect() }).collect()
-    }
-    fn fact(&self, lo: FactId, id: FactId) -> Fact {
-        fact_of(&self.at(lo), id)
-    }
-    fn counts(&self, los: &[FactId], key: &GroupsKey) -> Counts {
-        let mut g = Counts::default();
-        for &lo in los {
-            let s = self.at(lo);
-            sum_counts(&mut g, &s.counts_here(&self.h, key));
-        }
-        g
-    }
-    fn forests(&self, lo: FactId, ci: usize) -> Forests {
-        self.at(lo).forests(ci)
-    }
-    fn firings(&self, lo: FactId, id: FactId) -> (Vec<Firing>, Store) {
-        (self.at(lo).firings_of(id), Store::default())
-    }
-    fn here(&self, lo: FactId) -> Option<Rc<Stretch>> {
-        Some(self.at(lo))
-    }
-    fn whole(&self, lo: FactId) -> Rc<Stretch> {
-        self.at(lo)
-    }
-}
-
-fn sum_counts(g: &mut Counts, c: &Counts) {
-    for (&k, &(n, d)) in c.iter() {
-        let e = g.entry(k).or_default();
-        e.0 += n;
-        e.1 += d;
-    }
-}
-
-impl Trip {
-    pub fn new(ask: Rc<dyn Ask>) -> Trip {
-        Trip { ask, units: Default::default(), pages: Default::default() }
-    }
-    /// A view the reader sees of a unit of that node.
-    pub fn join(&self, s: &Rc<Stretch>) {
-        self.units.lock().unwrap().push(Rc::downgrade(s));
-    }
-}
-
-/// The facts of one relation that came together, laid in a row.
-struct Page {
-    /// its facts' places in the view are written
-    laid: std::sync::atomic::AtomicBool,
-    /// its facts by the hash of their key, made when a fact is first looked for
-    keys: std::sync::OnceLock<Vec<(u64, FactId)>>,
-    /// its facts by the value at an argument, made when a key is first asked of it
-    by_arg: std::sync::Mutex<FxMap<(usize, usize), Rc<FxMap<u64, Vec<u32>>>>>,
-    ids: Vec<FactId>,
-    recs: Vec<FactRec>,
-    at: Vec<u32>,
-    args: Vec<Term>,
-}
-
-/// A fact come alone (its bit set, the rest the box's address).
-const ALONE: u64 = 1 << 63;
-
-impl Drop for HeldThere {
-    fn drop(&mut self) {
-        for x in self.at.get().into_iter().flatten() {
-            let v = x.load(std::sync::atomic::Ordering::Acquire);
-            if v & ALONE != 0 {
-                // SAFETY: put by `fact` from a box, once
-                drop(unsafe { Box::from_raw((v & !ALONE) as *mut (FactRec, Box<[Term]>)) });
-            }
-        }
-    }
-}
-
-/// What readers took from stretches other nodes hold: relations (trips, bytes), single facts (trips, bytes), and
-/// reads of a whole stretch there (for a proof's firings, a tree), the planner's counts said from there (trips,
-/// bytes), and the firings of a fact asked there (trips, bytes)
-pub static HELD_READ: [std::sync::atomic::AtomicU64; 9] = [const { std::sync::atomic::AtomicU64::new(0) }; 9];
-
-impl HeldThere {
-    fn at(&self, id: FactId) -> &std::sync::atomic::AtomicU64 {
-        let all = self.at.get_or_init(|| (self.lo..self.hi).map(|_| Default::default()).collect());
-        &all[(id - self.lo) as usize]
-    }
-    fn whole(&self) -> &Rc<Stretch> {
-        self.whole.get_or_init(|| {
-            HELD_READ[4].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            self.trip.ask.whole(self.lo)
-        })
-    }
-    /// Where its firings are read in this process: the stretch there, not counted a read of it whole.
-    fn firings(&self) -> Option<&Rc<Stretch>> {
-        if let Some(s) = self.whole.get() {
-            return Some(s);
-        }
-        let s = self.trip.ask.here(self.lo)?;
-        Some(self.whole.get_or_init(|| s))
-    }
-    /// The firings of a fact, asked there.
-    fn fired(&self, id: FactId) -> Vec<WitView<'_>> {
-        let mut m = self.fired.lock().unwrap();
-        let fs = m.entry(id).or_insert_with(|| Box::new(self.trip.ask.firings(self.lo, id)));
-        // SAFETY: what is put in is boxed, never taken out nor written while the view lives
-        let (fs, src): &(Vec<Firing>, Store) = unsafe { &*(&**fs as *const (Vec<Firing>, Store)) };
-        fs.iter().map(|(rule, tick, prems)| WitView { rule: *rule, tick: *tick, prems, src }).collect()
-    }
-    fn lay(&self, i: usize, facts: Vec<Fact>) -> Page {
-        let (mut ids, mut recs, mut at, mut args) = (Vec::with_capacity(facts.len()), Vec::with_capacity(facts.len()), Vec::with_capacity(facts.len() + 1), Vec::new());
-        for (k, r, a) in facts {
-            ids.push(k);
-            recs.push(r);
-            at.push(args.len() as u32);
-            args.extend_from_slice(&a);
-        }
-        at.push(args.len() as u32);
-        HELD_READ[1].fetch_add(16 * ids.len() as u64 + 4 * args.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        let _ = i;
-        Page { laid: Default::default(), keys: Default::default(), by_arg: Default::default(), ids, recs, at, args }
-    }
-    fn page(&self, rel: Sym) -> &[FactId] {
-        use std::sync::atomic::Ordering::{AcqRel, Acquire, Relaxed, Release};
-        let Ok(i) = self.rels.binary_search(&rel) else { return &[] };
-        if self.pages[i].get().is_none() && self.trip.pages.lock().unwrap().insert(rel) {
-            // (the first to ask a relation of that node asks it for every unit there the reader sees)
-            let units: Vec<Rc<Stretch>> = self.trip.units.lock().unwrap().iter().filter_map(|u| u.upgrade()).collect();
-            let mut of: Vec<(&HeldThere, usize)> = units.iter().filter_map(|u| u.held.as_deref()).filter_map(|u| Some((u, u.rels.binary_search(&rel).ok()?))).filter(|(u, j)| u.pages[*j].get().is_none()).collect();
-            if !of.iter().any(|(u, _)| std::ptr::eq(*u, self)) {
-                of.push((self, i));
-            }
-            let los: Vec<FactId> = of.iter().map(|(u, _)| u.lo).collect();
-            HELD_READ[0].fetch_add(1, Relaxed);
-            for ((u, j), facts) in of.into_iter().zip(self.trip.ask.pages(rel, &los)) {
-                let _ = u.pages[j].set(u.lay(j, facts));
-            }
-        }
-        let p = self.pages[i].get_or_init(|| {
-            HELD_READ[0].fetch_add(1, Relaxed);
-            self.lay(i, self.trip.ask.pages(rel, &[self.lo]).pop().unwrap_or_default())
-        });
-        // (its facts are found in it once it stands: before, a reader would look for a page not yet there)
-        if !p.laid.load(Acquire) {
-            for (o, &k) in p.ids.iter().enumerate() {
-                let _ = self.at(k).compare_exchange(0, ((i as u64 + 1) << 32) | o as u64, AcqRel, Acquire);
-            }
-            p.laid.store(true, Release);
-        }
-        &p.ids
-    }
-    fn alone(&self, (k, r, a): Fact) -> u64 {
-        use std::sync::atomic::Ordering::{AcqRel, Acquire};
-        let at = self.at(k);
-        let v = at.load(Acquire);
-        if v != 0 {
-            return v;
-        }
-        let b = Box::into_raw(Box::new((r, a))) as u64 | ALONE;
-        match at.compare_exchange(0, b, AcqRel, Acquire) {
-            Ok(_) => b,
-            Err(w) => {
-                // SAFETY: `b` was never shared
-                drop(unsafe { Box::from_raw((b & !ALONE) as *mut (FactRec, Box<[Term]>)) });
-                w
-            }
-        }
-    }
-    /// The facts of a key: of the relation's page, which the reader asks anyway, by a key's value.
-    fn key(&self, rel: Sym, arity: usize, p: usize, v: Term) -> Vec<FactId> {
-        let Ok(i) = self.rels.binary_search(&rel) else { return Vec::new() };
-        self.page(rel);
-        let pg = self.pages[i].get().expect("a page come");
-        let ix = pg.by_arg.lock().unwrap().entry((arity, p)).or_insert_with(|| {
-            let mut m: FxMap<u64, Vec<u32>> = FxMap::default();
-            for o in 0..pg.ids.len() {
-                let a = &pg.args[pg.at[o] as usize..pg.at[o + 1] as usize];
-                if a.len() == arity {
-                    m.entry(a[p].bits()).or_default().push(o as u32);
-                }
-            }
-            Rc::new(m)
-        }).clone();
-        ix.get(&v.bits()).map_or(Vec::new(), |os| os.iter().map(|&o| pg.ids[o as usize]).collect())
-    }
-    fn fact(&self, id: FactId) -> (FactRec, &[Term]) {
-        use std::sync::atomic::Ordering::{Acquire, Relaxed};
-        let mut v = self.at(id).load(Acquire);
-        if v == 0 {
-            let f = self.trip.ask.fact(self.lo, id);
-            HELD_READ[2].fetch_add(1, Relaxed);
-            HELD_READ[3].fetch_add(16 + 4 * f.2.len() as u64, Relaxed);
-            v = self.alone(f);
-        }
-        if v & ALONE != 0 {
-            // SAFETY: a fact put in is never taken out nor written while the view lives
-            let f = unsafe { &*((v & !ALONE) as *const (FactRec, Box<[Term]>)) };
-            return (f.0, &f.1);
-        }
-        let p = self.pages[(v >> 32) as usize - 1].get().expect("a page put before its facts");
-        let o = (v & 0xffff_ffff) as usize;
-        (p.recs[o], &p.args[p.at[o] as usize..p.at[o + 1] as usize])
-    }
-}
-
-/// A stretch's facts of a relation by the value at one argument: the values sorted, each beside its fact, so a fact
-/// costs twelve bytes where a map of lists cost five times that.
-#[derive(Default)]
-struct Keys {
-    vals: crate::arena::Arena<u64>,
-    ids: crate::arena::Arena<FactId>,
-}
-
-impl Keys {
-    fn get(&self, v: u64) -> &[FactId] {
-        let a = self.vals.partition_point(|&x| x < v);
-        &self.ids[a..a + self.vals[a..].partition_point(|&x| x == v)]
-    }
-}
-
-/// By the place of the relation in `rels` and the argument: the first four each in a cell written once, read with no
-/// lock by every thread; the others behind one.
-struct Keyed {
-    low: Box<[[std::sync::OnceLock<Keys>; 4]]>,
-    high: std::sync::RwLock<FxMap<(Sym, u8), Box<Keys>>>,
-}
-
-impl Keyed {
-    fn of(rels: &[Sym]) -> Keyed {
-        Keyed { low: rels.iter().map(|_| Default::default()).collect(), high: Default::default() }
-    }
-}
-
-static BODIES_READ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-/// The segment of a stretch cooled to a file of its own, out of the kept scroll.
-pub const COOLED: u32 = u32::MAX;
-/// A head's body in the segment the head lies in.
-const OWN: u32 = u32::MAX;
-
-/// The firings of each fact, as a set: how many and the sum of their hashes, whatever their order.
-fn firing_sets(fired: &[u32], prems: &[PremRef]) -> FxMap<FactId, (u32, u64)> {
-    let mut m: FxMap<FactId, (u32, u64)> = FxMap::default();
-    let mut at = 0;
-    for x in fired.chunks_exact(4) {
-        let n = x[3] as usize;
-        let e = m.entry(x[0]).or_default();
-        e.0 += 1;
-        e.1 = e.1.wrapping_add(firing_hash(x[0], x[1], &prems[at..at + n]) ^ (x[2] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
-        at += n;
-    }
-    m
-}
-
-/// A stretch where it is kept: the fork of the core it is put into, the core's heap, and its place in the file.
-struct Kept {
-    over: Rc<(Store, Heap)>,
-    map: Rc<crate::arena::Region>,
-    at: usize,
-    /// where its trees lie, 0 for none
-    trees: usize,
-    /// the segment of the scroll it lies in, and where its head begins there
-    seg: u32,
-    start: usize,
-    /// the segment its body lies in: its own, or the one of the body it was laid again over (`Stretch::write_patch`)
-    base_seg: u32,
-    /// laid again over that body: the firings of its facts whose firings moved since, where they lie
-    patch: Option<(Rc<crate::arena::Region>, usize)>,
-}
-
-/// A body kept: the file it lies in, where it begins, and the segment of the scroll that file is.
-#[derive(Clone)]
-struct Body {
-    map: Rc<crate::arena::Region>,
-    at: usize,
-    seg: u32,
-}
-
-/// A kept stretch's own facts where they lie: four words a fact (relation, book, flags, arity), the arguments, where
-/// each fact's arguments begin, and its facts by relation.
-struct Raw {
-    recs: crate::arena::Arena<u32>,
-    args: crate::arena::Arena<u64>,
-    at: crate::arena::Arena<u32>,
-    by_rel: FxMap<Sym, crate::arena::Arena<FactId>>,
-    /// its facts by the hash of their key, sorted, made when first asked: twelve bytes a fact
-    keys: std::sync::OnceLock<(crate::arena::Arena<u64>, crate::arena::Arena<FactId>)>,
-}
-
-/// A kept stretch's firings where they lie: four words a firing (fact, rule, tick, premises), the premises, where
-/// each firing's premises begin, and its firings by fact.
-struct Wits {
-    fired: crate::arena::Arena<u32>,
-    prems: crate::arena::Arena<PremRef>,
-    at: Vec<u32>,
-    by: Vec<(FactId, u32)>,
-    /// kept as a patch: its firings, numbered after those of the body, and where each one's premises begin
-    patch: Option<(crate::arena::Arena<u32>, crate::arena::Arena<PremRef>, Vec<u32>)>,
-}
-
-impl Wits {
-    /// The firings of `id`, as its chain would hold them unfolded: the last put first, one put again not twice.
-    fn of(&self, id: FactId) -> Vec<(Sym, u32, &[PremRef])> {
-        let a = self.by.partition_point(|x| x.0 < id);
-        let b = a + self.by[a..].partition_point(|x| x.0 == id);
-        let mut seen: FxSet<u64> = FxSet::default();
-        let mut out: Vec<(Sym, u32, &[PremRef])> = Vec::with_capacity(b - a);
-        let n = self.at.len() - 1;
-        for &(_, i) in &self.by[a..b] {
-            let i = i as usize;
-            let (x, ps) = match &self.patch {
-                Some((f, p, at)) if i >= n => (&f[4 * (i - n)..4 * (i - n) + 4], &p[at[i - n] as usize..at[i - n + 1] as usize]),
-                _ => (&self.fired[4 * i..4 * i + 4], &self.prems[self.at[i] as usize..self.at[i + 1] as usize]),
-            };
-            if !seen.insert(firing_hash(id, x[1], ps)) && out.iter().any(|(r, _, p)| *r == x[1] && *p == ps) {
-                continue;
-            }
-            out.push((x[1], x[2], ps));
-        }
-        out.reverse();
-        out
-    }
-}
-
-/// A stretch's own facts and firings as they are kept.
-struct Parts {
-    recs: Vec<u32>,
-    args: Vec<u64>,
-    fired: Vec<u32>,
-    prems: Vec<PremRef>,
-}
-
-static UNFOLD: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-/// The key of the facts whose argument is not ground: they answer any value.
-const OPEN: u64 = u64::MAX;
-
-impl Stretch {
-    /// A STRETCH AS IT IS KEPT: its body (`write_body`), then its head (`write_head`); where the head lies.
-    pub fn write(&self, w: &mut crate::arena::VolW, trees: bool) -> Result<usize, String> {
-        let body = self.write_body(w, trees)?;
-        let at = w.at();
-        self.write_head(w, body, &[], None);
-        Ok(at)
-    }
-
-    /// Its head, what an opening reads: its ids, the relations it wrote, the facts lying elsewhere it holds a firing
-    /// of, and where its body lies.
-    /// `patch`: written as one over the body of another segment (`write_patch`), that segment and where the patch
-    /// lies; `body` then names where that body lies there.
-    pub fn write_head(&self, w: &mut crate::arena::VolW, body: (usize, usize), cites: &[FactId], patch: Option<(u32, usize)>) {
-        w.u32(self.lo);
-        w.u32(self.hi);
-        w.arena(&self.rels);
-        w.arena(&self.far);
-        w.arena(&self.books.iter().flat_map(|(r, b)| [*r, *b]).collect::<Vec<u32>>());
-        w.arena(cites);
-        w.u64(body.0 as u64);
-        w.u64(body.1 as u64);
-        w.u32(patch.map_or(OWN, |p| p.0));
-        w.u64(patch.map_or(0, |p| p.1) as u64);
-    }
-
-    /// LAID AGAIN, WRITTEN AS WHAT MOVED: a stretch settled again at the ids of a kept one with the same facts
-    /// (`relaid`) holds mostly the firings that one held. It is written as a patch over the body that one stood
-    /// on: the facts whose firings are not the same set, and their firings. None, and nothing written, where it
-    /// stands on no kept body, its facts are not those of that body, or the patch would pass a quarter of the
-    /// body: a reading reads the body and the patch, so it costs at most a quarter more than a body whole, and a
-    /// firing an edit moved is written at most five times before the stretch is written whole again. The segment
-    /// of the body and where it and the patch lie.
-    pub fn write_patch(&self, w: &mut crate::arena::VolW) -> Result<Option<(u32, usize, usize)>, String> {
-        let Some(b) = self.base.as_ref().filter(|_| self.kept_at().is_none()) else { return Ok(None) };
-        let mut r = crate::arena::VolR::new(b.map.clone(), b.at);
-        let (recs, args, fired, prems) = (r.arena::<u32>()?, r.arena::<u64>()?, r.arena::<u32>()?, r.arena::<PremRef>()?);
-        let order: Vec<FactId> = (self.lo..self.hi).collect();
-        let p = self.parts(&order, &|f| f)?;
-        if recs[..] != p.recs[..] || args[..] != p.args[..] {
-            return Ok(None);
-        }
-        let (was, now) = (firing_sets(&fired, &prems), firing_sets(&p.fired, &p.prems));
-        let mut moved: Vec<FactId> = now.iter().filter(|(f, x)| was.get(f) != Some(x)).map(|(f, _)| *f).chain(was.keys().filter(|f| !now.contains_key(f)).copied()).collect();
-        moved.sort_unstable();
-        moved = crate::brk!("units_patch_drops_moved" => Vec::new(); moved);
-        let (mut pf, mut pp) = (Vec::new(), Vec::new());
-        let mut at = 0;
-        for x in p.fired.chunks_exact(4) {
-            let n = x[3] as usize;
-            if moved.binary_search(&x[0]).is_ok() {
-                pf.extend_from_slice(x);
-                pp.extend_from_slice(&p.prems[at..at + n]);
-            }
-            at += n;
-        }
-        let size = 4 * (moved.len() + pf.len() + pp.len());
-        let body = 4 * (recs.len() + fired.len() + prems.len()) + 8 * args.len();
-        if size * 4 > body {
-            return Ok(None);
-        }
-        let start = w.at();
-        w.arena(&moved);
-        w.arena(&pf);
-        w.arena(&pp);
-        Ok(Some((b.seg, b.at, start)))
-    }
-
-    /// Its firings as they are kept: those of its body, and over them, for a stretch kept as a patch, the firings of
-    /// the facts the patch names in their place.
-    fn kept_firings(k: &Kept) -> Result<(Vec<u32>, Vec<PremRef>), String> {
-        let mut r = crate::arena::VolR::new(k.map.clone(), k.at);
-        let (_, _, fired, prems) = (r.arena::<u32>()?, r.arena::<u64>()?, r.arena::<u32>()?, r.arena::<PremRef>()?);
-        let Some((map, at)) = &k.patch else { return Ok((fired.to_vec(), prems.to_vec())) };
-        let mut r = crate::arena::VolR::new(map.clone(), *at);
-        let (moved, pf, pp) = (r.arena::<FactId>()?, r.arena::<u32>()?, r.arena::<PremRef>()?);
-        let (mut f, mut p) = (Vec::with_capacity(fired.len()), Vec::with_capacity(prems.len()));
-        let mut o = 0;
-        for x in fired.chunks_exact(4) {
-            let n = x[3] as usize;
-            if moved.binary_search(&x[0]).is_err() {
-                f.extend_from_slice(x);
-                p.extend_from_slice(prems.get(o..o + n).ok_or("a kept stretch is not one")?);
-            }
-            o += n;
-        }
-        f.extend_from_slice(&pf);
-        p.extend_from_slice(&pp);
-        Ok((f, p))
-    }
-
-    /// THE STRETCHES ITS FIRINGS CITE, by their `lo`, sorted: of each fact a premise names, or it holds a firing of,
-    /// the stretch `of` says it lies in (none: the core's). What a stretch an edit replaced must stay for: a
-    /// stretch kept that cites it (`Levels::write`). Its head's where it is kept, else read off its firings.
-    pub fn cites(&self, of: impl Fn(FactId) -> Option<FactId>) -> Result<Vec<FactId>, String> {
-        if let Some(c) = self.kept.as_ref().filter(|k| k.seg != COOLED).and(self.cites.as_ref()) {
-            return Ok(c.clone());
-        }
-        let mut out: FxSet<FactId> = FxSet::default();
-        let mut cite = |f: FactId| {
-            if !(self.lo <= f && f < self.hi) {
-                if let Some(s) = of(f) {
-                    out.insert(s);
-                }
-            }
-        };
-        self.far.iter().for_each(|&f| cite(f));
-        match &self.kept {
-            Some(k) => Self::kept_firings(k)?.1.iter().for_each(|p| if let Prem::Fact(f) = p.kind() { cite(f) }),
-            None => self.store().prem_arena.own.iter().for_each(|p| if let Prem::Fact(f) = p.kind() { cite(f) }),
-        }
-        let mut v: Vec<FactId> = out.into_iter().collect();
-        v.sort_unstable();
-        Ok(v)
-    }
-
-    /// Its body, read when something reads it: its own facts in the order of their ids and every firing it holds,
-    /// of them and of facts that lie elsewhere; nothing of what it read, its indexes made again when it is read.
-    /// `trees`: it is a file's own, whose trees the units above read, and they are kept with it. Where its facts
-    /// and its trees lie (0: none kept).
-    pub fn write_body(&self, w: &mut crate::arena::VolW, trees: bool) -> Result<(usize, usize), String> {
-        let at = w.at();
-        match &self.kept {
-            // (kept already: what lies there is what it would write)
-            Some(k) => {
-                let mut r = crate::arena::VolR::new(k.map.clone(), k.at);
-                w.arena(&r.arena::<u32>()?[..]);
-                w.arena(&r.arena::<u64>()?[..]);
-                let (fired, prems) = Self::kept_firings(k)?;
-                w.arena(&fired);
-                w.arena(&prems);
-            }
-            None => {
-                let order: Vec<FactId> = (self.lo..self.hi).collect();
-                let p = self.parts(&order, &|f| f)?;
-                w.arena(&p.recs);
-                w.arena(&p.args);
-                w.arena(&p.fired);
-                w.arena(&p.prems);
-            }
-        }
-        let fs: Vec<Rc<[(Sym, Rc<crate::forest::Forest>)]>> = match (trees, self.kept_forests()) {
-            (false, _) => Vec::new(),
-            (true, Some(fs)) => fs.clone(),
-            (true, None) => self.store().virtuals.iter().map(|v| v.forests.clone()).collect(),
-        };
-        if fs.is_empty() {
-            return Ok((at, 0));
-        }
-        let trees_at = w.at();
-        w.u32(fs.len() as u32);
-        for f in &fs {
-            w.u32(f.len() as u32);
-            for (b, t) in f.iter() {
-                w.u32(*b);
-                t.write(w);
-            }
-        }
-        Ok((at, trees_at))
-    }
-
-    /// Its trees as a file's own unit kept them, read from there when first asked for.
-    fn kept_forests(&self) -> Option<&Vec<Rc<[(Sym, Rc<crate::forest::Forest>)]>>> {
-        if let Some(fs) = self.forests.get() {
-            return Some(fs);
-        }
-        let k = self.kept.as_ref().filter(|k| k.trees != 0)?;
-        Some(self.forests.get_or_init(|| {
-            self.opens();
-            let mut r = crate::arena::VolR::new(k.map.clone(), k.trees);
-            let mut read = || -> Result<Vec<Rc<[(Sym, Rc<crate::forest::Forest>)]>>, String> {
-                let mut fs = Vec::new();
-                for _ in 0..r.u32()? {
-                    let mut f = Vec::new();
-                    for _ in 0..r.u32()? {
-                        f.push((r.u32()?, Rc::new(crate::forest::Forest::read(&mut r)?)));
-                    }
-                    fs.push(Rc::from(f));
-                }
-                Ok(fs)
-            };
-            read().expect("a kept stretch's trees read once read again")
-        }))
-    }
-
-    /// Its own facts in `order` and every firing it holds, each of its own ids named by `to`.
-    fn parts(&self, order: &[FactId], to: &dyn Fn(FactId) -> FactId) -> Result<Parts, String> {
-        let s = self.store();
-        let mut p = Parts { recs: Vec::new(), args: Vec::new(), fired: Vec::new(), prems: Vec::new() };
-        for &id in order {
-            let r = s.rec(id);
-            if r.dead() {
-                return Err("a stretch holds a fact retired".into());
-            }
-            let a = s.args(id);
-            p.recs.extend([r.rel, r.persp, r.flags() as u32, a.len() as u32]);
-            p.args.extend(a.iter().map(|t| t.bits()));
-        }
-        for &id in order.iter().chain(&self.far) {
-            let nodes: Vec<WitNode> = s.chain(id).collect();
-            for n in nodes.iter().rev() {
-                p.fired.extend([to(id), n.rule, n.tick, n.prems_len]);
-                p.prems.extend(s.prems_of(n).iter().map(|q| match q.kind() {
-                    Prem::Fact(f) => PremRef::Fact(to(f)),
-                    _ => *q,
-                }));
-            }
-        }
-        Ok(p)
-    }
-
-    /// THE SAME FACTS UNDER THE IDS THEY HAD: this stretch, settled again where `old` stood, laid at `old`'s ids
-    /// with the firings it holds now, into `fork` (a fork of the core that wrote nothing); none where the two do
-    /// not hold the same facts. What cites a fact of `old` cites it still.
-    pub fn relaid(&self, old: &Stretch, fork: Store, h: &Heap) -> Option<Stretch> {
-        if self.hi - self.lo != old.hi - old.lo {
-            return None;
-        }
-        let (s, o) = (self.store(), old.store());
-        let at: FxMap<(Sym, Sym, &[Term]), FactId> = (old.lo..old.hi).map(|id| ((o.rec(id).rel, o.rec(id).persp, o.args(id)), id)).collect();
-        let mut order = vec![EMPTY; (old.hi - old.lo) as usize];
-        let mut to = vec![EMPTY; order.len()];
-        for id in self.lo..self.hi {
-            let r = s.rec(id);
-            let was = *at.get(&(r.rel, r.persp, s.args(id)))?;
-            if r.dead() || o.rec(was).dead() || order[(was - old.lo) as usize] != EMPTY {
-                return None;
-            }
-            order[(was - old.lo) as usize] = id;
-            to[(id - self.lo) as usize] = was;
-        }
-        let p = self.parts(&order, &|f| if self.lo <= f && f < self.hi { to[(f - self.lo) as usize] } else { f }).ok()?;
-        let store = Self::unfold(fork, h, old.lo, old.hi, &p.recs, &p.args, &p.fired, &p.prems).ok()?;
-        Some(Stretch { store: store.into(), kept: None, lo: old.lo, hi: old.hi, keyed: Keyed::of(&self.rels), rels: self.rels.clone(), far: self.far.clone(), books: self.books.clone(), cites: None, base: old.kept.as_ref().filter(|k| k.seg != COOLED).map(|k| Body { map: k.map.clone(), at: k.at, seg: k.base_seg }), forests: Default::default(), raw: Default::default(), wits: Default::default(), opened: Default::default(), held: None, counted: Default::default() })
-    }
-
-    /// Whether every firing it holds can be carried into another store (`Store::carry`): one that reads no
-    /// aggregate.
-    pub fn carriable(&self) -> bool {
-        !self.store().prem_arena.own.iter().any(|p| matches!(p.kind(), Prem::Cell(_)))
-    }
-
-    /// Whether the two hold the same facts.
-    pub fn same_as(&self, old: &Stretch) -> bool {
-        let mut same = self.hi - self.lo == old.hi - old.lo;
-        if same {
-            self.differs(old, |_, _, _| same = false);
-        }
-        same
-    }
-
-    /// Every fact one of the two holds and the other does not.
-    /// Every fact one of the two holds and the other does not: its id here if it came, none if it went.
-    pub fn differs(&self, old: &Stretch, mut f: impl FnMut(Sym, &[Term], Option<FactId>)) {
-        let (s, o) = (self.store(), old.store());
-        let key = |st: &'_ Store, id: FactId| (st.rec(id).rel, st.rec(id).persp);
-        let mine: FxMap<(Sym, Sym, &[Term]), FactId> = (self.lo..self.hi).filter(|&id| s.alive(id)).map(|id| ((key(s, id).0, key(s, id).1, s.args(id)), id)).collect();
-        let theirs: FxSet<(Sym, Sym, &[Term])> = (old.lo..old.hi).filter(|&id| o.alive(id)).map(|id| (key(o, id).0, key(o, id).1, o.args(id))).collect();
-        for (k, &id) in &mine {
-            if !theirs.contains(k) {
-                f(k.0, k.2, Some(id));
-            }
-        }
-        for k in theirs.iter().filter(|k| !mine.contains_key(*k)) {
-            f(k.0, k.2, None);
-        }
-    }
-
-    /// The stretch whose head `r` reads (`write_head`), its body to be read where it lies when first read: over
-    /// `over`, a fork of the core that wrote nothing and the core's heap.
-    pub fn read(over: &Rc<(Store, Heap)>, r: &mut crate::arena::VolR, seg: u32, open: &dyn Fn(u32) -> Result<Rc<crate::arena::Region>, String>) -> Result<Stretch, String> {
-        let start = r.at();
-        let (lo, hi) = (r.u32()?, r.u32()?);
-        let (rels, far) = (r.arena::<u32>()?.to_vec(), r.arena::<u32>()?.to_vec());
-        let books = r.arena::<u32>()?.chunks_exact(2).map(|x| (x[0], x[1])).collect();
-        let cites = Some(r.arena::<FactId>()?.to_vec());
-        let (at, trees) = (r.u64()? as usize, r.u64()? as usize);
-        let (base_seg, patch_at) = (r.u32()?, r.u64()? as usize);
-        let (map, base_seg, patch) = if base_seg == OWN || base_seg == seg { (r.map(), seg, None) } else { (open(base_seg)?, base_seg, Some((r.map(), patch_at))) };
-        if at.max(trees) >= map.len() || patch_at >= r.map().len() {
-            return Err("a kept stretch is not one".into());
-        }
-        let kept = Some(Kept { over: over.clone(), map, at, trees, seg, start, base_seg, patch });
-        Ok(Stretch { store: Default::default(), kept, lo, hi, keyed: Keyed::of(&rels), rels, far, books, cites, base: None, forests: Default::default(), raw: Default::default(), wits: Default::default(), opened: Default::default(), held: None, counted: Default::default() })
-    }
-
-    /// The segment of the scroll it is kept in, and where its record begins there. None for one cooled out of
-    /// the scroll (`COOLED`), which a segment writes as its own.
-    pub fn kept_at(&self) -> Option<(u32, usize)> {
-        self.kept.as_ref().filter(|k| k.seg != COOLED).map(|k| (k.seg, k.start))
-    }
-
-    /// This stretch, cooled from `was`, to be written as a patch over the body `was` would have been (`write_patch`).
-    pub fn cooled_from(mut self, was: &Stretch) -> Stretch {
-        self.base = was.base.clone();
-        self
-    }
-
-    /// Kept as a patch, the segment of the body it is a patch over.
-    pub fn kept_over(&self) -> Option<u32> {
-        self.kept.as_ref().filter(|k| k.patch.is_some()).map(|k| k.base_seg)
-    }
-
-    /// Whether it lies in a file, read from there.
-    pub fn cooled(&self) -> bool {
-        self.kept.is_some()
-    }
-
-    /// How many kept stretches this process read a body of: what a question over a kept world opened of it.
-    pub fn bodies_read() -> usize {
-        BODIES_READ.load(std::sync::atomic::Ordering::Relaxed)
-    }
-
-    fn opens(&self) {
-        if self.kept.is_some() && !self.opened.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            BODIES_READ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
-    }
-
-    /// What it holds on the heap, in bytes: unfolded (whole), its facts' places and by relation, its firings' places,
-    /// its facts by key; and whether it is cooled.
-    pub fn heap_census(&self) -> [usize; 6] {
-        let unf = self.store.get().map_or(0, |s| s.bytes().iter().map(|x| x.1).sum());
-        let raw = self.raw.get().map_or(0, |r| r.at.capacity() * 4 + r.by_rel.values().map(|v| v.capacity() * 4 + 32).sum::<usize>() + r.keys.get().map_or(0, |k| k.0.capacity() * 8 + k.1.capacity() * 4));
-        let wits = self.wits.get().map_or(0, |w| w.at.capacity() * 4 + w.by.capacity() * 8);
-        let kb = |k: &Keys| k.vals.capacity() * 8 + k.ids.capacity() * 4;
-        let keyed = self.keyed.low.iter().flat_map(|c| c.iter()).filter_map(|c| c.get()).map(kb).sum::<usize>() + self.keyed.high.read().unwrap().values().map(|k| kb(k)).sum::<usize>();
-        let fs = self.forests.get().map_or(0, |v| v.iter().flat_map(|f| f.iter()).map(|(_, t)| t.heap_bytes()).sum());
-        [unf, raw, wits, keyed, self.cooled() as usize, fs]
-    }
-    pub fn unfolded_bytes(&self) -> Vec<(&'static str, usize)> {
-        self.store.get().map_or(Vec::new(), |s| s.bytes())
-    }
-
-    /// A stretch another node holds, as a reader here sees it.
-    pub fn held_there(there: &Stretch, trip: Rc<Trip>) -> Stretch {
-        Stretch::held_by(there.lo, there.hi, there.rels.clone(), there.far.clone(), there.books.clone(), None, trip)
-    }
-    /// A stretch another node holds, from what it wrote: its ids, relations, far facts and books.
-    pub fn held_by(lo: FactId, hi: FactId, rels: Vec<Sym>, far: Vec<FactId>, books: Vec<(Sym, Sym)>, vwit: Option<bool>, trip: Rc<Trip>) -> Stretch {
-        let pages = rels.iter().map(|_| Default::default()).collect();
-        let held = Some(Box::new(HeldThere { lo, hi, rels: rels.clone(), whole: Default::default(), trees: Default::default(), fired: Default::default(), pages, at: Default::default(), trip, vwit }));
-        Stretch { store: Default::default(), kept: None, lo, hi, keyed: Keyed::of(&rels), rels, far, books, cites: None, base: None, forests: Default::default(), raw: Default::default(), wits: Default::default(), opened: Default::default(), held, counted: Default::default() }
-    }
-    /// The planner's counts of a premise's shape over its own facts, counted once.
-    pub fn counts_here(&self, h: &Heap, key: &GroupsKey) -> Rc<Counts> {
-        if let Some(c) = self.counted.lock().unwrap().get(key) {
-            return c.clone();
-        }
-        let (rel, persp, cpos, vpos) = key;
-        let c = Rc::new(count_groups(h, |f| self.of_rel(*rel).into_iter().for_each(|k| f(self.rec(k).persp, self.args(k))), *persp, cpos, vpos));
-        self.counted.lock().unwrap().insert(key.clone(), c.clone());
-        c
-    }
-    /// The firings it holds of a fact: its own, or one of another stretch it fired again.
-    pub fn firings_of(&self, id: FactId) -> Vec<Firing> {
-        if let (Some(w), Some(_)) = (self.wits(), self.kept.as_ref()) {
-            return w.of(id).into_iter().map(|(rule, tick, prems)| (rule, tick, prems.into())).collect();
-        }
-        let st = self.store();
-        let c = if self.lo <= id && id < self.hi { st.wit_head[id as usize] } else { st.far_heads.get(&id).copied().unwrap_or(EMPTY) };
-        st.nodes_from(c).map(|n| (n.rule, n.tick, st.prems_of(&n).into())).collect()
-    }
-    /// Its facts with `v` at argument `p`: asked there where another node holds it.
-    pub fn of_key(&self, h: &Heap, rel: Sym, arity: usize, p: usize, v: Term) -> Vec<FactId> {
-        let mut out = match &self.held {
-            Some(x) => x.key(rel, arity, p, v),
-            None => {
-                let mut out = Vec::new();
-                self.matches(h, rel, None, arity, &[p], &[v], &mut out);
-                out
-            }
-        };
-        out.retain(|&k| self.args(k).get(p) == Some(&v));
-        out
-    }
-    /// Whether it kept the firings of the rows of its trees.
-    pub fn vwit(&self) -> bool {
-        match &self.held {
-            Some(x) => x.vwit.unwrap_or_else(|| x.trip.ask.here(x.lo).expect("a stretch of this process").store().vwit),
-            None => self.store().vwit,
-        }
-    }
-    pub fn is_held_there(&self) -> bool {
-        self.held.is_some()
-    }
-
-    /// The stretch itself: as it was settled, or read now from where it is kept.
-    pub fn store(&self) -> &Store {
-        by(0);
-        if let Some(x) = &self.held {
-            return x.whole().store();
-        }
-        self.store.get_or_init(|| {
-            self.opens();
-            let k = self.kept.as_ref().expect("a stretch not kept is unfolded");
-            let _one = UNFOLD.lock().unwrap();
-            let mut r = crate::arena::VolR::new(k.map.clone(), k.at);
-            let read = |r: &mut crate::arena::VolR| -> Result<Store, String> {
-                let (recs, args) = (r.arena::<u32>()?, r.arena::<u64>()?);
-                let (fired, prems) = Self::kept_firings(k)?;
-                Self::unfold(k.over.0.clone(), &k.over.1, self.lo, self.hi, &recs, &args, &fired, &prems)
-            };
-            read(&mut r).expect("a kept stretch read once reads again")
-        })
-    }
-
-    fn raw(&self) -> Option<&Raw> {
-        if self.store.get().is_some() {
-            return None;
-        }
-        let k = self.kept.as_ref()?;
-        Some(self.raw.get_or_init(|| {
-            self.opens();
-            let mut r = crate::arena::VolR::new(k.map.clone(), k.at);
-            let (recs, args) = (r.arena::<u32>().expect("a kept stretch"), r.arena::<u64>().expect("a kept stretch"));
-            let mut at = Vec::with_capacity(recs.len() / 4 + 1);
-            let mut by_rel: FxMap<Sym, Vec<FactId>> = FxMap::default();
-            let mut o = 0u32;
-            for (i, x) in recs.chunks_exact(4).enumerate() {
-                at.push(o);
-                o += x[3];
-                by_rel.entry(x[0]).or_default().push(self.lo + i as FactId);
-            }
-            at.push(o);
-            // (made where the memory is pressed, they lie in the spill)
-            let cold = crate::engine::volumes::pressed();
-            let by_rel = by_rel.into_iter().map(|(r, v)| (r, crate::arena::spilled(v, cold))).collect();
-            Raw { recs, args, at: crate::arena::spilled(at, cold), by_rel, keys: Default::default() }
-        }))
-    }
-
-    fn wits(&self) -> Option<&Wits> {
-        by(6);
-        if let Some(x) = &self.held {
-            return x.whole().wits();
-        }
-        if self.store.get().is_some() {
-            return None;
-        }
-        let k = self.kept.as_ref()?;
-        Some(self.wits.get_or_init(|| {
-            self.opens();
-            let mut r = crate::arena::VolR::new(k.map.clone(), k.at);
-            let _ = (r.arena::<u32>().expect("a kept stretch"), r.arena::<u64>().expect("a kept stretch"));
-            let (fired, prems) = (r.arena::<u32>().expect("a kept stretch"), r.arena::<PremRef>().expect("a kept stretch"));
-            let patch = k.patch.as_ref().map(|(map, at)| {
-                let mut r = crate::arena::VolR::new(map.clone(), *at);
-                (r.arena::<FactId>().expect("a kept patch"), r.arena::<u32>().expect("a kept patch"), r.arena::<PremRef>().expect("a kept patch"))
-            });
-            let mut at = Vec::with_capacity(fired.len() / 4 + 1);
-            let mut by = Vec::with_capacity(fired.len() / 4);
-            let mut o = 0u32;
-            for (i, x) in fired.chunks_exact(4).enumerate() {
-                at.push(o);
-                o += x[3];
-                if patch.as_ref().is_none_or(|p| p.0.binary_search(&x[0]).is_err()) {
-                    by.push((x[0], i as u32));
-                }
-            }
-            at.push(o);
-            let n = at.len() as u32 - 1;
-            let patch = patch.map(|(_, f, p)| {
-                let mut pat = Vec::with_capacity(f.len() / 4 + 1);
-                let mut o = 0u32;
-                for (i, x) in f.chunks_exact(4).enumerate() {
-                    pat.push(o);
-                    o += x[3];
-                    by.push((x[0], n + i as u32));
-                }
-                pat.push(o);
-                (f, p, pat)
-            });
-            by.sort_unstable();
-            Wits { fired, prems, at, by, patch }
-        }))
-    }
-
-    /// A fact of its own, without unfolding it.
-    pub fn rec(&self, id: FactId) -> FactRec {
-        by(1);
-        if let Some(x) = &self.held {
-            return x.fact(id).0;
-        }
-        match self.raw() {
-            Some(r) => {
-                let i = 4 * (id - self.lo) as usize;
-                FactRec::new(r.recs[i], r.recs[i + 1], 0, r.recs[i + 2] as u8)
-            }
-            None => self.store().facts.rec(id),
-        }
-    }
-
-    /// The arguments of a fact of its own, without unfolding it.
-    pub fn args(&self, id: FactId) -> &[Term] {
-        by(2);
-        if let Some(x) = &self.held {
-            return x.fact(id).1;
-        }
-        match self.raw() {
-            Some(r) => {
-                let i = (id - self.lo) as usize;
-                let a = &r.args[r.at[i] as usize..r.at[i + 1] as usize];
-                // SAFETY: a term is its bits (`repr(transparent)`), as `write` kept them
-                unsafe { std::slice::from_raw_parts(a.as_ptr() as *const Term, a.len()) }
-            }
-            None => self.store().args(id),
-        }
-    }
-
-    /// Its own live facts of a relation.
-    pub fn of_rel(&self, rel: Sym) -> Vec<FactId> {
-        by(3);
-        if let Some(x) = &self.held {
-            return x.page(rel).iter().copied().filter(|&k| !x.fact(k).0.dead()).collect();
-        }
-        if let Some(r) = self.raw() {
-            return r.by_rel.get(&rel).map_or_else(Vec::new, |v| v.to_vec());
-        }
-        let s = self.store();
-        let mut out = Vec::new();
-        for (_, run) in s.idx.get(&rel).into_iter().flatten() {
-            out.extend(run.canon.iter().chain(run.arrived.iter()).copied().filter(|&k| k >= self.lo && s.alive(k)));
-        }
-        out
-    }
-
-    /// The fact of its own of this key.
-    fn find(&self, h: u64, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        by(4);
-        if !self.wrote(rel) {
-            return None;
-        }
-        if let Some(x) = &self.held {
-            x.page(rel);
-            let p = x.pages[self.rels.binary_search(&rel).ok()?].get()?;
-            let ks = p.keys.get_or_init(|| {
-                let mut m: Vec<(u64, FactId)> = p.ids.iter().enumerate().map(|(o, &k)| (hash_key(p.recs[o].rel, p.recs[o].persp, &p.args[p.at[o] as usize..p.at[o + 1] as usize]), k)).collect();
-                m.sort_unstable();
-                m
-            });
-            let a = ks.partition_point(|x| x.0 < h);
-            return ks[a..].iter().take_while(|x| x.0 == h).map(|x| x.1).find(|&k| {
-                let f = x.fact(k);
-                !f.0.dead() && f.0.rel == rel && f.0.persp == persp && f.1 == args
-            });
-        }
-        let Some(r) = self.raw() else {
-            let s = self.store();
-            return s.probe(&s.keys, h, rel, persp, args).filter(|&i| s.alive(i));
-        };
-        let (hs, ids) = r.keys.get_or_init(|| {
-            let mut m: Vec<(u64, FactId)> = (self.lo..self.hi).map(|id| (hash_key(self.rec(id).rel, self.rec(id).persp, self.args(id)), id)).collect();
-            m.sort_unstable();
-            let (hs, ids): (Vec<u64>, Vec<FactId>) = m.into_iter().unzip();
-            let cold = crate::engine::volumes::pressed();
-            (crate::arena::spilled(hs, cold), crate::arena::spilled(ids, cold))
-        });
-        let a = hs.partition_point(|&x| x < h);
-        ids[a..a + hs[a..].partition_point(|&x| x == h)].iter().copied().find(|&k| {
-            let x = self.rec(k);
-            x.rel == rel && x.persp == persp && self.args(k) == args
-        })
-    }
-
-    /// The forests of the closure `ci` this stretch answers with: as it was settled, or as a file's unit kept them.
-    pub fn forests(&self, ci: usize) -> Rc<[(Sym, Rc<crate::forest::Forest>)]> {
-        by(5);
-        if let Some(x) = &self.held {
-            return x.trees.lock().unwrap().entry(ci).or_insert_with(|| x.trip.ask.forests(x.lo, ci)).clone();
-        }
-        match self.kept_forests() {
-            Some(fs) => fs.get(ci).cloned().unwrap_or_else(|| Rc::from(Vec::new())),
-            None => self.store().virtuals[ci].forests.clone(),
-        }
-    }
-
-    /// The facts of a stretch put under the ids `lo..hi` into `fork`, in the order given, with their firings.
-    #[allow(clippy::too_many_arguments)]
-    fn unfold(fork: Store, h: &Heap, lo: FactId, hi: FactId, recs: &[u32], args: &[u64], fired: &[u32], prems: &[PremRef]) -> Result<Store, String> {
-        Ok(Self::unfolded(fork, h, lo, hi, recs, args, fired, prems)?.store.into_inner().unwrap())
-    }
-
-    /// `unfold`, the stretch whole.
-    #[allow(clippy::too_many_arguments)]
-    fn unfolded(mut fork: Store, h: &Heap, lo: FactId, hi: FactId, recs: &[u32], args: &[u64], fired: &[u32], prems: &[PremRef]) -> Result<Stretch, String> {
-        fork.read_near(lo, None, Vec::new(), None, None, None);
-        Rc::make_mut(fork.facts.near.as_mut().expect("set above")).top = hi;
-        let bad = || "a kept stretch is not one".to_string();
-        let mut at = 0;
-        for (k, x) in recs.chunks_exact(4).enumerate() {
-            let a: Vec<Term> = args.get(at..at + x[3] as usize).ok_or_else(bad)?.iter().map(|b| Term::from_bits(*b)).collect();
-            at += a.len();
-            let ground = a.iter().all(|t| h.is_ground(*t));
-            if fork.put_kept(h, x[0], x[1], &a, x[2] as u8, ground) != lo + k as FactId {
-                return Err(bad());
-            }
-        }
-        let mut at = 0;
-        for x in fired.chunks_exact(4) {
-            let ps = prems.get(at..at + x[3] as usize).ok_or_else(bad)?.to_vec();
-            at += ps.len();
-            fork.support(x[0], Witness { rule: x[1], tick: x[2], prems: ps });
-        }
-        if lo + (recs.len() / 4) as FactId != hi {
-            return Err(bad());
-        }
-        Ok(fork.into_stretch(h, lo))
-    }
-
-    /// None: it wrote no fact of the relation.
-    fn keyed(&self, h: &Heap, rel: Sym, p: u8) -> Option<&Keys> {
-        let i = self.rels.binary_search(&rel).ok()?;
-        let make = || {
-            let mut at: Vec<(u64, FactId)> = self.of_rel(rel).into_iter().filter_map(|k| self.args(k).get(p as usize).map(|&t| (if h.is_ground(t) { t.bits() } else { OPEN }, k))).collect();
-            at.sort_unstable();
-            let cold = crate::engine::volumes::pressed();
-            Keys { vals: crate::arena::spilled(at.iter().map(|x| x.0).collect(), cold), ids: crate::arena::spilled(at.iter().map(|x| x.1).collect(), cold) }
-        };
-        if let Some(cell) = self.keyed.low[i].get(p as usize) {
-            return Some(cell.get_or_init(make));
-        }
-        // SAFETY: a box put in is never taken out nor written while the stretch lives.
-        let lent = |b: &Keys| unsafe { &*(b as *const Keys) };
-        if let Some(ix) = self.keyed.high.read().unwrap().get(&(rel, p)) {
-            return Some(lent(ix));
-        }
-        let ix = Box::new(make());
-        Some(lent(self.keyed.high.write().unwrap().entry((rel, p)).or_insert(ix)))
-    }
-
-    /// Its live rows of each relation it wrote, with the relation's book: what it adds to a world's census.
-    pub fn rel_rows(&self) -> Vec<(Sym, Sym, usize)> {
-        self.books.iter().map(|&(rel, book)| (rel, book, self.of_rel(rel).len())).collect()
-    }
-
-    /// The relations this stretch wrote a fact of.
-    /// What a reader of another process is told of it beside its ids: the facts of other stretches it holds a
-    /// firing of, and the book of each relation it wrote.
-    pub fn told(&self) -> (&[FactId], &[(Sym, Sym)]) {
-        (&self.far, &self.books)
-    }
-    pub fn rels(&self) -> impl Iterator<Item = Sym> + '_ {
-        self.rels.iter().copied()
-    }
-    pub fn wrote(&self, rel: Sym) -> bool {
-        self.rels.binary_search(&rel).is_ok()
-    }
-
-    /// What this stretch itself holds of the candidates of a premise, read by the argument fewest of its facts share.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn matches(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], out: &mut Vec<FactId>) {
-        by(7);
-        if !self.wrote(rel) {
-            return;
-        }
-        let mut best: Option<(&Keys, u64, usize)> = None;
-        let len = |ix: &Keys, v: u64| ix.get(v).len() + ix.get(OPEN).len();
-        for (&p, v) in pos.iter().zip(vals).filter(|(p, v)| **p < 256 && h.is_ground(**v)) {
-            let Some(ix) = self.keyed(h, rel, p as u8) else { return };
-            let n = len(ix, v.bits());
-            if n == 0 {
-                return;
-            }
-            if best.as_ref().is_none_or(|b| n < b.2) {
-                best = Some((ix, v.bits(), n));
-            }
-        }
-        let fits = |k: FactId| {
-            let a = self.args(k);
-            a.len() == arity && persp.is_none_or(|q| self.rec(k).persp == q) && pos.iter().zip(vals).all(|(&p, v)| a[p] == *v || !h.is_ground(a[p]) || !h.is_ground(*v))
-        };
-        let from = out.len();
-        let Some((ix, v, _)) = best else {
-            out.extend(self.of_rel(rel).into_iter().filter(|&k| fits(k)));
-            seam(self, rel, &out[from..]);
-            return;
-        };
-        for k in ix.get(v).iter().chain(ix.get(OPEN)).copied() {
-            let a = self.args(k);
-            if a.len() == arity && persp.is_none_or(|q| self.rec(k).persp == q) && pos.iter().zip(vals).all(|(&p, v)| a[p] == *v || !h.is_ground(a[p]) || !h.is_ground(*v)) {
-                out.push(k);
-            }
-        }
-        seam(self, rel, &out[from..]);
-    }
-}
-
-// SAFETY: a stretch is only read, and no read of it counts again what it shares.
-unsafe impl Send for Stretch {}
-unsafe impl Sync for Stretch {}
-
-/// What units read of the stretches of others, for the diagnosis of a seam between nodes: the questions asked by
-/// key, the facts they answered, and their bytes (a record and its arguments).
-pub static SEAM: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
-/// calls of each way a stretch is read: store, rec, args, of_rel, find, forests, wits, matches
-pub static SEAM_BY: [std::sync::atomic::AtomicU64; 8] = [const { std::sync::atomic::AtomicU64::new(0) }; 8];
-#[inline(always)]
-fn by(i: usize) {
-    SEAM_BY[i].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-}
-/// the distinct facts read since last taken, and their bytes
-pub static SEAM_SEEN: std::sync::Mutex<Option<(FxSet<FactId>, u64)>> = std::sync::Mutex::new(None);
-/// the (stretch, relation) pairs read since last taken, each with the facts and bytes of the whole relation there
-pub static SEAM_RELS: std::sync::Mutex<Option<FxMap<(usize, Sym), (u64, u64)>>> = std::sync::Mutex::new(None);
-
-thread_local! {
-    /// the rule whose firing reads now, for `SEAM_RULES`
-    pub static SEAM_RULE: std::cell::Cell<Sym> = const { std::cell::Cell::new(EMPTY) };
-}
-/// by the rule that asked and the relation asked: questions, facts answered
-pub static SEAM_RULES: std::sync::Mutex<Option<FxMap<(Sym, Sym), (u64, u64)>>> = std::sync::Mutex::new(None);
-
-fn seam(s: &Stretch, rel: Sym, ids: &[FactId]) {
-    use std::sync::atomic::Ordering::Relaxed;
-    {
-        let mut g = SEAM_RULES.lock().unwrap();
-        let e = g.get_or_insert_with(Default::default).entry((SEAM_RULE.with(|r| r.get()), rel)).or_default();
-        e.0 += 1;
-        e.1 += ids.len() as u64;
-        if std::env::var_os("ROFL_SEAM_BT").is_some() && e.0 % 20000 == 7 && SEAM_RULE.with(|r| r.get()) == EMPTY {
-            eprintln!("seam-bt:\n{}", std::backtrace::Backtrace::force_capture());
-        }
-    }
-    let bytes: u64 = ids.iter().map(|&k| 16 + 4 * s.args(k).len() as u64).sum();
-    SEAM[0].fetch_add(1, Relaxed);
-    SEAM[1].fetch_add(ids.len() as u64, Relaxed);
-    SEAM[2].fetch_add(bytes, Relaxed);
-    if let Some(&k0) = ids.first() {
-        let rel = s.rec(k0).rel;
-        let key = (s as *const Stretch as usize, rel);
-        let fresh = !SEAM_RELS.lock().unwrap().get_or_insert_with(Default::default).contains_key(&key);
-        if fresh {
-            let all = s.of_rel(rel);
-            let b: u64 = all.iter().map(|&k| 16 + 4 * s.args(k).len() as u64).sum();
-            SEAM_RELS.lock().unwrap().get_or_insert_with(Default::default).insert(key, (all.len() as u64, b));
-        }
-    }
-    let mut g = SEAM_SEEN.lock().unwrap();
-    let (seen, b) = g.get_or_insert_with(Default::default);
-    for &k in ids {
-        if seen.insert(k) {
-            *b += 16 + 4 * s.args(k).len() as u64;
-        }
-    }
-}
-
-/// The stretches of `Near::list`, by their places there, that may hold a fact of the relation in the book (None:
-/// any book) with the values at the positions; false, any of them may.
-pub type Route = dyn Fn(Sym, Option<Sym>, &[usize], &[Term], &mut Vec<u32>) -> bool + Send + Sync;
-
-/// THE STRETCHES A STORE READS WHERE THEY LIE, beside its base and its own layer: their ids are between the two.
-#[derive(Clone, Default)]
-pub struct Near {
-    /// the ids below are the base's
-    core: usize,
-    /// the layers of the world settled before this one, read by every unit of it: below `list`
-    lower: Option<Rc<Lower>>,
-    /// in the order of `lo`
-    list: Vec<Rc<Stretch>>,
-    route: Option<Rc<Route>>,
-    /// the rows of a relation the stretches hold, by book, as first read
-    rows: Rc<std::sync::Mutex<FxMap<Sym, NearRows>>>,
-    lens: Rc<std::sync::Mutex<FxMap<Sym, Rc<Vec<(Sym, usize)>>>>>,
-    /// whether a read of a whole relation here takes the stretches' rows: the world's reader does; a unit reads its
-    /// children by key alone, and a whole read of it is of what it wrote itself
-    whole: bool,
-    /// in the unit that holds every file: a premise read whole takes the stretches' rows too, as the reader's does
-    wide: bool,
-    /// in a unit: the stretch of the file a node is of, whose trees answer for the node
-    trees: Option<Rc<TreeOf>>,
-    /// in the world's reader: the closures the trees of the files' own units answer, each with the forests of
-    /// every file
-    forest: Option<Rc<AllTrees>>,
-    /// the stretches an edit replaced: a proof kept from before may still name a fact by its id there
-    ghosts: Option<Rc<Lower>>,
-    /// this store's own ids end here: a stretch laid again where it stood may name a fact that lies above it
-    top: FactId,
-    /// which of `list` hold a firing of a fact, made when first asked
-    held: std::sync::OnceLock<Rc<Held>>,
-    /// `KeyIx` of a relation of `list`, made when a fact of it is first looked for where no route answers
-    key_ix: Rc<std::sync::Mutex<FxMap<Sym, Rc<KeyIx>>>>,
-    /// what the planner counted of the rows of `list`, which stand while the unit writes
-    counted: Rc<std::sync::Mutex<FxMap<GroupsKey, Rc<Counts>>>>,
-}
-
-/// The stretches of a list that hold a firing of a fact: by their own ids, and by the facts lying elsewhere they
-/// hold one of; so a walk of the firings below a fact asks a search, not every stretch.
-#[derive(Default)]
-struct Held {
-    own: Vec<(FactId, FactId, u32)>,
-    far: Vec<(FactId, u32)>,
-    disjoint: bool,
-}
-
-/// The facts of one relation a list of stretches holds, by the hash of their key: the hashes sorted, each beside the
-/// place of its stretch, so a fact is looked for in the stretches that may hold it and not in every one.
-type KeyIx = (Vec<u64>, Vec<u32>);
-
-fn key_ix(list: &[Rc<Stretch>], rel: Sym) -> Rc<KeyIx> {
-    let mut at: Vec<(u64, u32)> = Vec::new();
-    for (i, s) in list.iter().enumerate().filter(|(_, s)| s.wrote(rel)) {
-        at.extend(s.of_rel(rel).into_iter().map(|k| (hash_key(rel, s.rec(k).persp, s.args(k)), i as u32)));
-    }
-    at.sort_unstable();
-    at.dedup();
-    Rc::new(at.into_iter().unzip())
-}
-
-fn key_ix_of(ixs: &std::sync::Mutex<FxMap<Sym, Rc<KeyIx>>>, list: &[Rc<Stretch>], rel: Sym) -> Rc<KeyIx> {
-    if let Some(ix) = ixs.lock().unwrap().get(&rel) {
-        return ix.clone();
-    }
-    let ix = key_ix(list, rel);
-    ixs.lock().unwrap().entry(rel).or_insert(ix).clone()
-}
-
-impl Held {
-    fn of(list: &[Rc<Stretch>]) -> Rc<Held> {
-        let mut own: Vec<(FactId, FactId, u32)> = list.iter().enumerate().map(|(i, s)| (s.lo, s.hi, i as u32)).collect();
-        own.sort_unstable();
-        let disjoint = own.windows(2).all(|w| w[0].1 <= w[1].0);
-        let mut far: Vec<(FactId, u32)> = list.iter().enumerate().flat_map(|(i, s)| s.far.iter().map(move |&f| (f, i as u32))).collect();
-        far.sort_unstable();
-        Rc::new(Held { own, far, disjoint })
-    }
-
-    /// The places in the list of the stretches holding a firing of `id`, each after `base`.
-    fn holding(&self, id: FactId, base: u32, out: &mut Vec<u32>) {
-        if self.disjoint {
-            let i = self.own.partition_point(|x| x.0 <= id);
-            out.extend(i.checked_sub(1).map(|i| self.own[i]).filter(|x| id < x.1).map(|x| base + x.2));
-        } else {
-            out.extend(self.own.iter().filter(|x| x.0 <= id && id < x.1).map(|x| base + x.2));
-        }
-        let a = self.far.partition_point(|x| x.0 < id);
-        out.extend(self.far[a..].iter().take_while(|x| x.0 == id).map(|x| base + x.1));
-    }
-}
-
-pub type Forests = Rc<[(Sym, Rc<crate::forest::Forest>)]>;
-
-/// The closures the trees of the files' own units answer, and each one's forests of every file, gathered from the
-/// units when a question first reads one whole.
-pub struct AllTrees {
-    leaves: Vec<Rc<Stretch>>,
-    cis: FxSet<usize>,
-    by: std::sync::OnceLock<FxMap<usize, Forests>>,
-}
-
-impl AllTrees {
-    fn get(&self, ci: usize) -> Option<Forests> {
-        if !self.cis.contains(&ci) {
-            return None;
-        }
-        let by = self.by.get_or_init(|| self.cis.iter().map(|&ci| (ci, self.leaves.iter().flat_map(|s| s.forests(ci).to_vec()).collect())).collect());
-        by.get(&ci).cloned()
-    }
-}
-
-/// The stretch a file's own unit left, by a node of the file.
-pub type TreeOf = dyn Fn(Term) -> Option<Rc<Stretch>> + Send + Sync;
-
-/// Stretches many stores read, in the order of `lo`, and where a key is found in them.
-pub struct Lower {
-    list: Vec<Rc<Stretch>>,
-    route: Rc<Route>,
-    /// the places in `list` in the order of `lo`
-    by_lo: Vec<u32>,
-    /// the relations a stretch of `list` wrote a fact of
-    rels: FxSet<Sym>,
-    /// what the planner counted of its rows, once for every unit of the layer that reads them
-    counted: std::sync::Mutex<FxMap<GroupsKey, Rc<Counts>>>,
-    held: std::sync::OnceLock<Rc<Held>>,
-    key_ix: std::sync::Mutex<FxMap<Sym, Rc<KeyIx>>>,
-}
-
-/// A premise's shape as the planner counts it: the relation, the book, the constant positions, the bound positions.
-pub type GroupsKey = (Sym, Option<Sym>, Vec<usize>, Vec<usize>);
 
 /// The rows of a relation by the values of its constant positions (one or two, the bits of each), and how many
 /// distinct values the bound positions take among them (`Store::probe_groups`).
@@ -2424,207 +1308,31 @@ fn count_groups(h: &Heap, each: impl FnOnce(&mut dyn FnMut(Sym, &[Term])), persp
     rows
 }
 
-/// `Counts` of the rows of `rel` the stretches of `list` hold, by premise shape: counted once in `counted`.
-fn list_groups(list: &[Rc<Stretch>], counted: &std::sync::Mutex<FxMap<GroupsKey, Rc<Counts>>>, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], vpos: &[usize]) -> Rc<Counts> {
-    let key = (rel, persp, cpos.to_vec(), vpos.to_vec());
-    if let Some(g) = counted.lock().unwrap().get(&key) {
-        return g.clone();
-    }
-    let mut g = count_groups(h, |f| {
-        for s in list.iter().filter(|s| s.held.is_none() && s.rels.binary_search(&rel).is_ok()) {
-            for k in s.of_rel(rel) {
-                f(s.rec(k).persp, s.args(k));
-            }
-        }
-    }, persp, cpos, vpos);
-    // (what another node holds it counts there and says summed, one answer a node)
-    let mut by: Vec<(&Rc<Trip>, Vec<FactId>)> = Vec::new();
-    for x in list.iter().filter(|s| s.rels.binary_search(&rel).is_ok()).filter_map(|s| s.held.as_ref()) {
-        match by.iter_mut().find(|(t, _)| Rc::ptr_eq(t, &x.trip)) {
-            Some((_, los)) => los.push(x.lo),
-            None => by.push((&x.trip, vec![x.lo])),
-        }
-    }
-    for (t, los) in by {
-        let c = t.ask.counts(&los, &key);
-        HELD_READ[5].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        HELD_READ[6].fetch_add(24 * c.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        sum_counts(&mut g, &c);
-    }
-    let g = Rc::new(g);
-    counted.lock().unwrap().insert(key, g.clone());
-    g
-}
-
-impl Lower {
-    pub fn new(list: Vec<Rc<Stretch>>, route: Rc<Route>) -> Lower {
-        let mut by_lo: Vec<u32> = (0..list.len() as u32).collect();
-        by_lo.sort_unstable_by_key(|&i| list[i as usize].lo);
-        let rels = list.iter().flat_map(|s| s.rels()).collect();
-        Lower { list, route, by_lo, rels, counted: Default::default(), held: Default::default(), key_ix: Default::default() }
-    }
-    /// The same stretches, each as `view` says a reader sees it.
-    pub fn viewed(&self, view: impl Fn(&Rc<Stretch>) -> Rc<Stretch>) -> Lower {
-        Lower::new(self.list.iter().map(view).collect(), self.route.clone())
-    }
-
-    /// What the planner counts of the rows of `rel` its stretches hold, by premise shape: counted once, since every
-    /// unit of the layer reads the same stretches by key.
-    fn groups(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], vpos: &[usize]) -> Rc<Counts> {
-        list_groups(&self.list, &self.counted, h, rel, persp, cpos, vpos)
-    }
-    fn of(&self, id: FactId) -> Option<&Stretch> {
-        let i = self.by_lo.partition_point(|&i| self.list[i as usize].lo <= id);
-        let s = &self.list[*self.by_lo.get(i.checked_sub(1)?)? as usize];
-        (id < s.hi).then_some(&**s)
-    }
-}
-
-/// The rows of one relation in the stretches a store reads, by book: each fact once; in the world's reader the lowest
-/// id of those that say it, in key order, in the unit that reads wide the first met, in the order the stretches lie
-/// (a sort of every row by its text cost that unit more than its firings saved).
-type NearRows = Rc<Vec<(Sym, Vec<FactId>)>>;
-
-impl Near {
-    /// Every live row of `rel` a stretch holds itself, with its book; a fact two stretches say comes twice.
-    fn each(&self, rel: Sym, mut f: impl FnMut(Sym, FactId)) {
-        for s in self.all().filter(|s| self.whole && s.rels.binary_search(&rel).is_ok()) {
-            for k in s.of_rel(rel) {
-                f(s.rec(k).persp, k);
-            }
-        }
-    }
-
-    /// How many rows `each` gives, by book.
-    fn lens(&self, rel: Sym) -> Rc<Vec<(Sym, usize)>> {
-        if let Some(r) = self.lens.lock().unwrap().get(&rel) {
-            return r.clone();
-        }
-        let mut by: Vec<(Sym, usize)> = Vec::new();
-        self.each(rel, |p, _| match by.iter_mut().find(|(q, _)| *q == p) {
-            Some((_, n)) => *n += 1,
-            None => by.push((p, 1)),
-        });
-        let r = Rc::new(by);
-        self.lens.lock().unwrap().insert(rel, r.clone());
-        r
-    }
-
-    fn len(&self, rel: Sym, persp: Option<Sym>) -> usize {
-        self.lens(rel).iter().filter(|(p, _)| persp.is_none_or(|q| q == *p)).map(|(_, n)| n).sum()
-    }
-
-    /// Whether `each` gives a row of the relation in the book: read in the stretches that wrote one alone.
-    fn holds(&self, rel: Sym, persp: Sym) -> bool {
-        self.whole && self.all().any(|s| s.books.binary_search(&(rel, persp)).is_ok() && s.of_rel(rel).into_iter().any(|k| s.rec(k).persp == persp))
-    }
-
-    fn rows(&self, facts: &Facts, h: &Heap, rel: Sym) -> NearRows {
-        if let Some(r) = self.rows.lock().unwrap().get(&rel) {
-            return r.clone();
-        }
-        let mut by: Vec<(Sym, Vec<FactId>)> = Vec::new();
-        for s in self.all().filter(|s| (self.whole || self.wide) && s.rels.binary_search(&rel).is_ok()) {
-            for k in s.of_rel(rel) {
-                match by.iter_mut().find(|(q, _)| *q == s.rec(k).persp) {
-                    Some((_, v)) => v.push(k),
-                    None => by.push((s.rec(k).persp, vec![k])),
-                }
-            }
-        }
-        for (_, v) in &mut by {
-            if !self.whole {
-                let mut seen: FxSet<&[Term]> = FxSet::default();
-                v.retain(|&k| seen.insert(facts.args(k)));
-                continue;
-            }
-            let mut rows: Vec<(&[Term], FactId)> = v.iter().map(|&k| (facts.args(k), k)).collect();
-            rows.sort_unstable_by(|a, b| cmp_args_rendered(h, a.0, b.0).then(a.1.cmp(&b.1)));
-            rows.dedup_by(|b, a| a.0 == b.0);
-            *v = rows.into_iter().map(|r| r.1).collect();
-        }
-        let r: NearRows = Rc::new(by);
-        self.rows.lock().unwrap().insert(rel, r.clone());
-        r
-    }
-    fn all(&self) -> impl Iterator<Item = &Rc<Stretch>> {
-        self.lower.iter().flat_map(|l| l.list.iter()).chain(self.list.iter())
-    }
-    fn holders(&self, rel: Sym, persp: Option<Sym>, pos: &[usize], vals: &[Term]) -> Vec<&Stretch> {
-        let mut out = Vec::new();
-        let mut at = Vec::new();
-        for (list, route) in self.lower.iter().map(|l| (&l.list, Some(&l.route))).chain([(&self.list, self.route.as_ref())]) {
-            at.clear();
-            match route {
-                Some(r) if r(rel, persp, pos, vals, &mut at) => out.extend(at.iter().map(|&i| &*list[i as usize])),
-                _ => out.extend(list.iter().map(|s| &**s)),
-            }
-        }
-        out
-    }
-    #[inline]
-    fn of(&self, id: FactId) -> Option<&Stretch> {
-        self.live(id).or_else(|| self.ghosts.as_ref()?.of(id))
-    }
-    /// The stretch of the world as it stands that holds the id.
-    #[inline]
-    fn live(&self, id: FactId) -> Option<&Stretch> {
-        // (an edit settles a unit again above what was there: a stretch of a layer below may lie above one of this)
-        let i = self.list.partition_point(|s| s.lo <= id);
-        match i.checked_sub(1).map(|i| &*self.list[i]).filter(|s| id < s.hi) {
-            Some(s) => Some(s),
-            None => self.lower.as_ref()?.of(id),
-        }
-    }
-}
-
 impl Facts {
     #[inline(always)]
     pub fn rec(&self, id: FactId) -> FactRec {
         let i = id as usize;
         match self.recs.own.get(i.wrapping_sub(self.recs.mark)) {
             Some(r) => *r,
-            None => match &self.near {
-                // an id no stretch read here holds is no fact here
-                Some(n) if i >= n.core => n.of(id).map_or(FactRec::new(0, 0, 0, F_DEAD), |s| s.rec(id)),
-                _ => {
-                    let r = *self.recs.below(i);
-                    FactRec { packed: r.tup() | (self.bflags[i] as u32) << 28, ..r }
-                }
-            },
+            None => {
+                let r = *self.recs.below(i);
+                FactRec { packed: r.tup() | (self.bflags[i] as u32) << 28, ..r }
+            }
         }
     }
-    /// The pool a fact's arguments lie in and their tuple there: its own, or its stretch's.
+    /// The pool a fact's arguments lie in and their tuple there.
     #[inline(always)]
     fn tup_of(&self, id: FactId) -> (&TupSeg, TupId) {
         let i = id as usize;
         match self.recs.own.get(i.wrapping_sub(self.recs.mark)) {
             Some(r) => self.tups.seg(r.tup()),
-            None => match &self.near {
-                Some(n) if i >= n.core => n.of(id).expect("a fact of no stretch read here").store().facts.tup_of(id),
-                _ => self.tups.seg(self.recs.below(i).tup()),
-            },
+            None => self.tups.seg(self.recs.below(i).tup()),
         }
     }
     #[inline(always)]
     pub fn args(&self, id: FactId) -> &[Term] {
-        if let Some(s) = self.near_of(id) {
-            return s.args(id);
-        }
         let (s, t) = self.tup_of(id);
         s.args(t)
-    }
-    /// The stretch read here a fact lies in, for one not this store's own nor its base's.
-    #[inline(always)]
-    fn near_of(&self, id: FactId) -> Option<&Stretch> {
-        let i = id as usize;
-        if self.recs.own.get(i.wrapping_sub(self.recs.mark)).is_some() {
-            return None;
-        }
-        match &self.near {
-            Some(n) if i >= n.core => Some(n.of(id).expect("a fact of no stretch read here")),
-            _ => None,
-        }
     }
     #[inline]
     pub fn arity(&self, id: FactId) -> usize {
@@ -2638,14 +1346,43 @@ impl Facts {
     fn len(&self) -> usize {
         self.recs.len()
     }
-    fn mark(&self) -> usize {
-        self.recs.mark
-    }
     fn push(&mut self, r: FactRec) {
-        self.recs.push(r);
+        let (id, t) = (self.recs.len() as u32, r.tup() as usize);
+        if self.by_tup.len() <= t {
+            let mark = self.by_tup.mark;
+            self.by_tup.own.resize(t + 1 - mark, EMPTY);
+        }
+        let prev = std::mem::replace(&mut self.by_tup[t], id);
+        crate::arena::appended(|| {
+            self.recs.push(r);
+            self.next.push(prev);
+        });
+    }
+    #[inline]
+    fn ahead_tup(&self, t: TupId) {
+        if let Some(x) = self.by_tup.get(t as usize) {
+            prefetch(x);
+        }
+    }
+    /// The fact of tuple `t` in `rel` and `persp`, alive or dead.
+    #[inline]
+    fn of_tup(&self, t: TupId, rel: Sym, persp: Sym) -> Option<FactId> {
+        let mut id = *self.by_tup.get(t as usize)?;
+        while id != EMPTY {
+            let r = &self.recs[id as usize];
+            if r.rel == rel && r.persp == persp {
+                return Some(id);
+            }
+            id = self.next[id as usize];
+        }
+        None
     }
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.recs.own.reserve(n);
+        crate::arena::appended(|| {
+            self.recs.own.reserve(n);
+            self.next.own.reserve(n);
+            self.by_tup.own.reserve(n);
+        });
         self.tups.reserve(n, n_args);
     }
     #[inline]
@@ -2663,11 +1400,15 @@ impl Facts {
     }
     fn freeze(&mut self) {
         let m = self.recs.mark;
-        self.recs.freeze();
+        crate::arena::appended(|| self.recs.freeze());
         if self.recs.mark > m {
             let fresh = self.recs.base[m..].iter().map(|r| r.flags());
             Rc::make_mut(&mut self.bflags).to_mut().extend(fresh);
         }
+        crate::arena::appended(|| {
+            self.by_tup.freeze();
+            self.next.freeze();
+        });
         self.tups.freeze();
     }
     /// The order the JS kernel's key strings compare in, inside one
@@ -2675,14 +1416,11 @@ impl Facts {
     /// are hash-consed, so the same tuple is the same rendering and the
     /// comparison is over before it starts.
     pub fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
-        if self.near_of(a).is_some() || self.near_of(b).is_some() {
-            return cmp_args_rendered(h, self.args(a), self.args(b));
-        }
         let ((sa, ia), (sb, ib)) = (self.tup_of(a), self.tup_of(b));
         if std::ptr::eq(sa, sb) && ia == ib {
             return Ordering::Equal;
         }
-        let (ka, kb) = (sa.sks[ia as usize], sb.sks[ib as usize]);
+        let (ka, kb) = (sa.sk(ia), sb.sk(ib));
         if ka != 0 && kb != 0 && ka != kb {
             return ka.cmp(&kb);
         }
@@ -2747,17 +1485,30 @@ impl VirtualRel {
     /// ancestor is, or in a step the row above, the parent's not being it, and the edge.
     pub fn firing_prems(&self, book: Sym, a: Term, d: Term) -> Option<(Sym, Vec<VPrem>)> {
         let (rule, p, step) = self.firing(book, a, d)?;
+        Some((rule, self.prems_of(book, a, p, d, step)))
+    }
+
+    /// Every firing of the row `(a, d)` of `book`, as `firing_prems` writes one.
+    pub fn all_firing_prems(&self, book: Sym, a: Term, d: Term) -> Vec<(Sym, Vec<VPrem>)> {
+        let Some(f) = self.forests.iter().find(|(b, f)| *b == book && f.is_ancestor(a, d)).map(|x| &x.1) else { return Vec::new() };
+        f.firing_parents(a, d)
+            .into_iter()
+            .map(|(p, step)| (if step { self.step_rule } else { self.base_rule }, self.prems_of(book, a, p, d, step)))
+            .collect()
+    }
+
+    fn prems_of(&self, book: Sym, a: Term, p: Term, d: Term, step: bool) -> Vec<VPrem> {
         let (ebook, near) = match self.near {
             Some(n) => (n.ebook, Some(n)),
             None => (book, None),
         };
         let edge = VPrem::Fact(self.edge, ebook, vec![p, d]);
-        Some((rule, match (step, near) {
+        match (step, near) {
             (false, None) => vec![edge],
             (true, None) => vec![VPrem::Row(a, p), edge],
             (false, Some(n)) => vec![edge, VPrem::Fact(n.cond, n.sbook, vec![a])],
             (true, Some(n)) => vec![VPrem::Row(a, p), VPrem::Neg(n.cond, n.sbook, p), edge],
-        }))
+        }
     }
 
     /// The firings down the chain of the row `(a, d)`: `firing_prems` of `(a, d)`, then of the row above, up to the
@@ -2861,6 +1612,8 @@ pub struct Store {
     pub dirty: bool,
     /// Where set, every fact `put` makes new (or brings back) is noted (`Session::load_delta`).
     pub arrivals: Option<Vec<FactId>>,
+    /// every fact put alive since, new or revived, while a world keeps the heights of its facts (`Eval::heights_rec`)
+    pub born: Option<Vec<FactId>>,
     /// What a watcher of `rofl serve` is told (`Tap`); never carried into a fork.
     pub tap: TapSlot,
     pub partial_eval: bool,
@@ -2965,16 +1718,6 @@ pub struct Store {
     pub argm_calls: u64,
     pub argm_cloned: u64,
     facts: Facts,
-    /// key -> id, structural and OPEN-ADDRESSED. Functors are hash-consed in
-    /// the heap, so a `Term` IS its structure and `(rel, persp, args)` needs no
-    /// rendering — which is what lets the table hold four bytes a fact instead
-    /// of a string key and a bucket vector.
-    ///
-    /// Layered: `keys_base` holds the ids below the records' mark and is
-    /// shared, `keys` the ids this layer added. A key is in one of the two.
-    keys_base: Rc<Arena<u32>>,
-    keys: Vec<u32>,
-    keys_n: usize,
     idx: Runs,
     /// Provenance, flattened. One `u32` per fact id for the head of its firing
     /// chain, one 20-byte node per firing, and every premise in one arena —
@@ -2987,9 +1730,12 @@ pub struct Store {
     pub lemma_cut: Option<Rc<FxSet<Sym>>>,
     far_heads: FxMap<FactId, u32>,
     wits: Col<WitNode>,
+    /// How each rule's negations are said again from its premises, set by the engine with its rules.
+    pub lazy: Option<Rc<Lazy>>,
     prem_arena: Col<PremRef>,
-    /// `firing_hash` of every node on a chain, and of some that left one: a
-    /// firing whose hash is absent is new without walking its fact's chain.
+    /// `firing_hash` of every node on a chain of more than one, and of some that
+    /// left one: such a firing whose hash is absent is new without walking its
+    /// fact's chain.
     fired: Fired,
     /// While open (`open_dup_window`), the firings put on a chain since: a firing found again, or found anew on a
     /// chain begun since, is known without walking the chain. Any cut of a chain closes it.
@@ -3327,6 +2073,37 @@ pub struct StagedHead<'a> {
 
 /// A firing as the readers see it: no allocation, and the premises are the
 /// arena's own slice.
+/// A rule's negations and builtins said from its positive premises: for the element at a position, the positions of
+/// the positive premises that bind its variables, and each as the rule writes it.
+#[derive(Default)]
+pub struct Lazy {
+    pub rules: FxMap<Sym, LazyRule>,
+}
+
+#[derive(Default)]
+pub struct LazyRule {
+    /// (position, book, arguments) of each positive premise a negation reads its values from
+    pub pos: Vec<(usize, Term, Box<[Term]>)>,
+    /// (position, the element, the `pos` entries that bind it)
+    pub said: Vec<(usize, Said, Box<[usize]>)>,
+}
+
+pub enum Said {
+    /// `not rel[book](args)`
+    Neg(Sym, Term, Box<[Term]>),
+    /// `l op r`
+    Bi(Sym, Term, Term),
+}
+
+impl Lazy {
+    /// The element at `i` of a firing of `rule` with these premises can be said from them alone.
+    pub fn sayable(&self, rule: Sym, prems: &[PremRef], i: usize) -> bool {
+        let Some(r) = self.rules.get(&rule) else { return false };
+        let Some(n) = r.said.iter().find(|n| n.0 == i) else { return false };
+        n.2.iter().all(|&k| prems.get(r.pos[k].0).is_some_and(|p| matches!(p.kind(), Prem::Fact(_)) || matches!(p.kind(), Prem::VRow(x) if x != 0)))
+    }
+}
+
 pub struct WitView<'a> {
     pub rule: Sym,
     pub tick: u32,
@@ -3335,68 +2112,157 @@ pub struct WitView<'a> {
     pub src: &'a Store,
 }
 
-fn hash_key(rel: Sym, persp: Sym, args: &[Term]) -> u64 {
-    // FxHash-style mixing; the table is keyed by this and disambiguated by a
-    // structural comparison, so a collision costs a compare and never an answer.
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut mix = |v: u64| {
-        h ^= v;
-        h = h.wrapping_mul(0x1000_0000_01b3);
-    };
-    mix(rel as u64);
-    mix(persp as u64 ^ 0x9e37_79b9);
-    for a in args {
-        mix(a.bits());
-    }
-    mix(args.len() as u64);
-    h
-}
-
-/// A tree row a `PremRef::VRow` key names: the closure's number, the book and the two ends.
+/// A tree row a `PremRef::VRow` names: the closure's number, the book and the two ends.
 pub type VRow = (usize, Sym, Term, Term);
 
-/// The rows `PremRef::VRow` keys name: those the volume a world was opened from held, five words a row sorted by key
-/// and searched there, and those named since.
+/// A row's place in `VRows`: what a snapshot named only by its text, read from the text when it is asked.
+const TEXT: u64 = u64::MAX;
+/// A row's closure number where the program read again declares its closure no more.
+const NO_CLOSURE: u32 = u32::MAX;
+
+/// The rows `PremRef::VRow` premises name, by number from 1, four words a row (the closure's number and relation,
+/// the book, the ends): those the volume a world was opened from held, then those named since. A firing that
+/// matches a row names it by its number, not by its text.
 #[derive(Clone, Default)]
 pub struct VRows {
     pub(crate) kept: Arena<u64>,
-    own: HashMap<Sym, VRow>,
+    own: Vec<u64>,
+    /// the numbers of the rows, found by their words, made when a row is named
+    of: hashbrown::HashTable<u32>,
+    /// a row a snapshot named by its text, read since: its text still names it
+    read_texts: FxMap<[u64; 4], u32>,
+}
+
+fn row_hash(w: &[u64; 4]) -> u64 {
+    w.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &v| (h ^ v).wrapping_mul(0x1000_0000_01b3).rotate_left(23))
+}
+
+fn row_at(kept: &[u64], own: &[u64], k: Sym) -> Option<[u64; 4]> {
+    let i = (k as usize).checked_sub(1)? * 4;
+    let n = kept.len();
+    let w = if i < n { kept.get(i..i + 4)? } else { own.get(i - n..i - n + 4)? };
+    Some([w[0], w[1], w[2], w[3]])
 }
 
 impl VRows {
+    fn at(&self, k: Sym) -> Option<[u64; 4]> {
+        row_at(&self.kept, &self.own, k)
+    }
+    /// Every row numbered in the table again.
+    fn index(&mut self) {
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        self.of = hashbrown::HashTable::with_capacity(self.len());
+        for k in 1..=self.len() as u32 {
+            let w = row_at(kept, own, k).unwrap();
+            match self.of.find_mut(row_hash(&w), |&j| row_at(kept, own, j) == Some(w)) {
+                Some(j) => *j = k,
+                None => {
+                    self.of.insert_unique(row_hash(&w), k, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+                }
+            }
+        }
+    }
     pub fn get(&self, k: &Sym) -> Option<VRow> {
-        if let Some(v) = self.own.get(k) {
-            return Some(*v);
-        }
-        let (mut lo, mut hi) = (0, self.kept.len() / 5);
-        while lo < hi {
-            let mid = (lo + hi) / 2;
-            if self.kept[5 * mid] < *k as u64 { lo = mid + 1 } else { hi = mid }
-        }
-        let x = self.kept.get(5 * lo..5 * lo + 5).filter(|x| x[0] == *k as u64)?;
-        Some((x[1] as usize, x[2] as Sym, Term::from_bits(x[3]), Term::from_bits(x[4])))
+        self.at(*k).filter(|w| w[0] != TEXT && w[0] as u32 != NO_CLOSURE).map(|w| (w[0] as u32 as usize, w[1] as Sym, Term::from_bits(w[2]), Term::from_bits(w[3])))
     }
-    /// `k` naming `v`, unless it names a row already.
-    pub fn name(&mut self, k: Sym, v: VRow) {
-        if self.get(&k).is_none() {
-            self.own.insert(k, v);
+    /// Each row to the number its closure has in a program read again (`ci_of` its relation's), or to none.
+    pub fn renumber(&mut self, ci_of: impl Fn(Sym) -> Option<usize>) {
+        let to = |w: u64| (w & !0xffff_ffff) | ci_of((w >> 32) as Sym).map_or(NO_CLOSURE, |c| c as u32) as u64;
+        let moved = |ws: &[u64]| ws.chunks_exact(4).any(|w| w[0] != TEXT && to(w[0]) != w[0]);
+        if !moved(&self.kept) && !moved(&self.own) {
+            return;
+        }
+        let mut all = [&self.kept[..], &self.own[..]].concat();
+        for w in all.chunks_exact_mut(4).filter(|w| w[0] != TEXT) {
+            w[0] = to(w[0]);
+        }
+        self.kept = Arena::default();
+        self.own = all;
+        self.read_texts.clear();
+        self.index();
+    }
+    /// The text of row `k`, as a firing's premise spells it.
+    pub fn spelled(&self, h: &Heap, k: Sym) -> String {
+        match self.at(k) {
+            Some([TEXT, t, ..]) => h.name(t as Sym).to_string(),
+            Some([c, b, a, d]) => fact_key(h, (c >> 32) as Sym, b as Sym, &[Term::from_bits(a), Term::from_bits(d)]),
+            None => String::new(),
         }
     }
-    pub fn clear(&mut self) {
-        *self = VRows::default();
+    /// The text a snapshot named row `k` by, where it is not read yet.
+    pub fn text(&self, k: Sym) -> Option<Sym> {
+        self.at(k).filter(|w| w[0] == TEXT).map(|w| w[1] as Sym)
+    }
+    fn push(&mut self, w: [u64; 4]) -> Sym {
+        if self.of.is_empty() && !self.is_empty() {
+            self.index();
+        }
+        if let Some(&k) = self.read_texts.get(&w) {
+            return k;
+        }
+        let h = row_hash(&w);
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        if let Some(&k) = self.of.find(h, |&j| row_at(kept, own, j) == Some(w)) {
+            return k;
+        }
+        self.own.extend_from_slice(&w);
+        let next = self.len() as u32;
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        self.of.insert_unique(h, next, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+        next
+    }
+    /// The number of row `v` of the closure of `rel`, named now where it was not.
+    pub fn name(&mut self, rel: Sym, (ci, book, a, d): VRow) -> Sym {
+        self.push([ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()])
+    }
+    /// The number of a row a snapshot names by its text `t`.
+    pub fn named_by(&mut self, t: Sym) -> Sym {
+        self.push([TEXT, t as u64, 0, 0])
+    }
+    /// Row `k` of the closure of `rel`, named by its text, read from it.
+    pub fn read(&mut self, k: Sym, rel: Sym, (ci, book, a, d): VRow) {
+        let i = (k as usize - 1) * 4;
+        let w = [ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()];
+        let n = self.kept.len();
+        if i < n {
+            let mut all = self.kept.to_vec();
+            all.extend_from_slice(&self.own);
+            self.kept = Arena::default();
+            self.own = all;
+            self.of.clear();
+            return self.read(k, rel, (ci, book, a, d));
+        }
+        if self.of.is_empty() {
+            self.index();
+        }
+        let was = self.at(k).unwrap();
+        if let Ok(e) = self.of.find_entry(row_hash(&was), |&j| j == k) {
+            e.remove();
+        }
+        self.read_texts.insert(was, k);
+        self.own[i - n..i - n + 4].copy_from_slice(&w);
+        let (kept, own) = (&self.kept[..], &self.own[..]);
+        match self.of.find_mut(row_hash(&w), |&j| j != k && row_at(kept, own, j) == Some(w)) {
+            Some(j) => *j = k,
+            None => {
+                self.of.insert_unique(row_hash(&w), k, |&j| row_hash(&row_at(kept, own, j).unwrap()));
+            }
+        }
+    }
+    /// Whether every row named is one a snapshot named by its text, not read yet: none came from a volume.
+    pub fn only_texts(&self) -> bool {
+        [&self.kept[..], &self.own[..]].iter().all(|ws| ws.chunks_exact(4).all(|w| w[0] == TEXT))
+    }
+    /// How many rows are named.
+    pub fn len(&self) -> usize {
+        (self.kept.len() + self.own.len()) / 4
     }
     pub fn is_empty(&self) -> bool {
-        self.kept.is_empty() && self.own.is_empty()
+        self.len() == 0
     }
-    /// The rows those named since were added to, sorted by key, five words a row; None while there are none.
+    /// The rows named since the volume was opened, after those it held; None while there are none.
     pub(crate) fn grown(&self) -> Option<Vec<u64>> {
-        if self.own.is_empty() {
-            return None;
-        }
-        let mut rows: Vec<[u64; 5]> = self.kept.chunks_exact(5).map(|x| [x[0], x[1], x[2], x[3], x[4]]).collect();
-        rows.extend(self.own.iter().map(|(k, &(ci, book, a, d))| [*k as u64, ci as u64, book as u64, a.bits(), d.bits()]));
-        rows.sort_unstable();
-        Some(rows.concat())
+        (!self.own.is_empty()).then(|| [&self.kept[..], &self.own[..]].concat())
     }
 }
 
@@ -3428,19 +2294,13 @@ impl Store {
 
     /// Everything under the mark, the runs with arrivals not yet merged included.
     fn freeze_as_is(&mut self) {
-        let layered = self.facts.recs.mark > 0;
         self.facts.freeze();
-        if !layered {
-            self.keys_base = Rc::new(std::mem::take(&mut self.keys).into());
-        } else if !self.keys.is_empty() {
-            self.keys_base = Rc::new(self.key_table(0).into());
-            self.keys = Vec::new();
-        }
-        self.keys_n = 0;
         self.idx.freeze();
         self.wit_head.freeze();
-        self.wits.freeze();
-        self.prem_arena.freeze();
+        crate::arena::appended(|| {
+            self.wits.freeze();
+            self.prem_arena.freeze();
+        });
         self.fired.freeze();
     }
 
@@ -3493,36 +2353,31 @@ impl Store {
     pub fn tuple_count(&self) -> usize {
         self.facts.tups.len()
     }
-    /// The first id of this world's own layer: what a fork wrote above the base it shares (0 in a world never forked).
-    pub fn layer_mark(&self) -> FactId {
-        self.facts.mark() as FactId
-    }
     pub fn all_facts(&self) -> Vec<FactId> {
         self.ids_here()
             .filter(|&i| self.alive(i))
             .collect()
     }
 
-    /// Room for `n` facts of about `n_args` arguments in all, ahead of a load of `put_kept`.
-    pub fn reserve_kept(&mut self, n: usize, n_args: usize) {
+    /// Room for `n` facts more of about `n_args` arguments in all, ahead of a load, so that it grows nothing.
+    pub fn reserve(&mut self, n: usize, n_args: usize) {
         self.facts.reserve(n, n_args);
         self.wit_head.own.reserve(n);
-        if self.facts.len() == 0 {
-            self.keys = vec![EMPTY; ((n + 1) * 4).next_power_of_two()];
-        }
     }
 
     /// `put` for a fact the caller knows is new: a kept image holds each key once, so nothing looks the key up, and
     /// the caller bumps the version once, after the load.
     pub fn put_kept(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8, ground: bool) -> FactId {
-        let tup = self.facts.tups.intern(h, args);
+        let tup = self.facts.tups.intern(h, args, !self.unordered);
         let id = self.facts.len() as FactId;
         self.facts.push(FactRec::new(rel, persp, tup, flags));
         self.wit_head.push(EMPTY);
-        self.key_insert(id);
         self.n_live += 1;
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
+        }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
         }
         self.tap.touch(id, rel, persp, false);
         let run = self.run_mut(rel, persp);
@@ -3550,83 +2405,30 @@ impl Store {
     /// it finds — so `(rel, persp, args)` and `FactId` are in bijection, which
     /// is the property the JS kernel's string key has and this port did not.
     fn find_rec(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        let h = hash_key(rel, persp, args);
-        if !self.keys_base.is_empty() {
-            if let Some(id) = self.probe(&self.keys_base, h, rel, persp, args) {
-                return Some(id);
-            }
-        }
-        self.probe(&self.keys, h, rel, persp, args)
-    }
-
-    #[inline]
-    fn probe(&self, keys: &[u32], h: u64, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        if keys.is_empty() {
-            return None;
-        }
-        let mask = keys.len() - 1;
-        let mut i = (h as usize) & mask;
-        loop {
-            let slot = keys[i];
-            if slot == EMPTY {
-                return None;
-            }
-            let r = &self.facts.recs[slot as usize];
-            if r.rel == rel && r.persp == persp && self.args(slot) == args {
-                return Some(slot);
-            }
-            i = (i + 1) & mask;
-        }
+        let t = self.facts.tups.find(args, tup_hash(args))?;
+        self.facts.of_tup(t, rel, persp)
     }
 
     fn find(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        self.find_here(rel, persp, args).or_else(|| self.find_near(rel, persp, args))
-    }
-
-    fn find_here(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
         self.find_rec(rel, persp, args).filter(|&i| self.alive(i))
-    }
-
-    /// The live fact of this key in a stretch read here.
-    fn find_near(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        let n = self.facts.near.as_ref()?;
-        let pos: Vec<usize> = (0..args.len()).collect();
-        let h = hash_key(rel, persp, args);
-        let mut at = Vec::new();
-        let lists = n.lower.iter().map(|l| (&l.list, Some(&l.route), &l.key_ix)).chain([(&n.list, n.route.as_ref(), &*n.key_ix)]);
-        for (list, route, ixs) in lists {
-            at.clear();
-            if !route.is_some_and(|r| r(rel, Some(persp), &pos, args, &mut at)) {
-                let (hs, places) = &*key_ix_of(ixs, list, rel);
-                let a = hs.partition_point(|&x| x < h);
-                at.extend_from_slice(&places[a..a + hs[a..].partition_point(|&x| x == h)]);
-                at.sort_unstable();
-            }
-            if let Some(id) = at.iter().find_map(|&i| list[i as usize].find(h, rel, persp, args)) {
-                return Some(id);
-            }
-        }
-        None
     }
 
     /// The ids of this store's base and of its own layer: every id but those of the stretches it reads.
     fn ids_here(&self) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
         let (mark, len) = (self.facts.recs.mark as FactId, self.facts.len() as FactId);
-        let core = self.facts.near.as_ref().map_or(mark, |n| n.core as FactId);
-        (0..core).chain(mark..len)
+        (0..mark).chain(mark..len)
     }
 
     /// Those of them from `from` on.
     fn ids_from(&self, from: FactId) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
         let (mark, len) = (self.facts.recs.mark as FactId, self.facts.len() as FactId);
-        let core = self.facts.near.as_ref().map_or(mark, |n| n.core as FactId);
-        (from.min(core)..core).chain(mark.max(from)..len)
+        (from.min(mark)..mark).chain(mark.max(from)..len)
     }
 
     /// Whether the id is this store's own or its base's, not a stretch's.
     #[inline]
-    pub fn here(&self, id: FactId) -> bool {
-        self.facts.near.as_ref().is_none_or(|n| (id as usize) < n.core || id as usize >= self.facts.recs.mark && id < n.top)
+    pub fn here(&self, _id: FactId) -> bool {
+        true
     }
 
     #[inline]
@@ -3645,428 +2447,6 @@ impl Store {
         } else {
             self.far_heads.insert(id, c);
         }
-    }
-
-    /// Whether this store is the unit that holds every file and reads a relation whole (`read_wide`).
-    pub fn reads_wide(&self) -> bool {
-        self.facts.near.as_ref().is_some_and(|n| n.wide)
-    }
-
-    /// The unit that holds every file reads a relation whole, as the world's reader does, so that it may fire a
-    /// rule in written order where that reads fewer rows than from its news (f_a_unit_fired_only_from_its_news).
-    pub fn read_wide(&mut self) {
-        if let Some(n) = self.facts.near.as_mut().and_then(Rc::get_mut) {
-            n.wide = true;
-        }
-    }
-
-    /// From here on this store's own facts are numbered from `mark`, and it reads `list` (in the order of their
-    /// `lo`, all below `mark`) where they lie. Asked of a fork that has written nothing.
-    pub fn read_near(&mut self, mark: FactId, lower: Option<Rc<Lower>>, list: Vec<Rc<Stretch>>, route: Option<Rc<Route>>, trees: Option<Rc<TreeOf>>, forest: Option<(Vec<Rc<Stretch>>, FxSet<usize>)>) {
-        let whole = trees.is_none() || forest.is_some();
-        let forest = forest.map(|(leaves, cis)| Rc::new(AllTrees { leaves, cis, by: Default::default() }));
-        let core = self.facts.recs.mark;
-        assert!(self.facts.recs.own.is_empty() && self.facts.near.is_none() && mark as usize >= core, "a store that reads stretches is a fork that wrote nothing");
-        assert!(list.windows(2).all(|w| w[0].hi <= w[1].lo) && list.last().is_none_or(|s| s.hi <= mark));
-        assert!(lower.iter().flat_map(|l| l.list.iter()).all(|s| s.hi <= mark));
-        self.facts.near = Some(Rc::new(Near { core, lower, list, route, trees, forest, rows: Rc::default(), lens: Rc::default(), whole, wide: false, ghosts: None, top: FactId::MAX, held: Default::default(), key_ix: Rc::default(), counted: Rc::default() }));
-        self.facts.recs.mark = mark as usize;
-        self.wit_head.mark = mark as usize;
-    }
-
-    /// Whether a fact of the relation is here or in a stretch read here.
-    pub fn holds_any(&self, rel: Sym) -> bool {
-        self.idx.get(&rel).is_some_and(|v| v.iter().any(|(_, r)| !r.canon.is_empty() || !r.arrived.is_empty()))
-            || self.facts.near.as_ref().is_some_and(|n| n.lower.as_ref().is_some_and(|l| l.rels.contains(&rel)) || n.list.iter().any(|s| s.wrote(rel)))
-    }
-
-    /// Whether a fact of this id stands for this store: the base's, or of a stretch it reads.
-    pub fn reads_id(&self, id: FactId) -> bool {
-        match &self.facts.near {
-            Some(n) => (id as usize) < n.core || n.live(id).is_some(),
-            None => true,
-        }
-    }
-
-    /// THE FACTS OF `old` THAT STAND, CARRIED HERE: a fact with a firing whose premises stand (read here, or a fact
-    /// of `old` carried before it), least first, so nothing stands on itself alone; each put here with every firing
-    /// of it that stands, unless a stretch read here holds it now. So too a fact of another stretch that `old` wrote a
-    /// firing of: the firing stands with it, and where no stretch holds the fact now it is put here. Asked of a store
-    /// that wrote nothing of `old`'s.
-    pub fn carry(&mut self, h: &Heap, old: &Stretch, keep: impl Fn(Sym, &[PremRef]) -> bool, was: impl Fn(FactId) -> Option<(Sym, Sym, Vec<Term>, u8)>) -> Vec<FactId> {
-        let s = old.store();
-        let n = (old.hi - old.lo) as usize;
-        // (the facts of `old`, then those of other stretches it wrote a firing of)
-        let far = brk!("levels_far_firing_dropped" => &[][..]; &old.far[..]);
-        let own = |f: FactId| if old.lo <= f && f < old.hi { Some((f - old.lo) as usize) } else { far.binary_search(&f).ok().map(|j| n + j) };
-        let id_of = |a: usize| if a < n { old.lo + a as FactId } else { far[a - n] };
-        let mut fired: Vec<(usize, Sym, u32, Vec<PremRef>)> = Vec::new();
-        // (a firing that may not stand: what it read that stands is to fire again)
-        let mut again: Vec<FactId> = Vec::new();
-        // (a premise of a stretch replaced stands where the same fact lies now)
-        let mut now: FxMap<FactId, Option<FactId>> = FxMap::default();
-        for a in 0..n + far.len() {
-            let id = id_of(a);
-            if a < n && !s.alive(id) {
-                continue;
-            }
-            let head = if a < n { s.head(id) } else { s.far_heads.get(&id).copied().unwrap_or(EMPTY) };
-            'w: for w in s.nodes_from(head) {
-                let mut ps = s.prems_of(&w).to_vec();
-                for p in ps.iter_mut() {
-                    if let Prem::Fact(f) = p.kind() {
-                        if own(f).is_some() || self.reads_id(f) {
-                            continue;
-                        }
-                        let there = *now.entry(f).or_insert_with(|| was(f).and_then(|(rel, persp, args, _)| self.find_near(rel, persp, &args)));
-                        match there {
-                            Some(g) => *p = PremRef::Fact(g),
-                            None => continue 'w,
-                        }
-                    }
-                }
-                if keep(w.rule, &ps) {
-                    fired.push((a, w.rule, w.tick, ps));
-                } else {
-                    again.extend(ps.iter().filter_map(|p| if let Prem::Fact(f) = p.kind() { Some(f) } else { None }));
-                }
-            }
-        }
-        // a fact of another stretch that lies near now stands there, whatever this store's firings of it read: they
-        // may read it back through facts of `old` alone
-        let mut new_id = vec![EMPTY; n + far.len()];
-        for (j, &f) in far.iter().enumerate() {
-            let there = if self.reads_id(f) {
-                let r = self.rec(f);
-                self.find_near(r.rel, r.persp, self.args(f))
-            } else {
-                was(f).and_then(|(rel, persp, args, _)| self.find_near(rel, persp, &args))
-            };
-            new_id[n + j] = brk!("levels_far_fact_unplaced" => EMPTY; there.unwrap_or(EMPTY));
-        }
-        // the firings waiting on facts of `old`, and how many each waits on
-        let mut open: Vec<usize> = vec![0; fired.len()];
-        let mut users: FxMap<usize, Vec<usize>> = FxMap::default();
-        for (i, f) in fired.iter().enumerate() {
-            for p in &f.3 {
-                if let Prem::Fact(g) = p.kind() {
-                    if let Some(b) = own(g).filter(|&b| new_id[b] == EMPTY) {
-                        open[i] += 1;
-                        users.entry(b).or_default().push(i);
-                    }
-                }
-            }
-        }
-        let mut order: Vec<usize> = Vec::new();
-        let mut queue: Vec<usize> = (0..fired.len()).filter(|&i| open[i] == 0).collect();
-        while let Some(i) = queue.pop() {
-            let a = fired[i].0;
-            if new_id[a] != EMPTY {
-                continue;
-            }
-            let id = id_of(a);
-            let (rel, persp, args, flags) = if a < n {
-                let r = s.rec(id);
-                (r.rel, r.persp, s.args(id).to_vec(), r.flags())
-            } else if self.reads_id(id) {
-                let r = self.rec(id);
-                (r.rel, r.persp, self.args(id).to_vec(), r.flags())
-            } else {
-                let Some(f) = was(id) else { continue };
-                f
-            };
-            new_id[a] = match self.find_near(rel, persp, &args) {
-                Some(there) => there,
-                None => {
-                    order.push(a);
-                    let ground = args.iter().all(|t| h.is_ground(*t));
-                    self.put_kept(h, rel, persp, &args, flags & !F_DEAD, ground)
-                }
-            };
-            for &j in users.get(&a).into_iter().flatten() {
-                open[j] -= 1;
-                if open[j] == 0 {
-                    queue.push(j);
-                }
-            }
-        }
-        for (a, rule, tick, ps) in fired {
-            let id = new_id[a];
-            if id == EMPTY || a < n && !self.here(id) {
-                continue;
-            }
-            let mut mapped = Vec::with_capacity(ps.len());
-            for p in &ps {
-                mapped.push(match p.kind() {
-                    Prem::Fact(f) => match own(f) {
-                        Some(b) if new_id[b] == EMPTY => break,
-                        Some(b) => PremRef::Fact(new_id[b]),
-                        None => *p,
-                    },
-                    _ => *p,
-                });
-            }
-            if mapped.len() == ps.len() {
-                self.support(id, Witness { rule, tick, prems: mapped });
-            }
-        }
-        // (a fact of another stretch put here is news to this store)
-        let came = order.iter().filter(|&&a| a >= n).map(|&a| new_id[a]);
-        again.into_iter().filter_map(|f| match own(f) {
-            Some(b) => (new_id[b] != EMPTY).then_some(new_id[b]),
-            None => Some(f),
-        }).chain(came).collect()
-    }
-
-    /// This reader reads by id, and no other way, the stretches an edit replaced.
-    pub fn reads_ghosts(&mut self, ghosts: Vec<Rc<Stretch>>) {
-        if let Some(n) = self.facts.near.as_mut().filter(|_| !ghosts.is_empty()) {
-            Rc::make_mut(n).ghosts = Some(Rc::new(Lower::new(ghosts, Rc::new(|_, _, _, _, _| false))));
-        }
-    }
-
-    /// The id the fact `id` names has in the world as it stands: its own, or for a fact of a stretch an edit
-    /// replaced, the id of the same fact where it lies now.
-    pub fn current(&self, id: FactId) -> FactId {
-        let Some(n) = self.facts.near.as_ref().filter(|n| n.ghosts.is_some()) else { return id };
-        if self.here(id) || n.live(id).is_some() {
-            return id;
-        }
-        let (r, a) = (self.rec(id), self.args(id).to_vec());
-        self.find_near(r.rel, r.persp, &a).or_else(|| self.find_here(r.rel, r.persp, &a)).unwrap_or(id)
-    }
-
-    /// The stretches read here that hold a fact this store wrote a firing of, by their `lo`.
-    pub fn far_homes(&self) -> Vec<FactId> {
-        let Some(n) = &self.facts.near else { return Vec::new() };
-        self.far_heads.keys().filter_map(|&id| n.live(id).map(|s| s.lo)).collect()
-    }
-
-    /// Every key a premise of this store's own firings quotes renamed by `f`, and the rows such keys name, which are
-    /// returned: a unit's keys are its heap's own until the world gives them one number (`engine/levels.rs`).
-    pub fn rename_keys(&mut self, mut f: impl FnMut(Sym) -> Sym) -> Vec<(Sym, VRow)> {
-        for p in self.prem_arena.own.iter_mut() {
-            *p = match p.kind() {
-                Prem::Neg(k) => PremRef::Neg(f(k)),
-                Prem::Bi(k) if k != 0 => PremRef::Bi(f(k)),
-                Prem::VRow(k) if k != 0 => PremRef::VRow(f(k)),
-                _ => continue,
-            };
-        }
-        if self.cells.prems.iter().any(|p| matches!(p.kind(), Prem::Neg(_) | Prem::Bi(_) | Prem::VRow(_))) {
-            for p in Rc::make_mut(&mut self.cells).prems.iter_mut() {
-                *p = match p.kind() {
-                    Prem::Neg(k) => PremRef::Neg(f(k)),
-                    Prem::Bi(k) if k != 0 => PremRef::Bi(f(k)),
-                    Prem::VRow(k) if k != 0 => PremRef::VRow(f(k)),
-                    _ => continue,
-                };
-            }
-        }
-        let rows: Vec<(Sym, VRow)> = self.vrow_of.own.drain().map(|(k, v)| (f(k), v)).collect();
-        self.vrow_of.own.extend(rows.iter().copied());
-        rows
-    }
-
-    /// The cells of `s`, a store forked from the same core that settled the world's aggregates (by levels, the
-    /// reader's unit): a firing read from it names its cells by their place there.
-    pub fn read_cells(&mut self, s: &Store) {
-        if s.cells.recs.len() >= self.cells.recs.len() {
-            self.cells = s.cells.clone();
-        }
-    }
-
-    /// This store, which wrote nothing, set as it was before it read stretches (a volume holds it so, the stretches
-    /// are kept beside it), and what `reads_again` takes to set it back.
-    pub fn reads_none(&mut self) -> Option<(Rc<Near>, usize)> {
-        assert!(!self.reader_wrote(), "a reader concluded facts of its own: keeping it as it was before it read would lose them");
-        let n = self.facts.near.take()?;
-        let mark = self.facts.recs.mark;
-        for m in [&mut self.facts.recs.mark, &mut self.wit_head.mark] {
-            *m = n.core;
-        }
-        Some((n, mark))
-    }
-
-    /// Whether this store reads stretches and has concluded facts of its own beside them (a question of the
-    /// profile writes its rows after the run).
-    pub fn reader_wrote(&self) -> bool {
-        self.facts.near.is_some() && !self.facts.recs.own.is_empty()
-    }
-
-    pub fn reads_again(&mut self, (n, mark): (Rc<Near>, usize)) {
-        for m in [&mut self.facts.recs.mark, &mut self.wit_head.mark] {
-            *m = mark;
-        }
-        self.facts.near = Some(n);
-    }
-
-    /// In a world by levels, the forests of the closure `ci` that answer for `node`: those its file's unit left
-    /// (none for a value of no file); for no node, in the world's reader, those of every file. None where this
-    /// store builds its own.
-    pub fn tree_of(&self, ci: usize, node: Option<Term>) -> Option<Rc<[(Sym, Rc<crate::forest::Forest>)]>> {
-        let near = self.facts.near.as_ref()?;
-        let trees = near.trees.as_ref()?;
-        if near.forest.as_ref().is_some_and(|f| !f.cis.contains(&ci)) {
-            return None;
-        }
-        match (node, &near.forest) {
-            (Some(node), _) => Some(trees(node).map_or_else(|| Rc::from(Vec::new()), |s| s.forests(ci))),
-            (None, Some(all)) => all.get(ci),
-            (None, None) => panic!("a unit reads a tree from a node, never whole"),
-        }
-    }
-
-    /// In the world's reader, the trees of the closure `ci` the files' units left, all of them.
-    pub fn held_trees(&self, ci: usize) -> Option<Forests> {
-        self.facts.near.as_ref()?.forest.as_ref()?.get(ci)
-    }
-
-    /// Whether this store reads its trees from the units of the files.
-    pub fn reads_trees(&self) -> bool {
-        self.facts.near.as_ref().is_some_and(|n| n.trees.is_some())
-    }
-
-    /// Whether this store reads stretches.
-    pub fn reads_near(&self) -> bool {
-        self.facts.near.is_some()
-    }
-
-    /// THIS STORE AS A STRETCH AT `lo`: its own facts take the ids from `lo` up, in the order they were put, in
-    /// every place the store names one (the key table, the runs and their indexes, the premises of its firings).
-    /// It is not written again.
-    pub fn into_stretch(mut self, h: &Heap, lo: FactId) -> Stretch {
-        for (rel, persp) in self.idx.arriving() {
-            self.absorb(h, rel, persp);
-        }
-        let was = self.facts.recs.mark as FactId;
-        assert!(lo >= was, "a stretch lies above every stretch it read");
-        let d = lo - was;
-        let n = self.facts.recs.own.len() as FactId;
-        if d > 0 {
-            let up = |k: &mut FactId| {
-                if *k != EMPTY && *k >= was {
-                    *k += d;
-                }
-            };
-            self.keys.iter_mut().for_each(up);
-            for (_, run) in self.idx.own.values_mut().flatten() {
-                for a in [&mut run.canon, &mut run.arrived] {
-                    if a.iter().any(|&k| k >= was) {
-                        a.to_mut().iter_mut().for_each(up);
-                    }
-                }
-                run.loose.iter_mut().for_each(up);
-                run.staged.iter_mut().for_each(up);
-                if let Some(bp) = run.by_pat.as_mut() {
-                    for ix in Rc::make_mut(bp).values_mut() {
-                        assert!(ix.under.is_none(), "a stretch's index lies over none");
-                        if ix.ids.iter().any(|&k| k >= was) {
-                            ix.ids.to_mut().iter_mut().for_each(up);
-                        }
-                    }
-                }
-            }
-            for p in self.prem_arena.own.iter_mut() {
-                if let Prem::Fact(f) = p.kind() {
-                    if f >= was {
-                        *p = PremRef::Fact(f + d);
-                    }
-                }
-            }
-            self.facts.recs.mark = lo as usize;
-            self.wit_head.mark = lo as usize;
-            self.fired.own.clear();
-        }
-        self.dup_window = None;
-        let (mut rels, mut far): (Vec<Sym>, Vec<FactId>) = (self.idx.own.keys().copied().collect(), self.far_heads.keys().copied().collect());
-        let mut books: Vec<(Sym, Sym)> = self.idx.own.iter().flat_map(|(r, v)| v.iter().map(move |(b, _)| (*r, *b))).collect();
-        rels.sort_unstable();
-        far.sort_unstable();
-        books.sort_unstable();
-        Stretch { store: self.into(), kept: None, lo, hi: lo + n, keyed: Keyed::of(&rels), rels, far, books, cites: None, base: None, forests: Default::default(), raw: Default::default(), wits: Default::default(), opened: Default::default(), held: None, counted: Default::default() }
-    }
-
-    /// The candidates the stretches read here hold, added to this store's own, read whole where it declined: a
-    /// caller that scans reads this store alone.
-    #[allow(clippy::too_many_arguments)]
-    fn with_near(&mut self, h: &Heap, own: Option<Vec<FactId>>, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term]) -> Option<Vec<FactId>> {
-        if pos.is_empty() {
-            return None;
-        }
-        let mut out = match (own, persp) {
-            (Some(v), _) => v,
-            (None, p) => {
-                let mut all = Vec::new();
-                for q in self.idx.get(&rel).map_or(Vec::new(), |v| v.iter().map(|(q, _)| *q).filter(|q| p.is_none_or(|p| p == *q)).collect()) {
-                    self.absorb(h, rel, q);
-                    all.extend(self.rel_persp_ro(rel, q).unwrap_or_default());
-                }
-                all
-            }
-        };
-        let n = self.facts.near.as_ref().unwrap();
-        let from = out.len();
-        for s in n.holders(rel, persp, pos, vals) {
-            s.matches(h, rel, persp, arity, pos, vals, &mut out);
-        }
-        self.said_once(from, &mut out);
-        Some(out)
-    }
-
-    /// Of the candidates the stretches gave (from `from` on), a fact two of them say is kept once, by its lowest id.
-    fn said_once(&self, from: usize, out: &mut Vec<FactId>) {
-        if out.len() - from < 2 {
-            return;
-        }
-        out[from..].sort_unstable();
-        let mut seen: FxSet<(Sym, &[Term])> = FxSet::default();
-        let mut k = from;
-        for i in from..out.len() {
-            let id = out[i];
-            if seen.insert((self.rec(id).persp, self.args(id))) {
-                out[k] = id;
-                k += 1;
-            }
-        }
-        out.truncate(k);
-    }
-
-    fn key_insert(&mut self, id: FactId) {
-        if (self.keys_n + 1) * 4 >= self.keys.len() * 3 {
-            self.key_grow();
-        }
-        let mask = self.keys.len() - 1;
-        let r = self.facts.recs[id as usize];
-        let mut i = (hash_key(r.rel, r.persp, self.args(id)) as usize) & mask;
-        while self.keys[i] != EMPTY {
-            i = (i + 1) & mask;
-        }
-        self.keys[i] = id;
-        self.keys_n += 1;
-    }
-
-    /// Rebuild the table over EVERY record from `from` up, dead ones
-    /// included: a dead record is what `add` revives, so dropping it from the
-    /// table would be dropping the identity it stands for.
-    fn key_grow(&mut self) {
-        self.keys = self.key_table(self.facts.recs.mark);
-        self.keys_n = self.facts.len() - self.facts.recs.mark;
-    }
-
-    fn key_table(&self, from: usize) -> Vec<u32> {
-        let want = ((self.facts.len() - from + 1) * 4).next_power_of_two().max(64);
-        let mut keys = vec![EMPTY; want];
-        let mask = want - 1;
-        for id in from as FactId..self.facts.len() as FactId {
-            let r = self.facts.recs[id as usize];
-            let mut i = (hash_key(r.rel, r.persp, self.args(id)) as usize) & mask;
-            while keys[i] != EMPTY {
-                i = (i + 1) & mask;
-            }
-            keys[i] = id;
-        }
-        keys
     }
 
     pub fn get(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
@@ -4123,23 +2503,68 @@ impl Store {
                 id
             }
             None => {
-                if let Some(id) = self.find_near(rel, persp, args) {
-                    return (id, false);
-                }
-                let tup = self.facts.tups.intern(h, args);
+                let tup = self.facts.tups.intern(h, args, !self.unordered);
                 let id = self.facts.len() as FactId;
                 self.facts.push(FactRec::new(rel, persp, tup, flags));
                 self.wit_head.push(EMPTY);
-                self.key_insert(id);
                 id
             }
         };
+        self.arrive(h, id, rel, persp, args, flags, revived);
+        (id, true)
+    }
+
+    /// What a fact put alive keeps up: the counts, the arrivals, the version and its run.
+    #[allow(clippy::too_many_arguments)]
+    /// `arrive` for the new facts `came` of one relation, each with the instance `head` gives its perspective and
+    /// arguments by, in their order.
+    fn arrive_many<'a>(&mut self, h: &Heap, rel: Sym, flags: u8, came: &[(FactId, usize)], head: impl Fn(usize) -> (Sym, &'a [Term])) {
+        self.n_live += came.len();
+        if flags & F_BASE != 0 {
+            self.base_moved.insert(rel);
+        }
+        if let Some(a) = self.arrivals.as_mut() {
+            a.extend(came.iter().map(|x| x.0));
+        }
+        if let Some(b) = self.born.as_mut() {
+            b.extend(came.iter().map(|x| x.0));
+        }
+        if self.tap.0.is_some() {
+            for &(id, k) in came {
+                self.tap.touch(id, rel, head(k).0, false);
+            }
+        }
+        if h.name(rel) != "derived_by" || came.iter().any(|&(_, k)| !h.name(head(k).0).starts_with('$')) {
+            self.bump();
+        }
+        let mut at = 0;
+        while at < came.len() {
+            let p = head(came[at].1).0;
+            let end = came[at..].iter().position(|&(_, k)| head(k).0 != p).map_or(came.len(), |e| at + e);
+            let run = self.run_mut(rel, p);
+            let indexed = run.by_pat.is_some();
+            for &(id, k) in &came[at..end] {
+                run.arrived.to_mut().push(id);
+                if !head(k).1.iter().all(|a| h.is_ground(*a)) {
+                    run.loose.push(id);
+                } else if indexed {
+                    run.staged.push(id);
+                }
+            }
+            at = end;
+        }
+    }
+
+    fn arrive(&mut self, h: &Heap, id: FactId, rel: Sym, persp: Sym, args: &[Term], flags: u8, revived: bool) {
         self.n_live += 1;
         if flags & F_BASE != 0 {
             self.base_moved.insert(rel);
         }
         if let Some(a) = self.arrivals.as_mut() {
             a.push(id);
+        }
+        if let Some(b) = self.born.as_mut() {
+            b.push(id);
         }
         self.tap.touch(id, rel, persp, false);
         // a provenance row is written when a world settles it, sooner or later; no answer reads it
@@ -4165,7 +2590,270 @@ impl Store {
         } else if run.by_pat.is_some() {
             run.staged.push(id);
         }
-        (id, true)
+    }
+
+    /// `put` of many facts of `rel`, each its book and then `arity` arguments in `heads`, in order: the tuples and
+    /// their facts looked up and told apart on threads, the new records made in order, the new tuples placed on
+    /// threads. A key found dead is put alone, as `put` revives it.
+    pub fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
+        use crate::engine::par;
+        const PIECE: usize = 1 << 10;
+        let n = heads.len() / (arity + 1);
+        let head = |k: usize| (heads[k * (arity + 1)].as_atom().unwrap(), &heads[k * (arity + 1) + 1..(k + 1) * (arity + 1)]);
+        // (each key's hash and the fact it finds; for a key not found, its tuple's hash, sort key and the tuple found)
+        let read = par::Read((&*self, h));
+        let wide = n >= 2 * PIECE;
+        let mut found: Vec<(u64, Option<FactId>, u64, u64, Option<TupId>)> = Vec::with_capacity(n);
+        let jobs: Vec<_> = found.spare_capacity_mut()[..n].chunks_mut(PIECE).map(std::sync::Mutex::new).collect();
+        par::spread(threads, jobs.len(), wide, |c| {
+            // (in groups, each step's lines asked for before the group reads them)
+            const G: usize = 16;
+            let (st, h) = *read.get();
+            let tups = &st.facts.tups;
+            let (lo, hi) = (c * PIECE, ((c + 1) * PIECE).min(n));
+            let mut v = jobs[c].lock().unwrap();
+            let (mut ths, mut ts) = ([0u64; G], [None; G]);
+            for g in (lo..hi).step_by(G) {
+                let e = (g + G).min(hi);
+                for k in g..e {
+                    ths[k - g] = tup_hash(head(k).1);
+                    tups.ahead(ths[k - g]);
+                }
+                for k in g..e {
+                    ts[k - g] = tups.find(head(k).1, ths[k - g]);
+                    if let Some(t) = ts[k - g] {
+                        st.facts.ahead_tup(t);
+                    }
+                }
+                for k in g..e {
+                    let (p, a) = head(k);
+                    let (th, t) = (ths[k - g], ts[k - g]);
+                    let hk = (th ^ p as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+                    v[k - lo].write(match t.and_then(|t| st.facts.of_tup(t, rel, p)) {
+                        Some(id) => (hk, Some(id), 0, 0, None),
+                        None => (hk, None, th, if t.is_none() && !st.unordered { args_sortkey(h, a) } else { 0 }, t),
+                    });
+                }
+            }
+        });
+        drop(jobs);
+        // SAFETY: every one of the n was written above.
+        unsafe { found.set_len(n) };
+        // (the first instance of each new key, and of each new tuple among them)
+        let threads = if wide { threads } else { 1 };
+        let first = firsts(threads, n, |k| found[k].1.is_none().then_some(found[k].0), |j, k| head(j) == head(k));
+        let tfirst = firsts(threads, n, |k| (found[k].1.is_none() && first[k] as usize == k && found[k].4.is_none()).then_some(found[k].2), |j, k| head(j).1 == head(k).1);
+        // (where no dead record is put again, what arrives is noted once for the batch, after it)
+        let one = !found.iter().any(|x| x.1.is_some_and(|id| !self.alive(id)));
+        if one && threads > 1 {
+            return self.put_new_wide(h, threads, rel, flags, arity, &found, &first, &tfirst, head);
+        }
+        let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
+        let mut tup_of: Vec<TupId> = vec![0; n];
+        let mut new_tups = Vec::new();
+        let mut came: Vec<(FactId, usize)> = Vec::new();
+        for k in 0..n {
+            let (p, a) = head(k);
+            let (_, id, th, sk, t) = found[k];
+            out.push(match id {
+                Some(id) if self.alive(id) => (id, false),
+                Some(_) => self.put(h, rel, p, a, flags),
+                None if first[k] as usize != k => (out[first[k] as usize].0, false),
+                None => {
+                    let tup = match t {
+                        Some(t) => t,
+                        None if tfirst[k] as usize != k => tup_of[tfirst[k] as usize],
+                        None => {
+                            let t = self.facts.tups.push(a, sk);
+                            new_tups.push((t - self.facts.tups.t0, th));
+                            t
+                        }
+                    };
+                    tup_of[k] = tup;
+                    let id = self.facts.len() as FactId;
+                    self.facts.push(FactRec::new(rel, p, tup, flags));
+                    self.wit_head.push(EMPTY);
+                    if one {
+                        came.push((id, k));
+                    } else {
+                        self.arrive(h, id, rel, p, a, flags, false);
+                    }
+                    (id, true)
+                }
+            });
+        }
+        if !came.is_empty() {
+            self.arrive_many(h, rel, flags, &came, head);
+        }
+        self.facts.tups.top.place(threads, &new_tups);
+        out
+    }
+
+    /// `put_many`'s new facts written on threads: each new fact's and new tuple's place counted by pieces, then every
+    /// piece writes its own stretch of the records and the tuples; the facts take the ids they take one at a time.
+    #[allow(clippy::too_many_arguments)]
+    fn put_new_wide<'a>(
+        &mut self,
+        h: &Heap,
+        threads: usize,
+        rel: Sym,
+        flags: u8,
+        arity: usize,
+        found: &[(u64, Option<FactId>, u64, u64, Option<TupId>)],
+        first: &[u32],
+        tfirst: &[u32],
+        head: impl Fn(usize) -> (Sym, &'a [Term]) + Sync,
+    ) -> Vec<(FactId, bool)> {
+        use crate::engine::par;
+        use std::mem::MaybeUninit;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 12;
+        let n = found.len();
+        let pieces = n.div_ceil(PIECE);
+        let new_fact = |k: usize| found[k].1.is_none() && first[k] as usize == k;
+        let new_tup = |k: usize| new_fact(k) && found[k].4.is_none() && tfirst[k] as usize == k;
+        // (each instance's place among the new facts and new tuples of its piece; each piece's counts and its last
+        // new tuple with an order prefix)
+        let mut rank: Vec<(u32, u32)> = vec![(0, 0); n];
+        let ranks: Vec<_> = rank.chunks_mut(PIECE).map(Mutex::new).collect();
+        let counts: Vec<(u32, u32, Option<u32>)> = par::spread(threads, pieces, true, |c| {
+            let mut r = ranks[c].lock().unwrap();
+            let (mut f, mut t, mut sk) = (0, 0, None);
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                r[i] = (f, t);
+                if new_tup(k) {
+                    if found[k].3 != 0 {
+                        sk = Some(t);
+                    }
+                    t += 1;
+                }
+                f += new_fact(k) as u32;
+            }
+            (f, t, sk)
+        });
+        drop(ranks);
+        let mut base = Vec::with_capacity(pieces);
+        let (mut nf, mut nt, mut sks_to) = (0u32, 0u32, None);
+        for &(f, t, sk) in &counts {
+            base.push((nf, nt));
+            if let Some(s) = sk {
+                sks_to = Some(nt + s + 1);
+            }
+            nf += f;
+            nt += t;
+        }
+        let f0 = self.facts.len() as FactId;
+        let seg = &mut self.facts.tups.top;
+        let (e0, a0) = (seg.ends.len(), seg.args.len());
+        let t0 = self.facts.tups.t0 + e0 as TupId;
+        let (recs, next, wit) = (&mut self.facts.recs.own, &mut self.facts.next.own, &mut self.wit_head.own);
+        let (ends, args) = (seg.ends.to_mut(), seg.args.to_mut());
+        let sks = if sks_to.is_some() { seg.sks.to_mut() } else { &mut Vec::new() };
+        crate::arena::appended(|| {
+            recs.reserve(nf as usize);
+            next.reserve(nf as usize);
+            wit.reserve(nf as usize);
+            ends.reserve(nt as usize);
+            args.reserve(nt as usize * arity);
+            if let Some(to) = sks_to {
+                sks.resize(sks.len().max(e0 + to as usize), 0);
+            }
+        });
+        // (each piece's stretch of every column)
+        type Stretch<'s> = (&'s mut [MaybeUninit<FactRec>], &'s mut [MaybeUninit<u32>], &'s mut [MaybeUninit<Term>], &'s mut [u64], &'s mut [MaybeUninit<(FactId, bool)>]);
+        let mut out: Vec<(FactId, bool)> = Vec::with_capacity(n);
+        let (mut r_, mut e_, mut a_) = (&mut recs.spare_capacity_mut()[..nf as usize], &mut ends.spare_capacity_mut()[..nt as usize], &mut args.spare_capacity_mut()[..nt as usize * arity]);
+        let mut s_ = if sks.len() > e0 { &mut sks[e0..] } else { &mut [][..] };
+        let mut o_ = &mut out.spare_capacity_mut()[..n];
+        let mut parts: Vec<Mutex<Stretch>> = Vec::with_capacity(pieces);
+        for &(f, t, _) in &counts {
+            let (r, rr) = std::mem::take(&mut r_).split_at_mut(f as usize);
+            let (e, er) = std::mem::take(&mut e_).split_at_mut(t as usize);
+            let (a, ar) = std::mem::take(&mut a_).split_at_mut(t as usize * arity);
+            let (ks, ko) = ((t as usize).min(s_.len()), PIECE.min(o_.len()));
+            let (sk, sr) = std::mem::take(&mut s_).split_at_mut(ks);
+            let (o, or) = std::mem::take(&mut o_).split_at_mut(ko);
+            (r_, e_, a_, s_, o_) = (rr, er, ar, sr, or);
+            parts.push(Mutex::new((r, e, a, sk, o)));
+        }
+        let rank = &rank;
+        let base = &base;
+        let made: Vec<(Vec<(FactId, usize)>, Vec<(TupId, u64)>)> = par::spread(threads, pieces, true, |c| {
+            let mut g = parts[c].lock().unwrap();
+            let (recs, ends, args, sks, out) = &mut *g;
+            let (mut came, mut tups) = (Vec::new(), Vec::new());
+            let lo = c * PIECE;
+            for k in lo..((c + 1) * PIECE).min(n) {
+                let (p, a) = head(k);
+                let (_, id, th, sk, t) = found[k];
+                let fid = |j: usize| f0 + base[j / PIECE].0 + rank[j].0;
+                let o = match id {
+                    Some(id) => (id, false),
+                    None if first[k] as usize != k => (fid(first[k] as usize), false),
+                    None => {
+                        let (rf, rt) = rank[k];
+                        let tup = match t {
+                            Some(t) => t,
+                            None if tfirst[k] as usize != k => {
+                                let j = tfirst[k] as usize;
+                                t0 + base[j / PIECE].1 + rank[j].1
+                            }
+                            None => {
+                                let r = rt as usize;
+                                for (x, &v) in args[r * arity..(r + 1) * arity].iter_mut().zip(a) {
+                                    x.write(v);
+                                }
+                                ends[r].write((a0 + (base[c].1 as usize + r + 1) * arity) as u32);
+                                if sk != 0 {
+                                    sks[r] = sk;
+                                }
+                                tups.push((e0 as TupId + base[c].1 + rt, th));
+                                t0 + base[c].1 + rt
+                            }
+                        };
+                        recs[rf as usize].write(FactRec::new(rel, p, tup, flags));
+                        let id = f0 + base[c].0 + rf;
+                        came.push((id, k));
+                        (id, true)
+                    }
+                };
+                out[k - lo].write(o);
+            }
+            (came, tups)
+        });
+        drop(parts);
+        // SAFETY: every stretch was written whole above: a record per new fact, the arguments and end per new tuple,
+        // an answer per instance.
+        unsafe {
+            recs.set_len(recs.len() + nf as usize);
+            ends.set_len(ends.len() + nt as usize);
+            args.set_len(args.len() + nt as usize * arity);
+            out.set_len(n);
+        }
+        // (a fact is found by its tuple: the chains are linked in the order of the ids)
+        let mark = self.facts.recs.mark;
+        crate::arena::appended(|| {
+            next.resize(next.len() + nf as usize, EMPTY);
+            wit.resize(wit.len() + nf as usize, EMPTY);
+            let need = (t0 + nt) as usize;
+            if self.facts.by_tup.len() < need {
+                let m = self.facts.by_tup.mark;
+                self.facts.by_tup.own.resize(need - m, EMPTY);
+            }
+        });
+        let nmark = self.facts.next.mark;
+        for id in f0..f0 + nf {
+            let t = self.facts.recs.own[id as usize - mark].tup() as usize;
+            let prev = std::mem::replace(&mut self.facts.by_tup[t], id);
+            self.facts.next.own[id as usize - nmark] = prev;
+        }
+        let (came, new_tups): (Vec<_>, Vec<_>) = made.into_iter().unzip();
+        let came = came.concat();
+        if !came.is_empty() {
+            self.arrive_many(h, rel, flags, &came, &head);
+        }
+        self.facts.tups.top.place(threads, &new_tups.concat());
+        out
     }
 
     // ------------------------------------------------------------- ordering
@@ -4255,50 +2943,20 @@ impl Store {
                 self.relp_cloned += before as u64;
                 c.retain(|&i| self.alive(i));
                 self.relp_dead += (before - c.len()) as u64;
-                self.beside_near(h, rel, persp, c)
+                c
             }
-            None => self.beside_near(h, rel, persp, Vec::new()),
+            None => Vec::new(),
         }
     }
 
     /// Whether a live fact of `rel` stands in the book `persp`, here or in a stretch read here: `rel_persp` not empty,
     /// without the rows of the stretches gathered and sorted.
     pub fn any_in(&mut self, h: &Heap, rel: Sym, persp: Sym) -> bool {
-        if self.facts.near.as_ref().is_some_and(|n| n.holds(rel, persp)) {
-            return true;
-        }
         self.absorb(h, rel, persp);
         self.run(rel, persp).is_some_and(|r| r.canon.iter().any(|&i| self.alive(i)))
     }
 
-    /// The rows of a group here in key order, and with them those the stretches read here hold.
-    fn beside_near(&self, h: &Heap, rel: Sym, persp: Sym, own: Vec<FactId>) -> Vec<FactId> {
-        let Some(n) = &self.facts.near else { return own };
-        let rows = n.rows(&self.facts, h, rel);
-        let Some((_, near)) = rows.iter().find(|(p, _)| *p == persp) else { return own };
-        if own.is_empty() {
-            return near.clone();
-        }
-        let mut out = Vec::with_capacity(own.len() + near.len());
-        let (mut i, mut j) = (0, 0);
-        while i < own.len() && j < near.len() {
-            if self.facts.cmp_args(h, own[i], near[j]) == Ordering::Greater {
-                out.push(near[j]);
-                j += 1;
-            } else {
-                out.push(own[i]);
-                i += 1;
-            }
-        }
-        out.extend_from_slice(&own[i..]);
-        out.extend_from_slice(&near[j..]);
-        out
-    }
 
-    /// The books the stretches read here hold rows of `rel` in.
-    fn near_books(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
-        self.facts.near.as_ref().map_or(Vec::new(), |n| n.rows(&self.facts, h, rel).iter().map(|(p, _)| *p).collect())
-    }
 
 
     /// Whether a base fact other than `but` stands in the book `persp`, of any relation.
@@ -4337,11 +2995,6 @@ impl Store {
             .get(&rel)
             .map(|v| v.iter().map(|(p, _)| *p).collect())
             .unwrap_or_default();
-        for p in self.near_books(h, rel) {
-            if !ps.contains(&p) {
-                ps.push(p);
-            }
-        }
         // `[...byP.keys()].sort()` — plain string order, not the key order.
         ps.sort_by(|a, b| cmp_js(h.name(*a), h.name(*b)));
         ps
@@ -4361,7 +3014,7 @@ impl Store {
     pub fn rel_len_est(&self, rel: Sym, persp: Option<Sym>) -> usize {
         self.idx.get(&rel).map_or(0, |v| {
             v.iter().filter(|(p, _)| persp.is_none_or(|q| q == *p)).map(|(_, r)| r.canon.len() + r.arrived.len()).sum()
-        }) + self.facts.near.as_ref().map_or(0, |n| n.len(rel, persp))
+        })
     }
 
     /// What a join order needs to know of one premise: how many rows hold the
@@ -4400,16 +3053,6 @@ impl Store {
     /// not: a planner blind to them reads them by a key that holds every file's rows (f_a_unit_planned_blind_to_its_children).
     pub fn probe_groups(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], vpos: &[usize]) -> FxMap<(u64, u64), (usize, usize)> {
         let mut rows = count_groups(h, |f| self.each_own(rel, f), persp, cpos, vpos);
-        if let Some(n) = &self.facts.near {
-            let here = list_groups(&n.list, &n.counted, h, rel, persp, cpos, vpos);
-            for g in std::iter::once(here).chain(n.lower.as_ref().map(|l| l.groups(h, rel, persp, cpos, vpos))) {
-                for (c, &(r, d)) in g.iter() {
-                    let e = rows.entry(*c).or_default();
-                    e.0 += r;
-                    e.1 += d;
-                }
-            }
-        }
         for v in rows.values_mut() {
             v.1 = v.1.clamp(1, v.0.max(1));
         }
@@ -4418,14 +3061,7 @@ impl Store {
 
     /// Every row of `rel` the planner counts, with its book and arguments: `each_counted_here` and the layers below.
     fn each_counted(&self, rel: Sym, f: &mut dyn FnMut(Sym, &[Term])) {
-        self.each_counted_here(rel, f);
-        if let Some(l) = self.facts.near.as_ref().and_then(|n| n.lower.as_ref()) {
-            for s in l.list.iter().filter(|s| s.rels.binary_search(&rel).is_ok()) {
-                for k in s.of_rel(rel) {
-                    f(s.rec(k).persp, s.args(k));
-                }
-            }
-        }
+        self.each_own(rel, f);
     }
 
     /// The live rows of `rel` this store wrote itself.
@@ -4439,17 +3075,6 @@ impl Store {
         }
     }
 
-    /// The rows of `rel` this store wrote, and those of the stretches it reads of its own layer.
-    fn each_counted_here(&self, rel: Sym, f: &mut dyn FnMut(Sym, &[Term])) {
-        self.each_own(rel, f);
-        if let Some(n) = self.facts.near.as_ref() {
-            for s in n.list.iter().filter(|s| s.rels.binary_search(&rel).is_ok()) {
-                for k in s.of_rel(rel) {
-                    f(s.rec(k).persp, s.args(k));
-                }
-            }
-        }
-    }
 
     /// What `probe_groups` counted is still so: the rows of `rel` neither grew, nor died, nor came back.
     pub fn rows_stamp(&self, rel: Sym, persp: Option<Sym>) -> (usize, u64, usize) {
@@ -4481,9 +3106,6 @@ impl Store {
     /// Every live row of `rel`, with its book, in no order: a scan that sorts
     /// nothing and allocates nothing (`structure::check_functions`).
     pub fn each_row(&self, rel: Sym, mut f: impl FnMut(Sym, FactId)) {
-        if let Some(n) = &self.facts.near {
-            n.each(rel, &mut f);
-        }
         let Some(groups) = self.idx.get(&rel) else { return };
         for (p, r) in groups {
             for &k in r.canon.iter().chain(r.arrived.iter()) {
@@ -4541,15 +3163,11 @@ impl Store {
                     .sum()
             })
             .unwrap_or(0)
-            + self.facts.near.as_ref().map_or(0, |n| n.len(rel, None))
     }
 
     // --------------------------------------------------------------- index
 
     pub fn indexed(&self, rel: Sym, persp: Option<Sym>) -> bool {
-        if self.facts.near.is_some() {
-            return true;
-        }
         let Some(v) = self.idx.get(&rel) else {
             return false;
         };
@@ -4595,14 +3213,10 @@ impl Store {
         Some(self.run(rel, persp).map_or(Vec::new(), |r| r.canon.iter().copied().filter(|&i| self.alive(i)).collect()))
     }
 
-    fn rel_persp_ro_all(&self, h: &Heap, rel: Sym, persp: Sym) -> Option<Vec<FactId>> {
-        Some(self.beside_near(h, rel, persp, self.rel_persp_ro(rel, persp)?))
-    }
-
     /// The run of one group as `rel_persp` reads it, dead rows included, without copying it: None when it must be
     /// merged first.
     pub fn run_ro(&self, rel: Sym, persp: Sym) -> Option<&[FactId]> {
-        if self.unabsorbed(rel, persp) || self.facts.near.as_ref().is_some_and(|n| n.wide || n.len(rel, Some(persp)) > 0) {
+        if self.unabsorbed(rel, persp) {
             return None;
         }
         Some(self.run(rel, persp).map_or(&[][..], |r| &r.canon[..]))
@@ -4615,7 +3229,7 @@ impl Store {
     pub fn rel_all_ro(&self, h: &Heap, rel: Sym) -> Option<Vec<FactId>> {
         let mut out = Vec::new();
         for p in self.persps_sorted(h, rel) {
-            out.extend(self.rel_persp_ro_all(h, rel, p)?);
+            out.extend(self.rel_persp_ro(rel, p)?);
         }
         Some(out)
     }
@@ -4623,28 +3237,7 @@ impl Store {
     /// `arg_matches` from a store that is not written: the outer None when it would merge a group or build an index.
     #[allow(clippy::too_many_arguments)]
     pub fn arg_matches_ro(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Option<Vec<FactId>>> {
-        let own = self.own_matches_ro(h, rel, persp, arity, pos, vals, limit)?;
-        let Some(n) = &self.facts.near else { return Some(own) };
-        if pos.is_empty() {
-            return Some(None);
-        }
-        let mut out = match (own, persp) {
-            (Some(v), _) => v,
-            (None, Some(p)) => self.rel_persp_ro(rel, p)?,
-            (None, None) => {
-                let mut all = Vec::new();
-                for p in self.idx.get(&rel).map_or(Vec::new(), |v| v.iter().map(|(p, _)| *p).collect()) {
-                    all.extend(self.rel_persp_ro(rel, p)?);
-                }
-                all
-            }
-        };
-        let from = out.len();
-        for s in n.holders(rel, persp, pos, vals) {
-            s.matches(h, rel, persp, arity, pos, vals, &mut out);
-        }
-        self.said_once(from, &mut out);
-        Some(Some(out))
+        self.own_matches_ro(h, rel, persp, arity, pos, vals, limit)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -4668,7 +3261,7 @@ impl Store {
         };
         let Some(run) = self.run(rel, p) else { return Some(Some(Vec::new())) };
         if pos.len() == arity {
-            let hit = self.find_here(rel, p, vals);
+            let hit = self.find(rel, p, vals);
             let mut out: Vec<FactId> = hit.into_iter().collect();
             out.extend(run.loose.iter().copied().filter(|&k| self.alive(k) && Some(k) != hit));
             return Some(Some(out));
@@ -4713,11 +3306,7 @@ impl Store {
     /// listing them.
     #[allow(clippy::too_many_arguments)]
     pub fn arg_matches_upto(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Vec<FactId>> {
-        let own = self.own_matches_upto(h, rel, persp, arity, pos, vals, limit);
-        if self.facts.near.is_none() {
-            return own;
-        }
-        self.with_near(h, own, rel, persp, arity, pos, vals)
+        self.own_matches_upto(h, rel, persp, arity, pos, vals, limit)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -4757,7 +3346,7 @@ impl Store {
             return Some(Vec::new());
         }
         if pos.len() == arity {
-            let hit = self.find_here(rel, p, vals);
+            let hit = self.find(rel, p, vals);
             let mut out: Vec<FactId> = hit.into_iter().collect();
             if let Some(run) = self.run(rel, p) {
                 out.extend(run.loose.iter().copied().filter(|&k| self.alive(k) && Some(k) != hit));
@@ -5001,20 +3590,85 @@ impl Store {
 
     /// The premise -> citing facts index, built from the firings the store holds.
     pub fn index_citers(&mut self) {
+        use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
         let keys = self.firing_keys();
         crate::engine::meter::walk("citer_index", keys.len());
-        let ix = Citers::column(self.facts.len(), |f| {
-            for &id in &keys {
-                for (_, _, prems) in self.firings(id) {
-                    for p in prems {
+        // (counted, then placed, on threads: each column's citers then sorted, in the order one walk of the ids
+        // ascending places them)
+        const PIECE: usize = 1 << 14;
+        let n = self.facts.len();
+        let (pieces, wide) = (keys.len().div_ceil(PIECE), keys.len() > 2 * PIECE);
+        let read = crate::engine::par::Read(&*self);
+        let each = |c: usize, f: &mut dyn FnMut(FactId, FactId)| {
+            let st = *read.get();
+            for &id in &keys[c * PIECE..((c + 1) * PIECE).min(keys.len())] {
+                for nd in st.chain(id) {
+                    for p in st.prems_of(&nd) {
                         if let Prem::Fact(g) = p.kind() {
                             f(g, id);
                         }
                     }
                 }
             }
+        };
+        let counts: Vec<AtomicU32> = (0..=n).map(|_| AtomicU32::new(0)).collect();
+        crate::engine::par::spread(cores(), pieces, wide, |c| each(c, &mut |g, _| {
+            counts[g as usize + 1].fetch_add(1, Relaxed);
+        }));
+        let mut offs: Vec<u32> = counts.into_iter().map(AtomicU32::into_inner).collect();
+        for i in 0..n {
+            offs[i + 1] += offs[i];
+        }
+        let at: Vec<AtomicU32> = offs[..n].iter().map(|&o| AtomicU32::new(o)).collect();
+        let placed: Vec<AtomicU32> = (0..offs[n]).map(|_| AtomicU32::new(0)).collect();
+        crate::engine::par::spread(cores(), pieces, wide, |c| each(c, &mut |g, id| {
+            placed[at[g as usize].fetch_add(1, Relaxed) as usize].store(id, Relaxed);
+        }));
+        let mut ids: Vec<FactId> = placed.into_iter().map(AtomicU32::into_inner).collect();
+        const CUTS: usize = 64;
+        let mut cuts: Vec<std::sync::Mutex<(usize, &mut [FactId])>> = Vec::with_capacity(CUTS);
+        let mut rest: &mut [FactId] = &mut ids;
+        for k in 0..CUTS {
+            let (g0, g1) = (n * k / CUTS, n * (k + 1) / CUTS);
+            let (cut, more) = rest.split_at_mut((offs[g1] - offs[g0]) as usize);
+            cuts.push(std::sync::Mutex::new((g0, cut)));
+            rest = more;
+        }
+        crate::engine::par::spread(cores(), CUTS, wide, |k| {
+            let mut c = cuts[k].lock().unwrap();
+            let (g0, cut) = &mut *c;
+            let base = offs[*g0];
+            for g in *g0..n * (k + 1) / CUTS {
+                cut[(offs[g] - base) as usize..(offs[g + 1] - base) as usize].sort_unstable();
+            }
         });
-        self.citers = Some(Rc::new(ix));
+        drop(cuts);
+        self.citers = Some(Rc::new(Citers { offs: offs.into(), ids: ids.into(), more: HashMap::new(), more_was: None }));
+    }
+
+    /// Every firing's premise that names a row of a closure by its number, with the fact it supports, in the order of
+    /// the facts; walked on threads.
+    pub fn cited_rows(&self) -> Vec<(FactId, u32)> {
+        const PIECE: usize = 1 << 14;
+        let keys = self.firing_keys();
+        let read = crate::engine::par::Read(self);
+        crate::engine::par::spread(cores(), keys.len().div_ceil(PIECE), keys.len() > 2 * PIECE, |c| {
+            let st = *read.get();
+            let mut out = Vec::new();
+            for &id in &keys[c * PIECE..((c + 1) * PIECE).min(keys.len())] {
+                for nd in st.chain(id) {
+                    for p in st.prems_of(&nd) {
+                        if let Prem::VRow(k) = p.kind() {
+                            if k != 0 {
+                                out.push((id, k));
+                            }
+                        }
+                    }
+                }
+            }
+            out
+        })
+        .concat()
     }
 
     /// Drop the dead ids `retire` left in the runs. A key is revived only
@@ -5110,22 +3764,6 @@ impl Store {
         self.partial_eval = false;
     }
 
-    /// `advanceTick` (src/store.ts:643): end the current tick — freeze
-    /// provenance, drop the tick-scoped layer, install the staged next-tick
-    /// base facts, advance the clock.
-    ///
-    /// IT FREEZES BEFORE IT INCREMENTS, so the tick being ended is `self.tick`
-    /// as this is entered and `keep_frozen` is asked in that world
-    /// (src/api.ts:1017). `keep_frozen` is asked about every record on the
-    /// frozen layer — including records frozen by EARLIER ticks, so one can
-    /// age out — and everything it rejects is dropped instead of kept. The
-    /// store knows what none of those records mean: the policy is the
-    /// caller's, and it lives beside the evaluator predicate it depends on.
-    /// Take out the hole rows the last evaluation of this tick wrote.
-    pub fn drop_eval_holes(&mut self) {
-        let ids: Vec<FactId> = std::mem::take(&mut self.eval_holes).into_iter().filter(|i| self.alive(*i)).collect();
-        self.remove_many(&ids);
-    }
 
     pub fn advance_tick(
         &mut self,
@@ -5214,7 +3852,7 @@ impl Store {
     /// every round's provenance for the life of the evaluation.
     fn compact_wits(&mut self) {
         self.chains_cut();
-        if self.wits.len() <= 2 * self.wits_live + 1024 || self.facts.near.is_some() {
+        if self.wits.len() <= 2 * self.wits_live + 1024 {
             return;
         }
         let mut wits = Vec::with_capacity(self.wits_live);
@@ -5262,14 +3900,202 @@ impl Store {
     /// candidates of a fact that has more than one (measured at 1.0 to 1.9 per
     /// fact on the JS side, src/store.ts:693).
     pub fn support(&mut self, id: FactId, w: Witness) -> bool {
-        let h = firing_hash(id, w.rule, &w.prems);
+        self.support_of(id, w.rule, w.tick, &w.prems)
+    }
+
+    /// `support` of a firing whose premises are a slice.
+    /// `support_of` for a batch of one rule's firings, `prems` theirs `p` at a time, on threads: the firings of a
+    /// fact met once on any thread, those of a fact met more than once on one thread in their order. What this
+    /// leaves (`None`) is told one at a time by the caller, in order: a firing named only by the caller (`own` false)
+    /// and every later one of its fact, and a fact whose chain is long, or a batch something else watches.
+    pub fn support_many(&mut self, threads: usize, rule: Sym, tick: u32, ids: &[FactId], prems: &[PremRef], own: &[bool]) -> Vec<Option<bool>> {
+        use crate::engine::par;
+        use std::sync::Mutex;
+        const PIECE: usize = 1 << 10;
+        const CUTS: usize = 64;
+        let n = ids.len();
+        let p = prems.len().checked_div(n).unwrap_or(0);
+        if self.dup_window.is_some() || self.citers.is_some() || self.vciters.is_some() || threads < 2 || n < 2 * PIECE {
+            return vec![None; n];
+        }
+        let first = firsts(threads, n, |k| Some((ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)), |j, k| ids[j] == ids[k]);
+        let mut alone = vec![true; n];
+        for k in 0..n {
+            let j = first[k] as usize;
+            if j != k {
+                alone[k] = false;
+                alone[j] = false;
+            }
+        }
+        let ps = |k: usize| &prems[k * p..(k + 1) * p];
+        let pieces = n.div_ceil(PIECE);
+        // (each firing's verdict, held or to be written; where written, what it links to: the chain's head as the
+        // batch began, or the firing of the same fact written before it in the batch (`AFTER` set); and whether it is
+        // its fact's last)
+        const AFTER: u32 = 1 << 31;
+        let mut told: Vec<Option<bool>> = vec![None; n];
+        let mut link: Vec<(u32, bool)> = vec![(EMPTY, true); n];
+        let read = par::Read(&*self);
+        let shared = Shared((told.as_mut_ptr(), link.as_mut_ptr()));
+        // (a chain as the batch began: its head, its length up to SHORT_CHAIN and whether it holds this firing)
+        let walk = |st: &Store, k: usize| {
+            let head = st.head(ids[k]);
+            let (mut len, mut held) = (0, false);
+            for nd in st.nodes_from(head).take(SHORT_CHAIN) {
+                len += 1;
+                held |= nd.rule == rule && nd.prems_len as usize == p && st.prems_of(&nd) == ps(k);
+            }
+            (head, len, held)
+        };
+        let by: Vec<Vec<Vec<u32>>> = par::spread(threads, pieces, true, |c| {
+            let st = *read.get();
+            let mut by = vec![Vec::new(); CUTS];
+            for k in c * PIECE..((c + 1) * PIECE).min(n) {
+                if !alone[k] {
+                    by[(ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) as usize >> 58].push(k as u32);
+                    continue;
+                }
+                if !own[k] || !st.here(ids[k]) {
+                    continue;
+                }
+                let (head, len, held) = walk(st, k);
+                // SAFETY: firing k is told by this piece alone.
+                unsafe { shared.put(k, if held { Some(false) } else { (len < SHORT_CHAIN).then_some(true) }, (head, true)) };
+            }
+            by
+        });
+        par::spread(threads, CUTS, true, |c| {
+            let st = *read.get();
+            // (each fact's firings written so far in the batch, and whether one was left to the caller)
+            let mut seen: FxMap<FactId, (Vec<u32>, bool)> = FxMap::default();
+            for &k in by.iter().flat_map(|b| &b[c]) {
+                let k = k as usize;
+                let e = seen.entry(ids[k]).or_default();
+                if e.1 || !own[k] || !st.here(ids[k]) {
+                    e.1 = true;
+                    continue;
+                }
+                let (head, len, held) = walk(st, k);
+                let held = held || e.0.iter().any(|&j| ps(j as usize) == ps(k));
+                let v = if held {
+                    Some(false)
+                } else if len + e.0.len() < SHORT_CHAIN {
+                    Some(true)
+                } else {
+                    e.1 = true;
+                    None
+                };
+                let to = e.0.last().map_or(head, |&j| AFTER | j);
+                if v == Some(true) {
+                    if let Some(&j) = e.0.last() {
+                        // SAFETY: firings j and k are of one fact, told by this cut alone.
+                        unsafe { shared.last(j as usize, false) };
+                    }
+                    e.0.push(k as u32);
+                }
+                // SAFETY: as above.
+                unsafe { shared.put(k, v, (to, true)) };
+            }
+        });
+        // (the firings written counted by pieces: each one's place among them)
+        let mut rank = vec![0u32; n];
+        let jobs: Vec<_> = rank.chunks_mut(PIECE).map(Mutex::new).collect();
+        let counts: Vec<u32> = par::spread(threads, pieces, true, |c| {
+            let mut r = jobs[c].lock().unwrap();
+            let mut m = 0;
+            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
+                r[i] = m;
+                m += (told[k] == Some(true)) as u32;
+            }
+            m
+        });
+        drop(jobs);
+        let total: u32 = counts.iter().sum();
+        if total == 0 {
+            return told;
+        }
+        let mut base = Vec::with_capacity(pieces);
+        let mut b = 0;
+        for &m in &counts {
+            base.push(b);
+            b += m;
+        }
+        let (w0, a0) = (self.wits.len() as u32, self.prem_arena.len());
+        let at = |k: usize| w0 + base[k / PIECE] + rank[k];
+        let (wits, arena) = (&mut self.wits.own, &mut self.prem_arena.own);
+        crate::arena::appended(|| {
+            wits.reserve(total as usize);
+            arena.reserve(total as usize * p);
+        });
+        let (mut w_, mut a_) = (&mut wits.spare_capacity_mut()[..total as usize], &mut arena.spare_capacity_mut()[..total as usize * p]);
+        let mut parts = Vec::with_capacity(pieces);
+        for &m in &counts {
+            let (w, wr) = std::mem::take(&mut w_).split_at_mut(m as usize);
+            let (a, ar) = std::mem::take(&mut a_).split_at_mut(m as usize * p);
+            (w_, a_) = (wr, ar);
+            parts.push(Mutex::new((w, a)));
+        }
+        let (told_, link_) = (&told, &link);
+        let heads: Vec<Vec<(FactId, u32)>> = par::spread(threads, pieces, true, |c| {
+            let mut g = parts[c].lock().unwrap();
+            let (w, a) = &mut *g;
+            let mut heads = Vec::new();
+            for k in c * PIECE..((c + 1) * PIECE).min(n) {
+                if told_[k] != Some(true) {
+                    continue;
+                }
+                let r = rank[k] as usize;
+                for (x, &y) in a[r * p..(r + 1) * p].iter_mut().zip(ps(k)) {
+                    x.write(y);
+                }
+                let (to, last) = link_[k];
+                let next = if to != EMPTY && to & AFTER != 0 { at((to & !AFTER) as usize) } else { to };
+                w[r].write(WitNode { rule, tick, prems_at: (a0 + (base[c] as usize + r) * p) as u32, prems_len: p as u32, next });
+                if last {
+                    heads.push((ids[k], at(k)));
+                }
+            }
+            heads
+        });
+        drop(parts);
+        // SAFETY: each piece wrote its count of firings and their premises whole.
+        unsafe {
+            wits.set_len(wits.len() + total as usize);
+            arena.set_len(arena.len() + total as usize * p);
+        }
+        for (id, c) in heads.into_iter().flatten() {
+            self.set_head(id, c);
+        }
+        self.wits_live += total as usize;
+        told
+    }
+
+    pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
+        // (the firing's hash only where a chain is met: a fact's first firing needs none)
+        let h = || firing_hash(id, rule, prems);
         let head = self.head(id);
-        let c = if self.fired.insert(h) {
+        // (a short chain is walked; `fired` holds the firings of the facts fired more than a walk takes, put in as the
+        // chain grows past it)
+        let same = |s: &Self, n: &WitNode| n.rule == rule && n.prems_len as usize == prems.len() && s.prems_of(n) == prems;
+        let short = self.nodes_from(head).take(SHORT_CHAIN + 1).count();
+        let c = if short <= SHORT_CHAIN {
+            if self.nodes_from(head).any(|n| same(self, &n)) {
+                return false;
+            }
+            if short == SHORT_CHAIN {
+                let hs: Vec<u64> = self.nodes_from(head).map(|n| firing_hash(id, n.rule, self.prems_of(&n))).collect();
+                for x in hs {
+                    self.fired.insert(x);
+                }
+                self.fired.insert(h());
+            }
+            EMPTY
+        } else if self.fired.insert(h()) {
             EMPTY
         } else if let Some(d) = &self.dup_window {
-            if let Some(&(f, at)) = d.nodes.get(&h) {
+            if let Some(&(f, at)) = d.nodes.get(&h()) {
                 let n = self.wits[at as usize];
-                if f == id && n.rule == w.rule && self.prems_of(&n) == &w.prems[..] {
+                if f == id && n.rule == rule && self.prems_of(&n) == prems {
                     return false;
                 }
             }
@@ -5277,18 +4103,18 @@ impl Store {
         } else {
             head
         };
-        if self.nodes_from(c).any(|n| n.rule == w.rule && n.prems_len as usize == w.prems.len() && self.prems_of(&n) == &w.prems[..]) {
+        if self.nodes_from(c).any(|n| n.rule == rule && n.prems_len as usize == prems.len() && self.prems_of(&n) == prems) {
             return false;
         }
         if let Some(ix) = self.citers.as_mut().map(Rc::make_mut).filter(|_| brk!("citers_unkept" => false; true)) {
-            for p in &w.prems {
+            for p in prems {
                 if let Prem::Fact(g) = p.kind() {
                     ix.more.entry(g).or_default().push(id);
                 }
             }
         }
         if self.vciters.is_some() && brk!("vciters_unkept" => false; true) {
-            for p in &w.prems {
+            for p in prems {
                 let Prem::VRow(k) = p.kind() else { continue };
                 match self.vrow_of.get(&k) {
                     Some((_, _, _, d)) => Rc::make_mut(self.vciters.as_mut().unwrap()).put(d.bits(), id, k),
@@ -5300,21 +4126,22 @@ impl Store {
             }
         }
         let at = self.prem_arena.len() as u32;
-        self.prem_arena.extend_from_slice(&w.prems);
-        self.wits.push(WitNode {
-            rule: w.rule,
-            tick: w.tick,
+        crate::arena::appended(|| self.prem_arena.extend_from_slice(prems));
+        let node = WitNode {
+            rule,
+            tick,
             prems_at: at,
-            prems_len: w.prems.len() as u32,
+            prems_len: prems.len() as u32,
             next: head,
-        });
+        };
+        crate::arena::appended(|| self.wits.push(node));
         self.set_head(id, self.wits.len() as u32 - 1);
         self.wits_live += 1;
         if let Some(d) = self.dup_window.as_mut() {
             if head == EMPTY {
                 d.begun.insert(id);
             }
-            if let Some((f, _)) = d.nodes.insert(h, (id, self.wits.len() as u32 - 1)) {
+            if let Some((f, _)) = d.nodes.insert(h(), (id, self.wits.len() as u32 - 1)) {
                 d.begun.remove(&f);
                 d.begun.remove(&id);
             }
@@ -5444,54 +4271,12 @@ impl Store {
         self.views(id).into_iter().map(|v| (v.rule, v.tick, v.prems.to_vec())).collect()
     }
 
-    /// Every firing of `id` where it lies: this store's, and for a fact of a stretch read here those of the
-    /// stretches that hold one.
+    /// Every firing of `id`.
     fn views(&self, id: FactId) -> Vec<WitView<'_>> {
         fn view(s: &Store, n: WitNode) -> WitView<'_> {
             WitView { rule: n.rule, tick: n.tick, prems: s.prems_of(&n), src: s }
         }
-        let id = self.current(id);
-        let mut out: Vec<WitView<'_>> = self.chain(id).map(|n| view(self, n)).collect();
-        if let Some(n) = self.facts.near.as_ref().filter(|_| !self.here(id)) {
-            let below: &[Rc<Stretch>] = n.lower.as_ref().map_or(&[], |l| &l.list);
-            let mut at = Vec::new();
-            if let Some(l) = &n.lower {
-                l.held.get_or_init(|| Held::of(&l.list)).holding(id, 0, &mut at);
-            }
-            n.held.get_or_init(|| Held::of(&n.list)).holding(id, below.len() as u32, &mut at);
-            at.sort_unstable();
-            at.dedup();
-            for i in at {
-                let s = below.get(i as usize).unwrap_or_else(|| &n.list[i as usize - below.len()]);
-                // (of a stretch another node holds, the firings of the fact are asked there)
-                let there = s.held.as_ref().map(|x| x.firings());
-                if let (Some(None), Some(x)) = (there, &s.held) {
-                    let fs = x.fired(id);
-                    HELD_READ[7].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    HELD_READ[8].fetch_add(fs.iter().map(|w| 12 + 4 * w.prems.len() as u64).sum(), std::sync::atomic::Ordering::Relaxed);
-                    out.extend(fs.into_iter().filter(|w| self.lemma_cut.as_ref().is_none_or(|cut| !cut.contains(&w.rule))));
-                    continue;
-                }
-                let there = there.flatten();
-                let s = there.unwrap_or(s);
-                let was = out.len();
-                let own = s.lo <= id && id < s.hi;
-                let cut = |r: &Sym| self.lemma_cut.as_ref().is_none_or(|cut| !cut.contains(r));
-                if let (Some(w), Some(k)) = (s.wits(), s.kept.as_ref()) {
-                    // (unfolded, its firings would read over the store it is kept over)
-                    out.extend(w.of(id).into_iter().filter(|x| cut(&x.0)).map(|(rule, tick, prems)| WitView { rule, tick, prems, src: &k.over.0 }));
-                } else {
-                    let s = s.store();
-                    let c = if own { s.wit_head[id as usize] } else { s.far_heads.get(&id).copied().unwrap_or(EMPTY) };
-                    out.extend(s.nodes_from(c).filter(|n| self.lemma_cut.as_ref().is_none_or(|cut| !cut.contains(&n.rule))).map(|n| view(s, n)));
-                }
-                if there.is_some() {
-                    HELD_READ[7].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    HELD_READ[8].fetch_add(out[was..].iter().map(|w| 12 + 4 * w.prems.len() as u64).sum(), std::sync::atomic::Ordering::Relaxed);
-                }
-            }
-        }
-        out
+        self.chain(id).map(|n| view(self, n)).collect()
     }
 
     /// Remove one firing, named by its rule and premises. True if it was there.
@@ -5762,22 +4547,86 @@ impl Store {
         out
     }
 
+    /// The name of the premise at `i` of a firing of `rule`: a lazy one's said from the facts its rule matched, as
+    /// the firing would have spelled it (`rel[book](args)`, `l op r`).
+    pub fn write_prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize, out: &mut String) {
+        let k = match prems[i].kind() {
+            Prem::Neg(k) | Prem::Bi(k) | Prem::VRow(k) => k,
+            _ => unreachable!("a premise with a name"),
+        };
+        if let Prem::VRow(k) = prems[i].kind() {
+            out.push_str(&self.vrow_of.spelled(h, k));
+            return;
+        }
+        if k != LAZY {
+            out.push_str(h.name(k));
+            return;
+        }
+        let lazy = self.lazy.as_ref().expect("a lazy premise read without its rules");
+        let r = &lazy.rules[&rule];
+        let n = r.said.iter().find(|n| n.0 == i).expect("a lazy premise at a position its rule does not say");
+        let mut sb: Subst = Vec::new();
+        for &k in n.2.iter() {
+            let (at, persp, args) = &r.pos[k];
+            // (a premise read from a fact, or from a row of a closure: its book and its two ends)
+            let (book, vals) = match prems[*at].kind() {
+                Prem::Fact(f) => (self.rec(f).persp, self.args(f).to_vec()),
+                Prem::VRow(x) => {
+                    let (_, book, a, d) = self.vrow_of.get(&x).expect("a lazy premise read from a row no table names");
+                    (book, vec![a, d])
+                }
+                _ => unreachable!("a lazy premise read from a premise not a fact"),
+            };
+            let ok = crate::term::unify_into(h, *persp, Term::atom(book), &mut sb)
+                && args.iter().zip(&vals).all(|(a, b)| crate::term::unify_into(h, *a, *b, &mut sb));
+            assert!(ok, "a lazy premise's premise does not match its literal");
+        }
+        match &n.1 {
+            Said::Neg(rel, persp, args) => {
+                out.push_str(h.name(*rel));
+                out.push('[');
+                canon_under(h, *persp, &sb, out);
+                out.push_str("](");
+                for (j, a) in args.iter().enumerate() {
+                    if j > 0 {
+                        out.push(',');
+                    }
+                    canon_under(h, *a, &sb, out);
+                }
+                out.push(')');
+            }
+            Said::Bi(op, l, r) => {
+                canon_under(h, *l, &sb, out);
+                out.push(' ');
+                out.push_str(h.name(*op));
+                out.push(' ');
+                canon_under(h, *r, &sb, out);
+            }
+        }
+    }
+
+    pub fn prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize) -> String {
+        let mut o = String::new();
+        self.write_prem_name(h, rule, prems, i, &mut o);
+        o
+    }
+
     pub fn write_sig(&self, h: &Heap, w: &WitView<'_>, out: &mut String) {
         out.push_str(h.name(w.rule));
-        for p in w.prems {
+        for (i, p) in w.prems.iter().enumerate() {
             out.push('|');
             match p.kind() {
                 Prem::Fact(f) => {
                     out.push_str("fact:");
                     self.write_key(h, f, out);
                 }
-                Prem::Neg(s) => {
+                Prem::Neg(_) => {
                     out.push_str("neg:");
-                    out.push_str(h.name(s));
+                    self.write_prem_name(h, w.rule, w.prems, i, out);
                 }
-                Prem::Bi(s) => {
+                Prem::Bi(_) => {
                     out.push_str("b:");
-                    out.push_str(h.name(s));
+                    self.write_prem_name(h, w.rule, w.prems, i, out);
                 }
                 Prem::Cell(c) => {
                     out.push_str("cell:");
@@ -5785,7 +4634,7 @@ impl Store {
                 }
                 Prem::VRow(s) => {
                     out.push_str("fact:");
-                    out.push_str(h.name(s));
+                    out.push_str(&self.vrow_of.spelled(h, s));
                 }
             }
         }
@@ -5793,9 +4642,23 @@ impl Store {
 
     /// The premises spelled and sorted: order never depends on the planner's choice.
     fn sorted_prems(&self, h: &Heap, ps: &[PremRef]) -> Vec<String> {
-        let mut t: Vec<String> = ps.iter().map(|p| self.prem_text(h, *p)).collect();
+        self.sorted_firing_prems(h, LAZY, ps)
+    }
+
+    /// A firing's premises of `rule` spelled and sorted.
+    pub fn sorted_firing_prems(&self, h: &Heap, rule: Sym, ps: &[PremRef]) -> Vec<String> {
+        let mut t: Vec<String> = (0..ps.len()).map(|i| self.firing_prem_text(h, rule, ps, i)).collect();
         t.sort_by(|a, b| cmp_js(a, b));
         t
+    }
+
+    /// A premise of a firing of `rule` as `canonical_state` spells it in a witness line.
+    pub fn firing_prem_text(&self, h: &Heap, rule: Sym, ps: &[PremRef], i: usize) -> String {
+        match ps[i].kind() {
+            Prem::Neg(LAZY) => format!("neg:{}", self.prem_name(h, rule, ps, i)),
+            Prem::Bi(LAZY) => format!("bi:{}", self.prem_name(h, rule, ps, i)),
+            _ => self.prem_text(h, ps[i]),
+        }
     }
 
     /// A premise as `canonical_state` spells it in a witness line.
@@ -5804,7 +4667,7 @@ impl Store {
             Prem::Fact(f) => format!("fact:{}", self.key(h, f)),
             Prem::Neg(s) => format!("neg:{}", h.name(s)),
             Prem::Bi(s) => format!("bi:{}", h.name(s)),
-            Prem::VRow(s) => format!("fact:{}", h.name(s)),
+            Prem::VRow(s) => format!("fact:{}", self.vrow_of.spelled(h, s)),
             Prem::Cell(c) => {
                 let mut o = String::from("cell:");
                 self.write_cell_key(h, c, &mut o);
@@ -5853,13 +4716,7 @@ impl Store {
     fn vrow_chain(&self, k: Sym) -> Option<Vec<Vec<FactId>>> {
         let (ci, book, a, d) = self.vrow_of.get(&k).filter(|_| !brk!("vclosure_height_zero" => true; false))?;
         let v = self.virtuals.get(ci)?;
-        // (the row's tree lies here, or by levels in the unit of the node's file, which says whether it kept the
-        // rows' firings)
-        let held = |fs: &[(Sym, Rc<crate::forest::Forest>)]| fs.iter().any(|(b, f)| *b == book && f.is_ancestor(a, d));
-        let (forests, wit) = match self.facts.near.as_ref().and_then(|n| n.trees.as_ref()).filter(|_| !held(&v.forests)).and_then(|t| t(d)) {
-            Some(s) => (s.forests(ci), s.vwit()),
-            None => (v.forests.clone(), self.vwit),
-        };
+        let (forests, wit) = (v.forests.clone(), self.vwit);
         if !wit {
             return None;
         }
@@ -6054,7 +4911,7 @@ impl Store {
             // engines that agree on the premise SET look like two languages.
             // Measured: `drip` differed on exactly this, two witnesses of
             // 9439 lines, every fact line identical.
-            let prems = self.sorted_prems(h, w.prems);
+            let prems = self.sorted_firing_prems(h, w.rule, w.prems);
             out.push_str(&prems.join("; "));
             out.push(']');
         }
@@ -6332,7 +5189,7 @@ impl Store {
     /// sorted (FNV-1a over `rule@tick|prem; prem`; src/store.ts `firingId`).
     /// A firing a superseded value keeps has one too.
     pub fn firing_id(&self, h: &Heap, rule: Sym, tick: u32, prems: &[PremRef]) -> String {
-        let ps = self.sorted_prems(h, prems);
+        let ps = self.sorted_firing_prems(h, rule, prems);
         let text = brk!("firing_id_tickless" => format!("{}|{}", h.name(rule), ps.join("; ")); format!("{}@{}|{}", h.name(rule), tick, ps.join("; ")));
         fnv64(&text)
     }
@@ -6358,7 +5215,7 @@ impl Store {
             let state = if brk!("fir_superseded_live" => true; self.alive(id)) { "live" } else { "superseded" };
             for (rule, tick, prems) in self.firings(id) {
                 let fid = self.firing_id(h, rule, tick, &prems);
-                let ps = self.sorted_prems(h, &prems);
+                let ps = self.sorted_firing_prems(h, rule, &prems);
                 rows.push((key.clone(), fid.clone(), format!("\nfir {key} id={fid} {}@{tick} [{}] {state}", h.name(rule), ps.join("; "))));
             }
         }
@@ -6458,8 +5315,7 @@ impl Store {
     /// The facts whose firings this store holds: all of them, but in a store that reads stretches, whose ids
     /// between the core and its own are the stretches' and their firings theirs.
     fn held_heads(&self) -> impl Iterator<Item = usize> {
-        let core = self.facts.near.as_ref().map_or(self.wit_head.mark, |n| n.core);
-        (0..core).chain(self.wit_head.mark..self.wit_head.len())
+        0..self.wit_head.len()
     }
 
     pub fn gc_cells(&mut self) {
@@ -6556,6 +5412,53 @@ impl Store {
     /// none, so the caller treats it as a defect.
     pub fn heights(&self, roots: &[FactId], memo: &mut Heights) -> Result<(), FactId> {
         self.heights_where(roots, memo, &|_| false)
+    }
+
+    /// RECORDED HEIGHTS IN PASSES BY FACT ID, for a live fact `memo` does not answer: a base fact 0, else one more than
+    /// the highest premise of its lowest firing whose fact premises `memo` answers (a fact is made after what made it,
+    /// so one pass in the order of the ids answers nearly all); passes until one answers none. Not the least heights
+    /// of `heights`, but each is one of a firing over premises recorded lower, which is what a retraction reads; a
+    /// firing over a cell or a tree's row gives none.
+    pub fn heights_by_id(&self, memo: &mut Heights) {
+        self.heights_of_ids(0..self.len_ids(), memo);
+    }
+
+    /// `heights_by_id` over the facts `ids`, in ascending order.
+    pub fn heights_of_ids(&self, ids: impl Iterator<Item = FactId> + Clone, memo: &mut Heights) {
+        loop {
+            let mut more = false;
+            for id in ids.clone() {
+                if memo.contains_key(&id) || !self.alive(id) {
+                    continue;
+                }
+                if self.facts.rec(id).base() {
+                    memo.insert(id, 0);
+                    more = true;
+                    continue;
+                }
+                let mut best = u32::MAX;
+                for n in self.chain(id) {
+                    let mut h = Some(0u32);
+                    for p in self.prems_of(&n) {
+                        h = match (h, p.kind()) {
+                            (Some(h), Prem::Fact(g)) => memo.get(&g).map(|hg| h.max(*hg)),
+                            (h, Prem::Neg(_) | Prem::Bi(_)) => h,
+                            _ => None,
+                        };
+                    }
+                    if let Some(h) = h {
+                        best = best.min(h + 1);
+                    }
+                }
+                if best != u32::MAX {
+                    memo.insert(id, best);
+                    more = true;
+                }
+            }
+            if !more {
+                return;
+            }
+        }
     }
 
     /// `heights` over the firings `skip` does not name.
@@ -7123,10 +6026,6 @@ impl Store {
             })
             .sum::<usize>()
             + self.idx.capacity() * 48;
-        let wit: usize = self.wit_head.capacity() * 4
-            + self.wits.capacity() * std::mem::size_of::<WitNode>()
-            + self.prem_arena.capacity() * std::mem::size_of::<PremRef>()
-            + self.fired.capacity() * 9;
         let (tends, tsks, tcons, targs) = self.facts.tups.bytes();
         vec![
             (
@@ -7137,9 +6036,12 @@ impl Store {
             ("tup_sks", tsks),
             ("tup_cons", tcons),
             ("args", targs),
-            ("by_key", (self.keys_base.capacity() + self.keys.capacity()) * 4),
+            ("by_tup", (self.facts.by_tup.capacity() + self.facts.next.capacity()) * 4),
             ("idx", idx),
-            ("wit", wit),
+            ("wit_head", self.wit_head.capacity() * 4),
+            ("wit_nodes", self.wits.capacity() * std::mem::size_of::<WitNode>()),
+            ("wit_prems", self.prem_arena.capacity() * std::mem::size_of::<PremRef>()),
+            ("wit_fired", self.fired.capacity() * 9),
         ]
     }
 }
@@ -7185,6 +6087,26 @@ fn pat_sig(h: &Heap, pos: &[usize], args: &[Term], out: &mut Vec<Term>) -> bool 
     true
 }
 
+
+/// Two columns written at disjoint places from several threads (`Store::support_many`).
+struct Shared((*mut Option<bool>, *mut (u32, bool)));
+unsafe impl Sync for Shared {}
+impl Shared {
+    /// SAFETY: no other thread writes `k`, and `k` is in bounds.
+    unsafe fn put(&self, k: usize, v: Option<bool>, l: (u32, bool)) {
+        unsafe {
+            *self.0 .0.add(k) = v;
+            *self.0 .1.add(k) = l;
+        }
+    }
+    /// SAFETY: as `put`.
+    unsafe fn last(&self, k: usize, last: bool) {
+        unsafe { (*self.0 .1.add(k)).1 = last };
+    }
+}
+
+/// The firings of a fact walked to tell a new one; past them, told by their hashes (`Store::fired`).
+const SHORT_CHAIN: usize = 8;
 
 fn firing_hash(id: FactId, rule: Sym, prems: &[PremRef]) -> u64 {
     let mut f = Fx::default();
@@ -7309,6 +6231,25 @@ pub fn fact_key(h: &Heap, rel: Sym, persp: Sym, args: &[Term]) -> String {
     let mut k = String::new();
     write_fact_key(h, rel, persp, args, &mut k);
     k
+}
+
+/// `h.canon_term(resolve(t, s))`, written without building the term.
+pub fn canon_under(h: &Heap, t: Term, s: &Subst, out: &mut String) {
+    let t = crate::term::walk(h, t, s);
+    match t.kind() {
+        TermK::Func(i) => {
+            out.push_str(h.name(h.fname(i)));
+            out.push('(');
+            for (k, a) in h.fargs(i).iter().enumerate() {
+                if k > 0 {
+                    out.push(',');
+                }
+                canon_under(h, *a, s, out);
+            }
+            out.push(')');
+        }
+        _ => h.canon_term(t, out),
+    }
 }
 
 pub fn write_arg_list(h: &Heap, args: &[Term], out: &mut String) {
@@ -7849,113 +6790,6 @@ sks {:>10} B ({:>4.1}% of {})",
         writes(&mut sh, &mut sibling);
         assert_eq!(s.canonical_state(&h), base);
         assert_eq!(layer.canonical_state(&lh), done.3);
-    }
-
-    /// A store reads the stretches of two stores settled apart as one store holding all of it would: a fact by its
-    /// number, the candidates of a key, a key's fact, a firing's premises; and a firing it finds for a stretch's
-    /// fact is its own to keep.
-    #[test]
-    fn a_store_reads_stretches_where_they_lie() {
-        let (mut h, mut s, p, m, _) = world();
-        let (q, rule) = (h.intern("q"), h.intern("r1"));
-        let v: Vec<Term> = (0..60).map(|i| h.atom(&format!("v{i:02}"))).collect();
-        s.put(&h, p, m, &[v[59], v[58]], F_BASE);
-        h.freeze();
-        s.freeze(&h);
-        let core = s.len_ids();
-        let unit = |from: usize, extra: Option<(usize, usize)>| {
-            let mut u = s.clone();
-            for i in from..from + 25 {
-                let (e, _) = u.put(&h, p, m, &[v[i], v[i + 1]], F_BASE);
-                let (d, _) = u.put(&h, q, m, &[v[i]], 0);
-                u.support(d, Witness { rule, tick: 0, prems: vec![PremRef::Fact(e)] });
-            }
-            if let Some((x, y)) = extra {
-                u.put(&h, p, m, &[v[x], v[y]], F_BASE);
-            }
-            u.arg_matches(&h, p, Some(m), 2, &[0], &[v[from]]);
-            u
-        };
-        let a = unit(0, None).into_stretch(&h, core);
-        let b = unit(30, Some((30, 3))).into_stretch(&h, a.hi);
-        assert_eq!((a.hi - a.lo, b.hi - b.lo), (50, 51));
-        let (a, b) = (Rc::new(a), Rc::new(b));
-        let mut top = s.clone();
-        top.read_near(b.hi, None, vec![a.clone(), b.clone()], None, None, None);
-        for (st, from) in [(&a, 0), (&b, 30)] {
-            for k in 0..25u32 {
-                let (e, d) = (st.lo + 2 * k, st.lo + 2 * k + 1);
-                let i = from + k as usize;
-                assert_eq!(top.args(e), &[v[i], v[i + 1]]);
-                assert_eq!((top.rec(d).rel, top.args(d)), (q, &[v[i]][..]));
-                assert_eq!(top.firings(d), vec![(rule, 0, vec![PremRef::Fact(e)])]);
-                assert_eq!(top.get(p, m, &[v[i], v[i + 1]]), Some(e));
-            }
-        }
-        let mut into3 = top.arg_matches(&h, p, Some(m), 2, &[1], &[v[3]]).unwrap();
-        into3.retain(|&k| top.args(k)[1] == v[3]);
-        into3.sort_unstable();
-        assert_eq!(into3, vec![a.lo + 4, b.hi - 1]);
-        assert_eq!(top.arg_matches_ro(&h, p, Some(m), 2, &[0], &[v[31]], usize::MAX), Some(Some(vec![0, b.lo + 2])));
-        let d = b.lo + 1;
-        assert_eq!(top.put(&h, q, m, &[v[30]], 0), (d, false));
-        assert!(top.support(d, Witness { rule, tick: 0, prems: vec![PremRef::Fact(b.hi - 1)] }));
-        assert!(!top.support(d, Witness { rule, tick: 0, prems: vec![PremRef::Fact(b.hi - 1)] }));
-        assert_eq!(top.firings(d), vec![(rule, 0, vec![PremRef::Fact(b.hi - 1)]), (rule, 0, vec![PremRef::Fact(b.lo)])]);
-        assert_eq!(top.put(&h, q, m, &[v[58]], 0), (b.hi, true));
-        assert_eq!(b.store().firings(d).len(), 1);
-    }
-
-    /// A stretch settled in one process is read in another, whose dictionary numbers every name otherwise and whose
-    /// scroll lays it elsewhere: the same facts by their text, the same firings, a premise below it the core's own,
-    /// and a key found there as a store holding it would find it.
-    #[test]
-    fn a_stretch_crosses_to_another_process_by_its_names() {
-        let (mut h, mut s, p, m, _) = world();
-        let (q, rule, absent) = (h.intern("q"), h.intern("r1"), h.key("not_r"));
-        let v: Vec<Term> = (0..30).map(|i| h.atom(&format!("v{i:02}"))).collect();
-        let (core_fact, _) = s.put(&h, p, m, &[v[29], v[28]], F_BASE);
-        h.freeze();
-        s.freeze(&h);
-        let core = s.len_ids();
-        let mut u = s.clone();
-        let deep = h.mkf_named("at", &[v[1], Term::int(-7)]);
-        let lit = h.string("a \"quoted\" name");
-        for i in 0..20 {
-            let (e, _) = u.put(&h, p, m, &[v[i], v[i + 1]], F_BASE);
-            let (d, _) = u.put(&h, q, m, &[v[i], deep, lit], 0);
-            u.support(d, Witness { rule, tick: 3, prems: vec![PremRef::Fact(e), PremRef::Fact(core_fact), PremRef::Neg(absent)] });
-        }
-        let sent = u.into_stretch(&h, core).to_wire(&h, &|k| h.name(k).to_string(), true).unwrap();
-
-        // the other process: names met in another order, and a stretch of its own already laid where this one stood
-        let mut h2 = Heap::default();
-        for n in ["zz", "main", "v28", "v29", "q", "p"] {
-            h2.intern(n);
-        }
-        let (p2, m2) = (h2.intern("p"), h2.intern("main"));
-        let w: Vec<Term> = (0..30).map(|i| h2.atom(&format!("v{i:02}"))).collect();
-        let mut s2 = Store::new();
-        s2.put(&h2, p2, m2, &[w[29], w[28]], F_BASE);
-        h2.freeze();
-        s2.freeze(&h2);
-        let lo = core + 100;
-        let got = Stretch::from_wire(&sent, &mut h2, &mut |h, s| h.key(s), s2.clone(), lo).unwrap();
-        assert_eq!((got.lo, got.hi), (lo, lo + 40));
-        let text = |h: &Heap, st: &Store, f: FactId| format!("{}[{}]{}", h.name(st.rec(f).rel), h.name(st.rec(f).persp), st.args(f).iter().map(|&t| h.canon(t)).collect::<Vec<_>>().join(","));
-        let back = Stretch::from_wire(&sent, &mut h.clone(), &mut |h, s| h.key(s), s.clone(), core).unwrap();
-        for k in 0..40 {
-            assert_eq!(text(&h2, got.store(), lo + k), text(&h, back.store(), core + k));
-        }
-        let (q2, r2, n2) = (h2.intern("q"), h2.intern("r1"), h2.key("not_r"));
-        let d = lo + 1;
-        assert_eq!(got.store().rec(d).rel, q2);
-        assert_eq!(got.store().firings(d), vec![(r2, 3, vec![PremRef::Fact(lo), PremRef::Fact(0), PremRef::Neg(n2)])]);
-        let mut top = s2.clone();
-        top.read_near(got.hi, None, vec![Rc::new(got)], None, None, None);
-        assert_eq!(top.get(p2, m2, &[w[5], w[6]]), Some(lo + 10));
-        assert!(Stretch::from_wire(&sent[..sent.len() - 1], &mut h2, &mut |h, s| h.key(s), s2.clone(), lo).is_err());
-        assert!(Stretch::from_wire(&sent, &mut h2, &mut |h, s| h.key(s), s2, 0).is_err());
     }
 
     #[test]

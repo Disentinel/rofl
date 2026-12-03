@@ -1,0 +1,61 @@
+-- swift.rofl — SWIFT, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-swift's grammar do what.
+-- The files of a module see each other's names without an import, so all the Swift files of a corpus are one unit.
+-- A class, struct, enum and actor are one kind of the grammar, an extension too: a method of `extension T` is a
+-- member of T. A method reads its type's members bare.
+
+ts_root(swift, source_file).
+ts_ident(swift, simple_identifier). ts_ident(swift, type_identifier).
+ts_type_ident(swift, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, swift).
+
+ts_def(swift, protocol_declaration, interface, name).
+ts_def(swift, function_declaration, function, name).  ts_def(swift, protocol_function_declaration, function, name).
+ts_def(swift, init_declaration, function, name).
+ts_def(swift, property_declaration, var, name).
+ts_name_via(swift, pattern, bound_identifier).  ts_name_via(swift, user_type, c).
+ts_body(swift, function_declaration, body).
+ts_lambda(swift, lambda_literal, statements).
+ts_scope(swift, statements).
+ts_call(swift, call_expression, c).
+ts_self(swift, self_expression, "").
+ts_extends(swift, class_declaration, c, extends).  ts_extends(swift, protocol_declaration, c, extends).
+ts_list(swift, inheritance_specifier).
+ts_assign(swift, property_declaration, name, value).  ts_assign(swift, assignment, target, result).
+ts_wrapper(swift, directly_assignable_expression).  ts_wrapper(swift, tuple_expression).
+ts_return(swift, control_transfer_statement).
+ts_string(swift, line_string_literal).
+ts_implicit_this(swift). ts_member_hides(swift).
+
+-- a type, unless it extends one declared elsewhere
+ts_named[ast_ts](D, class, N, Name) :- ts_k[ast_ts](D, swift, class_declaration), not attr[ast_ts](D, declaration_kind, "extension"),
+                                       child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+sw_ext_fn[ast_ts](M, T) :- ts_k[ast_ts](E, swift, class_declaration), attr[ast_ts](E, declaration_kind, "extension"),
+                           child[ast_ts](E, name, 0, X), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T),
+                           child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, M), ts_k[ast_ts](M, swift, function_declaration).
+receiver[code](M, T) :- sw_ext_fn[ast_ts](M, T).
+ext_member[code](M) :- sw_ext_fn[ast_ts](M, _).
+ts_owned[ast_ts](M)  :- sw_ext_fn[ast_ts](M, _).
+-- a parameter: its name, and its type after it
+ts_bound[ast_ts](N) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N).
+declared[value](N, T) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N), child[ast_ts](P, name, 1, T0), ts_leaf[ast_ts](T0, T).
+-- `a.b`: the member b of a
+sw_nav[ast_ts](M, K) :- ts_k[ast_ts](M, swift, navigation_expression), child[ast_ts](M, suffix, 0, S), child[ast_ts](S, suffix, 0, K).
+member[value](M, O, Key) :- sw_nav[ast_ts](M, K), ts_c[ast_ts](M, target, 0, O), ts_text[ast_ts](K, Key).
+ts_place[ast_ts](K) :- sw_nav[ast_ts](_, K).
+ts_place_of[ast_ts](M, M) :- sw_nav[ast_ts](M, _).
+-- `.m(x)`: the member m of the type the context expects, a receiver the model does not know. It is read as a member of
+-- nothing it names, so it goes by the name m alone, as `a.m(x)` does where a is unknown. Two names are left open, for the
+-- type may be a corpus one: an enum case of the corpus (`.string(s)` builds a case, not the function `string`) and `init`
+sw_case[ast_ts](Name) :- ts_k[ast_ts](E, swift, enum_entry), child[ast_ts](E, name, _, N), ts_text[ast_ts](N, Name).
+sw_implicit[ast_ts](P, Key) :- ts_k[ast_ts](P, swift, prefix_expression), attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, K),
+                               ts_k[ast_ts](K, swift, simple_identifier), ts_text[ast_ts](K, Key), Key != "init", not sw_case[ast_ts](Key).
+member[value](P, P, Key) :- sw_implicit[ast_ts](P, Key).
+-- `!f(x)` and `-f(x)`: the grammar reads (!f)(x), and the call is f(x): the callee is what the operator is applied to
+sw_op_call[ast_ts](P, T) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, P), ts_k[ast_ts](P, swift, prefix_expression),
+                            not attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, T).
+callee[value](C, T) :- sw_op_call[ast_ts](P, T), child[ast_ts](C, c, 0, P).
+
+-- the type written after the name, the second `name` of the declaration
+ts_qualified(swift, user_type).
+ts_ret[ast_ts](D, T) :- ts_k[ast_ts](D, swift, function_declaration), child[ast_ts](D, name, 1, T), ts_k[ast_ts](T, swift, user_type).
+ts_tparams(swift, type_parameters).

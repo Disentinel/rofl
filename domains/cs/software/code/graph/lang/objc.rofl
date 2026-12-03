@@ -1,0 +1,54 @@
+-- objc.rofl — OBJECTIVE-C, DESCRIBED FOR ts-roles.rofl: what c.rofl says of C, and classes and messages.
+-- `@interface T : S` declares the class T, a subclass of S; the methods of `@implementation T` are its members (the
+-- interface's are prototypes). `[r m:x]` sends m to r: the member m of what r is. All the files are one unit, as C's.
+
+ts_root(objc, translation_unit).
+ts_ident(objc, identifier). ts_ident(objc, type_identifier). ts_ident(objc, field_identifier).
+ts_type_ident(objc, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, objc).
+
+ts_def(objc, function_definition, function, declarator).
+ts_def(objc, type_definition, type, declarator).
+ts_def(objc, enumerator, const, name).
+ts_def(objc, field_declaration, var, declarator).
+ts_name_via(objc, function_declarator, declarator).  ts_name_via(objc, pointer_declarator, declarator).
+ts_name_via(objc, array_declarator, declarator).     ts_name_via(objc, init_declarator, declarator).
+ts_name_via(objc, parenthesized_declarator, c).
+ts_body(objc, function_definition, body).
+ts_scope(objc, compound_statement).
+
+ts_call(objc, call_expression, function).
+ts_member(objc, field_expression, argument, field).
+
+ts_binder(objc, parameter_declaration, declarator).  ts_binder(objc, init_declarator, declarator).
+ts_label(objc, initializer_pair, designator).
+ts_typed(objc, parameter_declaration, declarator, type).  ts_typed(objc, declaration, declarator, type).
+ts_typed(objc, field_declaration, declarator, type).
+ts_assign(objc, init_declarator, declarator, value).  ts_assign(objc, assignment_expression, left, right).
+ts_return(objc, return_statement).
+ts_wrapper(objc, parenthesized_expression).
+ts_string(objc, string_literal).
+
+-- `int x;` binds x; a declaration of a function is a prototype and binds nothing
+ts_bound[ast_ts](N) :- ts_k[ast_ts](D, objc, declaration), child[ast_ts](D, declarator, _, N), ts_k[ast_ts](N, objc, identifier).
+-- a struct, union or enum with a body declares its tag; one without names it
+ts_named[ast_ts](D, W, N, Name) :- ts_k[ast_ts](D, objc, K), c_tagged(K, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
+                                   ts_text[ast_ts](N, Name).
+ts_self(objc, identifier, "self").
+ts_named[ast_ts](D, class, N, Name) :- ts_k[ast_ts](D, objc, class_interface), child[ast_ts](D, c, 0, N), ts_k[ast_ts](N, objc, identifier),
+                                       ts_text[ast_ts](N, Name).
+ts_extends(objc, class_interface, superclass, extends).
+oc_impl_fn[ast_ts](M, T, N) :- ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, c, 0, X), ts_text[ast_ts](X, T),
+                               child[ast_ts](I, c, _, Def), ts_k[ast_ts](Def, objc, implementation_definition),
+                               child[ast_ts](Def, c, 0, M), ts_k[ast_ts](M, objc, method_definition),
+                               child[ast_ts](M, c, K, N), ts_k[ast_ts](N, objc, identifier), K < 2.
+ts_named[ast_ts](M, function, N, Name) :- oc_impl_fn[ast_ts](M, _, N), ts_text[ast_ts](N, Name).
+receiver[code](M, T) :- oc_impl_fn[ast_ts](M, T, _).
+ts_owned[ast_ts](M) :- oc_impl_fn[ast_ts](M, _, _).
+ts_place[ast_ts](X) :- ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, c, 0, X).
+-- `[r m]`: a call of the member m of r
+mark[value](C, call) :- ts_k[ast_ts](C, objc, message_expression).
+callee[value](C, C)  :- ts_k[ast_ts](C, objc, message_expression).
+member[value](C, R, Key) :- ts_k[ast_ts](C, objc, message_expression), ts_c[ast_ts](C, receiver, 0, R), child[ast_ts](C, method, 0, K),
+                            ts_text[ast_ts](K, Key).
+ts_place[ast_ts](K) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, 0, K).

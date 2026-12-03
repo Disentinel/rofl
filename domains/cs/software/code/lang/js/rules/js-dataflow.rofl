@@ -499,8 +499,8 @@ set_from[flow](X, Arr) :- es_instance[flow](X, "Set", _), arg_at[flow](X, 0, A),
 member_value[flow](O, Key, V) :- obj_prop[code](O, P, V), key_expr[value](P, E), lit_of[flow](E, Key),
                                  string is type_of(Key).
 
-may_be[flow](E, node, N) :- destructures_at[code](D, Local, Index, File),
-                            decl_value[flow](D, Init), node_of[flow](Init, A), array_elem[flow](A, Index, V),
+may_be[flow](E, node, N) :- decl_value[flow](D, Init), node_of[flow](Init, A), array_elem[flow](A, Index, V),
+                            destructures_at[code](D, Local, Index, File),
                             own_node[flow](V, N),
                             binder_read[code](D, Local, File, E).
 
@@ -1421,7 +1421,7 @@ keyed_put_obj[flow](X, N, V) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put
                                 node_of[flow](A, N), arg_at[flow](C, 1, V).
 keyed_read[flow](C, V)  :- keyed_on[flow](C, X, P, Get), keyed_store(P, _, Get), not argument_at[code](C, 1, _),
                            arg_at[flow](C, 0, A), node_of[flow](A, N), keyed_put_obj[flow](X, N, V).
-may_be[flow](C, VK, Val) :- may_be[flow](V, VK, Val), keyed_read[flow](C, V).
+may_be[flow](C, VK, Val) :- keyed_read[flow](C, V), may_be[flow](V, VK, Val).
 
 -- the walks: position 0 of the head's pattern is a key, position 1 a value;
 -- forEach's callback takes (value, key)
@@ -1948,8 +1948,12 @@ member_any[flow](N, O, Obj, Key)     :- member_via[flow](N, O, _, Obj, Key).
 -- Only what a read asks: `wants(C, O, Key)` is a read of Key through the label of C, and through the labels behind it.
 wants[flow](C, O, Key)               :- member_via[flow](_, _, C, O, Key).
 wants[flow](C, O, Key)               :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
-wants[flow](B, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F), ret_via[flow](F, B, O).
-asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F).
+wants[flow](B, O, Key)               :- resolves[code](C, F), wants[flow](C, O, Key), ret_via[flow](F, B, O).
+-- Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
+view ret_holds(A, B).
+ret_holds[flow](F, O)                :- ret_bare[flow](F, O).
+ret_holds[flow](F, O)                :- ret_via[flow](F, _, O).
+asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F), ret_holds[flow](F, O).
 -- sx_holds(F, O, Key, VK, X): the O that F hands out holds (VK, X) under Key, in F's terms. Where F returns the
 -- object itself, what its members hold; where F returns what a call handed it, that call's view of it.
 -- Returned bare is every way `sx_ret_own` names an object but through a label (rules/js-surface.rofl): the
@@ -1962,10 +1966,10 @@ ret_bare[flow](F, M)                 :- ret_node[flow](F, M), made_of[flow](M, _
 ret_via[flow](F, C, O)               :- call_returns[flow](F, E), may_be[flow](E, inst, via(C, O)).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), member_plain[flow](O, Key, V), may_be[flow](V, VK, X).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), sx_mset[flow](O, Key, VK, X), holds_members[flow](O).
-sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_via[flow](F, C, O), via_holds[flow](C, O, Key, VK, X).
+sx_holds[flow](F, O, Key, VK, X)  :- ret_via[flow](F, C, O), asked[flow](F, O, Key), via_holds[flow](C, O, Key, VK, X).
 -- via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
 -- callee's `this`, an enclosing function's parameter) stays an input, and reads as whatever any caller hands it.
-via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), resolves[code](C, F), sx_holds[flow](F, O, Key, VK, X).
+via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), sx_holds[flow](F, O, Key, VK, X), resolves[code](C, F).
 via_holds[flow](C, O, Key, lit, X)   :- via_sum[flow](C, O, Key, lit, X).
 via_holds[flow](C, O, Key, node, X)  :- via_sum[flow](C, O, Key, node, X).
 via_holds[flow](C, O, Key, inst, X)  :- via_sum[flow](C, O, Key, inst, X).

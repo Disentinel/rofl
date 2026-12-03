@@ -1,0 +1,42 @@
+-- lua.rofl — LUA, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-lua's grammar do what.
+-- A file is a module; `local m = require("a.b")` binds m to the module the spec's last segment names, and a function
+-- declared as a field of a table, `function M.f()`, is a member f of its module (a module returns its table).
+
+ts_root(lua, chunk).
+ts_ident(lua, identifier).
+ts_unit(lua, file).
+ts_def(lua, function_declaration, function, name).
+ts_name_via(lua, dot_index_expression, field).  ts_name_via(lua, method_index_expression, method).
+ts_body(lua, function_declaration, body).
+ts_lambda(lua, function_definition, body).
+ts_scope(lua, block).
+ts_call(lua, function_call, name).
+ts_member(lua, dot_index_expression, table, field).  ts_member(lua, method_index_expression, table, method).
+ts_binder(lua, parameters, name).  ts_binder(lua, variable_list, name).  ts_binder(lua, for_generic_clause, c).
+ts_label(lua, field, name).
+ts_return(lua, return_statement).
+ts_wrapper(lua, parenthesized_expression).  ts_wrapper(lua, expression_list).
+ts_string(lua, string).
+
+-- `a, b = x, y`: each name takes the value at its place
+assign[value](A, N, V) :- ts_k[ast_ts](A, lua, assignment_statement), child[ast_ts](A, c, _, VL), ts_k[ast_ts](VL, lua, variable_list),
+                          child[ast_ts](VL, name, I, X), ts_leaf[ast_ts](X, N), child[ast_ts](A, c, _, EL),
+                          ts_k[ast_ts](EL, lua, expression_list), child[ast_ts](EL, value, I, V).
+-- `require("a.b")` is the module a/b
+lua_req[ast_ts](C, T) :- ts_k[ast_ts](C, lua, function_call), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "require"),
+                         child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, S), child[ast_ts](S, content, 0, X), ts_text[ast_ts](X, T).
+-- the spec `a.b` names the unit whose path ends in a/b, found by the last segment and then by the others; no unit ends so: the
+-- spec as written (a module of the world outside), more than one: none (the call stays open)
+lua_spec[ast_ts](T) :- lua_req[ast_ts](_, T).
+lua_tlast[ast_ts](T, L) :- lua_spec[ast_ts](T), N is str_segs(T, "."), K is N - 1, L is str_seg(T, ".", K).
+lua_ulast[ast_ts](U, L) :- unit[code](P, U), file[ast_ts](P, _, lua), N is str_segs(U, "/"), K is N - 1, L is str_seg(U, "/", K).
+lua_cand[ast_ts](T, U) :- lua_tlast[ast_ts](T, L), lua_ulast[ast_ts](U, L).
+lua_seg[ast_ts](T, 0) :- lua_spec[ast_ts](T).
+lua_seg[ast_ts](T, K1) :- lua_seg[ast_ts](T, K), K1 is K + 1, N is str_segs(T, "."), K1 < N.
+lua_differs[ast_ts](T, U) :- lua_cand[ast_ts](T, U), N is str_segs(T, "."), M is str_segs(U, "/"), M < N.
+lua_differs[ast_ts](T, U) :- lua_seg[ast_ts](T, K), lua_cand[ast_ts](T, U), N is str_segs(T, "."), M is str_segs(U, "/"), J is K + M - N,
+                             A is str_seg(T, ".", K), B is str_seg(U, "/", J), A != B.
+lua_hit[ast_ts](T, U) :- lua_cand[ast_ts](T, U), not lua_differs[ast_ts](T, U).
+lua_hits[ast_ts](T, N) :- lua_hit[ast_ts](T, _), N is count(U : lua_hit[ast_ts](T, U)).
+module_ref[value](C, U) :- lua_req[ast_ts](C, T), lua_hit[ast_ts](T, U), lua_hits[ast_ts](T, 1).
+module_ref[value](C, T) :- lua_req[ast_ts](C, T), not lua_hit[ast_ts](T, _).

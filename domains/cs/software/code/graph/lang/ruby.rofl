@@ -1,0 +1,70 @@
+-- ruby.rofl — RUBY, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-ruby's grammar do what.
+-- Ruby loads every file into one space of constants and methods, so all the Ruby files of a corpus are one unit; a
+-- `require` decides only when, not what a name means. A method reads its class's methods by their bare names, and a
+-- bare name no local binds is a call of a method.
+
+ts_root(ruby, program).
+ts_ident(ruby, identifier). ts_ident(ruby, constant).
+unit[code](P, "") :- file[ast_ts](P, _, ruby).
+
+ts_def(ruby, class, class, name).  ts_def(ruby, module, module, name).
+ts_def(ruby, method, function, name).  ts_def(ruby, singleton_method, function, name).
+ts_body(ruby, method, body).  ts_body(ruby, singleton_method, body).
+ts_lambda(ruby, block, body).  ts_lambda(ruby, do_block, body).  ts_lambda(ruby, lambda, body).
+ts_member(ruby, scope_resolution, scope, name).
+ts_self(ruby, self, "").
+ts_extends(ruby, class, superclass, extends).
+ts_list(ruby, superclass).
+
+-- MIXINS: `include M` (and prepend; `extend` adds class methods, not read) written directly in the body of a class or module (not in a block of it) gives it
+-- the methods of M, as a base does
+rb_mixin[ast_ts](C, X) :- rb_call[ast_ts](C, M), not child[ast_ts](C, receiver, _, _), ts_text[ast_ts](M, Name), rb_mixin_word(Name),
+                          ts_c[ast_ts](C, arguments, 0, X), ts_base_leaf[ast_ts](X).
+rb_mixin_word("include"). rb_mixin_word("prepend").
+ts_base_leaf[ast_ts](X) :- ts_k[ast_ts](X, ruby, constant).
+ts_base_leaf[ast_ts](X) :- ts_k[ast_ts](X, ruby, scope_resolution).
+rb_body[ast_ts](O, C) :- ts_named[ast_ts](O, W, _, _), ts_holder(W), child[ast_ts](O, _, _, C).
+rb_body[ast_ts](O, C) :- ts_named[ast_ts](O, W, _, _), ts_holder(W), child[ast_ts](O, _, _, B), ts_k[ast_ts](B, ruby, body_statement),
+                         child[ast_ts](B, _, _, C).
+extends[value](O, X) :- rb_mixin[ast_ts](C, X), rb_body[ast_ts](O, C).
+
+ts_binder(ruby, method_parameters, c).  ts_binder(ruby, lambda_parameters, c).  ts_binder(ruby, block_parameters, c).
+ts_binder(ruby, left_assignment_list, c).  ts_binder(ruby, optional_parameter, name).  ts_binder(ruby, keyword_parameter, name).
+ts_binder(ruby, splat_parameter, name).  ts_binder(ruby, block_parameter, name).
+ts_binder(ruby, assignment, left).  ts_binder(ruby, for, pattern).
+ts_label(ruby, pair, key).
+ts_assign(ruby, assignment, left, right).
+ts_return(ruby, return).
+ts_wrapper(ruby, parenthesized_statements). ts_wrapper(ruby, argument_list).
+ts_string(ruby, string).
+ts_implicit_this(ruby). ts_member_hides(ruby).
+
+-- CALLS: `r.m(...)` reads the member m of r, `m(...)` the name m; `C.new` constructs C
+rb_call[ast_ts](C, M) :- ts_k[ast_ts](C, ruby, call), child[ast_ts](C, method, 0, M).
+rb_new[ast_ts](C, O)  :- rb_call[ast_ts](C, M), ts_text[ast_ts](M, "new"), ts_c[ast_ts](C, receiver, 0, O).
+ts_place[ast_ts](M) :- rb_call[ast_ts](_, M).
+mark[value](C, construct) :- rb_new[ast_ts](C, _).
+callee[value](C, O)       :- rb_new[ast_ts](C, O).
+mark[value](C, call)      :- rb_call[ast_ts](C, _), not rb_new[ast_ts](C, _).
+callee[value](C, M)       :- rb_call[ast_ts](C, M), not rb_new[ast_ts](C, _).
+member[value](M, O, Key)  :- rb_call[ast_ts](C, M), not rb_new[ast_ts](C, _), ts_c[ast_ts](C, receiver, 0, O), ts_text[ast_ts](M, Key).
+ref[value](M, Key)        :- rb_call[ast_ts](C, M), not child[ast_ts](C, receiver, _, _), ts_text[ast_ts](M, Key).
+-- a bare name that no parameter or local of its method binds calls a method of that name
+rb_local[ast_ts](F, Name) :- ts_bound[ast_ts](N), ts_fn[ast_ts](F, N), ts_text[ast_ts](N, Name).
+rb_written[ast_ts](N) :- ts_named[ast_ts](_, _, N, _).
+rb_written[ast_ts](N) :- ts_bound[ast_ts](N).
+rb_written[ast_ts](N) :- rb_call[ast_ts](_, N).
+rb_bare[ast_ts](N) :- ts_k[ast_ts](N, ruby, identifier), not rb_written[ast_ts](N), ts_fn[ast_ts](F, N), ts_text[ast_ts](N, Name),
+                      not rb_local[ast_ts](F, Name).
+mark[value](N, call) :- rb_bare[ast_ts](N).
+callee[value](N, N)  :- rb_bare[ast_ts](N).
+
+-- INSTANCE VARIABLES: `@x = v` in a method makes @x a member of the method's class, read as a bare name in any method of it
+rb_ivar_set[ast_ts](A, X, Name) :- ts_k[ast_ts](A, ruby, assignment), child[ast_ts](A, left, 0, X),
+                                   ts_k[ast_ts](X, ruby, instance_variable), ts_text[ast_ts](X, Name).
+decl[value](A, var)   :- rb_ivar_set[ast_ts](A, _, _).
+key[value](A, Name)   :- rb_ivar_set[ast_ts](A, _, Name).
+target[value](A, X)   :- rb_ivar_set[ast_ts](A, X, _).
+has[value](O, A)      :- rb_ivar_set[ast_ts](A, _, _), ts_fn[ast_ts](F, A), ts_owner[ast_ts](O, F).
+assign[value](A, X, V) :- rb_ivar_set[ast_ts](A, X, _), ts_c[ast_ts](A, right, 0, V).
+ref[value](N, Name)   :- ts_k[ast_ts](N, ruby, instance_variable), not rb_ivar_set[ast_ts](_, N, _), ts_text[ast_ts](N, Name).

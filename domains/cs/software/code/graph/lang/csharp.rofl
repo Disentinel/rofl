@@ -1,0 +1,125 @@
+-- csharp.rofl — C#, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-c-sharp's grammar do what.
+-- A file's unit is the namespace it declares, so the files of one namespace see each other's types wherever they lie;
+-- `using A.B;` opens the namespace A.B whole.
+
+ts_root(csharp, compilation_unit).
+ts_ident(csharp, identifier).
+ts_ident(csharp, predefined_type). ts_type_ident(csharp, predefined_type).
+
+ts_def(csharp, class_declaration, class, name).       ts_def(csharp, interface_declaration, interface, name).
+ts_def(csharp, struct_declaration, struct, name).     ts_def(csharp, enum_declaration, enum, name).
+ts_def(csharp, record_declaration, record, name).
+ts_def(csharp, method_declaration, function, name).   ts_def(csharp, constructor_declaration, function, name).
+ts_def(csharp, local_function_statement, function, name).
+ts_def(csharp, property_declaration, var, name).      ts_def(csharp, variable_declarator, var, name).
+ts_def(csharp, enum_member_declaration, const, name).
+ts_body(csharp, method_declaration, body).  ts_body(csharp, constructor_declaration, body).
+ts_body(csharp, local_function_statement, body).
+ts_lambda(csharp, lambda_expression, body). ts_lambda(csharp, anonymous_method_expression, c).
+ts_scope(csharp, block).
+
+ts_call(csharp, invocation_expression, function).
+ts_new(csharp, object_creation_expression, type).
+ts_member(csharp, member_access_expression, expression, name).
+
+ts_extends(csharp, class_declaration, c, extends).  ts_extends(csharp, interface_declaration, c, extends).
+ts_extends(csharp, struct_declaration, c, extends). ts_extends(csharp, record_declaration, c, extends).
+ts_list(csharp, base_list).  ts_list(csharp, primary_constructor_base_type).
+ts_name_via(csharp, generic_name, c).  ts_name_via(csharp, qualified_name, name).  ts_name_via(csharp, nullable_type, type).
+ts_name_via(csharp, variable_declarator, name).
+
+ts_binder(csharp, parameter, name).  ts_binder(csharp, foreach_statement, left).  ts_binder(csharp, catch_declaration, name).
+ts_binder(csharp, implicit_parameter, c).
+ts_label(csharp, argument, name).
+ts_typed(csharp, parameter, name, type).  ts_typed(csharp, variable_declaration, c, type).
+ts_typed(csharp, foreach_statement, left, type).  ts_typed(csharp, property_declaration, name, type).
+ts_assign(csharp, variable_declarator, name, c).  ts_assign(csharp, assignment_expression, left, right).
+ts_return(csharp, return_statement).  ts_return(csharp, arrow_expression_clause).
+ts_wrapper(csharp, parenthesized_expression). ts_wrapper(csharp, cast_expression). ts_wrapper(csharp, argument).
+ts_string(csharp, string_literal).
+ts_implicit_this(csharp). ts_member_hides(csharp).
+
+-- `this.Start(1)`: the grammar writes `this` as a token of the member access, no node of its own; the access then
+-- stands for the bare name Start, which a method reads as a member of its own type
+cs_this_dot[ast_ts](M, N) :- attr[ast_ts](M, expression, "this"), ts_k[ast_ts](M, csharp, member_access_expression),
+                             child[ast_ts](M, name, 0, N).
+ref[value](N, Name) :- cs_this_dot[ast_ts](_, N), ts_text[ast_ts](N, Name).
+passes[value](M, N) :- cs_this_dot[ast_ts](M, N).
+
+-- a dotted name as a path: `A.B.C` is "A/B/C"
+tree cs_up(Inner, Outer).
+cs_up[ast_ts](I, O) :- ts_k[ast_ts](O, csharp, qualified_name), child[ast_ts](O, qualifier, 0, I).
+cs_path[ast_ts](X, S)  :- ts_k[ast_ts](X, csharp, identifier), cs_up[ast_ts](X, _), ts_text[ast_ts](X, S).
+cs_path[ast_ts](O, S2) :- cs_path[ast_ts](I, S), cs_up[ast_ts](I, O), child[ast_ts](O, name, 0, N), ts_text[ast_ts](N, T),
+                          S2 is concat(S, concat("/", T)).
+cs_path[ast_ts](X, S)  :- ts_k[ast_ts](X, csharp, identifier), not cs_up[ast_ts](X, _), ts_text[ast_ts](X, S).
+
+-- THE UNIT: the namespace a file declares, as a path; a file that declares none is its directory
+edb(cs_ns_kind).
+cs_ns_kind(namespace_declaration). cs_ns_kind(file_scoped_namespace_declaration).
+cs_ns[ast_ts](P, U) :- file[ast_ts](P, _, csharp), child[ast_ts](P, c, _, D), ts_k[ast_ts](D, csharp, K), cs_ns_kind(K),
+                       child[ast_ts](D, name, 0, X), cs_path[ast_ts](X, U).
+cs_has_ns[ast_ts](P) :- cs_ns[ast_ts](P, _).
+unit[code](P, U) :- cs_ns[ast_ts](P, U).
+unit[code](P, D) :- file[ast_ts](P, _, csharp), not cs_has_ns[ast_ts](P), ts_dir[ast_ts](P, D, _).
+-- a namespace's name is written, not read
+cs_ns_name[ast_ts](X) :- ts_k[ast_ts](D, csharp, K), cs_ns_kind(K), child[ast_ts](D, name, 0, X).
+cs_ns_name[ast_ts](Y) :- cs_ns_name[ast_ts](X), child[ast_ts](X, _, _, Y).
+ts_place[ast_ts](N) :- cs_ns_name[ast_ts](N).
+
+-- IMPORTS: `using A.B;` opens the namespace A/B; `using X = A.B.C;` binds X to the member C of A/B
+ts_import(csharp, using_directive).
+cs_using[ast_ts](I, Q) :- ts_k[ast_ts](I, csharp, using_directive), child[ast_ts](I, c, 0, Q), not child[ast_ts](I, name, _, _).
+module_ref[value](Q, S) :- cs_using[ast_ts](_, Q), cs_path[ast_ts](Q, S).
+spread_props[value](I, 0, Q) :- cs_using[ast_ts](I, Q).
+
+ts_returns(csharp, method_declaration, returns).  ts_returns(csharp, local_function_statement, returns).
+ts_tparams(csharp, type_parameter_list).
+ts_path_type(csharp, qualified_name).
+
+-- EXTENSION METHODS: `static R M(this X x, ...)` is a member of the type X written from outside it. A type written optional
+-- (`int?`, `Foo?`) is no type the graph can name: an extension of it says nothing, and neither does a place declared with it
+edb(cs_digit).
+cs_digit("0"). cs_digit("1"). cs_digit("2"). cs_digit("3"). cs_digit("4"). cs_digit("5"). cs_digit("6"). cs_digit("7"). cs_digit("8"). cs_digit("9").
+cs_ext[ast_ts](M, T0) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, c, 0, P),
+                         child[ast_ts](P, c, 0, Mo), ts_k[ast_ts](Mo, csharp, modifier), ts_text[ast_ts](Mo, "this"),
+                         child[ast_ts](P, type, 0, T0).
+cs_optional[ast_ts](T) :- ts_k[ast_ts](N, csharp, nullable_type), child[ast_ts](N, type, 0, Y), ts_leaf[ast_ts](Y, T).
+opt_type[code](T) :- cs_optional[ast_ts](T).
+ext_member[code](M) :- cs_ext[ast_ts](M, _).
+receiver[code](M, Name) :- cs_ext[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), not cs_optional[ast_ts](T),
+                           not ts_tp_name[ast_ts](M, Name).
+
+-- the type of a literal: a string, an integer of the width of an int, a real by its suffix
+edb(cs_real_end).
+cs_real_end("m", "decimal"). cs_real_end("M", "decimal"). cs_real_end("f", "float"). cs_real_end("F", "float").
+cs_real_end("d", "double"). cs_real_end("D", "double").
+cs_real_end("0", "double"). cs_real_end("1", "double"). cs_real_end("2", "double"). cs_real_end("3", "double").
+cs_real_end("4", "double"). cs_real_end("5", "double"). cs_real_end("6", "double"). cs_real_end("7", "double").
+cs_real_end("8", "double"). cs_real_end("9", "double").
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, string_literal).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, interpolated_string_expression).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, verbatim_string_literal).
+literal_type[code](N, "string") :- ts_k[ast_ts](N, csharp, raw_string_literal).
+literal_type[code](N, "int") :- ts_k[ast_ts](N, csharp, integer_literal), ts_text[ast_ts](N, T), L is str_len(T), L < 10, E is L - 1,
+                                D is str_sub(T, E, 1), cs_digit(D).
+literal_type[code](N, R) :- ts_k[ast_ts](N, csharp, real_literal), ts_text[ast_ts](N, T), L is str_len(T), E is L - 1,
+                            D is str_sub(T, E, 1), cs_real_end(D, R).
+
+-- HOW MANY ARGUMENTS: a method takes from Lo (those with no default value, no `params`) to Hi parameters, without the `this`
+-- of an extension; a call gives as many as it has arguments
+edb(cs_not_default).
+cs_not_default(modifier). cs_not_default(attribute_list).
+cs_p[ast_ts](M, P) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, c, _, P),
+                      ts_k[ast_ts](P, csharp, parameter).
+cs_pdefault[ast_ts](P) :- ts_k[ast_ts](P, csharp, parameter), child[ast_ts](P, c, _, D), ts_k[ast_ts](D, csharp, K), not cs_not_default(K).
+-- the grammar gives a `params T[] x` no node of its own: its type and name stand directly in the list
+cs_open[ast_ts](M) :- ts_k[ast_ts](M, csharp, method_declaration), child[ast_ts](M, parameters, 0, PL), child[ast_ts](PL, type, _, _).
+cs_lo[ast_ts](M, N) :- cs_p[ast_ts](M, _), N is count(P : cs_p[ast_ts](M, P), not cs_pdefault[ast_ts](P)).
+cs_hi[ast_ts](M, N) :- cs_p[ast_ts](M, _), not cs_open[ast_ts](M), N is count(P : cs_p[ast_ts](M, P)).
+cs_skip[ast_ts](M, 1) :- cs_ext[ast_ts](M, _).
+cs_skip[ast_ts](M, 0) :- ts_k[ast_ts](M, csharp, method_declaration), not cs_ext[ast_ts](M, _).
+arity[code](M, Lo, Hi) :- cs_lo[ast_ts](M, L), cs_hi[ast_ts](M, H), cs_skip[ast_ts](M, S), Lo is L - S, Hi is H - S.
+arity_from[code](M, Lo) :- cs_lo[ast_ts](M, L), cs_open[ast_ts](M), cs_skip[ast_ts](M, S), Lo is L - S.
+argc[code](C, N) :- ts_k[ast_ts](C, csharp, invocation_expression), child[ast_ts](C, arguments, 0, AL),
+                    N is count(A : child[ast_ts](AL, _, _, A), ts_k[ast_ts](A, csharp, argument)).

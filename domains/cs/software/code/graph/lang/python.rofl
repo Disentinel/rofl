@@ -1,0 +1,78 @@
+-- python.rofl — PYTHON, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-python's grammar do what.
+-- A file is a module of its own; `pkg/__init__.py` is the module `pkg`. `self` and `cls` are the receiver.
+
+ts_root(python, module).
+ts_ident(python, identifier).
+ts_unit(python, file).
+
+ts_def(python, function_definition, function, name).
+ts_def(python, class_definition, class, name).
+ts_def(python, assignment, var, left).
+ts_body(python, function_definition, body).
+ts_lambda(python, lambda, body).
+
+ts_call(python, call, function).
+ts_member(python, attribute, object, attribute).
+ts_self(python, identifier, "self"). ts_self(python, identifier, "cls").
+ts_extends(python, class_definition, superclasses, extends).
+ts_list(python, argument_list).
+
+ts_binder(python, parameters, c).          ts_binder(python, lambda_parameters, c).
+ts_binder(python, typed_parameter, c).     ts_binder(python, default_parameter, name).
+ts_binder(python, typed_default_parameter, name). ts_binder(python, list_splat_pattern, c).
+ts_binder(python, dictionary_splat_pattern, c). ts_binder(python, for_statement, left).
+ts_binder(python, pattern_list, c).        ts_binder(python, as_pattern_target, c).
+ts_label(python, keyword_argument, name).
+ts_typed(python, typed_parameter, c, type). ts_typed(python, typed_default_parameter, name, type).
+ts_name_via(python, type, c).
+ts_assign(python, assignment, left, right).
+ts_return(python, return_statement).
+ts_wrapper(python, parenthesized_expression).
+
+-- IMPORTS: `import a.b` binds a to the module a; `import a.b as c` binds c to a/b; `from M import x as y` binds y to
+-- the member x of M, which is a name M declares or its submodule M/x; `from M import *` gives every name of M.
+-- A module is named by its path, `.` read as `/`; `from . import x` and `from ..m import x` from the file's directory.
+ts_import(python, import_statement). ts_import(python, import_from_statement). ts_import(python, future_import_statement).
+
+-- a dotted name is a chain of its words, each the next of the one before it; the path so far is carried along it
+tree py_next(A, B).
+py_next[ast_ts](X, Y)    :- ts_k[ast_ts](D, python, dotted_name), child[ast_ts](D, c, I, X), J is I + 1, child[ast_ts](D, c, J, Y).
+py_dot[ast_ts](X, S)     :- ts_k[ast_ts](D, python, dotted_name), child[ast_ts](D, c, 0, X), ts_text[ast_ts](X, S).
+py_dot[ast_ts](Y, S2)    :- py_dot[ast_ts](X, S), py_next[ast_ts](X, Y), ts_text[ast_ts](Y, T), S2 is concat(S, concat("/", T)).
+py_path[ast_ts](D, S)    :- ts_k[ast_ts](D, python, dotted_name), child[ast_ts](D, c, I, X), J is I + 1, not child[ast_ts](D, c, J, _), py_dot[ast_ts](X, S).
+-- the directory a relative import starts from: the file's own for `.`, its parent for `..`
+py_here[ast_ts](R, D)    :- ts_k[ast_ts](R, python, relative_import), node[ast_ts](R, _, _, F), file[ast_ts](P, F, _), ts_dir[ast_ts](P, D, _).
+py_from[ast_ts](R, D)    :- py_here[ast_ts](R, D), child[ast_ts](R, c, 0, X), ts_text[ast_ts](X, ".").
+py_from[ast_ts](R, "")   :- py_here[ast_ts](R, D), child[ast_ts](R, c, 0, X), ts_text[ast_ts](X, ".."), 1 is str_segs(D, "/").
+py_from[ast_ts](R, U)    :- py_here[ast_ts](R, D), child[ast_ts](R, c, 0, X), ts_text[ast_ts](X, ".."), N is str_segs(D, "/"), N > 1,
+                            K is N - 1, Last is str_seg(D, "/", K), LD is str_len(D), LL is str_len(Last), Len is LD - LL - 1,
+                            U is str_sub(D, 0, Len).
+py_spec[ast_ts](D, S)    :- py_path[ast_ts](D, S).
+py_spec[ast_ts](R, B)    :- py_from[ast_ts](R, B), not child[ast_ts](R, c, 1, _).
+py_spec[ast_ts](R, S)    :- py_from[ast_ts](R, ""), child[ast_ts](R, c, 1, D), py_path[ast_ts](D, S).
+py_spec[ast_ts](R, S)    :- py_from[ast_ts](R, B), B != "", child[ast_ts](R, c, 1, D), py_path[ast_ts](D, P), S is concat(B, concat("/", P)).
+
+-- import a.b
+module_ref[value](D, H) :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name),
+                           child[ast_ts](D, c, 0, X), ts_text[ast_ts](X, H).
+assign[value](I, X, D)  :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name),
+                           child[ast_ts](D, c, 0, X).
+binds[value](X, H)      :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name),
+                           child[ast_ts](D, c, 0, X), ts_text[ast_ts](X, H).
+-- import a.b as c
+module_ref[value](D, S) :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, A), child[ast_ts](A, name, 0, D), py_path[ast_ts](D, S).
+assign[value](I, X, D)  :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, A), child[ast_ts](A, name, 0, D), child[ast_ts](A, alias, 0, X).
+binds[value](X, N)      :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, A), child[ast_ts](A, alias, 0, X), ts_text[ast_ts](X, N).
+-- from M import x, y as z, *
+module_ref[value](M, S) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, module_name, 0, M), py_spec[ast_ts](M, S).
+assign[value](I, I, M)  :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, module_name, 0, M).
+py_takes[ast_ts](I, Key, X) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name),
+                               child[ast_ts](D, c, 0, X), ts_text[ast_ts](X, Key).
+py_takes[ast_ts](I, Key, X) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, name, _, A), ts_k[ast_ts](A, python, aliased_import),
+                               child[ast_ts](A, name, 0, D), child[ast_ts](D, c, 0, K), ts_text[ast_ts](K, Key), child[ast_ts](A, alias, 0, X).
+pattern_prop[value](I, Key, X) :- py_takes[ast_ts](I, Key, X).
+binds[value](X, N)      :- py_takes[ast_ts](_, _, X), ts_text[ast_ts](X, N).
+spread_props[value](I, 0, M) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, c, _, W), ts_k[ast_ts](W, python, wildcard_import),
+                                child[ast_ts](I, module_name, 0, M).
+
+ts_returns(python, function_definition, return_type).

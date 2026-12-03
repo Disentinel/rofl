@@ -563,6 +563,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", member
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", member_obj_any).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", member_any).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", wants).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", ret_holds).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", asked).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", ret_node).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", ret_bare).
@@ -912,6 +913,8 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", wri
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", only_written).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", resolves).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", site).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", pat_obj).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", spread_obj).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", pattern_accessor).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", spread_iterated).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", pattern_iterates).
