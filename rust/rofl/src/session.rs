@@ -1209,6 +1209,8 @@ impl Session {
         if crate::program::sealed_rels(&mut self.eval).contains(&rel) && brk!("ask_sealed_answers" => false; true) {
             return Ok(self.sealed_answer(&args, t0));
         }
+        // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
+        self.settle()?;
         if let Some(m) = self.eval.outside_cone(rel) {
             return Err(m);
         }
@@ -1878,8 +1880,8 @@ impl Session {
     /// Every `[lemma …]` of a `why` text set in its proof: its file's lower stage evaluated again in a fork of this
     /// world, the lemma's `why` read there. A lemma whose file this world was not given the text of stays.
     fn unfold_lemmas(&mut self, text: String) -> Result<String, String> {
-        let Some(texts) = self.eval.lower_texts.clone() else { return Ok(text) };
         let Some(st) = self.eval.cut_stage() else { return Ok(text) };
+        let Some(texts) = self.eval.lower_texts() else { return Ok(text) };
         let mut lows: HashMap<String, Session> = HashMap::new();
         let mut out = String::new();
         for line in text.lines() {
@@ -1898,7 +1900,13 @@ impl Session {
             }
             let low = lows.get_mut(file).expect("put above");
             let pad = &line[..line.len() - body.len()];
-            for l in low.why_all(key)?.lines() {
+            // a lemma its file's lower stage alone does not prove (it read a fact of another file) stays a lemma
+            let Ok(proof) = low.why_all(key) else {
+                out.push_str(line);
+                out.push('\n');
+                continue;
+            };
+            for l in proof.lines() {
                 out.push_str(pad);
                 out.push_str(l);
                 out.push('\n');
