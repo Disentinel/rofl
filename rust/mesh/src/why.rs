@@ -479,7 +479,6 @@ impl<'a> Why<'a> {
             if prog.rules.iter().filter(reader).any(|r| prog.rels[r.head.rel].name.contains("@next[")) != next {
                 continue;
             }
-            let tag_book = d.text(cell.0).filter(|t| t.contains('@')).and_then(|_| prog.rules.iter().find(reader)).and_then(|r| prog.rels[r.head.rel].name.split_once('[').map(|x| d.atom(x.1.trim_end_matches(']'))));
             let mut members: Vec<(Vec<val::Val>, u64)> = Vec::new();
             for sh in self.sets {
                 let set = &sh[ag.of];
@@ -533,17 +532,7 @@ impl<'a> Why<'a> {
             {
                 for (g, v) in &groups {
                     let g = &g[..];
-                    // a tag's cell is keyed besides by the book it counts in
-                    let c = match tag_book {
-                        Some(b) => {
-                            let mut row = g.to_vec();
-                            row.push(b);
-                            let mut key = cell.2.clone();
-                            key.push(g.len());
-                            crate::eval::cell_term(&(cell.0, cell.1, key), &row)
-                        }
-                        None => crate::eval::cell_term(cell, g),
-                    };
+                    let c = crate::eval::cell_term(cell, g);
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
                         let mut s = String::from("(");

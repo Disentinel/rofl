@@ -757,6 +757,67 @@ fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
     std::cmp::Ordering::Equal
 }
 
+/// Whether the kind folds a set of projections: a member whose projection the group holds adds nothing.
+fn by_projection(op: &str) -> bool {
+    matches!(op, "count" | "sum" | "median" | "quantile" | "rank")
+}
+
+/// WHETHER A GROUP'S UNKNOWN MEMBERS `rows` COULD CHANGE ITS VALUE, over the known members' count or total `n`, least
+/// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
+/// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
+fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
+    if rows.iter().any(|r| r[g..].contains(&unk()) || away(r)) {
+        return true;
+    }
+    if !ag.desc.is_empty() {
+        return true;
+    }
+    let p0 = g + ag.params;
+    let d = val::dict();
+    let vals: Option<Vec<i64>> = rows.iter().map(|r| r.get(p0).and_then(|v| val::as_int(*v))).collect();
+    match ag.op.as_str() {
+        "count" => !rows.is_empty(),
+        "sum" => vals.is_none_or(|vs| vs.iter().any(|v| *v != 0)),
+        "min" | "max" => match (vals, m) {
+            (Some(vs), Some(m)) => vs.iter().any(|v| if ag.op == "min" { *v < m } else { *v > m }),
+            _ => true,
+        },
+        "or" | "and" => {
+            let bits: Option<Vec<i64>> = rows.iter().map(|r| [d.atom("false"), d.atom("true")].iter().position(|b| *b == r[p0]).map(|x| x as i64)).collect();
+            match (bits, m) {
+                (Some(bs), Some(m)) => bs.iter().any(|b| if ag.op == "and" { *b < m } else { *b > m }),
+                _ => true,
+            }
+        }
+        "median" | "quantile" | "rank" => {
+            let (Some(vs), Some((p, known))) = (vals, xs) else { return true };
+            let at = |extra: &[i64]| -> Option<i64> {
+                let mut ns: Vec<i64> = known.iter().chain(extra).copied().collect();
+                ns.sort_unstable();
+                let n = ns.len() as i64;
+                let nth = |r: i64| ns[(r.clamp(1, n) - 1) as usize];
+                match ag.op.as_str() {
+                    "median" => Some(nth((n + 1) / 2)),
+                    "quantile" => Some(nth(((p * n + 99) / 100).max(1))),
+                    _ => {
+                        ns.dedup();
+                        ns.binary_search(p).ok().map(|i| i as i64 + 1)
+                    }
+                }
+            };
+            let now = at(&[]);
+            if ag.op == "rank" {
+                return at(&vs) != now;
+            }
+            let Some(v) = now else { return true };
+            let lo: Vec<i64> = vs.iter().copied().filter(|x| *x < v).collect();
+            let hi: Vec<i64> = vs.iter().copied().filter(|x| *x > v).collect();
+            at(&lo) != Some(v) || at(&hi) != Some(v)
+        }
+        _ => true,
+    }
+}
+
 /// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
 fn member(e: Val, s: Val) -> Option<bool> {
     use crate::join::Join;
@@ -2087,9 +2148,13 @@ pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(tick()), list])
 }
 
+/// The end of a cell's key past its group, by rule: a counting tag's book.
+pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
+
 pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
-    let list = key.iter().rev().fold(d.atom("$nil"), |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
+    let tail = CELL_TAILS.lock().unwrap().get(rid).copied().unwrap_or_else(|| d.atom("$nil"));
+    let list = key.iter().rev().fold(tail, |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
     d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(tick()), list])
 }
 
@@ -2529,6 +2594,8 @@ impl Worker {
                 // the holistic ones: a group's parameter and its members' values
                 let mut xs: std::collections::HashMap<Vec<Val>, (i64, Vec<i64>)> = std::collections::HashMap::new();
                 let mut tups: std::collections::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = std::collections::HashMap::new();
+                // per group, the members a hole left unknown that could be in it
+                let mut poss: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
                 for b in &a.batches {
                     for row in b.rows.chunks_exact(w.max(1)) {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
@@ -2604,7 +2671,7 @@ impl Worker {
                 let sti = prog.arrs[ag.arr].store;
                 sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
                     // a member both unknown and known is known
-                    if ag.exact && !row.contains(&unk()) {
+                    if (ag.exact || by_projection(&ag.op)) && !row.contains(&unk()) {
                         let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
                         let k0 = store.ks[0];
                         let mut known = false;
@@ -2614,6 +2681,13 @@ impl Worker {
                         }
                     }
                     let uk = &row[..g];
+                    // a member whose group is known is the group's owner's to judge
+                    if !uk.contains(&unk()) {
+                        let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
+                        if owner_key(&prog, sti, &srow, self.cx.peers) != self.cx.me {
+                            return;
+                        }
+                    }
                     let fits = |k: &Vec<Val>| k.iter().zip(uk).all(|(a, b)| a == b || *b == unk());
                     let np = !plain(&prog, ag.of, row);
                     let mut any = false;
@@ -2623,16 +2697,27 @@ impl Worker {
                             any = true;
                             continue;
                         }
-                        bad.entry(k.clone()).or_insert("support_withdrawn");
-                        if np {
-                            np_keys.insert((ai, k.clone()));
-                        }
-                        if prog.edges_on {
-                            srcs.entry((ai, k.clone())).or_default().push(crate::shrug::node(&prog, ag.of, row));
-                        }
                         any = true;
+                        // a projection the group holds already adds nothing, whatever the member's group is
+                        if by_projection(&ag.op) && uk.contains(&unk()) && !row[g..].contains(&unk()) {
+                            let full: Vec<Val> = k.iter().chain(&row[g..]).copied().collect();
+                            let srow: Vec<Val> = store.perm.iter().map(|&c| full[c]).collect();
+                            let mut known = false;
+                            a.look(0, &srow[..store.ks[0]], Ver::All, 0, |r| known |= r == &srow[..]);
+                            if known {
+                                continue;
+                            }
+                        }
+                        poss.entry(k.clone()).or_default().push(row.to_vec());
                     }
-                    if !any && self.cx.me == 0 && (ag.desc.is_empty() || uk.contains(&unk()) || rank_moved(&ag.desc, None, &row[g..])) {
+                    // a group only unknowns could make: a rank there only where one is its subject, a correlated sum
+                    // only where one is not 0
+                    let makes = match ag.op.as_str() {
+                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].contains(&unk()),
+                        "sum" if ag.empty.is_some() => row[g] != val::int(0),
+                        _ => true,
+                    };
+                    if !any && makes && (self.cx.me == 0 || !uk.contains(&unk())) && (ag.desc.is_empty() || uk.contains(&unk()) || rank_moved(&ag.desc, None, &row[g..])) {
                         holes.push((ai, uk.to_vec(), "support_withdrawn"));
                         if np {
                             np_keys.insert((ai, uk.to_vec()));
@@ -2655,6 +2740,46 @@ impl Worker {
                         }
                     }
                     continue;
+                }
+                // a group whose known members faulted keeps its fault; else the unknowns that could change it hole it
+                for (k, rows) in &poss {
+                    if bad.contains_key(k) {
+                        continue;
+                    }
+                    let (n, m) = acc[k];
+                    // a sum's overflow every completion keeps: out of range at both ends of what the unknowns add
+                    if ag.op == "sum" && !(-(1i128 << 60)..(1i128 << 60)).contains(&n) && rows.iter().all(|r| !r[g..].contains(&unk())) {
+                        let (mut lo, mut hi) = (n, n);
+                        let mut known = true;
+                        for r in rows {
+                            match val::as_int(r[g]) {
+                                Some(v) if !plain(&prog, ag.of, r) => {
+                                    lo -= (v as i128).abs();
+                                    hi += (v as i128).abs();
+                                }
+                                Some(v) => {
+                                    lo += (v as i128).min(0);
+                                    hi += (v as i128).max(0);
+                                }
+                                None => known = false,
+                            }
+                        }
+                        if known && (hi < -(1i128 << 60) || lo >= 1i128 << 60) {
+                            continue;
+                        }
+                    }
+                    if moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
+                        bad.insert(k.clone(), "support_withdrawn");
+                        for row in rows {
+                            if !plain(&prog, ag.of, row) {
+                                np_keys.insert((ai, k.clone()));
+                            }
+                            if prog.edges_on {
+                                srcs.entry((ai, k.clone())).or_default().push(crate::shrug::node(&prog, ag.of, row));
+                            }
+                        }
+                        holes.push((ai, k.clone(), "support_withdrawn"));
+                    }
                 }
                 for (key, (n, m)) in acc {
                     if bad.contains_key(&key) {

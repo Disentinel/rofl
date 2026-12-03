@@ -878,6 +878,14 @@ impl Program {
                         }
                     }
                     let cell = Some((rule_id(&r.text), k as i64 + 1, key));
+                    // a counting tag's cell is keyed by the book too, as the engine's rule of the tag reads it
+                    if let (Some(c), Some((_, b))) = (&cell, r.head.rel.split_once('[')) {
+                        if r.text.split(' ').next().is_some_and(|id| id.ends_with("@count")) {
+                            let d = crate::val::dict();
+                            let tail = d.func(d.atom("$cons"), &[d.atom(b.trim_end_matches(']')), d.atom("$nil")]);
+                            crate::eval::CELL_TAILS.lock().unwrap().insert(c.0, tail);
+                        }
+                    }
                     let pct = (a.op == "quantile").then(|| a.vals[0].clone());
                     let mut reads = Vec::new();
                     rb_rels(&a.body, &mut reads);
