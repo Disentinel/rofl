@@ -46,9 +46,14 @@ So a picture is checked like any fact: `never` over it is an invariant,
    hold.
 7. Style with `"@style"` (a theme, or CSS properties on all, a tag or a
    mark) and move with `"@motion"`.
-8. In a web page: `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl@<version>/embed/lib/embed.js'`,
+8. In a web page: `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl-visual@<version>/lib/embed.js'`,
    then `mount(element, notebookText)`; `go([tour, step])` opens a tour
    step, `update(text)` runs an edited notebook.
+9. A kind ROFL does not ship: declare it with `"@kind"` (`` `funnel` reads
+   `stage` with 2 places. ``, `` `funnel` marks each `stage`. ``) and give the
+   page its picture, `mount(el, text, { pictures: [{ kind: 'funnel', mount(el, view) {} }] })`;
+   a look of your own is a vocabulary that reads `"@style"` and the page's
+   CSS tokens (guide/CUSTOMIZING.md, examples/own-kind).
 
 The worked examples are the notebooks named in the reference below; each is
 a world of `npm test`, so it runs as written.
@@ -163,6 +168,14 @@ no example shows **none**.
 - `subtitled`: A mark M is subtitled S
 - `heat`: A mark M is hot at H
 - `picked`: A mark M is picked
+
+### `"@kind"`: A kind of your own
+
+[domains/visual/kind/kind.rofl.md](../../domains/visual/kind/kind.rofl.md); read by 1 notebook of examples/.
+
+- `kind_reads`: A picture kind K reads R with N places
+- `kind_marks`: A picture kind K marks each R
+- `kind_like`: A picture kind K is drawn like the kind F
 
 ### `"@lesson"`: The lesson view
 
@@ -280,7 +293,7 @@ no example shows **none**.
 
 ### `"@style"`: Style
 
-[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 43 notebooks of examples/.
+[domains/visual/style/style.rofl.md](../../domains/visual/style/style.rofl.md); read by 44 notebooks of examples/.
 
 - `style`: A target T is styled with P set to V
 - `theme`: The theme N sets P to V

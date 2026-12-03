@@ -21,18 +21,37 @@ pub fn main(args: Vec<String>) {
     let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
     let (mut s, sources, stopped) = load::evaluate_for_explain(json, &args);
     let all = s.eval.rule_costs(usize::MAX);
-    let at = written(&mut s, &sources, &all.iter().take(5).map(|c| c.rule).collect::<Vec<_>>());
+    let mut all = all;
+    if stopped.is_some() {
+        // (at a wall, the rules that ran the world into it first: by the steps the budget counted for them)
+        all.sort_by(|a, b| b.budget.cmp(&a.budget).then(b.work.cmp(&a.work)));
+    } else if s.eval.carried_steps() > 0 {
+        // (a carry of what is not known reads no rows the premises count: its steps are the budget's alone)
+        all.sort_by_key(|c| std::cmp::Reverse(c.work + c.budget));
+    }
+    // (a carry of what is not known begins where a rule was holed: a builtin's fault, a promise withdrawn)
+    let holes: Vec<(Sym, Sym)> = s.eval.rule_holes().into_iter().filter(|_| s.eval.carried_steps() > 0).collect();
+    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).collect();
+    let at = written(&mut s, &sources, &named);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
     let made: u64 = all.iter().map(|c| c.new).sum();
     let rules: Vec<serde_json::Value> = all.iter().take(5).map(|c| said(&s.eval.h, c, at.get(&c.rule), c.work * made.max(1) > total * c.new.max(1))).collect();
     let facts = s.eval.store.len_ids();
+    let (budget, carried): (u64, i64) = (all.iter().map(|c| c.budget).sum(), s.eval.carried_steps());
     if json {
-        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "stopped": stopped, "rules": rules }));
+        let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules }));
     } else {
         match &stopped {
-            Some(w) => println!("the world stopped at a wall: {w}\nwhat it had spent until then, {total} steps over {facts} facts, went mostly to these rules:"),
-            None => println!("the world holds {facts} facts; its rules took {total} steps (a partial row asking a premise, or a row read), most of them these:"),
+            Some(w) => {
+                let carry = if carried > 0 { format!(", {} of them carrying what a hole left unknown to what reads it", n(carried as u64)) } else { String::new() };
+                println!("the world stopped at a wall: {w}\nthe budget counted {} steps over {facts} facts{carry}; they went mostly to these rules:", n(budget));
+            }
+            None => {
+                let carry = if carried > 0 { format!(", and {} steps carrying what a hole left unknown to what reads it", n(carried as u64)) } else { String::new() };
+                println!("the world holds {facts} facts; its rules took {total} steps (a partial row asking a premise, or a row read){carry}, most of them these:");
+            }
         }
         for (k, r) in rules.iter().enumerate() {
             println!("\n{}. {}", k + 1, r["where"].as_str().unwrap_or(""));
@@ -43,6 +62,18 @@ pub fn main(args: Vec<String>) {
             }
             if let Some(h) = r["hint"].as_str() {
                 println!("   {h}");
+            }
+        }
+        if !holes.is_empty() {
+            println!("\nwhat the carry took unknown began where these rules were holed:");
+            for (r, why) in holes.iter().take(5) {
+                match at.get(r) {
+                    Some(w) => println!("  {}:{} ({why})\n    {}", w.file, w.line, rofl_parse::rule_line(&s.eval.h, &w.clause), why = s.eval.h.name(*why)),
+                    None => println!("  rule {} ({})", s.eval.h.name(*r), s.eval.h.name(*why)),
+                }
+            }
+            if holes.len() > 5 {
+                println!("  and {} more", holes.len() - 5);
             }
         }
     }
@@ -90,7 +121,8 @@ fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, dear: bool) -> serde_json::
         "where": w.map_or_else(|| format!("rule {} (not written in a file as a plain rule)", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
         "rule": w.map_or_else(String::new, |w| rofl_parse::rule_line(h, &w.clause)),
         "steps": c.work, "new": c.new, "fires": c.fires,
-        "said": format!("{} steps for {} new facts{}", n(c.work), n(c.new), c.work.checked_div(c.new).map_or(String::new(), |k| format!(", {} a fact", n(k)))),
+        "budget": c.budget,
+        "said": format!("{} steps for {} new facts{}{}", n(c.work), n(c.new), c.work.checked_div(c.new).map_or(String::new(), |k| format!(", {} a fact", n(k))), if c.budget > 0 { format!("; {} steps of the budget", n(c.budget)) } else { String::new() }),
         "premises": prems,
         "hint": hint,
     })

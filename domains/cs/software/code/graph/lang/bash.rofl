@@ -6,7 +6,17 @@ ts_root(bash, program).
 unit[code](P, "") :- file[ast_ts](P, _, bash).
 ts_named[ast_ts](D, function, N, Name) :- ts_k[ast_ts](D, bash, function_definition), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
 ts_body(bash, function_definition, body).
-bash_cmd[ast_ts](C, W) :- ts_k[ast_ts](C, bash, command), child[ast_ts](C, name, 0, CN), child[ast_ts](CN, c, 0, W), ts_k[ast_ts](W, bash, word).
+bash_name[ast_ts](C, W) :- ts_k[ast_ts](C, bash, command), child[ast_ts](C, name, 0, CN), child[ast_ts](CN, c, 0, W), ts_k[ast_ts](W, bash, word).
+-- `command curl -s` and `builtin cd` run their first argument, skipping the functions of the script: a call of that argument.
+-- An option first (`command -v curl`) leaves the call as `command`.
+bash_wrapper("command"). bash_wrapper("builtin").
+bash_wrapped[ast_ts](C, A) :- bash_name[ast_ts](C, W), ts_text[ast_ts](W, N), bash_wrapper(N), child[ast_ts](C, argument, 0, A),
+                              ts_k[ast_ts](A, bash, word), ts_text[ast_ts](A, T), P is str_sub(T, 0, 1), P != "-".
+bash_cmd[ast_ts](C, W) :- bash_name[ast_ts](C, W), not bash_wrapped[ast_ts](C, _).
+bash_cmd[ast_ts](C, A) :- bash_wrapped[ast_ts](C, A).
 mark[value](C, call) :- bash_cmd[ast_ts](C, _).
 callee[value](C, W)  :- bash_cmd[ast_ts](C, W).
 ref[value](W, Name)  :- bash_cmd[ast_ts](_, W), ts_text[ast_ts](W, Name).
+-- a script the grammar cannot parse whole (a `case` it loses) comes as an ERROR node holding its functions: that node is the program
+program[tree](P, F)  :- file[ast_ts](P, F, bash), node[ast_ts](P, bash, "ERROR", F).
+ts_scope_node[ast_ts](P) :- file[ast_ts](P, _, bash), node[ast_ts](P, bash, "ERROR", _).

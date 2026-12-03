@@ -1758,6 +1758,7 @@ impl Eval {
         let outer_reads = std::mem::replace(&mut self.pages_reads, vec![(0, 0, None, 0, 0); r.plan.len()]);
         let outer = self.cur_rule.replace(r.id);
         let was = std::mem::replace(&mut self.firing, true);
+        let mark = self.cost.steps_mark(self.spent_steps());
         let done = match found.filter(|fd| !fd.full) {
             None => match carry {
                 Some(cs) => cs.iter().try_for_each(|c| {
@@ -1837,6 +1838,7 @@ impl Eval {
         if whole {
             self.cost.fresh_whole_by_rule.entry(r.id).or_insert((news.keys.len() - fresh0) as u64);
         }
+        self.cost.steps_note(r.id, mark, self.spent_steps());
         self.firing = was;
         self.cur_rule = outer;
         self.news_tag = outer_tag;

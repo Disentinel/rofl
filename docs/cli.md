@@ -660,7 +660,17 @@ comes with a rewrite: the premise it spent the most on joined first with the pre
 variables with, as a relation of its own keeping only the variables the rest of the rule reads, so the rows the join
 threw away at every firing are made once, by a key. `--ask L` evaluates only the cone of the question, as `rofl ask`
 does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
-`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `premises` and `hint`.
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
+
+Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by. A rule holed by a
+builtin's fault (`str_sub` past the end of a string) leaves what it concludes unknown, and the engine carries that
+unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
+rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
+holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
+whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
+files) with `@graph` and the effects before #332, the wall of 200 M steps was 200.0 M carried, mostly by
+`graph.rofl:163` (53.7 M) and `graph.rofl:140` (37.5 M), begun at `lang/zig.rofl:29`: `@import("std")` is shorter than
+`.zig`, and `str_sub(T, 0, -1)` holed the rule.
 
 Over the points-to world of the page toy at 500 files (210 K given facts, 0.96 M in all) its first rule is
 `pts(T, O) :- p_load(T, X, F), pts(X, B), hpts(B, F, O).`: premise 1 asked 257 K times read 24 M rows, premise 2 then
@@ -846,8 +856,8 @@ Gain)` is the item of each language that moves the most calls. Checked by
 
 What a function does to the world outside its program is
 `domains/cs/software/code/graph/effects.rofl` with its tables
-`effects/<lang>.rofl` (C, C++, C#, Dart, Go, Java, Kotlin, Objective-C, PHP, Python, Ruby,
-Swift, TypeScript; an Objective-C message is keyed by its whole selector, libc for C and
+`effects/<lang>.rofl` (Bash, C, C++, C#, Dart, Elixir, Go, Java, Kotlin, Lua, Objective-C, PHP,
+Python, Ruby, Swift, TypeScript, Zig; an Objective-C message is keyed by its whole selector, libc for C and
 Objective-C is in `effects/c.rofl`), loaded beside the model:
 
 ```sh

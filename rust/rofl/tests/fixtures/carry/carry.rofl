@@ -1,0 +1,9 @@
+-- A rule holed by a builtin's fault ("ab" is shorter than the suffix cut off) leaves stem unknown; every rule
+-- reading stem is then solved with it unknown, and what they conclude carried on to their readers: the steps of that
+-- carry, not the evaluation's, are what meets the wall.
+edb(name). edb(edge).
+stem(S) :- name(T), LT is str_len(T), L is LT - 4, S is str_sub(T, 0, L).
+reach(X, Y) :- edge(X, Y).
+reach(X, Z) :- reach(X, Y), edge(Y, Z).
+tagged(X, Y) :- stem(_), reach(X, Y).
+far(X, Z) :- tagged(X, Y), reach(Y, Z).

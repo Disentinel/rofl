@@ -56,15 +56,18 @@ spec_once[effect](S, R) :- ext_spec[graph](S), H is str_pre(S, ":"), api_spec_ma
 -- a place an import binds: the module itself (`import os`, `const fs = require('fs')`) or one of its names
 ext_bind[effect](B, R, "")  :- assign[value](_, B, M), module_ref[value](M, S), lib_spec[effect](S, R).
 ext_bind[effect](B, R, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, S),
-                               lib_spec[effect](S, R), file_of[code](B, P), file[ast_ts](P, _, L), not api_whole_key(L, Key).
+                               lib_spec[effect](S, R), file_of[code](B, P), file_lang[effect](P, L), not api_whole_key(L, Key).
 ext_bind[effect](B, R, "")  :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, S),
-                               lib_spec[effect](S, R), file_of[code](B, P), file[ast_ts](P, _, L), api_whole_key(L, Key).
+                               lib_spec[effect](S, R), file_of[code](B, P), file_lang[effect](P, L), api_whole_key(L, Key).
+-- Zig finds a name at the declaration, the import binds the name inside it (lang/zig.rofl, zig_place)
+ext_bind[effect](D, R, "")  :- zig_place(D, B), assign[value](_, B, M), module_ref[value](M, S), lib_spec[effect](S, R).
 -- the root of a value, and the key it was taken under at the root when the import named one
 api_root[effect](O, R, K) :- found[graph](O, B, _), ext_bind[effect](B, R, K).
 api_root[effect](O, R, "") :- module_ref[value](O, S), lib_spec[effect](S, R).
 -- a name no declaration and no import of the corpus binds: a global of the language or its runtime; a bare name a method
 -- reads that a field of its class declares is that field (field_read, below)
-api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _).
+api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _),
+                                  not module_ident[effect](O).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
 -- a member of a member keeps its root: `os.path.exists` is read as exists of os
 -- unless the member between them is a value its table says something of: `System.err.println` is println of what System.err is
@@ -104,8 +107,8 @@ obj_read[effect](N) :- member[value](_, N, _).
 obj_read[effect](N) :- member_expr[value](_, N, _).
 read_used[effect](O) :- api_read[effect](O, _, K), K = "[]".
 read_used[effect](O) :- api_read[effect](O, _, K), K = "[]=".
-lang_of_read[effect](O, L) :- api_read[effect](O, _, _), file_of[code](O, P), file[ast_ts](P, _, L).
-said_read[effect](O) :- root_read[effect](O, R, K), file_of[code](O, P), file[ast_ts](P, _, L), api_effect(L, R, K, _).
+lang_of_read[effect](O, L) :- api_read[effect](O, _, _), file_of[code](O, P), file_lang[effect](P, L).
+said_read[effect](O) :- root_read[effect](O, R, K), file_of[code](O, P), file_lang[effect](P, L), api_effect(L, R, K, _).
 read_effect[effect](O, E) :- api_read[effect](O, R, K), read_used[effect](O), lang_of_read[effect](O, L), api_effect(L, R, K, E).
 
 -- A FIELD READ BY ITS BARE NAME in a method of its class, in a language where a method reads its fields so (implicit_this[code]:
@@ -115,6 +118,17 @@ field_type[effect](H, Name, T) :- has[value](H, D), key[value](D, Name), target[
                                   reads[graph](X, T).
 field_read[effect](O, T) :- ref[value](O, Name), not found[graph](O, _, _), file_of[code](O, P), implicit_this[code](P),
                             fn_of[code](O, F), contains[graph](H, F), field_type[effect](H, Name, T).
+
+-- Zig reads a member of an imported module under a second root, the namespace next to the module: `std.posix.write` is also write
+-- of "std.posix", for the rows to tell it from `std.fs.File.write`
+-- zig_ns(O, Spec, Ns): O is a member chain from the module Spec (a name bound by `@import`) whose first member is Ns
+zig_ns[effect](O, Spec, Ns) :- member[value](O, X, Ns), found[graph](X, D, _), zig_place(D, B), assign[value](_, B, M),
+                               module_ref[value](M, Spec), ext_spec[graph](Spec).
+zig_ns[effect](O, Spec, Ns) :- member[value](O, X, _), zig_ns[effect](X, Spec, Ns).
+-- zig_ns_at(C, T, Key): the call C of Key under the root "Spec.Ns"
+zig_ns_at[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), zig_ns[effect](X, Spec, Ns),
+                                T is concat(Spec, concat(".", Ns)).
+api_call[effect](C, T, Key) :- zig_ns_at[effect](C, T, Key).
 
 -- a value an outside call made (`s = socket.socket()`, `f = File(p)`): its methods are read as the methods of that
 -- API's object, rooted at "Root.Key" (Key "" leaves the root alone): `s.connect(a)` is connect of "socket.socket"
@@ -142,7 +156,9 @@ api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member
 api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), field_read[effect](O, T),
                                 not type_decl[graph](T), not type_var[code](T).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
-lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file[ast_ts](P, _, L).
+-- the language of a file, carried up once: [ast_ts] read by a bound file above the cut walks the tree (Zig: the wall)
+file_lang[effect](P, L) :- file[ast_ts](P, _, L).
+lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file_lang[effect](P, L).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E), not decided[effect](C).
 call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E), not decided[effect](C).
 call_effect[effect](C, E) :- decided_effect[effect](C, E).
@@ -173,7 +189,7 @@ decided[effect](C) :- decided_effect[effect](C, _).
 
 -- A DECLARATION THAT CONSTRUCTS (C++ `std::ifstream in(p);`, `std::thread t(f);`): a constructor call of its type, Key ""
 decl_effect[effect](D, E) :- constructs_at[code](D, X), reads[graph](X, T), not type_decl[graph](T), not type_var[code](T),
-                             file_of[code](D, P), file[ast_ts](P, _, L), api_ctor_decl(L), api_effect(L, T, "", E).
+                             file_of[code](D, P), file_lang[effect](P, L), api_ctor_decl(L), api_effect(L, T, "", E).
 -- through the calls the graph places by a proof (scope, import, member, this, construct); a call it found only by
 -- name may be another function of that name, so it carries no effect
 proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
@@ -185,5 +201,8 @@ effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
 -- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
 api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
 api_said[effect](C) :- call_effect[effect](C, _).
-api_unknown[effect](L, R, K, N) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), not api_said[effect](C),
-                                   N is count(C2 : api_at[effect](C2, R, K)).
+-- a call Zig reads under a namespace is counted under it alone, not also under the module
+api_dup[effect](C, R, K) :- zig_ns_at[effect](C, _, _), api_at[effect](C, R, K), not zig_ns_at[effect](C, R, K).
+api_once[effect](C, R, K) :- api_at[effect](C, R, K), not api_dup[effect](C, R, K).
+api_unknown[effect](L, R, K, N) :- api_once[effect](C, R, K), lang_of_site[effect](C, L), not api_said[effect](C),
+                                   N is count(C2 : api_once[effect](C2, R, K)).
