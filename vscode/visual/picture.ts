@@ -26,7 +26,8 @@ export type Hooks = {
   libs(): Promise<boolean>;
 };
 /** A kind's module: `mount` draws the view into `el`, calls `detail` when a mark is picked and `toggle` when a group is (zoom). */
-export type Picture = { kind: DrawKind; mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void): Promise<void> | void };
+/** `kind`: a shipped kind, or the name of a kind of a notebook's own (@kind) a page draws itself. */
+export type Picture = { kind: DrawKind | (string & {}); mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void): Promise<void> | void };
 
 /** Each drawn picture's positions now, as facts (placed(M, X, Y) for a graph, at(M, X, Y) for space): what Pin layout writes and a test reads back. */
 export const layouts = new WeakMap<HTMLElement, () => string[]>();

@@ -16,10 +16,14 @@ import { pictures as scene3d } from './pic-scene.ts';
 import { pictures as lessons } from './pic-lesson.ts';
 import { pictures as stages } from './pic-stage.ts';
 import { pictures as terrains } from './pic-terrain.ts';
+import { pictures as owns } from './pic-own.ts';
 
-export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks, ...scene3d, ...lessons, ...stages, ...terrains];
-/** The picture a view is drawn with: its kind's, else its family's. */
-export const pictureOf = (v: View) => PICTURES.find((x) => x.kind === v.kind) ?? PICTURES.find((x) => x.kind === FAMILY[v.kind]);
+export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks, ...scene3d, ...lessons, ...stages, ...terrains, ...owns];
+/** Pictures a page brings, without a release: one named as a kind of the notebook's own (@kind) draws that kind; one named as a shipped kind
+ *  draws it instead of the shipped picture. The last registered wins. */
+export function register(...ps: Picture[]): void { PICTURES.unshift(...[...ps].reverse()); }
+/** The picture a view is drawn with: its own kind's, else its kind's, else its family's. */
+export const pictureOf = (v: View) => (v.own && PICTURES.find((x) => x.kind === v.own)) || PICTURES.find((x) => x.kind === v.kind) || PICTURES.find((x) => x.kind === FAMILY[v.kind]);
 
 /** A drawn picture's handle: its groups can be opened and shut from outside (the extension's zoom message), as a click does;
  *  `report` says again what is drawn, as it is now; `show` presses its Open in editor, false when it has none. */

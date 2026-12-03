@@ -24,7 +24,7 @@ const manifest = (tgz: string) => JSON.parse(spawnSync('tar', ['-xzOf', path.joi
 function versions(tag: string): string[] {
   const bad: string[] = [], want = tag.replace(/^rofl-nb-/, '');
   if (want !== version) bad.push(`the tag ${tag} is version ${want}, and package.json is ${version}`);
-  const names = ['@grafema/rofl', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
+  const names = ['@grafema/rofl', '@grafema/rofl-visual', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
   for (const name of names) {
     const tgz = `${name.slice(1).replace('/', '-')}-${version}.tgz`;
     if (!tarballs.includes(tgz)) { bad.push(`${tgz} is not in ${DIST}`); continue; }

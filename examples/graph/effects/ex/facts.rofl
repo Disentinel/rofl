@@ -1,0 +1,803 @@
+file[ast_ts]("n3808d97b49768b24_root", "app.ex", elixir).
+node[ast_ts]("n3808d97b49768b24_root", elixir, source, "app.ex").
+line[ast_ts]("n3808d97b49768b24_root", 1).
+last[ast_ts]("n3808d97b49768b24_root", 36).
+child[ast_ts]("n3808d97b49768b24_root", c, 0, "n3808d97b49768b24_3196de1b1017").
+node[ast_ts]("n3808d97b49768b24_3196de1b1017", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3196de1b1017", 1).
+last[ast_ts]("n3808d97b49768b24_3196de1b1017", 36).
+child[ast_ts]("n3808d97b49768b24_3196de1b1017", target, 0, "n3808d97b49768b24_d18e01d4b9d3").
+node[ast_ts]("n3808d97b49768b24_d18e01d4b9d3", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d18e01d4b9d3", 1).
+attr[ast_ts]("n3808d97b49768b24_d18e01d4b9d3", text, "defmodule").
+child[ast_ts]("n3808d97b49768b24_3196de1b1017", c, 0, "n3808d97b49768b24_61bfef872187").
+node[ast_ts]("n3808d97b49768b24_61bfef872187", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_61bfef872187", 1).
+child[ast_ts]("n3808d97b49768b24_61bfef872187", c, 0, "n3808d97b49768b24_b6a115b5419a").
+node[ast_ts]("n3808d97b49768b24_b6a115b5419a", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b6a115b5419a", 1).
+attr[ast_ts]("n3808d97b49768b24_b6a115b5419a", text, "App").
+child[ast_ts]("n3808d97b49768b24_3196de1b1017", c, 1, "n3808d97b49768b24_c67bbe451aea").
+node[ast_ts]("n3808d97b49768b24_c67bbe451aea", elixir, do_block, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c67bbe451aea", 1).
+last[ast_ts]("n3808d97b49768b24_c67bbe451aea", 36).
+child[ast_ts]("n3808d97b49768b24_c67bbe451aea", c, 0, "n3808d97b49768b24_34a703efb934").
+node[ast_ts]("n3808d97b49768b24_34a703efb934", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_34a703efb934", 2).
+last[ast_ts]("n3808d97b49768b24_34a703efb934", 8).
+child[ast_ts]("n3808d97b49768b24_34a703efb934", target, 0, "n3808d97b49768b24_5f6986fa39c5").
+node[ast_ts]("n3808d97b49768b24_5f6986fa39c5", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5f6986fa39c5", 2).
+attr[ast_ts]("n3808d97b49768b24_5f6986fa39c5", text, "def").
+child[ast_ts]("n3808d97b49768b24_34a703efb934", c, 0, "n3808d97b49768b24_92a8c0b90fd6").
+node[ast_ts]("n3808d97b49768b24_92a8c0b90fd6", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_92a8c0b90fd6", 2).
+child[ast_ts]("n3808d97b49768b24_92a8c0b90fd6", c, 0, "n3808d97b49768b24_75bfbde2fcad").
+node[ast_ts]("n3808d97b49768b24_75bfbde2fcad", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_75bfbde2fcad", 2).
+child[ast_ts]("n3808d97b49768b24_75bfbde2fcad", target, 0, "n3808d97b49768b24_df831202c3bc").
+node[ast_ts]("n3808d97b49768b24_df831202c3bc", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_df831202c3bc", 2).
+attr[ast_ts]("n3808d97b49768b24_df831202c3bc", text, "disk").
+child[ast_ts]("n3808d97b49768b24_75bfbde2fcad", c, 0, "n3808d97b49768b24_1ab567dd5c12").
+node[ast_ts]("n3808d97b49768b24_1ab567dd5c12", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1ab567dd5c12", 2).
+child[ast_ts]("n3808d97b49768b24_1ab567dd5c12", c, 0, "n3808d97b49768b24_54efd2d10f54").
+node[ast_ts]("n3808d97b49768b24_54efd2d10f54", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_54efd2d10f54", 2).
+attr[ast_ts]("n3808d97b49768b24_54efd2d10f54", text, "p").
+child[ast_ts]("n3808d97b49768b24_34a703efb934", c, 1, "n3808d97b49768b24_6d25086bcc1f").
+node[ast_ts]("n3808d97b49768b24_6d25086bcc1f", elixir, do_block, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6d25086bcc1f", 2).
+last[ast_ts]("n3808d97b49768b24_6d25086bcc1f", 8).
+child[ast_ts]("n3808d97b49768b24_6d25086bcc1f", c, 0, "n3808d97b49768b24_09dad9ec6188").
+node[ast_ts]("n3808d97b49768b24_09dad9ec6188", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_09dad9ec6188", 3).
+child[ast_ts]("n3808d97b49768b24_09dad9ec6188", target, 0, "n3808d97b49768b24_4b1ad8313e74").
+node[ast_ts]("n3808d97b49768b24_4b1ad8313e74", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4b1ad8313e74", 3).
+child[ast_ts]("n3808d97b49768b24_4b1ad8313e74", left, 0, "n3808d97b49768b24_a5582f73cf3d").
+node[ast_ts]("n3808d97b49768b24_a5582f73cf3d", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_a5582f73cf3d", 3).
+attr[ast_ts]("n3808d97b49768b24_a5582f73cf3d", text, "File").
+attr[ast_ts]("n3808d97b49768b24_4b1ad8313e74", operator, ".").
+child[ast_ts]("n3808d97b49768b24_4b1ad8313e74", right, 0, "n3808d97b49768b24_77f6e4357e3a").
+node[ast_ts]("n3808d97b49768b24_77f6e4357e3a", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_77f6e4357e3a", 3).
+attr[ast_ts]("n3808d97b49768b24_77f6e4357e3a", text, "read!").
+child[ast_ts]("n3808d97b49768b24_09dad9ec6188", c, 0, "n3808d97b49768b24_3520d6942bed").
+node[ast_ts]("n3808d97b49768b24_3520d6942bed", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3520d6942bed", 3).
+child[ast_ts]("n3808d97b49768b24_3520d6942bed", c, 0, "n3808d97b49768b24_6f204bb4153f").
+node[ast_ts]("n3808d97b49768b24_6f204bb4153f", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6f204bb4153f", 3).
+attr[ast_ts]("n3808d97b49768b24_6f204bb4153f", text, "p").
+child[ast_ts]("n3808d97b49768b24_6d25086bcc1f", c, 1, "n3808d97b49768b24_39ac1823c63e").
+node[ast_ts]("n3808d97b49768b24_39ac1823c63e", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_39ac1823c63e", 4).
+child[ast_ts]("n3808d97b49768b24_39ac1823c63e", target, 0, "n3808d97b49768b24_016dfb60abea").
+node[ast_ts]("n3808d97b49768b24_016dfb60abea", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_016dfb60abea", 4).
+child[ast_ts]("n3808d97b49768b24_016dfb60abea", left, 0, "n3808d97b49768b24_76641cf4ab66").
+node[ast_ts]("n3808d97b49768b24_76641cf4ab66", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_76641cf4ab66", 4).
+attr[ast_ts]("n3808d97b49768b24_76641cf4ab66", text, "File").
+attr[ast_ts]("n3808d97b49768b24_016dfb60abea", operator, ".").
+child[ast_ts]("n3808d97b49768b24_016dfb60abea", right, 0, "n3808d97b49768b24_ea8fbd988604").
+node[ast_ts]("n3808d97b49768b24_ea8fbd988604", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ea8fbd988604", 4).
+attr[ast_ts]("n3808d97b49768b24_ea8fbd988604", text, "write").
+child[ast_ts]("n3808d97b49768b24_39ac1823c63e", c, 0, "n3808d97b49768b24_9a91f9e23490").
+node[ast_ts]("n3808d97b49768b24_9a91f9e23490", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9a91f9e23490", 4).
+child[ast_ts]("n3808d97b49768b24_9a91f9e23490", c, 0, "n3808d97b49768b24_5d0bff1b73cf").
+node[ast_ts]("n3808d97b49768b24_5d0bff1b73cf", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5d0bff1b73cf", 4).
+attr[ast_ts]("n3808d97b49768b24_5d0bff1b73cf", text, "p").
+child[ast_ts]("n3808d97b49768b24_9a91f9e23490", c, 1, "n3808d97b49768b24_54e2ab8f3efc").
+node[ast_ts]("n3808d97b49768b24_54e2ab8f3efc", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_54e2ab8f3efc", 4).
+attr[ast_ts]("n3808d97b49768b24_54e2ab8f3efc", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_54e2ab8f3efc", c, 0, "n3808d97b49768b24_ee56c3f2474c").
+node[ast_ts]("n3808d97b49768b24_ee56c3f2474c", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ee56c3f2474c", 4).
+attr[ast_ts]("n3808d97b49768b24_ee56c3f2474c", text, "x").
+attr[ast_ts]("n3808d97b49768b24_54e2ab8f3efc", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_6d25086bcc1f", c, 2, "n3808d97b49768b24_9af257e82ca6").
+node[ast_ts]("n3808d97b49768b24_9af257e82ca6", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9af257e82ca6", 5).
+child[ast_ts]("n3808d97b49768b24_9af257e82ca6", target, 0, "n3808d97b49768b24_749488dd786b").
+node[ast_ts]("n3808d97b49768b24_749488dd786b", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_749488dd786b", 5).
+child[ast_ts]("n3808d97b49768b24_749488dd786b", left, 0, "n3808d97b49768b24_3a9a0d213fef").
+node[ast_ts]("n3808d97b49768b24_3a9a0d213fef", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3a9a0d213fef", 5).
+attr[ast_ts]("n3808d97b49768b24_3a9a0d213fef", text, "File").
+attr[ast_ts]("n3808d97b49768b24_749488dd786b", operator, ".").
+child[ast_ts]("n3808d97b49768b24_749488dd786b", right, 0, "n3808d97b49768b24_6e4b8740ee38").
+node[ast_ts]("n3808d97b49768b24_6e4b8740ee38", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6e4b8740ee38", 5).
+attr[ast_ts]("n3808d97b49768b24_6e4b8740ee38", text, "rm").
+child[ast_ts]("n3808d97b49768b24_9af257e82ca6", c, 0, "n3808d97b49768b24_8d0d90a63a2a").
+node[ast_ts]("n3808d97b49768b24_8d0d90a63a2a", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8d0d90a63a2a", 5).
+child[ast_ts]("n3808d97b49768b24_8d0d90a63a2a", c, 0, "n3808d97b49768b24_c05df1895bd4").
+node[ast_ts]("n3808d97b49768b24_c05df1895bd4", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c05df1895bd4", 5).
+attr[ast_ts]("n3808d97b49768b24_c05df1895bd4", text, "p").
+child[ast_ts]("n3808d97b49768b24_6d25086bcc1f", c, 3, "n3808d97b49768b24_0a825f831dfe").
+node[ast_ts]("n3808d97b49768b24_0a825f831dfe", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0a825f831dfe", 6).
+child[ast_ts]("n3808d97b49768b24_0a825f831dfe", target, 0, "n3808d97b49768b24_d2e92d906344").
+node[ast_ts]("n3808d97b49768b24_d2e92d906344", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d2e92d906344", 6).
+child[ast_ts]("n3808d97b49768b24_d2e92d906344", left, 0, "n3808d97b49768b24_d380b25ad9fc").
+node[ast_ts]("n3808d97b49768b24_d380b25ad9fc", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d380b25ad9fc", 6).
+attr[ast_ts]("n3808d97b49768b24_d380b25ad9fc", text, "File").
+attr[ast_ts]("n3808d97b49768b24_d2e92d906344", operator, ".").
+child[ast_ts]("n3808d97b49768b24_d2e92d906344", right, 0, "n3808d97b49768b24_56f7e69f60d6").
+node[ast_ts]("n3808d97b49768b24_56f7e69f60d6", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_56f7e69f60d6", 6).
+attr[ast_ts]("n3808d97b49768b24_56f7e69f60d6", text, "stat").
+child[ast_ts]("n3808d97b49768b24_0a825f831dfe", c, 0, "n3808d97b49768b24_bda098ae67ea").
+node[ast_ts]("n3808d97b49768b24_bda098ae67ea", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bda098ae67ea", 6).
+child[ast_ts]("n3808d97b49768b24_bda098ae67ea", c, 0, "n3808d97b49768b24_fe327b858e86").
+node[ast_ts]("n3808d97b49768b24_fe327b858e86", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_fe327b858e86", 6).
+attr[ast_ts]("n3808d97b49768b24_fe327b858e86", text, "p").
+child[ast_ts]("n3808d97b49768b24_6d25086bcc1f", c, 4, "n3808d97b49768b24_03d37c2a7717").
+node[ast_ts]("n3808d97b49768b24_03d37c2a7717", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_03d37c2a7717", 7).
+child[ast_ts]("n3808d97b49768b24_03d37c2a7717", target, 0, "n3808d97b49768b24_3663933accb6").
+node[ast_ts]("n3808d97b49768b24_3663933accb6", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3663933accb6", 7).
+child[ast_ts]("n3808d97b49768b24_3663933accb6", left, 0, "n3808d97b49768b24_4822d0493b38").
+node[ast_ts]("n3808d97b49768b24_4822d0493b38", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4822d0493b38", 7).
+attr[ast_ts]("n3808d97b49768b24_4822d0493b38", text, "File").
+attr[ast_ts]("n3808d97b49768b24_3663933accb6", operator, ".").
+child[ast_ts]("n3808d97b49768b24_3663933accb6", right, 0, "n3808d97b49768b24_836ab8ba74cc").
+node[ast_ts]("n3808d97b49768b24_836ab8ba74cc", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_836ab8ba74cc", 7).
+attr[ast_ts]("n3808d97b49768b24_836ab8ba74cc", text, "ls").
+child[ast_ts]("n3808d97b49768b24_03d37c2a7717", c, 0, "n3808d97b49768b24_2d0de21b9de8").
+node[ast_ts]("n3808d97b49768b24_2d0de21b9de8", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_2d0de21b9de8", 7).
+child[ast_ts]("n3808d97b49768b24_2d0de21b9de8", c, 0, "n3808d97b49768b24_d97bf7744927").
+node[ast_ts]("n3808d97b49768b24_d97bf7744927", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d97bf7744927", 7).
+attr[ast_ts]("n3808d97b49768b24_d97bf7744927", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_d97bf7744927", c, 0, "n3808d97b49768b24_d95f5c626f27").
+node[ast_ts]("n3808d97b49768b24_d95f5c626f27", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d95f5c626f27", 7).
+attr[ast_ts]("n3808d97b49768b24_d95f5c626f27", text, "/tmp").
+attr[ast_ts]("n3808d97b49768b24_d97bf7744927", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_c67bbe451aea", c, 1, "n3808d97b49768b24_2550382b4c21").
+node[ast_ts]("n3808d97b49768b24_2550382b4c21", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_2550382b4c21", 10).
+last[ast_ts]("n3808d97b49768b24_2550382b4c21", 17).
+child[ast_ts]("n3808d97b49768b24_2550382b4c21", target, 0, "n3808d97b49768b24_8eedb8e25141").
+node[ast_ts]("n3808d97b49768b24_8eedb8e25141", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8eedb8e25141", 10).
+attr[ast_ts]("n3808d97b49768b24_8eedb8e25141", text, "def").
+child[ast_ts]("n3808d97b49768b24_2550382b4c21", c, 0, "n3808d97b49768b24_7907e1ffa522").
+node[ast_ts]("n3808d97b49768b24_7907e1ffa522", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7907e1ffa522", 10).
+child[ast_ts]("n3808d97b49768b24_7907e1ffa522", c, 0, "n3808d97b49768b24_24348f8b9b4d").
+node[ast_ts]("n3808d97b49768b24_24348f8b9b4d", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_24348f8b9b4d", 10).
+attr[ast_ts]("n3808d97b49768b24_24348f8b9b4d", text, "erl").
+child[ast_ts]("n3808d97b49768b24_2550382b4c21", c, 1, "n3808d97b49768b24_39e886dd1c8b").
+node[ast_ts]("n3808d97b49768b24_39e886dd1c8b", elixir, do_block, "app.ex").
+line[ast_ts]("n3808d97b49768b24_39e886dd1c8b", 10).
+last[ast_ts]("n3808d97b49768b24_39e886dd1c8b", 17).
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 0, "n3808d97b49768b24_f49f6b694ce2").
+node[ast_ts]("n3808d97b49768b24_f49f6b694ce2", elixir, binary_operator, "app.ex").
+line[ast_ts]("n3808d97b49768b24_f49f6b694ce2", 11).
+child[ast_ts]("n3808d97b49768b24_f49f6b694ce2", left, 0, "n3808d97b49768b24_865b8ab49bf2").
+node[ast_ts]("n3808d97b49768b24_865b8ab49bf2", elixir, tuple, "app.ex").
+line[ast_ts]("n3808d97b49768b24_865b8ab49bf2", 11).
+child[ast_ts]("n3808d97b49768b24_865b8ab49bf2", c, 0, "n3808d97b49768b24_c721dfd3ac44").
+node[ast_ts]("n3808d97b49768b24_c721dfd3ac44", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c721dfd3ac44", 11).
+attr[ast_ts]("n3808d97b49768b24_c721dfd3ac44", text, ":ok").
+child[ast_ts]("n3808d97b49768b24_865b8ab49bf2", c, 1, "n3808d97b49768b24_58783b425fc3").
+node[ast_ts]("n3808d97b49768b24_58783b425fc3", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_58783b425fc3", 11).
+attr[ast_ts]("n3808d97b49768b24_58783b425fc3", text, "s").
+attr[ast_ts]("n3808d97b49768b24_f49f6b694ce2", operator, "=").
+child[ast_ts]("n3808d97b49768b24_f49f6b694ce2", right, 0, "n3808d97b49768b24_455fe4e948ca").
+node[ast_ts]("n3808d97b49768b24_455fe4e948ca", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_455fe4e948ca", 11).
+child[ast_ts]("n3808d97b49768b24_455fe4e948ca", target, 0, "n3808d97b49768b24_8d258f2f66fc").
+node[ast_ts]("n3808d97b49768b24_8d258f2f66fc", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8d258f2f66fc", 11).
+child[ast_ts]("n3808d97b49768b24_8d258f2f66fc", left, 0, "n3808d97b49768b24_6d7de289b1c5").
+node[ast_ts]("n3808d97b49768b24_6d7de289b1c5", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6d7de289b1c5", 11).
+attr[ast_ts]("n3808d97b49768b24_6d7de289b1c5", text, ":gen_tcp").
+attr[ast_ts]("n3808d97b49768b24_8d258f2f66fc", operator, ".").
+child[ast_ts]("n3808d97b49768b24_8d258f2f66fc", right, 0, "n3808d97b49768b24_2b73dd7bb5e1").
+node[ast_ts]("n3808d97b49768b24_2b73dd7bb5e1", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_2b73dd7bb5e1", 11).
+attr[ast_ts]("n3808d97b49768b24_2b73dd7bb5e1", text, "connect").
+child[ast_ts]("n3808d97b49768b24_455fe4e948ca", c, 0, "n3808d97b49768b24_3199e8fe8c4e").
+node[ast_ts]("n3808d97b49768b24_3199e8fe8c4e", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3199e8fe8c4e", 11).
+child[ast_ts]("n3808d97b49768b24_3199e8fe8c4e", c, 0, "n3808d97b49768b24_04d8ef2fa559").
+node[ast_ts]("n3808d97b49768b24_04d8ef2fa559", elixir, charlist, "app.ex").
+line[ast_ts]("n3808d97b49768b24_04d8ef2fa559", 11).
+attr[ast_ts]("n3808d97b49768b24_04d8ef2fa559", quoted_start, "'").
+child[ast_ts]("n3808d97b49768b24_04d8ef2fa559", c, 0, "n3808d97b49768b24_e99c93303d7e").
+node[ast_ts]("n3808d97b49768b24_e99c93303d7e", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e99c93303d7e", 11).
+attr[ast_ts]("n3808d97b49768b24_e99c93303d7e", text, "localhost").
+attr[ast_ts]("n3808d97b49768b24_04d8ef2fa559", quoted_end, "'").
+child[ast_ts]("n3808d97b49768b24_3199e8fe8c4e", c, 1, "n3808d97b49768b24_dc0b4e9cb9f9").
+node[ast_ts]("n3808d97b49768b24_dc0b4e9cb9f9", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_dc0b4e9cb9f9", 11).
+attr[ast_ts]("n3808d97b49768b24_dc0b4e9cb9f9", text, "80").
+child[ast_ts]("n3808d97b49768b24_3199e8fe8c4e", c, 2, "n3808d97b49768b24_1f8ac61eb935").
+node[ast_ts]("n3808d97b49768b24_1f8ac61eb935", elixir, list, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1f8ac61eb935", 11).
+attr[ast_ts]("n3808d97b49768b24_1f8ac61eb935", text, "[]").
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 1, "n3808d97b49768b24_a41cccbb0353").
+node[ast_ts]("n3808d97b49768b24_a41cccbb0353", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_a41cccbb0353", 12).
+child[ast_ts]("n3808d97b49768b24_a41cccbb0353", target, 0, "n3808d97b49768b24_3f9caca002e2").
+node[ast_ts]("n3808d97b49768b24_3f9caca002e2", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3f9caca002e2", 12).
+child[ast_ts]("n3808d97b49768b24_3f9caca002e2", left, 0, "n3808d97b49768b24_800d75cd3a18").
+node[ast_ts]("n3808d97b49768b24_800d75cd3a18", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_800d75cd3a18", 12).
+attr[ast_ts]("n3808d97b49768b24_800d75cd3a18", text, ":gen_tcp").
+attr[ast_ts]("n3808d97b49768b24_3f9caca002e2", operator, ".").
+child[ast_ts]("n3808d97b49768b24_3f9caca002e2", right, 0, "n3808d97b49768b24_24bc35c34f65").
+node[ast_ts]("n3808d97b49768b24_24bc35c34f65", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_24bc35c34f65", 12).
+attr[ast_ts]("n3808d97b49768b24_24bc35c34f65", text, "send").
+child[ast_ts]("n3808d97b49768b24_a41cccbb0353", c, 0, "n3808d97b49768b24_13582389c29b").
+node[ast_ts]("n3808d97b49768b24_13582389c29b", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_13582389c29b", 12).
+child[ast_ts]("n3808d97b49768b24_13582389c29b", c, 0, "n3808d97b49768b24_51ec62c96053").
+node[ast_ts]("n3808d97b49768b24_51ec62c96053", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_51ec62c96053", 12).
+attr[ast_ts]("n3808d97b49768b24_51ec62c96053", text, "s").
+child[ast_ts]("n3808d97b49768b24_13582389c29b", c, 1, "n3808d97b49768b24_9ba1e46d4e92").
+node[ast_ts]("n3808d97b49768b24_9ba1e46d4e92", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9ba1e46d4e92", 12).
+attr[ast_ts]("n3808d97b49768b24_9ba1e46d4e92", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_9ba1e46d4e92", c, 0, "n3808d97b49768b24_0508ef7036bd").
+node[ast_ts]("n3808d97b49768b24_0508ef7036bd", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0508ef7036bd", 12).
+attr[ast_ts]("n3808d97b49768b24_0508ef7036bd", text, "hi").
+attr[ast_ts]("n3808d97b49768b24_9ba1e46d4e92", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 2, "n3808d97b49768b24_1416861cb0bf").
+node[ast_ts]("n3808d97b49768b24_1416861cb0bf", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1416861cb0bf", 13).
+child[ast_ts]("n3808d97b49768b24_1416861cb0bf", target, 0, "n3808d97b49768b24_36a83d97e521").
+node[ast_ts]("n3808d97b49768b24_36a83d97e521", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_36a83d97e521", 13).
+child[ast_ts]("n3808d97b49768b24_36a83d97e521", left, 0, "n3808d97b49768b24_6da6ca59ab6a").
+node[ast_ts]("n3808d97b49768b24_6da6ca59ab6a", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6da6ca59ab6a", 13).
+attr[ast_ts]("n3808d97b49768b24_6da6ca59ab6a", text, ":inet").
+attr[ast_ts]("n3808d97b49768b24_36a83d97e521", operator, ".").
+child[ast_ts]("n3808d97b49768b24_36a83d97e521", right, 0, "n3808d97b49768b24_5f3ed9a448fe").
+node[ast_ts]("n3808d97b49768b24_5f3ed9a448fe", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5f3ed9a448fe", 13).
+attr[ast_ts]("n3808d97b49768b24_5f3ed9a448fe", text, "gethostbyname").
+child[ast_ts]("n3808d97b49768b24_1416861cb0bf", c, 0, "n3808d97b49768b24_7670964439a7").
+node[ast_ts]("n3808d97b49768b24_7670964439a7", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7670964439a7", 13).
+child[ast_ts]("n3808d97b49768b24_7670964439a7", c, 0, "n3808d97b49768b24_ee294118e7f5").
+node[ast_ts]("n3808d97b49768b24_ee294118e7f5", elixir, charlist, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ee294118e7f5", 13).
+attr[ast_ts]("n3808d97b49768b24_ee294118e7f5", quoted_start, "'").
+child[ast_ts]("n3808d97b49768b24_ee294118e7f5", c, 0, "n3808d97b49768b24_fc2c3b209a0c").
+node[ast_ts]("n3808d97b49768b24_fc2c3b209a0c", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_fc2c3b209a0c", 13).
+attr[ast_ts]("n3808d97b49768b24_fc2c3b209a0c", text, "x").
+attr[ast_ts]("n3808d97b49768b24_ee294118e7f5", quoted_end, "'").
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 3, "n3808d97b49768b24_b048258d155a").
+node[ast_ts]("n3808d97b49768b24_b048258d155a", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b048258d155a", 14).
+child[ast_ts]("n3808d97b49768b24_b048258d155a", target, 0, "n3808d97b49768b24_0fa355a75062").
+node[ast_ts]("n3808d97b49768b24_0fa355a75062", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0fa355a75062", 14).
+child[ast_ts]("n3808d97b49768b24_0fa355a75062", left, 0, "n3808d97b49768b24_29ff5eeebc32").
+node[ast_ts]("n3808d97b49768b24_29ff5eeebc32", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_29ff5eeebc32", 14).
+attr[ast_ts]("n3808d97b49768b24_29ff5eeebc32", text, ":os").
+attr[ast_ts]("n3808d97b49768b24_0fa355a75062", operator, ".").
+child[ast_ts]("n3808d97b49768b24_0fa355a75062", right, 0, "n3808d97b49768b24_fe05f2f276ab").
+node[ast_ts]("n3808d97b49768b24_fe05f2f276ab", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_fe05f2f276ab", 14).
+attr[ast_ts]("n3808d97b49768b24_fe05f2f276ab", text, "getenv").
+child[ast_ts]("n3808d97b49768b24_b048258d155a", c, 0, "n3808d97b49768b24_7aa27a5748d1").
+node[ast_ts]("n3808d97b49768b24_7aa27a5748d1", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7aa27a5748d1", 14).
+child[ast_ts]("n3808d97b49768b24_7aa27a5748d1", c, 0, "n3808d97b49768b24_147a76f4af87").
+node[ast_ts]("n3808d97b49768b24_147a76f4af87", elixir, charlist, "app.ex").
+line[ast_ts]("n3808d97b49768b24_147a76f4af87", 14).
+attr[ast_ts]("n3808d97b49768b24_147a76f4af87", quoted_start, "'").
+child[ast_ts]("n3808d97b49768b24_147a76f4af87", c, 0, "n3808d97b49768b24_a29a11db49cf").
+node[ast_ts]("n3808d97b49768b24_a29a11db49cf", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_a29a11db49cf", 14).
+attr[ast_ts]("n3808d97b49768b24_a29a11db49cf", text, "HOME").
+attr[ast_ts]("n3808d97b49768b24_147a76f4af87", quoted_end, "'").
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 4, "n3808d97b49768b24_c2c0d8e0819d").
+node[ast_ts]("n3808d97b49768b24_c2c0d8e0819d", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c2c0d8e0819d", 15).
+child[ast_ts]("n3808d97b49768b24_c2c0d8e0819d", target, 0, "n3808d97b49768b24_778fb2d6a6a8").
+node[ast_ts]("n3808d97b49768b24_778fb2d6a6a8", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_778fb2d6a6a8", 15).
+child[ast_ts]("n3808d97b49768b24_778fb2d6a6a8", left, 0, "n3808d97b49768b24_af8b23ecf167").
+node[ast_ts]("n3808d97b49768b24_af8b23ecf167", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_af8b23ecf167", 15).
+attr[ast_ts]("n3808d97b49768b24_af8b23ecf167", text, ":timer").
+attr[ast_ts]("n3808d97b49768b24_778fb2d6a6a8", operator, ".").
+child[ast_ts]("n3808d97b49768b24_778fb2d6a6a8", right, 0, "n3808d97b49768b24_1417ba2f03d7").
+node[ast_ts]("n3808d97b49768b24_1417ba2f03d7", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1417ba2f03d7", 15).
+attr[ast_ts]("n3808d97b49768b24_1417ba2f03d7", text, "sleep").
+child[ast_ts]("n3808d97b49768b24_c2c0d8e0819d", c, 0, "n3808d97b49768b24_78ca900588d4").
+node[ast_ts]("n3808d97b49768b24_78ca900588d4", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_78ca900588d4", 15).
+child[ast_ts]("n3808d97b49768b24_78ca900588d4", c, 0, "n3808d97b49768b24_c7e08940cf50").
+node[ast_ts]("n3808d97b49768b24_c7e08940cf50", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c7e08940cf50", 15).
+attr[ast_ts]("n3808d97b49768b24_c7e08940cf50", text, "10").
+child[ast_ts]("n3808d97b49768b24_39e886dd1c8b", c, 5, "n3808d97b49768b24_79f0540ffb04").
+node[ast_ts]("n3808d97b49768b24_79f0540ffb04", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_79f0540ffb04", 16).
+child[ast_ts]("n3808d97b49768b24_79f0540ffb04", target, 0, "n3808d97b49768b24_7f7c736b6c7e").
+node[ast_ts]("n3808d97b49768b24_7f7c736b6c7e", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7f7c736b6c7e", 16).
+child[ast_ts]("n3808d97b49768b24_7f7c736b6c7e", left, 0, "n3808d97b49768b24_0fa571d70541").
+node[ast_ts]("n3808d97b49768b24_0fa571d70541", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0fa571d70541", 16).
+attr[ast_ts]("n3808d97b49768b24_0fa571d70541", text, ":rand").
+attr[ast_ts]("n3808d97b49768b24_7f7c736b6c7e", operator, ".").
+child[ast_ts]("n3808d97b49768b24_7f7c736b6c7e", right, 0, "n3808d97b49768b24_c61c5ee4cf9d").
+node[ast_ts]("n3808d97b49768b24_c61c5ee4cf9d", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c61c5ee4cf9d", 16).
+attr[ast_ts]("n3808d97b49768b24_c61c5ee4cf9d", text, "uniform").
+child[ast_ts]("n3808d97b49768b24_79f0540ffb04", c, 0, "n3808d97b49768b24_9391c709e01e").
+node[ast_ts]("n3808d97b49768b24_9391c709e01e", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9391c709e01e", 16).
+child[ast_ts]("n3808d97b49768b24_9391c709e01e", c, 0, "n3808d97b49768b24_b4ffe46535b9").
+node[ast_ts]("n3808d97b49768b24_b4ffe46535b9", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b4ffe46535b9", 16).
+attr[ast_ts]("n3808d97b49768b24_b4ffe46535b9", text, "5").
+child[ast_ts]("n3808d97b49768b24_c67bbe451aea", c, 2, "n3808d97b49768b24_103d255f5ac3").
+node[ast_ts]("n3808d97b49768b24_103d255f5ac3", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_103d255f5ac3", 19).
+last[ast_ts]("n3808d97b49768b24_103d255f5ac3", 35).
+child[ast_ts]("n3808d97b49768b24_103d255f5ac3", target, 0, "n3808d97b49768b24_917a1bbce062").
+node[ast_ts]("n3808d97b49768b24_917a1bbce062", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_917a1bbce062", 19).
+attr[ast_ts]("n3808d97b49768b24_917a1bbce062", text, "def").
+child[ast_ts]("n3808d97b49768b24_103d255f5ac3", c, 0, "n3808d97b49768b24_7635417b448e").
+node[ast_ts]("n3808d97b49768b24_7635417b448e", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7635417b448e", 19).
+child[ast_ts]("n3808d97b49768b24_7635417b448e", c, 0, "n3808d97b49768b24_8c26016e7ced").
+node[ast_ts]("n3808d97b49768b24_8c26016e7ced", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8c26016e7ced", 19).
+attr[ast_ts]("n3808d97b49768b24_8c26016e7ced", text, "sys").
+child[ast_ts]("n3808d97b49768b24_103d255f5ac3", c, 1, "n3808d97b49768b24_be21f7954fcc").
+node[ast_ts]("n3808d97b49768b24_be21f7954fcc", elixir, do_block, "app.ex").
+line[ast_ts]("n3808d97b49768b24_be21f7954fcc", 19).
+last[ast_ts]("n3808d97b49768b24_be21f7954fcc", 35).
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 0, "n3808d97b49768b24_e7f07804f4a5").
+node[ast_ts]("n3808d97b49768b24_e7f07804f4a5", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e7f07804f4a5", 20).
+child[ast_ts]("n3808d97b49768b24_e7f07804f4a5", target, 0, "n3808d97b49768b24_400c3d53c7b7").
+node[ast_ts]("n3808d97b49768b24_400c3d53c7b7", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_400c3d53c7b7", 20).
+child[ast_ts]("n3808d97b49768b24_400c3d53c7b7", left, 0, "n3808d97b49768b24_b6750277a027").
+node[ast_ts]("n3808d97b49768b24_b6750277a027", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b6750277a027", 20).
+attr[ast_ts]("n3808d97b49768b24_b6750277a027", text, "System").
+attr[ast_ts]("n3808d97b49768b24_400c3d53c7b7", operator, ".").
+child[ast_ts]("n3808d97b49768b24_400c3d53c7b7", right, 0, "n3808d97b49768b24_c53af815d90b").
+node[ast_ts]("n3808d97b49768b24_c53af815d90b", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_c53af815d90b", 20).
+attr[ast_ts]("n3808d97b49768b24_c53af815d90b", text, "get_env").
+child[ast_ts]("n3808d97b49768b24_e7f07804f4a5", c, 0, "n3808d97b49768b24_8fd68458cac4").
+node[ast_ts]("n3808d97b49768b24_8fd68458cac4", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8fd68458cac4", 20).
+child[ast_ts]("n3808d97b49768b24_8fd68458cac4", c, 0, "n3808d97b49768b24_0af120d1f7e4").
+node[ast_ts]("n3808d97b49768b24_0af120d1f7e4", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0af120d1f7e4", 20).
+attr[ast_ts]("n3808d97b49768b24_0af120d1f7e4", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_0af120d1f7e4", c, 0, "n3808d97b49768b24_4cf46d8b2204").
+node[ast_ts]("n3808d97b49768b24_4cf46d8b2204", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4cf46d8b2204", 20).
+attr[ast_ts]("n3808d97b49768b24_4cf46d8b2204", text, "HOME").
+attr[ast_ts]("n3808d97b49768b24_0af120d1f7e4", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 1, "n3808d97b49768b24_19c2d419303d").
+node[ast_ts]("n3808d97b49768b24_19c2d419303d", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_19c2d419303d", 21).
+child[ast_ts]("n3808d97b49768b24_19c2d419303d", target, 0, "n3808d97b49768b24_31af72990743").
+node[ast_ts]("n3808d97b49768b24_31af72990743", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_31af72990743", 21).
+child[ast_ts]("n3808d97b49768b24_31af72990743", left, 0, "n3808d97b49768b24_e7d93bfad136").
+node[ast_ts]("n3808d97b49768b24_e7d93bfad136", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e7d93bfad136", 21).
+attr[ast_ts]("n3808d97b49768b24_e7d93bfad136", text, "System").
+attr[ast_ts]("n3808d97b49768b24_31af72990743", operator, ".").
+child[ast_ts]("n3808d97b49768b24_31af72990743", right, 0, "n3808d97b49768b24_234b8f1a45e6").
+node[ast_ts]("n3808d97b49768b24_234b8f1a45e6", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_234b8f1a45e6", 21).
+attr[ast_ts]("n3808d97b49768b24_234b8f1a45e6", text, "put_env").
+child[ast_ts]("n3808d97b49768b24_19c2d419303d", c, 0, "n3808d97b49768b24_a8ae4b287340").
+node[ast_ts]("n3808d97b49768b24_a8ae4b287340", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_a8ae4b287340", 21).
+child[ast_ts]("n3808d97b49768b24_a8ae4b287340", c, 0, "n3808d97b49768b24_bd70442e2f9c").
+node[ast_ts]("n3808d97b49768b24_bd70442e2f9c", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bd70442e2f9c", 21).
+attr[ast_ts]("n3808d97b49768b24_bd70442e2f9c", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_bd70442e2f9c", c, 0, "n3808d97b49768b24_253b88f4e7c4").
+node[ast_ts]("n3808d97b49768b24_253b88f4e7c4", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_253b88f4e7c4", 21).
+attr[ast_ts]("n3808d97b49768b24_253b88f4e7c4", text, "A").
+attr[ast_ts]("n3808d97b49768b24_bd70442e2f9c", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_a8ae4b287340", c, 1, "n3808d97b49768b24_39823dc7744c").
+node[ast_ts]("n3808d97b49768b24_39823dc7744c", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_39823dc7744c", 21).
+attr[ast_ts]("n3808d97b49768b24_39823dc7744c", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_39823dc7744c", c, 0, "n3808d97b49768b24_59bd9100763b").
+node[ast_ts]("n3808d97b49768b24_59bd9100763b", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_59bd9100763b", 21).
+attr[ast_ts]("n3808d97b49768b24_59bd9100763b", text, "b").
+attr[ast_ts]("n3808d97b49768b24_39823dc7744c", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 2, "n3808d97b49768b24_b15fa014cbd9").
+node[ast_ts]("n3808d97b49768b24_b15fa014cbd9", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b15fa014cbd9", 22).
+child[ast_ts]("n3808d97b49768b24_b15fa014cbd9", target, 0, "n3808d97b49768b24_48ab7dd05967").
+node[ast_ts]("n3808d97b49768b24_48ab7dd05967", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_48ab7dd05967", 22).
+child[ast_ts]("n3808d97b49768b24_48ab7dd05967", left, 0, "n3808d97b49768b24_b02f8e0cb35d").
+node[ast_ts]("n3808d97b49768b24_b02f8e0cb35d", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b02f8e0cb35d", 22).
+attr[ast_ts]("n3808d97b49768b24_b02f8e0cb35d", text, "System").
+attr[ast_ts]("n3808d97b49768b24_48ab7dd05967", operator, ".").
+child[ast_ts]("n3808d97b49768b24_48ab7dd05967", right, 0, "n3808d97b49768b24_7e86cf137ea0").
+node[ast_ts]("n3808d97b49768b24_7e86cf137ea0", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7e86cf137ea0", 22).
+attr[ast_ts]("n3808d97b49768b24_7e86cf137ea0", text, "cmd").
+child[ast_ts]("n3808d97b49768b24_b15fa014cbd9", c, 0, "n3808d97b49768b24_9301b496f46e").
+node[ast_ts]("n3808d97b49768b24_9301b496f46e", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9301b496f46e", 22).
+child[ast_ts]("n3808d97b49768b24_9301b496f46e", c, 0, "n3808d97b49768b24_d76145b1ae55").
+node[ast_ts]("n3808d97b49768b24_d76145b1ae55", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d76145b1ae55", 22).
+attr[ast_ts]("n3808d97b49768b24_d76145b1ae55", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_d76145b1ae55", c, 0, "n3808d97b49768b24_845c87325eb6").
+node[ast_ts]("n3808d97b49768b24_845c87325eb6", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_845c87325eb6", 22).
+attr[ast_ts]("n3808d97b49768b24_845c87325eb6", text, "ls").
+attr[ast_ts]("n3808d97b49768b24_d76145b1ae55", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_9301b496f46e", c, 1, "n3808d97b49768b24_ddb55af21a02").
+node[ast_ts]("n3808d97b49768b24_ddb55af21a02", elixir, list, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ddb55af21a02", 22).
+attr[ast_ts]("n3808d97b49768b24_ddb55af21a02", text, "[]").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 3, "n3808d97b49768b24_04d28fd6758e").
+node[ast_ts]("n3808d97b49768b24_04d28fd6758e", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_04d28fd6758e", 23).
+child[ast_ts]("n3808d97b49768b24_04d28fd6758e", target, 0, "n3808d97b49768b24_e2f8d8b2bc20").
+node[ast_ts]("n3808d97b49768b24_e2f8d8b2bc20", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e2f8d8b2bc20", 23).
+child[ast_ts]("n3808d97b49768b24_e2f8d8b2bc20", left, 0, "n3808d97b49768b24_dd5406936956").
+node[ast_ts]("n3808d97b49768b24_dd5406936956", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_dd5406936956", 23).
+attr[ast_ts]("n3808d97b49768b24_dd5406936956", text, "System").
+attr[ast_ts]("n3808d97b49768b24_e2f8d8b2bc20", operator, ".").
+child[ast_ts]("n3808d97b49768b24_e2f8d8b2bc20", right, 0, "n3808d97b49768b24_ca2cb17d8ba4").
+node[ast_ts]("n3808d97b49768b24_ca2cb17d8ba4", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ca2cb17d8ba4", 23).
+attr[ast_ts]("n3808d97b49768b24_ca2cb17d8ba4", text, "halt").
+child[ast_ts]("n3808d97b49768b24_04d28fd6758e", c, 0, "n3808d97b49768b24_9bfe1800389b").
+node[ast_ts]("n3808d97b49768b24_9bfe1800389b", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9bfe1800389b", 23).
+child[ast_ts]("n3808d97b49768b24_9bfe1800389b", c, 0, "n3808d97b49768b24_b0d131c54aca").
+node[ast_ts]("n3808d97b49768b24_b0d131c54aca", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b0d131c54aca", 23).
+attr[ast_ts]("n3808d97b49768b24_b0d131c54aca", text, "0").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 4, "n3808d97b49768b24_4c874fb659e7").
+node[ast_ts]("n3808d97b49768b24_4c874fb659e7", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4c874fb659e7", 24).
+child[ast_ts]("n3808d97b49768b24_4c874fb659e7", target, 0, "n3808d97b49768b24_3cdc9ec6b00a").
+node[ast_ts]("n3808d97b49768b24_3cdc9ec6b00a", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3cdc9ec6b00a", 24).
+child[ast_ts]("n3808d97b49768b24_3cdc9ec6b00a", left, 0, "n3808d97b49768b24_8a529a25f279").
+node[ast_ts]("n3808d97b49768b24_8a529a25f279", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8a529a25f279", 24).
+attr[ast_ts]("n3808d97b49768b24_8a529a25f279", text, "System").
+attr[ast_ts]("n3808d97b49768b24_3cdc9ec6b00a", operator, ".").
+child[ast_ts]("n3808d97b49768b24_3cdc9ec6b00a", right, 0, "n3808d97b49768b24_f040b0b91e77").
+node[ast_ts]("n3808d97b49768b24_f040b0b91e77", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_f040b0b91e77", 24).
+attr[ast_ts]("n3808d97b49768b24_f040b0b91e77", text, "os_time").
+child[ast_ts]("n3808d97b49768b24_4c874fb659e7", c, 0, "n3808d97b49768b24_67ac0380ee7c").
+node[ast_ts]("n3808d97b49768b24_67ac0380ee7c", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_67ac0380ee7c", 24).
+attr[ast_ts]("n3808d97b49768b24_67ac0380ee7c", text, "()").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 5, "n3808d97b49768b24_087f7c9ea995").
+node[ast_ts]("n3808d97b49768b24_087f7c9ea995", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_087f7c9ea995", 25).
+child[ast_ts]("n3808d97b49768b24_087f7c9ea995", target, 0, "n3808d97b49768b24_e05e63b8a2a3").
+node[ast_ts]("n3808d97b49768b24_e05e63b8a2a3", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e05e63b8a2a3", 25).
+child[ast_ts]("n3808d97b49768b24_e05e63b8a2a3", left, 0, "n3808d97b49768b24_97c0bfde7961").
+node[ast_ts]("n3808d97b49768b24_97c0bfde7961", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_97c0bfde7961", 25).
+attr[ast_ts]("n3808d97b49768b24_97c0bfde7961", text, "Process").
+attr[ast_ts]("n3808d97b49768b24_e05e63b8a2a3", operator, ".").
+child[ast_ts]("n3808d97b49768b24_e05e63b8a2a3", right, 0, "n3808d97b49768b24_0ca23b486708").
+node[ast_ts]("n3808d97b49768b24_0ca23b486708", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0ca23b486708", 25).
+attr[ast_ts]("n3808d97b49768b24_0ca23b486708", text, "sleep").
+child[ast_ts]("n3808d97b49768b24_087f7c9ea995", c, 0, "n3808d97b49768b24_0d90d160c514").
+node[ast_ts]("n3808d97b49768b24_0d90d160c514", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_0d90d160c514", 25).
+child[ast_ts]("n3808d97b49768b24_0d90d160c514", c, 0, "n3808d97b49768b24_dc864bf79524").
+node[ast_ts]("n3808d97b49768b24_dc864bf79524", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_dc864bf79524", 25).
+attr[ast_ts]("n3808d97b49768b24_dc864bf79524", text, "10").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 6, "n3808d97b49768b24_7001bd425901").
+node[ast_ts]("n3808d97b49768b24_7001bd425901", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7001bd425901", 26).
+child[ast_ts]("n3808d97b49768b24_7001bd425901", target, 0, "n3808d97b49768b24_bbf25daeb606").
+node[ast_ts]("n3808d97b49768b24_bbf25daeb606", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bbf25daeb606", 26).
+child[ast_ts]("n3808d97b49768b24_bbf25daeb606", left, 0, "n3808d97b49768b24_f60a9db2ad5d").
+node[ast_ts]("n3808d97b49768b24_f60a9db2ad5d", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_f60a9db2ad5d", 26).
+attr[ast_ts]("n3808d97b49768b24_f60a9db2ad5d", text, "IO").
+attr[ast_ts]("n3808d97b49768b24_bbf25daeb606", operator, ".").
+child[ast_ts]("n3808d97b49768b24_bbf25daeb606", right, 0, "n3808d97b49768b24_230ded7cb653").
+node[ast_ts]("n3808d97b49768b24_230ded7cb653", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_230ded7cb653", 26).
+attr[ast_ts]("n3808d97b49768b24_230ded7cb653", text, "puts").
+child[ast_ts]("n3808d97b49768b24_7001bd425901", c, 0, "n3808d97b49768b24_ec1687ab95d8").
+node[ast_ts]("n3808d97b49768b24_ec1687ab95d8", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ec1687ab95d8", 26).
+child[ast_ts]("n3808d97b49768b24_ec1687ab95d8", c, 0, "n3808d97b49768b24_68a7e70e04d9").
+node[ast_ts]("n3808d97b49768b24_68a7e70e04d9", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_68a7e70e04d9", 26).
+attr[ast_ts]("n3808d97b49768b24_68a7e70e04d9", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_68a7e70e04d9", c, 0, "n3808d97b49768b24_6fdf911eccc6").
+node[ast_ts]("n3808d97b49768b24_6fdf911eccc6", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6fdf911eccc6", 26).
+attr[ast_ts]("n3808d97b49768b24_6fdf911eccc6", text, "x").
+attr[ast_ts]("n3808d97b49768b24_68a7e70e04d9", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 7, "n3808d97b49768b24_26f5127bebb1").
+node[ast_ts]("n3808d97b49768b24_26f5127bebb1", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_26f5127bebb1", 27).
+child[ast_ts]("n3808d97b49768b24_26f5127bebb1", target, 0, "n3808d97b49768b24_590672fe20f0").
+node[ast_ts]("n3808d97b49768b24_590672fe20f0", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_590672fe20f0", 27).
+child[ast_ts]("n3808d97b49768b24_590672fe20f0", left, 0, "n3808d97b49768b24_cb94d6c6ad96").
+node[ast_ts]("n3808d97b49768b24_cb94d6c6ad96", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_cb94d6c6ad96", 27).
+attr[ast_ts]("n3808d97b49768b24_cb94d6c6ad96", text, "IO").
+attr[ast_ts]("n3808d97b49768b24_590672fe20f0", operator, ".").
+child[ast_ts]("n3808d97b49768b24_590672fe20f0", right, 0, "n3808d97b49768b24_7730723c48ac").
+node[ast_ts]("n3808d97b49768b24_7730723c48ac", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_7730723c48ac", 27).
+attr[ast_ts]("n3808d97b49768b24_7730723c48ac", text, "gets").
+child[ast_ts]("n3808d97b49768b24_26f5127bebb1", c, 0, "n3808d97b49768b24_dddd2294e229").
+node[ast_ts]("n3808d97b49768b24_dddd2294e229", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_dddd2294e229", 27).
+child[ast_ts]("n3808d97b49768b24_dddd2294e229", c, 0, "n3808d97b49768b24_53645011b207").
+node[ast_ts]("n3808d97b49768b24_53645011b207", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_53645011b207", 27).
+attr[ast_ts]("n3808d97b49768b24_53645011b207", text, "\"\"").
+attr[ast_ts]("n3808d97b49768b24_53645011b207", quoted_start, "\"").
+attr[ast_ts]("n3808d97b49768b24_53645011b207", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 8, "n3808d97b49768b24_6c50abc3c1fe").
+node[ast_ts]("n3808d97b49768b24_6c50abc3c1fe", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6c50abc3c1fe", 28).
+child[ast_ts]("n3808d97b49768b24_6c50abc3c1fe", target, 0, "n3808d97b49768b24_9eeced5c70c0").
+node[ast_ts]("n3808d97b49768b24_9eeced5c70c0", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_9eeced5c70c0", 28).
+child[ast_ts]("n3808d97b49768b24_9eeced5c70c0", left, 0, "n3808d97b49768b24_60b69842b0ad").
+node[ast_ts]("n3808d97b49768b24_60b69842b0ad", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_60b69842b0ad", 28).
+attr[ast_ts]("n3808d97b49768b24_60b69842b0ad", text, "Enum").
+attr[ast_ts]("n3808d97b49768b24_9eeced5c70c0", operator, ".").
+child[ast_ts]("n3808d97b49768b24_9eeced5c70c0", right, 0, "n3808d97b49768b24_5f9e59c47b65").
+node[ast_ts]("n3808d97b49768b24_5f9e59c47b65", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5f9e59c47b65", 28).
+attr[ast_ts]("n3808d97b49768b24_5f9e59c47b65", text, "random").
+child[ast_ts]("n3808d97b49768b24_6c50abc3c1fe", c, 0, "n3808d97b49768b24_d96945b05b6b").
+node[ast_ts]("n3808d97b49768b24_d96945b05b6b", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d96945b05b6b", 28).
+child[ast_ts]("n3808d97b49768b24_d96945b05b6b", c, 0, "n3808d97b49768b24_bce4a9d23703").
+node[ast_ts]("n3808d97b49768b24_bce4a9d23703", elixir, list, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bce4a9d23703", 28).
+child[ast_ts]("n3808d97b49768b24_bce4a9d23703", c, 0, "n3808d97b49768b24_047261674d26").
+node[ast_ts]("n3808d97b49768b24_047261674d26", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_047261674d26", 28).
+attr[ast_ts]("n3808d97b49768b24_047261674d26", text, "1").
+child[ast_ts]("n3808d97b49768b24_bce4a9d23703", c, 1, "n3808d97b49768b24_67b4156bb7cf").
+node[ast_ts]("n3808d97b49768b24_67b4156bb7cf", elixir, integer, "app.ex").
+line[ast_ts]("n3808d97b49768b24_67b4156bb7cf", 28).
+attr[ast_ts]("n3808d97b49768b24_67b4156bb7cf", text, "2").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 9, "n3808d97b49768b24_824001a02ab8").
+node[ast_ts]("n3808d97b49768b24_824001a02ab8", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_824001a02ab8", 29).
+child[ast_ts]("n3808d97b49768b24_824001a02ab8", target, 0, "n3808d97b49768b24_b063ed33c476").
+node[ast_ts]("n3808d97b49768b24_b063ed33c476", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b063ed33c476", 29).
+child[ast_ts]("n3808d97b49768b24_b063ed33c476", left, 0, "n3808d97b49768b24_bc33216cd8f9").
+node[ast_ts]("n3808d97b49768b24_bc33216cd8f9", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bc33216cd8f9", 29).
+attr[ast_ts]("n3808d97b49768b24_bc33216cd8f9", text, "DateTime").
+attr[ast_ts]("n3808d97b49768b24_b063ed33c476", operator, ".").
+child[ast_ts]("n3808d97b49768b24_b063ed33c476", right, 0, "n3808d97b49768b24_5603ef6aa5ee").
+node[ast_ts]("n3808d97b49768b24_5603ef6aa5ee", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5603ef6aa5ee", 29).
+attr[ast_ts]("n3808d97b49768b24_5603ef6aa5ee", text, "utc_now").
+child[ast_ts]("n3808d97b49768b24_824001a02ab8", c, 0, "n3808d97b49768b24_4e9ca32d4f65").
+node[ast_ts]("n3808d97b49768b24_4e9ca32d4f65", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4e9ca32d4f65", 29).
+attr[ast_ts]("n3808d97b49768b24_4e9ca32d4f65", text, "()").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 10, "n3808d97b49768b24_af881883c3e5").
+node[ast_ts]("n3808d97b49768b24_af881883c3e5", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_af881883c3e5", 30).
+child[ast_ts]("n3808d97b49768b24_af881883c3e5", target, 0, "n3808d97b49768b24_57d4ff787a1b").
+node[ast_ts]("n3808d97b49768b24_57d4ff787a1b", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_57d4ff787a1b", 30).
+child[ast_ts]("n3808d97b49768b24_57d4ff787a1b", left, 0, "n3808d97b49768b24_33787336eefd").
+node[ast_ts]("n3808d97b49768b24_33787336eefd", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_33787336eefd", 30).
+attr[ast_ts]("n3808d97b49768b24_33787336eefd", text, "Port").
+attr[ast_ts]("n3808d97b49768b24_57d4ff787a1b", operator, ".").
+child[ast_ts]("n3808d97b49768b24_57d4ff787a1b", right, 0, "n3808d97b49768b24_cfbf8f88e92c").
+node[ast_ts]("n3808d97b49768b24_cfbf8f88e92c", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_cfbf8f88e92c", 30).
+attr[ast_ts]("n3808d97b49768b24_cfbf8f88e92c", text, "open").
+child[ast_ts]("n3808d97b49768b24_af881883c3e5", c, 0, "n3808d97b49768b24_24aac7cfad90").
+node[ast_ts]("n3808d97b49768b24_24aac7cfad90", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_24aac7cfad90", 30).
+child[ast_ts]("n3808d97b49768b24_24aac7cfad90", c, 0, "n3808d97b49768b24_24ba5133bbfe").
+node[ast_ts]("n3808d97b49768b24_24ba5133bbfe", elixir, tuple, "app.ex").
+line[ast_ts]("n3808d97b49768b24_24ba5133bbfe", 30).
+child[ast_ts]("n3808d97b49768b24_24ba5133bbfe", c, 0, "n3808d97b49768b24_bdfc379c0623").
+node[ast_ts]("n3808d97b49768b24_bdfc379c0623", elixir, atom, "app.ex").
+line[ast_ts]("n3808d97b49768b24_bdfc379c0623", 30).
+attr[ast_ts]("n3808d97b49768b24_bdfc379c0623", text, ":spawn").
+child[ast_ts]("n3808d97b49768b24_24ba5133bbfe", c, 1, "n3808d97b49768b24_43ea2436e098").
+node[ast_ts]("n3808d97b49768b24_43ea2436e098", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_43ea2436e098", 30).
+attr[ast_ts]("n3808d97b49768b24_43ea2436e098", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_43ea2436e098", c, 0, "n3808d97b49768b24_3f9d36727a6c").
+node[ast_ts]("n3808d97b49768b24_3f9d36727a6c", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_3f9d36727a6c", 30).
+attr[ast_ts]("n3808d97b49768b24_3f9d36727a6c", text, "ls").
+attr[ast_ts]("n3808d97b49768b24_43ea2436e098", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_24aac7cfad90", c, 1, "n3808d97b49768b24_5b97c08ea148").
+node[ast_ts]("n3808d97b49768b24_5b97c08ea148", elixir, list, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5b97c08ea148", 30).
+attr[ast_ts]("n3808d97b49768b24_5b97c08ea148", text, "[]").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 11, "n3808d97b49768b24_4c20a49efda2").
+node[ast_ts]("n3808d97b49768b24_4c20a49efda2", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_4c20a49efda2", 31).
+child[ast_ts]("n3808d97b49768b24_4c20a49efda2", target, 0, "n3808d97b49768b24_532656295a8c").
+node[ast_ts]("n3808d97b49768b24_532656295a8c", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_532656295a8c", 31).
+child[ast_ts]("n3808d97b49768b24_532656295a8c", left, 0, "n3808d97b49768b24_fab7a2d07b19").
+node[ast_ts]("n3808d97b49768b24_fab7a2d07b19", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_fab7a2d07b19", 31).
+attr[ast_ts]("n3808d97b49768b24_fab7a2d07b19", text, "HTTPoison").
+attr[ast_ts]("n3808d97b49768b24_532656295a8c", operator, ".").
+child[ast_ts]("n3808d97b49768b24_532656295a8c", right, 0, "n3808d97b49768b24_27b6fa9583f8").
+node[ast_ts]("n3808d97b49768b24_27b6fa9583f8", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_27b6fa9583f8", 31).
+attr[ast_ts]("n3808d97b49768b24_27b6fa9583f8", text, "get").
+child[ast_ts]("n3808d97b49768b24_4c20a49efda2", c, 0, "n3808d97b49768b24_961591333ef7").
+node[ast_ts]("n3808d97b49768b24_961591333ef7", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_961591333ef7", 31).
+child[ast_ts]("n3808d97b49768b24_961591333ef7", c, 0, "n3808d97b49768b24_5c96d3c40d33").
+node[ast_ts]("n3808d97b49768b24_5c96d3c40d33", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_5c96d3c40d33", 31).
+attr[ast_ts]("n3808d97b49768b24_5c96d3c40d33", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_5c96d3c40d33", c, 0, "n3808d97b49768b24_1c9fdf36d9a4").
+node[ast_ts]("n3808d97b49768b24_1c9fdf36d9a4", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1c9fdf36d9a4", 31).
+attr[ast_ts]("n3808d97b49768b24_1c9fdf36d9a4", text, "http://x").
+attr[ast_ts]("n3808d97b49768b24_5c96d3c40d33", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 12, "n3808d97b49768b24_ca336a061c69").
+node[ast_ts]("n3808d97b49768b24_ca336a061c69", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ca336a061c69", 32).
+child[ast_ts]("n3808d97b49768b24_ca336a061c69", target, 0, "n3808d97b49768b24_cba130ac0416").
+node[ast_ts]("n3808d97b49768b24_cba130ac0416", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_cba130ac0416", 32).
+child[ast_ts]("n3808d97b49768b24_cba130ac0416", left, 0, "n3808d97b49768b24_2be882a4655b").
+node[ast_ts]("n3808d97b49768b24_2be882a4655b", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_2be882a4655b", 32).
+attr[ast_ts]("n3808d97b49768b24_2be882a4655b", text, "Req").
+attr[ast_ts]("n3808d97b49768b24_cba130ac0416", operator, ".").
+child[ast_ts]("n3808d97b49768b24_cba130ac0416", right, 0, "n3808d97b49768b24_8b1bea9c6c9b").
+node[ast_ts]("n3808d97b49768b24_8b1bea9c6c9b", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8b1bea9c6c9b", 32).
+attr[ast_ts]("n3808d97b49768b24_8b1bea9c6c9b", text, "get!").
+child[ast_ts]("n3808d97b49768b24_ca336a061c69", c, 0, "n3808d97b49768b24_dfb6e77d683a").
+node[ast_ts]("n3808d97b49768b24_dfb6e77d683a", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_dfb6e77d683a", 32).
+child[ast_ts]("n3808d97b49768b24_dfb6e77d683a", c, 0, "n3808d97b49768b24_49dd3d36e202").
+node[ast_ts]("n3808d97b49768b24_49dd3d36e202", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_49dd3d36e202", 32).
+attr[ast_ts]("n3808d97b49768b24_49dd3d36e202", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_49dd3d36e202", c, 0, "n3808d97b49768b24_d8d8d0688bd5").
+node[ast_ts]("n3808d97b49768b24_d8d8d0688bd5", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d8d8d0688bd5", 32).
+attr[ast_ts]("n3808d97b49768b24_d8d8d0688bd5", text, "http://x").
+attr[ast_ts]("n3808d97b49768b24_49dd3d36e202", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 13, "n3808d97b49768b24_01d185215ebe").
+node[ast_ts]("n3808d97b49768b24_01d185215ebe", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_01d185215ebe", 33).
+child[ast_ts]("n3808d97b49768b24_01d185215ebe", target, 0, "n3808d97b49768b24_6c335e76cd27").
+node[ast_ts]("n3808d97b49768b24_6c335e76cd27", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_6c335e76cd27", 33).
+child[ast_ts]("n3808d97b49768b24_6c335e76cd27", left, 0, "n3808d97b49768b24_39131805ec22").
+node[ast_ts]("n3808d97b49768b24_39131805ec22", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_39131805ec22", 33).
+attr[ast_ts]("n3808d97b49768b24_39131805ec22", text, "Plug.Cowboy").
+attr[ast_ts]("n3808d97b49768b24_6c335e76cd27", operator, ".").
+child[ast_ts]("n3808d97b49768b24_6c335e76cd27", right, 0, "n3808d97b49768b24_ca5f1279537b").
+node[ast_ts]("n3808d97b49768b24_ca5f1279537b", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_ca5f1279537b", 33).
+attr[ast_ts]("n3808d97b49768b24_ca5f1279537b", text, "http").
+child[ast_ts]("n3808d97b49768b24_01d185215ebe", c, 0, "n3808d97b49768b24_b5677c9ef4f6").
+node[ast_ts]("n3808d97b49768b24_b5677c9ef4f6", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b5677c9ef4f6", 33).
+child[ast_ts]("n3808d97b49768b24_b5677c9ef4f6", c, 0, "n3808d97b49768b24_aab826b49629").
+node[ast_ts]("n3808d97b49768b24_aab826b49629", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_aab826b49629", 33).
+attr[ast_ts]("n3808d97b49768b24_aab826b49629", text, "App").
+child[ast_ts]("n3808d97b49768b24_b5677c9ef4f6", c, 1, "n3808d97b49768b24_754c6c6a3de9").
+node[ast_ts]("n3808d97b49768b24_754c6c6a3de9", elixir, list, "app.ex").
+line[ast_ts]("n3808d97b49768b24_754c6c6a3de9", 33).
+attr[ast_ts]("n3808d97b49768b24_754c6c6a3de9", text, "[]").
+child[ast_ts]("n3808d97b49768b24_be21f7954fcc", c, 14, "n3808d97b49768b24_d2de99ee3867").
+node[ast_ts]("n3808d97b49768b24_d2de99ee3867", elixir, call, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d2de99ee3867", 34).
+child[ast_ts]("n3808d97b49768b24_d2de99ee3867", target, 0, "n3808d97b49768b24_b1379b8f10e9").
+node[ast_ts]("n3808d97b49768b24_b1379b8f10e9", elixir, dot, "app.ex").
+line[ast_ts]("n3808d97b49768b24_b1379b8f10e9", 34).
+child[ast_ts]("n3808d97b49768b24_b1379b8f10e9", left, 0, "n3808d97b49768b24_d93914816e5a").
+node[ast_ts]("n3808d97b49768b24_d93914816e5a", elixir, alias, "app.ex").
+line[ast_ts]("n3808d97b49768b24_d93914816e5a", 34).
+attr[ast_ts]("n3808d97b49768b24_d93914816e5a", text, "Path").
+attr[ast_ts]("n3808d97b49768b24_b1379b8f10e9", operator, ".").
+child[ast_ts]("n3808d97b49768b24_b1379b8f10e9", right, 0, "n3808d97b49768b24_1bf2413383dc").
+node[ast_ts]("n3808d97b49768b24_1bf2413383dc", elixir, identifier, "app.ex").
+line[ast_ts]("n3808d97b49768b24_1bf2413383dc", 34).
+attr[ast_ts]("n3808d97b49768b24_1bf2413383dc", text, "join").
+child[ast_ts]("n3808d97b49768b24_d2de99ee3867", c, 0, "n3808d97b49768b24_e08c14dbc4a7").
+node[ast_ts]("n3808d97b49768b24_e08c14dbc4a7", elixir, arguments, "app.ex").
+line[ast_ts]("n3808d97b49768b24_e08c14dbc4a7", 34).
+child[ast_ts]("n3808d97b49768b24_e08c14dbc4a7", c, 0, "n3808d97b49768b24_69407d588e52").
+node[ast_ts]("n3808d97b49768b24_69407d588e52", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_69407d588e52", 34).
+attr[ast_ts]("n3808d97b49768b24_69407d588e52", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_69407d588e52", c, 0, "n3808d97b49768b24_8e85e4b9849c").
+node[ast_ts]("n3808d97b49768b24_8e85e4b9849c", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_8e85e4b9849c", 34).
+attr[ast_ts]("n3808d97b49768b24_8e85e4b9849c", text, "a").
+attr[ast_ts]("n3808d97b49768b24_69407d588e52", quoted_end, "\"").
+child[ast_ts]("n3808d97b49768b24_e08c14dbc4a7", c, 1, "n3808d97b49768b24_aecb050864bf").
+node[ast_ts]("n3808d97b49768b24_aecb050864bf", elixir, string, "app.ex").
+line[ast_ts]("n3808d97b49768b24_aecb050864bf", 34).
+attr[ast_ts]("n3808d97b49768b24_aecb050864bf", quoted_start, "\"").
+child[ast_ts]("n3808d97b49768b24_aecb050864bf", c, 0, "n3808d97b49768b24_a206a13446a0").
+node[ast_ts]("n3808d97b49768b24_a206a13446a0", elixir, quoted_content, "app.ex").
+line[ast_ts]("n3808d97b49768b24_a206a13446a0", 34).
+attr[ast_ts]("n3808d97b49768b24_a206a13446a0", text, "b").
+attr[ast_ts]("n3808d97b49768b24_aecb050864bf", quoted_end, "\"").

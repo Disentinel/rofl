@@ -497,14 +497,19 @@ ext_val[graph](O) :- free_name[graph](O).
 -- value it makes is the library's: `new FormData()`, `new http.Agent()`, and the place that holds it
 ext_new[graph](V) :- mark[value](V, construct), callee[value](V, E), free_name[graph](E), ref[value](E, T), not type_var[code](T), file_of[code](V, P), new_global[code](P).
 ext_new[graph](V) :- mark[value](V, construct), callee[value](V, E), member[value](E, O, _), ext_val[graph](O), file_of[code](V, P), new_global[code](P).
+-- where the language says which members of a library make a value of their own (lib_made[code], Lua's `io.open`), the call is that value
+made_val[graph](V) :- passes[value](V, W), made_val[graph](W).
+made_val[graph](V) :- mark[value](V, call), callee[value](V, E), member[value](E, O, Key), ext_val[graph](O), reads[graph](O, Root), lib_made[code](Root, Key).
+ext_new[graph](V) :- made_val[graph](V).
 ext_val[graph](V) :- ext_new[graph](V).
+ext_val[graph](O) :- found[graph](O, B, _), assign[value](_, B, V), made_val[graph](V), not is_target[graph](B).
 ext_val[graph](O) :- assign[value](_, B, V), ext_new[graph](V), target[value](D, B), found[graph](O, D, _), not reassigned[graph](D).
 -- a place assigned again somewhere is not known by what it was first given (`let x = new Map(); x = new Store()`)
 reassigned[graph](D) :- target[value](D, B), found[graph](X, D, _), X != B, assign[value](_, X, _), file_of[code](D, P), new_global[code](P).
 moved_place[graph](O) :- reassigned[graph](D), found[graph](O, D, _).
 -- a name the corpus binds, but not an import of a library, is no type the corpus leaves undeclared
 bound_type[graph](T) :- binds[value](B, T), not ext_place[graph](B), file_of[code](B, P), new_global[code](P).
-top_named[graph](Name) :- live[graph](G, _, Name), not member_fn[graph](G).
+top_named[graph](Name) :- live[graph](G, _, Name), not member_fn[graph](G), not field_fn[code](G).
 found_callee[graph](C) :- callee[value](C, F), found[graph](F, _, _).
 found_callee[graph](C) :- callee[value](C, E), passes[value](E, F), found[graph](F, _, _).
 -- a name a type around the call declares, or a type around it with a base the model could not look up, is no library's
