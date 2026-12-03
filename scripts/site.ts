@@ -123,7 +123,6 @@ h1 { font: 600 clamp(34px, 5.4vw, 68px)/1.02 var(--display); color: var(--fg-0);
 h1 em, h2 em { font-style: normal; color: var(--focus); text-shadow: 0 0 24px var(--glow); }
 h2 { font: 600 clamp(26px, 3.4vw, 40px)/1.1 var(--display); color: var(--fg-0); margin: 0 0 12px; }
 .lead { font-size: 16px; max-width: 640px; margin: 0 0 16px; }
-.lead.tag { color: var(--fg-0); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
 .panel { background: rgba(7, 16, 26, .9); border: 1px solid var(--fg-4); clip-path: var(--clip); }
 .panel > .eye { display: block; }
@@ -167,7 +166,6 @@ footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top:
 <p class="kicker">Reality → Ontology → Facts → Logic</p>
 <h1>A database for <em>mental models</em>.</h1>
 <p class="lead">A toolchain to externalize a model, query it, explain it and keep it up to date with reality.</p>
-<p class="lead tag">Write your system down. ROFL at what it really does.</p>
 <a class="cta" href="${esc(doors[0][4])}/">Try it now →</a>
 </div>
 <div class="panel"><span class="eye">// the loop · drawn by ROFL</span>${nb('loop.rofl.md', 'bare')}</div>
