@@ -183,4 +183,4 @@ ROFL держит модель вашего кода и отвечает на в
 [docs/cli.md](../../docs/cli.md); что изменилось в каждом выпуске и что
 агенту теперь делать иначе — в [docs/releases/](../../docs/releases/).
 Блокнот работает и в браузере, ничего не устанавливая:
-[disentinel.github.io/rofl](https://disentinel.github.io/rofl/).
+[disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/).

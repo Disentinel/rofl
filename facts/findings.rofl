@@ -15225,3 +15225,9 @@ finding(f_a_builtin_inside_arithmetic_shrugs, defect).
 recorded(f_a_builtin_inside_arithmetic_shrugs, "2026-12-02").
 finding_note(f_a_builtin_inside_arithmetic_shrugs,
   "OPEN. `Len is str_len(F) - str_len(L) - 1` gives no row and no word on stderr; `LF is str_len(F), LL is str_len(L), Len is LF - LL - 1` gives the row. A builtin nested in arithmetic should be evaluated or refused, not silently empty. Met writing ts-roles.rofl's ts_dir and graph.rofl's tail.").
+
+finding(f_the_site_stopped_at_the_merge_train, defect).
+recorded(f_the_site_stopped_at_the_merge_train, "2026-12-03").
+finding_note(f_the_site_stopped_at_the_merge_train,
+  "disentinel.github.io/rofl was last deployed 2026-11-16: the merge train lands by the workflow's token, whose push starts no workflow, and asked only ci.yml again by workflow_dispatch, so pages.yml never ran on main after the train began. Now the train asks for pages.yml too, and the site is one build, scripts/site.ts over the catalog site/site.rofl.md (every page a fact; its never checks refuse a page unbuilt, a card without a snapshot, a link into a page not built), the course and the picture showcase added beside the workbench, atlas, playground and guide; the workbench moved to /workbench/ and the main page sends any query there.").
+addressed_by(f_the_site_stopped_at_the_merge_train, "scripts/site.ts").

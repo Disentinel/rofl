@@ -244,8 +244,8 @@ async function land(): Promise<void> {
     console.log(`#${p.number} landed as ${main.slice(0, 7)}`);
   }
   for (const { pr, files } of s.returned) await returnPr(pr, `The train could not stack this on main: ${files.map((f) => `\`${f}\``).join(', ')} conflict. Rebase on main and label it \`queue\` again.`);
-  // a push by the workflow's own token starts no workflow: main's run (engine, vsix, release rehearsal) is asked for
-  if (landed) await gh('POST', '/actions/workflows/ci.yml/dispatches', { ref: 'main' });
+  // a push by the workflow's own token starts no workflow: main's runs (engine, vsix, release rehearsal; the site) are asked for
+  if (landed) for (const w of ['ci.yml', 'pages.yml']) await gh('POST', `/actions/workflows/${w}/dispatches`, { ref: 'main' });
 }
 
 /** GitHub's squash of a request whose branch was just pushed: it says whether the request merges only once it has

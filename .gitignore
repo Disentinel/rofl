@@ -50,3 +50,4 @@ vscode/visual/out/
 
 # answers and readings kept under the hash of what they are a function of (scripts/keep.ts)
 .cache/
+_site/

@@ -242,7 +242,7 @@ ROFL никогда не заполняет пробел догадкой. Гд�
 | `rofl ask`, `rofl why`, `rofl whynot`, `rofl excise` | один вопрос из командной строки, для человека или агента; `--json` для программы. Мир сохраняется, так что второй вопрос над теми же файлами получает ответ примерно за секунду ([ASKING.md](ASKING.md)) |
 | `rofl-nb file.rofl.md` | блокнот из вопросов и инвариантов, запускаемый в CI; код выхода 1, когда инвариант не выполняется, 3, когда он выполняется лишь насколько модель видит ([QUICKSTART.md](QUICKSTART.md)) |
 | VS Code | тот же блокнот, ячейка за ячейкой, с картинками ([INSTALL.md](INSTALL.md)) |
-| [disentinel.github.io/rofl](https://disentinel.github.io/rofl/) | блокнот в браузере, ничего не устанавливая |
+| [disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/) | блокнот в браузере, ничего не устанавливая |
 
 Дальше: [QUICKSTART.md](QUICKSTART.md) устанавливает ROFL и задаёт первый
 вопрос за пять минут. [CONCEPTS.md](CONCEPTS.md) — каждое слово языка
