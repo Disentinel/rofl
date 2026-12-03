@@ -68,3 +68,11 @@ full = do
 -- a function of the corpus that calls others
 chain :: IO ()
 chain = greet >> slurp "p"
+
+-- actions with no argument, run as statements
+bare :: IO ()
+bare = do
+  t <- getCurrentTime
+  a <- getArgs
+  hFlush stdout
+  exitFailure

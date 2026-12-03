@@ -1,7 +1,7 @@
 file[ast_ts]("na32de7e292a6c5a8_root", "Main.hs", haskell).
 node[ast_ts]("na32de7e292a6c5a8_root", haskell, haskell, "Main.hs").
 line[ast_ts]("na32de7e292a6c5a8_root", 1).
-last[ast_ts]("na32de7e292a6c5a8_root", 70).
+last[ast_ts]("na32de7e292a6c5a8_root", 78).
 child[ast_ts]("na32de7e292a6c5a8_root", c, 0, "na32de7e292a6c5a8_f316667fa257").
 node[ast_ts]("na32de7e292a6c5a8_f316667fa257", haskell, header, "Main.hs").
 line[ast_ts]("na32de7e292a6c5a8_f316667fa257", 1).
@@ -269,995 +269,1075 @@ child[ast_ts]("na32de7e292a6c5a8_62209e7ea525", c, 1, "na32de7e292a6c5a8_915fd46
 node[ast_ts]("na32de7e292a6c5a8_915fd46120e9", haskell, module_id, "Main.hs").
 line[ast_ts]("na32de7e292a6c5a8_915fd46120e9", 14).
 attr[ast_ts]("na32de7e292a6c5a8_915fd46120e9", text, "Socket").
-child[ast_ts]("na32de7e292a6c5a8_root", declarations, 0, "na32de7e292a6c5a8_eb38fa210aae").
-node[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", haskell, declarations, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", 17).
-last[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", 70).
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 0, "na32de7e292a6c5a8_c7beead6f0e3").
-node[ast_ts]("na32de7e292a6c5a8_c7beead6f0e3", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c7beead6f0e3", 17).
-child[ast_ts]("na32de7e292a6c5a8_c7beead6f0e3", name, 0, "na32de7e292a6c5a8_7b946a9234af").
-node[ast_ts]("na32de7e292a6c5a8_7b946a9234af", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7b946a9234af", 17).
-attr[ast_ts]("na32de7e292a6c5a8_7b946a9234af", text, "greet").
-child[ast_ts]("na32de7e292a6c5a8_c7beead6f0e3", type, 0, "na32de7e292a6c5a8_d370656224f3").
-node[ast_ts]("na32de7e292a6c5a8_d370656224f3", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d370656224f3", 17).
-child[ast_ts]("na32de7e292a6c5a8_d370656224f3", constructor, 0, "na32de7e292a6c5a8_179c1cf7ec4b").
-node[ast_ts]("na32de7e292a6c5a8_179c1cf7ec4b", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_179c1cf7ec4b", 17).
-attr[ast_ts]("na32de7e292a6c5a8_179c1cf7ec4b", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_d370656224f3", argument, 0, "na32de7e292a6c5a8_e7ce4f0eea29").
-node[ast_ts]("na32de7e292a6c5a8_e7ce4f0eea29", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e7ce4f0eea29", 17).
-attr[ast_ts]("na32de7e292a6c5a8_e7ce4f0eea29", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 1, "na32de7e292a6c5a8_e488a36d8dc4").
-node[ast_ts]("na32de7e292a6c5a8_e488a36d8dc4", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e488a36d8dc4", 18).
-last[ast_ts]("na32de7e292a6c5a8_e488a36d8dc4", 22).
-child[ast_ts]("na32de7e292a6c5a8_e488a36d8dc4", name, 0, "na32de7e292a6c5a8_9848ff4fa8e6").
-node[ast_ts]("na32de7e292a6c5a8_9848ff4fa8e6", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_9848ff4fa8e6", 18).
-attr[ast_ts]("na32de7e292a6c5a8_9848ff4fa8e6", text, "greet").
-child[ast_ts]("na32de7e292a6c5a8_e488a36d8dc4", match, 0, "na32de7e292a6c5a8_7cab5653eab3").
-node[ast_ts]("na32de7e292a6c5a8_7cab5653eab3", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7cab5653eab3", 18).
-last[ast_ts]("na32de7e292a6c5a8_7cab5653eab3", 22).
-attr[ast_ts]("na32de7e292a6c5a8_7cab5653eab3", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_7cab5653eab3", expression, 0, "na32de7e292a6c5a8_7977da164fe1").
-node[ast_ts]("na32de7e292a6c5a8_7977da164fe1", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7977da164fe1", 18).
-last[ast_ts]("na32de7e292a6c5a8_7977da164fe1", 22).
-child[ast_ts]("na32de7e292a6c5a8_7977da164fe1", statement, 0, "na32de7e292a6c5a8_71845d9a8423").
-node[ast_ts]("na32de7e292a6c5a8_71845d9a8423", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_71845d9a8423", 19).
-child[ast_ts]("na32de7e292a6c5a8_71845d9a8423", c, 0, "na32de7e292a6c5a8_a0d46cba39e6").
-node[ast_ts]("na32de7e292a6c5a8_a0d46cba39e6", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a0d46cba39e6", 19).
-child[ast_ts]("na32de7e292a6c5a8_a0d46cba39e6", function, 0, "na32de7e292a6c5a8_dc14dda479d1").
-node[ast_ts]("na32de7e292a6c5a8_dc14dda479d1", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_dc14dda479d1", 19).
-attr[ast_ts]("na32de7e292a6c5a8_dc14dda479d1", text, "putStrLn").
-child[ast_ts]("na32de7e292a6c5a8_a0d46cba39e6", argument, 0, "na32de7e292a6c5a8_1352876f1ac0").
-node[ast_ts]("na32de7e292a6c5a8_1352876f1ac0", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1352876f1ac0", 19).
-child[ast_ts]("na32de7e292a6c5a8_1352876f1ac0", c, 0, "na32de7e292a6c5a8_3c2c9c840785").
-node[ast_ts]("na32de7e292a6c5a8_3c2c9c840785", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3c2c9c840785", 19).
-attr[ast_ts]("na32de7e292a6c5a8_3c2c9c840785", text, "\"hi\"").
-child[ast_ts]("na32de7e292a6c5a8_7977da164fe1", statement, 1, "na32de7e292a6c5a8_fea9ebf597e9").
-node[ast_ts]("na32de7e292a6c5a8_fea9ebf597e9", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fea9ebf597e9", 20).
-child[ast_ts]("na32de7e292a6c5a8_fea9ebf597e9", pattern, 0, "na32de7e292a6c5a8_a00054c256d4").
-node[ast_ts]("na32de7e292a6c5a8_a00054c256d4", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a00054c256d4", 20).
-attr[ast_ts]("na32de7e292a6c5a8_a00054c256d4", text, "s").
-attr[ast_ts]("na32de7e292a6c5a8_fea9ebf597e9", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_fea9ebf597e9", expression, 0, "na32de7e292a6c5a8_f4d1e5b6631f").
-node[ast_ts]("na32de7e292a6c5a8_f4d1e5b6631f", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f4d1e5b6631f", 20).
-attr[ast_ts]("na32de7e292a6c5a8_f4d1e5b6631f", text, "getLine").
-child[ast_ts]("na32de7e292a6c5a8_7977da164fe1", statement, 2, "na32de7e292a6c5a8_4ed9acb81112").
-node[ast_ts]("na32de7e292a6c5a8_4ed9acb81112", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4ed9acb81112", 21).
-child[ast_ts]("na32de7e292a6c5a8_4ed9acb81112", c, 0, "na32de7e292a6c5a8_5d6f7e1d5b70").
-node[ast_ts]("na32de7e292a6c5a8_5d6f7e1d5b70", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5d6f7e1d5b70", 21).
-child[ast_ts]("na32de7e292a6c5a8_5d6f7e1d5b70", function, 0, "na32de7e292a6c5a8_a8847dc434a8").
-node[ast_ts]("na32de7e292a6c5a8_a8847dc434a8", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a8847dc434a8", 21).
-child[ast_ts]("na32de7e292a6c5a8_a8847dc434a8", function, 0, "na32de7e292a6c5a8_c5e6b17cc882").
-node[ast_ts]("na32de7e292a6c5a8_c5e6b17cc882", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c5e6b17cc882", 21).
-attr[ast_ts]("na32de7e292a6c5a8_c5e6b17cc882", text, "writeFile").
-child[ast_ts]("na32de7e292a6c5a8_a8847dc434a8", argument, 0, "na32de7e292a6c5a8_de66bee1d10a").
-node[ast_ts]("na32de7e292a6c5a8_de66bee1d10a", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_de66bee1d10a", 21).
-child[ast_ts]("na32de7e292a6c5a8_de66bee1d10a", c, 0, "na32de7e292a6c5a8_718f7db55d77").
-node[ast_ts]("na32de7e292a6c5a8_718f7db55d77", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_718f7db55d77", 21).
-attr[ast_ts]("na32de7e292a6c5a8_718f7db55d77", text, "\"out.txt\"").
-child[ast_ts]("na32de7e292a6c5a8_5d6f7e1d5b70", argument, 0, "na32de7e292a6c5a8_4fa51eff6cf0").
-node[ast_ts]("na32de7e292a6c5a8_4fa51eff6cf0", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4fa51eff6cf0", 21).
-attr[ast_ts]("na32de7e292a6c5a8_4fa51eff6cf0", text, "s").
-child[ast_ts]("na32de7e292a6c5a8_7977da164fe1", statement, 3, "na32de7e292a6c5a8_1030cb8340c2").
-node[ast_ts]("na32de7e292a6c5a8_1030cb8340c2", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1030cb8340c2", 22).
-child[ast_ts]("na32de7e292a6c5a8_1030cb8340c2", c, 0, "na32de7e292a6c5a8_e16cc1ea31b0").
-node[ast_ts]("na32de7e292a6c5a8_e16cc1ea31b0", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e16cc1ea31b0", 22).
-child[ast_ts]("na32de7e292a6c5a8_e16cc1ea31b0", function, 0, "na32de7e292a6c5a8_2d90a41e11eb").
-node[ast_ts]("na32de7e292a6c5a8_2d90a41e11eb", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2d90a41e11eb", 22).
-attr[ast_ts]("na32de7e292a6c5a8_2d90a41e11eb", text, "hFlush").
-child[ast_ts]("na32de7e292a6c5a8_e16cc1ea31b0", argument, 0, "na32de7e292a6c5a8_62d3f36d7f64").
-node[ast_ts]("na32de7e292a6c5a8_62d3f36d7f64", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_62d3f36d7f64", 22).
-attr[ast_ts]("na32de7e292a6c5a8_62d3f36d7f64", text, "stdout").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 2, "na32de7e292a6c5a8_af095d98ff9d").
-node[ast_ts]("na32de7e292a6c5a8_af095d98ff9d", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_af095d98ff9d", 25).
-child[ast_ts]("na32de7e292a6c5a8_af095d98ff9d", name, 0, "na32de7e292a6c5a8_b483c5e16cf7").
-node[ast_ts]("na32de7e292a6c5a8_b483c5e16cf7", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b483c5e16cf7", 25).
-attr[ast_ts]("na32de7e292a6c5a8_b483c5e16cf7", text, "args").
-child[ast_ts]("na32de7e292a6c5a8_af095d98ff9d", type, 0, "na32de7e292a6c5a8_444700681c4c").
-node[ast_ts]("na32de7e292a6c5a8_444700681c4c", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_444700681c4c", 25).
-child[ast_ts]("na32de7e292a6c5a8_444700681c4c", constructor, 0, "na32de7e292a6c5a8_6b06fd6d58e3").
-node[ast_ts]("na32de7e292a6c5a8_6b06fd6d58e3", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6b06fd6d58e3", 25).
-attr[ast_ts]("na32de7e292a6c5a8_6b06fd6d58e3", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_444700681c4c", argument, 0, "na32de7e292a6c5a8_eefb4b1cfed6").
-node[ast_ts]("na32de7e292a6c5a8_eefb4b1cfed6", haskell, list, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eefb4b1cfed6", 25).
-child[ast_ts]("na32de7e292a6c5a8_eefb4b1cfed6", element, 0, "na32de7e292a6c5a8_0f3f396afd79").
-node[ast_ts]("na32de7e292a6c5a8_0f3f396afd79", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0f3f396afd79", 25).
-attr[ast_ts]("na32de7e292a6c5a8_0f3f396afd79", text, "String").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 3, "na32de7e292a6c5a8_a08f1d703d50").
-node[ast_ts]("na32de7e292a6c5a8_a08f1d703d50", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a08f1d703d50", 26).
-child[ast_ts]("na32de7e292a6c5a8_a08f1d703d50", name, 0, "na32de7e292a6c5a8_33873132b79d").
-node[ast_ts]("na32de7e292a6c5a8_33873132b79d", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_33873132b79d", 26).
-attr[ast_ts]("na32de7e292a6c5a8_33873132b79d", text, "args").
-child[ast_ts]("na32de7e292a6c5a8_a08f1d703d50", match, 0, "na32de7e292a6c5a8_502faad43f79").
-node[ast_ts]("na32de7e292a6c5a8_502faad43f79", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_502faad43f79", 26).
-attr[ast_ts]("na32de7e292a6c5a8_502faad43f79", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_502faad43f79", expression, 0, "na32de7e292a6c5a8_d34a654189fa").
-node[ast_ts]("na32de7e292a6c5a8_d34a654189fa", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d34a654189fa", 26).
-attr[ast_ts]("na32de7e292a6c5a8_d34a654189fa", text, "getArgs").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 4, "na32de7e292a6c5a8_75ab4cb474ac").
-node[ast_ts]("na32de7e292a6c5a8_75ab4cb474ac", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_75ab4cb474ac", 29).
-child[ast_ts]("na32de7e292a6c5a8_75ab4cb474ac", name, 0, "na32de7e292a6c5a8_37ca3a3d8cf7").
-node[ast_ts]("na32de7e292a6c5a8_37ca3a3d8cf7", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_37ca3a3d8cf7", 29).
-attr[ast_ts]("na32de7e292a6c5a8_37ca3a3d8cf7", text, "slurp").
-child[ast_ts]("na32de7e292a6c5a8_75ab4cb474ac", type, 0, "na32de7e292a6c5a8_4dbe67470bc4").
-node[ast_ts]("na32de7e292a6c5a8_4dbe67470bc4", haskell, function, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4dbe67470bc4", 29).
-child[ast_ts]("na32de7e292a6c5a8_4dbe67470bc4", parameter, 0, "na32de7e292a6c5a8_a41815466d07").
-node[ast_ts]("na32de7e292a6c5a8_a41815466d07", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a41815466d07", 29).
-attr[ast_ts]("na32de7e292a6c5a8_a41815466d07", text, "FilePath").
-attr[ast_ts]("na32de7e292a6c5a8_4dbe67470bc4", arrow, "->").
-child[ast_ts]("na32de7e292a6c5a8_4dbe67470bc4", result, 0, "na32de7e292a6c5a8_080cab31b68f").
-node[ast_ts]("na32de7e292a6c5a8_080cab31b68f", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_080cab31b68f", 29).
-child[ast_ts]("na32de7e292a6c5a8_080cab31b68f", constructor, 0, "na32de7e292a6c5a8_1b0e55e78f95").
-node[ast_ts]("na32de7e292a6c5a8_1b0e55e78f95", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1b0e55e78f95", 29).
-attr[ast_ts]("na32de7e292a6c5a8_1b0e55e78f95", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_080cab31b68f", argument, 0, "na32de7e292a6c5a8_618d98c48ff7").
-node[ast_ts]("na32de7e292a6c5a8_618d98c48ff7", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_618d98c48ff7", 29).
-attr[ast_ts]("na32de7e292a6c5a8_618d98c48ff7", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 5, "na32de7e292a6c5a8_aa7004f2ab2e").
-node[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", haskell, function, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", 30).
-last[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", 34).
-child[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", name, 0, "na32de7e292a6c5a8_eae089aa6173").
-node[ast_ts]("na32de7e292a6c5a8_eae089aa6173", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eae089aa6173", 30).
-attr[ast_ts]("na32de7e292a6c5a8_eae089aa6173", text, "slurp").
-child[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", patterns, 0, "na32de7e292a6c5a8_6238047b1e17").
-node[ast_ts]("na32de7e292a6c5a8_6238047b1e17", haskell, patterns, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6238047b1e17", 30).
-child[ast_ts]("na32de7e292a6c5a8_6238047b1e17", c, 0, "na32de7e292a6c5a8_24fdf4bac7c3").
-node[ast_ts]("na32de7e292a6c5a8_24fdf4bac7c3", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_24fdf4bac7c3", 30).
-attr[ast_ts]("na32de7e292a6c5a8_24fdf4bac7c3", text, "p").
-child[ast_ts]("na32de7e292a6c5a8_aa7004f2ab2e", match, 0, "na32de7e292a6c5a8_15119d69a9bf").
-node[ast_ts]("na32de7e292a6c5a8_15119d69a9bf", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_15119d69a9bf", 30).
-last[ast_ts]("na32de7e292a6c5a8_15119d69a9bf", 34).
-attr[ast_ts]("na32de7e292a6c5a8_15119d69a9bf", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_15119d69a9bf", expression, 0, "na32de7e292a6c5a8_9e01d90af514").
-node[ast_ts]("na32de7e292a6c5a8_9e01d90af514", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_9e01d90af514", 30).
-last[ast_ts]("na32de7e292a6c5a8_9e01d90af514", 34).
-child[ast_ts]("na32de7e292a6c5a8_9e01d90af514", statement, 0, "na32de7e292a6c5a8_1934b6f3ab83").
-node[ast_ts]("na32de7e292a6c5a8_1934b6f3ab83", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1934b6f3ab83", 31).
-child[ast_ts]("na32de7e292a6c5a8_1934b6f3ab83", pattern, 0, "na32de7e292a6c5a8_70bf2d1b5be2").
-node[ast_ts]("na32de7e292a6c5a8_70bf2d1b5be2", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_70bf2d1b5be2", 31).
-attr[ast_ts]("na32de7e292a6c5a8_70bf2d1b5be2", text, "b").
-attr[ast_ts]("na32de7e292a6c5a8_1934b6f3ab83", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_1934b6f3ab83", expression, 0, "na32de7e292a6c5a8_60d701ab9756").
-node[ast_ts]("na32de7e292a6c5a8_60d701ab9756", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_60d701ab9756", 31).
-child[ast_ts]("na32de7e292a6c5a8_60d701ab9756", function, 0, "na32de7e292a6c5a8_ba6557165960").
-node[ast_ts]("na32de7e292a6c5a8_ba6557165960", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ba6557165960", 31).
-child[ast_ts]("na32de7e292a6c5a8_ba6557165960", module, 0, "na32de7e292a6c5a8_d9fd2a444d77").
-node[ast_ts]("na32de7e292a6c5a8_d9fd2a444d77", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d9fd2a444d77", 31).
-child[ast_ts]("na32de7e292a6c5a8_d9fd2a444d77", c, 0, "na32de7e292a6c5a8_da65c11a747b").
-node[ast_ts]("na32de7e292a6c5a8_da65c11a747b", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_da65c11a747b", 31).
-attr[ast_ts]("na32de7e292a6c5a8_da65c11a747b", text, "B").
-child[ast_ts]("na32de7e292a6c5a8_ba6557165960", id, 0, "na32de7e292a6c5a8_0ae6b8523550").
-node[ast_ts]("na32de7e292a6c5a8_0ae6b8523550", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0ae6b8523550", 31).
-attr[ast_ts]("na32de7e292a6c5a8_0ae6b8523550", text, "readFile").
-child[ast_ts]("na32de7e292a6c5a8_60d701ab9756", argument, 0, "na32de7e292a6c5a8_2430c9b59a1f").
-node[ast_ts]("na32de7e292a6c5a8_2430c9b59a1f", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2430c9b59a1f", 31).
-attr[ast_ts]("na32de7e292a6c5a8_2430c9b59a1f", text, "p").
-child[ast_ts]("na32de7e292a6c5a8_9e01d90af514", statement, 1, "na32de7e292a6c5a8_f1141a373ea9").
-node[ast_ts]("na32de7e292a6c5a8_f1141a373ea9", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f1141a373ea9", 32).
-child[ast_ts]("na32de7e292a6c5a8_f1141a373ea9", c, 0, "na32de7e292a6c5a8_87950b62be2d").
-node[ast_ts]("na32de7e292a6c5a8_87950b62be2d", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_87950b62be2d", 32).
-child[ast_ts]("na32de7e292a6c5a8_87950b62be2d", function, 0, "na32de7e292a6c5a8_6678e68fb9b4").
-node[ast_ts]("na32de7e292a6c5a8_6678e68fb9b4", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6678e68fb9b4", 32).
-child[ast_ts]("na32de7e292a6c5a8_6678e68fb9b4", module, 0, "na32de7e292a6c5a8_4cb1b9758d4d").
-node[ast_ts]("na32de7e292a6c5a8_4cb1b9758d4d", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4cb1b9758d4d", 32).
-child[ast_ts]("na32de7e292a6c5a8_4cb1b9758d4d", c, 0, "na32de7e292a6c5a8_3b8a9e44b933").
-node[ast_ts]("na32de7e292a6c5a8_3b8a9e44b933", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3b8a9e44b933", 32).
-attr[ast_ts]("na32de7e292a6c5a8_3b8a9e44b933", text, "TIO").
-child[ast_ts]("na32de7e292a6c5a8_6678e68fb9b4", id, 0, "na32de7e292a6c5a8_1b37262970b3").
-node[ast_ts]("na32de7e292a6c5a8_1b37262970b3", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1b37262970b3", 32).
-attr[ast_ts]("na32de7e292a6c5a8_1b37262970b3", text, "putStrLn").
-child[ast_ts]("na32de7e292a6c5a8_87950b62be2d", argument, 0, "na32de7e292a6c5a8_3ef77507ed01").
-node[ast_ts]("na32de7e292a6c5a8_3ef77507ed01", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3ef77507ed01", 32).
-child[ast_ts]("na32de7e292a6c5a8_3ef77507ed01", c, 0, "na32de7e292a6c5a8_c11ab81dc82b").
-node[ast_ts]("na32de7e292a6c5a8_c11ab81dc82b", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c11ab81dc82b", 32).
-attr[ast_ts]("na32de7e292a6c5a8_c11ab81dc82b", text, "\"x\"").
-child[ast_ts]("na32de7e292a6c5a8_9e01d90af514", statement, 2, "na32de7e292a6c5a8_634cfb4cd078").
-node[ast_ts]("na32de7e292a6c5a8_634cfb4cd078", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_634cfb4cd078", 33).
-child[ast_ts]("na32de7e292a6c5a8_634cfb4cd078", pattern, 0, "na32de7e292a6c5a8_19d5d942770a").
-node[ast_ts]("na32de7e292a6c5a8_19d5d942770a", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_19d5d942770a", 33).
-attr[ast_ts]("na32de7e292a6c5a8_19d5d942770a", text, "ok").
-attr[ast_ts]("na32de7e292a6c5a8_634cfb4cd078", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_634cfb4cd078", expression, 0, "na32de7e292a6c5a8_2bc6da8b974b").
-node[ast_ts]("na32de7e292a6c5a8_2bc6da8b974b", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2bc6da8b974b", 33).
-child[ast_ts]("na32de7e292a6c5a8_2bc6da8b974b", function, 0, "na32de7e292a6c5a8_74efb9226d87").
-node[ast_ts]("na32de7e292a6c5a8_74efb9226d87", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_74efb9226d87", 33).
-child[ast_ts]("na32de7e292a6c5a8_74efb9226d87", module, 0, "na32de7e292a6c5a8_eecb0583113a").
-node[ast_ts]("na32de7e292a6c5a8_eecb0583113a", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eecb0583113a", 33).
-child[ast_ts]("na32de7e292a6c5a8_eecb0583113a", c, 0, "na32de7e292a6c5a8_2c1c2890be36").
-node[ast_ts]("na32de7e292a6c5a8_2c1c2890be36", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2c1c2890be36", 33).
-attr[ast_ts]("na32de7e292a6c5a8_2c1c2890be36", text, "D").
-child[ast_ts]("na32de7e292a6c5a8_74efb9226d87", id, 0, "na32de7e292a6c5a8_3ff5cb87f9c4").
-node[ast_ts]("na32de7e292a6c5a8_3ff5cb87f9c4", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3ff5cb87f9c4", 33).
-attr[ast_ts]("na32de7e292a6c5a8_3ff5cb87f9c4", text, "doesFileExist").
-child[ast_ts]("na32de7e292a6c5a8_2bc6da8b974b", argument, 0, "na32de7e292a6c5a8_62f1886e8951").
-node[ast_ts]("na32de7e292a6c5a8_62f1886e8951", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_62f1886e8951", 33).
-attr[ast_ts]("na32de7e292a6c5a8_62f1886e8951", text, "p").
-child[ast_ts]("na32de7e292a6c5a8_9e01d90af514", statement, 3, "na32de7e292a6c5a8_49c7048f2ed6").
-node[ast_ts]("na32de7e292a6c5a8_49c7048f2ed6", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_49c7048f2ed6", 34).
-child[ast_ts]("na32de7e292a6c5a8_49c7048f2ed6", c, 0, "na32de7e292a6c5a8_5617e3363aac").
-node[ast_ts]("na32de7e292a6c5a8_5617e3363aac", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5617e3363aac", 34).
-child[ast_ts]("na32de7e292a6c5a8_5617e3363aac", function, 0, "na32de7e292a6c5a8_5709379c270c").
-node[ast_ts]("na32de7e292a6c5a8_5709379c270c", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5709379c270c", 34).
-child[ast_ts]("na32de7e292a6c5a8_5709379c270c", module, 0, "na32de7e292a6c5a8_a23150160353").
-node[ast_ts]("na32de7e292a6c5a8_a23150160353", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a23150160353", 34).
-child[ast_ts]("na32de7e292a6c5a8_a23150160353", c, 0, "na32de7e292a6c5a8_cc28d36f2f5f").
-node[ast_ts]("na32de7e292a6c5a8_cc28d36f2f5f", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cc28d36f2f5f", 34).
-attr[ast_ts]("na32de7e292a6c5a8_cc28d36f2f5f", text, "D").
-child[ast_ts]("na32de7e292a6c5a8_5709379c270c", id, 0, "na32de7e292a6c5a8_4a21d8ea77de").
-node[ast_ts]("na32de7e292a6c5a8_4a21d8ea77de", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4a21d8ea77de", 34).
-attr[ast_ts]("na32de7e292a6c5a8_4a21d8ea77de", text, "removeFile").
-child[ast_ts]("na32de7e292a6c5a8_5617e3363aac", argument, 0, "na32de7e292a6c5a8_7a838fc75ab1").
-node[ast_ts]("na32de7e292a6c5a8_7a838fc75ab1", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7a838fc75ab1", 34).
-attr[ast_ts]("na32de7e292a6c5a8_7a838fc75ab1", text, "p").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 6, "na32de7e292a6c5a8_3494b28ff1e4").
-node[ast_ts]("na32de7e292a6c5a8_3494b28ff1e4", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3494b28ff1e4", 37).
-child[ast_ts]("na32de7e292a6c5a8_3494b28ff1e4", name, 0, "na32de7e292a6c5a8_947cd6e2368b").
-node[ast_ts]("na32de7e292a6c5a8_947cd6e2368b", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_947cd6e2368b", 37).
-attr[ast_ts]("na32de7e292a6c5a8_947cd6e2368b", text, "now").
-child[ast_ts]("na32de7e292a6c5a8_3494b28ff1e4", type, 0, "na32de7e292a6c5a8_c700eddbbe98").
-node[ast_ts]("na32de7e292a6c5a8_c700eddbbe98", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c700eddbbe98", 37).
-child[ast_ts]("na32de7e292a6c5a8_c700eddbbe98", constructor, 0, "na32de7e292a6c5a8_1cfb5c76c66a").
-node[ast_ts]("na32de7e292a6c5a8_1cfb5c76c66a", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1cfb5c76c66a", 37).
-attr[ast_ts]("na32de7e292a6c5a8_1cfb5c76c66a", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_c700eddbbe98", argument, 0, "na32de7e292a6c5a8_c3e88b5776cc").
-node[ast_ts]("na32de7e292a6c5a8_c3e88b5776cc", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c3e88b5776cc", 37).
-attr[ast_ts]("na32de7e292a6c5a8_c3e88b5776cc", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 7, "na32de7e292a6c5a8_b9e51f19310b").
-node[ast_ts]("na32de7e292a6c5a8_b9e51f19310b", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b9e51f19310b", 38).
-last[ast_ts]("na32de7e292a6c5a8_b9e51f19310b", 40).
-child[ast_ts]("na32de7e292a6c5a8_b9e51f19310b", name, 0, "na32de7e292a6c5a8_09d92bc4695b").
-node[ast_ts]("na32de7e292a6c5a8_09d92bc4695b", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_09d92bc4695b", 38).
-attr[ast_ts]("na32de7e292a6c5a8_09d92bc4695b", text, "now").
-child[ast_ts]("na32de7e292a6c5a8_b9e51f19310b", match, 0, "na32de7e292a6c5a8_53107a80fe18").
-node[ast_ts]("na32de7e292a6c5a8_53107a80fe18", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_53107a80fe18", 38).
-last[ast_ts]("na32de7e292a6c5a8_53107a80fe18", 40).
-attr[ast_ts]("na32de7e292a6c5a8_53107a80fe18", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_53107a80fe18", expression, 0, "na32de7e292a6c5a8_0d7bc06127c2").
-node[ast_ts]("na32de7e292a6c5a8_0d7bc06127c2", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0d7bc06127c2", 38).
-last[ast_ts]("na32de7e292a6c5a8_0d7bc06127c2", 40).
-child[ast_ts]("na32de7e292a6c5a8_0d7bc06127c2", statement, 0, "na32de7e292a6c5a8_60c6e01786f8").
-node[ast_ts]("na32de7e292a6c5a8_60c6e01786f8", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_60c6e01786f8", 39).
-child[ast_ts]("na32de7e292a6c5a8_60c6e01786f8", pattern, 0, "na32de7e292a6c5a8_58a7c3a2548d").
-node[ast_ts]("na32de7e292a6c5a8_58a7c3a2548d", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_58a7c3a2548d", 39).
-attr[ast_ts]("na32de7e292a6c5a8_58a7c3a2548d", text, "t").
-attr[ast_ts]("na32de7e292a6c5a8_60c6e01786f8", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_60c6e01786f8", expression, 0, "na32de7e292a6c5a8_189aafbda0fb").
-node[ast_ts]("na32de7e292a6c5a8_189aafbda0fb", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_189aafbda0fb", 39).
-child[ast_ts]("na32de7e292a6c5a8_189aafbda0fb", module, 0, "na32de7e292a6c5a8_10096f8de74c").
-node[ast_ts]("na32de7e292a6c5a8_10096f8de74c", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_10096f8de74c", 39).
-child[ast_ts]("na32de7e292a6c5a8_10096f8de74c", c, 0, "na32de7e292a6c5a8_206f04b3ca23").
-node[ast_ts]("na32de7e292a6c5a8_206f04b3ca23", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_206f04b3ca23", 39).
-attr[ast_ts]("na32de7e292a6c5a8_206f04b3ca23", text, "Data").
-child[ast_ts]("na32de7e292a6c5a8_10096f8de74c", c, 1, "na32de7e292a6c5a8_5c05af689265").
-node[ast_ts]("na32de7e292a6c5a8_5c05af689265", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5c05af689265", 39).
-attr[ast_ts]("na32de7e292a6c5a8_5c05af689265", text, "Time").
-child[ast_ts]("na32de7e292a6c5a8_10096f8de74c", c, 2, "na32de7e292a6c5a8_00c3d98dba7f").
-node[ast_ts]("na32de7e292a6c5a8_00c3d98dba7f", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_00c3d98dba7f", 39).
-attr[ast_ts]("na32de7e292a6c5a8_00c3d98dba7f", text, "Clock").
-child[ast_ts]("na32de7e292a6c5a8_189aafbda0fb", id, 0, "na32de7e292a6c5a8_b09af63a100f").
-node[ast_ts]("na32de7e292a6c5a8_b09af63a100f", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b09af63a100f", 39).
-attr[ast_ts]("na32de7e292a6c5a8_b09af63a100f", text, "getCurrentTime").
-child[ast_ts]("na32de7e292a6c5a8_0d7bc06127c2", statement, 1, "na32de7e292a6c5a8_a9c9b4404162").
-node[ast_ts]("na32de7e292a6c5a8_a9c9b4404162", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a9c9b4404162", 40).
-child[ast_ts]("na32de7e292a6c5a8_a9c9b4404162", c, 0, "na32de7e292a6c5a8_44ebef37be37").
-node[ast_ts]("na32de7e292a6c5a8_44ebef37be37", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_44ebef37be37", 40).
-child[ast_ts]("na32de7e292a6c5a8_44ebef37be37", module, 0, "na32de7e292a6c5a8_d6954af18180").
-node[ast_ts]("na32de7e292a6c5a8_d6954af18180", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d6954af18180", 40).
-child[ast_ts]("na32de7e292a6c5a8_d6954af18180", c, 0, "na32de7e292a6c5a8_e8a95297fc6a").
-node[ast_ts]("na32de7e292a6c5a8_e8a95297fc6a", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e8a95297fc6a", 40).
-attr[ast_ts]("na32de7e292a6c5a8_e8a95297fc6a", text, "System").
-child[ast_ts]("na32de7e292a6c5a8_d6954af18180", c, 1, "na32de7e292a6c5a8_96e80eae7668").
-node[ast_ts]("na32de7e292a6c5a8_96e80eae7668", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_96e80eae7668", 40).
-attr[ast_ts]("na32de7e292a6c5a8_96e80eae7668", text, "Exit").
-child[ast_ts]("na32de7e292a6c5a8_44ebef37be37", id, 0, "na32de7e292a6c5a8_b1e0acb38457").
-node[ast_ts]("na32de7e292a6c5a8_b1e0acb38457", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b1e0acb38457", 40).
-attr[ast_ts]("na32de7e292a6c5a8_b1e0acb38457", text, "exitFailure").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 8, "na32de7e292a6c5a8_ce94e3adff69").
-node[ast_ts]("na32de7e292a6c5a8_ce94e3adff69", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ce94e3adff69", 43).
-child[ast_ts]("na32de7e292a6c5a8_ce94e3adff69", name, 0, "na32de7e292a6c5a8_f069b4d9d2ff").
-node[ast_ts]("na32de7e292a6c5a8_f069b4d9d2ff", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f069b4d9d2ff", 43).
-attr[ast_ts]("na32de7e292a6c5a8_f069b4d9d2ff", text, "nap").
-child[ast_ts]("na32de7e292a6c5a8_ce94e3adff69", type, 0, "na32de7e292a6c5a8_f382c0ab5d0f").
-node[ast_ts]("na32de7e292a6c5a8_f382c0ab5d0f", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f382c0ab5d0f", 43).
-child[ast_ts]("na32de7e292a6c5a8_f382c0ab5d0f", constructor, 0, "na32de7e292a6c5a8_b5b2e7c1b463").
-node[ast_ts]("na32de7e292a6c5a8_b5b2e7c1b463", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b5b2e7c1b463", 43).
-attr[ast_ts]("na32de7e292a6c5a8_b5b2e7c1b463", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_f382c0ab5d0f", argument, 0, "na32de7e292a6c5a8_ea62b566ac71").
-node[ast_ts]("na32de7e292a6c5a8_ea62b566ac71", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ea62b566ac71", 43).
-attr[ast_ts]("na32de7e292a6c5a8_ea62b566ac71", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 9, "na32de7e292a6c5a8_0be526c6e6fa").
-node[ast_ts]("na32de7e292a6c5a8_0be526c6e6fa", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0be526c6e6fa", 44).
-child[ast_ts]("na32de7e292a6c5a8_0be526c6e6fa", name, 0, "na32de7e292a6c5a8_7358c8008849").
-node[ast_ts]("na32de7e292a6c5a8_7358c8008849", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7358c8008849", 44).
-attr[ast_ts]("na32de7e292a6c5a8_7358c8008849", text, "nap").
-child[ast_ts]("na32de7e292a6c5a8_0be526c6e6fa", match, 0, "na32de7e292a6c5a8_14d4cf02fd9a").
-node[ast_ts]("na32de7e292a6c5a8_14d4cf02fd9a", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_14d4cf02fd9a", 44).
-attr[ast_ts]("na32de7e292a6c5a8_14d4cf02fd9a", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_14d4cf02fd9a", expression, 0, "na32de7e292a6c5a8_108b06faf733").
-node[ast_ts]("na32de7e292a6c5a8_108b06faf733", haskell, infix, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_108b06faf733", 44).
-child[ast_ts]("na32de7e292a6c5a8_108b06faf733", left_operand, 0, "na32de7e292a6c5a8_e74a09b6c286").
-node[ast_ts]("na32de7e292a6c5a8_e74a09b6c286", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e74a09b6c286", 44).
-child[ast_ts]("na32de7e292a6c5a8_e74a09b6c286", function, 0, "na32de7e292a6c5a8_72b73f743cc3").
-node[ast_ts]("na32de7e292a6c5a8_72b73f743cc3", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_72b73f743cc3", 44).
-attr[ast_ts]("na32de7e292a6c5a8_72b73f743cc3", text, "threadDelay").
-child[ast_ts]("na32de7e292a6c5a8_e74a09b6c286", argument, 0, "na32de7e292a6c5a8_0ec62d48fafe").
-node[ast_ts]("na32de7e292a6c5a8_0ec62d48fafe", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0ec62d48fafe", 44).
-child[ast_ts]("na32de7e292a6c5a8_0ec62d48fafe", c, 0, "na32de7e292a6c5a8_51b6be58fe36").
-node[ast_ts]("na32de7e292a6c5a8_51b6be58fe36", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_51b6be58fe36", 44).
-attr[ast_ts]("na32de7e292a6c5a8_51b6be58fe36", text, "100").
-child[ast_ts]("na32de7e292a6c5a8_108b06faf733", operator, 0, "na32de7e292a6c5a8_6fb41e0d0f4c").
-node[ast_ts]("na32de7e292a6c5a8_6fb41e0d0f4c", haskell, operator, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6fb41e0d0f4c", 44).
-attr[ast_ts]("na32de7e292a6c5a8_6fb41e0d0f4c", text, ">>").
-child[ast_ts]("na32de7e292a6c5a8_108b06faf733", right_operand, 0, "na32de7e292a6c5a8_cff2ab6f53b7").
-node[ast_ts]("na32de7e292a6c5a8_cff2ab6f53b7", haskell, infix, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cff2ab6f53b7", 44).
-child[ast_ts]("na32de7e292a6c5a8_cff2ab6f53b7", left_operand, 0, "na32de7e292a6c5a8_714c77f846d8").
-node[ast_ts]("na32de7e292a6c5a8_714c77f846d8", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_714c77f846d8", 44).
-child[ast_ts]("na32de7e292a6c5a8_714c77f846d8", function, 0, "na32de7e292a6c5a8_579d2476492c").
-node[ast_ts]("na32de7e292a6c5a8_579d2476492c", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_579d2476492c", 44).
-attr[ast_ts]("na32de7e292a6c5a8_579d2476492c", text, "callCommand").
-child[ast_ts]("na32de7e292a6c5a8_714c77f846d8", argument, 0, "na32de7e292a6c5a8_e690ab9e40bc").
-node[ast_ts]("na32de7e292a6c5a8_e690ab9e40bc", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e690ab9e40bc", 44).
-child[ast_ts]("na32de7e292a6c5a8_e690ab9e40bc", c, 0, "na32de7e292a6c5a8_31ac6c9891c5").
-node[ast_ts]("na32de7e292a6c5a8_31ac6c9891c5", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_31ac6c9891c5", 44).
-attr[ast_ts]("na32de7e292a6c5a8_31ac6c9891c5", text, "\"ls\"").
-child[ast_ts]("na32de7e292a6c5a8_cff2ab6f53b7", operator, 0, "na32de7e292a6c5a8_1141055655d0").
-node[ast_ts]("na32de7e292a6c5a8_1141055655d0", haskell, operator, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1141055655d0", 44).
-attr[ast_ts]("na32de7e292a6c5a8_1141055655d0", text, ">>").
-child[ast_ts]("na32de7e292a6c5a8_cff2ab6f53b7", right_operand, 0, "na32de7e292a6c5a8_f4b3e70a9561").
-node[ast_ts]("na32de7e292a6c5a8_f4b3e70a9561", haskell, infix, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f4b3e70a9561", 44).
-child[ast_ts]("na32de7e292a6c5a8_f4b3e70a9561", left_operand, 0, "na32de7e292a6c5a8_7bee8178722a").
-node[ast_ts]("na32de7e292a6c5a8_7bee8178722a", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7bee8178722a", 44).
-child[ast_ts]("na32de7e292a6c5a8_7bee8178722a", function, 0, "na32de7e292a6c5a8_41b197208fc0").
-node[ast_ts]("na32de7e292a6c5a8_41b197208fc0", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_41b197208fc0", 44).
-attr[ast_ts]("na32de7e292a6c5a8_41b197208fc0", text, "randomRIO").
-child[ast_ts]("na32de7e292a6c5a8_7bee8178722a", argument, 0, "na32de7e292a6c5a8_28c3cfb3f1a7").
-node[ast_ts]("na32de7e292a6c5a8_28c3cfb3f1a7", haskell, tuple, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_28c3cfb3f1a7", 44).
-child[ast_ts]("na32de7e292a6c5a8_28c3cfb3f1a7", element, 0, "na32de7e292a6c5a8_d3101b175d33").
-node[ast_ts]("na32de7e292a6c5a8_d3101b175d33", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d3101b175d33", 44).
-child[ast_ts]("na32de7e292a6c5a8_d3101b175d33", c, 0, "na32de7e292a6c5a8_b67bc4d87bfe").
-node[ast_ts]("na32de7e292a6c5a8_b67bc4d87bfe", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b67bc4d87bfe", 44).
-attr[ast_ts]("na32de7e292a6c5a8_b67bc4d87bfe", text, "1").
-child[ast_ts]("na32de7e292a6c5a8_28c3cfb3f1a7", element, 1, "na32de7e292a6c5a8_4c7c8771805a").
-node[ast_ts]("na32de7e292a6c5a8_4c7c8771805a", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4c7c8771805a", 44).
-child[ast_ts]("na32de7e292a6c5a8_4c7c8771805a", expression, 0, "na32de7e292a6c5a8_817cb46c7488").
-node[ast_ts]("na32de7e292a6c5a8_817cb46c7488", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_817cb46c7488", 44).
-child[ast_ts]("na32de7e292a6c5a8_817cb46c7488", c, 0, "na32de7e292a6c5a8_90cc4c39aafd").
-node[ast_ts]("na32de7e292a6c5a8_90cc4c39aafd", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_90cc4c39aafd", 44).
-attr[ast_ts]("na32de7e292a6c5a8_90cc4c39aafd", text, "6").
-child[ast_ts]("na32de7e292a6c5a8_4c7c8771805a", type, 0, "na32de7e292a6c5a8_c7dbc8e67fcd").
-node[ast_ts]("na32de7e292a6c5a8_c7dbc8e67fcd", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c7dbc8e67fcd", 44).
-attr[ast_ts]("na32de7e292a6c5a8_c7dbc8e67fcd", text, "Int").
-child[ast_ts]("na32de7e292a6c5a8_f4b3e70a9561", operator, 0, "na32de7e292a6c5a8_dae53464dcff").
-node[ast_ts]("na32de7e292a6c5a8_dae53464dcff", haskell, operator, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_dae53464dcff", 44).
-attr[ast_ts]("na32de7e292a6c5a8_dae53464dcff", text, ">>=").
-child[ast_ts]("na32de7e292a6c5a8_f4b3e70a9561", right_operand, 0, "na32de7e292a6c5a8_58d6dfa7d9d8").
-node[ast_ts]("na32de7e292a6c5a8_58d6dfa7d9d8", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_58d6dfa7d9d8", 44).
-attr[ast_ts]("na32de7e292a6c5a8_58d6dfa7d9d8", text, "print").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 10, "na32de7e292a6c5a8_1ecf5d82fa4e").
-node[ast_ts]("na32de7e292a6c5a8_1ecf5d82fa4e", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1ecf5d82fa4e", 46).
-child[ast_ts]("na32de7e292a6c5a8_1ecf5d82fa4e", name, 0, "na32de7e292a6c5a8_3c1d98dc56d7").
-node[ast_ts]("na32de7e292a6c5a8_3c1d98dc56d7", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3c1d98dc56d7", 46).
-attr[ast_ts]("na32de7e292a6c5a8_3c1d98dc56d7", text, "web").
-child[ast_ts]("na32de7e292a6c5a8_1ecf5d82fa4e", type, 0, "na32de7e292a6c5a8_f8a415473b3e").
-node[ast_ts]("na32de7e292a6c5a8_f8a415473b3e", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f8a415473b3e", 46).
-child[ast_ts]("na32de7e292a6c5a8_f8a415473b3e", constructor, 0, "na32de7e292a6c5a8_dae06aaa606e").
-node[ast_ts]("na32de7e292a6c5a8_dae06aaa606e", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_dae06aaa606e", 46).
-attr[ast_ts]("na32de7e292a6c5a8_dae06aaa606e", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_f8a415473b3e", argument, 0, "na32de7e292a6c5a8_461d18df4f18").
-node[ast_ts]("na32de7e292a6c5a8_461d18df4f18", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_461d18df4f18", 46).
-attr[ast_ts]("na32de7e292a6c5a8_461d18df4f18", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 11, "na32de7e292a6c5a8_e321c39143cd").
-node[ast_ts]("na32de7e292a6c5a8_e321c39143cd", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e321c39143cd", 47).
-last[ast_ts]("na32de7e292a6c5a8_e321c39143cd", 49).
-child[ast_ts]("na32de7e292a6c5a8_e321c39143cd", name, 0, "na32de7e292a6c5a8_97ae15159fe2").
-node[ast_ts]("na32de7e292a6c5a8_97ae15159fe2", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_97ae15159fe2", 47).
-attr[ast_ts]("na32de7e292a6c5a8_97ae15159fe2", text, "web").
-child[ast_ts]("na32de7e292a6c5a8_e321c39143cd", match, 0, "na32de7e292a6c5a8_7cb6c3198361").
-node[ast_ts]("na32de7e292a6c5a8_7cb6c3198361", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7cb6c3198361", 47).
-last[ast_ts]("na32de7e292a6c5a8_7cb6c3198361", 49).
-attr[ast_ts]("na32de7e292a6c5a8_7cb6c3198361", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_7cb6c3198361", expression, 0, "na32de7e292a6c5a8_88cda4fd63ff").
-node[ast_ts]("na32de7e292a6c5a8_88cda4fd63ff", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_88cda4fd63ff", 47).
-last[ast_ts]("na32de7e292a6c5a8_88cda4fd63ff", 49).
-child[ast_ts]("na32de7e292a6c5a8_88cda4fd63ff", statement, 0, "na32de7e292a6c5a8_cdf4bb1aacce").
-node[ast_ts]("na32de7e292a6c5a8_cdf4bb1aacce", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cdf4bb1aacce", 48).
-child[ast_ts]("na32de7e292a6c5a8_cdf4bb1aacce", pattern, 0, "na32de7e292a6c5a8_019cf498b7c9").
-node[ast_ts]("na32de7e292a6c5a8_019cf498b7c9", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_019cf498b7c9", 48).
-attr[ast_ts]("na32de7e292a6c5a8_019cf498b7c9", text, "r").
-attr[ast_ts]("na32de7e292a6c5a8_cdf4bb1aacce", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_cdf4bb1aacce", expression, 0, "na32de7e292a6c5a8_eaef8c015d54").
-node[ast_ts]("na32de7e292a6c5a8_eaef8c015d54", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eaef8c015d54", 48).
-child[ast_ts]("na32de7e292a6c5a8_eaef8c015d54", function, 0, "na32de7e292a6c5a8_60e62b2465a9").
-node[ast_ts]("na32de7e292a6c5a8_60e62b2465a9", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_60e62b2465a9", 48).
-attr[ast_ts]("na32de7e292a6c5a8_60e62b2465a9", text, "httpLBS").
-child[ast_ts]("na32de7e292a6c5a8_eaef8c015d54", argument, 0, "na32de7e292a6c5a8_965e77ec2893").
-node[ast_ts]("na32de7e292a6c5a8_965e77ec2893", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_965e77ec2893", 48).
-child[ast_ts]("na32de7e292a6c5a8_965e77ec2893", c, 0, "na32de7e292a6c5a8_802071f0fccd").
-node[ast_ts]("na32de7e292a6c5a8_802071f0fccd", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_802071f0fccd", 48).
-attr[ast_ts]("na32de7e292a6c5a8_802071f0fccd", text, "\"http://x\"").
-child[ast_ts]("na32de7e292a6c5a8_88cda4fd63ff", statement, 1, "na32de7e292a6c5a8_074d0ca25c35").
-node[ast_ts]("na32de7e292a6c5a8_074d0ca25c35", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_074d0ca25c35", 49).
-child[ast_ts]("na32de7e292a6c5a8_074d0ca25c35", c, 0, "na32de7e292a6c5a8_415336a02dea").
-node[ast_ts]("na32de7e292a6c5a8_415336a02dea", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_415336a02dea", 49).
-child[ast_ts]("na32de7e292a6c5a8_415336a02dea", function, 0, "na32de7e292a6c5a8_1d816245b811").
-node[ast_ts]("na32de7e292a6c5a8_1d816245b811", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1d816245b811", 49).
-attr[ast_ts]("na32de7e292a6c5a8_1d816245b811", text, "return").
-child[ast_ts]("na32de7e292a6c5a8_415336a02dea", argument, 0, "na32de7e292a6c5a8_a61cb717cdda").
-node[ast_ts]("na32de7e292a6c5a8_a61cb717cdda", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a61cb717cdda", 49).
-attr[ast_ts]("na32de7e292a6c5a8_a61cb717cdda", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 12, "na32de7e292a6c5a8_cb8a6516d972").
-node[ast_ts]("na32de7e292a6c5a8_cb8a6516d972", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cb8a6516d972", 51).
-child[ast_ts]("na32de7e292a6c5a8_cb8a6516d972", name, 0, "na32de7e292a6c5a8_be9ec360ad6a").
-node[ast_ts]("na32de7e292a6c5a8_be9ec360ad6a", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_be9ec360ad6a", 51).
-attr[ast_ts]("na32de7e292a6c5a8_be9ec360ad6a", text, "sock").
-child[ast_ts]("na32de7e292a6c5a8_cb8a6516d972", type, 0, "na32de7e292a6c5a8_fcdb0b6cf2f2").
-node[ast_ts]("na32de7e292a6c5a8_fcdb0b6cf2f2", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fcdb0b6cf2f2", 51).
-child[ast_ts]("na32de7e292a6c5a8_fcdb0b6cf2f2", constructor, 0, "na32de7e292a6c5a8_fe2678e4ea15").
-node[ast_ts]("na32de7e292a6c5a8_fe2678e4ea15", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fe2678e4ea15", 51).
-attr[ast_ts]("na32de7e292a6c5a8_fe2678e4ea15", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_fcdb0b6cf2f2", argument, 0, "na32de7e292a6c5a8_1c4e85cdd277").
-node[ast_ts]("na32de7e292a6c5a8_1c4e85cdd277", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1c4e85cdd277", 51).
-attr[ast_ts]("na32de7e292a6c5a8_1c4e85cdd277", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 13, "na32de7e292a6c5a8_ed9e684436db").
-node[ast_ts]("na32de7e292a6c5a8_ed9e684436db", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ed9e684436db", 52).
-last[ast_ts]("na32de7e292a6c5a8_ed9e684436db", 54).
-child[ast_ts]("na32de7e292a6c5a8_ed9e684436db", name, 0, "na32de7e292a6c5a8_2ff9314dc1da").
-node[ast_ts]("na32de7e292a6c5a8_2ff9314dc1da", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2ff9314dc1da", 52).
-attr[ast_ts]("na32de7e292a6c5a8_2ff9314dc1da", text, "sock").
-child[ast_ts]("na32de7e292a6c5a8_ed9e684436db", match, 0, "na32de7e292a6c5a8_92a111f47b53").
-node[ast_ts]("na32de7e292a6c5a8_92a111f47b53", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_92a111f47b53", 52).
-last[ast_ts]("na32de7e292a6c5a8_92a111f47b53", 54).
-attr[ast_ts]("na32de7e292a6c5a8_92a111f47b53", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_92a111f47b53", expression, 0, "na32de7e292a6c5a8_625e8b8604ad").
-node[ast_ts]("na32de7e292a6c5a8_625e8b8604ad", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_625e8b8604ad", 52).
-last[ast_ts]("na32de7e292a6c5a8_625e8b8604ad", 54).
-child[ast_ts]("na32de7e292a6c5a8_625e8b8604ad", statement, 0, "na32de7e292a6c5a8_4c69609c68fd").
-node[ast_ts]("na32de7e292a6c5a8_4c69609c68fd", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4c69609c68fd", 53).
-child[ast_ts]("na32de7e292a6c5a8_4c69609c68fd", pattern, 0, "na32de7e292a6c5a8_567ef11dc201").
-node[ast_ts]("na32de7e292a6c5a8_567ef11dc201", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_567ef11dc201", 53).
-attr[ast_ts]("na32de7e292a6c5a8_567ef11dc201", text, "s").
-attr[ast_ts]("na32de7e292a6c5a8_4c69609c68fd", arrow, "<-").
-child[ast_ts]("na32de7e292a6c5a8_4c69609c68fd", expression, 0, "na32de7e292a6c5a8_12d2303323ae").
-node[ast_ts]("na32de7e292a6c5a8_12d2303323ae", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_12d2303323ae", 53).
-child[ast_ts]("na32de7e292a6c5a8_12d2303323ae", function, 0, "na32de7e292a6c5a8_eb68c5781fa1").
-node[ast_ts]("na32de7e292a6c5a8_eb68c5781fa1", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eb68c5781fa1", 53).
-child[ast_ts]("na32de7e292a6c5a8_eb68c5781fa1", function, 0, "na32de7e292a6c5a8_6ee7c5256348").
-node[ast_ts]("na32de7e292a6c5a8_6ee7c5256348", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6ee7c5256348", 53).
-child[ast_ts]("na32de7e292a6c5a8_6ee7c5256348", function, 0, "na32de7e292a6c5a8_3319ab0349c6").
-node[ast_ts]("na32de7e292a6c5a8_3319ab0349c6", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3319ab0349c6", 53).
-attr[ast_ts]("na32de7e292a6c5a8_3319ab0349c6", text, "socket").
-child[ast_ts]("na32de7e292a6c5a8_6ee7c5256348", argument, 0, "na32de7e292a6c5a8_7ffd9c662f9e").
-node[ast_ts]("na32de7e292a6c5a8_7ffd9c662f9e", haskell, constructor, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7ffd9c662f9e", 53).
-attr[ast_ts]("na32de7e292a6c5a8_7ffd9c662f9e", text, "AF_INET").
-child[ast_ts]("na32de7e292a6c5a8_eb68c5781fa1", argument, 0, "na32de7e292a6c5a8_1579a29cd264").
-node[ast_ts]("na32de7e292a6c5a8_1579a29cd264", haskell, constructor, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1579a29cd264", 53).
-attr[ast_ts]("na32de7e292a6c5a8_1579a29cd264", text, "Stream").
-child[ast_ts]("na32de7e292a6c5a8_12d2303323ae", argument, 0, "na32de7e292a6c5a8_5a502ccc17c6").
-node[ast_ts]("na32de7e292a6c5a8_5a502ccc17c6", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5a502ccc17c6", 53).
-child[ast_ts]("na32de7e292a6c5a8_5a502ccc17c6", c, 0, "na32de7e292a6c5a8_8a530e5cb849").
-node[ast_ts]("na32de7e292a6c5a8_8a530e5cb849", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_8a530e5cb849", 53).
-attr[ast_ts]("na32de7e292a6c5a8_8a530e5cb849", text, "0").
-child[ast_ts]("na32de7e292a6c5a8_625e8b8604ad", statement, 1, "na32de7e292a6c5a8_b37f015cdf08").
-node[ast_ts]("na32de7e292a6c5a8_b37f015cdf08", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b37f015cdf08", 54).
-child[ast_ts]("na32de7e292a6c5a8_b37f015cdf08", c, 0, "na32de7e292a6c5a8_c47c9249ad6b").
-node[ast_ts]("na32de7e292a6c5a8_c47c9249ad6b", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c47c9249ad6b", 54).
-child[ast_ts]("na32de7e292a6c5a8_c47c9249ad6b", function, 0, "na32de7e292a6c5a8_2835ea98e3bf").
-node[ast_ts]("na32de7e292a6c5a8_2835ea98e3bf", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2835ea98e3bf", 54).
-child[ast_ts]("na32de7e292a6c5a8_2835ea98e3bf", function, 0, "na32de7e292a6c5a8_2501440052b0").
-node[ast_ts]("na32de7e292a6c5a8_2501440052b0", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2501440052b0", 54).
-attr[ast_ts]("na32de7e292a6c5a8_2501440052b0", text, "connect").
-child[ast_ts]("na32de7e292a6c5a8_2835ea98e3bf", argument, 0, "na32de7e292a6c5a8_cd0fee5c2bc3").
-node[ast_ts]("na32de7e292a6c5a8_cd0fee5c2bc3", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cd0fee5c2bc3", 54).
-attr[ast_ts]("na32de7e292a6c5a8_cd0fee5c2bc3", text, "s").
-child[ast_ts]("na32de7e292a6c5a8_c47c9249ad6b", argument, 0, "na32de7e292a6c5a8_ec690cea6ba5").
-node[ast_ts]("na32de7e292a6c5a8_ec690cea6ba5", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ec690cea6ba5", 54).
-attr[ast_ts]("na32de7e292a6c5a8_ec690cea6ba5", text, "undefined").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 14, "na32de7e292a6c5a8_7adf03b39fdf").
-node[ast_ts]("na32de7e292a6c5a8_7adf03b39fdf", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7adf03b39fdf", 56).
-child[ast_ts]("na32de7e292a6c5a8_7adf03b39fdf", name, 0, "na32de7e292a6c5a8_c76adea62dda").
-node[ast_ts]("na32de7e292a6c5a8_c76adea62dda", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c76adea62dda", 56).
-attr[ast_ts]("na32de7e292a6c5a8_c76adea62dda", text, "pure1").
-child[ast_ts]("na32de7e292a6c5a8_7adf03b39fdf", type, 0, "na32de7e292a6c5a8_a77043275343").
-node[ast_ts]("na32de7e292a6c5a8_a77043275343", haskell, function, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a77043275343", 56).
-child[ast_ts]("na32de7e292a6c5a8_a77043275343", parameter, 0, "na32de7e292a6c5a8_67eb6e07834a").
-node[ast_ts]("na32de7e292a6c5a8_67eb6e07834a", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_67eb6e07834a", 56).
-attr[ast_ts]("na32de7e292a6c5a8_67eb6e07834a", text, "Int").
-attr[ast_ts]("na32de7e292a6c5a8_a77043275343", arrow, "->").
-child[ast_ts]("na32de7e292a6c5a8_a77043275343", result, 0, "na32de7e292a6c5a8_2b1d6db922ea").
-node[ast_ts]("na32de7e292a6c5a8_2b1d6db922ea", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2b1d6db922ea", 56).
-attr[ast_ts]("na32de7e292a6c5a8_2b1d6db922ea", text, "Int").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 15, "na32de7e292a6c5a8_55dbe89e0495").
-node[ast_ts]("na32de7e292a6c5a8_55dbe89e0495", haskell, function, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_55dbe89e0495", 57).
-child[ast_ts]("na32de7e292a6c5a8_55dbe89e0495", name, 0, "na32de7e292a6c5a8_808a5d570202").
-node[ast_ts]("na32de7e292a6c5a8_808a5d570202", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_808a5d570202", 57).
-attr[ast_ts]("na32de7e292a6c5a8_808a5d570202", text, "pure1").
-child[ast_ts]("na32de7e292a6c5a8_55dbe89e0495", patterns, 0, "na32de7e292a6c5a8_3368618eff31").
-node[ast_ts]("na32de7e292a6c5a8_3368618eff31", haskell, patterns, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3368618eff31", 57).
-child[ast_ts]("na32de7e292a6c5a8_3368618eff31", c, 0, "na32de7e292a6c5a8_4dec26c8e03d").
-node[ast_ts]("na32de7e292a6c5a8_4dec26c8e03d", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4dec26c8e03d", 57).
-attr[ast_ts]("na32de7e292a6c5a8_4dec26c8e03d", text, "x").
-child[ast_ts]("na32de7e292a6c5a8_55dbe89e0495", match, 0, "na32de7e292a6c5a8_84f78744caf8").
-node[ast_ts]("na32de7e292a6c5a8_84f78744caf8", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_84f78744caf8", 57).
-attr[ast_ts]("na32de7e292a6c5a8_84f78744caf8", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_84f78744caf8", expression, 0, "na32de7e292a6c5a8_dc8aaaa0a78c").
-node[ast_ts]("na32de7e292a6c5a8_dc8aaaa0a78c", haskell, infix, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_dc8aaaa0a78c", 57).
-child[ast_ts]("na32de7e292a6c5a8_dc8aaaa0a78c", left_operand, 0, "na32de7e292a6c5a8_df4d04a68537").
-node[ast_ts]("na32de7e292a6c5a8_df4d04a68537", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_df4d04a68537", 57).
-attr[ast_ts]("na32de7e292a6c5a8_df4d04a68537", text, "x").
-child[ast_ts]("na32de7e292a6c5a8_dc8aaaa0a78c", operator, 0, "na32de7e292a6c5a8_4d748a0be94d").
-node[ast_ts]("na32de7e292a6c5a8_4d748a0be94d", haskell, operator, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4d748a0be94d", 57).
-attr[ast_ts]("na32de7e292a6c5a8_4d748a0be94d", text, "+").
-child[ast_ts]("na32de7e292a6c5a8_dc8aaaa0a78c", right_operand, 0, "na32de7e292a6c5a8_c87e9e3ef736").
-node[ast_ts]("na32de7e292a6c5a8_c87e9e3ef736", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c87e9e3ef736", 57).
-child[ast_ts]("na32de7e292a6c5a8_c87e9e3ef736", c, 0, "na32de7e292a6c5a8_97a70e2a8427").
-node[ast_ts]("na32de7e292a6c5a8_97a70e2a8427", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_97a70e2a8427", 57).
-attr[ast_ts]("na32de7e292a6c5a8_97a70e2a8427", text, "1").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 16, "na32de7e292a6c5a8_d80e4f51fbf5").
-node[ast_ts]("na32de7e292a6c5a8_d80e4f51fbf5", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d80e4f51fbf5", 60).
-child[ast_ts]("na32de7e292a6c5a8_d80e4f51fbf5", name, 0, "na32de7e292a6c5a8_1324fd654277").
-node[ast_ts]("na32de7e292a6c5a8_1324fd654277", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1324fd654277", 60).
-attr[ast_ts]("na32de7e292a6c5a8_1324fd654277", text, "full").
-child[ast_ts]("na32de7e292a6c5a8_d80e4f51fbf5", type, 0, "na32de7e292a6c5a8_a04b4a89821e").
-node[ast_ts]("na32de7e292a6c5a8_a04b4a89821e", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a04b4a89821e", 60).
-child[ast_ts]("na32de7e292a6c5a8_a04b4a89821e", constructor, 0, "na32de7e292a6c5a8_b5573dab3454").
-node[ast_ts]("na32de7e292a6c5a8_b5573dab3454", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b5573dab3454", 60).
-attr[ast_ts]("na32de7e292a6c5a8_b5573dab3454", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_a04b4a89821e", argument, 0, "na32de7e292a6c5a8_0fc61407e002").
-node[ast_ts]("na32de7e292a6c5a8_0fc61407e002", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0fc61407e002", 60).
-attr[ast_ts]("na32de7e292a6c5a8_0fc61407e002", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 17, "na32de7e292a6c5a8_2767bf16db60").
-node[ast_ts]("na32de7e292a6c5a8_2767bf16db60", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_2767bf16db60", 61).
-last[ast_ts]("na32de7e292a6c5a8_2767bf16db60", 66).
-child[ast_ts]("na32de7e292a6c5a8_2767bf16db60", name, 0, "na32de7e292a6c5a8_6a9bd79e794e").
-node[ast_ts]("na32de7e292a6c5a8_6a9bd79e794e", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_6a9bd79e794e", 61).
-attr[ast_ts]("na32de7e292a6c5a8_6a9bd79e794e", text, "full").
-child[ast_ts]("na32de7e292a6c5a8_2767bf16db60", match, 0, "na32de7e292a6c5a8_683b98903616").
-node[ast_ts]("na32de7e292a6c5a8_683b98903616", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_683b98903616", 61).
-last[ast_ts]("na32de7e292a6c5a8_683b98903616", 66).
-attr[ast_ts]("na32de7e292a6c5a8_683b98903616", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_683b98903616", expression, 0, "na32de7e292a6c5a8_c60afd68f1aa").
-node[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", haskell, do, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", 61).
-last[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", 66).
-child[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", statement, 0, "na32de7e292a6c5a8_ea5b1f58f7db").
-node[ast_ts]("na32de7e292a6c5a8_ea5b1f58f7db", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ea5b1f58f7db", 62).
-child[ast_ts]("na32de7e292a6c5a8_ea5b1f58f7db", c, 0, "na32de7e292a6c5a8_67d69039c4ff").
-node[ast_ts]("na32de7e292a6c5a8_67d69039c4ff", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_67d69039c4ff", 62).
-child[ast_ts]("na32de7e292a6c5a8_67d69039c4ff", function, 0, "na32de7e292a6c5a8_c24ef410277e").
-node[ast_ts]("na32de7e292a6c5a8_c24ef410277e", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c24ef410277e", 62).
-child[ast_ts]("na32de7e292a6c5a8_c24ef410277e", module, 0, "na32de7e292a6c5a8_7bda7f27a8e3").
-node[ast_ts]("na32de7e292a6c5a8_7bda7f27a8e3", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7bda7f27a8e3", 62).
-child[ast_ts]("na32de7e292a6c5a8_7bda7f27a8e3", c, 0, "na32de7e292a6c5a8_d3b4badb1419").
-node[ast_ts]("na32de7e292a6c5a8_d3b4badb1419", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d3b4badb1419", 62).
-attr[ast_ts]("na32de7e292a6c5a8_d3b4badb1419", text, "Prelude").
-child[ast_ts]("na32de7e292a6c5a8_c24ef410277e", id, 0, "na32de7e292a6c5a8_f5c7f87f33b8").
-node[ast_ts]("na32de7e292a6c5a8_f5c7f87f33b8", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f5c7f87f33b8", 62).
-attr[ast_ts]("na32de7e292a6c5a8_f5c7f87f33b8", text, "putStrLn").
-child[ast_ts]("na32de7e292a6c5a8_67d69039c4ff", argument, 0, "na32de7e292a6c5a8_44ec2368e9a2").
-node[ast_ts]("na32de7e292a6c5a8_44ec2368e9a2", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_44ec2368e9a2", 62).
-child[ast_ts]("na32de7e292a6c5a8_44ec2368e9a2", c, 0, "na32de7e292a6c5a8_55b3f63ecfaf").
-node[ast_ts]("na32de7e292a6c5a8_55b3f63ecfaf", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_55b3f63ecfaf", 62).
-attr[ast_ts]("na32de7e292a6c5a8_55b3f63ecfaf", text, "\"x\"").
-child[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", statement, 1, "na32de7e292a6c5a8_4f2690ef8e10").
-node[ast_ts]("na32de7e292a6c5a8_4f2690ef8e10", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_4f2690ef8e10", 63).
-child[ast_ts]("na32de7e292a6c5a8_4f2690ef8e10", c, 0, "na32de7e292a6c5a8_e03f627a5434").
-node[ast_ts]("na32de7e292a6c5a8_e03f627a5434", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e03f627a5434", 63).
-child[ast_ts]("na32de7e292a6c5a8_e03f627a5434", function, 0, "na32de7e292a6c5a8_b29adcd4013f").
-node[ast_ts]("na32de7e292a6c5a8_b29adcd4013f", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b29adcd4013f", 63).
-child[ast_ts]("na32de7e292a6c5a8_b29adcd4013f", module, 0, "na32de7e292a6c5a8_7af409e6a91c").
-node[ast_ts]("na32de7e292a6c5a8_7af409e6a91c", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7af409e6a91c", 63).
-child[ast_ts]("na32de7e292a6c5a8_7af409e6a91c", c, 0, "na32de7e292a6c5a8_157061ba3927").
-node[ast_ts]("na32de7e292a6c5a8_157061ba3927", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_157061ba3927", 63).
-attr[ast_ts]("na32de7e292a6c5a8_157061ba3927", text, "System").
-child[ast_ts]("na32de7e292a6c5a8_7af409e6a91c", c, 1, "na32de7e292a6c5a8_1a5674bb22a1").
-node[ast_ts]("na32de7e292a6c5a8_1a5674bb22a1", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1a5674bb22a1", 63).
-attr[ast_ts]("na32de7e292a6c5a8_1a5674bb22a1", text, "Exit").
-child[ast_ts]("na32de7e292a6c5a8_b29adcd4013f", id, 0, "na32de7e292a6c5a8_d9b2cc377829").
-node[ast_ts]("na32de7e292a6c5a8_d9b2cc377829", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d9b2cc377829", 63).
-attr[ast_ts]("na32de7e292a6c5a8_d9b2cc377829", text, "exitWith").
-child[ast_ts]("na32de7e292a6c5a8_e03f627a5434", argument, 0, "na32de7e292a6c5a8_e9c8a2e5f1f5").
-node[ast_ts]("na32de7e292a6c5a8_e9c8a2e5f1f5", haskell, parens, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e9c8a2e5f1f5", 63).
-child[ast_ts]("na32de7e292a6c5a8_e9c8a2e5f1f5", expression, 0, "na32de7e292a6c5a8_cc5762b45ce8").
-node[ast_ts]("na32de7e292a6c5a8_cc5762b45ce8", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_cc5762b45ce8", 63).
-child[ast_ts]("na32de7e292a6c5a8_cc5762b45ce8", function, 0, "na32de7e292a6c5a8_f8a5e794c8f7").
-node[ast_ts]("na32de7e292a6c5a8_f8a5e794c8f7", haskell, constructor, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f8a5e794c8f7", 63).
-attr[ast_ts]("na32de7e292a6c5a8_f8a5e794c8f7", text, "ExitFailure").
-child[ast_ts]("na32de7e292a6c5a8_cc5762b45ce8", argument, 0, "na32de7e292a6c5a8_eac58830f92d").
-node[ast_ts]("na32de7e292a6c5a8_eac58830f92d", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eac58830f92d", 63).
-child[ast_ts]("na32de7e292a6c5a8_eac58830f92d", c, 0, "na32de7e292a6c5a8_a5bac6326af5").
-node[ast_ts]("na32de7e292a6c5a8_a5bac6326af5", haskell, integer, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a5bac6326af5", 63).
-attr[ast_ts]("na32de7e292a6c5a8_a5bac6326af5", text, "2").
-child[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", statement, 2, "na32de7e292a6c5a8_21c5f1b88ad2").
-node[ast_ts]("na32de7e292a6c5a8_21c5f1b88ad2", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_21c5f1b88ad2", 64).
-child[ast_ts]("na32de7e292a6c5a8_21c5f1b88ad2", c, 0, "na32de7e292a6c5a8_eeb50cbfff67").
-node[ast_ts]("na32de7e292a6c5a8_eeb50cbfff67", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_eeb50cbfff67", 64).
-child[ast_ts]("na32de7e292a6c5a8_eeb50cbfff67", function, 0, "na32de7e292a6c5a8_fb0c9d6ef422").
-node[ast_ts]("na32de7e292a6c5a8_fb0c9d6ef422", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fb0c9d6ef422", 64).
-child[ast_ts]("na32de7e292a6c5a8_fb0c9d6ef422", function, 0, "na32de7e292a6c5a8_3d0c30562693").
-node[ast_ts]("na32de7e292a6c5a8_3d0c30562693", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_3d0c30562693", 64).
-child[ast_ts]("na32de7e292a6c5a8_3d0c30562693", module, 0, "na32de7e292a6c5a8_65db7f3b89cd").
-node[ast_ts]("na32de7e292a6c5a8_65db7f3b89cd", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_65db7f3b89cd", 64).
-child[ast_ts]("na32de7e292a6c5a8_65db7f3b89cd", c, 0, "na32de7e292a6c5a8_bd03e7653180").
-node[ast_ts]("na32de7e292a6c5a8_bd03e7653180", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_bd03e7653180", 64).
-attr[ast_ts]("na32de7e292a6c5a8_bd03e7653180", text, "System").
-child[ast_ts]("na32de7e292a6c5a8_65db7f3b89cd", c, 1, "na32de7e292a6c5a8_72bbbf482c84").
-node[ast_ts]("na32de7e292a6c5a8_72bbbf482c84", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_72bbbf482c84", 64).
-attr[ast_ts]("na32de7e292a6c5a8_72bbbf482c84", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_3d0c30562693", id, 0, "na32de7e292a6c5a8_667acf4caae6").
-node[ast_ts]("na32de7e292a6c5a8_667acf4caae6", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_667acf4caae6", 64).
-attr[ast_ts]("na32de7e292a6c5a8_667acf4caae6", text, "hPutStrLn").
-child[ast_ts]("na32de7e292a6c5a8_fb0c9d6ef422", argument, 0, "na32de7e292a6c5a8_1cf48022b6cf").
-node[ast_ts]("na32de7e292a6c5a8_1cf48022b6cf", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_1cf48022b6cf", 64).
-attr[ast_ts]("na32de7e292a6c5a8_1cf48022b6cf", text, "stderr").
-child[ast_ts]("na32de7e292a6c5a8_eeb50cbfff67", argument, 0, "na32de7e292a6c5a8_d67627246d43").
-node[ast_ts]("na32de7e292a6c5a8_d67627246d43", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_d67627246d43", 64).
-child[ast_ts]("na32de7e292a6c5a8_d67627246d43", c, 0, "na32de7e292a6c5a8_a701608de157").
-node[ast_ts]("na32de7e292a6c5a8_a701608de157", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a701608de157", 64).
-attr[ast_ts]("na32de7e292a6c5a8_a701608de157", text, "\"e\"").
-child[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", statement, 3, "na32de7e292a6c5a8_db292c0964a9").
-node[ast_ts]("na32de7e292a6c5a8_db292c0964a9", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_db292c0964a9", 65).
-child[ast_ts]("na32de7e292a6c5a8_db292c0964a9", c, 0, "na32de7e292a6c5a8_c92f1a738264").
-node[ast_ts]("na32de7e292a6c5a8_c92f1a738264", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c92f1a738264", 65).
-child[ast_ts]("na32de7e292a6c5a8_c92f1a738264", function, 0, "na32de7e292a6c5a8_b1bb8503b18b").
-node[ast_ts]("na32de7e292a6c5a8_b1bb8503b18b", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b1bb8503b18b", 65).
-child[ast_ts]("na32de7e292a6c5a8_b1bb8503b18b", function, 0, "na32de7e292a6c5a8_b8c074c9bfbf").
-node[ast_ts]("na32de7e292a6c5a8_b8c074c9bfbf", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b8c074c9bfbf", 65).
-child[ast_ts]("na32de7e292a6c5a8_b8c074c9bfbf", module, 0, "na32de7e292a6c5a8_91c957b6476f").
-node[ast_ts]("na32de7e292a6c5a8_91c957b6476f", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_91c957b6476f", 65).
-child[ast_ts]("na32de7e292a6c5a8_91c957b6476f", c, 0, "na32de7e292a6c5a8_efdab1223000").
-node[ast_ts]("na32de7e292a6c5a8_efdab1223000", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_efdab1223000", 65).
-attr[ast_ts]("na32de7e292a6c5a8_efdab1223000", text, "System").
-child[ast_ts]("na32de7e292a6c5a8_91c957b6476f", c, 1, "na32de7e292a6c5a8_56ea0b9db9e5").
-node[ast_ts]("na32de7e292a6c5a8_56ea0b9db9e5", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_56ea0b9db9e5", 65).
-attr[ast_ts]("na32de7e292a6c5a8_56ea0b9db9e5", text, "Environment").
-child[ast_ts]("na32de7e292a6c5a8_b8c074c9bfbf", id, 0, "na32de7e292a6c5a8_946f39bf8c94").
-node[ast_ts]("na32de7e292a6c5a8_946f39bf8c94", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_946f39bf8c94", 65).
-attr[ast_ts]("na32de7e292a6c5a8_946f39bf8c94", text, "setEnv").
-child[ast_ts]("na32de7e292a6c5a8_b1bb8503b18b", argument, 0, "na32de7e292a6c5a8_918c8ca9f020").
-node[ast_ts]("na32de7e292a6c5a8_918c8ca9f020", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_918c8ca9f020", 65).
-child[ast_ts]("na32de7e292a6c5a8_918c8ca9f020", c, 0, "na32de7e292a6c5a8_e09758c5fbdc").
-node[ast_ts]("na32de7e292a6c5a8_e09758c5fbdc", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e09758c5fbdc", 65).
-attr[ast_ts]("na32de7e292a6c5a8_e09758c5fbdc", text, "\"A\"").
-child[ast_ts]("na32de7e292a6c5a8_c92f1a738264", argument, 0, "na32de7e292a6c5a8_0749b5153fe0").
-node[ast_ts]("na32de7e292a6c5a8_0749b5153fe0", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_0749b5153fe0", 65).
-child[ast_ts]("na32de7e292a6c5a8_0749b5153fe0", c, 0, "na32de7e292a6c5a8_c88196db7983").
-node[ast_ts]("na32de7e292a6c5a8_c88196db7983", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c88196db7983", 65).
-attr[ast_ts]("na32de7e292a6c5a8_c88196db7983", text, "\"b\"").
-child[ast_ts]("na32de7e292a6c5a8_c60afd68f1aa", statement, 4, "na32de7e292a6c5a8_282e0e44a5b0").
-node[ast_ts]("na32de7e292a6c5a8_282e0e44a5b0", haskell, exp, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_282e0e44a5b0", 66).
-child[ast_ts]("na32de7e292a6c5a8_282e0e44a5b0", c, 0, "na32de7e292a6c5a8_05c77ef63326").
-node[ast_ts]("na32de7e292a6c5a8_05c77ef63326", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_05c77ef63326", 66).
-child[ast_ts]("na32de7e292a6c5a8_05c77ef63326", function, 0, "na32de7e292a6c5a8_f8b9d86ebd10").
-node[ast_ts]("na32de7e292a6c5a8_f8b9d86ebd10", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_f8b9d86ebd10", 66).
-child[ast_ts]("na32de7e292a6c5a8_f8b9d86ebd10", function, 0, "na32de7e292a6c5a8_fd7b0b60149d").
-node[ast_ts]("na32de7e292a6c5a8_fd7b0b60149d", haskell, qualified, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fd7b0b60149d", 66).
-child[ast_ts]("na32de7e292a6c5a8_fd7b0b60149d", module, 0, "na32de7e292a6c5a8_5252c4c7adf3").
-node[ast_ts]("na32de7e292a6c5a8_5252c4c7adf3", haskell, module, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_5252c4c7adf3", 66).
-child[ast_ts]("na32de7e292a6c5a8_5252c4c7adf3", c, 0, "na32de7e292a6c5a8_b94a6ff93e50").
-node[ast_ts]("na32de7e292a6c5a8_b94a6ff93e50", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b94a6ff93e50", 66).
-attr[ast_ts]("na32de7e292a6c5a8_b94a6ff93e50", text, "System").
-child[ast_ts]("na32de7e292a6c5a8_5252c4c7adf3", c, 1, "na32de7e292a6c5a8_294aff7b51a4").
-node[ast_ts]("na32de7e292a6c5a8_294aff7b51a4", haskell, module_id, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_294aff7b51a4", 66).
-attr[ast_ts]("na32de7e292a6c5a8_294aff7b51a4", text, "Process").
-child[ast_ts]("na32de7e292a6c5a8_fd7b0b60149d", id, 0, "na32de7e292a6c5a8_a1e6cbc5fd0e").
-node[ast_ts]("na32de7e292a6c5a8_a1e6cbc5fd0e", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_a1e6cbc5fd0e", 66).
-attr[ast_ts]("na32de7e292a6c5a8_a1e6cbc5fd0e", text, "callProcess").
-child[ast_ts]("na32de7e292a6c5a8_f8b9d86ebd10", argument, 0, "na32de7e292a6c5a8_58c0df503bf2").
-node[ast_ts]("na32de7e292a6c5a8_58c0df503bf2", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_58c0df503bf2", 66).
-child[ast_ts]("na32de7e292a6c5a8_58c0df503bf2", c, 0, "na32de7e292a6c5a8_b57e6bdf999d").
-node[ast_ts]("na32de7e292a6c5a8_b57e6bdf999d", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_b57e6bdf999d", 66).
-attr[ast_ts]("na32de7e292a6c5a8_b57e6bdf999d", text, "\"ls\"").
-child[ast_ts]("na32de7e292a6c5a8_05c77ef63326", argument, 0, "na32de7e292a6c5a8_faa8ea735575").
-node[ast_ts]("na32de7e292a6c5a8_faa8ea735575", haskell, list, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_faa8ea735575", 66).
-attr[ast_ts]("na32de7e292a6c5a8_faa8ea735575", text, "[]").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 18, "na32de7e292a6c5a8_9663eb709af7").
-node[ast_ts]("na32de7e292a6c5a8_9663eb709af7", haskell, signature, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_9663eb709af7", 69).
-child[ast_ts]("na32de7e292a6c5a8_9663eb709af7", name, 0, "na32de7e292a6c5a8_7891edf93ca4").
-node[ast_ts]("na32de7e292a6c5a8_7891edf93ca4", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7891edf93ca4", 69).
-attr[ast_ts]("na32de7e292a6c5a8_7891edf93ca4", text, "chain").
-child[ast_ts]("na32de7e292a6c5a8_9663eb709af7", type, 0, "na32de7e292a6c5a8_c46cf6f4dfbf").
-node[ast_ts]("na32de7e292a6c5a8_c46cf6f4dfbf", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_c46cf6f4dfbf", 69).
-child[ast_ts]("na32de7e292a6c5a8_c46cf6f4dfbf", constructor, 0, "na32de7e292a6c5a8_8feb8bb44809").
-node[ast_ts]("na32de7e292a6c5a8_8feb8bb44809", haskell, name, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_8feb8bb44809", 69).
-attr[ast_ts]("na32de7e292a6c5a8_8feb8bb44809", text, "IO").
-child[ast_ts]("na32de7e292a6c5a8_c46cf6f4dfbf", argument, 0, "na32de7e292a6c5a8_82ba42b40793").
-node[ast_ts]("na32de7e292a6c5a8_82ba42b40793", haskell, unit, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_82ba42b40793", 69).
-attr[ast_ts]("na32de7e292a6c5a8_82ba42b40793", text, "()").
-child[ast_ts]("na32de7e292a6c5a8_eb38fa210aae", c, 19, "na32de7e292a6c5a8_262378b87874").
-node[ast_ts]("na32de7e292a6c5a8_262378b87874", haskell, bind, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_262378b87874", 70).
-child[ast_ts]("na32de7e292a6c5a8_262378b87874", name, 0, "na32de7e292a6c5a8_ff9b85b42f1b").
-node[ast_ts]("na32de7e292a6c5a8_ff9b85b42f1b", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_ff9b85b42f1b", 70).
-attr[ast_ts]("na32de7e292a6c5a8_ff9b85b42f1b", text, "chain").
-child[ast_ts]("na32de7e292a6c5a8_262378b87874", match, 0, "na32de7e292a6c5a8_7029ce038366").
-node[ast_ts]("na32de7e292a6c5a8_7029ce038366", haskell, match, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7029ce038366", 70).
-attr[ast_ts]("na32de7e292a6c5a8_7029ce038366", token, "=").
-child[ast_ts]("na32de7e292a6c5a8_7029ce038366", expression, 0, "na32de7e292a6c5a8_7e58c825e267").
-node[ast_ts]("na32de7e292a6c5a8_7e58c825e267", haskell, infix, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_7e58c825e267", 70).
-child[ast_ts]("na32de7e292a6c5a8_7e58c825e267", left_operand, 0, "na32de7e292a6c5a8_04927f673425").
-node[ast_ts]("na32de7e292a6c5a8_04927f673425", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_04927f673425", 70).
-attr[ast_ts]("na32de7e292a6c5a8_04927f673425", text, "greet").
-child[ast_ts]("na32de7e292a6c5a8_7e58c825e267", operator, 0, "na32de7e292a6c5a8_176072868632").
-node[ast_ts]("na32de7e292a6c5a8_176072868632", haskell, operator, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_176072868632", 70).
-attr[ast_ts]("na32de7e292a6c5a8_176072868632", text, ">>").
-child[ast_ts]("na32de7e292a6c5a8_7e58c825e267", right_operand, 0, "na32de7e292a6c5a8_fb16ad07b3b8").
-node[ast_ts]("na32de7e292a6c5a8_fb16ad07b3b8", haskell, apply, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_fb16ad07b3b8", 70).
-child[ast_ts]("na32de7e292a6c5a8_fb16ad07b3b8", function, 0, "na32de7e292a6c5a8_8201bd310db3").
-node[ast_ts]("na32de7e292a6c5a8_8201bd310db3", haskell, variable, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_8201bd310db3", 70).
-attr[ast_ts]("na32de7e292a6c5a8_8201bd310db3", text, "slurp").
-child[ast_ts]("na32de7e292a6c5a8_fb16ad07b3b8", argument, 0, "na32de7e292a6c5a8_535a474a02fd").
-node[ast_ts]("na32de7e292a6c5a8_535a474a02fd", haskell, literal, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_535a474a02fd", 70).
-child[ast_ts]("na32de7e292a6c5a8_535a474a02fd", c, 0, "na32de7e292a6c5a8_e73fd69a675f").
-node[ast_ts]("na32de7e292a6c5a8_e73fd69a675f", haskell, string, "Main.hs").
-line[ast_ts]("na32de7e292a6c5a8_e73fd69a675f", 70).
-attr[ast_ts]("na32de7e292a6c5a8_e73fd69a675f", text, "\"p\"").
+child[ast_ts]("na32de7e292a6c5a8_root", declarations, 0, "na32de7e292a6c5a8_25f7de325cb5").
+node[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", haskell, declarations, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", 17).
+last[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", 78).
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 0, "na32de7e292a6c5a8_21f239267fa3").
+node[ast_ts]("na32de7e292a6c5a8_21f239267fa3", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_21f239267fa3", 17).
+child[ast_ts]("na32de7e292a6c5a8_21f239267fa3", name, 0, "na32de7e292a6c5a8_b4b906236e7a").
+node[ast_ts]("na32de7e292a6c5a8_b4b906236e7a", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b4b906236e7a", 17).
+attr[ast_ts]("na32de7e292a6c5a8_b4b906236e7a", text, "greet").
+child[ast_ts]("na32de7e292a6c5a8_21f239267fa3", type, 0, "na32de7e292a6c5a8_6a96b449dbc8").
+node[ast_ts]("na32de7e292a6c5a8_6a96b449dbc8", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6a96b449dbc8", 17).
+child[ast_ts]("na32de7e292a6c5a8_6a96b449dbc8", constructor, 0, "na32de7e292a6c5a8_c44f8b9006cb").
+node[ast_ts]("na32de7e292a6c5a8_c44f8b9006cb", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c44f8b9006cb", 17).
+attr[ast_ts]("na32de7e292a6c5a8_c44f8b9006cb", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_6a96b449dbc8", argument, 0, "na32de7e292a6c5a8_1e2f164ee6a9").
+node[ast_ts]("na32de7e292a6c5a8_1e2f164ee6a9", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1e2f164ee6a9", 17).
+attr[ast_ts]("na32de7e292a6c5a8_1e2f164ee6a9", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 1, "na32de7e292a6c5a8_5cf5f8daf184").
+node[ast_ts]("na32de7e292a6c5a8_5cf5f8daf184", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5cf5f8daf184", 18).
+last[ast_ts]("na32de7e292a6c5a8_5cf5f8daf184", 22).
+child[ast_ts]("na32de7e292a6c5a8_5cf5f8daf184", name, 0, "na32de7e292a6c5a8_110ddc567e8f").
+node[ast_ts]("na32de7e292a6c5a8_110ddc567e8f", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_110ddc567e8f", 18).
+attr[ast_ts]("na32de7e292a6c5a8_110ddc567e8f", text, "greet").
+child[ast_ts]("na32de7e292a6c5a8_5cf5f8daf184", match, 0, "na32de7e292a6c5a8_bc7cb380daf6").
+node[ast_ts]("na32de7e292a6c5a8_bc7cb380daf6", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bc7cb380daf6", 18).
+last[ast_ts]("na32de7e292a6c5a8_bc7cb380daf6", 22).
+attr[ast_ts]("na32de7e292a6c5a8_bc7cb380daf6", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_bc7cb380daf6", expression, 0, "na32de7e292a6c5a8_fcc69ba7d0df").
+node[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", 18).
+last[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", 22).
+child[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", statement, 0, "na32de7e292a6c5a8_24fcb552e2ca").
+node[ast_ts]("na32de7e292a6c5a8_24fcb552e2ca", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_24fcb552e2ca", 19).
+child[ast_ts]("na32de7e292a6c5a8_24fcb552e2ca", c, 0, "na32de7e292a6c5a8_01c56e10df02").
+node[ast_ts]("na32de7e292a6c5a8_01c56e10df02", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_01c56e10df02", 19).
+child[ast_ts]("na32de7e292a6c5a8_01c56e10df02", function, 0, "na32de7e292a6c5a8_751171305ac2").
+node[ast_ts]("na32de7e292a6c5a8_751171305ac2", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_751171305ac2", 19).
+attr[ast_ts]("na32de7e292a6c5a8_751171305ac2", text, "putStrLn").
+child[ast_ts]("na32de7e292a6c5a8_01c56e10df02", argument, 0, "na32de7e292a6c5a8_5b1445c23855").
+node[ast_ts]("na32de7e292a6c5a8_5b1445c23855", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5b1445c23855", 19).
+child[ast_ts]("na32de7e292a6c5a8_5b1445c23855", c, 0, "na32de7e292a6c5a8_54ea2a62391f").
+node[ast_ts]("na32de7e292a6c5a8_54ea2a62391f", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_54ea2a62391f", 19).
+attr[ast_ts]("na32de7e292a6c5a8_54ea2a62391f", text, "\"hi\"").
+child[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", statement, 1, "na32de7e292a6c5a8_d74dc1e6ddde").
+node[ast_ts]("na32de7e292a6c5a8_d74dc1e6ddde", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d74dc1e6ddde", 20).
+child[ast_ts]("na32de7e292a6c5a8_d74dc1e6ddde", pattern, 0, "na32de7e292a6c5a8_83903bcbd86e").
+node[ast_ts]("na32de7e292a6c5a8_83903bcbd86e", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_83903bcbd86e", 20).
+attr[ast_ts]("na32de7e292a6c5a8_83903bcbd86e", text, "s").
+attr[ast_ts]("na32de7e292a6c5a8_d74dc1e6ddde", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_d74dc1e6ddde", expression, 0, "na32de7e292a6c5a8_b0be0772f261").
+node[ast_ts]("na32de7e292a6c5a8_b0be0772f261", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b0be0772f261", 20).
+attr[ast_ts]("na32de7e292a6c5a8_b0be0772f261", text, "getLine").
+child[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", statement, 2, "na32de7e292a6c5a8_f7a705cb133d").
+node[ast_ts]("na32de7e292a6c5a8_f7a705cb133d", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f7a705cb133d", 21).
+child[ast_ts]("na32de7e292a6c5a8_f7a705cb133d", c, 0, "na32de7e292a6c5a8_8d9745033aff").
+node[ast_ts]("na32de7e292a6c5a8_8d9745033aff", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8d9745033aff", 21).
+child[ast_ts]("na32de7e292a6c5a8_8d9745033aff", function, 0, "na32de7e292a6c5a8_36cc450aec22").
+node[ast_ts]("na32de7e292a6c5a8_36cc450aec22", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_36cc450aec22", 21).
+child[ast_ts]("na32de7e292a6c5a8_36cc450aec22", function, 0, "na32de7e292a6c5a8_40589fee2bd6").
+node[ast_ts]("na32de7e292a6c5a8_40589fee2bd6", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_40589fee2bd6", 21).
+attr[ast_ts]("na32de7e292a6c5a8_40589fee2bd6", text, "writeFile").
+child[ast_ts]("na32de7e292a6c5a8_36cc450aec22", argument, 0, "na32de7e292a6c5a8_95f58bfb6a76").
+node[ast_ts]("na32de7e292a6c5a8_95f58bfb6a76", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_95f58bfb6a76", 21).
+child[ast_ts]("na32de7e292a6c5a8_95f58bfb6a76", c, 0, "na32de7e292a6c5a8_c3d4a38e6d1c").
+node[ast_ts]("na32de7e292a6c5a8_c3d4a38e6d1c", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c3d4a38e6d1c", 21).
+attr[ast_ts]("na32de7e292a6c5a8_c3d4a38e6d1c", text, "\"out.txt\"").
+child[ast_ts]("na32de7e292a6c5a8_8d9745033aff", argument, 0, "na32de7e292a6c5a8_0cbf74ee53aa").
+node[ast_ts]("na32de7e292a6c5a8_0cbf74ee53aa", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0cbf74ee53aa", 21).
+attr[ast_ts]("na32de7e292a6c5a8_0cbf74ee53aa", text, "s").
+child[ast_ts]("na32de7e292a6c5a8_fcc69ba7d0df", statement, 3, "na32de7e292a6c5a8_9e2e7e26ef83").
+node[ast_ts]("na32de7e292a6c5a8_9e2e7e26ef83", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9e2e7e26ef83", 22).
+child[ast_ts]("na32de7e292a6c5a8_9e2e7e26ef83", c, 0, "na32de7e292a6c5a8_dcf5dd9b3e5e").
+node[ast_ts]("na32de7e292a6c5a8_dcf5dd9b3e5e", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_dcf5dd9b3e5e", 22).
+child[ast_ts]("na32de7e292a6c5a8_dcf5dd9b3e5e", function, 0, "na32de7e292a6c5a8_6cbf2926ee9f").
+node[ast_ts]("na32de7e292a6c5a8_6cbf2926ee9f", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6cbf2926ee9f", 22).
+attr[ast_ts]("na32de7e292a6c5a8_6cbf2926ee9f", text, "hFlush").
+child[ast_ts]("na32de7e292a6c5a8_dcf5dd9b3e5e", argument, 0, "na32de7e292a6c5a8_f74901385188").
+node[ast_ts]("na32de7e292a6c5a8_f74901385188", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f74901385188", 22).
+attr[ast_ts]("na32de7e292a6c5a8_f74901385188", text, "stdout").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 2, "na32de7e292a6c5a8_003682ad775d").
+node[ast_ts]("na32de7e292a6c5a8_003682ad775d", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_003682ad775d", 25).
+child[ast_ts]("na32de7e292a6c5a8_003682ad775d", name, 0, "na32de7e292a6c5a8_1649ad11b793").
+node[ast_ts]("na32de7e292a6c5a8_1649ad11b793", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1649ad11b793", 25).
+attr[ast_ts]("na32de7e292a6c5a8_1649ad11b793", text, "args").
+child[ast_ts]("na32de7e292a6c5a8_003682ad775d", type, 0, "na32de7e292a6c5a8_ac7722026a48").
+node[ast_ts]("na32de7e292a6c5a8_ac7722026a48", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_ac7722026a48", 25).
+child[ast_ts]("na32de7e292a6c5a8_ac7722026a48", constructor, 0, "na32de7e292a6c5a8_903a6576858e").
+node[ast_ts]("na32de7e292a6c5a8_903a6576858e", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_903a6576858e", 25).
+attr[ast_ts]("na32de7e292a6c5a8_903a6576858e", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_ac7722026a48", argument, 0, "na32de7e292a6c5a8_d50d785622bd").
+node[ast_ts]("na32de7e292a6c5a8_d50d785622bd", haskell, list, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d50d785622bd", 25).
+child[ast_ts]("na32de7e292a6c5a8_d50d785622bd", element, 0, "na32de7e292a6c5a8_49c729153ccb").
+node[ast_ts]("na32de7e292a6c5a8_49c729153ccb", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_49c729153ccb", 25).
+attr[ast_ts]("na32de7e292a6c5a8_49c729153ccb", text, "String").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 3, "na32de7e292a6c5a8_ecb90c4ad910").
+node[ast_ts]("na32de7e292a6c5a8_ecb90c4ad910", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_ecb90c4ad910", 26).
+child[ast_ts]("na32de7e292a6c5a8_ecb90c4ad910", name, 0, "na32de7e292a6c5a8_9a71610bb893").
+node[ast_ts]("na32de7e292a6c5a8_9a71610bb893", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9a71610bb893", 26).
+attr[ast_ts]("na32de7e292a6c5a8_9a71610bb893", text, "args").
+child[ast_ts]("na32de7e292a6c5a8_ecb90c4ad910", match, 0, "na32de7e292a6c5a8_15c7635cb6bb").
+node[ast_ts]("na32de7e292a6c5a8_15c7635cb6bb", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_15c7635cb6bb", 26).
+attr[ast_ts]("na32de7e292a6c5a8_15c7635cb6bb", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_15c7635cb6bb", expression, 0, "na32de7e292a6c5a8_713f19c3a3cf").
+node[ast_ts]("na32de7e292a6c5a8_713f19c3a3cf", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_713f19c3a3cf", 26).
+attr[ast_ts]("na32de7e292a6c5a8_713f19c3a3cf", text, "getArgs").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 4, "na32de7e292a6c5a8_a5614e7cc96c").
+node[ast_ts]("na32de7e292a6c5a8_a5614e7cc96c", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a5614e7cc96c", 29).
+child[ast_ts]("na32de7e292a6c5a8_a5614e7cc96c", name, 0, "na32de7e292a6c5a8_1b104ad99ead").
+node[ast_ts]("na32de7e292a6c5a8_1b104ad99ead", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1b104ad99ead", 29).
+attr[ast_ts]("na32de7e292a6c5a8_1b104ad99ead", text, "slurp").
+child[ast_ts]("na32de7e292a6c5a8_a5614e7cc96c", type, 0, "na32de7e292a6c5a8_ee344e36661e").
+node[ast_ts]("na32de7e292a6c5a8_ee344e36661e", haskell, function, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_ee344e36661e", 29).
+child[ast_ts]("na32de7e292a6c5a8_ee344e36661e", parameter, 0, "na32de7e292a6c5a8_eb9ac698c79e").
+node[ast_ts]("na32de7e292a6c5a8_eb9ac698c79e", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_eb9ac698c79e", 29).
+attr[ast_ts]("na32de7e292a6c5a8_eb9ac698c79e", text, "FilePath").
+attr[ast_ts]("na32de7e292a6c5a8_ee344e36661e", arrow, "->").
+child[ast_ts]("na32de7e292a6c5a8_ee344e36661e", result, 0, "na32de7e292a6c5a8_51e86e8e477a").
+node[ast_ts]("na32de7e292a6c5a8_51e86e8e477a", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_51e86e8e477a", 29).
+child[ast_ts]("na32de7e292a6c5a8_51e86e8e477a", constructor, 0, "na32de7e292a6c5a8_f9f4b958aead").
+node[ast_ts]("na32de7e292a6c5a8_f9f4b958aead", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f9f4b958aead", 29).
+attr[ast_ts]("na32de7e292a6c5a8_f9f4b958aead", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_51e86e8e477a", argument, 0, "na32de7e292a6c5a8_d57eb8e4d05f").
+node[ast_ts]("na32de7e292a6c5a8_d57eb8e4d05f", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d57eb8e4d05f", 29).
+attr[ast_ts]("na32de7e292a6c5a8_d57eb8e4d05f", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 5, "na32de7e292a6c5a8_e37eb63458ee").
+node[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", haskell, function, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", 30).
+last[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", 34).
+child[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", name, 0, "na32de7e292a6c5a8_1eac17d2857c").
+node[ast_ts]("na32de7e292a6c5a8_1eac17d2857c", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1eac17d2857c", 30).
+attr[ast_ts]("na32de7e292a6c5a8_1eac17d2857c", text, "slurp").
+child[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", patterns, 0, "na32de7e292a6c5a8_aa6ceb483cce").
+node[ast_ts]("na32de7e292a6c5a8_aa6ceb483cce", haskell, patterns, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_aa6ceb483cce", 30).
+child[ast_ts]("na32de7e292a6c5a8_aa6ceb483cce", c, 0, "na32de7e292a6c5a8_696b10ea813f").
+node[ast_ts]("na32de7e292a6c5a8_696b10ea813f", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_696b10ea813f", 30).
+attr[ast_ts]("na32de7e292a6c5a8_696b10ea813f", text, "p").
+child[ast_ts]("na32de7e292a6c5a8_e37eb63458ee", match, 0, "na32de7e292a6c5a8_1a07ca4316d4").
+node[ast_ts]("na32de7e292a6c5a8_1a07ca4316d4", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1a07ca4316d4", 30).
+last[ast_ts]("na32de7e292a6c5a8_1a07ca4316d4", 34).
+attr[ast_ts]("na32de7e292a6c5a8_1a07ca4316d4", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_1a07ca4316d4", expression, 0, "na32de7e292a6c5a8_aeaa5a6b063b").
+node[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", 30).
+last[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", 34).
+child[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", statement, 0, "na32de7e292a6c5a8_9e61a4698b2f").
+node[ast_ts]("na32de7e292a6c5a8_9e61a4698b2f", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9e61a4698b2f", 31).
+child[ast_ts]("na32de7e292a6c5a8_9e61a4698b2f", pattern, 0, "na32de7e292a6c5a8_c5235cc94ea7").
+node[ast_ts]("na32de7e292a6c5a8_c5235cc94ea7", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c5235cc94ea7", 31).
+attr[ast_ts]("na32de7e292a6c5a8_c5235cc94ea7", text, "b").
+attr[ast_ts]("na32de7e292a6c5a8_9e61a4698b2f", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_9e61a4698b2f", expression, 0, "na32de7e292a6c5a8_84837034d885").
+node[ast_ts]("na32de7e292a6c5a8_84837034d885", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_84837034d885", 31).
+child[ast_ts]("na32de7e292a6c5a8_84837034d885", function, 0, "na32de7e292a6c5a8_5ced83ad42a6").
+node[ast_ts]("na32de7e292a6c5a8_5ced83ad42a6", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5ced83ad42a6", 31).
+child[ast_ts]("na32de7e292a6c5a8_5ced83ad42a6", module, 0, "na32de7e292a6c5a8_310a95914304").
+node[ast_ts]("na32de7e292a6c5a8_310a95914304", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_310a95914304", 31).
+child[ast_ts]("na32de7e292a6c5a8_310a95914304", c, 0, "na32de7e292a6c5a8_4359ebbdc9df").
+node[ast_ts]("na32de7e292a6c5a8_4359ebbdc9df", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4359ebbdc9df", 31).
+attr[ast_ts]("na32de7e292a6c5a8_4359ebbdc9df", text, "B").
+child[ast_ts]("na32de7e292a6c5a8_5ced83ad42a6", id, 0, "na32de7e292a6c5a8_d7247ba9e9fb").
+node[ast_ts]("na32de7e292a6c5a8_d7247ba9e9fb", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d7247ba9e9fb", 31).
+attr[ast_ts]("na32de7e292a6c5a8_d7247ba9e9fb", text, "readFile").
+child[ast_ts]("na32de7e292a6c5a8_84837034d885", argument, 0, "na32de7e292a6c5a8_d1dfb4745691").
+node[ast_ts]("na32de7e292a6c5a8_d1dfb4745691", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d1dfb4745691", 31).
+attr[ast_ts]("na32de7e292a6c5a8_d1dfb4745691", text, "p").
+child[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", statement, 1, "na32de7e292a6c5a8_089380b39595").
+node[ast_ts]("na32de7e292a6c5a8_089380b39595", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_089380b39595", 32).
+child[ast_ts]("na32de7e292a6c5a8_089380b39595", c, 0, "na32de7e292a6c5a8_e8ef2ccae988").
+node[ast_ts]("na32de7e292a6c5a8_e8ef2ccae988", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e8ef2ccae988", 32).
+child[ast_ts]("na32de7e292a6c5a8_e8ef2ccae988", function, 0, "na32de7e292a6c5a8_b31602787fbf").
+node[ast_ts]("na32de7e292a6c5a8_b31602787fbf", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b31602787fbf", 32).
+child[ast_ts]("na32de7e292a6c5a8_b31602787fbf", module, 0, "na32de7e292a6c5a8_13476ba9e270").
+node[ast_ts]("na32de7e292a6c5a8_13476ba9e270", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_13476ba9e270", 32).
+child[ast_ts]("na32de7e292a6c5a8_13476ba9e270", c, 0, "na32de7e292a6c5a8_8a3abc94e171").
+node[ast_ts]("na32de7e292a6c5a8_8a3abc94e171", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8a3abc94e171", 32).
+attr[ast_ts]("na32de7e292a6c5a8_8a3abc94e171", text, "TIO").
+child[ast_ts]("na32de7e292a6c5a8_b31602787fbf", id, 0, "na32de7e292a6c5a8_b3ba021671de").
+node[ast_ts]("na32de7e292a6c5a8_b3ba021671de", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b3ba021671de", 32).
+attr[ast_ts]("na32de7e292a6c5a8_b3ba021671de", text, "putStrLn").
+child[ast_ts]("na32de7e292a6c5a8_e8ef2ccae988", argument, 0, "na32de7e292a6c5a8_88845f52bbae").
+node[ast_ts]("na32de7e292a6c5a8_88845f52bbae", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_88845f52bbae", 32).
+child[ast_ts]("na32de7e292a6c5a8_88845f52bbae", c, 0, "na32de7e292a6c5a8_75c9517002c5").
+node[ast_ts]("na32de7e292a6c5a8_75c9517002c5", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_75c9517002c5", 32).
+attr[ast_ts]("na32de7e292a6c5a8_75c9517002c5", text, "\"x\"").
+child[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", statement, 2, "na32de7e292a6c5a8_bf4f4ca0ad74").
+node[ast_ts]("na32de7e292a6c5a8_bf4f4ca0ad74", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bf4f4ca0ad74", 33).
+child[ast_ts]("na32de7e292a6c5a8_bf4f4ca0ad74", pattern, 0, "na32de7e292a6c5a8_a5294ff7a732").
+node[ast_ts]("na32de7e292a6c5a8_a5294ff7a732", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a5294ff7a732", 33).
+attr[ast_ts]("na32de7e292a6c5a8_a5294ff7a732", text, "ok").
+attr[ast_ts]("na32de7e292a6c5a8_bf4f4ca0ad74", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_bf4f4ca0ad74", expression, 0, "na32de7e292a6c5a8_982a88839383").
+node[ast_ts]("na32de7e292a6c5a8_982a88839383", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_982a88839383", 33).
+child[ast_ts]("na32de7e292a6c5a8_982a88839383", function, 0, "na32de7e292a6c5a8_62a3f9001c01").
+node[ast_ts]("na32de7e292a6c5a8_62a3f9001c01", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_62a3f9001c01", 33).
+child[ast_ts]("na32de7e292a6c5a8_62a3f9001c01", module, 0, "na32de7e292a6c5a8_8ff1728700ae").
+node[ast_ts]("na32de7e292a6c5a8_8ff1728700ae", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8ff1728700ae", 33).
+child[ast_ts]("na32de7e292a6c5a8_8ff1728700ae", c, 0, "na32de7e292a6c5a8_14168763fdfc").
+node[ast_ts]("na32de7e292a6c5a8_14168763fdfc", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_14168763fdfc", 33).
+attr[ast_ts]("na32de7e292a6c5a8_14168763fdfc", text, "D").
+child[ast_ts]("na32de7e292a6c5a8_62a3f9001c01", id, 0, "na32de7e292a6c5a8_e713b2ff99f0").
+node[ast_ts]("na32de7e292a6c5a8_e713b2ff99f0", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e713b2ff99f0", 33).
+attr[ast_ts]("na32de7e292a6c5a8_e713b2ff99f0", text, "doesFileExist").
+child[ast_ts]("na32de7e292a6c5a8_982a88839383", argument, 0, "na32de7e292a6c5a8_494801d49fe7").
+node[ast_ts]("na32de7e292a6c5a8_494801d49fe7", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_494801d49fe7", 33).
+attr[ast_ts]("na32de7e292a6c5a8_494801d49fe7", text, "p").
+child[ast_ts]("na32de7e292a6c5a8_aeaa5a6b063b", statement, 3, "na32de7e292a6c5a8_a88872212522").
+node[ast_ts]("na32de7e292a6c5a8_a88872212522", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a88872212522", 34).
+child[ast_ts]("na32de7e292a6c5a8_a88872212522", c, 0, "na32de7e292a6c5a8_5e63dda6b850").
+node[ast_ts]("na32de7e292a6c5a8_5e63dda6b850", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5e63dda6b850", 34).
+child[ast_ts]("na32de7e292a6c5a8_5e63dda6b850", function, 0, "na32de7e292a6c5a8_07d459b77d15").
+node[ast_ts]("na32de7e292a6c5a8_07d459b77d15", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_07d459b77d15", 34).
+child[ast_ts]("na32de7e292a6c5a8_07d459b77d15", module, 0, "na32de7e292a6c5a8_92cf38b54131").
+node[ast_ts]("na32de7e292a6c5a8_92cf38b54131", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_92cf38b54131", 34).
+child[ast_ts]("na32de7e292a6c5a8_92cf38b54131", c, 0, "na32de7e292a6c5a8_51d06ef41a8e").
+node[ast_ts]("na32de7e292a6c5a8_51d06ef41a8e", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_51d06ef41a8e", 34).
+attr[ast_ts]("na32de7e292a6c5a8_51d06ef41a8e", text, "D").
+child[ast_ts]("na32de7e292a6c5a8_07d459b77d15", id, 0, "na32de7e292a6c5a8_1ff633ef7e80").
+node[ast_ts]("na32de7e292a6c5a8_1ff633ef7e80", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1ff633ef7e80", 34).
+attr[ast_ts]("na32de7e292a6c5a8_1ff633ef7e80", text, "removeFile").
+child[ast_ts]("na32de7e292a6c5a8_5e63dda6b850", argument, 0, "na32de7e292a6c5a8_bfcfe5b07f90").
+node[ast_ts]("na32de7e292a6c5a8_bfcfe5b07f90", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bfcfe5b07f90", 34).
+attr[ast_ts]("na32de7e292a6c5a8_bfcfe5b07f90", text, "p").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 6, "na32de7e292a6c5a8_cda1bcb511a4").
+node[ast_ts]("na32de7e292a6c5a8_cda1bcb511a4", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_cda1bcb511a4", 37).
+child[ast_ts]("na32de7e292a6c5a8_cda1bcb511a4", name, 0, "na32de7e292a6c5a8_a0afc96dc39b").
+node[ast_ts]("na32de7e292a6c5a8_a0afc96dc39b", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a0afc96dc39b", 37).
+attr[ast_ts]("na32de7e292a6c5a8_a0afc96dc39b", text, "now").
+child[ast_ts]("na32de7e292a6c5a8_cda1bcb511a4", type, 0, "na32de7e292a6c5a8_1b3b9368a588").
+node[ast_ts]("na32de7e292a6c5a8_1b3b9368a588", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1b3b9368a588", 37).
+child[ast_ts]("na32de7e292a6c5a8_1b3b9368a588", constructor, 0, "na32de7e292a6c5a8_33ef8091f423").
+node[ast_ts]("na32de7e292a6c5a8_33ef8091f423", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_33ef8091f423", 37).
+attr[ast_ts]("na32de7e292a6c5a8_33ef8091f423", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_1b3b9368a588", argument, 0, "na32de7e292a6c5a8_a77858ad84b1").
+node[ast_ts]("na32de7e292a6c5a8_a77858ad84b1", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a77858ad84b1", 37).
+attr[ast_ts]("na32de7e292a6c5a8_a77858ad84b1", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 7, "na32de7e292a6c5a8_9ed51e66f1cb").
+node[ast_ts]("na32de7e292a6c5a8_9ed51e66f1cb", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9ed51e66f1cb", 38).
+last[ast_ts]("na32de7e292a6c5a8_9ed51e66f1cb", 40).
+child[ast_ts]("na32de7e292a6c5a8_9ed51e66f1cb", name, 0, "na32de7e292a6c5a8_a9df16661da4").
+node[ast_ts]("na32de7e292a6c5a8_a9df16661da4", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a9df16661da4", 38).
+attr[ast_ts]("na32de7e292a6c5a8_a9df16661da4", text, "now").
+child[ast_ts]("na32de7e292a6c5a8_9ed51e66f1cb", match, 0, "na32de7e292a6c5a8_0f0a2812dd03").
+node[ast_ts]("na32de7e292a6c5a8_0f0a2812dd03", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0f0a2812dd03", 38).
+last[ast_ts]("na32de7e292a6c5a8_0f0a2812dd03", 40).
+attr[ast_ts]("na32de7e292a6c5a8_0f0a2812dd03", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_0f0a2812dd03", expression, 0, "na32de7e292a6c5a8_e036641852f2").
+node[ast_ts]("na32de7e292a6c5a8_e036641852f2", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e036641852f2", 38).
+last[ast_ts]("na32de7e292a6c5a8_e036641852f2", 40).
+child[ast_ts]("na32de7e292a6c5a8_e036641852f2", statement, 0, "na32de7e292a6c5a8_4fdb33fbc953").
+node[ast_ts]("na32de7e292a6c5a8_4fdb33fbc953", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4fdb33fbc953", 39).
+child[ast_ts]("na32de7e292a6c5a8_4fdb33fbc953", pattern, 0, "na32de7e292a6c5a8_f5a9a75eaa79").
+node[ast_ts]("na32de7e292a6c5a8_f5a9a75eaa79", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f5a9a75eaa79", 39).
+attr[ast_ts]("na32de7e292a6c5a8_f5a9a75eaa79", text, "t").
+attr[ast_ts]("na32de7e292a6c5a8_4fdb33fbc953", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_4fdb33fbc953", expression, 0, "na32de7e292a6c5a8_e46a55301ec7").
+node[ast_ts]("na32de7e292a6c5a8_e46a55301ec7", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e46a55301ec7", 39).
+child[ast_ts]("na32de7e292a6c5a8_e46a55301ec7", module, 0, "na32de7e292a6c5a8_c0f825aa19b6").
+node[ast_ts]("na32de7e292a6c5a8_c0f825aa19b6", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c0f825aa19b6", 39).
+child[ast_ts]("na32de7e292a6c5a8_c0f825aa19b6", c, 0, "na32de7e292a6c5a8_83f731b8617c").
+node[ast_ts]("na32de7e292a6c5a8_83f731b8617c", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_83f731b8617c", 39).
+attr[ast_ts]("na32de7e292a6c5a8_83f731b8617c", text, "Data").
+child[ast_ts]("na32de7e292a6c5a8_c0f825aa19b6", c, 1, "na32de7e292a6c5a8_2698d361e692").
+node[ast_ts]("na32de7e292a6c5a8_2698d361e692", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2698d361e692", 39).
+attr[ast_ts]("na32de7e292a6c5a8_2698d361e692", text, "Time").
+child[ast_ts]("na32de7e292a6c5a8_c0f825aa19b6", c, 2, "na32de7e292a6c5a8_be751a986cd0").
+node[ast_ts]("na32de7e292a6c5a8_be751a986cd0", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_be751a986cd0", 39).
+attr[ast_ts]("na32de7e292a6c5a8_be751a986cd0", text, "Clock").
+child[ast_ts]("na32de7e292a6c5a8_e46a55301ec7", id, 0, "na32de7e292a6c5a8_61ef8c75207d").
+node[ast_ts]("na32de7e292a6c5a8_61ef8c75207d", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_61ef8c75207d", 39).
+attr[ast_ts]("na32de7e292a6c5a8_61ef8c75207d", text, "getCurrentTime").
+child[ast_ts]("na32de7e292a6c5a8_e036641852f2", statement, 1, "na32de7e292a6c5a8_9fbfa6506c45").
+node[ast_ts]("na32de7e292a6c5a8_9fbfa6506c45", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9fbfa6506c45", 40).
+child[ast_ts]("na32de7e292a6c5a8_9fbfa6506c45", c, 0, "na32de7e292a6c5a8_3c656a2188a9").
+node[ast_ts]("na32de7e292a6c5a8_3c656a2188a9", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_3c656a2188a9", 40).
+child[ast_ts]("na32de7e292a6c5a8_3c656a2188a9", module, 0, "na32de7e292a6c5a8_004e4657ac90").
+node[ast_ts]("na32de7e292a6c5a8_004e4657ac90", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_004e4657ac90", 40).
+child[ast_ts]("na32de7e292a6c5a8_004e4657ac90", c, 0, "na32de7e292a6c5a8_289d4d86da5f").
+node[ast_ts]("na32de7e292a6c5a8_289d4d86da5f", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_289d4d86da5f", 40).
+attr[ast_ts]("na32de7e292a6c5a8_289d4d86da5f", text, "System").
+child[ast_ts]("na32de7e292a6c5a8_004e4657ac90", c, 1, "na32de7e292a6c5a8_a0c88ff2c879").
+node[ast_ts]("na32de7e292a6c5a8_a0c88ff2c879", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a0c88ff2c879", 40).
+attr[ast_ts]("na32de7e292a6c5a8_a0c88ff2c879", text, "Exit").
+child[ast_ts]("na32de7e292a6c5a8_3c656a2188a9", id, 0, "na32de7e292a6c5a8_a81a2556f307").
+node[ast_ts]("na32de7e292a6c5a8_a81a2556f307", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a81a2556f307", 40).
+attr[ast_ts]("na32de7e292a6c5a8_a81a2556f307", text, "exitFailure").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 8, "na32de7e292a6c5a8_67a1edd31f29").
+node[ast_ts]("na32de7e292a6c5a8_67a1edd31f29", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_67a1edd31f29", 43).
+child[ast_ts]("na32de7e292a6c5a8_67a1edd31f29", name, 0, "na32de7e292a6c5a8_a97ebdfaad1d").
+node[ast_ts]("na32de7e292a6c5a8_a97ebdfaad1d", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a97ebdfaad1d", 43).
+attr[ast_ts]("na32de7e292a6c5a8_a97ebdfaad1d", text, "nap").
+child[ast_ts]("na32de7e292a6c5a8_67a1edd31f29", type, 0, "na32de7e292a6c5a8_c29a3b085b41").
+node[ast_ts]("na32de7e292a6c5a8_c29a3b085b41", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c29a3b085b41", 43).
+child[ast_ts]("na32de7e292a6c5a8_c29a3b085b41", constructor, 0, "na32de7e292a6c5a8_f8836db31917").
+node[ast_ts]("na32de7e292a6c5a8_f8836db31917", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f8836db31917", 43).
+attr[ast_ts]("na32de7e292a6c5a8_f8836db31917", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_c29a3b085b41", argument, 0, "na32de7e292a6c5a8_a57fd4b8034d").
+node[ast_ts]("na32de7e292a6c5a8_a57fd4b8034d", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a57fd4b8034d", 43).
+attr[ast_ts]("na32de7e292a6c5a8_a57fd4b8034d", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 9, "na32de7e292a6c5a8_f0d528f7d0ba").
+node[ast_ts]("na32de7e292a6c5a8_f0d528f7d0ba", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f0d528f7d0ba", 44).
+child[ast_ts]("na32de7e292a6c5a8_f0d528f7d0ba", name, 0, "na32de7e292a6c5a8_ae45e13b0323").
+node[ast_ts]("na32de7e292a6c5a8_ae45e13b0323", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_ae45e13b0323", 44).
+attr[ast_ts]("na32de7e292a6c5a8_ae45e13b0323", text, "nap").
+child[ast_ts]("na32de7e292a6c5a8_f0d528f7d0ba", match, 0, "na32de7e292a6c5a8_fe64546ace70").
+node[ast_ts]("na32de7e292a6c5a8_fe64546ace70", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_fe64546ace70", 44).
+attr[ast_ts]("na32de7e292a6c5a8_fe64546ace70", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_fe64546ace70", expression, 0, "na32de7e292a6c5a8_08afa0ab63dd").
+node[ast_ts]("na32de7e292a6c5a8_08afa0ab63dd", haskell, infix, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_08afa0ab63dd", 44).
+child[ast_ts]("na32de7e292a6c5a8_08afa0ab63dd", left_operand, 0, "na32de7e292a6c5a8_4e8c7f093733").
+node[ast_ts]("na32de7e292a6c5a8_4e8c7f093733", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4e8c7f093733", 44).
+child[ast_ts]("na32de7e292a6c5a8_4e8c7f093733", function, 0, "na32de7e292a6c5a8_90fc316427a4").
+node[ast_ts]("na32de7e292a6c5a8_90fc316427a4", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_90fc316427a4", 44).
+attr[ast_ts]("na32de7e292a6c5a8_90fc316427a4", text, "threadDelay").
+child[ast_ts]("na32de7e292a6c5a8_4e8c7f093733", argument, 0, "na32de7e292a6c5a8_0ace99ec84bd").
+node[ast_ts]("na32de7e292a6c5a8_0ace99ec84bd", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0ace99ec84bd", 44).
+child[ast_ts]("na32de7e292a6c5a8_0ace99ec84bd", c, 0, "na32de7e292a6c5a8_b4aa9b76facb").
+node[ast_ts]("na32de7e292a6c5a8_b4aa9b76facb", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b4aa9b76facb", 44).
+attr[ast_ts]("na32de7e292a6c5a8_b4aa9b76facb", text, "100").
+child[ast_ts]("na32de7e292a6c5a8_08afa0ab63dd", operator, 0, "na32de7e292a6c5a8_55073fcb5c17").
+node[ast_ts]("na32de7e292a6c5a8_55073fcb5c17", haskell, operator, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_55073fcb5c17", 44).
+attr[ast_ts]("na32de7e292a6c5a8_55073fcb5c17", text, ">>").
+child[ast_ts]("na32de7e292a6c5a8_08afa0ab63dd", right_operand, 0, "na32de7e292a6c5a8_88a0895a3670").
+node[ast_ts]("na32de7e292a6c5a8_88a0895a3670", haskell, infix, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_88a0895a3670", 44).
+child[ast_ts]("na32de7e292a6c5a8_88a0895a3670", left_operand, 0, "na32de7e292a6c5a8_5fad9c8d859d").
+node[ast_ts]("na32de7e292a6c5a8_5fad9c8d859d", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5fad9c8d859d", 44).
+child[ast_ts]("na32de7e292a6c5a8_5fad9c8d859d", function, 0, "na32de7e292a6c5a8_a9a6e5160dc3").
+node[ast_ts]("na32de7e292a6c5a8_a9a6e5160dc3", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a9a6e5160dc3", 44).
+attr[ast_ts]("na32de7e292a6c5a8_a9a6e5160dc3", text, "callCommand").
+child[ast_ts]("na32de7e292a6c5a8_5fad9c8d859d", argument, 0, "na32de7e292a6c5a8_05541d381769").
+node[ast_ts]("na32de7e292a6c5a8_05541d381769", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_05541d381769", 44).
+child[ast_ts]("na32de7e292a6c5a8_05541d381769", c, 0, "na32de7e292a6c5a8_45332a152f86").
+node[ast_ts]("na32de7e292a6c5a8_45332a152f86", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_45332a152f86", 44).
+attr[ast_ts]("na32de7e292a6c5a8_45332a152f86", text, "\"ls\"").
+child[ast_ts]("na32de7e292a6c5a8_88a0895a3670", operator, 0, "na32de7e292a6c5a8_0939ea1612b7").
+node[ast_ts]("na32de7e292a6c5a8_0939ea1612b7", haskell, operator, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0939ea1612b7", 44).
+attr[ast_ts]("na32de7e292a6c5a8_0939ea1612b7", text, ">>").
+child[ast_ts]("na32de7e292a6c5a8_88a0895a3670", right_operand, 0, "na32de7e292a6c5a8_5d2835262ada").
+node[ast_ts]("na32de7e292a6c5a8_5d2835262ada", haskell, infix, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5d2835262ada", 44).
+child[ast_ts]("na32de7e292a6c5a8_5d2835262ada", left_operand, 0, "na32de7e292a6c5a8_251bbe502a4e").
+node[ast_ts]("na32de7e292a6c5a8_251bbe502a4e", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_251bbe502a4e", 44).
+child[ast_ts]("na32de7e292a6c5a8_251bbe502a4e", function, 0, "na32de7e292a6c5a8_0434a6b6546f").
+node[ast_ts]("na32de7e292a6c5a8_0434a6b6546f", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0434a6b6546f", 44).
+attr[ast_ts]("na32de7e292a6c5a8_0434a6b6546f", text, "randomRIO").
+child[ast_ts]("na32de7e292a6c5a8_251bbe502a4e", argument, 0, "na32de7e292a6c5a8_9a1586fe55f2").
+node[ast_ts]("na32de7e292a6c5a8_9a1586fe55f2", haskell, tuple, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9a1586fe55f2", 44).
+child[ast_ts]("na32de7e292a6c5a8_9a1586fe55f2", element, 0, "na32de7e292a6c5a8_a1a063a61ff1").
+node[ast_ts]("na32de7e292a6c5a8_a1a063a61ff1", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a1a063a61ff1", 44).
+child[ast_ts]("na32de7e292a6c5a8_a1a063a61ff1", c, 0, "na32de7e292a6c5a8_d75562e70a21").
+node[ast_ts]("na32de7e292a6c5a8_d75562e70a21", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d75562e70a21", 44).
+attr[ast_ts]("na32de7e292a6c5a8_d75562e70a21", text, "1").
+child[ast_ts]("na32de7e292a6c5a8_9a1586fe55f2", element, 1, "na32de7e292a6c5a8_50a6aeda7d34").
+node[ast_ts]("na32de7e292a6c5a8_50a6aeda7d34", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_50a6aeda7d34", 44).
+child[ast_ts]("na32de7e292a6c5a8_50a6aeda7d34", expression, 0, "na32de7e292a6c5a8_193632f8cea7").
+node[ast_ts]("na32de7e292a6c5a8_193632f8cea7", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_193632f8cea7", 44).
+child[ast_ts]("na32de7e292a6c5a8_193632f8cea7", c, 0, "na32de7e292a6c5a8_d53e2d50f0b8").
+node[ast_ts]("na32de7e292a6c5a8_d53e2d50f0b8", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d53e2d50f0b8", 44).
+attr[ast_ts]("na32de7e292a6c5a8_d53e2d50f0b8", text, "6").
+child[ast_ts]("na32de7e292a6c5a8_50a6aeda7d34", type, 0, "na32de7e292a6c5a8_893919108de6").
+node[ast_ts]("na32de7e292a6c5a8_893919108de6", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_893919108de6", 44).
+attr[ast_ts]("na32de7e292a6c5a8_893919108de6", text, "Int").
+child[ast_ts]("na32de7e292a6c5a8_5d2835262ada", operator, 0, "na32de7e292a6c5a8_97ccf185fa0b").
+node[ast_ts]("na32de7e292a6c5a8_97ccf185fa0b", haskell, operator, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_97ccf185fa0b", 44).
+attr[ast_ts]("na32de7e292a6c5a8_97ccf185fa0b", text, ">>=").
+child[ast_ts]("na32de7e292a6c5a8_5d2835262ada", right_operand, 0, "na32de7e292a6c5a8_f2c6c50cf8a4").
+node[ast_ts]("na32de7e292a6c5a8_f2c6c50cf8a4", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f2c6c50cf8a4", 44).
+attr[ast_ts]("na32de7e292a6c5a8_f2c6c50cf8a4", text, "print").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 10, "na32de7e292a6c5a8_b7dc67a81a0e").
+node[ast_ts]("na32de7e292a6c5a8_b7dc67a81a0e", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b7dc67a81a0e", 46).
+child[ast_ts]("na32de7e292a6c5a8_b7dc67a81a0e", name, 0, "na32de7e292a6c5a8_07e27b0d2f34").
+node[ast_ts]("na32de7e292a6c5a8_07e27b0d2f34", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_07e27b0d2f34", 46).
+attr[ast_ts]("na32de7e292a6c5a8_07e27b0d2f34", text, "web").
+child[ast_ts]("na32de7e292a6c5a8_b7dc67a81a0e", type, 0, "na32de7e292a6c5a8_7e695ead838f").
+node[ast_ts]("na32de7e292a6c5a8_7e695ead838f", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7e695ead838f", 46).
+child[ast_ts]("na32de7e292a6c5a8_7e695ead838f", constructor, 0, "na32de7e292a6c5a8_532f23f4ed7e").
+node[ast_ts]("na32de7e292a6c5a8_532f23f4ed7e", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_532f23f4ed7e", 46).
+attr[ast_ts]("na32de7e292a6c5a8_532f23f4ed7e", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_7e695ead838f", argument, 0, "na32de7e292a6c5a8_0cf6884074a8").
+node[ast_ts]("na32de7e292a6c5a8_0cf6884074a8", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0cf6884074a8", 46).
+attr[ast_ts]("na32de7e292a6c5a8_0cf6884074a8", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 11, "na32de7e292a6c5a8_c816adc0d88d").
+node[ast_ts]("na32de7e292a6c5a8_c816adc0d88d", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c816adc0d88d", 47).
+last[ast_ts]("na32de7e292a6c5a8_c816adc0d88d", 49).
+child[ast_ts]("na32de7e292a6c5a8_c816adc0d88d", name, 0, "na32de7e292a6c5a8_a6a708b39dcb").
+node[ast_ts]("na32de7e292a6c5a8_a6a708b39dcb", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a6a708b39dcb", 47).
+attr[ast_ts]("na32de7e292a6c5a8_a6a708b39dcb", text, "web").
+child[ast_ts]("na32de7e292a6c5a8_c816adc0d88d", match, 0, "na32de7e292a6c5a8_16659cf25dac").
+node[ast_ts]("na32de7e292a6c5a8_16659cf25dac", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_16659cf25dac", 47).
+last[ast_ts]("na32de7e292a6c5a8_16659cf25dac", 49).
+attr[ast_ts]("na32de7e292a6c5a8_16659cf25dac", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_16659cf25dac", expression, 0, "na32de7e292a6c5a8_cfbcdbbe3966").
+node[ast_ts]("na32de7e292a6c5a8_cfbcdbbe3966", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_cfbcdbbe3966", 47).
+last[ast_ts]("na32de7e292a6c5a8_cfbcdbbe3966", 49).
+child[ast_ts]("na32de7e292a6c5a8_cfbcdbbe3966", statement, 0, "na32de7e292a6c5a8_0e18fc4f147c").
+node[ast_ts]("na32de7e292a6c5a8_0e18fc4f147c", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0e18fc4f147c", 48).
+child[ast_ts]("na32de7e292a6c5a8_0e18fc4f147c", pattern, 0, "na32de7e292a6c5a8_bfe9ec8ca5ae").
+node[ast_ts]("na32de7e292a6c5a8_bfe9ec8ca5ae", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bfe9ec8ca5ae", 48).
+attr[ast_ts]("na32de7e292a6c5a8_bfe9ec8ca5ae", text, "r").
+attr[ast_ts]("na32de7e292a6c5a8_0e18fc4f147c", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_0e18fc4f147c", expression, 0, "na32de7e292a6c5a8_5a4372c948d1").
+node[ast_ts]("na32de7e292a6c5a8_5a4372c948d1", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5a4372c948d1", 48).
+child[ast_ts]("na32de7e292a6c5a8_5a4372c948d1", function, 0, "na32de7e292a6c5a8_bc118861fc83").
+node[ast_ts]("na32de7e292a6c5a8_bc118861fc83", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bc118861fc83", 48).
+attr[ast_ts]("na32de7e292a6c5a8_bc118861fc83", text, "httpLBS").
+child[ast_ts]("na32de7e292a6c5a8_5a4372c948d1", argument, 0, "na32de7e292a6c5a8_1161627630cd").
+node[ast_ts]("na32de7e292a6c5a8_1161627630cd", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1161627630cd", 48).
+child[ast_ts]("na32de7e292a6c5a8_1161627630cd", c, 0, "na32de7e292a6c5a8_9022cf4f6ebe").
+node[ast_ts]("na32de7e292a6c5a8_9022cf4f6ebe", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9022cf4f6ebe", 48).
+attr[ast_ts]("na32de7e292a6c5a8_9022cf4f6ebe", text, "\"http://x\"").
+child[ast_ts]("na32de7e292a6c5a8_cfbcdbbe3966", statement, 1, "na32de7e292a6c5a8_0d19a71f7993").
+node[ast_ts]("na32de7e292a6c5a8_0d19a71f7993", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0d19a71f7993", 49).
+child[ast_ts]("na32de7e292a6c5a8_0d19a71f7993", c, 0, "na32de7e292a6c5a8_a4628f9444e4").
+node[ast_ts]("na32de7e292a6c5a8_a4628f9444e4", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a4628f9444e4", 49).
+child[ast_ts]("na32de7e292a6c5a8_a4628f9444e4", function, 0, "na32de7e292a6c5a8_f9fdf6836469").
+node[ast_ts]("na32de7e292a6c5a8_f9fdf6836469", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f9fdf6836469", 49).
+attr[ast_ts]("na32de7e292a6c5a8_f9fdf6836469", text, "return").
+child[ast_ts]("na32de7e292a6c5a8_a4628f9444e4", argument, 0, "na32de7e292a6c5a8_7bceb7c1ae22").
+node[ast_ts]("na32de7e292a6c5a8_7bceb7c1ae22", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7bceb7c1ae22", 49).
+attr[ast_ts]("na32de7e292a6c5a8_7bceb7c1ae22", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 12, "na32de7e292a6c5a8_1cb29f461732").
+node[ast_ts]("na32de7e292a6c5a8_1cb29f461732", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1cb29f461732", 51).
+child[ast_ts]("na32de7e292a6c5a8_1cb29f461732", name, 0, "na32de7e292a6c5a8_bd2f3c6923e4").
+node[ast_ts]("na32de7e292a6c5a8_bd2f3c6923e4", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bd2f3c6923e4", 51).
+attr[ast_ts]("na32de7e292a6c5a8_bd2f3c6923e4", text, "sock").
+child[ast_ts]("na32de7e292a6c5a8_1cb29f461732", type, 0, "na32de7e292a6c5a8_274b8347afe8").
+node[ast_ts]("na32de7e292a6c5a8_274b8347afe8", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_274b8347afe8", 51).
+child[ast_ts]("na32de7e292a6c5a8_274b8347afe8", constructor, 0, "na32de7e292a6c5a8_27969edfd858").
+node[ast_ts]("na32de7e292a6c5a8_27969edfd858", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_27969edfd858", 51).
+attr[ast_ts]("na32de7e292a6c5a8_27969edfd858", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_274b8347afe8", argument, 0, "na32de7e292a6c5a8_382f3778688e").
+node[ast_ts]("na32de7e292a6c5a8_382f3778688e", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_382f3778688e", 51).
+attr[ast_ts]("na32de7e292a6c5a8_382f3778688e", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 13, "na32de7e292a6c5a8_31722162419b").
+node[ast_ts]("na32de7e292a6c5a8_31722162419b", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_31722162419b", 52).
+last[ast_ts]("na32de7e292a6c5a8_31722162419b", 54).
+child[ast_ts]("na32de7e292a6c5a8_31722162419b", name, 0, "na32de7e292a6c5a8_00ea89a1bbd4").
+node[ast_ts]("na32de7e292a6c5a8_00ea89a1bbd4", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_00ea89a1bbd4", 52).
+attr[ast_ts]("na32de7e292a6c5a8_00ea89a1bbd4", text, "sock").
+child[ast_ts]("na32de7e292a6c5a8_31722162419b", match, 0, "na32de7e292a6c5a8_c44a61eed79d").
+node[ast_ts]("na32de7e292a6c5a8_c44a61eed79d", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c44a61eed79d", 52).
+last[ast_ts]("na32de7e292a6c5a8_c44a61eed79d", 54).
+attr[ast_ts]("na32de7e292a6c5a8_c44a61eed79d", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_c44a61eed79d", expression, 0, "na32de7e292a6c5a8_bb4ce6c7233e").
+node[ast_ts]("na32de7e292a6c5a8_bb4ce6c7233e", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bb4ce6c7233e", 52).
+last[ast_ts]("na32de7e292a6c5a8_bb4ce6c7233e", 54).
+child[ast_ts]("na32de7e292a6c5a8_bb4ce6c7233e", statement, 0, "na32de7e292a6c5a8_5d0aac7df051").
+node[ast_ts]("na32de7e292a6c5a8_5d0aac7df051", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5d0aac7df051", 53).
+child[ast_ts]("na32de7e292a6c5a8_5d0aac7df051", pattern, 0, "na32de7e292a6c5a8_c4aeb9564e96").
+node[ast_ts]("na32de7e292a6c5a8_c4aeb9564e96", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c4aeb9564e96", 53).
+attr[ast_ts]("na32de7e292a6c5a8_c4aeb9564e96", text, "s").
+attr[ast_ts]("na32de7e292a6c5a8_5d0aac7df051", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_5d0aac7df051", expression, 0, "na32de7e292a6c5a8_37f2da180d87").
+node[ast_ts]("na32de7e292a6c5a8_37f2da180d87", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_37f2da180d87", 53).
+child[ast_ts]("na32de7e292a6c5a8_37f2da180d87", function, 0, "na32de7e292a6c5a8_03359bc13341").
+node[ast_ts]("na32de7e292a6c5a8_03359bc13341", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_03359bc13341", 53).
+child[ast_ts]("na32de7e292a6c5a8_03359bc13341", function, 0, "na32de7e292a6c5a8_2ecb136baa40").
+node[ast_ts]("na32de7e292a6c5a8_2ecb136baa40", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2ecb136baa40", 53).
+child[ast_ts]("na32de7e292a6c5a8_2ecb136baa40", function, 0, "na32de7e292a6c5a8_5383ab2ad005").
+node[ast_ts]("na32de7e292a6c5a8_5383ab2ad005", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5383ab2ad005", 53).
+attr[ast_ts]("na32de7e292a6c5a8_5383ab2ad005", text, "socket").
+child[ast_ts]("na32de7e292a6c5a8_2ecb136baa40", argument, 0, "na32de7e292a6c5a8_91d11355d271").
+node[ast_ts]("na32de7e292a6c5a8_91d11355d271", haskell, constructor, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_91d11355d271", 53).
+attr[ast_ts]("na32de7e292a6c5a8_91d11355d271", text, "AF_INET").
+child[ast_ts]("na32de7e292a6c5a8_03359bc13341", argument, 0, "na32de7e292a6c5a8_7c7fe1f7b21c").
+node[ast_ts]("na32de7e292a6c5a8_7c7fe1f7b21c", haskell, constructor, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7c7fe1f7b21c", 53).
+attr[ast_ts]("na32de7e292a6c5a8_7c7fe1f7b21c", text, "Stream").
+child[ast_ts]("na32de7e292a6c5a8_37f2da180d87", argument, 0, "na32de7e292a6c5a8_56812e7b3f66").
+node[ast_ts]("na32de7e292a6c5a8_56812e7b3f66", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_56812e7b3f66", 53).
+child[ast_ts]("na32de7e292a6c5a8_56812e7b3f66", c, 0, "na32de7e292a6c5a8_8b101f63e72f").
+node[ast_ts]("na32de7e292a6c5a8_8b101f63e72f", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8b101f63e72f", 53).
+attr[ast_ts]("na32de7e292a6c5a8_8b101f63e72f", text, "0").
+child[ast_ts]("na32de7e292a6c5a8_bb4ce6c7233e", statement, 1, "na32de7e292a6c5a8_78a8b4cd282c").
+node[ast_ts]("na32de7e292a6c5a8_78a8b4cd282c", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_78a8b4cd282c", 54).
+child[ast_ts]("na32de7e292a6c5a8_78a8b4cd282c", c, 0, "na32de7e292a6c5a8_90d2e112149e").
+node[ast_ts]("na32de7e292a6c5a8_90d2e112149e", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_90d2e112149e", 54).
+child[ast_ts]("na32de7e292a6c5a8_90d2e112149e", function, 0, "na32de7e292a6c5a8_a33e6ae33aa4").
+node[ast_ts]("na32de7e292a6c5a8_a33e6ae33aa4", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a33e6ae33aa4", 54).
+child[ast_ts]("na32de7e292a6c5a8_a33e6ae33aa4", function, 0, "na32de7e292a6c5a8_3efbb11236c5").
+node[ast_ts]("na32de7e292a6c5a8_3efbb11236c5", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_3efbb11236c5", 54).
+attr[ast_ts]("na32de7e292a6c5a8_3efbb11236c5", text, "connect").
+child[ast_ts]("na32de7e292a6c5a8_a33e6ae33aa4", argument, 0, "na32de7e292a6c5a8_5312a15d89f8").
+node[ast_ts]("na32de7e292a6c5a8_5312a15d89f8", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5312a15d89f8", 54).
+attr[ast_ts]("na32de7e292a6c5a8_5312a15d89f8", text, "s").
+child[ast_ts]("na32de7e292a6c5a8_90d2e112149e", argument, 0, "na32de7e292a6c5a8_b8acde6c95f8").
+node[ast_ts]("na32de7e292a6c5a8_b8acde6c95f8", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b8acde6c95f8", 54).
+attr[ast_ts]("na32de7e292a6c5a8_b8acde6c95f8", text, "undefined").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 14, "na32de7e292a6c5a8_a23ece4f821f").
+node[ast_ts]("na32de7e292a6c5a8_a23ece4f821f", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a23ece4f821f", 56).
+child[ast_ts]("na32de7e292a6c5a8_a23ece4f821f", name, 0, "na32de7e292a6c5a8_df0c91f58adf").
+node[ast_ts]("na32de7e292a6c5a8_df0c91f58adf", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_df0c91f58adf", 56).
+attr[ast_ts]("na32de7e292a6c5a8_df0c91f58adf", text, "pure1").
+child[ast_ts]("na32de7e292a6c5a8_a23ece4f821f", type, 0, "na32de7e292a6c5a8_91e7bb4248de").
+node[ast_ts]("na32de7e292a6c5a8_91e7bb4248de", haskell, function, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_91e7bb4248de", 56).
+child[ast_ts]("na32de7e292a6c5a8_91e7bb4248de", parameter, 0, "na32de7e292a6c5a8_c7288ee10457").
+node[ast_ts]("na32de7e292a6c5a8_c7288ee10457", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c7288ee10457", 56).
+attr[ast_ts]("na32de7e292a6c5a8_c7288ee10457", text, "Int").
+attr[ast_ts]("na32de7e292a6c5a8_91e7bb4248de", arrow, "->").
+child[ast_ts]("na32de7e292a6c5a8_91e7bb4248de", result, 0, "na32de7e292a6c5a8_cde6f4969539").
+node[ast_ts]("na32de7e292a6c5a8_cde6f4969539", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_cde6f4969539", 56).
+attr[ast_ts]("na32de7e292a6c5a8_cde6f4969539", text, "Int").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 15, "na32de7e292a6c5a8_8eea986c6ad5").
+node[ast_ts]("na32de7e292a6c5a8_8eea986c6ad5", haskell, function, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8eea986c6ad5", 57).
+child[ast_ts]("na32de7e292a6c5a8_8eea986c6ad5", name, 0, "na32de7e292a6c5a8_9c619ef31ca2").
+node[ast_ts]("na32de7e292a6c5a8_9c619ef31ca2", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9c619ef31ca2", 57).
+attr[ast_ts]("na32de7e292a6c5a8_9c619ef31ca2", text, "pure1").
+child[ast_ts]("na32de7e292a6c5a8_8eea986c6ad5", patterns, 0, "na32de7e292a6c5a8_64471c038551").
+node[ast_ts]("na32de7e292a6c5a8_64471c038551", haskell, patterns, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_64471c038551", 57).
+child[ast_ts]("na32de7e292a6c5a8_64471c038551", c, 0, "na32de7e292a6c5a8_e67678d3fed8").
+node[ast_ts]("na32de7e292a6c5a8_e67678d3fed8", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e67678d3fed8", 57).
+attr[ast_ts]("na32de7e292a6c5a8_e67678d3fed8", text, "x").
+child[ast_ts]("na32de7e292a6c5a8_8eea986c6ad5", match, 0, "na32de7e292a6c5a8_f6ab01e62598").
+node[ast_ts]("na32de7e292a6c5a8_f6ab01e62598", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f6ab01e62598", 57).
+attr[ast_ts]("na32de7e292a6c5a8_f6ab01e62598", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_f6ab01e62598", expression, 0, "na32de7e292a6c5a8_7df4ca7689e1").
+node[ast_ts]("na32de7e292a6c5a8_7df4ca7689e1", haskell, infix, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7df4ca7689e1", 57).
+child[ast_ts]("na32de7e292a6c5a8_7df4ca7689e1", left_operand, 0, "na32de7e292a6c5a8_6a5e4297af98").
+node[ast_ts]("na32de7e292a6c5a8_6a5e4297af98", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6a5e4297af98", 57).
+attr[ast_ts]("na32de7e292a6c5a8_6a5e4297af98", text, "x").
+child[ast_ts]("na32de7e292a6c5a8_7df4ca7689e1", operator, 0, "na32de7e292a6c5a8_bb01ba8a638a").
+node[ast_ts]("na32de7e292a6c5a8_bb01ba8a638a", haskell, operator, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bb01ba8a638a", 57).
+attr[ast_ts]("na32de7e292a6c5a8_bb01ba8a638a", text, "+").
+child[ast_ts]("na32de7e292a6c5a8_7df4ca7689e1", right_operand, 0, "na32de7e292a6c5a8_293dd929f51d").
+node[ast_ts]("na32de7e292a6c5a8_293dd929f51d", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_293dd929f51d", 57).
+child[ast_ts]("na32de7e292a6c5a8_293dd929f51d", c, 0, "na32de7e292a6c5a8_890a3fe7dde6").
+node[ast_ts]("na32de7e292a6c5a8_890a3fe7dde6", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_890a3fe7dde6", 57).
+attr[ast_ts]("na32de7e292a6c5a8_890a3fe7dde6", text, "1").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 16, "na32de7e292a6c5a8_293b746673b5").
+node[ast_ts]("na32de7e292a6c5a8_293b746673b5", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_293b746673b5", 60).
+child[ast_ts]("na32de7e292a6c5a8_293b746673b5", name, 0, "na32de7e292a6c5a8_c33a69f58109").
+node[ast_ts]("na32de7e292a6c5a8_c33a69f58109", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c33a69f58109", 60).
+attr[ast_ts]("na32de7e292a6c5a8_c33a69f58109", text, "full").
+child[ast_ts]("na32de7e292a6c5a8_293b746673b5", type, 0, "na32de7e292a6c5a8_959b24663d14").
+node[ast_ts]("na32de7e292a6c5a8_959b24663d14", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_959b24663d14", 60).
+child[ast_ts]("na32de7e292a6c5a8_959b24663d14", constructor, 0, "na32de7e292a6c5a8_4787b9f23dda").
+node[ast_ts]("na32de7e292a6c5a8_4787b9f23dda", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4787b9f23dda", 60).
+attr[ast_ts]("na32de7e292a6c5a8_4787b9f23dda", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_959b24663d14", argument, 0, "na32de7e292a6c5a8_f44b73b2e27c").
+node[ast_ts]("na32de7e292a6c5a8_f44b73b2e27c", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f44b73b2e27c", 60).
+attr[ast_ts]("na32de7e292a6c5a8_f44b73b2e27c", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 17, "na32de7e292a6c5a8_7391adf17720").
+node[ast_ts]("na32de7e292a6c5a8_7391adf17720", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7391adf17720", 61).
+last[ast_ts]("na32de7e292a6c5a8_7391adf17720", 66).
+child[ast_ts]("na32de7e292a6c5a8_7391adf17720", name, 0, "na32de7e292a6c5a8_7e05df1c21e9").
+node[ast_ts]("na32de7e292a6c5a8_7e05df1c21e9", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7e05df1c21e9", 61).
+attr[ast_ts]("na32de7e292a6c5a8_7e05df1c21e9", text, "full").
+child[ast_ts]("na32de7e292a6c5a8_7391adf17720", match, 0, "na32de7e292a6c5a8_8335f3159029").
+node[ast_ts]("na32de7e292a6c5a8_8335f3159029", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8335f3159029", 61).
+last[ast_ts]("na32de7e292a6c5a8_8335f3159029", 66).
+attr[ast_ts]("na32de7e292a6c5a8_8335f3159029", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_8335f3159029", expression, 0, "na32de7e292a6c5a8_7b492f974a43").
+node[ast_ts]("na32de7e292a6c5a8_7b492f974a43", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7b492f974a43", 61).
+last[ast_ts]("na32de7e292a6c5a8_7b492f974a43", 66).
+child[ast_ts]("na32de7e292a6c5a8_7b492f974a43", statement, 0, "na32de7e292a6c5a8_8c7d6e579eee").
+node[ast_ts]("na32de7e292a6c5a8_8c7d6e579eee", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8c7d6e579eee", 62).
+child[ast_ts]("na32de7e292a6c5a8_8c7d6e579eee", c, 0, "na32de7e292a6c5a8_95a232c6b812").
+node[ast_ts]("na32de7e292a6c5a8_95a232c6b812", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_95a232c6b812", 62).
+child[ast_ts]("na32de7e292a6c5a8_95a232c6b812", function, 0, "na32de7e292a6c5a8_65c0a5d1afcf").
+node[ast_ts]("na32de7e292a6c5a8_65c0a5d1afcf", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_65c0a5d1afcf", 62).
+child[ast_ts]("na32de7e292a6c5a8_65c0a5d1afcf", module, 0, "na32de7e292a6c5a8_d84d33af9f38").
+node[ast_ts]("na32de7e292a6c5a8_d84d33af9f38", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d84d33af9f38", 62).
+child[ast_ts]("na32de7e292a6c5a8_d84d33af9f38", c, 0, "na32de7e292a6c5a8_1e9d7edc5951").
+node[ast_ts]("na32de7e292a6c5a8_1e9d7edc5951", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1e9d7edc5951", 62).
+attr[ast_ts]("na32de7e292a6c5a8_1e9d7edc5951", text, "Prelude").
+child[ast_ts]("na32de7e292a6c5a8_65c0a5d1afcf", id, 0, "na32de7e292a6c5a8_297a5fce5bd3").
+node[ast_ts]("na32de7e292a6c5a8_297a5fce5bd3", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_297a5fce5bd3", 62).
+attr[ast_ts]("na32de7e292a6c5a8_297a5fce5bd3", text, "putStrLn").
+child[ast_ts]("na32de7e292a6c5a8_95a232c6b812", argument, 0, "na32de7e292a6c5a8_6741639e026b").
+node[ast_ts]("na32de7e292a6c5a8_6741639e026b", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6741639e026b", 62).
+child[ast_ts]("na32de7e292a6c5a8_6741639e026b", c, 0, "na32de7e292a6c5a8_06564d735eae").
+node[ast_ts]("na32de7e292a6c5a8_06564d735eae", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_06564d735eae", 62).
+attr[ast_ts]("na32de7e292a6c5a8_06564d735eae", text, "\"x\"").
+child[ast_ts]("na32de7e292a6c5a8_7b492f974a43", statement, 1, "na32de7e292a6c5a8_254a3bde9583").
+node[ast_ts]("na32de7e292a6c5a8_254a3bde9583", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_254a3bde9583", 63).
+child[ast_ts]("na32de7e292a6c5a8_254a3bde9583", c, 0, "na32de7e292a6c5a8_d4d2dd206777").
+node[ast_ts]("na32de7e292a6c5a8_d4d2dd206777", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d4d2dd206777", 63).
+child[ast_ts]("na32de7e292a6c5a8_d4d2dd206777", function, 0, "na32de7e292a6c5a8_4bb2e86df53a").
+node[ast_ts]("na32de7e292a6c5a8_4bb2e86df53a", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4bb2e86df53a", 63).
+child[ast_ts]("na32de7e292a6c5a8_4bb2e86df53a", module, 0, "na32de7e292a6c5a8_0ab92e47e759").
+node[ast_ts]("na32de7e292a6c5a8_0ab92e47e759", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0ab92e47e759", 63).
+child[ast_ts]("na32de7e292a6c5a8_0ab92e47e759", c, 0, "na32de7e292a6c5a8_20c5297c7a9f").
+node[ast_ts]("na32de7e292a6c5a8_20c5297c7a9f", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_20c5297c7a9f", 63).
+attr[ast_ts]("na32de7e292a6c5a8_20c5297c7a9f", text, "System").
+child[ast_ts]("na32de7e292a6c5a8_0ab92e47e759", c, 1, "na32de7e292a6c5a8_2ec0068a0039").
+node[ast_ts]("na32de7e292a6c5a8_2ec0068a0039", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2ec0068a0039", 63).
+attr[ast_ts]("na32de7e292a6c5a8_2ec0068a0039", text, "Exit").
+child[ast_ts]("na32de7e292a6c5a8_4bb2e86df53a", id, 0, "na32de7e292a6c5a8_d30a60298698").
+node[ast_ts]("na32de7e292a6c5a8_d30a60298698", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d30a60298698", 63).
+attr[ast_ts]("na32de7e292a6c5a8_d30a60298698", text, "exitWith").
+child[ast_ts]("na32de7e292a6c5a8_d4d2dd206777", argument, 0, "na32de7e292a6c5a8_d6d7dc3a3a12").
+node[ast_ts]("na32de7e292a6c5a8_d6d7dc3a3a12", haskell, parens, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d6d7dc3a3a12", 63).
+child[ast_ts]("na32de7e292a6c5a8_d6d7dc3a3a12", expression, 0, "na32de7e292a6c5a8_ae82afb2349f").
+node[ast_ts]("na32de7e292a6c5a8_ae82afb2349f", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_ae82afb2349f", 63).
+child[ast_ts]("na32de7e292a6c5a8_ae82afb2349f", function, 0, "na32de7e292a6c5a8_2695f11bafb1").
+node[ast_ts]("na32de7e292a6c5a8_2695f11bafb1", haskell, constructor, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2695f11bafb1", 63).
+attr[ast_ts]("na32de7e292a6c5a8_2695f11bafb1", text, "ExitFailure").
+child[ast_ts]("na32de7e292a6c5a8_ae82afb2349f", argument, 0, "na32de7e292a6c5a8_8b49e504045f").
+node[ast_ts]("na32de7e292a6c5a8_8b49e504045f", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8b49e504045f", 63).
+child[ast_ts]("na32de7e292a6c5a8_8b49e504045f", c, 0, "na32de7e292a6c5a8_111580bfc2ef").
+node[ast_ts]("na32de7e292a6c5a8_111580bfc2ef", haskell, integer, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_111580bfc2ef", 63).
+attr[ast_ts]("na32de7e292a6c5a8_111580bfc2ef", text, "2").
+child[ast_ts]("na32de7e292a6c5a8_7b492f974a43", statement, 2, "na32de7e292a6c5a8_cf585335c97b").
+node[ast_ts]("na32de7e292a6c5a8_cf585335c97b", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_cf585335c97b", 64).
+child[ast_ts]("na32de7e292a6c5a8_cf585335c97b", c, 0, "na32de7e292a6c5a8_25b19228546d").
+node[ast_ts]("na32de7e292a6c5a8_25b19228546d", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_25b19228546d", 64).
+child[ast_ts]("na32de7e292a6c5a8_25b19228546d", function, 0, "na32de7e292a6c5a8_bb26dc730b23").
+node[ast_ts]("na32de7e292a6c5a8_bb26dc730b23", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bb26dc730b23", 64).
+child[ast_ts]("na32de7e292a6c5a8_bb26dc730b23", function, 0, "na32de7e292a6c5a8_94181e9e9468").
+node[ast_ts]("na32de7e292a6c5a8_94181e9e9468", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_94181e9e9468", 64).
+child[ast_ts]("na32de7e292a6c5a8_94181e9e9468", module, 0, "na32de7e292a6c5a8_79357c57253a").
+node[ast_ts]("na32de7e292a6c5a8_79357c57253a", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_79357c57253a", 64).
+child[ast_ts]("na32de7e292a6c5a8_79357c57253a", c, 0, "na32de7e292a6c5a8_78222df6d1c8").
+node[ast_ts]("na32de7e292a6c5a8_78222df6d1c8", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_78222df6d1c8", 64).
+attr[ast_ts]("na32de7e292a6c5a8_78222df6d1c8", text, "System").
+child[ast_ts]("na32de7e292a6c5a8_79357c57253a", c, 1, "na32de7e292a6c5a8_7f5094057afc").
+node[ast_ts]("na32de7e292a6c5a8_7f5094057afc", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7f5094057afc", 64).
+attr[ast_ts]("na32de7e292a6c5a8_7f5094057afc", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_94181e9e9468", id, 0, "na32de7e292a6c5a8_5a4298ad2df7").
+node[ast_ts]("na32de7e292a6c5a8_5a4298ad2df7", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5a4298ad2df7", 64).
+attr[ast_ts]("na32de7e292a6c5a8_5a4298ad2df7", text, "hPutStrLn").
+child[ast_ts]("na32de7e292a6c5a8_bb26dc730b23", argument, 0, "na32de7e292a6c5a8_00266d084a66").
+node[ast_ts]("na32de7e292a6c5a8_00266d084a66", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_00266d084a66", 64).
+attr[ast_ts]("na32de7e292a6c5a8_00266d084a66", text, "stderr").
+child[ast_ts]("na32de7e292a6c5a8_25b19228546d", argument, 0, "na32de7e292a6c5a8_6c6798d4713e").
+node[ast_ts]("na32de7e292a6c5a8_6c6798d4713e", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6c6798d4713e", 64).
+child[ast_ts]("na32de7e292a6c5a8_6c6798d4713e", c, 0, "na32de7e292a6c5a8_de3db1a5c18f").
+node[ast_ts]("na32de7e292a6c5a8_de3db1a5c18f", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_de3db1a5c18f", 64).
+attr[ast_ts]("na32de7e292a6c5a8_de3db1a5c18f", text, "\"e\"").
+child[ast_ts]("na32de7e292a6c5a8_7b492f974a43", statement, 3, "na32de7e292a6c5a8_fbfaf16b1e50").
+node[ast_ts]("na32de7e292a6c5a8_fbfaf16b1e50", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_fbfaf16b1e50", 65).
+child[ast_ts]("na32de7e292a6c5a8_fbfaf16b1e50", c, 0, "na32de7e292a6c5a8_90a7a254ba48").
+node[ast_ts]("na32de7e292a6c5a8_90a7a254ba48", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_90a7a254ba48", 65).
+child[ast_ts]("na32de7e292a6c5a8_90a7a254ba48", function, 0, "na32de7e292a6c5a8_81ae1e02f0dd").
+node[ast_ts]("na32de7e292a6c5a8_81ae1e02f0dd", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_81ae1e02f0dd", 65).
+child[ast_ts]("na32de7e292a6c5a8_81ae1e02f0dd", function, 0, "na32de7e292a6c5a8_e38ffe8ae99a").
+node[ast_ts]("na32de7e292a6c5a8_e38ffe8ae99a", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e38ffe8ae99a", 65).
+child[ast_ts]("na32de7e292a6c5a8_e38ffe8ae99a", module, 0, "na32de7e292a6c5a8_18c1b23a8955").
+node[ast_ts]("na32de7e292a6c5a8_18c1b23a8955", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_18c1b23a8955", 65).
+child[ast_ts]("na32de7e292a6c5a8_18c1b23a8955", c, 0, "na32de7e292a6c5a8_e2e59f211427").
+node[ast_ts]("na32de7e292a6c5a8_e2e59f211427", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_e2e59f211427", 65).
+attr[ast_ts]("na32de7e292a6c5a8_e2e59f211427", text, "System").
+child[ast_ts]("na32de7e292a6c5a8_18c1b23a8955", c, 1, "na32de7e292a6c5a8_c40d4492e886").
+node[ast_ts]("na32de7e292a6c5a8_c40d4492e886", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c40d4492e886", 65).
+attr[ast_ts]("na32de7e292a6c5a8_c40d4492e886", text, "Environment").
+child[ast_ts]("na32de7e292a6c5a8_e38ffe8ae99a", id, 0, "na32de7e292a6c5a8_1796f61527f6").
+node[ast_ts]("na32de7e292a6c5a8_1796f61527f6", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_1796f61527f6", 65).
+attr[ast_ts]("na32de7e292a6c5a8_1796f61527f6", text, "setEnv").
+child[ast_ts]("na32de7e292a6c5a8_81ae1e02f0dd", argument, 0, "na32de7e292a6c5a8_a6ae373acc1d").
+node[ast_ts]("na32de7e292a6c5a8_a6ae373acc1d", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a6ae373acc1d", 65).
+child[ast_ts]("na32de7e292a6c5a8_a6ae373acc1d", c, 0, "na32de7e292a6c5a8_3a9446e80f44").
+node[ast_ts]("na32de7e292a6c5a8_3a9446e80f44", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_3a9446e80f44", 65).
+attr[ast_ts]("na32de7e292a6c5a8_3a9446e80f44", text, "\"A\"").
+child[ast_ts]("na32de7e292a6c5a8_90a7a254ba48", argument, 0, "na32de7e292a6c5a8_843a195b336e").
+node[ast_ts]("na32de7e292a6c5a8_843a195b336e", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_843a195b336e", 65).
+child[ast_ts]("na32de7e292a6c5a8_843a195b336e", c, 0, "na32de7e292a6c5a8_810d4b3746ea").
+node[ast_ts]("na32de7e292a6c5a8_810d4b3746ea", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_810d4b3746ea", 65).
+attr[ast_ts]("na32de7e292a6c5a8_810d4b3746ea", text, "\"b\"").
+child[ast_ts]("na32de7e292a6c5a8_7b492f974a43", statement, 4, "na32de7e292a6c5a8_c8d6882eb851").
+node[ast_ts]("na32de7e292a6c5a8_c8d6882eb851", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c8d6882eb851", 66).
+child[ast_ts]("na32de7e292a6c5a8_c8d6882eb851", c, 0, "na32de7e292a6c5a8_44a1b2dbca3a").
+node[ast_ts]("na32de7e292a6c5a8_44a1b2dbca3a", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_44a1b2dbca3a", 66).
+child[ast_ts]("na32de7e292a6c5a8_44a1b2dbca3a", function, 0, "na32de7e292a6c5a8_0e2e685e9069").
+node[ast_ts]("na32de7e292a6c5a8_0e2e685e9069", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0e2e685e9069", 66).
+child[ast_ts]("na32de7e292a6c5a8_0e2e685e9069", function, 0, "na32de7e292a6c5a8_19f102444d20").
+node[ast_ts]("na32de7e292a6c5a8_19f102444d20", haskell, qualified, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_19f102444d20", 66).
+child[ast_ts]("na32de7e292a6c5a8_19f102444d20", module, 0, "na32de7e292a6c5a8_afaf570aed6b").
+node[ast_ts]("na32de7e292a6c5a8_afaf570aed6b", haskell, module, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_afaf570aed6b", 66).
+child[ast_ts]("na32de7e292a6c5a8_afaf570aed6b", c, 0, "na32de7e292a6c5a8_c1565106a3e5").
+node[ast_ts]("na32de7e292a6c5a8_c1565106a3e5", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c1565106a3e5", 66).
+attr[ast_ts]("na32de7e292a6c5a8_c1565106a3e5", text, "System").
+child[ast_ts]("na32de7e292a6c5a8_afaf570aed6b", c, 1, "na32de7e292a6c5a8_25630a3f0ced").
+node[ast_ts]("na32de7e292a6c5a8_25630a3f0ced", haskell, module_id, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_25630a3f0ced", 66).
+attr[ast_ts]("na32de7e292a6c5a8_25630a3f0ced", text, "Process").
+child[ast_ts]("na32de7e292a6c5a8_19f102444d20", id, 0, "na32de7e292a6c5a8_409fb55f3416").
+node[ast_ts]("na32de7e292a6c5a8_409fb55f3416", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_409fb55f3416", 66).
+attr[ast_ts]("na32de7e292a6c5a8_409fb55f3416", text, "callProcess").
+child[ast_ts]("na32de7e292a6c5a8_0e2e685e9069", argument, 0, "na32de7e292a6c5a8_2cfea81e2537").
+node[ast_ts]("na32de7e292a6c5a8_2cfea81e2537", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2cfea81e2537", 66).
+child[ast_ts]("na32de7e292a6c5a8_2cfea81e2537", c, 0, "na32de7e292a6c5a8_8bf5553a3b63").
+node[ast_ts]("na32de7e292a6c5a8_8bf5553a3b63", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8bf5553a3b63", 66).
+attr[ast_ts]("na32de7e292a6c5a8_8bf5553a3b63", text, "\"ls\"").
+child[ast_ts]("na32de7e292a6c5a8_44a1b2dbca3a", argument, 0, "na32de7e292a6c5a8_6219515e939e").
+node[ast_ts]("na32de7e292a6c5a8_6219515e939e", haskell, list, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6219515e939e", 66).
+attr[ast_ts]("na32de7e292a6c5a8_6219515e939e", text, "[]").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 18, "na32de7e292a6c5a8_c61502571bb7").
+node[ast_ts]("na32de7e292a6c5a8_c61502571bb7", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_c61502571bb7", 69).
+child[ast_ts]("na32de7e292a6c5a8_c61502571bb7", name, 0, "na32de7e292a6c5a8_9eb0a5145848").
+node[ast_ts]("na32de7e292a6c5a8_9eb0a5145848", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_9eb0a5145848", 69).
+attr[ast_ts]("na32de7e292a6c5a8_9eb0a5145848", text, "chain").
+child[ast_ts]("na32de7e292a6c5a8_c61502571bb7", type, 0, "na32de7e292a6c5a8_18d4a4c2b67b").
+node[ast_ts]("na32de7e292a6c5a8_18d4a4c2b67b", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_18d4a4c2b67b", 69).
+child[ast_ts]("na32de7e292a6c5a8_18d4a4c2b67b", constructor, 0, "na32de7e292a6c5a8_bf2284f2c17d").
+node[ast_ts]("na32de7e292a6c5a8_bf2284f2c17d", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bf2284f2c17d", 69).
+attr[ast_ts]("na32de7e292a6c5a8_bf2284f2c17d", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_18d4a4c2b67b", argument, 0, "na32de7e292a6c5a8_6ee13c7c5b6f").
+node[ast_ts]("na32de7e292a6c5a8_6ee13c7c5b6f", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6ee13c7c5b6f", 69).
+attr[ast_ts]("na32de7e292a6c5a8_6ee13c7c5b6f", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 19, "na32de7e292a6c5a8_d164562ff934").
+node[ast_ts]("na32de7e292a6c5a8_d164562ff934", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d164562ff934", 70).
+child[ast_ts]("na32de7e292a6c5a8_d164562ff934", name, 0, "na32de7e292a6c5a8_b42683287ed5").
+node[ast_ts]("na32de7e292a6c5a8_b42683287ed5", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b42683287ed5", 70).
+attr[ast_ts]("na32de7e292a6c5a8_b42683287ed5", text, "chain").
+child[ast_ts]("na32de7e292a6c5a8_d164562ff934", match, 0, "na32de7e292a6c5a8_0887e6f8ef34").
+node[ast_ts]("na32de7e292a6c5a8_0887e6f8ef34", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0887e6f8ef34", 70).
+attr[ast_ts]("na32de7e292a6c5a8_0887e6f8ef34", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_0887e6f8ef34", expression, 0, "na32de7e292a6c5a8_fe065f6c6219").
+node[ast_ts]("na32de7e292a6c5a8_fe065f6c6219", haskell, infix, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_fe065f6c6219", 70).
+child[ast_ts]("na32de7e292a6c5a8_fe065f6c6219", left_operand, 0, "na32de7e292a6c5a8_a29d5412e5b7").
+node[ast_ts]("na32de7e292a6c5a8_a29d5412e5b7", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a29d5412e5b7", 70).
+attr[ast_ts]("na32de7e292a6c5a8_a29d5412e5b7", text, "greet").
+child[ast_ts]("na32de7e292a6c5a8_fe065f6c6219", operator, 0, "na32de7e292a6c5a8_0d746ce13e3c").
+node[ast_ts]("na32de7e292a6c5a8_0d746ce13e3c", haskell, operator, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_0d746ce13e3c", 70).
+attr[ast_ts]("na32de7e292a6c5a8_0d746ce13e3c", text, ">>").
+child[ast_ts]("na32de7e292a6c5a8_fe065f6c6219", right_operand, 0, "na32de7e292a6c5a8_5890932d8d96").
+node[ast_ts]("na32de7e292a6c5a8_5890932d8d96", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_5890932d8d96", 70).
+child[ast_ts]("na32de7e292a6c5a8_5890932d8d96", function, 0, "na32de7e292a6c5a8_20d6cd2e78f0").
+node[ast_ts]("na32de7e292a6c5a8_20d6cd2e78f0", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_20d6cd2e78f0", 70).
+attr[ast_ts]("na32de7e292a6c5a8_20d6cd2e78f0", text, "slurp").
+child[ast_ts]("na32de7e292a6c5a8_5890932d8d96", argument, 0, "na32de7e292a6c5a8_00af2cf34714").
+node[ast_ts]("na32de7e292a6c5a8_00af2cf34714", haskell, literal, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_00af2cf34714", 70).
+child[ast_ts]("na32de7e292a6c5a8_00af2cf34714", c, 0, "na32de7e292a6c5a8_07b501711da2").
+node[ast_ts]("na32de7e292a6c5a8_07b501711da2", haskell, string, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_07b501711da2", 70).
+attr[ast_ts]("na32de7e292a6c5a8_07b501711da2", text, "\"p\"").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 20, "na32de7e292a6c5a8_101591490daa").
+node[ast_ts]("na32de7e292a6c5a8_101591490daa", haskell, signature, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_101591490daa", 73).
+child[ast_ts]("na32de7e292a6c5a8_101591490daa", name, 0, "na32de7e292a6c5a8_b968b7f7a8f9").
+node[ast_ts]("na32de7e292a6c5a8_b968b7f7a8f9", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_b968b7f7a8f9", 73).
+attr[ast_ts]("na32de7e292a6c5a8_b968b7f7a8f9", text, "bare").
+child[ast_ts]("na32de7e292a6c5a8_101591490daa", type, 0, "na32de7e292a6c5a8_445a86d0dfac").
+node[ast_ts]("na32de7e292a6c5a8_445a86d0dfac", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_445a86d0dfac", 73).
+child[ast_ts]("na32de7e292a6c5a8_445a86d0dfac", constructor, 0, "na32de7e292a6c5a8_25542642ff43").
+node[ast_ts]("na32de7e292a6c5a8_25542642ff43", haskell, name, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_25542642ff43", 73).
+attr[ast_ts]("na32de7e292a6c5a8_25542642ff43", text, "IO").
+child[ast_ts]("na32de7e292a6c5a8_445a86d0dfac", argument, 0, "na32de7e292a6c5a8_2dc15e549751").
+node[ast_ts]("na32de7e292a6c5a8_2dc15e549751", haskell, unit, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_2dc15e549751", 73).
+attr[ast_ts]("na32de7e292a6c5a8_2dc15e549751", text, "()").
+child[ast_ts]("na32de7e292a6c5a8_25f7de325cb5", c, 21, "na32de7e292a6c5a8_6673d86301d3").
+node[ast_ts]("na32de7e292a6c5a8_6673d86301d3", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6673d86301d3", 74).
+last[ast_ts]("na32de7e292a6c5a8_6673d86301d3", 78).
+child[ast_ts]("na32de7e292a6c5a8_6673d86301d3", name, 0, "na32de7e292a6c5a8_7f79617ba1f6").
+node[ast_ts]("na32de7e292a6c5a8_7f79617ba1f6", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_7f79617ba1f6", 74).
+attr[ast_ts]("na32de7e292a6c5a8_7f79617ba1f6", text, "bare").
+child[ast_ts]("na32de7e292a6c5a8_6673d86301d3", match, 0, "na32de7e292a6c5a8_38625f238e95").
+node[ast_ts]("na32de7e292a6c5a8_38625f238e95", haskell, match, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_38625f238e95", 74).
+last[ast_ts]("na32de7e292a6c5a8_38625f238e95", 78).
+attr[ast_ts]("na32de7e292a6c5a8_38625f238e95", token, "=").
+child[ast_ts]("na32de7e292a6c5a8_38625f238e95", expression, 0, "na32de7e292a6c5a8_90f6c07b3eed").
+node[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", haskell, do, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", 74).
+last[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", 78).
+child[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", statement, 0, "na32de7e292a6c5a8_8ca02424a934").
+node[ast_ts]("na32de7e292a6c5a8_8ca02424a934", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_8ca02424a934", 75).
+child[ast_ts]("na32de7e292a6c5a8_8ca02424a934", pattern, 0, "na32de7e292a6c5a8_dff17fb5242e").
+node[ast_ts]("na32de7e292a6c5a8_dff17fb5242e", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_dff17fb5242e", 75).
+attr[ast_ts]("na32de7e292a6c5a8_dff17fb5242e", text, "t").
+attr[ast_ts]("na32de7e292a6c5a8_8ca02424a934", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_8ca02424a934", expression, 0, "na32de7e292a6c5a8_71bc596fee40").
+node[ast_ts]("na32de7e292a6c5a8_71bc596fee40", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_71bc596fee40", 75).
+attr[ast_ts]("na32de7e292a6c5a8_71bc596fee40", text, "getCurrentTime").
+child[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", statement, 1, "na32de7e292a6c5a8_4a9070c54245").
+node[ast_ts]("na32de7e292a6c5a8_4a9070c54245", haskell, bind, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_4a9070c54245", 76).
+child[ast_ts]("na32de7e292a6c5a8_4a9070c54245", pattern, 0, "na32de7e292a6c5a8_577c38b8c947").
+node[ast_ts]("na32de7e292a6c5a8_577c38b8c947", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_577c38b8c947", 76).
+attr[ast_ts]("na32de7e292a6c5a8_577c38b8c947", text, "a").
+attr[ast_ts]("na32de7e292a6c5a8_4a9070c54245", arrow, "<-").
+child[ast_ts]("na32de7e292a6c5a8_4a9070c54245", expression, 0, "na32de7e292a6c5a8_6c991b560e60").
+node[ast_ts]("na32de7e292a6c5a8_6c991b560e60", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_6c991b560e60", 76).
+attr[ast_ts]("na32de7e292a6c5a8_6c991b560e60", text, "getArgs").
+child[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", statement, 2, "na32de7e292a6c5a8_bd913846956a").
+node[ast_ts]("na32de7e292a6c5a8_bd913846956a", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_bd913846956a", 77).
+child[ast_ts]("na32de7e292a6c5a8_bd913846956a", c, 0, "na32de7e292a6c5a8_a746b62e50cd").
+node[ast_ts]("na32de7e292a6c5a8_a746b62e50cd", haskell, apply, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_a746b62e50cd", 77).
+child[ast_ts]("na32de7e292a6c5a8_a746b62e50cd", function, 0, "na32de7e292a6c5a8_d4a19c4f5637").
+node[ast_ts]("na32de7e292a6c5a8_d4a19c4f5637", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d4a19c4f5637", 77).
+attr[ast_ts]("na32de7e292a6c5a8_d4a19c4f5637", text, "hFlush").
+child[ast_ts]("na32de7e292a6c5a8_a746b62e50cd", argument, 0, "na32de7e292a6c5a8_d53bc4f7acc0").
+node[ast_ts]("na32de7e292a6c5a8_d53bc4f7acc0", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_d53bc4f7acc0", 77).
+attr[ast_ts]("na32de7e292a6c5a8_d53bc4f7acc0", text, "stdout").
+child[ast_ts]("na32de7e292a6c5a8_90f6c07b3eed", statement, 3, "na32de7e292a6c5a8_f22cf93a5deb").
+node[ast_ts]("na32de7e292a6c5a8_f22cf93a5deb", haskell, exp, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_f22cf93a5deb", 78).
+child[ast_ts]("na32de7e292a6c5a8_f22cf93a5deb", c, 0, "na32de7e292a6c5a8_41269f837444").
+node[ast_ts]("na32de7e292a6c5a8_41269f837444", haskell, variable, "Main.hs").
+line[ast_ts]("na32de7e292a6c5a8_41269f837444", 78).
+attr[ast_ts]("na32de7e292a6c5a8_41269f837444", text, "exitFailure").

@@ -5,10 +5,11 @@
 -- qualified Data.ByteString as B`, then `B.readFile`; or `Data.ByteString.readFile` in full) is read of the module's
 -- path: readFile of "Data/ByteString". So a function carries a row for each module that exports it and one for the
 -- bare name; a name too common to stand alone (system, http, send, recv, bind) carries only the qualified rows. An
--- action with no argument (`getLine`, `getArgs`, `getCurrentTime`, `exitFailure`) is a variable, no application, and
--- reaches no row. A handle function (hGetLine, hPutStrLn) is read as the standard stream; hPutStrLn stderr is the case
--- it is mostly asked for (a handle of a pipe or socket is wrong by it). openFile and withFile say read and write, for the
--- mode is a value, not a name. Rows are in the order: files and streams, directory, environment, process, time, network.
+-- action with no argument (`getLine`, `getArgs`, `getCurrentTime`) is a call where it is the whole of a do statement
+-- (`t <- getCurrentTime`, a bare `exitFailure`), and elsewhere (`>>= print`, `mapM_ f =<< getArgs`) a variable that
+-- reaches no row. A function of a handle (hPutStrLn, hGetLine, hClose) has no row: the handle may be stdout, a file or a
+-- pipe, and the model reads no value. openFile and withFile say read and write, as java and kotlin say of
+-- RandomAccessFile: the mode is a value, not a name.
 -- Prelude and System.IO: standard streams
 api_effect(haskell, "putStr", "", stdout).
 api_effect(haskell, "Prelude", "putStr", stdout).
@@ -22,18 +23,6 @@ api_effect(haskell, "System/IO", "print", stdout).
 api_effect(haskell, "putChar", "", stdout).
 api_effect(haskell, "Prelude", "putChar", stdout).
 api_effect(haskell, "System/IO", "putChar", stdout).
-api_effect(haskell, "hPutStr", "", stdout).
-api_effect(haskell, "System/IO", "hPutStr", stdout).
-api_effect(haskell, "hPutStrLn", "", stdout).
-api_effect(haskell, "System/IO", "hPutStrLn", stdout).
-api_effect(haskell, "hPrint", "", stdout).
-api_effect(haskell, "System/IO", "hPrint", stdout).
-api_effect(haskell, "hPutChar", "", stdout).
-api_effect(haskell, "System/IO", "hPutChar", stdout).
-api_effect(haskell, "hFlush", "", stdout).
-api_effect(haskell, "System/IO", "hFlush", stdout).
-api_effect(haskell, "hPutBuf", "", stdout).
-api_effect(haskell, "System/IO", "hPutBuf", stdout).
 api_effect(haskell, "getLine", "", stdin).
 api_effect(haskell, "Prelude", "getLine", stdin).
 api_effect(haskell, "System/IO", "getLine", stdin).
@@ -49,24 +38,6 @@ api_effect(haskell, "System/IO", "interact", stdin).
 api_effect(haskell, "readLn", "", stdin).
 api_effect(haskell, "Prelude", "readLn", stdin).
 api_effect(haskell, "System/IO", "readLn", stdin).
-api_effect(haskell, "hGetLine", "", stdin).
-api_effect(haskell, "System/IO", "hGetLine", stdin).
-api_effect(haskell, "hGetContents", "", stdin).
-api_effect(haskell, "System/IO", "hGetContents", stdin).
-api_effect(haskell, "hGetChar", "", stdin).
-api_effect(haskell, "System/IO", "hGetChar", stdin).
-api_effect(haskell, "hGetBuf", "", stdin).
-api_effect(haskell, "System/IO", "hGetBuf", stdin).
-api_effect(haskell, "hIsEOF", "", stdin).
-api_effect(haskell, "System/IO", "hIsEOF", stdin).
-api_effect(haskell, "isEOF", "", stdin).
-api_effect(haskell, "System/IO", "isEOF", stdin).
-api_effect(haskell, "hWaitForInput", "", stdin).
-api_effect(haskell, "System/IO", "hWaitForInput", stdin).
-api_effect(haskell, "hReady", "", stdin).
-api_effect(haskell, "System/IO", "hReady", stdin).
-api_effect(haskell, "hLookAhead", "", stdin).
-api_effect(haskell, "System/IO", "hLookAhead", stdin).
 -- Prelude and System.IO: files
 api_effect(haskell, "readFile", "", disk_read).
 api_effect(haskell, "Prelude", "readFile", disk_read).
@@ -101,10 +72,6 @@ api_effect(haskell, "openBinaryTempFile", "", disk_read).
 api_effect(haskell, "System/IO", "openBinaryTempFile", disk_read).
 api_effect(haskell, "openBinaryTempFile", "", disk_write).
 api_effect(haskell, "System/IO", "openBinaryTempFile", disk_write).
-api_effect(haskell, "hFileSize", "", disk_meta).
-api_effect(haskell, "System/IO", "hFileSize", disk_meta).
-api_effect(haskell, "hGetPosn", "", disk_meta).
-api_effect(haskell, "System/IO", "hGetPosn", disk_meta).
 -- Data.ByteString and Data.Text: files and streams
 api_effect(haskell, "Data/ByteString", "readFile", disk_read).
 api_effect(haskell, "Data/ByteString/Char8", "readFile", disk_read).
@@ -142,39 +109,6 @@ api_effect(haskell, "Data/ByteString/Lazy", "interact", stdin).
 api_effect(haskell, "Data/ByteString/Lazy/Char8", "interact", stdin).
 api_effect(haskell, "Data/Text/IO", "interact", stdin).
 api_effect(haskell, "Data/Text/Lazy/IO", "interact", stdin).
-api_effect(haskell, "Data/ByteString", "hGetContents", stdin).
-api_effect(haskell, "Data/ByteString/Char8", "hGetContents", stdin).
-api_effect(haskell, "Data/ByteString/Lazy", "hGetContents", stdin).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hGetContents", stdin).
-api_effect(haskell, "Data/Text/IO", "hGetContents", stdin).
-api_effect(haskell, "Data/Text/Lazy/IO", "hGetContents", stdin).
-api_effect(haskell, "Data/ByteString", "hGetLine", stdin).
-api_effect(haskell, "Data/ByteString/Char8", "hGetLine", stdin).
-api_effect(haskell, "Data/ByteString/Lazy", "hGetLine", stdin).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hGetLine", stdin).
-api_effect(haskell, "Data/Text/IO", "hGetLine", stdin).
-api_effect(haskell, "Data/Text/Lazy/IO", "hGetLine", stdin).
-api_effect(haskell, "hGet", "", stdin).
-api_effect(haskell, "Data/ByteString", "hGet", stdin).
-api_effect(haskell, "Data/ByteString/Char8", "hGet", stdin).
-api_effect(haskell, "Data/ByteString/Lazy", "hGet", stdin).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hGet", stdin).
-api_effect(haskell, "Data/Text/IO", "hGet", stdin).
-api_effect(haskell, "Data/Text/Lazy/IO", "hGet", stdin).
-api_effect(haskell, "hGetSome", "", stdin).
-api_effect(haskell, "Data/ByteString", "hGetSome", stdin).
-api_effect(haskell, "Data/ByteString/Char8", "hGetSome", stdin).
-api_effect(haskell, "Data/ByteString/Lazy", "hGetSome", stdin).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hGetSome", stdin).
-api_effect(haskell, "Data/Text/IO", "hGetSome", stdin).
-api_effect(haskell, "Data/Text/Lazy/IO", "hGetSome", stdin).
-api_effect(haskell, "hGetNonBlocking", "", stdin).
-api_effect(haskell, "Data/ByteString", "hGetNonBlocking", stdin).
-api_effect(haskell, "Data/ByteString/Char8", "hGetNonBlocking", stdin).
-api_effect(haskell, "Data/ByteString/Lazy", "hGetNonBlocking", stdin).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hGetNonBlocking", stdin).
-api_effect(haskell, "Data/Text/IO", "hGetNonBlocking", stdin).
-api_effect(haskell, "Data/Text/Lazy/IO", "hGetNonBlocking", stdin).
 api_effect(haskell, "Data/ByteString", "putStr", stdout).
 api_effect(haskell, "Data/ByteString/Char8", "putStr", stdout).
 api_effect(haskell, "Data/ByteString/Lazy", "putStr", stdout).
@@ -187,32 +121,6 @@ api_effect(haskell, "Data/ByteString/Lazy", "putStrLn", stdout).
 api_effect(haskell, "Data/ByteString/Lazy/Char8", "putStrLn", stdout).
 api_effect(haskell, "Data/Text/IO", "putStrLn", stdout).
 api_effect(haskell, "Data/Text/Lazy/IO", "putStrLn", stdout).
-api_effect(haskell, "hPut", "", stdout).
-api_effect(haskell, "Data/ByteString", "hPut", stdout).
-api_effect(haskell, "Data/ByteString/Char8", "hPut", stdout).
-api_effect(haskell, "Data/ByteString/Lazy", "hPut", stdout).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hPut", stdout).
-api_effect(haskell, "Data/Text/IO", "hPut", stdout).
-api_effect(haskell, "Data/Text/Lazy/IO", "hPut", stdout).
-api_effect(haskell, "Data/ByteString", "hPutStr", stdout).
-api_effect(haskell, "Data/ByteString/Char8", "hPutStr", stdout).
-api_effect(haskell, "Data/ByteString/Lazy", "hPutStr", stdout).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hPutStr", stdout).
-api_effect(haskell, "Data/Text/IO", "hPutStr", stdout).
-api_effect(haskell, "Data/Text/Lazy/IO", "hPutStr", stdout).
-api_effect(haskell, "Data/ByteString", "hPutStrLn", stdout).
-api_effect(haskell, "Data/ByteString/Char8", "hPutStrLn", stdout).
-api_effect(haskell, "Data/ByteString/Lazy", "hPutStrLn", stdout).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hPutStrLn", stdout).
-api_effect(haskell, "Data/Text/IO", "hPutStrLn", stdout).
-api_effect(haskell, "Data/Text/Lazy/IO", "hPutStrLn", stdout).
-api_effect(haskell, "hPutNonBlocking", "", stdout).
-api_effect(haskell, "Data/ByteString", "hPutNonBlocking", stdout).
-api_effect(haskell, "Data/ByteString/Char8", "hPutNonBlocking", stdout).
-api_effect(haskell, "Data/ByteString/Lazy", "hPutNonBlocking", stdout).
-api_effect(haskell, "Data/ByteString/Lazy/Char8", "hPutNonBlocking", stdout).
-api_effect(haskell, "Data/Text/IO", "hPutNonBlocking", stdout).
-api_effect(haskell, "Data/Text/Lazy/IO", "hPutNonBlocking", stdout).
 -- System.Directory
 api_effect(haskell, "doesFileExist", "", disk_meta).
 api_effect(haskell, "System/Directory", "doesFileExist", disk_meta).
