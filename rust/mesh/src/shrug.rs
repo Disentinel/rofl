@@ -90,6 +90,9 @@ fn negative_cycles(rules: &[RRule]) -> BTreeMap<String, BTreeSet<String>> {
     all.into_iter().map(|(k, r)| (k, r.into_iter().filter(|x| on_neg.contains(x)).collect())).collect()
 }
 
+/// The holes of the ticks before this one: no shrug of this tick roots in them.
+pub static PAST_HOLES: std::sync::OnceLock<HashSet<(Val, Val)>> = std::sync::OnceLock::new();
+
 pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
     let d = val::dict();
     let mut out: Vec<[Val; 3]> = Vec::new();
@@ -98,6 +101,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let mut holes: Vec<(Val, String)> = Vec::new();
     if let Some(h) = prog.hole {
         for r in results[h].2.chunks(2) {
+            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) {
+                continue;
+            }
             if let Some(c) = d.text(r[1]) {
                 holes.push((r[0], c));
             }

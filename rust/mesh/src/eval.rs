@@ -28,7 +28,7 @@ const UNEWS: u32 = 1 << 31;
 /// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
 pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
-fn tick() -> i64 {
+pub fn tick() -> i64 {
     TICK.load(std::sync::atomic::Ordering::Relaxed)
 }
 
@@ -77,6 +77,8 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
 
 /// Marks a relation of the facts given whose rows are unknown.
 pub const UNKNOWN_FACT: usize = 1 << 40;
+/// An unknown fact a tick before staged: a lattice's cell it falls in is a hole of this tick.
+pub const STAGED_UNKNOWN: usize = 1 << 41;
 
 /// The store of a relation's unknowns: after every arrangement, one per relation, all of it with one worker.
 pub fn ustore(prog: &Program, rel: usize) -> usize {
@@ -834,6 +836,24 @@ impl Cx {
         if unknown {
             return self.derive_unknown(prog, rel, row, cur);
         }
+        // a value off a min or max lattice's carrier, the numbers, holes its cell
+        if let (Some(crate::store::Order::Min | crate::store::Order::Max), Some(k)) = (self.sets[rel].lat, prog.rels[rel].own) {
+            let v = row[row.len() - 1];
+            if k + 1 == row.len() && val::as_int(v).is_none() && v != unk() && !crate::why::TAGS.lock().unwrap().contains_key(&prog.rels[rel].name) {
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
+                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+        }
+        // a cell left a hole takes no known value
+        if !prog.held_holes.is_empty() {
+            if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
+                if k < row.len() && prog.held_holes.contains(&(rel, row[..k].to_vec())) {
+                    return;
+                }
+            }
+        }
         // a subsumptive relation: a value its key's front dominates starts nothing; one that dominates a member of
         // the front takes its place there
         if let Some(doms) = prog.doms.get(&rel) {
@@ -1170,7 +1190,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     edges.push((h, root));
                 }
             }
-            if cx.wd > 0 && prog.hole.is_some() {
+            // a rule that read an unknown: its support is withdrawn
+            if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
                 let d = val::dict();
                 let at = d.func(d.atom("$rule"), &[rule.rid]);
                 cx.hole_fact(prog, at, "support_withdrawn", cur);
@@ -1642,8 +1663,15 @@ impl Worker {
         for (rel, rows) in facts {
             // a fact given as unknown (what a round left a cell): read as a hole leaves it
             if rel & UNKNOWN_FACT != 0 {
-                let rel = rel & !UNKNOWN_FACT;
-                for row in rows.chunks(prog.rels[rel].arity.max(1)) {
+                let staged = rel & STAGED_UNKNOWN != 0;
+                let rel = rel & !UNKNOWN_FACT & !STAGED_UNKNOWN;
+                let r = &prog.rels[rel];
+                for row in rows.chunks(r.arity.max(1)) {
+                    if let (true, Some(_), Some(_), Some(k)) = (staged, prog.hole, &r.lat, r.own) {
+                        if k < row.len() && !row[..k].contains(&unk()) {
+                            self.cx.hole_fact(&prog, lattice_term(&r.name, &row[..k]), "support_withdrawn", 0);
+                        }
+                    }
                     self.cx.emit_unknown(&prog, rel, row, 0);
                 }
                 continue;

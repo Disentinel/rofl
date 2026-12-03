@@ -268,6 +268,9 @@ pub struct Program {
     /// contribute from it (`narrowing`), or withdrawn, unknown, once it closed.
     pub frozen: HashMap<(usize, Vec<Val>), Val>,
     pub narrowing: bool,
+    /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
+    /// engine withdraws a holed cell's value from every reader.
+    pub held_holes: std::collections::HashSet<(usize, Vec<Val>)>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
     pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
     /// What each relation's rules read, where a hull is widened.

@@ -59,6 +59,10 @@ fn main() {
     // `--widen-round GIVEN OUT`: an evaluation that widens the hulls declared `widen N`, or under a descent holds
     // the widened cells GIVEN names and gathers what the rules give them; OUT says which and what
     let mut widen_child: Option<(String, String)> = None;
+    // `--holed F`: the lattice cells an evaluation before left holes, held unknown in this one
+    let mut holed: Option<String> = None;
+    // the holes of the ticks before this one: in its answer, not in what its rules or shrugs read
+    let mut past_holes: Vec<u64> = Vec::new();
     // `--below F`: a world of its own (boot and F) evaluated first, what its own rules conclude and what it leaves
     // undefined fed to this one as base facts, as `rofl load --below`; `--below-of RULES OUT` is that evaluation
     let mut below: Vec<String> = Vec::new();
@@ -93,6 +97,7 @@ fn main() {
             "--shrug-round" => shrug_child = Some((args.next().expect("--shrug-round IN OUT"), args.next().expect("--shrug-round IN OUT"))),
             "--cells-round" => cells_child = Some((args.next().expect("--cells-round IN OUT"), args.next().expect("--cells-round IN OUT"))),
             "--widen-round" => widen_child = Some((args.next().expect("--widen-round GIVEN OUT"), args.next().expect("--widen-round GIVEN OUT"))),
+            "--holed" => holed = Some(args.next().expect("--holed FILE")),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
             "--below-of" => below_of = Some((args.next().expect("--below-of RULES OUT"), args.next().expect("--below-of RULES OUT"))),
@@ -179,6 +184,10 @@ fn main() {
         let (why, rest): (Vec<_>, Vec<_>) = wfs::read(f).into_iter().partition(|x| x.0 == "$why");
         let past = why.iter().flat_map(|x| x.2.chunks(2).filter_map(|r| Some((d.text(r[0])?, d.text(r[1])?)))).collect();
         let _ = why::PAST.set(past);
+        let (past, rest): (Vec<_>, Vec<_>) = rest.into_iter().partition(|x| x.0 == "$past_holes");
+        past_holes = past.into_iter().flat_map(|x| x.2).collect();
+        let _ = shrug::PAST_HOLES.set(past_holes.chunks(2).map(|r| (r[0], r[1])).collect());
+        facts.push(("hole[$kernel]".to_string(), 2, past_holes.clone()));
         facts.extend(rest);
     }
     let mut fed_below = Vec::new();
@@ -328,6 +337,15 @@ fn main() {
         }
     };
     let mut prog = prog;
+    if let Some(f) = &holed {
+        for (name, ar, rows) in wfs::read(f) {
+            let Some(&i) = prog.rel_ix.get(&(name.clone(), ar + 1)) else { continue };
+            for key in rows.chunks(ar.max(1)).filter(|_| ar > 0) {
+                prog.held_holes.insert((i, key.to_vec()));
+                facts.push((format!("?{name}"), ar + 1, key.iter().copied().chain([eval::unk()]).collect()));
+            }
+        }
+    }
     if !prog.widen.is_empty() {
         match &widen_child {
             Some((given, _)) => {
@@ -429,6 +447,7 @@ fn main() {
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     for (name, ar, rows) in facts {
         let rel = match name.strip_prefix('?') {
+            Some(n) if n.starts_with('?') => prog.rel_ix.get(&(n[1..].to_string(), ar)).map(|&r| r | eval::UNKNOWN_FACT | eval::STAGED_UNKNOWN),
             Some(n) => prog.rel_ix.get(&(n.to_string(), ar)).map(|&r| r | eval::UNKNOWN_FACT),
             None => prog.rel_ix.get(&(name.clone(), ar)).copied(),
         };
@@ -450,7 +469,7 @@ fn main() {
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]"))).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]").collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -780,8 +799,44 @@ fn main() {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    if let (Some(h), false) = (prog.hole, past_holes.is_empty()) {
+        let e = &mut results[h];
+        for row in past_holes.chunks(2) {
+            if !e.2.chunks(2).any(|x| x == row) {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, row));
+                e.2.extend_from_slice(row);
+            }
+        }
+    }
     if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
         withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown);
+    }
+    // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
+    if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
+        let cells = lattice_holes(&prog, &results);
+        let round: u32 = std::env::var("MESH_HOLED_ROUND").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        if round < 4 && prog.widen.is_empty() && cells.iter().any(|c| !prog.held_holes.contains(c)) {
+            let mut all: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
+            for (r, k) in cells.iter().chain(prog.held_holes.iter()).collect::<std::collections::BTreeSet<_>>() {
+                all.entry((prog.rels[*r].name.clone(), k.len())).or_default().extend_from_slice(k);
+            }
+            let f = std::env::temp_dir().join(format!("mesh-holed-{}", std::process::id()));
+            wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
+            let mut args: Vec<String> = Vec::new();
+            let mut it = std::env::args().skip(1);
+            while let Some(a) = it.next() {
+                if a == "--holed" {
+                    it.next();
+                } else {
+                    args.push(a);
+                }
+            }
+            drop(results);
+            let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
+            let _ = std::fs::remove_file(&f);
+            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        }
     }
     // an open answer holds for every value at its open places: it is no fact, the instances its readers took are
     for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.open && r.arity > 0) {
@@ -996,7 +1051,7 @@ fn main() {
         let mut it = std::env::args().skip(1);
         while let Some(a) = it.next() {
             match a.as_str() {
-                "--ticks" | "--staged" | "--tick-at" | "--carried" => {
+                "--ticks" | "--staged" | "--tick-at" | "--carried" | "--holed" => {
                     it.next();
                 }
                 _ => args.push(a),
@@ -1007,10 +1062,16 @@ fn main() {
         let mut holes: Vec<u64> = Vec::new();
         for (rel, row, fault) in next_holes.lock().unwrap().iter() {
             let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
+            // a lattice's staged value is its cell's: the key
+            let plain = format!("{name}[{book}]");
+            let cell = prog.rels.iter().any(|r| r.name == plain && r.lat.is_some());
+            let row = if cell { &row[..row.len().saturating_sub(1)] } else { &row[..] };
             let list = row.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
             let t = d.func(d.atom("$next"), &[d.atom(&name), d.atom(&book), val::int(at + 1), list]);
             holes.extend([t, d.atom(if *fault { "fault_left_out" } else { "support_withdrawn" })]);
         }
+        // and the holes of this tick stay in the ticks after it
+        let past: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
         let mut seen = std::collections::HashSet::new();
         let holes: Vec<u64> = holes.chunks(2).filter(|x| seen.insert(x[0])).flatten().copied().collect();
         // a why asked of a staged fact in the next tick is said as this tick derived it
@@ -1035,12 +1096,12 @@ fn main() {
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
         for (rel, row, _) in next_holes.lock().unwrap().iter() {
             if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
-                unknown.entry((format!("?{n}[{b}"), row.len())).or_default().extend_from_slice(row);
+                unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(row);
             }
         }
         wfs::write(
             cf.to_str().unwrap(),
-            [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past)]
+            [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past), ("$past_holes", 2, past.len() / 2, &past)]
                 .into_iter()
                 .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
                 .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
@@ -1222,4 +1283,32 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         }
         gone.insert(f);
     }
+}
+
+/// The lattice cells of this tick the holes name: `hole[$kernel]($lattice(Rel, Book, Tick, Key), _)`.
+fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> std::collections::HashSet<(usize, Vec<u64>)> {
+    let mut out = std::collections::HashSet::new();
+    let Some(h) = prog.hole else { return out };
+    let d = val::dict();
+    for row in results[h].2.chunks(2) {
+        let Some(val::Entry::Func(f, a)) = d.get(row[0]) else { continue };
+        if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 || val::as_int(a[2]) != Some(eval::tick()) {
+            continue;
+        }
+        let (Some(n), Some(b)) = (d.text(a[0]), d.text(a[1])) else { continue };
+        let name = format!("{n}[{b}]");
+        let mut key = Vec::new();
+        let mut l = a[3];
+        while let Some(val::Entry::Func(c, xs)) = d.get(l) {
+            if xs.len() != 2 || d.text(c).as_deref() != Some("$cons") {
+                break;
+            }
+            key.push(xs[0]);
+            l = xs[1];
+        }
+        if let Some(i) = prog.rels.iter().position(|r| r.name == name && r.lat.is_some() && r.arity == key.len() + 1) {
+            out.insert((i, key));
+        }
+    }
+    out
 }
