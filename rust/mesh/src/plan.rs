@@ -337,10 +337,10 @@ pub struct Piece {
     pub refused: Vec<String>,
 }
 
-/// The first `op(...)` the rule's text holds, its parentheses balanced.
-fn agg_text(rule: &str, op: &str) -> String {
+/// The `nth` `op(...)` the rule's text holds, its parentheses balanced.
+fn agg_text(rule: &str, op: &str, nth: usize) -> String {
     let rule = &rule.replace("@now", "");
-    let Some(a) = rule.find(&format!("{op}(")) else { return format!("{op}(...)") };
+    let Some((a, _)) = rule.match_indices(&format!("{op}(")).nth(nth) else { return format!("{op}(...)") };
     let mut depth = 0;
     for (i, c) in rule[a..].char_indices() {
         match c {
@@ -795,7 +795,7 @@ impl Program {
                                 }
                             }
                         }
-                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least"), cell: (rule_id(&r.text), k as i64 + 1, key), skip, by: by.clone(), need: a.result.clone() });
+                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least", 0), cell: (rule_id(&r.text), k as i64 + 1, key), skip, by: by.clone(), need: a.result.clone() });
                         let mut args = by;
                         args.push(a.result.clone());
                         body.push(B::Pos(Atom { rel: cnt, args }));
@@ -836,7 +836,8 @@ impl Program {
                     let into = self.rel(&into_name, by.len() + 1);
                     let arr = self.arr(of, (0..by.len()).collect());
                     let empty = (group.is_empty() && (a.op == "count" || a.op == "sum")).then_some(val::int(0));
-                    let text = agg_text(&r.text, &a.op);
+                    let nth = r.body[..k].iter().filter(|b| matches!(b, RB::Agg(g) if g.op == a.op)).count();
+                    let text = agg_text(&r.text, &a.op, nth);
                     let mut shared = Vec::new();
                     a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut shared));
                     a.body.iter().for_each(|x| rb_vars(x, &mut shared));

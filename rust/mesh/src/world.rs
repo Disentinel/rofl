@@ -612,6 +612,9 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
             if ar == 0 {
                 return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
             }
+            if matches!(a.as_str(), "tropical" | "viterbi" | "trust") {
+                crate::why::TAGS.lock().unwrap().insert(rel.clone(), a.clone());
+            }
             match a.as_str() {
                 "tropical" => lattices.push((rel, ar, "min".into())),
                 "viterbi" | "trust" => lattices.push((rel, ar, "max".into())),

@@ -16,7 +16,7 @@ pub struct Set {
     /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
     wits: Vec<u64>,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
-    lat: Option<Order>,
+    pub lat: Option<Order>,
     cells: HashTable<u32>,
 }
 
@@ -170,11 +170,13 @@ impl Set {
         let key = &row[..w - 1];
         let hk = crate::val::hash_row(2, key);
         let rows = &self.rows;
-        let old = self.cells.find(hk, |&i| &rows[i as usize * w..i as usize * w + w - 1] == key).map(|&i| rows[i as usize * w + w - 1]);
+        let at = self.cells.find(hk, |&i| &rows[i as usize * w..i as usize * w + w - 1] == key).copied();
+        let old = at.map(|i| rows[i as usize * w + w - 1]);
         let v = match old {
             None => crate::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
             Some(o) => match crate::join::join(j, o, row[w - 1]) {
-                Some(v) if v == o => return Ins::Worse,
+                // below the value: held by it, a contribution of its own
+                Some(v) if v == o => return Ins::Held(at.unwrap() as usize),
                 Some(v) => v,
                 // off the carrier: held as it is, whichever came first, for the close to hole its cell
                 None if crate::join::value(j, row[w - 1]).is_none() => row[w - 1],

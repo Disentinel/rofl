@@ -857,7 +857,9 @@ impl Cx {
                 if prog.wit {
                     self.sets[rel].witness(i, wit);
                 }
-                self.derived_by(prog, rel, row, cur, wit);
+                if !matches!(prog.rels[rel].lat.as_deref(), Some("union" | "hull" | "bitor")) {
+                    self.derived_by(prog, rel, row, cur, wit);
+                }
                 return;
             }
             Ins::Worse => return,
@@ -1488,9 +1490,22 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
             }
             if holed && matches_unk(result, unk(), slots) {
+                // what reads a holed group rests on its cell
+                let src = match (&ag.cell, prog.edges_on) {
+                    (Some(c), true) => {
+                        let mut by = vec![0; n];
+                        (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                        Some(cell_term(c, &by))
+                    }
+                    _ => None,
+                };
+                cx.usrc.extend(src);
                 cx.unk += 1;
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
                 cx.unk -= 1;
+                if src.is_some() {
+                    cx.usrc.pop();
+                }
             }
         }
     }
@@ -2004,6 +2019,10 @@ impl Worker {
                 if why != "support_withdrawn" || !named.contains(&cell) {
                     self.cx.hole_fact(&prog, cell, why, t);
                 }
+            } else if why == "agg_type_error" && prog.rels[ag.of].fin == Some(ag.into) && prog.rels[ag.of].lat.is_some() {
+                // a value off a lattice's carrier holes its cell
+                let cell = lattice_term(&prog.rels[ag.of].name, &row);
+                self.cx.hole_fact(&prog, cell, why, t);
             }
             row.push(unk());
             self.cx.emit_unknown(&prog, ag.into, &row, t);

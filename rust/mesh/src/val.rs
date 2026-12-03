@@ -105,6 +105,15 @@ impl Dict {
     }
 
     pub fn show(&self, v: Val, out: &mut String) {
+        self.show_sep(v, out, ", ")
+    }
+
+    /// The term as the engine keys it: no space after a comma.
+    pub fn canon(&self, v: Val, out: &mut String) {
+        self.show_sep(v, out, ",")
+    }
+
+    fn show_sep(&self, v: Val, out: &mut String, sep: &str) {
         if let Some(i) = as_int(v) {
             out.push_str(&i.to_string());
             return;
@@ -128,9 +137,9 @@ impl Dict {
                 out.push('(');
                 for (i, a) in args.iter().enumerate() {
                     if i > 0 {
-                        out.push_str(", ");
+                        out.push_str(sep);
                     }
-                    self.show(*a, out);
+                    self.show_sep(*a, out, sep);
                 }
                 out.push(')');
             }

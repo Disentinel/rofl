@@ -23,8 +23,11 @@ fn term(s: &mut Session, v: Val) -> Term {
     }
 }
 
-/// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store.
+/// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
+/// with the firings that derived it: a premise the store holds, by its fact.
 pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
+    let mut ids: std::collections::HashMap<u64, u32> = std::collections::HashMap::new();
+    let mut firings: Vec<(u32, Vec<u64>)> = Vec::new();
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
         if name.starts_with('$') {
@@ -38,12 +41,40 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
                     continue;
                 }
                 let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
+                // a value off a join's carrier is its cell's hole, not a value
+                if let Some(crate::store::Order::Join(j)) = set.lat {
+                    if crate::join::value(j, row[row.len() - 1]).is_none() {
+                        continue;
+                    }
+                }
                 let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
                 let h = std::mem::take(&mut s.eval.h);
-                s.eval.store.add(&h, rs, ps, &args, 0);
+                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
                 s.eval.h = h;
+                ids.insert(crate::eval::fid(rel, &row), id);
+                for w in set.witnesses(i) {
+                    if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() {
+                        firings.push((id, w.to_vec()));
+                    }
+                }
             }
         }
+    }
+    for (id, w) in firings {
+        let rule = s.eval.h.intern(prog.rules[(w[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?"));
+        let mut prems = Vec::new();
+        let mut k = 1;
+        while k < w.len() {
+            if w[k] != crate::eval::NONE && w[k] & crate::eval::PAIR != 0 {
+                k += 3;
+                continue;
+            }
+            if let Some(&p) = ids.get(&w[k]) {
+                prems.push(rofl::store::PremRef::Fact(p));
+            }
+            k += 1;
+        }
+        s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems });
     }
 }
 
