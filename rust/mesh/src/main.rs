@@ -463,6 +463,7 @@ fn main() {
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
+            p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle

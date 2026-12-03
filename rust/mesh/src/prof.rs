@@ -7,9 +7,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write;
 
 /// The profile's relations: a rule that reads one of them asks for the profile.
-pub const RELS: [&str; 25] = [
+pub const RELS: [&str; 26] = [
     "bytes", "peak_bytes", "peak_rule", "fires", "conc", "fresh", "fresh_whole", "again", "delta_fires", "activation", "written_order", "order", "width",
-    "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head",
+    "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head", "spent",
 ];
 
 pub fn asked(name: &str) -> bool {
@@ -23,6 +23,7 @@ struct Rule {
     conc: u64,
     fresh: u64,
     again: u64,
+    spent: u64,
     body: usize,
     /// per written premise: partial rows that reached it, rows read, rows that left it, the widest read
     prem: BTreeMap<usize, [u64; 4]>,
@@ -50,6 +51,7 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
         for pf in profs {
             e.fresh += pf.fresh[i];
             e.again += pf.again[i];
+            e.spent += pf.spent.get(i).copied().unwrap_or(0);
             for &(ri, round, whole) in &pf.fired {
                 if ri == i {
                     e.fires.insert(round);
@@ -122,6 +124,9 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
             r.delta.len(),
             r.again
         );
+        if r.spent >= 1000 {
+            let _ = writeln!(out, "spent[profile]({id}, {}).", r.spent / 1000);
+        }
         if let Some(i) = act.get(id) {
             let _ = writeln!(out, "activation[profile]({id}, {i}).");
         }

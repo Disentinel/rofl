@@ -142,6 +142,8 @@ pub struct Prof {
     pub again: Vec<u64>,
     pub fired: std::collections::HashSet<(usize, u64, bool)>,
     pub whole: bool,
+    /// Per rule, the nanoseconds its plans ran, what they concluded here included.
+    pub spent: Vec<u64>,
 }
 
 pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -153,6 +155,7 @@ impl Prof {
             conc: vec![0; prog.plans.len()],
             fresh: vec![0; prog.rules.len()],
             again: vec![0; prog.rules.len()],
+            spent: vec![0; prog.rules.len()],
             ..Prof::default()
         }
     }
@@ -1391,6 +1394,9 @@ impl Cx {
         }
         let r = next_round(cur);
         self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
+        if let Some(f) = prog.unk_rows.get(rel) {
+            f.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         let st = ustore(prog, rel);
         let o = owner_key(prog, st, &[], self.peers);
         let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
@@ -1620,6 +1626,20 @@ fn bind(src: &[M], row: &[Val], slots: &mut [Val]) -> bool {
     src.iter().zip(row).all(|(m, v)| matches(m, *v, slots))
 }
 
+/// A row no open place is in against what a premise asks.
+#[inline]
+fn matches_known(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => slots[*s as usize] == v,
+        M::Is(c) => *c == v,
+        M::Pat(t, fresh) => pattern(t, v, fresh, &mut 0, slots),
+    }
+}
+
 /// The open places of a row a plan starts from, by the variable that binds each.
 fn open_places(src: &[M], row: &[Val]) -> Vec<(u16, usize)> {
     src.iter().zip(row).enumerate().filter_map(|(j, (m, v))| match m {
@@ -1749,7 +1769,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let side = *neg || open || {
                 let (u, an) = (unk(), any());
                 kb[..n].iter().any(|&v| v == u || v == an || crate::label::is_label(v))
-            } || {
+            } || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
                 let us = ustore(prog, rel);
                 !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches.is_empty()
             };
@@ -1765,7 +1785,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     return;
                 }
                 for (i, m) in acts.iter().enumerate() {
-                    if !matches(m, row[n + i], slots) {
+                    if !matches_known(m, row[n + i], slots) {
                         return;
                     }
                 }
@@ -1833,6 +1853,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
                     cx.unk -= 1;
                 }
+            }
+        }
+        // an equality over values all known: passes or fails, never a fault
+        Step::Test { op, l, r, .. } if cx.unk == 0 && !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) && matches!(op.as_str(), "=" | "!=") && !has_unk(l, slots) && !has_unk(r, slots) => {
+            if (build(l, slots) == build(r, slots)) == (op == "=") {
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
             }
         }
         Step::Test { op, l, r, .. } if op == "<=thr" => {
@@ -2238,11 +2264,12 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
         }
         if !held && !acts.is_empty() {
             // the rows of the key, each matched where a column is partly bound
-            let mut s2 = slots.to_vec();
+            let mut buf = [0u64; 64];
+            let s2 = &mut buf[..slots.len()];
             a.look(ki, &kb[..n], Ver::All, 0, |row| {
                 if !held {
                     s2.copy_from_slice(slots);
-                    held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], &mut s2));
+                    held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], s2));
                 }
             });
         }
@@ -2740,7 +2767,13 @@ impl Worker {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
-                let ok = if unknown { src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) } else { bind(src, &row, &mut slots) };
+                let ok = if unknown {
+                    src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots))
+                } else if prog.rels[rel].open {
+                    bind(src, &row, &mut slots)
+                } else {
+                    src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots))
+                };
                 self.cx.unsure = (unknown && !(sure && !src_cond(src, &row))) as u32;
                 if ok && prog.rels[rel].open && !unknown {
                     if let Some(it) = instance(src, &row, &slots) {
@@ -2756,7 +2789,11 @@ impl Worker {
                     if unknown && prog.edges_on {
                         self.cx.usrc.push(crate::shrug::node(&prog, rel, &row));
                     }
+                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                    }
                     self.cx.usrc.clear();
                     self.cx.open_src = None;
                 }
@@ -2879,7 +2916,11 @@ impl Worker {
             match &plan.src {
                 None => {
                     if self.cx.me == 0 {
+                        let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                         exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                        if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                            pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                        }
                     }
                 }
                 Some((rel, src)) => {
@@ -2898,7 +2939,11 @@ impl Worker {
                             if prog.rels[*rel].open && row.contains(&any()) {
                                 self.cx.open_src = Some((*rel, row.clone(), open_places(src, &row)));
                             }
+                            let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                            if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                                pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                            }
                             self.cx.open_src = None;
                         }
                     }
@@ -2924,7 +2969,11 @@ impl Worker {
                             if prog.edges_on {
                                 self.cx.usrc.push(crate::shrug::node(&prog, *rel, &row));
                             }
+                            let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                             exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                            if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                                pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                            }
                             self.cx.usrc.clear();
                         }
                     }
@@ -3505,7 +3554,7 @@ impl Worker {
                     let rel = (h & !KIND) as usize;
                     let w = prog.rels[rel].arity;
                     let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
-                    if prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
+                    if !prog.doms.is_empty() && prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
                         // a value of a subsumptive relation sent before this worker read its dominance's rows
                         self.cx.dom_wait.push((rel, data[i + 1..i + 1 + w].to_vec(), cur, data[i + 1 + w..i + 1 + w + nw].to_vec()));
                     } else {

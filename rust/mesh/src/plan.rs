@@ -278,6 +278,8 @@ pub struct Program {
     /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
     /// engine withdraws a holed cell's value from every reader.
     pub held_holes: std::collections::HashSet<(usize, Vec<Val>)>,
+    /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
+    pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: std::collections::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
