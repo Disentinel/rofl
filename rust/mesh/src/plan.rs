@@ -222,6 +222,8 @@ pub struct Dom {
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
     pub derived_by: Option<usize>,
+    /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
+    pub dominated_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
     /// A subsumptive relation's dominance rules, by the relation.
@@ -273,6 +275,8 @@ pub struct Program {
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
     /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
     pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
+    /// The facts that rested only on values a front dominated: withdrawn with them.
+    pub withdrawn: std::sync::Mutex<std::collections::HashSet<u64>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -1168,6 +1172,13 @@ impl Program {
                 let heads: Vec<usize> = self.rules.iter().map(|r| r.head.rel).filter(|&h| !seen[h][1] && !self.rels[h].name.starts_with('$') && !self.rels[h].name.contains("[$") && !self.rels[h].name.contains('@')).collect();
                 edges.extend(heads.into_iter().map(|h| (db, h, 0)));
                 self.derived_by = Some(db);
+            }
+        }
+        // what a front dominated is read once the front is settled
+        if let Some(&db) = self.rel_ix.get(&(rel_name("dominated_by", "$kernel"), 3)) {
+            if edges.iter().any(|e| e.1 == db) {
+                edges.extend(self.doms.keys().map(|&r| (db, r, 1)));
+                self.dominated_by = Some(db);
             }
         }
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it

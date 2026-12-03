@@ -26,6 +26,9 @@ use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+const STAGED_COUNT: &str = "__staged_count";
+const STAGED_FIRING: &str = "staged__firing(";
+
 fn main() {
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
@@ -120,12 +123,24 @@ fn main() {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
                 let st = world::load(&[f.clone()], &[], Some(true))?;
-                staged_in = st.facts.iter().map(|(n, a, rows)| {
+                let d = val::dict();
+                let firing = (d.atom(&STAGED_FIRING[..STAGED_FIRING.len() - 1]), d.atom("$firing"));
+                let facts = st.facts.into_iter().map(|(n, a, rows)| match n.split_once(STAGED_COUNT) {
+                    Some((r, b)) => {
+                        let rows = rows.into_iter().map(|v| match d.get(v) {
+                            Some(val::Entry::Func(f, args)) if f == firing.0 => d.func(firing.1, &args),
+                            _ => v,
+                        }).collect();
+                        (format!("{r}@count{b}"), a, rows)
+                    }
+                    None => (n, a, rows),
+                }).collect::<Vec<_>>();
+                staged_in = facts.iter().map(|(n, a, rows)| {
                     let mut rs: Vec<&[u64]> = rows.chunks((*a).max(1)).collect();
                     rs.sort();
                     (n.clone(), rs.concat())
-                }).filter(|x| !x.1.is_empty() || x.0.is_empty()).collect();
-                w.facts.extend(st.facts);
+                }).filter(|x| !x.1.is_empty()).collect();
+                w.facts.extend(facts);
                 // the last tick is evaluated only to answer what it explains, as the harness leaves it
                 if ticks == 0 && !explain && explained.is_none() && !last_evaluated {
                     w.rules.clear();
@@ -478,7 +493,7 @@ fn main() {
     let asked: Arc<Mutex<std::collections::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
-    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some();
+    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -765,6 +780,9 @@ fn main() {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
+        withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown);
+    }
     // an open answer holds for every value at its open places: it is no fact, the instances its readers took are
     for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.open && r.arity > 0) {
         let e = &mut results[i];
@@ -903,7 +921,7 @@ fn main() {
     let mut code = 0;
     if !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            whynot::fill(s, &prog, &kept_sets.lock().unwrap());
+            whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
             whynot::marks(s, &prog);
         }
     }
@@ -950,22 +968,11 @@ fn main() {
                 }
                 continue;
             }
-            // a counting tag's derivations carried are its count, a fact of the tag
-            if let Some(tag) = name.split_once("@count[").map(|(n, b)| format!("{n}[{b}")) {
-                let mut sums: std::collections::BTreeMap<Vec<u64>, i64> = Default::default();
-                for row in results[i].2.chunks(r.arity) {
-                    *sums.entry(row[..r.arity - 2].to_vec()).or_default() += val::as_int(row[r.arity - 1]).unwrap_or(0);
-                }
-                for (key, n) in sums {
-                    let mut t = format!("{tag}(");
-                    for v in &key {
-                        d.show(*v, &mut t);
-                        t.push_str(", ");
-                    }
-                    out.push_str(&format!("{t}{n}).\n"));
-                }
-                continue;
-            }
+            // a counting tag's derivations carried go as they are, under names the reader can parse
+            let name = match name.split_once("@count[") {
+                Some((n, b)) => format!("{n}{STAGED_COUNT}[{b}"),
+                None => name,
+            };
             for row in results[i].2.chunks(r.arity.max(1)) {
                 let mut t = name.clone();
                 if r.arity > 0 {
@@ -978,6 +985,7 @@ fn main() {
                     }
                     t.push(')');
                 }
+                let t = t.replace("$firing(", STAGED_FIRING);
                 out.push_str(&t);
                 out.push_str(".\n");
             }
@@ -1012,9 +1020,11 @@ fn main() {
             for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("@next[")) {
                 for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
                     let t = why::text(&prog, i, row);
-                    let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).past().ask(&t, false);
-                    if let Some((k, c)) = why::carried(&txt, at) {
-                        whys_past.extend([d.str(&k), d.str(&c)]);
+                    for all in [false, true] {
+                        let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).past().ask(&t, all);
+                        if let Some((k, c)) = why::carried(&txt, at) {
+                            whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);
+                        }
                     }
                 }
             }
@@ -1141,4 +1151,75 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
         rules.extend(p.rules);
     }
     (facts.into_iter().map(|(n, (a, r))| (n, a, r)).collect(), rules)
+}
+
+/// THE CONSEQUENCES OF A DOMINATED VALUE ARE WITHDRAWN: a fact that a value since dominated reached stands only by a
+/// derivation that does not rest on one; what stands none is taken out of the answer, as the current engine leaves it.
+fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usize, u64, Vec<u64>)], shown: &[bool]) {
+    use std::collections::{HashMap, HashSet};
+    let mut at: HashMap<u64, (usize, usize, usize)> = HashMap::new();
+    let mut users: HashMap<u64, Vec<u64>> = HashMap::new();
+    for (w, sh) in sets.iter().enumerate() {
+        for (r, set) in sh.iter().enumerate() {
+            if set.w == 0 {
+                continue;
+            }
+            for i in 0..set.n {
+                let f = eval::fid(r, set.row(i));
+                at.insert(f, (w, r, i));
+                for wt in set.witnesses(i) {
+                    for p in eval::prems(wt) {
+                        users.entry(p).or_default().push(f);
+                    }
+                }
+            }
+        }
+    }
+    let seeds: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| eval::fid(b.0, &b.1)).collect();
+    let mut reach: HashSet<u64> = HashSet::new();
+    let mut todo: Vec<u64> = seeds.iter().copied().collect();
+    while let Some(f) = todo.pop() {
+        for &u in users.get(&f).into_iter().flatten() {
+            if !seeds.contains(&u) && reach.insert(u) {
+                todo.push(u);
+            }
+        }
+    }
+    // a value of a front stands: the dominance judged it
+    let mut stands: HashSet<u64> = reach.iter().copied().filter(|f| prog.doms.contains_key(&at[f].1)).collect();
+    loop {
+        let before = stands.len();
+        for &f in &reach {
+            if stands.contains(&f) {
+                continue;
+            }
+            let (w, r, i) = at[&f];
+            if sets[w][r].witnesses(i).into_iter().any(|wt| eval::prems(wt).iter().all(|p| !seeds.contains(p) && (!reach.contains(p) || stands.contains(p)))) {
+                stands.insert(f);
+            }
+        }
+        if stands.len() == before {
+            break;
+        }
+    }
+    let mut gone = prog.withdrawn.lock().unwrap();
+    for f in reach.into_iter().filter(|f| !stands.contains(f)) {
+        let (w, r, i) = at[&f];
+        let row = sets[w][r].row(i).to_vec();
+        for rel in std::iter::once(r).chain(prog.rels[r].fin) {
+            let a = prog.rels[rel].arity.max(1);
+            let e = &mut results[rel];
+            if rel != r && !e.2.chunks(a).any(|x| x == row.as_slice()) && !sets.iter().any(|sh| sh[rel].contains(&row)) {
+                continue;
+            }
+            e.0 = e.0.saturating_sub(1);
+            e.1 = e.1.wrapping_sub(val::hash_row(7, &row));
+            if shown[rel] {
+                if let Some(k) = e.2.chunks(a).position(|x| x == row.as_slice()) {
+                    e.2.drain(k * a..(k + 1) * a);
+                }
+            }
+        }
+        gone.insert(f);
+    }
 }

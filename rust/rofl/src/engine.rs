@@ -2511,6 +2511,16 @@ impl Eval {
         self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
     }
 
+    /// A value of a subsumptive relation that `by` dominates by `rule`, for an engine that evaluates elsewhere.
+    pub fn sub_beaten(&mut self, rel: Sym, persp: Sym, args: &[Term], by: FactId, rule: Sym) {
+        let Some(sub) = self.lat.algebra(rel).sub.clone() else { return };
+        let k = sub.keylen.min(args.len());
+        let ck: LatKey = (rel, persp, args[..k].into());
+        let d: Box<[Term]> = args[k..].into();
+        self.lat.pass.sub_by_of.entry(by).or_default().push(d.clone());
+        self.lat.pass.sub_by.insert((ck, d), (by, rule));
+    }
+
     /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
     /// judged), for an engine that evaluates the prepared rules elsewhere.
     pub fn judged_refusal(&mut self) -> Option<String> {

@@ -165,6 +165,8 @@ pub struct Cx {
     counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
     fronts: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    /// The values each cell's front dominated, as they came.
+    dom_seen: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The rows a dominance body reads, by relation name, taken whole once the layers below are done.
     dom_rows: DomRows,
 }
@@ -783,6 +785,7 @@ impl Cx {
             usrc: Vec::new(),
             counts: std::collections::HashMap::new(),
             fronts: std::collections::HashMap::new(),
+            dom_seen: std::collections::HashMap::new(),
             dom_rows: DomRows::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
             open_src: None,
@@ -835,25 +838,31 @@ impl Cx {
         // the front takes its place there
         if let Some(doms) = prog.doms.get(&rel) {
             let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
-            let front = self.fronts.entry((rel, key)).or_default();
-            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y, r))) {
+            let front = self.fronts.entry((rel, key.clone())).or_default();
+            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
                 if prog.wit {
                     prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
                 }
+                self.dom_seen.entry((rel, key)).or_default().push(row.to_vec());
                 return;
             }
             let dom_rows = &self.dom_rows;
+            let mut beat = Vec::new();
             front.retain(|y| match dominator(doms, dom_rows, y, row) {
                 Some(by) => {
-                    if prog.wit {
-                        prog.beaten.lock().unwrap().push((rel, y.clone(), row.to_vec(), by.to_string()));
-                    }
+                    beat.push((y.clone(), by));
                     false
                 }
                 None => true,
             });
             if !front.iter().any(|y| y.as_slice() == row) {
                 front.push(row.to_vec());
+            }
+            for (y, by) in beat {
+                if prog.wit {
+                    prog.beaten.lock().unwrap().push((rel, y.clone(), row.to_vec(), by.to_string()));
+                }
+                self.dom_seen.entry((rel, key.clone())).or_default().push(y);
             }
         }
         let wrow;
@@ -1030,6 +1039,42 @@ impl Cx {
         let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
         let fact = d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]);
         self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(tick())], cur, &[AXIOM]);
+    }
+
+    /// Each value a settled front dominated, by the first member of the front in the order of their texts that
+    /// dominates it, as the current engine says it once the cell is checked.
+    fn dominated_all(&mut self, prog: &Program, cur: u64) {
+        let mut cells: Vec<((usize, Vec<Val>), Vec<Vec<Val>>)> = self.dom_seen.drain().collect();
+        cells.sort();
+        for ((rel, key), mut seen) in cells {
+            let Some(doms) = prog.doms.get(&rel) else { continue };
+            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::why::text(prog, rel, y), y.clone())).collect();
+            front.sort();
+            seen.sort();
+            seen.dedup();
+            for v in seen {
+                if front.iter().any(|(_, y)| *y == v) {
+                    continue;
+                }
+                if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, &v, y).map(|r| (y.clone(), r))) {
+                    self.dominated_by(prog, rel, &v, &y, by, cur);
+                }
+            }
+        }
+    }
+
+    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)` of a value a front dominated.
+    fn dominated_by(&mut self, prog: &Program, rel: usize, v: &[Val], by: &[Val], rule: &str, cur: u64) {
+        let Some(db) = prog.dominated_by else { return };
+        let d = val::dict();
+        let name = &prog.rels[rel].name;
+        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        let fact = |row: &[Val]| {
+            let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+            d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
+        };
+        let row = [fact(v), fact(by), d.atom(rule)];
+        self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
@@ -1727,6 +1772,9 @@ impl Worker {
         }
         let prog = Arc::clone(&self.prog);
         self.fold(s, t);
+        if prog.dominated_by.is_some_and(|db| prog.rels[db].stratum as u64 == s) {
+            self.cx.dominated_all(&prog, t);
+        }
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
@@ -2090,4 +2138,24 @@ impl Worker {
     pub fn is_inserts(data: &[u64]) -> bool {
         data.first().is_some_and(|h| h & KIND == INS)
     }
+}
+
+/// The premises a derivation names, by their facts.
+pub fn prems(wt: &[u64]) -> Vec<u64> {
+    let mut out = Vec::new();
+    if wt.is_empty() || (wt[0] & 0xffff_ffff) >= FOLDED {
+        return out;
+    }
+    let mut k = 1;
+    while k < wt.len() {
+        if wt[k] != NONE && wt[k] & PAIR != 0 {
+            k += 3;
+            continue;
+        }
+        if wt[k] != NONE {
+            out.push(wt[k]);
+        }
+        k += 1;
+    }
+    out
 }

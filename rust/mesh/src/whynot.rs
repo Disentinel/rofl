@@ -25,15 +25,32 @@ fn term(s: &mut Session, v: Val) -> Term {
 
 /// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
 /// with the firings that derived it: a premise the store holds, by its fact.
-pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
+/// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
+/// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
+pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
     let mut ids: std::collections::HashMap<u64, u32> = std::collections::HashMap::new();
     let mut firings: Vec<(u32, Vec<u64>)> = Vec::new();
+    let mut nexts: std::collections::HashMap<(String, Vec<Val>), u32> = std::collections::HashMap::new();
+    let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
+    // a value of a subsumptive relation the front dominated is no fact
+    let beaten: std::collections::HashSet<(usize, Vec<Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
         if name.starts_with('$') {
             continue;
         }
         let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
+        if let Some(plain) = name.strip_suffix("@next").map(|n| format!("{n}[{book}]")) {
+            for row in staged.get(&plain).map(|v| v.chunks(r.arity.max(1)).filter(|_| r.arity > 0).collect::<Vec<_>>()).unwrap_or_default() {
+                let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
+                let h = std::mem::take(&mut s.eval.h);
+                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
+                s.eval.h = h;
+                nexts.insert((plain.clone(), row.to_vec()), id);
+            }
+            continue;
+        }
+        let carried_in = staged.get(&r.name);
         for sh in sets {
             let set = &sh[rel];
             for i in 0..set.n {
@@ -41,6 +58,9 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
                     continue;
                 }
                 let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
+                if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::eval::fid(rel, &row))) {
+                    continue;
+                }
                 // a value off a join's carrier is its cell's hole, not a value
                 if let Some(crate::store::Order::Join(j)) = set.lat {
                     if crate::join::value(j, row[row.len() - 1]).is_none() {
@@ -52,6 +72,9 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
                 let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
                 s.eval.h = h;
                 ids.insert(crate::eval::fid(rel, &row), id);
+                if carried_in.is_some_and(|v| v.chunks(r.arity.max(1)).any(|x| x == row.as_slice())) {
+                    carried.push((id, r.name.clone(), row.clone()));
+                }
                 for w in set.witnesses(i) {
                     if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() {
                         firings.push((id, w.to_vec()));
@@ -59,6 +82,19 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
                 }
             }
         }
+    }
+    // the values of a subsumptive relation a value of its front dominated, and by which rule
+    for (rel, beaten, by, rule) in prog.beaten.lock().unwrap().iter() {
+        let Some(&by) = ids.get(&crate::eval::fid(*rel, by)) else { continue };
+        let Some((name, book)) = prog.rels[*rel].name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
+        let (rs, ps, rule) = (s.eval.h.intern(name), s.eval.h.intern(book), s.eval.h.intern(rule));
+        let args: Vec<Term> = beaten.iter().map(|v| term(s, *v)).collect();
+        s.eval.sub_beaten(rs, ps, &args, by, rule);
+    }
+    for (id, rel, row) in carried {
+        let Some(&p) = nexts.get(&(rel.clone(), row)) else { continue };
+        let rule = s.eval.h.intern(&format!("{}@next", rel.split('[').next().unwrap_or(&rel)));
+        s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems: vec![rofl::store::PremRef::Fact(p)] });
     }
     for (id, w) in firings {
         let rule = s.eval.h.intern(prog.rules[(w[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?"));

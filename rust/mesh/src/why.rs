@@ -105,6 +105,11 @@ pub static PAST: std::sync::OnceLock<HashMap<String, String>> = std::sync::OnceL
 /// The relations a tag's order lattice holds, by their semiring: a why names the tag.
 pub static TAGS: std::sync::Mutex<std::collections::BTreeMap<String, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
+/// The key of a past why: the fact, and whether every derivation was asked.
+pub fn past_key(fact: &str, all: bool) -> String {
+    if all { format!("all {fact}") } else { fact.to_string() }
+}
+
 /// A staged fact's why at the tick that staged it (`at`), as the next tick says it: the fact concluded at the next
 /// tick, each premise of the past tick so marked, and nothing below a premise of the past.
 pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
@@ -114,13 +119,33 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
     let now = format!(" @tick {at}");
     let mut out = vec![first.replacen(&now, &format!(" @tick {}", at + 1), 1)];
     let mut past: Option<usize> = None;
-    for l in lines {
+    let lines: Vec<&str> = lines.collect();
+    for (j, &l) in lines.iter().enumerate() {
         let ind = l.len() - l.trim_start().len();
         if past.is_some_and(|p| ind > p) {
             continue;
         }
         past = None;
+        // the more derivations of the past are not told again
+        if l.trim_start().starts_with('[') && l.contains(" more derivation") {
+            continue;
+        }
+        // a cell of the past is its fact and the rule of its first member
+        if let (Some((head, _)), Some(next)) = (l.split_once(" ["), lines.get(j + 1)) {
+            if !l.ends_with(&now) && next.trim_start().starts_with('#') && next.ends_with(&now) {
+                if let Some((_, rid)) = next.split_once(" <= ") {
+                    out.push(format!("{head}  <= {rid} [past tick]"));
+                    past = Some(ind);
+                    continue;
+                }
+            }
+        }
         if l.ends_with(&now) {
+            // a premise of the past is its fact and the rule that concluded it, without how this tick sums it
+            let l = match (l.find(" ["), l.rfind("] <= ")) {
+                (Some(a), Some(b)) if a < b && !l[..a].contains("] <= ") => format!("{} {}", &l[..a], &l[b + 1..]),
+                _ => l.to_string(),
+            };
             out.push(format!("{l} [past tick]"));
             past = Some(ind);
         } else if let Some(f) = l.strip_suffix(" [axiom]") {
@@ -177,7 +202,7 @@ impl<'a> Why<'a> {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
         }).map(|(f, _, rel, _)| (f, rel));
         match found {
-            Some(_) if PAST.get().is_some_and(|m| m.contains_key(&want)) => (PAST.get().unwrap()[&want].clone() + "\n", true),
+            Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => (PAST.get().unwrap()[&past_key(&want, all)].clone() + "\n", true),
             Some((f, _)) => {
                 self.tell(f, 0, all);
                 self.out.push('\n');
@@ -1653,6 +1678,18 @@ impl<'a> Why<'a> {
                     break;
                 }
                 if (wt[0] & 0xffff_ffff) == AXIOM {
+                    // a member a past tick staged, as that tick said it
+                    if let Some(t) = PAST.get().and_then(|m| m.get(&head)) {
+                        let name = head.split('[').next().unwrap_or(&head).to_string();
+                        self.line(depth + 1, &format!("#{} h=1 <= {name}@next @tick 0", k + 1));
+                        for (j, l) in t.trim_end().lines().enumerate() {
+                            let l = if j == 0 { l.replacen('[', "@next[", 1) } else { l.to_string() };
+                            self.out.push_str(&"  ".repeat(depth + 2));
+                            self.out.push_str(&l);
+                            self.out.push('\n');
+                        }
+                        continue;
+                    }
                     self.line(depth + 1, &format!("#{} h=0 [axiom]", k + 1));
                     continue;
                 }
@@ -1698,7 +1735,8 @@ impl<'a> Why<'a> {
         // a fact a past tick staged, as that tick said it
         if (first[0] & 0xffff_ffff) == AXIOM {
             if let Some(t) = PAST.get().and_then(|m| m.get(&head)) {
-                if !self.seen.insert(f) {
+                // a leaf of the past is said again where it is read again
+                if !self.seen.insert(f) && t.trim_end().contains('\n') {
                     return self.line(depth, &format!("{head} [above]"));
                 }
                 for l in t.trim_end().lines() {
