@@ -129,13 +129,13 @@ footer a:hover { color: var(--focus); }
 <header><a class="logo" href="./">ROFL<small>RELATION-ORIENTED FIXPOINT LANGUAGE</small></a>
 <nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://grafema.dev">Grafema</a><a class="cta" href="${esc(cards[0][3])}/">Открыть →</a></nav></header>
 <main>
-<p class="kicker">ROFL · движок Grafema · модели на Datalog</p>
-<h1>Код как модель, <em>ответ с доказательством.</em></h1>
-<p class="lead"><b>Почему так, почему нет, что сломается, если убрать.</b> ROFL держит модель большой кодовой базы и отвечает на вопросы с доказательством, а где данных не хватает, честно говорит «неизвестно, и вот почему». <s>//</s> Правила пишутся почти предложениями, картинки выводятся из ответов.</p>
+<p class="kicker">ROFL · Grafema</p>
+<h1>Datalog для <em>большого кода</em></h1>
+<p class="lead">Код превращается в факты, правила выводят из них новые. На <b>why</b> движок отвечает цепочкой вывода, на <b>whynot</b> показывает, где она обрывается, на <b>excise</b> говорит, что пропадёт без файла. Агент спрашивает через CLI и получает JSON. Человек пишет правила почти предложениями в ноутбуке.</p>
 <div class="chips">${quick.map(chip).join('')}</div>
 <div class="grid">${cards.map(card).join('')}</div>
 </main>
-<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">// собрано ноутбуком site/site.rofl.md</a></footer>
+<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">Страница собрана из site/site.rofl.md</a></footer>
 </html>
 `;
 }

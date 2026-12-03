@@ -28,35 +28,35 @@ Declared as facts:
 `showcase` lies in the folder "showcase".
 `showcase` is built by the script "scripts/showcase.ts".
 `showcase` comes 1 on the main page.
-`showcase` is described as "Каждый вид картинки, нарисованный своим ноутбуком: 3D-сцены, рельеф, уроки, графы, таблицы, графики. Картинки выводятся правилами, а не рисуются руками.".
+`showcase` is described as "Все виды картинок библиотеки, у каждого свой пример: 3D, рельеф, уроки, графы, таблицы, графики. Что и как рисовать, решают правила ноутбука.".
 `course` is on the site.
 `course` is titled "Курс".
 `course` lies in the folder "course".
 `course` is built by the script "scripts/course.ts".
 `course` comes 2 on the main page.
-`course` is described as "ROFL с нуля: зачем он, на чём стоит, язык, правильные правила, движок, применения. Каждый урок живой ноутбук с упражнением прямо в странице.".
+`course` is described as "Уроки от фактов и правил до движка и применений. Упражнение в каждом уроке запускается в браузере.".
 `atlas` is on the site.
 `atlas` is titled "Атлас".
 `atlas` lies in the folder "atlas".
 `atlas` is built by the script "scripts/atlas.ts".
 `atlas` comes 3 on the main page.
-`atlas` is described as "Дерево самого ROFL как карта: области по языкам, туры по устройству, щелчок по карте становится вопросом к модели.".
+`atlas` is described as "Репозиторий ROFL в виде карты. Области раскрашены по языкам, по карте проложены туры. Клик по карте становится вопросом к модели.".
 `workbench` is on the site.
 `workbench` is titled "Workbench".
 `workbench` lies in the folder "workbench".
 `workbench` is built by the script "scripts/workbench.ts".
 `workbench` comes 4 on the main page.
-`workbench` is described as "Ноутбук в браузере, ничего не надо ставить. Откройте свой .rofl.md, папку или ссылку на GitHub.".
+`workbench` is described as "Ноутбук в браузере без установки. Открывает .rofl.md с диска, папку или ссылку на GitHub.".
 `playground` is on the site.
 `playground` is titled "Playground".
 `playground` lies in the folder "playground".
 `playground` is built by the script "scripts/playground.ts".
-`playground` is described as "Код на JavaScript слева, инварианты на ROFL над ним справа. Сканер, движок и модель JS работают прямо в странице.".
+`playground` is described as "Слева код на JavaScript, справа инварианты на ROFL над ним. Сканер, движок и модель JS работают в браузере.".
 `guide` is on the site.
 `guide` is titled "Руководство".
 `guide` lies in the folder "guide".
 `guide` is built by the script "scripts/guide_site.ts".
-`guide` is described as "Книга про ноутбук: что ROFL отвечает, как спрашивать, как писать модели и рисовать картинки (на английском).".
+`guide` is described as "Книга про ноутбук на английском: что ROFL отвечает, как спрашивать, как писать модели и рисовать картинки.".
 `showcase` is snapped at "#scene-datacenter.rofl.md".
 `workbench` is snapped at "?gh=Disentinel/rofl/examples/visual/claim-proof.rofl.md".
 `guide` stands in the footer as "Справочник (англ.)".
