@@ -12,8 +12,8 @@ import { FAMILY } from '../notebook/draw.ts';
 const ROOT = new URL('..', import.meta.url).pathname, SRC = `${ROOT}examples/visual/`, MODEL = 'genui.rofl.md';
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
 const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : `${ROOT}showcase/dist`);
-const PART: Record<string, string> = { graph: 'Графы', argument: 'Графы', time: 'Время', table: 'Таблицы и графики', space: 'Пространство', notation: 'Нотация',
-  blocks: 'Объём', scene: 'Объём', lesson: 'Уроки и сцены', stage: 'Уроки и сцены' };
+const PART: Record<string, string> = { blocks: 'Объём', scene: 'Объём', lesson: 'Уроки и сцены', stage: 'Уроки и сцены', space: 'Пространство', time: 'Время',
+  table: 'Таблицы и графики', notation: 'Нотация', graph: 'Графы', argument: 'Графы' };
 
 const kindOf = (text: string) => /^draw (\w+)/m.exec(text)?.[1] ?? 'graph';
 const name = (file: string) => '`' + file.replace(/\.rofl\.md$/, '').replace(/-/g, '_') + '`';

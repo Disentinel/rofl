@@ -51,8 +51,62 @@ Declared as facts:
 `scene` is of the family `scene`.
 `lesson` is of the family `lesson`.
 `stage` is of the family `stage`.
+`blocks_cloud_bill` draws the kind `blocks`.
+`blocks_cloud_bill` tours its picture.
+`blocks_cloud_bill` checks itself.
+`blocks_release` draws the kind `blocks`.
+`blocks_release` tours its picture.
+`blocks_release` checks itself.
+`scene_datacenter` draws the kind `scene`.
+`scene_datacenter` tours its picture.
+`scene_datacenter` checks itself.
+`scene_layers` draws the kind `scene`.
+`scene_layers` tours its picture.
+`scene_layers` checks itself.
+`lesson_fixpoint` draws the kind `lesson`.
+`lesson_fixpoint` tours its picture.
+`lesson_fixpoint` checks itself.
+`lesson_request` draws the kind `lesson`.
+`lesson_request` tours its picture.
+`lesson_request` checks itself.
+`stage_code_to_scheme` draws the kind `stage`.
+`stage_code_to_scheme` tours its picture.
+`stage_code_to_scheme` checks itself.
+`office_plan` draws the kind `space`.
+`office_plan` checks itself.
+`rail_map` draws the kind `space`.
+`rail_map` checks itself.
+`wardley` draws the kind `space`.
+`wardley` checks itself.
+`checkout_sequence` draws the kind `time`.
+`checkout_sequence` checks itself.
+`spat_thursday` draws the kind `time`.
+`spat_thursday` checks itself.
+`spat_week` draws the kind `time`.
+`spat_week` checks itself.
+`outage_timeline` draws the kind `timeline`.
+`outage_timeline` checks itself.
+`breaker_timing` draws the kind `timing`.
+`breaker_timing` checks itself.
+`coverage` draws the kind `table`.
+`coverage` checks itself.
+`suite_chart` draws the kind `chart`.
+`suite_chart` checks itself.
+`coverage_heatmap` draws the kind `heatmap`.
+`coverage_heatmap` checks itself.
+`access_upset` draws the kind `upset`.
+`access_upset` checks itself.
+`oncall_euler` draws the kind `euler`.
+`oncall_euler` checks itself.
+`shipping_decision` draws the kind `decision`.
+`shipping_decision` checks itself.
+`family_tree` draws the kind `notation`.
+`family_tree` checks itself.
 `blast_pick` draws the kind `graph`.
 `blast_pick` checks itself.
+`delivery_night` draws the kind `graph`.
+`delivery_night` tours its picture.
+`delivery_night` checks itself.
 `layout_words` draws the kind `graph`.
 `layout_words` checks itself.
 `paint_shop` draws the kind `graph`.
@@ -84,51 +138,6 @@ Declared as facts:
 `claim_proof` checks itself.
 `deploy_argument` draws the kind `argument`.
 `deploy_argument` checks itself.
-`checkout_sequence` draws the kind `time`.
-`checkout_sequence` checks itself.
-`spat_thursday` draws the kind `time`.
-`spat_thursday` checks itself.
-`spat_week` draws the kind `time`.
-`spat_week` checks itself.
-`outage_timeline` draws the kind `timeline`.
-`outage_timeline` checks itself.
-`breaker_timing` draws the kind `timing`.
-`breaker_timing` checks itself.
-`coverage` draws the kind `table`.
-`coverage` checks itself.
-`suite_chart` draws the kind `chart`.
-`suite_chart` checks itself.
-`coverage_heatmap` draws the kind `heatmap`.
-`coverage_heatmap` checks itself.
-`access_upset` draws the kind `upset`.
-`access_upset` checks itself.
-`oncall_euler` draws the kind `euler`.
-`oncall_euler` checks itself.
-`shipping_decision` draws the kind `decision`.
-`shipping_decision` checks itself.
-`office_plan` draws the kind `space`.
-`office_plan` checks itself.
-`rail_map` draws the kind `space`.
-`rail_map` checks itself.
-`wardley` draws the kind `space`.
-`wardley` checks itself.
-`family_tree` draws the kind `notation`.
-`family_tree` checks itself.
-`blocks_release` draws the kind `blocks`.
-`blocks_release` tours its picture.
-`blocks_release` checks itself.
-`scene_layers` draws the kind `scene`.
-`scene_layers` tours its picture.
-`scene_layers` checks itself.
-`lesson_fixpoint` draws the kind `lesson`.
-`lesson_fixpoint` tours its picture.
-`lesson_fixpoint` checks itself.
-`lesson_request` draws the kind `lesson`.
-`lesson_request` tours its picture.
-`lesson_request` checks itself.
-`stage_code_to_scheme` draws the kind `stage`.
-`stage_code_to_scheme` tours its picture.
-`stage_code_to_scheme` checks itself.
 `access_upset` lights 8 marks.
 `access_upset` fills 83 percent of its cell.
 `access_upset` writes its picture as "markdown".
@@ -136,6 +145,9 @@ Declared as facts:
 `blast_pick` fills 84 percent of its cell.
 `blast_pick` writes its picture as "mermaid".
 `blast_pick` writes its picture as "dot".
+`blocks_cloud_bill` lights 48 marks.
+`blocks_cloud_bill` fills 72 percent of its cell.
+`blocks_cloud_bill` writes its picture as "text".
 `blocks_release` lights 5 marks.
 `blocks_release` fills 29 percent of its cell.
 `blocks_release` writes its picture as "text".
@@ -165,6 +177,10 @@ Declared as facts:
 `coverage` lights 3 marks.
 `coverage` fills 89 percent of its cell.
 `coverage` writes its picture as "markdown".
+`delivery_night` lights 32 marks.
+`delivery_night` fills 68 percent of its cell.
+`delivery_night` writes its picture as "mermaid".
+`delivery_night` writes its picture as "dot".
 `deploy_argument` lights 26 marks.
 `deploy_argument` fills 66 percent of its cell.
 `deploy_argument` writes its picture as "argdown".
@@ -215,6 +231,9 @@ Declared as facts:
 `rofl_draws_itself` fills 0 percent of its cell.
 `rofl_draws_itself` writes its picture as "mermaid".
 `rofl_draws_itself` writes its picture as "dot".
+`scene_datacenter` lights 20 marks.
+`scene_datacenter` fills 100 percent of its cell.
+`scene_datacenter` writes its picture as "text".
 `scene_layers` lights 19 marks.
 `scene_layers` fills 100 percent of its cell.
 `scene_layers` writes its picture as "text".

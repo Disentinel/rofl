@@ -25,6 +25,8 @@ floor(app, infra). floor(user, app).
 slow(payments).
 named(infra, "infrastructure"). named(app, "application"). named(user, "the user"). named(watch, "observability").
 at_the_side(watch).
+looks(db, cylinder). looks(storage, cylinder). looks(queue, torus). looks(cache, sphere).
+looks(browser, sphere). looks(mobile, sphere). looks(gateway, cone). looks(alerts, pyramid).
 ```
 
 ```datalog
@@ -33,6 +35,7 @@ on_layer(M, L) :- part(M, L).
 labelled(L, S) :- named(L, S).
 layer_above(L, K) :- floor(L, K).
 layer_side(L) :- at_the_side(L).
+shape(M, S) :- looks(M, S).
 link(M, N) :- calls(M, N).
 link(M, N) :- watches(M, N).
 link_tagged(M, N, watch) :- watches(M, N).

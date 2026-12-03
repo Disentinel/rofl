@@ -1,5 +1,5 @@
-// A scene in three dimensions (domains/visual/scene/scene.rofl.md): each layer a lit plane at the height the rules gave it, its nodes boxes on it by rank and
-// slot, a side layer upright beside the stack, links as arcs. The mouse turns and tilts it, the wheel zooms. Each node's and layer's label is an
+// A scene in three dimensions (domains/visual/scene/scene.rofl.md): each layer a lit plane at the height the rules gave it, its nodes on it by rank and
+// slot, each a box or the shape `shape` names, stretched up by `node_height`, a side layer upright beside the stack, links as arcs. The mouse turns and tilts it, the wheel zooms. Each node's and layer's label is an
 // element with data-mark over the canvas, so a page lights, picks and points panes at it as at any mark; a box follows its label's light.
 import { colourOf, unquote, type View } from '../../notebook/draw.ts';
 import { backends, scene, type Placed } from '../../notebook/draw-scene.ts';
@@ -73,13 +73,25 @@ export const pictures: Picture[] = [{ kind: 'scene', mount: async (el, v, _h, de
     edge.position.copy(at); world.add(edge);
     label('sc-layer', l.l, l.side ? new THREE.Vector3(sideX, top + FLOOR / 2 + 0.6, -(depth + 3) / 2) : new THREE.Vector3(-(width + RANK) / 2, zOf.get(l.l)!, -(depth + 3) / 2), plane);
   }
+  const fact = (rel: string, m: string) => v.facts.find((f) => f.rel === rel && f.args[0] === m)?.args[1];
+  // a node's body by its shape, and its height: `node_height` stretches it upward
+  const body = (shape: string, upright: boolean, k: number): [T, number] => {
+    if (shape === 'cylinder') return [new THREE.CylinderGeometry(0.95, 0.95, 1.2 * k, 32), 1.2 * k];
+    if (shape === 'sphere') return [new THREE.SphereGeometry(0.85, 32, 20).scale(1, k, 1), 1.7 * k];
+    if (shape === 'cone') return [new THREE.ConeGeometry(1, 1.7 * k, 32), 1.7 * k];
+    if (shape === 'pyramid') return [new THREE.ConeGeometry(1.25, 1.6 * k, 4).rotateY(Math.PI / 4), 1.6 * k];
+    if (shape === 'torus') return [new THREE.TorusGeometry(0.75, 0.3, 18, 40).scale(1, k, 1), 2.1 * k];
+    return upright ? [new THREE.BoxGeometry(1.1, 1.6 * k, 2.2), 1.6 * k] : [new THREE.BoxGeometry(2.4, 1.1 * k, 1.7), 1.1 * k];
+  };
   const at = new Map<string, T>(), meshes: T[] = [];
   for (const n of sc.nodes) {
-    const p = pos(n), upright = side.some((s) => s.l === n.l);
+    const upright = side.some((s) => s.l === n.l), tall = Number(fact('node_height', n.m) ?? 1) || 1;
+    const [g, hh] = body(fact('shape', n.m) ?? 'box', upright, tall), p = pos(n);
+    if (!upright) p.y += hh / 2 - 0.55;
     const col = colourOf(v, tagsOf(v, n.m)) ?? hue.get(n.l);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...(upright ? [1.1, 1.6, 2.2] : [2.4, 1.1, 1.7])), new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.5, transparent: true }));
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.45, metalness: 0.1, transparent: true }));
     mesh.position.copy(p); mesh.userData.mark = n.m; world.add(mesh); meshes.push(mesh); at.set(n.m, p);
-    label('sc-label', n.m, p.clone().add(new THREE.Vector3(0, upright ? 1.2 : 0.9, 0)), mesh);
+    label('sc-label', n.m, p.clone().add(new THREE.Vector3(0, hh / 2 + 0.35, 0)), mesh);
   }
   const links: { a: string; b: string; mats: T[] }[] = [];
   for (const [a, b] of sc.links) {

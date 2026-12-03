@@ -62,7 +62,7 @@ no example shows **none**.
 
 | `draw` kind | reads | drawn in | guide |
 |---|---|---|---|
-| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-02-what-ships](../../examples/course/0-02-what-ships.rofl.md) and 48 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
+| `graph` | `"@graph"` | [0-00-inert](../../examples/course/0-00-inert.rofl.md), [0-01-why](../../examples/course/0-01-why.rofl.md), [0-02-what-ships](../../examples/course/0-02-what-ships.rofl.md) and 49 more | [DRAWING.md](../../guide/DRAWING.md#graph) |
 | `time` | `"@time"` | [checkout-sequence](../../examples/visual/checkout-sequence.rofl.md), [spat-thursday](../../examples/visual/spat-thursday.rofl.md), [spat-week](../../examples/visual/spat-week.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#time) |
 | `table` | `"@table"` | [5-02-js-model](../../examples/course/5-02-js-model.rofl.md), [5-03-blast-radius](../../examples/course/5-03-blast-radius.rofl.md), [5-04-ci-gate](../../examples/course/5-04-ci-gate.rofl.md) and 1 more | [DRAWING.md](../../guide/DRAWING.md#table) |
 | `argument` | `"@graph"` | [deploy-argument](../../examples/visual/deploy-argument.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#argument) |
@@ -80,8 +80,8 @@ no example shows **none**.
 | `process` | `"@graph"` | [claim-process](../../examples/visual/claim-process.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#process) |
 | `causal` | `"@graph"` | [burnout-loop](../../examples/visual/burnout-loop.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#causal) |
 | `proof` | `"@graph"` | [1-03-proof](../../examples/course/1-03-proof.rofl.md), [4-02-witnesses](../../examples/course/4-02-witnesses.rofl.md), [claim-proof](../../examples/visual/claim-proof.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#proof) |
-| `blocks` | `"@blocks"` | [blocks-release](../../examples/visual/blocks-release.rofl.md) |  |
-| `scene` | `"@scene"` | [scene-layers](../../examples/visual/scene-layers.rofl.md) |  |
+| `blocks` | `"@blocks"` | [blocks-cloud-bill](../../examples/visual/blocks-cloud-bill.rofl.md), [blocks-release](../../examples/visual/blocks-release.rofl.md) |  |
+| `scene` | `"@scene"` | [scene-datacenter](../../examples/visual/scene-datacenter.rofl.md), [scene-layers](../../examples/visual/scene-layers.rofl.md) |  |
 | `lesson` | `"@lesson"` | [lesson-fixpoint](../../examples/visual/lesson-fixpoint.rofl.md), [lesson-request](../../examples/visual/lesson-request.rofl.md) |  |
 | `stage` | `"@stage"` | [stage-code-to-scheme](../../examples/visual/stage-code-to-scheme.rofl.md) |  |
 
@@ -120,7 +120,7 @@ no example shows **none**.
 
 ### `"@blocks"`: The blocks view
 
-[domains/visual/blocks/blocks.rofl.md](../../domains/visual/blocks/blocks.rofl.md), drawn by `draw blocks`; read by 1 notebook of examples/.
+[domains/visual/blocks/blocks.rofl.md](../../domains/visual/blocks/blocks.rofl.md), drawn by `draw blocks`; read by 2 notebooks of examples/.
 
 - `block`: A mark M is a block
 - `block_at`: A block M stands at X Y
@@ -136,7 +136,7 @@ no example shows **none**.
 
 ### `"@graph"`: The graph view
 
-[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 61 notebooks of examples/.
+[domains/visual/graph/graph.rofl.md](../../domains/visual/graph/graph.rofl.md), drawn by `draw graph`, `draw argument`, `draw architecture`, `draw state`, `draw process`, `draw causal`, `draw proof`; read by 62 notebooks of examples/.
 
 - `node`: A mark M is a node
 - `link`: A mark M links to a mark N
@@ -215,7 +215,7 @@ no example shows **none**.
 
 ### `"@scene"`: The scene view
 
-[domains/visual/scene/scene.rofl.md](../../domains/visual/scene/scene.rofl.md), drawn by `draw scene`; read by 1 notebook of examples/.
+[domains/visual/scene/scene.rofl.md](../../domains/visual/scene/scene.rofl.md), drawn by `draw scene`; read by 2 notebooks of examples/.
 
 - `node`: A mark M is a node
 - `link`: A mark M links to a mark N
@@ -227,6 +227,9 @@ no example shows **none**.
 - `labelled`: A mark M is labelled S
 - `tag_colour`: A tag K is coloured C
 - `frame`: A mark M is in the frame F
+- `shape`: A mark M is drawn as the shape S
+- `node_height`: A node M is H high
+- `odd_shape`: A mark M has a shape the scene cannot draw
 - `over_itself`: A layer L lies above itself
 - `off_layers`: A node M is on no layer
 - `scene_layer`: The layer L is drawn at the height Z as S
@@ -313,7 +316,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 31 notebooks of examples/.
+[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 34 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X

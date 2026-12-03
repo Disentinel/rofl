@@ -38,7 +38,7 @@ const RELS: Record<Family, [string, number][]> = {
   notation: [['named', 2], ['born', 2], ['partner', 2], ['child', 2], ['frame', 2], ['collapsed', 1]],
   lesson: [['lesson_node', 4], ['lesson_link', 3], ['link_says', 3], ['badge', 2], ['meter', 2], ['changed', 3], ['appeared', 1], ['meter_unit', 2], ['meter_order', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   stage: [['piece_text', 2], ['stage_view', 1], ['view_kind', 2], ['view_gap', 2], ['piece_at', 4], ['cell_at', 4], ['stands_for', 2], ['block_at', 3], ['arrow', 3], ['boxed', 1], ['says', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['motion_of', 3], ['motion_order', 2]],
-  scene: [['scene_node', 3], ['scene_layer', 3], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  scene: [['scene_node', 3], ['scene_layer', 3], ['shape', 2], ['node_height', 2], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   blocks: [['block_xyz', 4], ['block_whd', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
 };

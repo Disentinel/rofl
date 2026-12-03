@@ -26,6 +26,9 @@ Declared as facts:
 - <a id="labelled"></a>A mark M is labelled S
 - <a id="tag_colour"></a>A tag K is coloured C
 - <a id="frame"></a>A mark M is in the frame F
+- <a id="shape"></a>A mark M is drawn as the shape S
+- <a id="node_height"></a>A node M is H high
+- <a id="odd_shape"></a>A mark M has a shape the scene cannot draw
 - <a id="over_itself"></a>A layer L lies above itself
 - <a id="off_layers"></a>A node M is on no layer
 - <a id="scene_layer"></a>The layer L is drawn at the height Z as S
@@ -38,6 +41,12 @@ Declared as facts:
 > itself` says where; `never M is on no layer` names a node the picture
 > could not place. A cycle of links inside a layer is drawn, its links
 > that close it left out of the ranks.
+>
+> A node is a box unless `shape` says it is a `cylinder` (a store), a
+> `sphere`, a `cone`, a `pyramid` or a `torus` (a queue, a ring), and one
+> unit high unless `node_height` says how many: the height carries a
+> number, as a bar does. `never M has a shape the scene cannot draw` names
+> a shape outside these six.
 
 ```datalog
 layer(L) :- on_layer(_, L).
@@ -61,4 +70,6 @@ lattice node_rank(M, max R).
 node_rank(M, 0) :- placed_node(M).
 node_rank(N, R) :- flows(M, N), node_rank(M, R0), R is R0 + 1, not flows_to(N, M).
 scene_node(M, L, R) :- on_layer(M, L), node_rank(M, R), placed_node(M).
+scene_shape(box). scene_shape(cylinder). scene_shape(sphere). scene_shape(cone). scene_shape(pyramid). scene_shape(torus).
+odd_shape(M) :- shape(M, S), not scene_shape(S).
 ```
