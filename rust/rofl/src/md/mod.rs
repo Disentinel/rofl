@@ -20,13 +20,12 @@ use rx::g;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-const VISUAL: [&str; 6] = ["graph", "notation", "space", "table", "time", "viewpoints"];
 const INQUIRY: [&str; 6] = ["epistemic", "intents", "obligations", "ontology", "perspectives", "terminology"];
 
 /// A `reads:` name's file from the root of the tree: None for a path; Some(None) for a `rofl:` name ROFL does not ship.
 fn builtin(name: &str) -> Option<Option<String>> {
     let rest = name.strip_prefix("rofl:")?;
-    let shipped = VISUAL.iter().map(|v| format!("visual/{v}.rofl.md")).chain(INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl")));
+    let shipped = INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl"));
     Some(shipped.into_iter().find(|v| v == rest))
 }
 
@@ -229,6 +228,55 @@ fn skeleton(p: &str, named: bool) -> String {
 }
 /// The prefix of a relation a notebook introduces: nothing outside a notebook is named with it, so what it introduces is its own.
 pub const OWN: &str = "nb__";
+/// The prefix of a picture's word where the model the notebook stands on names a relation so too (notebook/book.ts `PIC`).
+pub const PIC: &str = "pic__";
+/// Every relation a picture reads (notebook/draw.ts `VIEW_RELS`).
+pub const VIEW_RELS: [&str; 76] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
+    "icon_drawing", "tag_colour", "note", "points_at", "contract", "laid_out", "sits", "subtitled", "heat", "lane", "during", "happens", "message", "in_state", "lane_group",
+    "value", "draws", "shows", "named", "born", "partner", "child", "lesson_node", "lesson_link", "link_says", "badge", "meter", "changed", "appeared", "meter_unit",
+    "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
+    "scene_node", "scene_layer", "terrain_land", "terrain_height", "terrain_river", "terrain_lake", "terrain_site", "terrain_summit", "terrain_leg", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of"];
+
+/// Each word of `t` that `hit` takes, with the char after it, where no word char or `$` stands before it.
+fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
+    let w = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let (cs, mut out, mut i) = (t.chars().collect::<Vec<_>>(), String::new(), 0);
+    while i < cs.len() {
+        if !w(cs[i]) { out.push(cs[i]); i += 1; continue; }
+        let mut j = i;
+        while j < cs.len() && w(cs[j]) { j += 1; }
+        let word: String = cs[i..j].iter().collect();
+        let rest: String = cs[j..].iter().take(64).collect();
+        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(PIC); }
+        out.push_str(&word);
+        i = j;
+    }
+    out
+}
+
+/// The text with each of `names` written as the picture's: `node(` and `node[b](` are `pic__node(`, `phrase(node,` and `edb(node)` likewise
+/// (notebook/book.ts `pictured`).
+pub fn pictured(t: &str, names: &[String]) -> String {
+    if names.is_empty() { return t.to_string(); }
+    let out = words_at(t, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
+    let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
+    rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({PIC}{}{}", &c[1], &c[2], &c[3]))
+}
+
+/// The pictures' words the notebook reads (`said`, the phrases of what it reads) that the model names too: a relation of its rules or a
+/// structure it declares, its comments aside (notebook/world.ts `clashes`).
+pub fn clashes(model: &str, said: &str) -> Vec<String> {
+    let t = model.split('\n').map(|l| l.find("--").map_or(l, |i| &l[..i])).collect::<Vec<_>>().join("\n");
+    let mut found: HashSet<String> = HashSet::new();
+    words_at(&t, |word, next, rest| {
+        if VIEW_RELS.contains(&word) && (next == Some('(') || rx::test(r"^\[\w+\]\(", rest)) { found.insert(word.to_string()); }
+        false
+    });
+    for m in rx::each(r"\b(?:closure|alias|nearest) (\w+)\b", &t) { if VIEW_RELS.contains(&g(&m, 1)) { found.insert(g(&m, 1).to_string()); } }
+    let mut out: Vec<String> = found.into_iter().filter(|w| rx::test(&format!(r"\bphrase\({w},"), said)).collect();
+    out.sort();
+    out
+}
 /// A head the reader knew no sentence for gets an anchor named from its words, so the sentence declares a relation.
 fn anchored(md: &str, heads: &[String], prefix: &str) -> String {
     let mut lines: Vec<String> = md.split('\n').map(str::to_string).collect();
@@ -371,6 +419,15 @@ fn home_of(model: &str) -> HashMap<String, String> {
     home
 }
 
+/// A library a front matter reads as `@NAME` (a library of pictures, domains/visual/NAME): its notebook. What it reads in
+/// turn its own front matter says.
+fn library_notebook(root: &Path, ask: &str) -> Result<PathBuf, String> {
+    let (name, req) = libs::parse_ask(ask)?;
+    let chosen = libs::resolve(&[(name.clone(), req)], &[root.to_path_buf()], engine_version())?;
+    let lib = chosen.into_iter().find(|l| l.name == name || l.domain == name || l.domain.ends_with(&format!("/{name}"))).ok_or_else(|| format!("@{ask}: no such library"))?;
+    libs::files_of(std::slice::from_ref(&lib))?.into_iter().find(|f| f.to_string_lossy().ends_with(".rofl.md")).ok_or_else(|| format!("@{ask}: the library holds no notebook"))
+}
+
 /// `a/b/../c` -> `a/c`, as `path.resolve` writes it.
 fn normal(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
@@ -423,7 +480,7 @@ pub fn files_read() -> Vec<PathBuf> {
 pub struct Read { pub rofl: String, pub phrases: Vec<String>, pub report: String, pub root: PathBuf }
 
 /// What a notebook is read over: the model and the words it is read in (notebook/world.ts `assemble`).
-pub struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String> }
+pub struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String>, pub pictures: Vec<String> }
 
 impl Assembled {
     /// A line of the model as the file it came from and its line there.
@@ -448,17 +505,22 @@ pub fn assemble(file: &Path) -> Result<Assembled, String> {
     let mut phrases = phrase_files.iter().map(|f| read_file(f)).collect::<Result<Vec<_>, _>>()?.join("\n");
     let home = home_of(&parts.iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n"));
     let mut errors = Vec::new();
+    let (models, said) = (parts.len(), phrases.len());
     read_before(&root, &path, "", &text, &home, &mut HashSet::new(), &mut parts, &mut phrases, &mut errors)?;
+    let pictures = clashes(&parts[..models].iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n"), &phrases[said..]);
+    // what the notebook reads, in the pictures' words where the model names them too
+    for p in parts.iter_mut().skip(models) { p.1 = pictured(&p.1, &pictures); }
+    let phrases = format!("{}{}", &phrases[..said], pictured(&phrases[said..], &pictures));
     let model = parts.iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n");
     let home = home_of(&model);
-    Ok(Assembled { text, front, root, model, phrases, home, parts, errors })
+    Ok(Assembled { text, front, root, model, phrases, home, parts, errors, pictures })
 }
 
 /// The reading of a world written as Markdown, as `scripts/read.ts FILE --out OUT` reads it.
 pub fn read_world(file: &Path) -> Result<Read, String> {
     let a = assemble(file)?;
     let (rofl, learned, reports, _, _) = world_of(&a.text, &a.phrases, &a.home);
-    Ok(Read { rofl, phrases: learned, report: reports.join("\n"), root: a.root })
+    Ok(Read { rofl: pictured(&rofl, &a.pictures), phrases: learned.iter().map(|p| pictured(p, &a.pictures)).collect(), report: reports.join("\n"), root: a.root })
 }
 
 /// What `text`, read as `from`, reads, each file once and before the file that reads it (notebook/world.ts `assemble`).
@@ -468,7 +530,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
         let k = read_key(from, &r);
         if !seen.insert(k.clone()) { continue; }
         let t = read_file(&reads_path(root, md, &k)?)?;
-        if k.ends_with(".rofl.md") {
+        if k.ends_with(".rofl.md") || k.starts_with('@') {
             read_before(root, md, &k, &t, home, seen, parts, phrases, errors)?;
             let (rofl, learned, _, problems, left_out) = world_of(&t, phrases, home);
             errors.extend(problems.iter().map(|p| format!("{k}: {p}")));
@@ -486,7 +548,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
 
 /// A `reads:` name of the file read as `from` as a path from the notebook's folder (notebook/front.ts `readKey`).
 fn read_key(from: &str, name: &str) -> String {
-    if name.starts_with("rofl:") || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
+    if name.starts_with("rofl:") || name.starts_with('@') || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
     let dir = &from[..from.rfind('/').map_or(0, |i| i + 1)];
     match dir.strip_prefix("rofl:") { Some(d) => format!("rofl:{}", normal_str(&format!("{d}{name}"))), None => normal_str(&format!("{dir}{name}")) }
 }
@@ -501,6 +563,7 @@ fn normal_str(p: &str) -> String {
 }
 
 fn reads_path(root: &Path, md: &Path, r: &str) -> Result<PathBuf, String> {
+    if let Some(ask) = r.strip_prefix('@') { return library_notebook(root, ask); }
     match builtin(r) {
         Some(Some(b)) => Ok(root.join(b)),
         Some(None) => Err(format!("{r}: not a file shipped with ROFL")),
@@ -526,7 +589,7 @@ pub fn world_files(md: &Path) -> Result<Vec<Source>, String> {
     let mut out = Vec::new();
     for r in parse_front(&read_file(&path)?).reads {
         let p = reads_path(&root, &path, &r)?;
-        if r.ends_with(".rofl.md") { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
+        if r.ends_with(".rofl.md") || r.starts_with('@') { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
     }
     out.push(Source::Md(path));
     let mut seen = HashSet::new();

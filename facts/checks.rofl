@@ -28,6 +28,7 @@ check_refuses("refused", "refused.rofl").
 check_refuses("async_refused", "async-refused.rofl").
 check_refuses("not_as_a_name", "not-as-a-name.rofl").
 check_refuses("unstratifiable", "unstratifiable.rofl").
+check_refuses("course_2-06-promises", "examples_course_2-06-promises.rofl").
 check_refuses("premise_arity", "premise-arity.rofl").
 check_refuses("concat_recursion", "concat-recursion.rofl").
 -- The dense form of ring 1 is written for examples/ring1/dense.ts, not for the

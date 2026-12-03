@@ -133,6 +133,9 @@
     "whyjoin": "node --experimental-strip-types runtime/report.ts facts/eval-cost.rofl rules/eval-cost.rofl",
     "whyperm": "node --experimental-strip-types runtime/report.ts facts/permission-inventory.rofl rules/permission-model.rofl",
     "whyslow": "node --experimental-strip-types runtime/report.ts facts/parse-cost.rofl rules/parse-cost.rofl",
+    "atlas": "node --experimental-strip-types scripts/atlas.ts",
+    "course": "node --experimental-strip-types scripts/course.ts",
+    "showcase": "node --experimental-strip-types scripts/showcase.ts",
     "bench": "node --experimental-strip-types scripts/bench.ts"
   },
   "devDependencies": {

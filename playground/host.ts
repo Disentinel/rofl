@@ -12,7 +12,7 @@ import { Vocabulary } from '../src/say.ts';
 import { BOOK_ROWS } from '../src/want.ts';
 import { hostFacts } from '../domains/cs/software/code/lang/js/scanner/host_facts.ts';
 import { scanText } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
-import { readBook, homeOf, booksOf, OWN, type Ask, type Cell, type Kind } from '../notebook/book.ts';
+import { readBook, homeOf, booksOf, OWN, PIC, pictured, type Ask, type Cell, type Kind } from '../notebook/book.ts';
 import { plural, theVariable, type Question } from '../scripts/read_md.ts';
 import { ARITH_OPS, varsOf, canonTerm, mka, litsOf, termsOf, type Clause, type Lit, type Term } from '../src/unify.ts';
 import type { FactRec, Store } from '../src/store.ts';
@@ -46,7 +46,7 @@ export type Line = { kind: Kind; text: string; lit: string; rows: Row[]; total: 
 export type CellOut = { id: string; errors: string[]; notes: string[]; lines: Line[]; rofl?: string; at?: Record<string, number> };
 export type Node = { kind: string; file: string; line: number; label: string };
 /** `unresolved`: a relative import or require that names no file of the code, as `file:line 'spec'`; a never holds only as far as these. */
-export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept' };
+export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept'; /** what the evaluations of this run spent, the model's and the cells', counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 const LITERAL = /^[a-z_]\w*(?:\[\w+\])?\(/;   // a question may also be asked in ROFL
 
@@ -167,7 +167,7 @@ const DRAWN = new Set([...VIEW_RELS, 'unknown']);
 /** What a notebook is told when it reads a relation that is not its own and no sentence it reads says. */
 const NOT_OURS = (rel: string, home: Record<string, string>) => `${rel} is the kernel's, not this notebook's: write ${rel}[${KERNEL_BOOK.has(rel) ? '$kernel' : home[rel] ?? 'main'}](...) to read its rows, or say it in the notebook's own sentence`;
 /** A sentence or a literal as the writer wrote it: a relation the notebook introduced without the prefix that makes it its own. */
-const plain = (s: string) => s.replace(/\bnb__/g, '');
+const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 /** What a notebook writes without introducing a relation: the kernel's tables a program writes by hand (reflect.ts KERNEL_BOOK), and phrases. */
 const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
@@ -246,6 +246,8 @@ export class Host {
   private foreign = new Set<string>();   // the kernel's and its boot's relations no sentence says: read only by naming their book
   private worldRels = new Set<string>(); // the relations of the worlds the notebook reads
   private reown = (t: string) => t;      // a literal as the writer sees it, back to the name the last run gave it
+  /** The pictures' words the model names too, which the notebook writes as the picture's (notebook/world.ts clashes). */
+  pictures: string[] = [];
   private modelRels = new Set<string>();
   private scanned: Scanned | null = null;
   private base: Rofl | null = null;
@@ -306,7 +308,7 @@ export class Host {
     const own = new Set(learned.flatMap((l) => /^phrase\((\w+),/.exec(l)?.[1] ?? []).filter((r) => !DRAWN.has(r) && (this.foreign.has(r) || !this.worldRels.has(r))));
     for (const p of parts) if (p.c.form !== 'md' && !p.c.prose) { try { for (const cl of parseProgram(p.clauses)) if (!(cl as { want?: boolean }).want && !cl.head.perspExplicit && !this.said.has(cl.head.rel) && !WRITTEN.has(cl.head.rel) && !DRAWN.has(cl.head.rel) && (this.foreign.has(cl.head.rel) || !this.worldRels.has(cl.head.rel))) own.add(cl.head.rel); } catch {} }
     const names = [...own].map((r) => r.startsWith(OWN) ? r.slice(OWN.length) : r).join('|');   // a datalog cell names a sentence's relation by its words
-    const owned = (t: string) => !names ? t : t.replace(new RegExp(`(?<![\\w$])(${names})(?=\\()`, 'g'), `${OWN}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${names})([,)])`, 'g'), `$1(${OWN}$2$3`);
+    const owned = (t: string) => pictured(!names ? t : t.replace(new RegExp(`(?<![\\w$])(${names})(?=\\()`, 'g'), `${OWN}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${names})([,)])`, 'g'), `$1(${OWN}$2$3`), this.pictures);
     this.reown = owned;
     const vocab = this.vocab = new Vocabulary(); vocab.blanks = true; vocab.addText(owned(allVocab + '\n' + parts.map((p) => p.c.form === 'md' ? '' : p.clauses).join('\n')));   // a phrase a cell declares answers in its own sentence
     const everywhere = new Set([...Object.keys(home), ...read.flatMap((r) => r?.defined ?? []), ...parts.flatMap((p) => p.c.form === 'md' ? [] : [...p.clauses.matchAll(/^([a-z_]\w*)(?:\[\w+\])?\(/gm)].map((m) => m[1]))]);
@@ -394,7 +396,11 @@ export class Host {
       try { holes = (evaluatedWorld ?? base) ? holesOf((evaluatedWorld ?? base)!).map((r) => r.R) : []; } catch { /* the world could not say */ }
       return holes.includes('budget_exhausted') ? `the step budget of ${BUDGET.toLocaleString('en')} was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it` : undefined;
     };
-    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model });
+    const costOf = () => {
+      const ws = [...new Set([base, evaluatedWorld].filter((w): w is Rofl => !!w))].map((w) => w.spent());
+      return ws.length ? { steps: ws.reduce((a, w) => a + w.steps, 0), peakRows: Math.max(...ws.map((w) => w.peakRows)) } : undefined;
+    };
+    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
     let base: Rofl | null = null;
     if (layered) {
       try { model = this.base ? 'kept' : 'evaluated'; base = this.evaluated(sc, cone, stop); partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
@@ -688,10 +694,12 @@ export class Host {
       seen.blind.push(Object.keys(nodes).filter((id) => lostFiles.has(nodes[id].file)));
       for (const lit of ['unknown[epistemic](X)', 'unknown(X)']) { const q = f.query(lit); if (!q.error) seen.unknown.push(...q.rows.map((r) => [r.bindings.X])); }
     }
+    // a picture's word the model names too is read where the notebook wrote it, as the picture's
+    const pic = (lit: string) => this.pictures.includes(relOf(lit)) ? PIC + lit : lit;
     const world = (r: Rofl, proofsOf: Rofl): World => ({
-      rows: (lit) => { const q = (lower && r === f && !heads.has(relOf(lit)) ? lower : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
+      rows: (lit) => { lit = pic(lit); const q = (lower && r === f && !heads.has(relOf(lit)) ? lower : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
       from: (lit) => {
-        const wit = proofsOf.store.witnessOf(keyOf(lit)); if (!wit) return null;
+        const wit = proofsOf.store.witnessOf(keyOf(pic(lit))); if (!wit) return null;
         const keys = wit.prems.flatMap((p) => p.t === 'fact' ? [p.key] : []);
         return { said: keys.map((k) => plain(vocab.say(k) ?? k)), terms: keys.flatMap((k) => parseLiteral(k).args.map(canonTerm)) };
       },

@@ -839,6 +839,9 @@ export class Rofl {
     return { partial, peakRows: ev.peakRows, space: ev.space };
   }
 
+  /** What the last evaluation of this world spent: its steps and the most rows it held at once, counted, not timed. */
+  spent(): { steps: number; peakRows: number } { return { steps: this.lastSteps, peakRows: this.lastPeakRows }; }
+
   private ensure(budget: number, holeId: Term): EvalReport {
     if (!this.store.dirty) {
       return { partial: this.store.partialEval, peakRows: this.lastPeakRows, space: this.lastSpace };

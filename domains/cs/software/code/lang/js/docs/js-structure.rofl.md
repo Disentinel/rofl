@@ -67,7 +67,7 @@ What this file calls a node, and what each word stands for:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `code` | `value` |
 | `code` | `tree` |
@@ -82,7 +82,7 @@ What this file calls a node, and what each word stands for:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `execution` | `value` |
 | `execution` | `tree` |

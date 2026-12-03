@@ -5,8 +5,8 @@ import * as path from 'node:path';
 import ts from 'typescript';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-export const RENDERER = ['vscode/visual/renderer.ts', 'vscode/visual/panel.ts', 'vscode/visual/pan.ts', 'vscode/visual/pictures.ts', 'vscode/visual/picture.ts', 'vscode/visual/pic-graph.ts', 'vscode/visual/schema.ts', 'vscode/visual/schema-layouts.ts', 'vscode/visual/pic-time.ts', 'vscode/visual/pic-table.ts', 'vscode/visual/pic-moments.ts', 'vscode/visual/pic-charts.ts', 'vscode/visual/pic-space.ts', 'vscode/visual/pic-notation.ts', 'vscode/visual/pic-dialects.ts',
-  'notebook/draw.ts', 'notebook/icons.ts', 'notebook/draw-text.ts', 'notebook/draw-graph.ts', 'notebook/draw-argument.ts', 'notebook/draw-time.ts', 'notebook/draw-table.ts', 'notebook/draw-space.ts', 'notebook/draw-notation.ts', 'notebook/draw-forms.ts', 'notebook/draw-dialects.ts', 'notebook/draw-proof.ts'];
+export const RENDERER = ['vscode/visual/renderer.ts', 'vscode/visual/panel.ts', 'vscode/visual/pan.ts', 'vscode/visual/pictures.ts', 'vscode/visual/picture.ts', 'vscode/visual/pic-graph.ts', 'vscode/visual/schema.ts', 'vscode/visual/schema-layouts.ts', 'vscode/visual/pic-time.ts', 'vscode/visual/pic-table.ts', 'vscode/visual/pic-moments.ts', 'vscode/visual/pic-charts.ts', 'vscode/visual/pic-space.ts', 'vscode/visual/pic-notation.ts', 'vscode/visual/pic-dialects.ts', 'vscode/visual/pic-blocks.ts', 'vscode/visual/pic-scene.ts', 'vscode/visual/pic-lesson.ts', 'vscode/visual/pic-stage.ts', 'vscode/visual/pic-terrain.ts', 'vscode/visual/three.ts',
+  'notebook/draw.ts', 'notebook/icons.ts', 'notebook/draw-text.ts', 'notebook/draw-graph.ts', 'notebook/draw-argument.ts', 'notebook/draw-time.ts', 'notebook/draw-table.ts', 'notebook/draw-space.ts', 'notebook/draw-notation.ts', 'notebook/draw-forms.ts', 'notebook/draw-dialects.ts', 'notebook/draw-proof.ts', 'notebook/draw-blocks.ts', 'notebook/draw-scene.ts', 'notebook/draw-lesson.ts', 'notebook/draw-stage.ts', 'notebook/draw-terrain.ts'];
 
 export function buildRenderer(out = path.join(ROOT, 'vscode/visual/out')): string {
   rmSync(out, { recursive: true, force: true });

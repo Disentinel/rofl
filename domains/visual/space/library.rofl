@@ -1,0 +1,4 @@
+-- THE SPACE VIEW: the words a notebook says `draw space` in
+library(space, "1.0.0").
+needs_engine(space, "1.8.1").
+files(space, "space.files").

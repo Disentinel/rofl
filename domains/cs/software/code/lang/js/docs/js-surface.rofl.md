@@ -398,7 +398,7 @@ In the flow:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `flow` | `code` |
 | `code` | `flow` |
