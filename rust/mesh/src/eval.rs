@@ -136,6 +136,8 @@ pub struct Cx {
     pub faulted: std::collections::HashSet<usize>,
     /// The conclusions for the next tick a hole left unknown, and whether a fault did.
     pub next_holes: Vec<(usize, Vec<Val>, bool)>,
+    /// Where in the rule's body, as written, the fault at hand was met.
+    pub fault_at: usize,
     /// The groups each aggregate was asked for, found or not, where the cells are reflected.
     pub asked: std::collections::HashSet<(usize, Vec<Val>, bool)>,
     pub me: usize,
@@ -797,6 +799,7 @@ impl Cx {
             fresh: Default::default(),
             faulted: Default::default(),
             next_holes: Vec::new(),
+            fault_at: usize::MAX,
             asked: Default::default(),
         }
     }
@@ -1010,7 +1013,7 @@ impl Cx {
         // what a hole left out is noted `unknown(A)`, itself unknown
         if let Some(Some(u)) = prog.meta_unk.get(rel) {
             let d = val::dict();
-            let name = prog.rels[rel].name.split('[').next().unwrap_or_default();
+            let name = prog.rels[rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
             let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
             self.emit_unknown(prog, *u, &[a], cur);
             if prog.edges_on {
@@ -1448,7 +1451,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
             });
         }
-        Step::Test { op, l, r } => {
+        Step::Test { op, l, r, .. } => {
             // a builtin reading an unknown passes, unknown
             if has_unk(l, slots) || has_unk(r, slots) {
                 // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
@@ -1476,7 +1479,18 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 hole(prog, arrs, cx, p, k, slots, cur, why);
             }
         }
-        Step::Let { op, l, e } => {
+        Step::Let { op, l, e, at } => {
+            // what the body binds after a fault, in the order it is written, the fault left unknown
+            if cx.fault.is_some() && *at > cx.fault_at && matches!(l, M::Bind(_) | M::Pat(..)) {
+                let mut s2 = slots.to_vec();
+                if matches_unk(l, unk(), &mut s2) {
+                    slots.copy_from_slice(&s2);
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= 1;
+                }
+                return;
+            }
             if has_unk(e, slots) {
                 let mut s2 = slots.to_vec();
                 if matches_unk(l, unk(), &mut s2) {
@@ -1645,10 +1659,15 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
         }
     }
     let was = cx.fault.replace(why);
+    let at = match &prog.plans[p].steps[k] {
+        Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
+    };
+    let was_at = std::mem::replace(&mut cx.fault_at, at);
     cx.unk += 1;
     exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
     cx.unk -= 1;
     cx.fault = was;
+    cx.fault_at = was_at;
 }
 
 impl Worker {

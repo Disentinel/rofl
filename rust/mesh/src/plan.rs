@@ -70,11 +70,11 @@ pub enum Step {
     Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize },
     /// The value of an aggregate's group, or its empty value where the group has none.
     Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize, agg: usize },
-    Test { op: String, l: T, r: T },
+    Test { op: String, l: T, r: T, at: usize },
     /// A declared tree's closure, walked: (ancestor, descendant), with what is known of each.
     Tree { tree: usize, args: Vec<T>, known: [bool; 2], acts: Vec<M>, neg: bool, at: usize },
     /// `L = R` or `L is R` where R is known: L matched against its value.
-    Let { op: String, l: M, e: T },
+    Let { op: String, l: M, e: T, at: usize },
 }
 
 #[derive(Clone, Debug)]
@@ -1538,15 +1538,15 @@ impl Program {
                         steps.push(Step::Agg { arr, key, result, empty, at: j, agg: *i });
                     }
                     B::Op(op, l, rr) if l.bound(&bound) && rr.bound(&bound) => {
-                        steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone() });
+                        steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone(), at: j });
                     }
                     B::Op(op, l, e) if (op == "=" || op == "is" || op == "in") && e.bound(&bound) => {
                         let m = Self::matches(std::slice::from_ref(l), &[0], &mut bound).pop().unwrap();
-                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone() });
+                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone(), at: j });
                     }
                     B::Op(op, e, l) if op == "=" && e.bound(&bound) => {
                         let m = Self::matches(std::slice::from_ref(l), &[0], &mut bound).pop().unwrap();
-                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone() });
+                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone(), at: j });
                     }
                     _ => continue,
                 }
