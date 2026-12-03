@@ -343,6 +343,9 @@ pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<
             break;
         }
         let out = round_by("--ds-round", false, &fed, k)?;
+        if let Some(c) = out.get("$ds_cycle").and_then(|x| x.1.iter().next()).and_then(|v| val::dict().text(v[0])) {
+            return Err(refusal.replace("in the data a cell reads itself", &format!("in the data the cell reads itself: {c}")));
+        }
         let next: Rows = pairs
             .iter()
             .flat_map(|(i, d, a)| [(d.clone(), (*a, out.get(i).map(|x| x.1.clone()).unwrap_or_default())), (format!("?{d}"), (*a, out.get(&format!("?{i}")).map(|x| x.1.clone()).unwrap_or_default()))])

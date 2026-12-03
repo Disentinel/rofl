@@ -1204,7 +1204,14 @@ impl Program {
                 let mut keyed = Vec::new();
                 args[..args.len() - 1].iter().for_each(|t| t.vars(&mut keyed));
                 if r.body[..bi].iter().any(|x| matches!(x, B::Pos(a) if comp.contains(&a.rel) && a.args.iter().any(|t| { let mut v = Vec::new(); t.vars(&mut v); v.iter().any(|v| keyed.contains(v)) }))) {
-                    return Err(e);
+                    let closed = "an aggregate reads a closed relation";
+                    return Err(match e.find(closed) {
+                        Some(at) => format!(
+                            "{}{closed}, and its correlation is bound by a relation of the component, so no cell of it can be named before the data is known (docs/aggregates.md, \"Data-level stratification, as built\")",
+                            &e[..at]
+                        ),
+                        None => e,
+                    });
                 }
                 cut.push((ri, bi, *i));
             }

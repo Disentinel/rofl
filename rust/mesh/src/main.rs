@@ -2,6 +2,7 @@
 
 mod eval;
 mod join;
+mod dscycle;
 mod label;
 mod plan;
 mod shrug;
@@ -486,10 +487,15 @@ fn main() {
     }
     let prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
+    let mut ds_first = false;
     if !prog.ds.is_empty() {
         let pairs: Vec<(String, String, usize)> = prog.ds.iter().map(|&(i, d)| (prog.rels[i].name.clone(), prog.rels[d].name.clone(), prog.rels[d].arity)).collect();
         match &ds_child {
-            Some((given, _)) => facts.extend(wfs::read(given)),
+            Some((given, _)) => {
+                let g = wfs::read(given);
+                ds_first = g.iter().all(|x| x.2.is_empty());
+                facts.extend(g);
+            }
             None => match wfs::ds_drive(&pairs, &prog.ds_refusal) {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
@@ -581,9 +587,16 @@ fn main() {
         shown[i] |= (shrug_child.is_some() || judge_shrug) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
         shown[i] |= widen_child.is_some() && prog.hole == Some(i);
     }
+    let ds_comp = if ds_first { dscycle::comp(&prog) } else { Vec::new() };
     if ds_child.is_some() {
         for &(i, _) in &prog.ds {
             shown[i] = true;
+        }
+        // the first round walks the data for a cell that reads itself: what the components read outside is kept
+        if ds_first {
+            for (i, r) in dscycle::reads(&prog, &ds_comp).into_iter().enumerate() {
+                shown[i] |= r;
+            }
         }
     }
     if let (Some(w), Some(_)) = (&wfs, &wfs_child) {
@@ -1102,7 +1115,9 @@ fn main() {
         let into: std::collections::HashSet<usize> = prog.ds.iter().map(|d| d.0).collect();
         let unk = unk_rows.lock().unwrap();
         let unk: Vec<(String, usize, Vec<u64>)> = prog.ds.iter().map(|&(i, _)| (format!("?{}", prog.rels[i].name), prog.rels[i].arity, unk.iter().filter(|x| x.0 == i).flat_map(|x| x.1.iter().copied()).collect())).collect();
-        wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))));
+        let rows = |i: usize| (results[i].0, &results[i].2[..]);
+        let cyc: Vec<u64> = if ds_first { dscycle::cycle(&prog, &ds_comp, &rows).map(|c| vec![val::dict().str(&c)]).unwrap_or_default() } else { Vec::new() };
+        wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))).chain(std::iter::once(("$ds_cycle", 1, cyc.len(), &cyc))));
         std::process::exit(0);
     }
     if let Some((_, out)) = &below_of {
