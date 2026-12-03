@@ -33,6 +33,8 @@ pub fn node(prog: &Program, rel: usize, row: &[Val]) -> Val {
 pub fn target(rel: &str, row: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
+    // a conclusion of the next tick is named as the fact it stages
+    let name = name.strip_suffix("@next").unwrap_or(name);
     let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
     in_book(book, atom)
 }

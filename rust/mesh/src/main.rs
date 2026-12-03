@@ -114,10 +114,17 @@ fn main() {
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
     let mut widens: Vec<(String, u64)> = Vec::new();
+    // what this tick began with, staged by the one before: a tick that stages it again is quiescent
+    let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
                 let st = world::load(&[f.clone()], &[], Some(true))?;
+                staged_in = st.facts.iter().map(|(n, a, rows)| {
+                    let mut rs: Vec<&[u64]> = rows.chunks((*a).max(1)).collect();
+                    rs.sort();
+                    (n.clone(), rs.concat())
+                }).filter(|x| !x.1.is_empty() || x.0.is_empty()).collect();
                 w.facts.extend(st.facts);
                 // the last tick is evaluated only to answer what it explains, as the harness leaves it
                 if ticks == 0 && !explain && explained.is_none() && !last_evaluated {
@@ -799,6 +806,17 @@ fn main() {
     if ticks > 0 && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
         ticks = 0;
     }
+    if ticks > 0 && staged.is_some() && next_holes.lock().unwrap().is_empty() {
+        let out: std::collections::BTreeMap<String, Vec<u64>> = prog.rels.iter().enumerate().filter_map(|(i, r)| {
+            let name = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}"))?;
+            let mut rs: Vec<&[u64]> = results[i].2.chunks(r.arity.max(1)).collect();
+            rs.sort();
+            Some((name, rs.concat())).filter(|x| !x.1.is_empty())
+        }).collect();
+        if out == staged_in {
+            ticks = 0;
+        }
+    }
     if let (Some(w), Some((_, out))) = (&wfs, &wfs_child) {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)));
         std::process::exit(0);
@@ -932,6 +950,22 @@ fn main() {
                 }
                 continue;
             }
+            // a counting tag's derivations carried are its count, a fact of the tag
+            if let Some(tag) = name.split_once("@count[").map(|(n, b)| format!("{n}[{b}")) {
+                let mut sums: std::collections::BTreeMap<Vec<u64>, i64> = Default::default();
+                for row in results[i].2.chunks(r.arity) {
+                    *sums.entry(row[..r.arity - 2].to_vec()).or_default() += val::as_int(row[r.arity - 1]).unwrap_or(0);
+                }
+                for (key, n) in sums {
+                    let mut t = format!("{tag}(");
+                    for v in &key {
+                        d.show(*v, &mut t);
+                        t.push_str(", ");
+                    }
+                    out.push_str(&format!("{t}{n}).\n"));
+                }
+                continue;
+            }
             for row in results[i].2.chunks(r.arity.max(1)) {
                 let mut t = name.clone();
                 if r.arity > 0 {
@@ -1013,7 +1047,7 @@ fn main() {
             .arg(&cf)
             .status();
         let _ = std::fs::remove_file(&cf);
-        let _ = std::fs::remove_file(&f);
+        if std::env::var("MESH_KEEP").is_err() { let _ = std::fs::remove_file(&f); }
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if explain {
