@@ -84,6 +84,8 @@ export function lessonSvg(v: View): { svg: string; legend: string[] } {
   const pairs = new Map<string, Wire[]>();
   for (const w of l.wires) { const k = [w.from, w.to].sort().join(' '); pairs.set(k, [...(pairs.get(k) ?? []), w]); }
   const kinds = new Set<string>(), says: string[] = [];
+  // hot is what the notebook tags as of this step; a failing check's own tag is of every step and would give the story away
+  const hot = (m: string) => v.facts.some((f) => f.rel === 'tagged' && f.args[0] === m);
   let n = 0;
   for (const ws of pairs.values()) ws.forEach((w, i) => {
     const p = at.get(w.from), q = at.get(w.to);
@@ -92,13 +94,13 @@ export function lessonSvg(v: View): { svg: string; legend: string[] } {
     const len = Math.hypot(bx - ax, by - ay), [ux, uy] = [(bx - ax) / len, (by - ay) / len], off = (i - (ws.length - 1) / 2) * 9, r = 1.55 * U;
     const [sx, sy, ex, ey] = [ax + ux * r - uy * off, ay + uy * r + ux * off, bx - ux * r - uy * off, by - uy * r + ux * off];
     const id = `lw${n++}`, dash = w.kind === 'handshake' ? ' stroke-dasharray="5 4"' : '';
-    out.push(`<g class="wire" data-s="${esc(w.from)}" data-t="${esc(w.to)}"><path id="${id}" d="M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}" marker-end="url(#lesson-arrow)"${dash}/>`);
+    out.push(`<g class="wire${hot(w.from) ? ' hot' : ''}" data-s="${esc(w.from)}" data-t="${esc(w.to)}"><path id="${id}" d="M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}" marker-end="url(#lesson-arrow)"${dash}/>`);
     const dot = DOT[w.kind] ?? (w.kind === 'still' ? undefined : ['#8fa3c7', INK]);
     if (dot) {
       kinds.add(w.kind);
       for (const k of [0, 1]) out.push(`<circle r="5.5" style="fill:${dot[0]};stroke:${dot[1]}" stroke-width="1.5"><animateMotion dur="2.2s" begin="${k * 1.1}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion></circle>`);
     }
-    if (w.says) says.push(`<g class="wire-says" data-s="${esc(w.from)}" data-t="${esc(w.to)}">${pill((sx + ex) / 2 - uy * 16, (sy + ey) / 2 + ux * 16 + 4, w.says, tagsOf(v, w.to).length ? 'hot' : '')}</g>`);
+    if (w.says) says.push(`<g class="wire-says" data-s="${esc(w.from)}" data-t="${esc(w.to)}">${pill((sx + ex) / 2 - uy * 16, (sy + ey) / 2 + ux * 16 + 4, w.says, hot(w.to) || hot(w.from) ? 'hot' : '')}</g>`);
     out.push('</g>');
   });
   // the bodies back to front, then the words over them
@@ -107,8 +109,8 @@ export function lessonSvg(v: View): { svg: string; legend: string[] } {
     const label = ON_TOP.has(p.body)
       ? `<text class="on-top" x="${cx}" y="${top + 4}" text-anchor="middle">${esc(name(p.m))}</text>`
       : pill(cx, cy + 34, name(p.m));
-    const badge = p.badge ? pill(cx, top - 22, p.badge, tags.length ? 'hot' : '') : '';
-    out.push(`<g class="part ${esc(tags.join(' '))}${l.appeared.includes(p.m) ? ' new' : ''}" data-mark="${esc(p.m)}"><title>${esc(name(p.m))}</title>${body(p)}${label}${badge}</g>`);
+    const badge = p.badge ? pill(cx, top - 22, p.badge, hot(p.m) ? 'hot' : '') : '';
+    out.push(`<g class="part ${esc(tags.join(' '))}${hot(p.m) ? ' hot' : ''}${l.appeared.includes(p.m) ? ' new' : ''}" data-mark="${esc(p.m)}"><title>${esc(name(p.m))}</title>${body(p)}${label}${badge}</g>`);
   }
   out.push(...says);
   const defs = `<defs><marker id="lesson-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${INK}"/></marker></defs>`;
@@ -126,6 +128,9 @@ const CSS = `.rofl-pic .lesson.themed { --l-body: 30%; --l-shade: var(--rofl-gro
 .rofl-pic .lesson-pic .floor { stroke: color-mix(in srgb, var(--rofl-edge, #cfc5b0) 55%, transparent); stroke-width: 1; } .rofl-pic .lesson-pic .wire path { fill: none; stroke: ${INK}; stroke-width: 2; }
 .rofl-pic .lesson-pic text { font: 600 12px ui-monospace, monospace; fill: ${INK}; stroke: none; } .rofl-pic .lesson-pic .on-top { font-size: 12.5px; }
 .rofl-pic .lesson-pic .pill rect { fill: var(--rofl-face, #fffdf8); stroke: ${INK}; stroke-width: 1.6; } .rofl-pic .lesson-pic .pill.hot rect { fill: #fde8e6; stroke: #d6453d; } .rofl-pic .lesson-pic .pill.hot text { fill: #b3261e; }
+.rofl-pic .lesson-pic .part.hot > polygon, .rofl-pic .lesson-pic .part.hot > path, .rofl-pic .lesson-pic .part.hot > ellipse { stroke: #e5484d; stroke-width: 2.4; } .rofl-pic .lesson-pic .part.hot { animation: lesson-hot 1.6s ease-in-out infinite; }
+.rofl-pic .lesson-pic .wire.hot path { stroke: #e5484d; stroke-width: 3; }
+@keyframes lesson-hot { 0%, 100% { filter: drop-shadow(0 0 3px #e5484d); } 50% { filter: drop-shadow(0 0 14px #e5484d); } }
 .rofl-pic .lesson-pic .part { cursor: pointer; transition: opacity .25s; } .rofl-pic .lesson-pic .kit-dim { opacity: .3; }
 .rofl-pic .lesson-pic .part.new > polygon, .rofl-pic .lesson-pic .part.new > path { animation: lesson-in .5s ease-out; }
 @keyframes lesson-in { from { opacity: 0; transform: translateY(-14px); } }

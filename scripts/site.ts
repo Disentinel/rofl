@@ -42,13 +42,13 @@ const shot = pages.map(([p]) => p).filter((p) => existsSync(`${SHOTS}${p}.jpg`))
 observe(built, shot);
 
 const doors = ask('door_card(N, W, S, P, D, T)').sort((a, b) => Number(a[0]) - Number(b[0]));
-const quick = ask('quick(L, D, A, T)').sort((a, b) => a[0].localeCompare(b[0])), bottom = ask('bottom(P, D, T)');
+const bottom = ask('bottom(P, D, T)');
 mkdirSync(`${OUT}/shots`, { recursive: true });
-for (const [, , , p] of doors) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
+for (const [, w, , p] of doors) if (!existsSync(`${LAND}door-${w}.txt`)) cpSync(`${SHOTS}${p}.jpg`, `${OUT}/shots/${p}.jpg`);
 cpSync(LAND, `${OUT}/land`, { recursive: true });
-writeFileSync(`${OUT}/index.html`, page(doors, quick, bottom));
+writeFileSync(`${OUT}/index.html`, page(doors, bottom));
 writeFileSync(`${OUT}/.nojekyll`, '');
-console.log(`${OUT}: ${built.length} pages, ${doors.length} doors, ${quick.length} quick links`);
+console.log(`${OUT}: ${built.length} pages, ${doors.length} doors`);
 
 /** a snapshot of each page's first screen, for its card */
 async function snapshots(todo: string[][]) {
@@ -79,14 +79,16 @@ async function snapshots(todo: string[][]) {
 function part(file: string, name: string): string {
   const t = readFileSync(`${LAND}${file}`, 'utf8'), from = t.indexOf(`<!-- ${name} -->`), to = t.indexOf(`<!-- /${name} -->`);
   if (from < 0 || to < 0) throw new Error(`${file}: no <!-- ${name} --> part`);
-  return t.slice(from + name.length + 9, to).replace(/<a id="[^"]*"><\/a>/g, '').replace(/^> ?/gm, '').trim();
+  return t.slice(from + name.length + 9, to).replace(/<a id="[^"]*"><\/a>/g, '').replace(/^> ?/gm, '').replace(/^```\w*$/gm, '').trim();
 }
 
-function page(doors: string[][], quick: string[][], bottom: string[][]): string {
+function page(doors: string[][], bottom: string[][]): string {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const door = ([n, verb, says, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span><img src="shots/${esc(p)}.jpg" alt="" loading="lazy"><span class="t">${esc(verb)} <i>→</i></span><span class="b">${esc(says)}</span></a>`;
-  const chip = ([, dir, at, title]: string[]) => `<a class="chip" href="${esc(dir)}/${esc(at)}">${esc(title)}</a>`;
-  const model = esc(part('first-run.rofl.md', 'model')).replace(/`([^`]+)`/g, '<b>$1</b>').replace(/\b(if|unless)\b/g, '<s>$1</s>').replace(/^([A-Z][^\n]*:)$/gm, '<u>$1</u>');
+  /** a door's text (site/land/door-VERB.txt) as a terminal: `$` a command, `#` a comment, `!` and FAILS red, `~` struck out */
+  const term = (w: string) => `<pre class="term">${readFileSync(`${LAND}door-${w}.txt`, 'utf8').trimEnd().split('\n').map((l) =>
+    `<span class="${l.startsWith('$') ? 'cmd' : l.startsWith('#') ? 'rem' : l.startsWith('!') || /FAILS|exit 1/.test(l) ? 'bad' : l.startsWith('~') ? 'gone' : ''}">${esc(l.replace(/^[!~] /, ''))}</span>`).join('\n')}</pre>`;
+  const door = ([n, verb, says, p, dir]: string[]) => `<a class="card" href="${esc(dir)}/"><span class="eye">// 0${esc(n)} · ${esc(dir)}</span>${existsSync(`${LAND}door-${verb}.txt`) ? term(verb) : `<img src="shots/${esc(p)}.jpg" alt="" loading="lazy">`}<span class="t">${esc(verb)} <i>→</i></span><span class="b">${esc(says)}</span></a>`;
+  const code = (name: string) => esc(part('first-run.rofl.md', name)).replace(/`([^`]+)`/g, '<b>$1</b>').replace(/\b(if|unless|not)\b|:-/g, '<s>$&</s>').replace(/^([A-Z][^\n]*:)$/gm, '<u>$1</u>');
   const nb = (file: string, cls = '', tour = '') => `<div class="nb ${cls}" data-nb="land/${file}" data-tour="${tour}"></div>`;
   return `<!doctype html>
 <html lang="en">
@@ -129,39 +131,39 @@ h2 { font: 600 clamp(26px, 3.4vw, 40px)/1.1 var(--display); color: var(--fg-0); 
 .nb { min-height: 220px; overflow: hidden; }
 .nb.bare .pbar, .nb .as, .nb.bare .detail { display: none; }
 .nb .rofl-embed, .nb .rofl-pic { border: 0; margin: 0; background: transparent; }
+.nb .rofl-pic .scene3d { height: 720px; }
 .nb .sch .elab { stroke-width: 7px; fill: var(--fg-1); }
-.run { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; margin-top: 28px; }
-.run .col { display: flex; flex-direction: column; gap: 24px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; }
+.run .wide { grid-column: 1 / -1; }
 .said { margin: 0; padding: 16px; color: var(--fg-0); font: 16px/1.6 var(--sans); }
 pre.model { margin: 0; padding: 16px; font: 12.5px/1.65 var(--mono); white-space: pre-wrap; color: var(--fg-1); }
 pre.model b { color: var(--focus); font-weight: 500; } pre.model s { color: var(--kw); text-decoration: none; } pre.model u { color: var(--fg-2); text-decoration: none; }
 .note { max-width: 760px; font: 17px/1.7 var(--sans); color: var(--fg-1); border-left: 2px solid var(--base-bright); padding-left: 28px; }
 .note p { margin: 0 0 18px; } .note p:first-of-type { color: var(--fg-0); font: 600 28px var(--display); }
+.note em { font-style: normal; color: var(--focus); } .note mark { background: none; color: var(--fail); font-weight: 600; } .note a { color: var(--focus); text-decoration: underline; text-underline-offset: 3px; }
 .note .sig { font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-2); }
-.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
-.chip { border: 1px solid rgba(0, 229, 255, .35); color: var(--focus); background: var(--focus-dim); text-decoration: none; padding: 7px 14px; font: 500 12px var(--mono); letter-spacing: .06em; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px)); }
-.chip:hover { background: var(--focus); color: #001a22; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; margin-top: 28px; }
 .card { position: relative; display: flex; flex-direction: column; background: rgba(7, 16, 26, .9); border: 1px solid var(--fg-4); clip-path: var(--clip); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
 .card:hover { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus), 0 0 32px rgba(0, 229, 255, .15); }
 .card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--fg-4); background: var(--bg-2); opacity: .9; }
 .card:hover img { opacity: 1; }
+pre.term { margin: 0; aspect-ratio: 16 / 10; overflow: hidden; padding: 16px; font: 11.5px/1.7 var(--mono); white-space: pre-wrap; color: var(--fg-1); background: var(--bg-0); border-bottom: 1px solid var(--fg-4); }
+pre.term .cmd { color: var(--fg-0); } pre.term .rem { color: var(--fg-2); } pre.term .bad { color: var(--fail); } pre.term .gone { color: var(--fg-2); text-decoration: line-through; text-decoration-color: var(--fail); font-size: 14px; line-height: 2.2; }
 .t { font: 600 28px var(--display); color: var(--fg-0); padding: 14px 16px 2px; text-transform: capitalize; }
 .t i { font-style: normal; color: var(--focus); }
 .b { color: var(--fg-2); font-size: 13px; padding: 0 16px 18px; }
-.scale { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; margin-top: 28px; }
-.scale .wide { grid-column: 1 / -1; }
+.scale { display: grid; gap: 24px; margin-top: 28px; }
 .soon { margin-top: 24px; color: var(--fg-2); font-size: 13px; }
 footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top: 1px solid var(--fg-4); display: flex; flex-wrap: wrap; gap: 24px; }
-@media (max-width: 860px) { .hero, .run, .scale { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .hero, .run { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { header { padding: 12px 16px; } nav a:not(.cta) { display: none; } main { padding: 0 16px 40px; } section { padding-top: 48px; } footer { padding: 24px 16px 40px; } .note { padding-left: 16px; } }
 </style>
-<header><a class="logo" href="./">ROFL<small>REALITY → ONTOLOGY → FACTS → LOGIC</small></a>
-<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://grafema.dev">Grafema</a><a class="cta" href="${esc(doors[0][4])}/">Try it →</a></nav></header>
+<header><a class="logo" href="./">ROFL<small>RELATION-ORIENTED FIXPOINT LANGUAGE</small></a>
+<nav><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a class="cta" href="${esc(doors[0][4])}/">Try it →</a></nav></header>
 <main>
 <section class="hero">
 <div>
-<p class="kicker">ROFL · Grafema</p>
+<p class="kicker">Reality → Ontology → Facts → Logic</p>
 <h1>A database for <em>mental models</em>.</h1>
 <p class="lead">A toolchain to externalize a model, query it, explain it and keep it up to date with reality.</p>
 <p class="lead tag">Write your system down. ROFL at what it really does.</p>
@@ -174,43 +176,41 @@ footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; border-top:
 <h2>Say it. Read it back. <em>See it.</em></h2>
 <p class="lead">You explain the system in your own words. An agent writes it down in sentences the engine reads as they stand, and ROFL draws it back. Then the scan of the code has its say.</p>
 <div class="run">
-<div class="col">
-<div class="panel"><span class="eye">// 01 · what you said</span><p class="said">${esc(part('first-run.rofl.md', 'said')).replace(/\n/g, ' ')}</p></div>
-<div class="panel"><span class="eye">// 02 · the model, in ROFL</span><pre class="model">${model}</pre></div>
-</div>
-<div class="panel"><span class="eye">// 03 · drawn back · press next</span>${nb('first-run.rofl.md', '', 'run')}</div>
+<div class="panel wide"><span class="eye">// 01 · what you said</span><p class="said">${esc(part('first-run.rofl.md', 'said')).replace(/\n/g, ' ')}</p></div>
+<div class="panel"><span class="eye">// 02 · the model, in sentences</span><pre class="model">${code('model')}</pre></div>
+<div class="panel"><span class="eye">// 02 · the same model, in datalog</span><pre class="model">${code('datalog')}</pre></div>
+<div class="panel wide"><span class="eye">// 03 · the live picture · press next</span>${nb('first-run.rofl.md', '', 'run')}</div>
 </div>
 </section>
 <section>
 <p class="kicker">A note from the author</p>
 <div class="note">
 <p>The name ROFL looks like a bad joke. It is.</p>
-<p>But here's the thing. Every system has two descriptions: how we think it works, and what it really does. Code is now generated faster than anyone can understand it, and the gap between your understanding and reality keeps growing. It's called cognitive debt.</p>
-<p>ROFL exists to make that gap visible. You write down how you understand the system: you name things and say how they relate, interact and depend on each other, and what the rules are. ROFL helps you check this against your reality: code, infrastructure, anything that can be turned into a set of facts. And if you say something must never happen and the facts show it does, ROFL will show it to you, loud and red, with the proof attached.</p>
-<p>That's where the "Aha!" or the "Hmm..." starts. If you're alone. Then you draw what you've found and show it to your peers, so you can ROFL at the findings together and decide what to do next.</p>
-<p>The best part: you don't have to learn a new programming language or any sophisticated concepts. ROFL is built to be used with an AI agent from the first run. You explain things in your own words, look at the model drawn back to you, and correct whatever doesn't make sense. Every "Hmm..." is a step: either the model is wrong, or the system is. You fix one of them and look again. That loop is the whole method.</p>
-<p class="sig">Vadim Reshetnikov, author of ROFL</p>
+<p>But here's the thing. Every system has two descriptions: <em>how we think it works</em>, and <em>what it really does</em>. Code is now generated faster than anyone can understand it, and the gap between your understanding and reality keeps growing. It's called <a href="https://arxiv.org/abs/2603.22106">cognitive debt</a>.</p>
+<p>ROFL exists to <em>make that gap visible</em>. You write down how you understand the system: you name things and say how they relate, interact and depend on each other, and what the rules are. ROFL helps you check this against your reality: code, infrastructure, anything that can be turned into a set of facts. And if you say something must never happen and the facts show it does, ROFL will show it to you, <mark>loud and red</mark>, with the proof attached.</p>
+<p>That's where the <em>"Aha!"</em> or the <em>"Hmm..."</em> starts. If you're alone. Then you draw what you've found and show it to your peers, so you can <em>ROFL at the findings together</em> and decide what to do next.</p>
+<p>The best part: you don't have to learn a new programming language or any sophisticated concepts. ROFL is built to be used <em>with an AI agent from the first run</em>. You explain things in your own words, look at the model drawn back to you, and correct whatever doesn't make sense. Every "Hmm..." is a step: either the model is wrong, or the system is. You fix one of them and look again. That loop is the whole method.</p>
+<p class="sig">Vadim, author of Reshetnikov's Opinionated Formal Language</p>
 </div>
 </section>
 <section>
-<p class="kicker">Five doors</p>
+<p class="kicker">Six doors</p>
 <h2>What you do with a model</h2>
 <div class="grid">${doors.map(door).join('')}</div>
-<div class="chips">${quick.map(chip).join('')}</div>
 </section>
 <section>
 <p class="kicker">Range</p>
-<h2>From a single diagram to a <em>whole platform</em></h2>
+<h2>From a single diagram to a <em>whole company</em></h2>
 <p class="lead">From a single architecture diagram to a federation of ontologies across a company: its code, infrastructure and business rules. Each picture below is a notebook: facts, a few rules, and checks that keep the picture true.</p>
 <div class="scale">
-<div class="panel"><span class="eye">// one diagram</span>${nb('scale-diagram.rofl.md', 'bare')}</div>
-<div class="panel"><span class="eye">// a product · online boutique</span>${nb('scale-services.rofl.md', 'bare')}</div>
-<div class="panel wide"><span class="eye">// a platform · a social network</span>${nb('scale-platform.rofl.md', 'bare')}</div>
+<div class="panel"><span class="eye">// one thing · the states of a payment</span>${nb('scale-states.rofl.md', 'bare')}</div>
+<div class="panel"><span class="eye">// a product · latency across two datacentres, from 100 traces</span>${nb('scale-latency.rofl.md', '', 'profile')}</div>
+<div class="panel"><span class="eye">// a company · two products on one platform, in five layers · drag to turn</span>${nb('scale-platform.rofl.md', '', 'borders')}</div>
 </div>
 <p class="soon">Next on this line: many such models federated across a company. In progress.</p>
 </section>
 </main>
-<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="https://grafema.dev">Grafema</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">Built from site/site.rofl.md</a></footer>
+<footer>${bottom.map(([, dir, title]) => `<a href="${esc(dir)}/">${esc(title)}</a>`).join('')}<a href="https://github.com/Disentinel/rofl">GitHub</a><a href="https://www.npmjs.com/package/@grafema/rofl">npm</a><a href="https://marketplace.visualstudio.com/items?itemName=GrafemaLabs.rofl">VS Code</a><a href="course/">Course</a><a href="https://github.com/Disentinel/rofl/blob/main/site/site.rofl.md">Built from site/site.rofl.md</a></footer>
 <script type="module">
 import { mount } from './workbench/lib/embed.js';
 for (const el of document.querySelectorAll('[data-nb]')) fetch(el.dataset.nb).then((r) => r.text()).then((t) => mount(el, t)).then((m) => el.dataset.tour && m.go([el.dataset.tour, 1])).catch((e) => { el.textContent = String(e); });
