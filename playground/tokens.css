@@ -1,28 +1,11 @@
-/* The playground's colours and type, light and dark: the playground and the workbench are drawn in them. */
+/* The playground's colours and type: the dark screen of grafema.dev, which the site, the playground, the workbench and the guide are drawn in. */
   :root {
-    --bg: #F7F8F5; --panel: #FFFFFF; --fg: #1C2120; --mute: #66706B; --line: #D9DDD6; --soft: #EEF0EB;
-    --code-bg: #FCFCFA; --gutter: #9AA39D;
-    --accent: #1D4ED8; --accent-bg: #1D4ED814;
-    --pass: #047857; --pass-bg: #0478571A; --fail: #B91C1C; --fail-bg: #B91C1C14; --warn: #A15C07; --warn-bg: #A15C0714;
-    --kw: #6D28D9; --was: #7A6F5B;
-    --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
-    --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #131615; --panel: #1A1E1C; --fg: #E6E8E3; --mute: #9AA39D; --line: #343A37; --soft: #222725;
-      --code-bg: #161A18; --gutter: #69726D;
-      --accent: #8AB4FF; --accent-bg: #8AB4FF1F;
-      --pass: #5FD3A1; --pass-bg: #5FD3A11A; --fail: #F87171; --fail-bg: #F871711A; --warn: #F2B34F; --warn-bg: #F2B34F1A;
-      --kw: #C7A9FF; --was: #B5A98F;
-    }
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #131615; --panel: #1A1E1C; --fg: #E6E8E3; --mute: #9AA39D; --line: #343A37; --soft: #222725;
-    --code-bg: #161A18; --gutter: #69726D;
-    --accent: #8AB4FF; --accent-bg: #8AB4FF1F;
-    --pass: #5FD3A1; --pass-bg: #5FD3A11A; --fail: #F87171; --fail-bg: #F871711A; --warn: #F2B34F; --warn-bg: #F2B34F1A;
-    --kw: #C7A9FF; --was: #B5A98F;
+    --bg: #050a13; --panel: #07101a; --fg: #e6f0fa; --mute: #6b8093; --line: #1f2a36; --soft: #0a1828;
+    --code-bg: #02050a; --gutter: #3d4f60;
+    --accent: #00e5ff; --accent-bg: rgba(0, 229, 255, .1);
+    --pass: #5dffae; --pass-bg: rgba(93, 255, 174, .08); --fail: #ff2a6d; --fail-bg: rgba(255, 42, 109, .08); --warn: #ff8a3d; --warn-bg: rgba(255, 138, 61, .08);
+    --kw: #b14eff; --was: #a8bccc;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
