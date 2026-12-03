@@ -36,3 +36,11 @@ c_tagged(struct_specifier, struct). c_tagged(union_specifier, struct). c_tagged(
 edb(c_tagged).
 ts_named[ast_ts](D, W, N, Name) :- ts_k[ast_ts](D, c, K), c_tagged(K, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
                                    ts_text[ast_ts](N, Name).
+
+-- `(*fp)(x)` calls what fp holds: the callee is read through the dereference, so it resolves as a call of fp; the rule
+-- holds in each language c_deref names
+edb(c_deref).
+c_deref(c). c_deref(objc). c_deref(cpp).
+callee[value](C, A) :- c_deref(L), ts_k[ast_ts](C, L, call_expression), child[ast_ts](C, function, 0, W), ts_k[ast_ts](W, L, parenthesized_expression),
+                       ts_c[ast_ts](C, function, 0, P), ts_k[ast_ts](P, L, pointer_expression), attr[ast_ts](P, operator, "*"),
+                       ts_c[ast_ts](P, argument, 0, A).
