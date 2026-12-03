@@ -453,7 +453,7 @@ ext_val[graph](V) :- ext_new[graph](V).
 ext_val[graph](O) :- assign[value](_, B, V), ext_new[graph](V), target[value](D, B), found[graph](O, D, _), not reassigned[graph](D).
 -- a place assigned again somewhere is not known by what it was first given (`let x = new Map(); x = new Store()`)
 reassigned[graph](D) :- target[value](D, B), found[graph](X, D, _), X != B, assign[value](_, X, _), file_of[code](D, P), new_global[code](P).
-moved_place[graph](O) :- found[graph](O, D, _), reassigned[graph](D).
+moved_place[graph](O) :- reassigned[graph](D), found[graph](O, D, _).
 -- a name the corpus binds, but not an import of a library, is no type the corpus leaves undeclared
 bound_type[graph](T) :- binds[value](B, T), not ext_place[graph](B), file_of[code](B, P), new_global[code](P).
 top_named[graph](Name) :- live[graph](G, _, Name), not member_fn[graph](G).
