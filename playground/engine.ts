@@ -25,6 +25,8 @@ export interface Engine {
   /** The cells' texts loaded in a fork of a world this engine evaluated and asked `rels`, the world left as it was: an edit to a cell then costs the cells.
    *  Undefined where the engine has no such world, and the host evaluates the cells itself. */
   over?(world: Rofl, texts: string[], rels: string[], walls: Walls): { world: Rofl; errors: string[][] } | undefined;
+  /** Every world the engine holds for this host let go: the host is dropped. */
+  close?(): void;
 }
 
 /** The facts that ask a world for `rels`: it then evaluates only the rules they reach (docs/demand-cones.md). */

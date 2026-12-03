@@ -15297,3 +15297,27 @@ addressed_by(f_a_default_export_reaches_its_importer_as_a_named_one_does, "domai
 addressed_by(f_a_default_export_reaches_its_importer_as_a_named_one_does, "examples/checks/default-export-check.rofl").
 finding_note(f_a_default_export_reaches_its_importer_as_a_named_one_does,
   "Found by setting @graph against @js call site by call site on axios/lib (2104 calls) and hono/src (3460): where both name a target they agree but for depth (@js follows the value), and of the 189 axios calls only @graph placed, about 120 were @js losing `export default X;` and `export default class C`: a default-exported class was made open at every import (a cut for Chart.js), and `export default g;` of a function was lost with no reason, while `export class C` and `export { g }` were carried. Now a default-exported function or class is carried as a named one is (exports_default by node_of), and only an OBJECT exported as default stays open: carrying Chart.js's (`export default new Registry()`, the plugins' objects) took its run from 8 s to over 115 s, functions and classes 8.0 -> 8.7 s. axios: @js call edges 621 -> 776, 1.6 -> 1.8 s (fast build, 4-core VM), calls only @graph placed 189 -> 65 (by_name guesses and `utils.x` of the default-exported object left); hono unchanged. World js_default_export: 7 calls of b.js unplaced before, none after. Left: carrying a default-exported object without the Chart.js blow-up.").
+
+-- Recorded 2026-12-03 by the ledger triage thread: the open findings combed against main 6d80414.
+
+addressed_by(f_npm_run_rofllint_crashes, "scanners/rofl_lint.ts").
+finding_note(f_npm_run_rofllint_crashes, "FIXED 2026-12-03: the scanner read every body element as a literal and an aggregate has none; an aggregate's premises are now read as the clause's own (flat), and sig writes it as op{...}. npm run rofllint runs; facts/rofl-lint.rofl is not regenerated here (its census moves the lint world's golden, a run of its own).").
+addressed_by(f_the_marketplace_images_point_at_the_notebook_branch, "guide/README-marketplace.md").
+addressed_by(f_a_notebook_without_the_rust_binary_runs_on_typescript_without_a_word, "playground/rust.ts").
+finding_note(f_a_notebook_without_the_rust_binary_runs_on_typescript_without_a_word, "FIXED 2026-12-03: engineOf says once on stderr that no Rust engine was found and the run is on the TypeScript engine, whose timings decide nothing.").
+addressed_by(f_a_dropped_kernel_leaves_its_rust_sessions_open, "notebook/serve.ts").
+finding_note(f_a_dropped_kernel_leaves_its_rust_sessions_open, "FIXED 2026-12-03: the daemon closes the kernel it drops (Kernel.close, RustEngine.close: the base, cells, forks and core sessions). Not measured by RSS here.").
+addressed_by(f_rofl_load_cut_by_its_default_budget_says_nothing, "rust/rofl/src/bin/rofl/load.rs").
+finding_note(f_rofl_load_cut_by_its_default_budget_says_nothing, "FIXED 2026-12-03: a state printed from a world cut short says on stderr `[partial: ...]` with the wall and the flag that moves it (cut_why); the exit stays 0, as the walls' worlds read their state so.").
+addressed_by(f_a_cut_world_loses_ox_annotated_outside_the_cut, "rust/rofl/tests/stages.rs").
+addressed_by(f_the_cut_world_test_is_red_since_lemmas_nothing_reads_are_dropped, "rust/rofl/tests/stages.rs").
+finding_note(f_the_cut_world_test_is_red_since_lemmas_nothing_reads_are_dropped, "SETTLED by #307 (ec35fb1): the test leaves out what the lower stage concluded and nothing above reads.").
+addressed_by(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, "rust/rofl/src/bin/rofl").
+finding_note(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, "NOT REPRODUCED 2026-12-03 on main 6d80414 (fast build): symbol[graph](A, B, C) over py.rofl, then go.rofl from the kept world (py.rofl gone, taken by delta) answers 11 rows, the same as a fresh world over go.rofl.").
+
+finding(f_the_graph_library_name_is_ambiguous_in_the_cli_manual, defect).
+recorded(f_the_graph_library_name_is_ambiguous_in_the_cli_manual, "2026-12-03").
+addressed_by(f_the_graph_library_name_is_ambiguous_in_the_cli_manual, "docs/cli.md").
+finding_note(f_the_graph_library_name_is_ambiguous_in_the_cli_manual, "Since domains/visual/graph came (#323), `rofl ask ... @graph code.rofl` as docs/cli.md wrote it is refused: two domains have a library named graph. The manual now says @cs/software/code/graph. A notebook's `reads: @graph` still finds the visual one.").
+
+finding_note(f_a_builtin_inside_arithmetic_shrugs, "SEEN AGAIN 2026-12-03 on main 6d80414: no longer silent (the answer is a shrug naming the rule), still no value: `Len is str_len(F) - str_len(L) - 1` gives a shrug where the split form gives 3. eval_arith (engine.rs) does not call eval_str_op for a nested term; src/unify.ts evalArith neither.").
