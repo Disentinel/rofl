@@ -144,6 +144,21 @@ denotes[graph](B, inst(D)) :- declared[value](B, T), denotes[graph](T, D), holde
 -- the receiver is a value of the type around it
 denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), has[value](D, F), holder[graph](D).
 denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D).
+-- `super` (mark super): a value of the class the class around extends
+denotes[graph](N, inst(B)) :- mark[value](N, super), fn_of[code](N, F), has[value](D, F), inherits[graph](D, B, extends).
+denotes[graph](N, inst(B)) :- mark[value](N, super), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D),
+                              inherits[graph](D, B, extends).
+-- a call that returns a value of what its receiver is: one the language says so of (keeps_site[code]: ObjC's alloc and init), or a
+-- call of a function declared so (keeps_recv[code]: ObjC's instancetype)
+keeps[graph](C) :- keeps_site[code](C).
+keeps[graph](C) :- site[graph](C), callee[value](C, F), denotes[graph](F, G), keeps_recv[code](G).
+-- its receiver a class, the receiver of the method around it, or another such call
+kept[graph](C, D) :- keeps[graph](C), callee[value](C, F), member[value](F, O, _), denotes[graph](O, D), holder[graph](D).
+kept[graph](C, D) :- keeps[graph](C), callee[value](C, F), member[value](F, O, _), mark[value](O, this), fn_of[code](O, M),
+                     receiver[code](M, T), name_of[graph](D, T), holder[graph](D).
+kept[graph](C, D) :- keeps[graph](C), callee[value](C, F), member[value](F, O, _), passes[value](O, X), kept[graph](X, D).
+kept[graph](C, D) :- keeps[graph](C), callee[value](C, F), member[value](F, O, _), kept[graph](O, D).
+denotes[graph](C, inst(D)) :- kept[graph](C, D).
 -- a member that is a field stands for what the field holds
 denotes[graph](N, X) :- member[value](N, _, _), denotes[graph](N, G), decl[value](G, var), target[value](G, B), denotes[graph](B, X).
 -- syntax that is its child: what the child stands for
@@ -321,6 +336,8 @@ named[graph](Name, N) :- live[graph](_, _, Name), N is count(D : live[graph](D, 
 -- the languages that read a type the corpus does not declare as the library's: those that overload, and those that close their names
 types_lib[graph](P) :- overloaded[code](P).
 types_lib[graph](P) :- closed_names[code](P).
+-- and those that send a message to the class of its receiver (sends_up[code]: ObjC)
+types_lib[graph](P) :- sends_up[code](P).
 lit_recv[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), literal_type[code](O, T), not type_decl[graph](T),
                          file_of[code](C, P), types_lib[graph](P).
 typed_lib[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, O, _), tname[graph](O, T), not literal_type[code](O, _),
@@ -392,7 +409,7 @@ ext_recv[graph](C) :- callee_name[graph](C, Name), not ext_adds[graph](Name), ca
                       member[value](F, O, _), ext_val[graph](O).
 
 call_to[graph](C, G, by_name) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
-                                 not lit_recv[graph](C, _), not imported_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
+                                 not lit_recv[graph](C, _), not imported_lib[graph](C), not up_lib[graph](C), file_of[code](C, P), not overloaded[code](P),
                                  named[graph](Name, 1), live[graph](G, _, Name).
 call_to[graph](C, G, by_name) :- rival_ok[graph](C, G), rival_n[graph](C, 1), by_arity[graph](C).
 local_callee[graph](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), not is_symbol[graph](B).
@@ -402,7 +419,18 @@ unresolved[graph](C, outside)   :- ext_recv[graph](C), not placed[graph](C), not
 unresolved[graph](C, outside)   :- site[graph](C), callee[value](C, F), module_ref[value](F, Spec), ext_spec[graph](Spec), not placed[graph](C),
                                    not local_callee[graph](C).
 unresolved[graph](C, ambiguous) :- callee_name[graph](C, Name), not placed[graph](C), not local_callee[graph](C), not ext_recv[graph](C), not bare_lib[graph](C),
-                                   not lit_recv[graph](C, _), not imported_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C), not rival_none[graph](C).
+                                   not lit_recv[graph](C, _), not imported_lib[graph](C), not up_lib[graph](C), named[graph](Name, N), N > 1, not by_arity[graph](C),
+                                   not rival_none[graph](C).
+-- where a message goes up the chain of classes to the library's (sends_up[code]: ObjC), a member that a value of a class of the corpus
+-- does not answer, up its chain, and whose chain ends at a library class, is the library's: `[super init]` of a subclass of NSObject
+up_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), file_of[code](C, P), sends_up[code](P), denotes[graph](O, inst(D)),
+                    not method_of[graph](D, Key, _), name_of[graph](D, A), lib_up[graph](A).
+up_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), file_of[code](C, P), sends_up[code](P), denotes[graph](O, D),
+                    holder[graph](D), not method_of[graph](D, Key, _), name_of[graph](D, A), lib_up[graph](A).
+-- and `super` in a class whose superclass the corpus does not say (a category of a library class)
+up_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, _), mark[value](O, super), not denotes[graph](O, _),
+                    file_of[code](C, P), sends_up[code](P).
+unresolved[graph](C, outside) :- up_lib[graph](C), not placed[graph](C), not local_callee[graph](C).
 unresolved[graph](C, outside)   :- rival_none[graph](C), not placed[graph](C), not local_callee[graph](C).
 unresolved[graph](C, outside)   :- imported_lib[graph](C), not placed[graph](C), not local_callee[graph](C), not lit_recv[graph](C, _).
 unresolved[graph](C, ambiguous) :- lit_recv[graph](C, _), not placed[graph](C), not local_callee[graph](C), lit_ext_more[graph](C).

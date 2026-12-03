@@ -844,6 +844,19 @@ by the call sites or nodes it would move; `cover_next[audit](L, What, Target,
 Gain)` is the item of each language that moves the most calls. Checked by
 `npm test` as `graph_work` over the twenty fixtures together.
 
+What a function does outside its program: `domains/cs/software/code/graph/effects.rofl`, loaded with the
+tables `effects/<lang>.rofl` (`effects/c.rofl` holds libc for C and Objective-C, `effects/objc.rofl` Foundation
+and the Apple frameworks, keyed by the whole selector), names the library API each outside call reaches and
+says `effect_of[effect](F, E)` over the effects of `effect(E, Area)` (net, disk, os, time, random, io);
+`api_unknown[effect](L, Root, Key, N)` lists the APIs no row covers, most called first:
+
+```sh
+rofl ask 'effect_named[effect](Q, E)' @cs/software/code/graph \
+  domains/cs/software/code/graph/effects.rofl domains/cs/software/code/graph/effects/objc.rofl code.rofl
+```
+
+Checked by `npm test` as `graph_effects`, one fixture per language.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:
