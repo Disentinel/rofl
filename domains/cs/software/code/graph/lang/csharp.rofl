@@ -179,9 +179,6 @@ cs_partial[ast_ts](O) :- ts_decl[ast_ts](O), child[ast_ts](O, c, _, M), ts_k[ast
 partial[code](O) :- cs_partial[ast_ts](O).
 part_member[code](G, Name) :- has[value](O, G), cs_partial[ast_ts](O), ts_named[ast_ts](O, _, _, Name).
 
--- C# lists every overload it declares: a call no symbol of its name takes the count of its arguments for is the library's
-arity_lib[code](P) :- file[ast_ts](P, _, csharp).
-
 -- C# CLOSES ITS NAMES (graph.rofl, free_name): a name the corpus writes nowhere (a declaration, a parameter, a local, a pattern
 -- variable, a namespace) is a library's, as is what is read of it. The file that opens a type's members whole (`using static`) is no such
 edb(cs_use_kind).
