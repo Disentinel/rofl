@@ -31,6 +31,7 @@ ts_assign(cpp, init_declarator, declarator, value).  ts_assign(cpp, assignment_e
 ts_return(cpp, return_statement).
 ts_wrapper(cpp, parenthesized_expression).
 ts_string(cpp, string_literal).
+ts_args(cpp, call_expression, arguments).
 
 -- a declarator that declares a function: `f(int)`, `*f(int)`, `&f()`, `(f)(int)`
 cpp_fd[ast_ts](X, X) :- ts_k[ast_ts](X, cpp, function_declarator).
@@ -187,3 +188,12 @@ cpp_class_name(Name) :- ts_named[ast_ts](_, W, _, Name), ts_holder(W).
 cpp_nested[ast_ts](N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, scope, 0, S), ts_leaf[ast_ts](S, L), ts_text[ast_ts](L, Scope),
                          cpp_class_name(Scope), child[ast_ts](Q, name, 0, N), ts_k[ast_ts](N, cpp, type_identifier).
 ts_place[ast_ts](N) :- cpp_nested[ast_ts](N).
+
+-- a variable a function declares by value with arguments is constructed from them where it stands (`std::thread t(f);`,
+-- `std::ifstream in{p};`, and `std::ifstream in(p);`, which the grammar reads as a function declarator): its type is at T.
+-- One declared without arguments (`std::ofstream out;`) is constructed empty and does nothing outside yet
+constructs_at[code](D, T) :- ts_k[ast_ts](D, cpp, declaration), ts_fn[ast_ts](_, D), child[ast_ts](D, declarator, _, X),
+                             cpp_ctor_decl[ast_ts](X), child[ast_ts](D, type, 0, T0), ts_leaf[ast_ts](T0, T).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, function_declarator).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, argument_list).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, initializer_list).

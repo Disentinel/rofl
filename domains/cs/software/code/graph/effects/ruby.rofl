@@ -5,9 +5,9 @@
 -- constructor), and `Net::HTTP.new` is root Net key HTTP. The value of such a call keeps its root: `f = File.open(p);
 -- f.write(d)` is write of "File.open", `s = TCPSocket.new(h, p); s.puts(x)` is puts of "TCPSocket", a local or a field
 -- (@sock = ..) alike. A name the corpus declares anywhere (a `def puts`, a class `File`) is no longer a global root and its
--- calls have no row (named_anywhere). Not read: backticks and %x(), `$stdin.gets`, `$stderr.puts` (a global variable is
--- no ref), `ENV["K"]` (a subscript is no call), `require` (an import by a call: no module_ref).
--- An open with no mode (File.open, Kernel#open) says disk_read and disk_write: the mode is a value, not read.
+-- calls have no row (named_anywhere). Not read: backticks and %x(), `require` (an import by a call: no
+-- module_ref). `$stderr.puts` is a member of the global $stderr, `ENV["K"]` an element of ENV read (`[]`) or written (`[]=`).
+-- The mode of an open decides read or write ("r" when none is given); a mode in a variable keeps both rows.
 
 -- Kernel functions: a bare call reads as root = the method, key ""; Kernel.m reads as root Kernel
 api_effect(ruby, "puts", "", stdout).
@@ -17,7 +17,7 @@ api_effect(ruby, "pp", "", stdout).
 api_effect(ruby, "putc", "", stdout).
 api_effect(ruby, "printf", "", stdout).
 api_effect(ruby, "display", "", stdout).
-api_effect(ruby, "warn", "", stdout).
+api_effect(ruby, "warn", "", stderr).
 api_effect(ruby, "gets", "", stdin).
 api_effect(ruby, "readline", "", stdin).
 api_effect(ruby, "readlines", "", stdin).
@@ -52,7 +52,7 @@ api_effect(ruby, "Kernel", "print", stdout).
 api_effect(ruby, "Kernel", "p", stdout).
 api_effect(ruby, "Kernel", "pp", stdout).
 api_effect(ruby, "Kernel", "printf", stdout).
-api_effect(ruby, "Kernel", "warn", stdout).
+api_effect(ruby, "Kernel", "warn", stderr).
 api_effect(ruby, "Kernel", "gets", stdin).
 api_effect(ruby, "Kernel", "readline", stdin).
 api_effect(ruby, "Kernel", "readlines", stdin).
@@ -1194,3 +1194,11 @@ api_effect(ruby, "Resolv.DNS", "getname", dns).
 api_effect(ruby, "Resolv.DNS", "getnames", dns).
 api_effect(ruby, "Resolv.DNS", "getresource", dns).
 api_effect(ruby, "Resolv.DNS", "getresources", dns).
+
+-- what effects.rofl reads besides rows: an element of ENV read or written, the global streams, the mode of File.open ("r"
+-- when none is given; Kernel#open may open a pipe or a URL, so its rows stay), a thread
+api_effect(ruby, "ENV", "[]", env_read).
+api_effect(ruby, "$stderr", "*", stderr).  api_effect(ruby, "STDERR", "*", stderr).  api_effect(ruby, "$stdout", "*", stdout).
+api_effect(ruby, "STDOUT", "*", stdout).  api_effect(ruby, "$stdin", "*", stdin).  api_effect(ruby, "STDIN", "*", stdin).
+api_mode(ruby, "File", "open", 1, "mode", "r").  api_mode(ruby, "File", "new", 1, "mode", "r").
+api_effect(ruby, "Thread", "", thread_start).  api_effect(ruby, "Thread", "start", thread_start).  api_effect(ruby, "Thread", "fork", thread_start).

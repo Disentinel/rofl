@@ -844,6 +844,29 @@ by the call sites or nodes it would move; `cover_next[audit](L, What, Target,
 Gain)` is the item of each language that moves the most calls. Checked by
 `npm test` as `graph_work` over the twenty fixtures together.
 
+What a function does to the world outside its program is
+`domains/cs/software/code/graph/effects.rofl` with its tables
+`effects/<lang>.rofl`, loaded beside the model:
+
+```sh
+G=domains/cs/software/code/graph
+rofl ask 'effect_named[effect](Fn, E)' @cs/software/code/graph $G/effects.rofl $G/effects/*.rofl code.rofl
+```
+
+`effect_named[effect](Fn, E)` is each function (or file, for code at its top)
+by its qualified name and an effect of the vocabulary `effect(E, Area)`
+(net, disk, os, time, random, io; stderr apart from stdout, thread_start):
+by a library call it makes (`call_effect[effect](C, E)`), a library value it
+reads and uses (`read_effect[effect](O, E)`: `os.environ[k]`, `ENV["K"]`,
+`process.env.X`, `System.err`), a C++ declaration that constructs
+(`decl_effect[effect](D, E)`: `std::ifstream in(p);`), or a corpus function
+it calls by a proof. Where a table names the argument that decides, its
+value decides: the mode of `open`/`fopen` (`api_mode`), the stream of
+`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`).
+`api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
+most called first. Checked by `npm test` as `graph_effects` over
+`examples/graph/effects/`.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

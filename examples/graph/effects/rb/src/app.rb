@@ -111,3 +111,24 @@ end
 def shout
   STDOUT.puts "x"
 end
+
+def env_home
+  ENV["HOME"]
+end
+
+def env_set(v)
+  ENV["HOME"] = v
+end
+
+def complain(m)
+  $stderr.puts m
+  warn m
+end
+
+def read_only(p)
+  File.open(p, "r") { |f| f.gets }
+end
+
+def spin
+  Thread.new { 1 }
+end

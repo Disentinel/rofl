@@ -2,9 +2,10 @@
 -- C has no import binding: a libc or POSIX function is a global root, Root the function's name and Key "" (`fopen(p, "r")` is fopen of "").
 -- A name the corpus declares anywhere (a function, a struct tag, a parameter) is no longer read as the library's: a program that
 -- defines its own `stat`, `send` or `write`, or has a `struct stat`, hides that call. Rows are written for c and objc (objc files call libc).
--- Not told apart, because the model reads no argument: the stream of fprintf (stderr and stdout are both stdout here; fprintf to a file
--- is said as stdout), fgets/fgetc/fscanf/fputs (a file or stdin, no row), read/write (any descriptor, said as disk), open and fopen (the mode is not read: they
--- say disk_read only: opening is a read and the write is said by the write calls; creat and mkstemp create). fflush, fclose, close, fseek, ftell, socket, setsockopt, srand and the string and memory functions have no row.
+-- The arguments that decide (api_mode, api_stream at the end): fopen's mode literal says read or write, the stream of fprintf, fputs
+-- and fwrite says stdout or stderr when it is stdout or stderr; a stream or a mode the model cannot name keeps the rows (fprintf to a
+-- file is said as stdout, fopen as disk_read). Not told apart: fgets/fgetc/fscanf (a file or stdin, no row), read/write (any
+-- descriptor, said as disk), open (its flags are not read: disk_read only; creat and mkstemp create). fflush, fclose, close, fseek, ftell, socket, setsockopt, srand and the string and memory functions have no row.
 
 -- network
 api_effect(c, "connect", "", net_connect).
@@ -396,3 +397,11 @@ api_effect(objc, "getchar_unlocked", "", stdin).
 api_effect(c, "gets", "", stdin).
 api_effect(objc, "gets", "", stdin).
 
+
+-- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fprintf and fputs decides stdout or
+-- stderr (a stream the model cannot name keeps the rows above), a thread is started by pthread_create
+api_mode(c, "fopen", "", 1, "", "").  api_mode(c, "fopen64", "", 1, "", "").  api_mode(c, "freopen", "", 1, "", "").  api_mode(c, "fdopen", "", 1, "", "").
+api_stream(c, "fprintf", "", 0, "").  api_stream(c, "vfprintf", "", 0, "").  api_stream(c, "fputs", "", 1, "").  api_stream(c, "fputc", "", 1, "").
+api_stream(c, "putc", "", 1, "").  api_stream(c, "fwrite", "", 3, "").
+api_effect(c, "stderr", "", stderr).  api_effect(c, "stdout", "", stdout).
+api_effect(c, "pthread_create", "", thread_start).  api_effect(c, "thrd_create", "", thread_start).

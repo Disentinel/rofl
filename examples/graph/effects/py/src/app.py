@@ -76,3 +76,33 @@ class Client:
 
     def fetch(self, u):
         return self.pool.request("GET", u)
+
+
+def env_home():
+    return os.environ["HOME"]
+
+
+def env_set(v):
+    os.environ["HOME"] = v
+
+
+def read_default(p):
+    return open(p).read()
+
+
+def read_bytes(p):
+    return open(p, "rb").read()
+
+
+def write_named(p):
+    with open(p, mode="w") as f:
+        f.write("x")
+
+
+def complain(m):
+    sys.stderr.write(m)
+    print(m, file=sys.stderr)
+
+
+def clock_ref():
+    return [time.time]

@@ -69,3 +69,8 @@ func Main() {
 	_, _ = Fetch("http://y")
 	_ = Clean("a")
 }
+
+func Complain(m string) {
+	fmt.Fprintln(os.Stderr, m)
+	os.Stderr.WriteString(m)
+}

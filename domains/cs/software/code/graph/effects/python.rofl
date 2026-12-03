@@ -663,3 +663,14 @@ api_effect(python, "logging.FileHandler", "emit", disk_write).
 api_effect(python, "urllib.request.urlopen", "read", net_request).
 api_effect(python, "urllib/request.urlopen", "read", net_request).
 api_effect(python, "urlopen", "read", net_request).
+
+-- what effects.rofl reads besides rows: the mode of open decides read or write ("r" when none is given), the file of print
+-- decides stdout or stderr, os.environ and the std streams are values read, not called
+api_mode(python, "open", "", 1, "mode", "r").  api_mode(python, "io", "open", 1, "mode", "r").  api_mode(python, "codecs", "open", 1, "mode", "r").
+api_mode(python, "gzip", "open", 1, "mode", "rb").  api_mode(python, "bz2", "open", 1, "mode", "rb").  api_mode(python, "lzma", "open", 1, "mode", "rb").
+api_mode(python, "tarfile", "open", 1, "mode", "r").
+api_stream(python, "print", "", -1, "file").
+api_effect(python, "os", "environ", env_read).  api_effect(python, "os.environ", "[]=", env_write).  api_effect(python, "os", "environb", env_read).
+api_effect(python, "sys", "stderr", stderr).  api_effect(python, "sys", "stdout", stdout).  api_effect(python, "sys", "stdin", stdin).
+api_effect(python, "sys", "argv", os_info).
+api_effect(python, "threading.Thread", "start", thread_start).  api_effect(python, "_thread", "start_new_thread", thread_start).

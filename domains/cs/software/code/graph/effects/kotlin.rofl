@@ -862,3 +862,6 @@ api_effect(kotlin, "java/time.ZonedDateTime", "now", clock).
 api_effect(kotlin, "java/time.OffsetDateTime", "now", clock).
 api_effect(kotlin, "java/util.UUID", "randomUUID", random).
 api_effect(kotlin, "java/sql.DriverManager", "getConnection", net_connect).
+
+-- what effects.rofl reads besides rows: System.err is a value read
+api_effect(kotlin, "System", "err", stderr).

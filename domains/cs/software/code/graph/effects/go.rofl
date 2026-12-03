@@ -400,3 +400,8 @@ api_effect(go, "os.StartProcess", "Signal", proc_signal).
 api_effect(go, "os.FindProcess", "Kill", proc_signal).
 api_effect(go, "os.FindProcess", "Signal", proc_signal).
 api_effect(go, "time.NewTimer", "Reset", sleep).
+
+-- what effects.rofl reads besides rows: the std streams of os are values read, and the writer of fmt.Fprint* decides
+api_effect(go, "os", "Stderr", stderr).  api_effect(go, "os", "Stdout", stdout).  api_effect(go, "os", "Stdin", stdin).
+api_effect(go, "os", "Args", os_info).
+api_stream(go, "fmt", "Fprintf", 0, "").  api_stream(go, "fmt", "Fprintln", 0, "").  api_stream(go, "fmt", "Fprint", 0, "").

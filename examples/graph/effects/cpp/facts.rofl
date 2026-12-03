@@ -1,7 +1,7 @@
 file[ast_ts]("n5def9b8fe2b87218_root", "app.cpp", cpp).
 node[ast_ts]("n5def9b8fe2b87218_root", cpp, translation_unit, "app.cpp").
 line[ast_ts]("n5def9b8fe2b87218_root", 1).
-last[ast_ts]("n5def9b8fe2b87218_root", 131).
+last[ast_ts]("n5def9b8fe2b87218_root", 142).
 child[ast_ts]("n5def9b8fe2b87218_root", c, 0, "n5def9b8fe2b87218_dcab3aa6e6fd").
 node[ast_ts]("n5def9b8fe2b87218_dcab3aa6e6fd", cpp, preproc_include, "app.cpp").
 line[ast_ts]("n5def9b8fe2b87218_dcab3aa6e6fd", 1).
@@ -2491,3 +2491,199 @@ child[ast_ts]("n5def9b8fe2b87218_20e472ac198c", c, 1, "n5def9b8fe2b87218_93b2734
 node[ast_ts]("n5def9b8fe2b87218_93b27343b53a", cpp, number_literal, "app.cpp").
 line[ast_ts]("n5def9b8fe2b87218_93b27343b53a", 130).
 attr[ast_ts]("n5def9b8fe2b87218_93b27343b53a", text, "4").
+child[ast_ts]("n5def9b8fe2b87218_root", c, 35, "n5def9b8fe2b87218_0cc7fb843435").
+node[ast_ts]("n5def9b8fe2b87218_0cc7fb843435", cpp, class_specifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_0cc7fb843435", 133).
+last[ast_ts]("n5def9b8fe2b87218_0cc7fb843435", 142).
+child[ast_ts]("n5def9b8fe2b87218_0cc7fb843435", name, 0, "n5def9b8fe2b87218_58f24f29449a").
+node[ast_ts]("n5def9b8fe2b87218_58f24f29449a", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_58f24f29449a", 133).
+attr[ast_ts]("n5def9b8fe2b87218_58f24f29449a", text, "Store").
+child[ast_ts]("n5def9b8fe2b87218_0cc7fb843435", body, 0, "n5def9b8fe2b87218_a9ed08a980f9").
+node[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", cpp, field_declaration_list, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", 133).
+last[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", 142).
+child[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", c, 0, "n5def9b8fe2b87218_d1010316c19d").
+node[ast_ts]("n5def9b8fe2b87218_d1010316c19d", cpp, field_declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_d1010316c19d", 134).
+child[ast_ts]("n5def9b8fe2b87218_d1010316c19d", type, 0, "n5def9b8fe2b87218_56949b6f3c95").
+node[ast_ts]("n5def9b8fe2b87218_56949b6f3c95", cpp, qualified_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_56949b6f3c95", 134).
+child[ast_ts]("n5def9b8fe2b87218_56949b6f3c95", scope, 0, "n5def9b8fe2b87218_7ebb87ea84d9").
+node[ast_ts]("n5def9b8fe2b87218_7ebb87ea84d9", cpp, namespace_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_7ebb87ea84d9", 134).
+attr[ast_ts]("n5def9b8fe2b87218_7ebb87ea84d9", text, "std").
+child[ast_ts]("n5def9b8fe2b87218_56949b6f3c95", name, 0, "n5def9b8fe2b87218_458d11d0bfd7").
+node[ast_ts]("n5def9b8fe2b87218_458d11d0bfd7", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_458d11d0bfd7", 134).
+attr[ast_ts]("n5def9b8fe2b87218_458d11d0bfd7", text, "FILE").
+child[ast_ts]("n5def9b8fe2b87218_d1010316c19d", declarator, 0, "n5def9b8fe2b87218_0365a5183b70").
+node[ast_ts]("n5def9b8fe2b87218_0365a5183b70", cpp, pointer_declarator, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_0365a5183b70", 134).
+attr[ast_ts]("n5def9b8fe2b87218_0365a5183b70", token, "*").
+child[ast_ts]("n5def9b8fe2b87218_0365a5183b70", declarator, 0, "n5def9b8fe2b87218_66e929c418e9").
+node[ast_ts]("n5def9b8fe2b87218_66e929c418e9", cpp, field_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_66e929c418e9", 134).
+attr[ast_ts]("n5def9b8fe2b87218_66e929c418e9", text, "log_").
+child[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", c, 1, "n5def9b8fe2b87218_d8ddce14bef4").
+node[ast_ts]("n5def9b8fe2b87218_d8ddce14bef4", cpp, field_declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_d8ddce14bef4", 135).
+child[ast_ts]("n5def9b8fe2b87218_d8ddce14bef4", type, 0, "n5def9b8fe2b87218_4e7b5d1f1bb2").
+node[ast_ts]("n5def9b8fe2b87218_4e7b5d1f1bb2", cpp, qualified_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4e7b5d1f1bb2", 135).
+child[ast_ts]("n5def9b8fe2b87218_4e7b5d1f1bb2", scope, 0, "n5def9b8fe2b87218_58fbb6bbdc2b").
+node[ast_ts]("n5def9b8fe2b87218_58fbb6bbdc2b", cpp, namespace_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_58fbb6bbdc2b", 135).
+attr[ast_ts]("n5def9b8fe2b87218_58fbb6bbdc2b", text, "std").
+child[ast_ts]("n5def9b8fe2b87218_4e7b5d1f1bb2", name, 0, "n5def9b8fe2b87218_225f35c8fef9").
+node[ast_ts]("n5def9b8fe2b87218_225f35c8fef9", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_225f35c8fef9", 135).
+attr[ast_ts]("n5def9b8fe2b87218_225f35c8fef9", text, "random_device").
+child[ast_ts]("n5def9b8fe2b87218_d8ddce14bef4", declarator, 0, "n5def9b8fe2b87218_72a4145b16b7").
+node[ast_ts]("n5def9b8fe2b87218_72a4145b16b7", cpp, field_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_72a4145b16b7", 135).
+attr[ast_ts]("n5def9b8fe2b87218_72a4145b16b7", text, "rd_").
+child[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", c, 2, "n5def9b8fe2b87218_b4cb570aad25").
+node[ast_ts]("n5def9b8fe2b87218_b4cb570aad25", cpp, access_specifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_b4cb570aad25", 136).
+attr[ast_ts]("n5def9b8fe2b87218_b4cb570aad25", text, "public").
+attr[ast_ts]("n5def9b8fe2b87218_b4cb570aad25", token, "public").
+child[ast_ts]("n5def9b8fe2b87218_a9ed08a980f9", c, 3, "n5def9b8fe2b87218_4e209056b58b").
+node[ast_ts]("n5def9b8fe2b87218_4e209056b58b", cpp, function_definition, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4e209056b58b", 137).
+last[ast_ts]("n5def9b8fe2b87218_4e209056b58b", 141).
+child[ast_ts]("n5def9b8fe2b87218_4e209056b58b", type, 0, "n5def9b8fe2b87218_6a74823301da").
+node[ast_ts]("n5def9b8fe2b87218_6a74823301da", cpp, primitive_type, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_6a74823301da", 137).
+attr[ast_ts]("n5def9b8fe2b87218_6a74823301da", text, "void").
+child[ast_ts]("n5def9b8fe2b87218_4e209056b58b", declarator, 0, "n5def9b8fe2b87218_08ad6a1a3efc").
+node[ast_ts]("n5def9b8fe2b87218_08ad6a1a3efc", cpp, function_declarator, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_08ad6a1a3efc", 137).
+child[ast_ts]("n5def9b8fe2b87218_08ad6a1a3efc", declarator, 0, "n5def9b8fe2b87218_190f3d6aea07").
+node[ast_ts]("n5def9b8fe2b87218_190f3d6aea07", cpp, field_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_190f3d6aea07", 137).
+attr[ast_ts]("n5def9b8fe2b87218_190f3d6aea07", text, "load").
+child[ast_ts]("n5def9b8fe2b87218_08ad6a1a3efc", parameters, 0, "n5def9b8fe2b87218_4493c365346b").
+node[ast_ts]("n5def9b8fe2b87218_4493c365346b", cpp, parameter_list, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4493c365346b", 137).
+child[ast_ts]("n5def9b8fe2b87218_4493c365346b", c, 0, "n5def9b8fe2b87218_4b4f1c9418f2").
+node[ast_ts]("n5def9b8fe2b87218_4b4f1c9418f2", cpp, parameter_declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4b4f1c9418f2", 137).
+child[ast_ts]("n5def9b8fe2b87218_4b4f1c9418f2", c, 0, "n5def9b8fe2b87218_6a325dd6d54b").
+node[ast_ts]("n5def9b8fe2b87218_6a325dd6d54b", cpp, type_qualifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_6a325dd6d54b", 137).
+attr[ast_ts]("n5def9b8fe2b87218_6a325dd6d54b", text, "const").
+attr[ast_ts]("n5def9b8fe2b87218_6a325dd6d54b", token, "const").
+child[ast_ts]("n5def9b8fe2b87218_4b4f1c9418f2", type, 0, "n5def9b8fe2b87218_c6a35faefbe4").
+node[ast_ts]("n5def9b8fe2b87218_c6a35faefbe4", cpp, primitive_type, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_c6a35faefbe4", 137).
+attr[ast_ts]("n5def9b8fe2b87218_c6a35faefbe4", text, "char").
+child[ast_ts]("n5def9b8fe2b87218_4b4f1c9418f2", declarator, 0, "n5def9b8fe2b87218_17c1f0b80252").
+node[ast_ts]("n5def9b8fe2b87218_17c1f0b80252", cpp, pointer_declarator, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_17c1f0b80252", 137).
+attr[ast_ts]("n5def9b8fe2b87218_17c1f0b80252", token, "*").
+child[ast_ts]("n5def9b8fe2b87218_17c1f0b80252", declarator, 0, "n5def9b8fe2b87218_c827dc992fef").
+node[ast_ts]("n5def9b8fe2b87218_c827dc992fef", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_c827dc992fef", 137).
+attr[ast_ts]("n5def9b8fe2b87218_c827dc992fef", text, "p").
+child[ast_ts]("n5def9b8fe2b87218_4e209056b58b", body, 0, "n5def9b8fe2b87218_fc8c23dee818").
+node[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", cpp, compound_statement, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", 137).
+last[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", 141).
+child[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", c, 0, "n5def9b8fe2b87218_db0081af57c5").
+node[ast_ts]("n5def9b8fe2b87218_db0081af57c5", cpp, declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_db0081af57c5", 138).
+child[ast_ts]("n5def9b8fe2b87218_db0081af57c5", type, 0, "n5def9b8fe2b87218_7a84cc00688f").
+node[ast_ts]("n5def9b8fe2b87218_7a84cc00688f", cpp, qualified_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_7a84cc00688f", 138).
+child[ast_ts]("n5def9b8fe2b87218_7a84cc00688f", scope, 0, "n5def9b8fe2b87218_3918a52e5af4").
+node[ast_ts]("n5def9b8fe2b87218_3918a52e5af4", cpp, namespace_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_3918a52e5af4", 138).
+attr[ast_ts]("n5def9b8fe2b87218_3918a52e5af4", text, "std").
+child[ast_ts]("n5def9b8fe2b87218_7a84cc00688f", name, 0, "n5def9b8fe2b87218_61ddb287d9c5").
+node[ast_ts]("n5def9b8fe2b87218_61ddb287d9c5", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_61ddb287d9c5", 138).
+attr[ast_ts]("n5def9b8fe2b87218_61ddb287d9c5", text, "ifstream").
+child[ast_ts]("n5def9b8fe2b87218_db0081af57c5", declarator, 0, "n5def9b8fe2b87218_bf619d8055b8").
+node[ast_ts]("n5def9b8fe2b87218_bf619d8055b8", cpp, function_declarator, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_bf619d8055b8", 138).
+child[ast_ts]("n5def9b8fe2b87218_bf619d8055b8", declarator, 0, "n5def9b8fe2b87218_95ecb8c12e9c").
+node[ast_ts]("n5def9b8fe2b87218_95ecb8c12e9c", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_95ecb8c12e9c", 138).
+attr[ast_ts]("n5def9b8fe2b87218_95ecb8c12e9c", text, "in").
+child[ast_ts]("n5def9b8fe2b87218_bf619d8055b8", parameters, 0, "n5def9b8fe2b87218_7cbfde55d743").
+node[ast_ts]("n5def9b8fe2b87218_7cbfde55d743", cpp, parameter_list, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_7cbfde55d743", 138).
+child[ast_ts]("n5def9b8fe2b87218_7cbfde55d743", c, 0, "n5def9b8fe2b87218_965281eaaf36").
+node[ast_ts]("n5def9b8fe2b87218_965281eaaf36", cpp, parameter_declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_965281eaaf36", 138).
+child[ast_ts]("n5def9b8fe2b87218_965281eaaf36", type, 0, "n5def9b8fe2b87218_d0068b37b73f").
+node[ast_ts]("n5def9b8fe2b87218_d0068b37b73f", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_d0068b37b73f", 138).
+attr[ast_ts]("n5def9b8fe2b87218_d0068b37b73f", text, "p").
+child[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", c, 1, "n5def9b8fe2b87218_0f209ec48b56").
+node[ast_ts]("n5def9b8fe2b87218_0f209ec48b56", cpp, declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_0f209ec48b56", 139).
+child[ast_ts]("n5def9b8fe2b87218_0f209ec48b56", type, 0, "n5def9b8fe2b87218_f4687118482c").
+node[ast_ts]("n5def9b8fe2b87218_f4687118482c", cpp, qualified_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_f4687118482c", 139).
+child[ast_ts]("n5def9b8fe2b87218_f4687118482c", scope, 0, "n5def9b8fe2b87218_a3aa9200d41c").
+node[ast_ts]("n5def9b8fe2b87218_a3aa9200d41c", cpp, namespace_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_a3aa9200d41c", 139).
+attr[ast_ts]("n5def9b8fe2b87218_a3aa9200d41c", text, "std").
+child[ast_ts]("n5def9b8fe2b87218_f4687118482c", name, 0, "n5def9b8fe2b87218_35a59ea7dd1d").
+node[ast_ts]("n5def9b8fe2b87218_35a59ea7dd1d", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_35a59ea7dd1d", 139).
+attr[ast_ts]("n5def9b8fe2b87218_35a59ea7dd1d", text, "thread").
+child[ast_ts]("n5def9b8fe2b87218_0f209ec48b56", declarator, 0, "n5def9b8fe2b87218_52e7c870d4f9").
+node[ast_ts]("n5def9b8fe2b87218_52e7c870d4f9", cpp, function_declarator, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_52e7c870d4f9", 139).
+child[ast_ts]("n5def9b8fe2b87218_52e7c870d4f9", declarator, 0, "n5def9b8fe2b87218_bd872640742d").
+node[ast_ts]("n5def9b8fe2b87218_bd872640742d", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_bd872640742d", 139).
+attr[ast_ts]("n5def9b8fe2b87218_bd872640742d", text, "t").
+child[ast_ts]("n5def9b8fe2b87218_52e7c870d4f9", parameters, 0, "n5def9b8fe2b87218_4608c8b4079e").
+node[ast_ts]("n5def9b8fe2b87218_4608c8b4079e", cpp, parameter_list, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4608c8b4079e", 139).
+child[ast_ts]("n5def9b8fe2b87218_4608c8b4079e", c, 0, "n5def9b8fe2b87218_4342d00c8122").
+node[ast_ts]("n5def9b8fe2b87218_4342d00c8122", cpp, parameter_declaration, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4342d00c8122", 139).
+child[ast_ts]("n5def9b8fe2b87218_4342d00c8122", type, 0, "n5def9b8fe2b87218_17703e3c914c").
+node[ast_ts]("n5def9b8fe2b87218_17703e3c914c", cpp, type_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_17703e3c914c", 139).
+attr[ast_ts]("n5def9b8fe2b87218_17703e3c914c", text, "nap").
+child[ast_ts]("n5def9b8fe2b87218_fc8c23dee818", c, 2, "n5def9b8fe2b87218_5beb59eec4b6").
+node[ast_ts]("n5def9b8fe2b87218_5beb59eec4b6", cpp, expression_statement, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_5beb59eec4b6", 140).
+child[ast_ts]("n5def9b8fe2b87218_5beb59eec4b6", c, 0, "n5def9b8fe2b87218_baa5a622d7f6").
+node[ast_ts]("n5def9b8fe2b87218_baa5a622d7f6", cpp, call_expression, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_baa5a622d7f6", 140).
+child[ast_ts]("n5def9b8fe2b87218_baa5a622d7f6", function, 0, "n5def9b8fe2b87218_515a61e0ef5e").
+node[ast_ts]("n5def9b8fe2b87218_515a61e0ef5e", cpp, qualified_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_515a61e0ef5e", 140).
+child[ast_ts]("n5def9b8fe2b87218_515a61e0ef5e", scope, 0, "n5def9b8fe2b87218_86f7cd555ecd").
+node[ast_ts]("n5def9b8fe2b87218_86f7cd555ecd", cpp, namespace_identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_86f7cd555ecd", 140).
+attr[ast_ts]("n5def9b8fe2b87218_86f7cd555ecd", text, "std").
+child[ast_ts]("n5def9b8fe2b87218_515a61e0ef5e", name, 0, "n5def9b8fe2b87218_4e23f3958307").
+node[ast_ts]("n5def9b8fe2b87218_4e23f3958307", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_4e23f3958307", 140).
+attr[ast_ts]("n5def9b8fe2b87218_4e23f3958307", text, "fprintf").
+child[ast_ts]("n5def9b8fe2b87218_baa5a622d7f6", arguments, 0, "n5def9b8fe2b87218_45a2c300b9a1").
+node[ast_ts]("n5def9b8fe2b87218_45a2c300b9a1", cpp, argument_list, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_45a2c300b9a1", 140).
+child[ast_ts]("n5def9b8fe2b87218_45a2c300b9a1", c, 0, "n5def9b8fe2b87218_b6c73d7bb4f2").
+node[ast_ts]("n5def9b8fe2b87218_b6c73d7bb4f2", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_b6c73d7bb4f2", 140).
+attr[ast_ts]("n5def9b8fe2b87218_b6c73d7bb4f2", text, "stderr").
+child[ast_ts]("n5def9b8fe2b87218_45a2c300b9a1", c, 1, "n5def9b8fe2b87218_12c8460aea9c").
+node[ast_ts]("n5def9b8fe2b87218_12c8460aea9c", cpp, string_literal, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_12c8460aea9c", 140).
+child[ast_ts]("n5def9b8fe2b87218_12c8460aea9c", c, 0, "n5def9b8fe2b87218_65222a9fff0e").
+node[ast_ts]("n5def9b8fe2b87218_65222a9fff0e", cpp, string_content, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_65222a9fff0e", 140).
+attr[ast_ts]("n5def9b8fe2b87218_65222a9fff0e", text, "%s").
+child[ast_ts]("n5def9b8fe2b87218_45a2c300b9a1", c, 2, "n5def9b8fe2b87218_59023c98a565").
+node[ast_ts]("n5def9b8fe2b87218_59023c98a565", cpp, identifier, "app.cpp").
+line[ast_ts]("n5def9b8fe2b87218_59023c98a565", 140).
+attr[ast_ts]("n5def9b8fe2b87218_59023c98a565", text, "p").

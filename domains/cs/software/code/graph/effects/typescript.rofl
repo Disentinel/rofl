@@ -1,5 +1,5 @@
 -- effects/typescript.rofl — what Node's standard library, the browser and runtime globals, and the common npm packages do outside the program (effects.rofl); javascript and typescript are read by one model, so every row is written for both languages.
--- Key "" is the root called itself (fetch(u), new XMLHttpRequest(), a default import called); node:X is the same module as X. console.* is stdout: the vocabulary has no stderr.
+-- Key "" is the root called itself (fetch(u), new XMLHttpRequest(), a default import called); node:X is the same module as X. console.log and info are stdout, console.error and warn stderr.
 -- Left out because a row would be wrong for some calls: Date() and new Date(x) (clock only without arguments), process.on, process.nextTick, Promise, JSON, Buffer (memory only).
 -- node fs and fs/promises and fs-extra style: reading
 api_effect(javascript, "fs", "readFile", disk_read). api_effect(typescript, "fs", "readFile", disk_read). api_effect(javascript, "fs", "readFileSync", disk_read). api_effect(typescript, "fs", "readFileSync", disk_read). api_effect(javascript, "fs", "read", disk_read). api_effect(typescript, "fs", "read", disk_read). api_effect(javascript, "fs", "readSync", disk_read). api_effect(typescript, "fs", "readSync", disk_read). api_effect(javascript, "fs", "readv", disk_read). api_effect(typescript, "fs", "readv", disk_read). api_effect(javascript, "fs", "readvSync", disk_read). api_effect(typescript, "fs", "readvSync", disk_read). api_effect(javascript, "fs", "readdir", disk_read). api_effect(typescript, "fs", "readdir", disk_read). api_effect(javascript, "fs", "readdirSync", disk_read). api_effect(typescript, "fs", "readdirSync", disk_read). api_effect(javascript, "fs", "opendir", disk_read). api_effect(typescript, "fs", "opendir", disk_read). api_effect(javascript, "fs", "opendirSync", disk_read). api_effect(typescript, "fs", "opendirSync", disk_read). api_effect(javascript, "fs", "createReadStream", disk_read). api_effect(typescript, "fs", "createReadStream", disk_read). api_effect(javascript, "fs", "readlink", disk_read). api_effect(typescript, "fs", "readlink", disk_read). api_effect(javascript, "fs", "readlinkSync", disk_read). api_effect(typescript, "fs", "readlinkSync", disk_read). api_effect(javascript, "fs", "realpath", disk_read). api_effect(typescript, "fs", "realpath", disk_read). api_effect(javascript, "fs", "realpathSync", disk_read). api_effect(typescript, "fs", "realpathSync", disk_read).
@@ -160,8 +160,8 @@ api_effect(javascript, "node:dns/promises", "getServers", os_info). api_effect(t
 api_effect(javascript, "child_process", "spawn", proc_spawn). api_effect(typescript, "child_process", "spawn", proc_spawn). api_effect(javascript, "child_process", "spawnSync", proc_spawn). api_effect(typescript, "child_process", "spawnSync", proc_spawn). api_effect(javascript, "child_process", "exec", proc_spawn). api_effect(typescript, "child_process", "exec", proc_spawn). api_effect(javascript, "child_process", "execSync", proc_spawn). api_effect(typescript, "child_process", "execSync", proc_spawn). api_effect(javascript, "child_process", "execFile", proc_spawn). api_effect(typescript, "child_process", "execFile", proc_spawn). api_effect(javascript, "child_process", "execFileSync", proc_spawn). api_effect(typescript, "child_process", "execFileSync", proc_spawn). api_effect(javascript, "child_process", "fork", proc_spawn). api_effect(typescript, "child_process", "fork", proc_spawn).
 api_effect(javascript, "node:child_process", "spawn", proc_spawn). api_effect(typescript, "node:child_process", "spawn", proc_spawn). api_effect(javascript, "node:child_process", "spawnSync", proc_spawn). api_effect(typescript, "node:child_process", "spawnSync", proc_spawn). api_effect(javascript, "node:child_process", "exec", proc_spawn). api_effect(typescript, "node:child_process", "exec", proc_spawn). api_effect(javascript, "node:child_process", "execSync", proc_spawn). api_effect(typescript, "node:child_process", "execSync", proc_spawn). api_effect(javascript, "node:child_process", "execFile", proc_spawn). api_effect(typescript, "node:child_process", "execFile", proc_spawn). api_effect(javascript, "node:child_process", "execFileSync", proc_spawn). api_effect(typescript, "node:child_process", "execFileSync", proc_spawn). api_effect(javascript, "node:child_process", "fork", proc_spawn). api_effect(typescript, "node:child_process", "fork", proc_spawn).
 -- node process module and worker threads, cluster
-api_effect(javascript, "worker_threads", "Worker", proc_spawn). api_effect(typescript, "worker_threads", "Worker", proc_spawn). api_effect(javascript, "worker_threads", "fork", proc_spawn). api_effect(typescript, "worker_threads", "fork", proc_spawn).
-api_effect(javascript, "node:worker_threads", "Worker", proc_spawn). api_effect(typescript, "node:worker_threads", "Worker", proc_spawn). api_effect(javascript, "node:worker_threads", "fork", proc_spawn). api_effect(typescript, "node:worker_threads", "fork", proc_spawn).
+api_effect(javascript, "worker_threads", "Worker", thread_start). api_effect(typescript, "worker_threads", "Worker", thread_start). api_effect(javascript, "worker_threads", "fork", proc_spawn). api_effect(typescript, "worker_threads", "fork", proc_spawn).
+api_effect(javascript, "node:worker_threads", "Worker", thread_start). api_effect(typescript, "node:worker_threads", "Worker", thread_start). api_effect(javascript, "node:worker_threads", "fork", proc_spawn). api_effect(typescript, "node:worker_threads", "fork", proc_spawn).
 api_effect(javascript, "cluster", "Worker", proc_spawn). api_effect(typescript, "cluster", "Worker", proc_spawn). api_effect(javascript, "cluster", "fork", proc_spawn). api_effect(typescript, "cluster", "fork", proc_spawn).
 api_effect(javascript, "node:cluster", "Worker", proc_spawn). api_effect(typescript, "node:cluster", "Worker", proc_spawn). api_effect(javascript, "node:cluster", "fork", proc_spawn). api_effect(typescript, "node:cluster", "fork", proc_spawn).
 -- node os
@@ -221,10 +221,10 @@ api_effect(javascript, "console", "log", stdout).
 api_effect(typescript, "console", "log", stdout).
 api_effect(javascript, "console", "info", stdout).
 api_effect(typescript, "console", "info", stdout).
-api_effect(javascript, "console", "warn", stdout).
-api_effect(typescript, "console", "warn", stdout).
-api_effect(javascript, "console", "error", stdout).
-api_effect(typescript, "console", "error", stdout).
+api_effect(javascript, "console", "warn", stderr).
+api_effect(typescript, "console", "warn", stderr).
+api_effect(javascript, "console", "error", stderr).
+api_effect(typescript, "console", "error", stderr).
 api_effect(javascript, "console", "debug", stdout).
 api_effect(typescript, "console", "debug", stdout).
 api_effect(javascript, "console", "table", stdout).
@@ -1655,3 +1655,11 @@ api_effect(javascript, "idb-keyval", "entries", disk_read).
 api_effect(typescript, "idb-keyval", "entries", disk_read).
 api_effect(javascript, "idb-keyval", "entries", disk_write).
 api_effect(typescript, "idb-keyval", "entries", disk_write).
+
+-- what effects.rofl reads besides rows: a package is written `pkg:name` (lang/typescript.rofl), a default import is the module
+-- itself, the std streams of process are values read
+api_spec_mark("pkg").
+api_whole_key(javascript, "default").  api_whole_key(typescript, "default").  api_whole_key(tsx, "default").
+api_effect(javascript, "process", "stderr", stderr).  api_effect(typescript, "process", "stderr", stderr).
+api_effect(javascript, "process", "stdout", stdout).  api_effect(typescript, "process", "stdout", stdout).
+api_effect(javascript, "process", "stdin", stdin).  api_effect(typescript, "process", "stdin", stdin).

@@ -3,7 +3,7 @@
 -- "p.T" (java/nio/file.Files); after a static import, of "p/T" (java/nio/file/Files); a star import is not read, so the
 -- class is a global root by its bare name (Files). java.lang classes are global roots (System, Thread, Math).
 -- A value an outside call made has its methods under "Root.Key" (java/io.FileInputStream); a value of a declared
--- library type under the type as written (Socket). System.out.println reads as System, println: out and err are not told apart.
+-- library type under the type as written (Socket). System.out.println reads as System, println; System.err is a value read of its own (stderr), so System.err.println is stderr.
 
 
 -- java.lang
@@ -494,3 +494,7 @@ api_effect(java, "Jedis", "incr", net_request).
 api_effect(java, "ZipFile", "getInputStream", disk_read).
 api_effect(java, "ZipFile", "entries", disk_read).
 api_effect(java, "ZipFile", "stream", disk_read).
+
+-- what effects.rofl reads besides rows: System.err is a value read, so System.err.println is stderr; a thread started
+api_effect(java, "System", "err", stderr).
+api_effect(java, "Thread", "start", thread_start).  api_effect(java, "java/lang.Thread", "start", thread_start).

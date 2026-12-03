@@ -6,7 +6,7 @@
 -- with key "". A constructor is also the root with key "": `Data(contentsOf: u)` and `Data()` are the same call to the
 -- table, so Data, String, FileHandle, URL and Date constructors carry no row (Date() reads the clock, Date(timeIntervalSince1970:)
 -- does not); `UUID()` has one, and UUID(uuidString:) pays for it. A property read
--- (`ProcessInfo.processInfo.environment`, `FileHandle.standardOutput`) is no call and reaches no row.
+-- is a value read (effects.rofl, read_effect): `ProcessInfo.processInfo.environment[k]` reads as a call of environment.
 -- URLSession and the tasks it makes: the network
 api_effect(swift, "URLSession", "dataTask", net_request).
 api_effect(swift, "URLSession", "uploadTask", net_request).
@@ -254,3 +254,7 @@ api_effect(swift, "Logger", "critical", stdout).
 api_effect(swift, "Logger", "trace", stdout).
 api_effect(swift, "Logger", "log", stdout).
 api_effect(swift, "readLine", "", stdin).
+
+-- a thread, and the environment of the process (a subscript of it reads as a call of `environment`)
+api_effect(swift, "ProcessInfo", "environment", env_read).
+api_effect(swift, "Thread", "detachNewThread", thread_start).  api_effect(swift, "Thread", "start", thread_start).
