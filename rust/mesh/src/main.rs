@@ -755,6 +755,7 @@ fn main() {
         },
     };
     val::LOGGING.store(node.is_some(), std::sync::atomic::Ordering::Relaxed);
+    eval::PROCS.store(workers / threads, std::sync::atomic::Ordering::Relaxed);
     // the communication says on stdout that it awaits the others: kept off the answer
     let stdout_kept = node.is_some().then(|| unsafe {
         let f = std::fs::File::open("/dev/null").expect("/dev/null");

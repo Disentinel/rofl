@@ -386,14 +386,30 @@ fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
         return 0;
     }
     let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
-    (val::hash_row(store as u64 + 1, &key[..k]) % peers as u64) as usize
+    placed(val::hash_row(store as u64 + 1, &key[..k]), key.first().filter(|_| k > 0).copied(), peers)
+}
+
+/// The processes of the world: a value with a home is placed in its home's process.
+pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
+/// The worker of hash `h`, its process the home of `first` where it has one.
+#[inline]
+fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
+    let procs = PROCS.load(std::sync::atomic::Ordering::Relaxed);
+    match first.and_then(val::home) {
+        Some(m) if procs > 1 => {
+            let threads = peers / procs;
+            (m as usize % procs) * threads + (h % threads as u64) as usize
+        }
+        _ => (h % peers as u64) as usize,
+    }
 }
 #[inline]
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
     if peers == 1 {
         return 0;
     }
-    (val::hash_row((rel as u64) << 32 | 7, row) % peers as u64) as usize
+    placed(val::hash_row((rel as u64) << 32 | 7, row), row.first().copied(), peers)
 }
 
 struct Ops {

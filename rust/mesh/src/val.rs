@@ -41,6 +41,21 @@ fn hash_bytes(tag: u64, s: &str) -> u64 {
     fin(mix(h, s.len() as u64))
 }
 
+/// A hash with the home of what it names in it: the top of the value marks it, and 16 bits under the mark say it.
+fn homed(h: u64, home: Option<u64>) -> u64 {
+    match home {
+        Some(m) => (h & ((1 << 44) - 1)) | (m & 0xffff) << 44 | 1 << 60,
+        None => h & !(1 << 60),
+    }
+}
+
+/// The home of a value: of a scanner's node its file's, of a term its first argument's; a world on several
+/// processes keeps what one home names together.
+#[inline]
+pub fn home(v: Val) -> Option<u64> {
+    (matches!(v & 7, ATOM | FUNC) && v >> 63 == 1).then_some((v >> 47) & 0xffff)
+}
+
 #[inline]
 pub fn int(v: i64) -> Val {
     ((v as u64) << 3) | INT
@@ -144,7 +159,10 @@ impl Dict {
     }
 
     pub fn atom(&self, s: &str) -> Val {
-        self.put((hash_bytes(ATOM, s) << 3) | ATOM, Entry::Atom(s.to_string()))
+        let b = s.as_bytes();
+        // a scanner's node, `n<16 hex digits of its file>_...`, keeps its file in its name: its home
+        let home = (b.len() > 18 && b[0].is_ascii_lowercase() && b[17] == b'_' && b[1..17].iter().all(u8::is_ascii_hexdigit)).then(|| hash_bytes(ATOM, &s[..17]));
+        self.put((homed(hash_bytes(ATOM, s), home) << 3) | ATOM, Entry::Atom(s.to_string()))
     }
 
     pub fn str(&self, s: &str) -> Val {
@@ -153,7 +171,7 @@ impl Dict {
 
     pub fn func(&self, name: Val, args: &[Val]) -> Val {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
-        self.put((h << 3) | FUNC, Entry::Func(name, args.to_vec()))
+        self.put((homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC, Entry::Func(name, args.to_vec()))
     }
 
     pub fn text(&self, v: Val) -> Option<String> {
