@@ -33,4 +33,11 @@ defmodule App do
     Plug.Cowboy.http(App, [])
     Path.join("a", "b")
   end
+  def say(dev) do
+    IO.puts("hi")
+    IO.puts(:stderr, "oops")
+    IO.write(dev, "to a file the model cannot name")
+    "x" |> IO.inspect(label: "piped")
+    IO.warn("w")
+  end
 end

@@ -1,7 +1,7 @@
 file[ast_ts]("nd9ab0032d7146e5a_root", "App.swift", swift).
 node[ast_ts]("nd9ab0032d7146e5a_root", swift, source_file, "App.swift").
 line[ast_ts]("nd9ab0032d7146e5a_root", 1).
-last[ast_ts]("nd9ab0032d7146e5a_root", 34).
+last[ast_ts]("nd9ab0032d7146e5a_root", 38).
 child[ast_ts]("nd9ab0032d7146e5a_root", c, 0, "nd9ab0032d7146e5a_c92d64c43e06").
 node[ast_ts]("nd9ab0032d7146e5a_c92d64c43e06", swift, import_declaration, "App.swift").
 line[ast_ts]("nd9ab0032d7146e5a_c92d64c43e06", 1).
@@ -1675,3 +1675,210 @@ child[ast_ts]("nd9ab0032d7146e5a_b811b2d54a65", text, 0, "nd9ab0032d7146e5a_9ff4
 node[ast_ts]("nd9ab0032d7146e5a_9ff43186ea06", swift, line_str_text, "App.swift").
 line[ast_ts]("nd9ab0032d7146e5a_9ff43186ea06", 34).
 attr[ast_ts]("nd9ab0032d7146e5a_9ff43186ea06", text, "x").
+child[ast_ts]("nd9ab0032d7146e5a_root", c, 18, "nd9ab0032d7146e5a_50988cff8ec1").
+node[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", swift, function_declaration, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", 35).
+attr[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", token, "func").
+child[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", name, 0, "nd9ab0032d7146e5a_c9e8a3294f5e").
+node[ast_ts]("nd9ab0032d7146e5a_c9e8a3294f5e", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_c9e8a3294f5e", 35).
+attr[ast_ts]("nd9ab0032d7146e5a_c9e8a3294f5e", text, "stamp").
+child[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", name, 1, "nd9ab0032d7146e5a_161bb3610a92").
+node[ast_ts]("nd9ab0032d7146e5a_161bb3610a92", swift, user_type, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_161bb3610a92", 35).
+child[ast_ts]("nd9ab0032d7146e5a_161bb3610a92", c, 0, "nd9ab0032d7146e5a_3cb284673f2c").
+node[ast_ts]("nd9ab0032d7146e5a_3cb284673f2c", swift, type_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_3cb284673f2c", 35).
+attr[ast_ts]("nd9ab0032d7146e5a_3cb284673f2c", text, "Date").
+child[ast_ts]("nd9ab0032d7146e5a_50988cff8ec1", body, 0, "nd9ab0032d7146e5a_d187d7f9c300").
+node[ast_ts]("nd9ab0032d7146e5a_d187d7f9c300", swift, function_body, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_d187d7f9c300", 35).
+child[ast_ts]("nd9ab0032d7146e5a_d187d7f9c300", c, 0, "nd9ab0032d7146e5a_282e96c881e1").
+node[ast_ts]("nd9ab0032d7146e5a_282e96c881e1", swift, statements, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_282e96c881e1", 35).
+child[ast_ts]("nd9ab0032d7146e5a_282e96c881e1", c, 0, "nd9ab0032d7146e5a_a2f413130b7e").
+node[ast_ts]("nd9ab0032d7146e5a_a2f413130b7e", swift, control_transfer_statement, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_a2f413130b7e", 35).
+child[ast_ts]("nd9ab0032d7146e5a_a2f413130b7e", result, 0, "nd9ab0032d7146e5a_5aeae07b3184").
+node[ast_ts]("nd9ab0032d7146e5a_5aeae07b3184", swift, call_expression, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_5aeae07b3184", 35).
+child[ast_ts]("nd9ab0032d7146e5a_5aeae07b3184", c, 0, "nd9ab0032d7146e5a_d67fa4993d58").
+node[ast_ts]("nd9ab0032d7146e5a_d67fa4993d58", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_d67fa4993d58", 35).
+attr[ast_ts]("nd9ab0032d7146e5a_d67fa4993d58", text, "Date").
+child[ast_ts]("nd9ab0032d7146e5a_5aeae07b3184", c, 1, "nd9ab0032d7146e5a_14110db67111").
+node[ast_ts]("nd9ab0032d7146e5a_14110db67111", swift, call_suffix, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_14110db67111", 35).
+child[ast_ts]("nd9ab0032d7146e5a_14110db67111", c, 0, "nd9ab0032d7146e5a_ca698bdd2c5c").
+node[ast_ts]("nd9ab0032d7146e5a_ca698bdd2c5c", swift, value_arguments, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_ca698bdd2c5c", 35).
+attr[ast_ts]("nd9ab0032d7146e5a_ca698bdd2c5c", text, "()").
+child[ast_ts]("nd9ab0032d7146e5a_root", c, 19, "nd9ab0032d7146e5a_e8837254d6d3").
+node[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", swift, function_declaration, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", token, "func").
+child[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", name, 0, "nd9ab0032d7146e5a_98cc168b32d2").
+node[ast_ts]("nd9ab0032d7146e5a_98cc168b32d2", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_98cc168b32d2", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_98cc168b32d2", text, "epoch").
+child[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", name, 1, "nd9ab0032d7146e5a_4f9a74a149e1").
+node[ast_ts]("nd9ab0032d7146e5a_4f9a74a149e1", swift, user_type, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_4f9a74a149e1", 36).
+child[ast_ts]("nd9ab0032d7146e5a_4f9a74a149e1", c, 0, "nd9ab0032d7146e5a_5e9fa72d359e").
+node[ast_ts]("nd9ab0032d7146e5a_5e9fa72d359e", swift, type_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_5e9fa72d359e", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_5e9fa72d359e", text, "Date").
+child[ast_ts]("nd9ab0032d7146e5a_e8837254d6d3", body, 0, "nd9ab0032d7146e5a_66c511e06e65").
+node[ast_ts]("nd9ab0032d7146e5a_66c511e06e65", swift, function_body, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_66c511e06e65", 36).
+child[ast_ts]("nd9ab0032d7146e5a_66c511e06e65", c, 0, "nd9ab0032d7146e5a_883bdebcf0fd").
+node[ast_ts]("nd9ab0032d7146e5a_883bdebcf0fd", swift, statements, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_883bdebcf0fd", 36).
+child[ast_ts]("nd9ab0032d7146e5a_883bdebcf0fd", c, 0, "nd9ab0032d7146e5a_6ff7c5950eba").
+node[ast_ts]("nd9ab0032d7146e5a_6ff7c5950eba", swift, control_transfer_statement, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_6ff7c5950eba", 36).
+child[ast_ts]("nd9ab0032d7146e5a_6ff7c5950eba", result, 0, "nd9ab0032d7146e5a_5c74b4c1dc65").
+node[ast_ts]("nd9ab0032d7146e5a_5c74b4c1dc65", swift, call_expression, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_5c74b4c1dc65", 36).
+child[ast_ts]("nd9ab0032d7146e5a_5c74b4c1dc65", c, 0, "nd9ab0032d7146e5a_fd1f7b53541d").
+node[ast_ts]("nd9ab0032d7146e5a_fd1f7b53541d", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_fd1f7b53541d", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_fd1f7b53541d", text, "Date").
+child[ast_ts]("nd9ab0032d7146e5a_5c74b4c1dc65", c, 1, "nd9ab0032d7146e5a_22e27949dcff").
+node[ast_ts]("nd9ab0032d7146e5a_22e27949dcff", swift, call_suffix, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_22e27949dcff", 36).
+child[ast_ts]("nd9ab0032d7146e5a_22e27949dcff", c, 0, "nd9ab0032d7146e5a_633ef6c07be9").
+node[ast_ts]("nd9ab0032d7146e5a_633ef6c07be9", swift, value_arguments, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_633ef6c07be9", 36).
+child[ast_ts]("nd9ab0032d7146e5a_633ef6c07be9", c, 0, "nd9ab0032d7146e5a_764b42aff6f2").
+node[ast_ts]("nd9ab0032d7146e5a_764b42aff6f2", swift, value_argument, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_764b42aff6f2", 36).
+child[ast_ts]("nd9ab0032d7146e5a_764b42aff6f2", name, 0, "nd9ab0032d7146e5a_977031ba5f91").
+node[ast_ts]("nd9ab0032d7146e5a_977031ba5f91", swift, value_argument_label, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_977031ba5f91", 36).
+child[ast_ts]("nd9ab0032d7146e5a_977031ba5f91", c, 0, "nd9ab0032d7146e5a_e2cb33319cb2").
+node[ast_ts]("nd9ab0032d7146e5a_e2cb33319cb2", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_e2cb33319cb2", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_e2cb33319cb2", text, "timeIntervalSince1970").
+child[ast_ts]("nd9ab0032d7146e5a_764b42aff6f2", value, 0, "nd9ab0032d7146e5a_7c2c9e89efb0").
+node[ast_ts]("nd9ab0032d7146e5a_7c2c9e89efb0", swift, integer_literal, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_7c2c9e89efb0", 36).
+attr[ast_ts]("nd9ab0032d7146e5a_7c2c9e89efb0", text, "0").
+child[ast_ts]("nd9ab0032d7146e5a_root", c, 20, "nd9ab0032d7146e5a_485e228070ea").
+node[ast_ts]("nd9ab0032d7146e5a_485e228070ea", swift, function_declaration, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_485e228070ea", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_485e228070ea", token, "func").
+child[ast_ts]("nd9ab0032d7146e5a_485e228070ea", name, 0, "nd9ab0032d7146e5a_762aa6811297").
+node[ast_ts]("nd9ab0032d7146e5a_762aa6811297", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_762aa6811297", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_762aa6811297", text, "load").
+child[ast_ts]("nd9ab0032d7146e5a_485e228070ea", c, 0, "nd9ab0032d7146e5a_6729bafe166e").
+node[ast_ts]("nd9ab0032d7146e5a_6729bafe166e", swift, parameter, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_6729bafe166e", 37).
+child[ast_ts]("nd9ab0032d7146e5a_6729bafe166e", external_name, 0, "nd9ab0032d7146e5a_fcc00b511f87").
+node[ast_ts]("nd9ab0032d7146e5a_fcc00b511f87", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_fcc00b511f87", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_fcc00b511f87", text, "_").
+child[ast_ts]("nd9ab0032d7146e5a_6729bafe166e", name, 0, "nd9ab0032d7146e5a_15047e9e754d").
+node[ast_ts]("nd9ab0032d7146e5a_15047e9e754d", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_15047e9e754d", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_15047e9e754d", text, "u").
+child[ast_ts]("nd9ab0032d7146e5a_6729bafe166e", name, 1, "nd9ab0032d7146e5a_c429442bc88a").
+node[ast_ts]("nd9ab0032d7146e5a_c429442bc88a", swift, user_type, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_c429442bc88a", 37).
+child[ast_ts]("nd9ab0032d7146e5a_c429442bc88a", c, 0, "nd9ab0032d7146e5a_2353ee4b247e").
+node[ast_ts]("nd9ab0032d7146e5a_2353ee4b247e", swift, type_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_2353ee4b247e", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_2353ee4b247e", text, "URL").
+child[ast_ts]("nd9ab0032d7146e5a_485e228070ea", c, 1, "nd9ab0032d7146e5a_85c66cd22ede").
+node[ast_ts]("nd9ab0032d7146e5a_85c66cd22ede", swift, throws, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_85c66cd22ede", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_85c66cd22ede", text, "throws").
+child[ast_ts]("nd9ab0032d7146e5a_485e228070ea", name, 1, "nd9ab0032d7146e5a_308d8006e1bb").
+node[ast_ts]("nd9ab0032d7146e5a_308d8006e1bb", swift, user_type, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_308d8006e1bb", 37).
+child[ast_ts]("nd9ab0032d7146e5a_308d8006e1bb", c, 0, "nd9ab0032d7146e5a_8bfb93121e6f").
+node[ast_ts]("nd9ab0032d7146e5a_8bfb93121e6f", swift, type_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_8bfb93121e6f", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_8bfb93121e6f", text, "Data").
+child[ast_ts]("nd9ab0032d7146e5a_485e228070ea", body, 0, "nd9ab0032d7146e5a_110d85df4d4d").
+node[ast_ts]("nd9ab0032d7146e5a_110d85df4d4d", swift, function_body, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_110d85df4d4d", 37).
+child[ast_ts]("nd9ab0032d7146e5a_110d85df4d4d", c, 0, "nd9ab0032d7146e5a_a8d07c25d446").
+node[ast_ts]("nd9ab0032d7146e5a_a8d07c25d446", swift, statements, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_a8d07c25d446", 37).
+child[ast_ts]("nd9ab0032d7146e5a_a8d07c25d446", c, 0, "nd9ab0032d7146e5a_8162f859c5b2").
+node[ast_ts]("nd9ab0032d7146e5a_8162f859c5b2", swift, control_transfer_statement, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_8162f859c5b2", 37).
+child[ast_ts]("nd9ab0032d7146e5a_8162f859c5b2", result, 0, "nd9ab0032d7146e5a_e72358ba6428").
+node[ast_ts]("nd9ab0032d7146e5a_e72358ba6428", swift, try_expression, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_e72358ba6428", 37).
+child[ast_ts]("nd9ab0032d7146e5a_e72358ba6428", c, 0, "nd9ab0032d7146e5a_5eea333f1b93").
+node[ast_ts]("nd9ab0032d7146e5a_5eea333f1b93", swift, try_operator, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_5eea333f1b93", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_5eea333f1b93", text, "try").
+child[ast_ts]("nd9ab0032d7146e5a_e72358ba6428", expr, 0, "nd9ab0032d7146e5a_fbf5e73fa75c").
+node[ast_ts]("nd9ab0032d7146e5a_fbf5e73fa75c", swift, call_expression, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_fbf5e73fa75c", 37).
+child[ast_ts]("nd9ab0032d7146e5a_fbf5e73fa75c", c, 0, "nd9ab0032d7146e5a_0445d9cc53fe").
+node[ast_ts]("nd9ab0032d7146e5a_0445d9cc53fe", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_0445d9cc53fe", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_0445d9cc53fe", text, "Data").
+child[ast_ts]("nd9ab0032d7146e5a_fbf5e73fa75c", c, 1, "nd9ab0032d7146e5a_e7a68f705b6b").
+node[ast_ts]("nd9ab0032d7146e5a_e7a68f705b6b", swift, call_suffix, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_e7a68f705b6b", 37).
+child[ast_ts]("nd9ab0032d7146e5a_e7a68f705b6b", c, 0, "nd9ab0032d7146e5a_48a80b906452").
+node[ast_ts]("nd9ab0032d7146e5a_48a80b906452", swift, value_arguments, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_48a80b906452", 37).
+child[ast_ts]("nd9ab0032d7146e5a_48a80b906452", c, 0, "nd9ab0032d7146e5a_1e953f037aac").
+node[ast_ts]("nd9ab0032d7146e5a_1e953f037aac", swift, value_argument, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_1e953f037aac", 37).
+child[ast_ts]("nd9ab0032d7146e5a_1e953f037aac", name, 0, "nd9ab0032d7146e5a_f9c9236330ac").
+node[ast_ts]("nd9ab0032d7146e5a_f9c9236330ac", swift, value_argument_label, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_f9c9236330ac", 37).
+child[ast_ts]("nd9ab0032d7146e5a_f9c9236330ac", c, 0, "nd9ab0032d7146e5a_e3106366d6d4").
+node[ast_ts]("nd9ab0032d7146e5a_e3106366d6d4", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_e3106366d6d4", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_e3106366d6d4", text, "contentsOf").
+child[ast_ts]("nd9ab0032d7146e5a_1e953f037aac", value, 0, "nd9ab0032d7146e5a_c9147c3c5ce5").
+node[ast_ts]("nd9ab0032d7146e5a_c9147c3c5ce5", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_c9147c3c5ce5", 37).
+attr[ast_ts]("nd9ab0032d7146e5a_c9147c3c5ce5", text, "u").
+child[ast_ts]("nd9ab0032d7146e5a_root", c, 21, "nd9ab0032d7146e5a_3777f1651a5b").
+node[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", swift, function_declaration, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", 38).
+attr[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", token, "func").
+child[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", name, 0, "nd9ab0032d7146e5a_834c2ec26520").
+node[ast_ts]("nd9ab0032d7146e5a_834c2ec26520", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_834c2ec26520", 38).
+attr[ast_ts]("nd9ab0032d7146e5a_834c2ec26520", text, "empty").
+child[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", name, 1, "nd9ab0032d7146e5a_6ebe4d89a219").
+node[ast_ts]("nd9ab0032d7146e5a_6ebe4d89a219", swift, user_type, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_6ebe4d89a219", 38).
+child[ast_ts]("nd9ab0032d7146e5a_6ebe4d89a219", c, 0, "nd9ab0032d7146e5a_60f752ad1fa6").
+node[ast_ts]("nd9ab0032d7146e5a_60f752ad1fa6", swift, type_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_60f752ad1fa6", 38).
+attr[ast_ts]("nd9ab0032d7146e5a_60f752ad1fa6", text, "Data").
+child[ast_ts]("nd9ab0032d7146e5a_3777f1651a5b", body, 0, "nd9ab0032d7146e5a_caf56aaa2487").
+node[ast_ts]("nd9ab0032d7146e5a_caf56aaa2487", swift, function_body, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_caf56aaa2487", 38).
+child[ast_ts]("nd9ab0032d7146e5a_caf56aaa2487", c, 0, "nd9ab0032d7146e5a_d173a4e4698e").
+node[ast_ts]("nd9ab0032d7146e5a_d173a4e4698e", swift, statements, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_d173a4e4698e", 38).
+child[ast_ts]("nd9ab0032d7146e5a_d173a4e4698e", c, 0, "nd9ab0032d7146e5a_28891aaf97d5").
+node[ast_ts]("nd9ab0032d7146e5a_28891aaf97d5", swift, control_transfer_statement, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_28891aaf97d5", 38).
+child[ast_ts]("nd9ab0032d7146e5a_28891aaf97d5", result, 0, "nd9ab0032d7146e5a_50fb6ea8bb3d").
+node[ast_ts]("nd9ab0032d7146e5a_50fb6ea8bb3d", swift, call_expression, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_50fb6ea8bb3d", 38).
+child[ast_ts]("nd9ab0032d7146e5a_50fb6ea8bb3d", c, 0, "nd9ab0032d7146e5a_b8e6301b4080").
+node[ast_ts]("nd9ab0032d7146e5a_b8e6301b4080", swift, simple_identifier, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_b8e6301b4080", 38).
+attr[ast_ts]("nd9ab0032d7146e5a_b8e6301b4080", text, "Data").
+child[ast_ts]("nd9ab0032d7146e5a_50fb6ea8bb3d", c, 1, "nd9ab0032d7146e5a_0b092fa8ae43").
+node[ast_ts]("nd9ab0032d7146e5a_0b092fa8ae43", swift, call_suffix, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_0b092fa8ae43", 38).
+child[ast_ts]("nd9ab0032d7146e5a_0b092fa8ae43", c, 0, "nd9ab0032d7146e5a_16f128f8b19a").
+node[ast_ts]("nd9ab0032d7146e5a_16f128f8b19a", swift, value_arguments, "App.swift").
+line[ast_ts]("nd9ab0032d7146e5a_16f128f8b19a", 38).
+attr[ast_ts]("nd9ab0032d7146e5a_16f128f8b19a", text, "()").
