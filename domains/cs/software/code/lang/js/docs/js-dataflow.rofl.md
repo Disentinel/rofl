@@ -1077,9 +1077,14 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
    - [`host_on`](#host_on)(C, `from_entries`, X);
    - [`elem_any`](#elem_any)(X, E);
    - [`node_of`](#node_of)(E, Pair);
-   - [`array_elem`](#array_elem)(Pair, 0, KE);
-   - [`lit_of`](#lit_of)(KE, Key);
-   - [`array_elem`](#array_elem)(Pair, 1, V).
+   - [`pair_kv`](#pair_kv)(Pair, Key, V).
+
+> `[k, v]` with a literal k: the pair an entries list holds
+
+<a id="pair_kv"></a>`pair_kv`(Pair, K, V) if all of:
+  - [`array_elem`](#array_elem)(Pair, 0, KE);
+  - [`lit_of`](#lit_of)(KE, K);
+  - [`array_elem`](#array_elem)(Pair, 1, V).
 
 > `Object.defineProperty(o, k, { value: v })` puts v at k
 
@@ -1920,9 +1925,7 @@ Declared as facts:
   - [`node_of`](#node_of)(Y, Arr);
   - [`elem_any`](#elem_any)(Arr, E);
   - [`node_of`](#node_of)(E, Pair);
-  - [`array_elem`](#array_elem)(Pair, 0, KE);
-  - [`lit_of`](#lit_of)(KE, K);
-  - [`array_elem`](#array_elem)(Pair, 1, V).
+  - [`pair_kv`](#pair_kv)(Pair, K, V).
 
 <a id="keyed_get"></a>`keyed_get`(C, X, K) if all of:
   - [`keyed_on`](#keyed_on)(C, X, P, Get);
@@ -2304,9 +2307,8 @@ In the code:
 
 <a id="keyed_lits"></a>`keyed_lits`(X) if all of:
   - [`keyed_want`](#keyed_want)(X);
-  - [`lit_of`](#lit_of)(X, L);
-  - [`lit_of`](#lit_of)(X, M);
-  - L differs from M.
+  - N is the number of L such that ([`lit_of`](#lit_of)(X, L));
+  - N > 1.
 
 <a id="keyed_key"></a>`keyed_key`(C, Key) if all of:
   - [`keyed_key_arg`](#keyed_key_arg)(C, X);

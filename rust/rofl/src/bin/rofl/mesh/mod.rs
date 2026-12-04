@@ -48,6 +48,7 @@ pub fn main(args: Vec<String>) {
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;
+    let mut state = false;
     let mut ask: Vec<String> = Vec::new();
     // the relations the requests of an explained world name: in its cone beside what it asks
     let mut asked_also: Vec<String> = Vec::new();
@@ -99,6 +100,11 @@ pub fn main(args: Vec<String>) {
             "-w" => workers = args.next().and_then(|n| n.parse().ok()).expect("-w N"),
             "--print" => print.push(args.next().expect("--print REL")),
             "--world" => use_world = true,
+            // every row of the world, as `rofl load` prints it, in place of the census
+            "--state" => {
+                state = true;
+                world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             "--ask" => ask.push(args.next().expect("--ask REL")),
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
@@ -110,6 +116,10 @@ pub fn main(args: Vec<String>) {
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
             "--explain" => explain = true,
             "--retract" => retract.push(args.next().expect("--retract FACT")),
+            // the mesh engine keeps no tick behind the one it evaluates: every retention is none
+            "--retain" => {
+                args.next();
+            }
             "--ticks" => ticks = args.next().and_then(|n| n.parse().ok()).expect("--ticks N"),
             "--staged" => staged = Some(args.next().expect("--staged FILE")),
             // the tick a staged world is, and the holes the tick before it left in what it staged
@@ -292,7 +302,7 @@ pub fn main(args: Vec<String>) {
     // the shrug rows the rules that read them read: written from an evaluation of the world before them
     // and for a why, which says a shrug's
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
-    let reads_shrug = asks_why || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    let reads_shrug = asks_why || state || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
         if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none() {
@@ -705,6 +715,9 @@ pub fn main(args: Vec<String>) {
             shown[i] |= w.derived.contains(&r.name);
         }
     }
+    if state {
+        shown.iter_mut().for_each(|s| *s = true);
+    }
     let printed = shown.clone();
     // a promise's rows are gathered to be judged, not printed
     for (i, r) in prog.rels.iter().enumerate() {
@@ -1051,6 +1064,8 @@ pub fn main(args: Vec<String>) {
     let wall = t1.elapsed().as_secs_f64();
     let stats = stats.lock().unwrap();
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
+    // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
+    let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
     eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
@@ -1143,8 +1158,12 @@ pub fn main(args: Vec<String>) {
     }
     if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
         if let Some(m) = withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown) {
-            eprintln!("refused: {m}");
-            std::process::exit(3);
+            // past a wall the rows are the cut's: a dominance the cut left half-applied refuses nothing
+            let walled = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
+            if !walled {
+                eprintln!("refused: {m}");
+                std::process::exit(3);
+            }
         }
     }
     let moot = moot_faults(&prog, &mut results);
@@ -1389,6 +1408,31 @@ pub fn main(args: Vec<String>) {
             continue;
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];
+        if state {
+            if r.name.contains('@') || r.name.starts_with('$') {
+                continue;
+            }
+            if r.arity == 0 {
+                if *n > 0 {
+                    println!("{}()", r.name);
+                }
+                continue;
+            }
+            let mut lines: Vec<String> = rows.chunks(r.arity.max(1)).map(|row| {
+                let mut s = format!("{}(", r.name);
+                for (j, v) in row.iter().enumerate().take(r.arity) {
+                    if j > 0 {
+                        s.push(',');
+                    }
+                    d.canon(*v, &mut s);
+                }
+                s.push(')');
+                s
+            }).collect();
+            lines.sort();
+            lines.iter().for_each(|l| println!("{l}"));
+            continue;
+        }
         println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
         if printed[r.fin.unwrap_or(i)] {
             let mut lines: Vec<String> = Vec::new();
@@ -1420,7 +1464,12 @@ pub fn main(args: Vec<String>) {
     }
     if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
         eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
-        code = 3;
+        // `rofl load` prints the state the wall cut, and the hole that says so
+        if state {
+            println!("hole[$kernel]($adhoc,{})", prog.wall);
+        } else {
+            code = 3;
+        }
     }
     if !whys.is_empty() {
         let sets = kept_sets.lock().unwrap();
@@ -1598,6 +1647,12 @@ pub fn main(args: Vec<String>) {
         let st = me().args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+    }
+    if state {
+        eprintln!("{cost}");
+    }
+    if state && code == 0 && world::REFUSED.load(std::sync::atomic::Ordering::Relaxed) {
+        code = 2;
     }
     std::process::exit(code);
 }

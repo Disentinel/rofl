@@ -81,6 +81,20 @@ fn listed(args: Vec<String>) -> Vec<String> {
     }).collect()
 }
 
+/// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
+fn mesh_takes(args: &[String]) -> bool {
+    const VALUED: [&str; 7] = ["-w", "--retain", "--ticks", "--budget", "--space", "--retract", "--below"];
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if VALUED.contains(&a.as_str()) {
+            it.next();
+        } else if a.starts_with("--") && !matches!(a.as_str(), "--strata" | "--explain") {
+            return false;
+        }
+    }
+    std::env::var_os("ROFL_OLD_ENGINE").is_none()
+}
+
 fn run(args: Vec<String>) {
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
@@ -95,6 +109,10 @@ fn run(args: Vec<String>) {
                 let path = args.remove(i);
                 args.push(path);
                 seed::main(args)
+            }
+            None if mesh_takes(&args) => {
+                let w = std::thread::available_parallelism().map_or(1, |n| n.get()).to_string();
+                mesh::main(["-w", &w, "--world", "--state"].into_iter().map(String::from).chain(args).collect())
             }
             None => load::main(args),
         },

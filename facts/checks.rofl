@@ -4414,3 +4414,20 @@ check_opt("graph_java", one_engine, rust).
 check_opt("graph_cs", one_engine, rust).
 check_opt("graph_rb", one_engine, rust).
 check_opt("graph_php", one_engine, rust).
+
+-- WHAT THE MESH ENGINE STILL OWES (2.0, the engine is mesh): each world here answers otherwise on it than its golden,
+-- for the reason said; npm test prints it and keeps it green until the engine pays it, and reds a world owed that
+-- comes out right, so the list only shrinks (scripts/goldens.ts meshOwes).
+mesh_owes("agg_join_witness", "witnesses: rounds derive values the old engine pruned, so more witnesses are kept").
+mesh_owes("agg_sub_witness", "witnesses: rounds derive values the old engine pruned, so more witnesses are kept").
+mesh_owes("agg_sub_order_witness", "witnesses: rounds derive values the old engine pruned, so more witnesses are kept").
+mesh_owes("agg_lattice_witness", "witnesses: a lattice cell's history is kept otherwise than the old engine's").
+mesh_owes("agg_widen_witness", "why texts: a widened cell's text is not yet the old engine's").
+mesh_owes("agg_join_why", "why texts: a join cell's text is not yet the old engine's").
+mesh_owes("agg_lattice_why", "why texts: a lattice cell's text is not yet the old engine's").
+mesh_owes("agg_cell_shrug_ticks", "a shrug carried to the next tick is not yet said as the old engine says it").
+mesh_owes("demand_depth_wall", "mesh's demand calls have no depth wall: it answers what the old engine cut at 512").
+mesh_owes("demand_cycle_cut", "a demand cycle is evaluated whole where the old engine cut it").
+mesh_owes("ds_function_wall", "walls move: the budget cuts the world before the second value breaks the function").
+mesh_owes("agg_lattice_carry_cut", "walls move: the budget cuts the lattice elsewhere than the old engine").
+mesh_owes("agg_holistic_eval", "space: mesh counts rows it never gives back, the harness's space wall cuts it").

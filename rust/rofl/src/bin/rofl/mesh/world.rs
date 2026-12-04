@@ -49,6 +49,10 @@ pub struct Promise {
     pub tree: bool,
 }
 
+/// a file of the world was refused and left out: `rofl load` exits 2 for it
+pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// `rofl load`: a file refused stops the load, exit 2, as its door says
+pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PROMISES: std::sync::OnceLock<Vec<Promise>> = std::sync::OnceLock::new();
 
 /// THE PROMISES BROKEN, as the current engine words the first (`rofl::structure`): a function's key with two values,
@@ -297,6 +301,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
             Err((i, d)) => {
                 eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
+                REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
+                if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
+                    std::process::exit(2);
+                }
                 refs.remove(i);
             }
         }

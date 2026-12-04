@@ -199,18 +199,7 @@ impl Dict {
         }
         match self.get(v) {
             Some(Entry::Atom(s)) => out.push_str(&s),
-            Some(Entry::Str(s)) => {
-                out.push('"');
-                for c in s.chars() {
-                    match c {
-                        '"' => out.push_str("\\\""),
-                        '\\' => out.push_str("\\\\"),
-                        '\n' => out.push_str("\\n"),
-                        c => out.push(c),
-                    }
-                }
-                out.push('"');
-            }
+            Some(Entry::Str(s)) => rofl::term::json_string(&s, out),
             Some(Entry::Func(n, args)) => {
                 self.show(n, out);
                 out.push('(');
