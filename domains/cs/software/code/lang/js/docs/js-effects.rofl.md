@@ -28,6 +28,7 @@ Reads:
   - <a id="eff_origin"></a>An origin O is an origin (`eff_origin`)
 - from js-ambient: [eff_here](js-ambient.rofl.md#eff_here), [eff_operation](js-ambient.rofl.md#eff_operation), [eff_surface](js-ambient.rofl.md#eff_surface)
 - from js-ambient, in the main: [ambient_effect](js-ambient.rofl.md#ambient_effect), [surface_origin](js-ambient.rofl.md#surface_origin)
+- from js-api-effects, in the effect: [effect_of](js-api-effects.rofl.md#effect_of)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [calls](js-callgraph.rofl.md#calls), [calls_back](js-callgraph.rofl.md#calls_back), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [in_own_decorator](js-callgraph.rofl.md#in_own_decorator), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-controlflow, in the code: [caught_here](js-controlflow.rofl.md#caught_here), [in_fn](js-controlflow.rofl.md#in_fn), [in_try_block](js-controlflow.rofl.md#in_try_block), [may_throw](js-controlflow.rofl.md#may_throw), [try_catches](js-controlflow.rofl.md#try_catches)
 - from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [call_like](js-dataflow.rofl.md#call_like), [class_slot](js-dataflow.rofl.md#class_slot), [corpus_file](js-dataflow.rofl.md#corpus_file), [name_scope](js-dataflow.rofl.md#name_scope), [top_read](js-dataflow.rofl.md#top_read), [un_op](js-dataflow.rofl.md#un_op), [yield_back](js-dataflow.rofl.md#yield_back)
@@ -504,9 +505,9 @@ In the flow:
 
 <a id="eff_mask_name"></a>A number M is named by an effect N if [`eff_mask_bound`](#eff_mask_bound)(M, N), unless [`eff_mask_low`](#eff_mask_low)(M, N).
 
-<a id="effect_of"></a>The effect of F is an effect N if all of:
+`effect_of`(F, N), in the flow if all of:
   - F [has the effect row](#eff_mask) M;
-  - M [is named](#eff_mask_name) by N;
+  - M [is named](#eff_mask_name) by an effect N;
   - unless [`eff_unbit`](#eff_unbit)(F).
 
 In the audit:
@@ -518,16 +519,19 @@ In the audit:
 1. if [`eff_bit`](#eff_bit)(L, H, B), [`eff_bit`](#eff_bit)(L2, something, B), and L differs from L2;
 2. if [`eff_bit`](#eff_bit)(L, H, B), [`eff_bit`](#eff_bit)(L, H2, B), and H differs from H2.
 
-<a id="eff_unnamed"></a>F has no named effect if F [is an effect subject](#eff_subject), unless [the effect](#effect_of) of F is some effect.
+<a id="eff_unnamed"></a>F has no named effect if F [is an effect subject](#eff_subject), unless [`effect_of`](js-api-effects.rofl.md#effect_of)(F, something) in the flow.
 
-<a id="eff_two_names"></a>F has two effects X and B if [the effect](#effect_of) of F is X, [the effect](#effect_of) of F is B, and X differs from B.
+<a id="eff_two_names"></a>F has two effects X and B if all of:
+  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, X) in the flow;
+  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, B) in the flow;
+  - X differs from B.
 
 <a id="eff_join_short"></a>F is short of the join J with G if all of:
   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
-  - [the effect](#effect_of) of F is an effect NF;
-  - [the effect](#effect_of) of G is an effect NG;
-  - [the join](#eff_join) of NF and NG is J;
+  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, NF) in the flow;
+  - [`effect_of`](js-api-effects.rofl.md#effect_of)(G, NG) in the flow;
+  - [the join](#eff_join) of an effect NF and NG is J;
   - J differs from NF;
   - unless C [is caught in place](#eff_catch_here).
 

@@ -8,6 +8,7 @@ export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.r
   'domains/cs/software/code/lang/js/rules/js-structure.rofl', 'domains/cs/software/code/lang/js/rules/js-dataflow.rofl', 'domains/cs/software/code/lang/js/rules/js-model.rofl', 'domains/cs/software/code/lang/js/rules/js-callgraph.rofl', 'domains/cs/software/code/lang/js/rules/js-controlflow.rofl',
   'domains/cs/software/code/lang/js/rules/js-effects.rofl', 'domains/cs/software/code/lang/js/rules/js-globals.rofl', 'domains/cs/software/code/lang/js/rules/js-host.rofl', 'domains/cs/software/code/lang/js/rules/js-ambient.rofl', 'domains/cs/software/code/lang/js/rules/js-attrs.rofl', 'domains/cs/software/code/lang/js/rules/js-modules.rofl',
   'domains/cs/software/code/lang/js/rules/js-concat.rofl', 'domains/cs/software/code/lang/js/rules/js-surface.rofl',
+  'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/lang/js/rules/js-api-effects.rofl',
   'domains/cs/software/code/lang/js/oxc-roles.rofl'];
 /** What a notebook host loads: the model, and oxc-to-code.rofl so a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file. */
 export const NB_MODEL_FILES = [...MODEL_FILES, 'domains/cs/software/code/lang/js/oxc-to-code.rofl'];
