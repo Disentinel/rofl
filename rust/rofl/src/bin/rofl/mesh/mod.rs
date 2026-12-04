@@ -222,7 +222,7 @@ pub fn main(args: Vec<String>) {
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 asks_out = w.rules.iter().any(|r| r.head.rel.starts_with("want_key[") || r.head.rel.starts_with("scan_request["));
-                if !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
+                if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
                 (w.facts, w.rules)
@@ -1502,6 +1502,10 @@ pub fn main(args: Vec<String>) {
         }
     }
     if hand {
+        // a world the wall cut is answered as a partial one
+        if let Some(s) = session.as_mut() {
+            s.eval.store.partial_eval |= prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
+        }
         *HANDED.lock().unwrap() = session.take();
         return;
     }

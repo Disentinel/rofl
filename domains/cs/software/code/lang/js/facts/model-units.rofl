@@ -221,6 +221,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", member
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", host_result).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", settles_with).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", member_value).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", pair_key).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", pair_kv).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", puts_on).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", set_from).

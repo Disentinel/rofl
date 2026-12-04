@@ -1081,10 +1081,9 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 
 > `[k, v]` with a literal k: the pair an entries list holds
 
-<a id="pair_kv"></a>`pair_kv`(Pair, K, V) if all of:
-  - [`array_elem`](#array_elem)(Pair, 0, KE);
-  - [`lit_of`](#lit_of)(KE, K);
-  - [`array_elem`](#array_elem)(Pair, 1, V).
+<a id="pair_key"></a>`pair_key`(Pair, K) if [`array_elem`](#array_elem)(Pair, 0, KE) and [`lit_of`](#lit_of)(KE, K).
+
+<a id="pair_kv"></a>`pair_kv`(Pair, K, V) if [`pair_key`](#pair_key)(Pair, K) and [`array_elem`](#array_elem)(Pair, 1, V).
 
 > `Object.defineProperty(o, k, { value: v })` puts v at k
 
@@ -2223,10 +2222,7 @@ In the code:
 > that return one value; one another file calls left its file, and its own
 > volume publishes what it found.
 
-<a id="keyed_rets_many"></a>`keyed_rets_many`(a [function](js-callgraph.rofl.md#fn_node) F) if all of:
-  - [`sx_ret_lit`](js-surface.rofl.md#sx_ret_lit)(F, V);
-  - [`sx_ret_lit`](js-surface.rofl.md#sx_ret_lit)(F, W);
-  - V differs from W.
+<a id="keyed_rets_many"></a>`keyed_rets_many`(a [function](js-callgraph.rofl.md#fn_node) F) if N is the number of V such that ([`sx_ret_lit`](js-surface.rofl.md#sx_ret_lit)(F, V)) and N > 1.
 
 <a id="keyed_ret_need"></a>`keyed_ret_need`(a [function](js-callgraph.rofl.md#fn_node) F) if [`sx_ret_lit`](js-surface.rofl.md#sx_ret_lit)(F, something), unless [`keyed_rets_many`](#keyed_rets_many)(F).
 
@@ -2697,7 +2693,7 @@ Declared as facts:
 <a id="keyed_runs_out"></a>`keyed_runs_out`(F) either:
 
 1. if [`runs_outside`](js-callgraph.rofl.md#runs_outside)(F);
-2. if F [reaches by calling](#eff_reaches) a node G and [`runs_outside`](js-callgraph.rofl.md#runs_outside)(G).
+2. if F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_runs_out`](#keyed_runs_out)(G).
 
 `keyed_calls_out` of F is read through its rules and never stored.
 
@@ -2709,7 +2705,7 @@ Declared as facts:
 <a id="keyed_crosses"></a>`keyed_crosses`(F) either:
 
 1. if [`keyed_calls_out`](#keyed_calls_out)(F);
-2. if F [reaches by calling](#eff_reaches) a node G and [`keyed_calls_out`](#keyed_calls_out)(G).
+2. if F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_crosses`](#keyed_crosses)(G).
 
 <a id="keyed_hand_need"></a>`keyed_hand_need`(G) if [`keyed_runs_m`](#keyed_runs_m)(G, something).
 
@@ -3121,7 +3117,7 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
 <a id="drops_any"></a>`drops_any`(G) either:
 
 1. if [`keyed_dropper`](#keyed_dropper)(G);
-2. if G [reaches by calling](#eff_reaches) a node H and [`keyed_dropper`](#keyed_dropper)(H).
+2. if G [has a call to](js-effects.rofl.md#eff_calls) H and [`drops_any`](#drops_any)(H).
 
 <a id="dcall"></a>`dcall`(F, H) if a node F [has a call to](js-effects.rofl.md#eff_calls) H and [`drops_any`](#drops_any)(H).
 
