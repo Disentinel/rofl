@@ -881,6 +881,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     for q in &o.qs {
         match q {
             Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
+            Q::Excise(l) => asked.extend(["--excise".to_string(), l.clone()]),
             Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
             Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
             _ => {}
@@ -912,12 +913,16 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
         return Some(Ok((Vec::new(), Vec::new())));
     }
+    let hide = s.ledgers();
+    let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
+    let told = crate::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
+    if let Some((removed, added)) = told {
+        return Some(Ok((removed.iter().filter(shown).cloned().collect(), added.iter().filter(shown).cloned().collect())));
+    }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
     crate::mesh::evaluate(args);
     let after = crate::mesh::HANDED_KEYS.lock().unwrap().take()?;
-    let hide = s.ledgers();
-    let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
     Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
 }
 

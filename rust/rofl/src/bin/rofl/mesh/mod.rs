@@ -1,6 +1,7 @@
 //! `rofl-mesh [-w N] [--print REL]... FILE...`: the world of the files, evaluated by N workers.
 
 pub mod ask;
+mod delta;
 mod eval;
 pub mod image;
 mod join;
@@ -44,7 +45,53 @@ pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<Strin
 pub type Told = (String, rofl::session::Answer, Vec<(String, Vec<String>)>);
 pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::new());
 /// The rows of the world handed, for the caller to keep (image.rs).
+/// The excises asked of a world handed, taken by delta where mesh's witnesses say what goes: the fact, and the
+/// keys it takes out and gives (None where the world is to be evaluated again without it).
+pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
+pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
+
+/// What taking base fact `l` out of the world takes out and gives, by delta (delta.rs): the keys as `--keys` says
+/// them; None where the delta declines.
+fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
+    let after = world::load(files, &[l.to_string()], None).ok()?;
+    let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
+        fs.iter().flat_map(|(n, a, rows)| {
+            let a = *a;
+            let rs: Vec<Vec<u64>> = if a == 0 { if rows.is_empty() { vec![] } else { vec![vec![]] } } else { rows.chunks(a).map(<[u64]>::to_vec).collect() };
+            rs.into_iter().map(move |r| (n.clone(), a, r))
+        }).collect()
+    };
+    let (b0, mut b1) = (rows(base0), rows(&after.facts));
+    // (taking a fact out settles who asserted the rest, which the world as given does not hold)
+    if !b0.iter().any(|x| x.0 == "asserted_by[$kernel]") {
+        b1.retain(|x| x.0 != "asserted_by[$kernel]");
+    }
+    // a fact the world gains is fired, which a delta here does not yet
+    if b1.difference(&b0).next().is_some() {
+        return None;
+    }
+    let out: Vec<(usize, Vec<u64>)> = b0.difference(&b1).map(|(n, a, r)| prog.rel_ix.get(&(n.clone(), *a)).map(|&i| (i, r.clone()))).collect::<Option<_>>()?;
+    let gone = delta::retract(prog, sets, &out)?;
+    let d = val::dict();
+    let mut removed: Vec<String> = gone.iter().filter(|(rel, _)| {
+        let n = &prog.rels[*rel].name;
+        !(n.starts_with('$') || n.contains("$lat") || n.contains("$wfs[") || n.contains('@'))
+    }).map(|(rel, row)| {
+        let mut s = format!("{}(", prog.rels[*rel].name);
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                s.push(',');
+            }
+            d.canon(*v, &mut s);
+        }
+        s.push(')');
+        s
+    }).collect();
+    removed.sort();
+    removed.dedup();
+    Some((removed, Vec::new()))
+}
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
@@ -82,6 +129,9 @@ pub fn main(args: Vec<String>) {
     let mut ask: Vec<String> = Vec::new();
     // the relations the requests of an explained world name: in its cone beside what it asks
     let mut questions: Vec<String> = Vec::new();
+    let mut excises: Vec<String> = Vec::new();
+    // the base facts as the world gave them, which an excise takes one out of
+    let mut base0: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut fill = false;
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
@@ -152,6 +202,7 @@ pub fn main(args: Vec<String>) {
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
             "--explain" => explain = true,
             "--retract" => retract.push(args.next().expect("--retract FACT")),
+            "--excise" => excises.push(args.next().expect("--excise FACT")),
             // the mesh engine keeps no tick behind the one it evaluates: every retention is none
             "--retain" => {
                 args.next();
@@ -243,6 +294,9 @@ pub fn main(args: Vec<String>) {
                 asks_out = w.rules.iter().any(|r| r.head.rel.starts_with("want_key[") || r.head.rel.starts_with("scan_request["));
                 if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
+                }
+                if !excises.is_empty() {
+                    base0 = w.facts.clone();
                 }
                 (w.facts, w.rules)
             }
@@ -1570,6 +1624,11 @@ pub fn main(args: Vec<String>) {
             whynot::vias(s, &prog, &kept_sets.lock().unwrap());
             whynot::marks(s, &prog);
         }
+    }
+    if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut {
+        let sets = kept_sets.lock().unwrap();
+        let told: Vec<Excised> = excises.iter().map(|l| (l.clone(), excised(&prog, &sets, &files, &base0, l))).collect();
+        *HANDED_EXCISE.lock().unwrap() = told;
     }
     if hand {
         // a world the wall cut is answered as a partial one
