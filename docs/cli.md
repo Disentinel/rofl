@@ -811,8 +811,8 @@ more), and `graph.rofl` reads the roles:
 ```sh
 cargo build --release --manifest-path domains/cs/software/code/graph/scanner/ts_tree/Cargo.toml
 domains/cs/software/code/graph/scanner/ts_tree/target/release/ts_tree path/to/src --out code.rofl   # --lang python,go
-rofl ask 'call_named[graph](From, To, How, Line)' @graph code.rofl
-rofl why 'calls[code](F, G)' @graph code.rofl
+rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
+rofl why 'calls[code](F, G)' @cs/software/code/graph code.rofl
 ```
 
 `call_named[graph](From, To, How, Line)` is each call by the qualified names
@@ -839,7 +839,7 @@ placed|by_name|local|outside|ambiguous|open)`; `class_nodes(L, Class, N)`,
 cannot write. Open is the share to lower:
 
 ```sh
-rofl load --ask 'class_nodes(L,C,N)' --ask 'calls_in(C,N)' @graph \
+rofl load --ask 'class_nodes(L,C,N)' --ask 'calls_in(C,N)' @cs/software/code/graph \
   domains/cs/software/code/graph/grammar.rofl domains/cs/software/code/graph/audit.rofl code.rofl
 ```
 
