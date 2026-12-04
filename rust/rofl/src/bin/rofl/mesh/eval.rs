@@ -3164,6 +3164,10 @@ impl Worker {
                 }
                 KILL => {
                     self.cx.kill_gone(&prog, s, t);
+                    // the kills put in by every worker before a later layer reads
+                    if self.cx.inserts.contains_key(&next_round(t)) {
+                        self.cx.news.entry(next_round(t)).or_default();
+                    }
                     return false;
                 }
                 _ => {
@@ -4177,6 +4181,8 @@ impl Worker {
                     let g = prog.rels[rel].arity - 1;
                     let key = data[i + 1..i + 1 + g].to_vec();
                     if self.cx.refold_old(&prog, rel, key.clone(), cur) {
+                        // (a reader of this very layer may have fired its list already)
+                        fire_empty(&prog, &sh, &mut self.cx, rel, &key, cur, true);
                         self.cx.empty_gone.push((rel, key));
                     }
                     i += 1 + g;
