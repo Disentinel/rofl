@@ -7,6 +7,7 @@ pub mod image;
 mod join;
 mod dscycle;
 mod label;
+mod live;
 mod plan;
 mod prof;
 mod shrug;
@@ -95,19 +96,29 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
 
 /// The rows `after` gives that `before` does not, by relation.
 fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
-    let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
-        fs.iter().flat_map(|(n, a, rows)| {
-            let a = *a;
-            let rs: Vec<Vec<u64>> = if a == 0 { if rows.is_empty() { vec![] } else { vec![vec![]] } } else { rows.chunks(a).map(<[u64]>::to_vec).collect() };
-            rs.into_iter().map(move |r| (n.clone(), a, r))
-        }).collect()
-    };
-    let (b0, b1) = (rows(before), rows(after));
+    let mut by: crate::mesh::HashMap<(&str, usize), Vec<&Vec<u64>>> = Default::default();
+    for (n, a, rows) in before {
+        by.entry((n.as_str(), *a)).or_default().push(rows);
+    }
     let mut out: Vec<(String, usize, Vec<u64>)> = Vec::new();
-    for (n, a, r) in b1.difference(&b0) {
-        match out.last_mut() {
-            Some(l) if l.0 == *n && l.1 == *a => l.2.extend(r),
-            _ => out.push((n.clone(), *a, r.clone())),
+    for (n, a, rows) in after {
+        let was = by.get(&(n.as_str(), *a)).map(Vec::as_slice).unwrap_or_default();
+        if was.len() == 1 && was[0] == rows {
+            continue;
+        }
+        let w = (*a).max(1);
+        let held: crate::mesh::HashSet<&[u64]> = was.iter().flat_map(|r| r.chunks(w)).collect();
+        let mut seen: crate::mesh::HashSet<&[u64]> = Default::default();
+        let new: Vec<u64> = if *a == 0 {
+            if !rows.is_empty() && was.iter().all(|r| r.is_empty()) { vec![] } else { continue }
+        } else {
+            rows.chunks(w).filter(|r| !held.contains(r) && seen.insert(r)).flatten().copied().collect()
+        };
+        if *a == 0 || !new.is_empty() {
+            match out.iter_mut().find(|l| l.0 == *n && l.1 == *a) {
+                Some(l) => l.2.extend(new),
+                None => out.push((n.clone(), *a, new)),
+            }
         }
     }
     out
@@ -206,6 +217,10 @@ pub fn main(args: Vec<String>) {
     let mut drop_n = 0u64;
     let mut churn = 0u64;
     let mut churned: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = Vec::new();
+    // `--live`: the world stays after the fixpoint and takes edits of its files on stdin (live.rs)
+    let mut resident = false;
+    let mut live_base: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    let mut live_rules: Vec<String> = Vec::new();
     let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
     let mut asked_also: Vec<String> = Vec::new();
@@ -268,6 +283,10 @@ pub fn main(args: Vec<String>) {
             // the session handed is to hold every fact: a question mesh does not answer yet reads it
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
+            "--live" => {
+                resident = true;
+                use_world = true;
+            }
             // `--churn N`: four changes after the fixpoint, every base fact whose hash N divides taken out and given
             // back, then so by another hash; the world must end as it began
             "--churn" => churn = args.next().and_then(|n| n.parse().ok()).expect("--churn N"),
@@ -378,6 +397,12 @@ pub fn main(args: Vec<String>) {
                     then = Some(String::new());
                     plan::LIVE.store(!drop_fresh, std::sync::atomic::Ordering::Relaxed);
                 }
+                if resident {
+                    live_base = w.facts.clone();
+                    live_rules = w.rules.iter().map(|r| r.text.clone()).collect();
+                    then = Some(String::new());
+                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 if churn > 0 {
                     for seed in [9, 10] {
                         let mut out = Vec::new();
@@ -422,7 +447,7 @@ pub fn main(args: Vec<String>) {
                 if !excises.is_empty() {
                     base0 = w.facts.clone();
                 }
-                if let Some(f) = then.as_ref().filter(|_| hold == 0 && drop_n == 0 && churn == 0) {
+                if let Some(f) = then.as_ref().filter(|_| hold == 0 && drop_n == 0 && churn == 0 && !resident) {
                     let mut all = files.clone();
                     all.push(f.clone());
                     (then_rows, gone_rows) = match world::load(&all, &retract, None) {
@@ -944,7 +969,9 @@ pub fn main(args: Vec<String>) {
     }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
     let live = then.is_some();
-    let changes: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
+    let changes: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = if resident {
+        Vec::new()
+    } else if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
         if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
@@ -1074,7 +1101,7 @@ pub fn main(args: Vec<String>) {
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug || shrug_after;
-    let keep_sets = hand || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
+    let keep_sets = resident || hand || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -1099,6 +1126,19 @@ pub fn main(args: Vec<String>) {
         },
     };
     val::LOGGING.store(node.is_some(), std::sync::atomic::Ordering::Relaxed);
+    if resident && node.is_some() {
+        declined("a live world on several processes is not built yet");
+    }
+    let res = live::Resident::new(workers);
+    if resident {
+        // a worker that dies leaves the others waiting for it: the live world ends with it
+        let said = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |p| {
+            said(p);
+            std::process::exit(70);
+        }));
+    }
+    let res2 = Arc::clone(&res);
     eval::PROCS.store(workers / threads, std::sync::atomic::Ordering::Relaxed);
     // the communication says on stdout that it awaits the others: kept off the answer
     #[cfg(unix)]
@@ -1108,7 +1148,7 @@ pub fn main(args: Vec<String>) {
         dup2(std::os::fd::AsRawFd::as_raw_fd(&f), 1);
         kept
     });
-    timely::execute(config, move |w| {
+    let guards = timely::execute(config, move |w| {
         let me = w.index();
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
@@ -1131,6 +1171,7 @@ pub fn main(args: Vec<String>) {
         let why_unk = !all_unk && keep_sets;
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
+        let resid = Arc::clone(&res2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
             let sc = scope;
@@ -1138,6 +1179,10 @@ pub fn main(args: Vec<String>) {
                 .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, info| {
                     // a worker that stopped to send comes back after it read what came meanwhile
                     let act = sc.activator_for(info.address.clone());
+                    if resident {
+                        resid.acts.lock().unwrap().push(sc.worker().sync_activator_for(info.address.to_vec()));
+                    }
+                    let mut parked = false;
                     let mut wk = Worker::new(me, peers, prog, shards);
                     wk.cx.threads = threads;
                     let mut facts = Some(facts);
@@ -1148,6 +1193,10 @@ pub fn main(args: Vec<String>) {
                     // a round with new facts here: at hop 0 until put in, then at hop 1 until it starts
                     let mut news_caps: BTreeMap<u64, Capability<u64>> = BTreeMap::new();
                     move |(input, frontier), output| {
+                        // a change is in every worker's inbox before any is woken: what the others send of it finds the sets back
+                        if parked && wk.cx.sets.is_empty() && !resid.inbox[me].lock().unwrap().is_empty() {
+                            wk.cx.sets = std::mem::take(&mut kept_sets.lock().unwrap()[me]);
+                        }
                         input.for_each(|cap, data| {
                             let Some(&t) = cap.least() else { return };
                             for m in data.drain(..) {
@@ -1255,6 +1304,12 @@ pub fn main(args: Vec<String>) {
                                     // last pass; each layer then goes four times (eval::phase)
                                     let t = *c.time();
                                     let end = if epoch_of(t) > 0 { 4 * wk.prog.strata as u64 } else { wk.prog.strata as u64 };
+                                    if s == end && parked {
+                                        let Some(ch) = resid.inbox[me].lock().unwrap().pop_front() else { break };
+                                        then_facts.push_back(ch);
+                                        parked = false;
+                                        continue;
+                                    }
                                     if s == end && !then_facts.is_empty() {
                                         let [gone, adds] = then_facts.pop_front().unwrap();
                                         let e = epoch_of(t) + 1;
@@ -1280,6 +1335,12 @@ pub fn main(args: Vec<String>) {
                                     if s == end {
                                         if epoch_of(t) > 0 && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
                                             declined("the change made unknowns");
+                                        }
+                                        if resident && epoch_of(t) > 0 {
+                                            kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
+                                            parked = true;
+                                            resid.done();
+                                            break;
                                         }
                                         late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
@@ -1375,6 +1436,11 @@ pub fn main(args: Vec<String>) {
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                         }
+                                        if resident {
+                                            parked = true;
+                                            resid.done();
+                                            break;
+                                        }
                                         layer = None;
                                         break;
                                     }
@@ -1415,6 +1481,14 @@ pub fn main(args: Vec<String>) {
         });
     })
     .unwrap();
+    if resident {
+        res.wait(1);
+        eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone() };
+        live.serve();
+        std::process::exit(0);
+    }
+    drop(guards);
     #[cfg(unix)]
     if let Some(kept) = stdout_kept {
         unsafe { dup2(kept, 1) };

@@ -1218,6 +1218,22 @@ the JS model over vscode is linear in the base facts, 0.92 GB at 250 files
 without a question, so ~12 GB over the 4 308 files of subset S
 (w_reference_scale_in_five_minutes in facts/findings.rofl).
 
+## A world kept live: `rofl mesh --live`
+
+`rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
+line on stdin, one answer a line on stdout.
+
+    {"op":"edit","path":F,"rofl":TEXT}   file F of the world now reads TEXT  -> {"ok":true,"out":N,"added":M,"ms":T,"read_ms":R}
+    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
+    {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
+
+An edit is evaluated by delta: what the file no longer gives is taken out by its grounds, what it gives anew is added,
+and the census after it is the census of the world evaluated afresh with the new text (checked over vs_common with the
+JS model: an edited source file and the edit undone, 4 workers). An edit that changes the rules, a relation that shapes
+the program, or what a delta cannot change yet (a negation, an aggregate, a lattice over it) answers `"ok":false` and
+the world stays as it was. `read_ms` is reading the world's files again to find what changed, still in proportion to
+the world (1.6 s at vs_common, the delta itself 0.1 s); a world on several processes is refused.
+
 ## `rofl serve`, the protocol
 
 `rofl serve` reads one JSON request a line and answers one a line. The list of
