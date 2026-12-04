@@ -92,7 +92,7 @@ pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of 
 
 /// Why the world's answers may be short: the wall it stopped at, and the flag that sets it where one does.
 fn cut_why(s: &Session) -> String {
-    if s.eval.memory_cut() {
+    if s.eval.memory_hit() {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
@@ -599,7 +599,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     // (a world known larger than the cache gives is refused before its files' facts are read again: a cooled world
     // reads them from its volume on disk, minutes)
-    if let (None, Some(p), false) = (&o.kept, slot, s.eval.memory_cut()) {
+    if let (None, Some(p), false) = (&o.kept, slot, s.eval.memory_hit()) {
         if let Err(e) = crate::kept::fits(p, least) {
             eprintln!("the world is not kept: {e}");
             return;
@@ -1005,7 +1005,7 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
         let note = crate::kept::record(world, files_now, &units, read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         let n = s.keep_volume_noted(k, &note).unwrap_or_else(|e| fail(o.json, USAGE, &format!("{k}: {e}")));
         eprintln!("kept {k}: {n} bytes");
-    } else if s.eval.memory_cut() {
+    } else if s.eval.memory_hit() {
         eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", rofl::engine::memory_said());
     } else if let Some(p) = slot {
         // keeping is a convenience of the question: a world that cannot be kept is answered all the same
@@ -1184,7 +1184,7 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
     }
     let stopped = match s.evaluate() {
         Err(e) => Some(rofl::describe(&e)),
-        Ok(_) if s.eval.memory_cut() => Some("the memory wall".to_string()),
+        Ok(_) if s.eval.memory_hit() => Some("the memory wall".to_string()),
         Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
         Ok(_) => None,
     };

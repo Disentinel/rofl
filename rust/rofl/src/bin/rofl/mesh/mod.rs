@@ -141,6 +141,15 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
     }
 }
 
+/// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
+fn cut_by_wall(prog: &plan::Program) -> bool {
+    eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget
+}
+
+fn wall_name(prog: &plan::Program) -> &'static str {
+    if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) { "memory_exhausted" } else { prog.wall }
+}
+
 pub fn declined(why: &str) -> ! {
     eprintln!("then: not by delta: {why}");
     std::process::exit(3);
@@ -1484,9 +1493,9 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
-    if let (true, Some(h)) = (hand && prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget, prog.hole) {
+    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
-        let row = [d.atom("$adhoc"), d.atom(prog.wall)];
+        let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
         let mut sets = kept_sets.lock().unwrap();
         if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(&row)) {
             set.insert(&row);
@@ -1523,7 +1532,7 @@ pub fn main(args: Vec<String>) {
     if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
         if let Some(m) = withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown) {
             // past a wall the rows are the cut's: a dominance the cut left half-applied refuses nothing
-            let walled = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
+            let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
             if !walled {
                 eprintln!("refused: {m}");
                 std::process::exit(3);
@@ -1684,7 +1693,7 @@ pub fn main(args: Vec<String>) {
         std::process::exit(0);
     }
     // past a wall the rows are the cut's, which its hole says: nothing is refused over them
-    let walled = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
+    let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
     if judge_shrug && !walled {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         if let Some(e) = shrug::late(&prog, &rules, &results, &unk, &wfs_undefined, &stated, &given_shrugs) {
@@ -1827,7 +1836,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     let mut code = 0;
-    let cut = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
+    let cut = cut_by_wall(&prog);
     if hand {
         let rels = ask::rows(&prog, &results);
         let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
@@ -1853,7 +1862,10 @@ pub fn main(args: Vec<String>) {
     if hand {
         // a world the wall cut is answered as a partial one
         if let Some(s) = session.as_mut() {
-            s.eval.store.partial_eval |= prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
+            s.eval.store.partial_eval |= cut_by_wall(&prog);
+            if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+                s.eval.memory_walled();
+            }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
             // and whatever the session evaluates after holds the same walls
@@ -1900,11 +1912,15 @@ pub fn main(args: Vec<String>) {
         *HANDED.lock().unwrap() = session.take();
         return;
     }
-    if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
-        eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
+    if cut_by_wall(&prog) {
+        if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+            eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", rofl::engine::memory_said());
+        } else {
+            eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
+        }
         // `rofl load` prints the state the wall cut, and the hole that says so
         if state {
-            println!("hole[$kernel]($adhoc,{})", prog.wall);
+            println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
         } else {
             code = 3;
         }

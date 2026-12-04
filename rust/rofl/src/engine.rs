@@ -6302,6 +6302,17 @@ impl Eval {
         self.cut_by(self.v.space_reason)
     }
 
+    /// A world the mesh engine stopped at the memory wall: its hole, as a wall here writes it.
+    pub fn memory_walled(&mut self) {
+        self.memory_hit = true;
+        let _ = self.wall_hole("budget_exhausted");
+    }
+
+    /// Whether the memory wall stopped this world, here or in the mesh engine.
+    pub fn memory_hit(&self) -> bool {
+        self.memory_hit || self.memory_cut()
+    }
+
     /// The world stopped at the memory wall (`MEMORY_FULL`).
     pub fn memory_cut(&self) -> bool {
         self.cut_by(self.v.memory_reason)

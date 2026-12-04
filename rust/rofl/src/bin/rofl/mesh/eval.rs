@@ -108,6 +108,24 @@ pub fn ustore(prog: &Program, rel: usize) -> usize {
     prog.stores.len() + rel
 }
 
+/// THE MEMORY WALL met (`rofl::engine::MEMORY_FULL`, set by the watcher): no fact is derived after it, and the
+/// world ends as at a step wall, its answers partial, with the hole `memory_exhausted`.
+pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[inline]
+pub fn mem_walled() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    if MEM_WALL.load(Relaxed) {
+        return true;
+    }
+    if rofl::engine::MEMORY_FULL.load(Relaxed) {
+        MEM_WALL.store(true, Relaxed);
+        rofl::engine::MEMORY_STOPPED.store(true, Relaxed);
+        return true;
+    }
+    false
+}
+
 pub fn trace() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
@@ -1501,6 +1519,9 @@ impl Cx {
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
         if phase(cur) < ADD {
             return self.derive_gone(prog, rel, row, cur, wit);
+        }
+        if mem_walled() {
+            return;
         }
         // the budget counts steps: past it a firing derives nothing
         if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
@@ -3408,6 +3429,9 @@ impl Worker {
         let mut row = Vec::new();
         let mut at = 0;
         while at < news.len() {
+            if at.is_multiple_of(64) && mem_walled() {
+                break;
+            }
             if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
                 self.cx.news.insert(r, news.split_off(at));
                 self.cx.resumed = true;
