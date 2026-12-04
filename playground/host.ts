@@ -101,11 +101,14 @@ function factLines(text: string): string[] {
 }
 
 /** The facts of the code: oxc's tree of each file (domains/cs/software/code/lang/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
-export function codeFacts(files: Record<string, string>, data: string[] = []): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
+export function codeFacts(files: Record<string, string>, data: string[] = [], kept?: Map<string, { src: string; lines: string[] }>): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
   const facts: string[] = [], nodes: Record<string, Node> = {}, parseErrors: Record<string, string> = {};
   const kind = new Map<string, string>(), kid = new Map<string, string>(), attr = new Map<string, string>();
   for (const [path, src] of Object.entries(files)) {
-    for (const l of factLines(scanText(src, path))) {
+    // a file scanned before with the same text is not scanned again
+    let lines = kept?.get(path)?.src === src ? kept.get(path)!.lines : undefined;
+    if (!lines) { lines = factLines(scanText(src, path)); kept?.set(path, { src, lines }); }
+    for (const l of lines) {
       if (!l || l.startsWith('--')) continue;
       facts.push(l);
       let m = /^node\[ast_oxc\]\((\w+), (\w+), "((?:[^"\\]|\\.)*)"\)\.$/.exec(l);
@@ -120,8 +123,15 @@ export function codeFacts(files: Record<string, string>, data: string[] = []): {
       if (m) parseErrors[path] = m[2];
     }
   }
+  if (kept) for (const p of [...kept.keys()]) if (!(p in files)) kept.delete(p);
   labelNodes(kind, kid, attr, nodes);
   return { facts, nodes, parseErrors, host: hostFacts([...Object.keys(files), ...data]) };
+}
+
+/** Two sets of files of the same paths and texts, compared file by file (a string compare is by reference first). */
+function sameText(a: Record<string, string>, b: Record<string, string>): boolean {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => b[k] === a[k]);
 }
 
 /** The head's variables that nothing in the body gives a value. */
@@ -172,7 +182,7 @@ const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase', 'asks']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
-type Scanned = { key: string; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string> };
+type Scanned = { files: Record<string, string>; data: string[]; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string> };
 
 /** Every relation the clauses conclude or read. */
 function relsOf(program: Clause[], into = new Set<string>()): Set<string> {
@@ -250,6 +260,7 @@ export class Host {
   pictures: string[] = [];
   private modelRels = new Set<string>();
   private scanned: Scanned | null = null;
+  private fileScans = new Map<string, { src: string; lines: string[] }>();
   private base: Rofl | null = null;
   private baseAsks: Set<string> | undefined;   // what the kept base was asked; undefined: every rule
   rows = 50;   // answers kept per line
@@ -732,12 +743,12 @@ export class Host {
 
   /** The code's facts, scanned once per text of the files. */
   private code(files: Record<string, string>, data: string[]): Scanned {
-    const key = JSON.stringify([files, data]);
-    if (this.scanned?.key === key) return this.scanned;
-    const { facts, nodes, parseErrors, host } = codeFacts(files, data);
+    const same = this.scanned && sameText(this.scanned.files, files) && this.scanned.data.join('\0') === data.join('\0');
+    if (same) return this.scanned!;
+    const { facts, nodes, parseErrors, host } = codeFacts(files, data, this.fileScans);
     const all = [...facts, ...host];
     this.base = null;
-    return this.scanned = { key, facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)) };
+    return this.scanned = { files: { ...files }, data: [...data], facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)) };
   }
 
   /** The model evaluated over the code, asked `cone` (undefined: every rule), once per text of the files: a kept world asked less answers as it is,

@@ -126,6 +126,7 @@ api_effect(scala, "scala/concurrent/duration.Deadline", "now", clock).
 api_effect(scala, "Deadline", "now", clock).
 -- java.lang: System, Thread, Runtime, ProcessBuilder, Math
 api_effect(scala, "System", "getenv", env_read).
+api_effect(scala, "System", "err", stderr).  api_effect(scala, "Console", "err", stderr).
 api_effect(scala, "System", "getProperty", os_info).
 api_effect(scala, "System", "getProperties", os_info).
 api_effect(scala, "System", "lineSeparator", os_info).
@@ -533,7 +534,6 @@ api_effect(scala, "YearMonth", "now", clock).
 api_effect(scala, "java/util", "Date", clock).
 api_effect(scala, "java/util.Calendar", "getInstance", clock).
 api_effect(scala, "Calendar", "getInstance", clock).
-api_effect(scala, "java/util", "Random", random).
 api_effect(scala, "java/security", "SecureRandom", random).
 api_effect(scala, "java/util.Random", "nextInt", random).
 api_effect(scala, "java/util.Random", "nextLong", random).
@@ -700,3 +700,9 @@ api_effect(scala, "File", "moveTo", disk_delete).
 api_effect(scala, "File", "renameTo", disk_delete).
 api_effect(scala, "File", "newTemporaryFile", disk_write).
 api_effect(scala, "File", "newTemporaryDirectory", disk_write).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(scala).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(scala, "java/util", "Random", 0, random).  api_seed(scala, "java/util", "Random", 1).
