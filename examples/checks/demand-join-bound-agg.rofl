@@ -1,0 +1,35 @@
+-- examples/checks/demand-join-bound-agg.rofl — demand_join_bound_agg: A CALL ANSWERED ON DEMAND
+-- IS UNFOLDED AFTER WHAT BINDS ITS ARGUMENTS (f_a_demand_call_was_planned_before_its_binders).
+--
+-- dja_live compares T and K and binds them nowhere, so it is answered at its call. The
+-- planner held dja_pk(K) back (it shares nothing with dja_pt(T)) and placed the call
+-- dja_live("a", T, K, N) before it: unfolded with K free, R <= K held for no row and dja_q
+-- had none of its 4 answers. dja_q2 writes the call before its binders, of a copy
+-- dja_live2 that no other call unfolds.
+edb(dja_obs). edb(dja_pt). edb(dja_pk).
+dja_obs("a", 10, 20, 100, 1).
+dja_obs("a", 20, 30, 100, 2).
+dja_pt(15). dja_pt(25).
+dja_pk(100). dja_pk(200).
+
+dja_live(X, T, K, N) :- dja_obs(X, V, U, R, N), V <= T, T < U, R <= K.
+dja_live2(X, T, K, N) :- dja_obs(X, V, U, R, N), V <= T, T < U, R <= K.
+dja_q(T, K, N)  :- dja_pt(T), dja_pk(K), dja_live("a", T, K, N).
+dja_q2(T, K, N) :- dja_live2("a", T, K, N), dja_pt(T), dja_pk(K).
+
+dja_missed(T, K) :- dja_pt(T), dja_pk(K), not dja_q(T, K, _).
+alarm(dja_missed).
+
+dja_n(C) :- C is count(T, K, N : dja_q(T, K, N)).
+dja_n2(C) :- C is count(T, K, N : dja_q2(T, K, N)).
+
+-- expect-row: dja_n[main](4) tick drv support=1
+-- expect-row: dja_n2[main](4) tick drv support=1
+-- expect-row: dja_q[main](15,100,1) tick drv support=1
+-- expect-row: dja_q[main](15,200,1) tick drv support=1
+-- expect-row: dja_q[main](25,100,2) tick drv support=1
+-- expect-row: dja_q[main](25,200,2) tick drv support=1
+-- expect-row: dja_q2[main](15,100,1) tick drv support=1
+-- expect-row: dja_q2[main](15,200,1) tick drv support=1
+-- expect-row: dja_q2[main](25,100,2) tick drv support=1
+-- expect-row: dja_q2[main](25,200,2) tick drv support=1

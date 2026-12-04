@@ -365,6 +365,13 @@ check_opt("demand_asked_hole", explain, 1).
 check_world("demand_chain").
 check_file("demand_chain", "examples/checks/demand-chain.rofl").
 
+-- a call answered on demand is unfolded after what binds its arguments, held or written after it
+-- (f_a_demand_call_was_planned_before_its_binders)
+check_world("demand_join_bound").
+check_file("demand_join_bound", "examples/checks/demand-join-bound.rofl").
+check_world("demand_join_bound_agg").
+check_file("demand_join_bound_agg", "examples/checks/demand-join-bound-agg.rofl").
+
 -- a call with an open answer met again inside its own unfolding is a shrug, not a cut world
 -- (f_an_open_recursion_through_demand_cut_the_world)
 check_world("demand_cycle").

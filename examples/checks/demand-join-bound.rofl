@@ -1,0 +1,30 @@
+-- examples/checks/demand-join-bound.rofl — demand_join_bound: A CALL ANSWERED ON DEMAND
+-- IS UNFOLDED AFTER WHAT BINDS ITS ARGUMENTS (f_a_demand_call_was_planned_before_its_binders).
+--
+-- dj_live compares T and K and binds them nowhere, so it is answered at its call. The
+-- planner held dj_pk(K) back (it shares nothing with dj_pt(T)) and placed the call
+-- dj_live("a", T, K, N) before it: unfolded with K free, R <= K held for no row and dj_q
+-- had none of its 4 answers. dj_q2 writes the call before its binders, of a copy
+-- dj_live2 that no other call unfolds.
+edb(dj_obs). edb(dj_pt). edb(dj_pk).
+dj_obs("a", 10, 20, 100, 1).
+dj_obs("a", 20, 30, 100, 2).
+dj_pt(15). dj_pt(25).
+dj_pk(100). dj_pk(200).
+
+dj_live(X, T, K, N) :- dj_obs(X, V, U, R, N), V <= T, T < U, R <= K.
+dj_live2(X, T, K, N) :- dj_obs(X, V, U, R, N), V <= T, T < U, R <= K.
+dj_q(T, K, N)  :- dj_pt(T), dj_pk(K), dj_live("a", T, K, N).
+dj_q2(T, K, N) :- dj_live2("a", T, K, N), dj_pt(T), dj_pk(K).
+
+dj_missed(T, K) :- dj_pt(T), dj_pk(K), not dj_q(T, K, _).
+alarm(dj_missed).
+
+-- expect-row: dj_q[main](15,100,1) tick drv support=1
+-- expect-row: dj_q[main](15,200,1) tick drv support=1
+-- expect-row: dj_q[main](25,100,2) tick drv support=1
+-- expect-row: dj_q[main](25,200,2) tick drv support=1
+-- expect-row: dj_q2[main](15,100,1) tick drv support=1
+-- expect-row: dj_q2[main](15,200,1) tick drv support=1
+-- expect-row: dj_q2[main](25,100,2) tick drv support=1
+-- expect-row: dj_q2[main](25,200,2) tick drv support=1
