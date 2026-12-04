@@ -784,8 +784,48 @@ fn mesh_world(o: &Opts) -> Option<Session> {
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
+    if excises {
+        args.push("--keys".into());
+    }
     args.extend(o.files.iter().cloned());
-    crate::mesh::evaluate(args)
+    *MESH_ARGS.lock().unwrap() = Some(args.clone());
+    let mut asked = args.clone();
+    for q in &o.qs {
+        match q {
+            Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
+            Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
+            _ => {}
+        }
+    }
+    let s = crate::mesh::evaluate(asked);
+    if excises {
+        *KEYS.lock().unwrap() = crate::mesh::HANDED_KEYS.lock().unwrap().take();
+    }
+    s
+}
+
+/// The arguments mesh evaluated this run's world with, its questions left out: an excise evaluates it again without
+/// the fact.
+static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+/// Every fact of the world mesh evaluated, where an excise was asked.
+static KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+
+/// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
+/// and gave.
+fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<String>), String>> {
+    let mut args = MESH_ARGS.lock().unwrap().clone()?;
+    let before = KEYS.lock().unwrap().clone()?;
+    if let Err(e) = s.excisable(l) {
+        return Some(Err(e));
+    }
+    let at = args.iter().position(|a| a == "--keys")?;
+    args.splice(at..at, ["--retract".to_string(), l.to_string()]);
+    crate::mesh::evaluate(args);
+    let after = crate::mesh::HANDED_KEYS.lock().unwrap().take()?;
+    let hide = s.ledgers();
+    let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
+    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
 }
 
 fn evaluate_world(o: &Opts, s: &mut Session) {
@@ -973,7 +1013,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) } {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_))).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
@@ -988,7 +1028,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Excise(l) => match s.excise(l) {
+        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l)) {
             Ok((removed, added)) => {
                 let t = if removed.is_empty() && added.is_empty() { "(no change)".into() } else {
                     removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect::<Vec<_>>().join("\n")
@@ -999,6 +1039,14 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
         },
     };
     (text, js, refused, partial)
+}
+
+/// A why mesh told of the world it evaluated in this run, of a fact that holds.
+fn told(l: &str, all: bool) -> Option<Result<String, String>> {
+    let w = crate::mesh::HANDED_WHY.lock().unwrap();
+    let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
+    // (a fact that does not hold is refused by the session, in the words of the question as it was typed)
+    holds.then(|| Ok(text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()))
 }
 
 /// The text of a file that was read, or the run ends.

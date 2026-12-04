@@ -587,7 +587,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 if let Some(i) = cv.vars.iter().position(|x| *x == v) {
                     body.extend(declared.iter().map(|b| RB::Op("!=".into(), T::Var(i as u16), T::Const(val::dict().atom(b)))));
                     let head = RawLit { rel: "$book_missing[$kernel]".into(), args: vec![T::Var(i as u16)] };
-                    rules.push(RRule { text: format!("{} names its head's book", h.name(r.id)), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() });
+                    rules.push(RRule { text: format!("{} names its head's book", h.name(r.id)), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect(), added: 0 });
                 }
             }
         }
@@ -604,7 +604,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                     head.rel = head.rel.replacen('[', "@next[", 1);
                 }
                 let body = cv.body(&c.body)?;
-                Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect() })
+                Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect(), added: 0 })
             })();
             match rule {
                 // a range-restricted rule of a relation answered on demand fires on the facts its calls made, too
@@ -733,7 +733,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                         }
                     }
                     let name = call_name(&l.rel, mask, &eqs);
-                    out.push(RRule { text: format!("{} of {}", name, r.text), head: RawLit { rel: name, args }, body: before.clone(), nvars: r.nvars, names: r.names.clone() });
+                    out.push(RRule { text: format!("{} of {}", name, r.text), head: RawLit { rel: name, args }, body: before.clone(), nvars: r.nvars, names: r.names.clone(), added: 0 });
                 }
             }
             if matches!(b, RB::Pos(_) | RB::Op(..)) {
@@ -747,7 +747,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
     // a tree walked reads its edges whole: asked with nothing bound
     for t in walked.iter().filter(|t| on_demand.contains(*t)) {
         let name = call_name(t, 0, &[]);
-        todo.push(RRule { text: format!("{name} of the walk"), head: RawLit { rel: name, args: Vec::new() }, body: Vec::new(), nvars: 0, names: Vec::new() });
+        todo.push(RRule { text: format!("{name} of the walk"), head: RawLit { rel: name, args: Vec::new() }, body: Vec::new(), nvars: 0, names: Vec::new(), added: 0 });
     }
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut made: Vec<RRule> = Vec::new();
@@ -776,7 +776,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
             let call = RB::Pos(RawLit { rel: name.clone(), args });
             let mut body = vec![call.clone()];
             body.extend(u.body.iter().cloned());
-            let answered_rule = RRule { text: u.text.clone(), head: u.head.clone(), body, nvars: u.nvars, names: u.names.clone() };
+            let answered_rule = RRule { text: u.text.clone(), head: u.head.clone(), body, nvars: u.nvars, names: u.names.clone(), added: 0 };
             // a negation still unsafe under this call: left out for it
             let mut all = bound_by(&answered_rule.body, bound.clone());
             let mut need = Vec::new();
@@ -819,6 +819,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                 answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::mesh::eval::any())));
             }
             answered_rule.body.extend(eqs.into_iter().map(|(a, b)| RB::Op("=".into(), a, b)));
+            answered_rule.added = answered_rule.body.len() - u.body.len();
             todo.extend(calls_of(u, &bound, Some(call)));
             rules.push(answered_rule);
         }

@@ -20,6 +20,7 @@ pub struct Why<'a> {
     session: Option<&'a mut rofl::session::Session>,
     /// The aggregate about to be told, as its rule reads it here.
     agg_text: Option<String>,
+    cyclic: bool,
     rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
@@ -161,7 +162,26 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
 pub static SEALED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn normal(ask: &str) -> String {
-    let s: String = ask.chars().filter(|c| !c.is_whitespace()).collect();
+    // spaces go, but not those inside a string
+    let mut quoted = false;
+    let mut escaped = false;
+    let s: String = ask
+        .chars()
+        .filter(|&c| {
+            if quoted {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == '"' {
+                    quoted = false;
+                }
+                return true;
+            }
+            quoted = c == '"';
+            !c.is_whitespace()
+        })
+        .collect();
     let s = s.trim_end_matches('.').to_string();
     let name_end = s.find('(').unwrap_or(s.len());
     if s[..name_end].contains('[') {
@@ -187,7 +207,7 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -381,13 +401,21 @@ impl<'a> Why<'a> {
                     if wits[..wi].contains(wt) {
                         continue;
                     }
-                    out.push((self.wit_height(wt), m.clone(), f, wi));
+                    out.push((self.member_height(wt, ag.skip), m.clone(), f, wi));
                     ties.insert((f, wi), self.prem_rules(wt));
                 }
             }
             out
         } else {
-            members.into_iter().map(|(m, f)| (self.height(f), m, f, 0)).collect()
+            members
+                .into_iter()
+                .map(|(m, f)| {
+                    let &(mw, mr, mi) = self.at.get(&f).unwrap();
+                    let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                    let h = wits.iter().map(|wt| self.member_height(wt, ag.skip)).min().unwrap_or(0);
+                    (h, m, f, 0)
+                })
+                .collect()
         };
         // a member's derivations, the least signature first: it is the member's, the rest are another
         let mut alts: HashMap<u64, Vec<usize>> = HashMap::default();
@@ -402,7 +430,7 @@ impl<'a> Why<'a> {
                     }
                     let mut sig: Vec<String> = Self::prems(wt).into_iter().map(|p| self.show(p)).collect();
                     sig.sort();
-                    ranked.push((self.wit_height(wt), sig, wi));
+                    ranked.push((self.member_height(wt, ag.skip), sig, wi));
                 }
                 ranked.sort();
                 if let Some(first) = ranked.first() {
@@ -904,9 +932,16 @@ impl<'a> Why<'a> {
         let mut slots = vec![0u64; rule.nvars.max(1)];
         let mut bound = vec![false; rule.nvars.max(1)];
         let mut i = 0;
+        // in a world with no aggregate a fact read is walked after the body's negations are shown, which number
+        // their variables in that order
+        let plain = self.session.as_deref().is_none_or(|s| s.eval.plain);
+        let before = std::mem::take(&mut self.out);
+        let mut parts: Vec<(String, u64, Option<String>)> = Vec::new();
         for (bi, b) in rule.body.iter().enumerate() {
-            // the premises an aggregate's members share with the rule before it are the rule's, not the member's
-            if bi < skip {
+            // the premises an aggregate's members share with the rule before it are the rule's, not the member's;
+            // a call and the equalities a rule answered on demand was given are not its own
+            let given = rule.added > 0 && (bi == 0 || bi > rule.body.len() - rule.added);
+            if bi < skip || given {
                 match b {
                     B::Pos(a) => {
                         if let Some(row) = ps.get(i).and_then(|&p| self.row(p)) {
@@ -932,7 +967,7 @@ impl<'a> Why<'a> {
                     if let Some(row) = self.row(p) {
                         unify(&a.args, &row, &mut slots, &mut bound);
                         let t = prog.thrs.iter().position(|t| t.cnt == a.rel).unwrap();
-                        self.quorum(t, &row, &rule.names, &slots, &bound, depth, all);
+                        self.quorum(t, &row, rule, &slots, &bound, depth, all);
                     }
                 }
                 B::Pos(_) | B::Agg(..) => {
@@ -949,7 +984,7 @@ impl<'a> Why<'a> {
                             let ag = &prog.aggs[*n];
                             if let Some(v) = ag.empty {
                                 unify(&args[ag.group..], &[v], &mut slots, &mut bound);
-                                let text = subst(&ag.text, &rule.names, &slots, &bound);
+                                let text = books(prog, rule, &subst(&ag.text, &rule.names, &slots, &bound));
                                 let mut vs = String::new();
                                 val::dict().show(v, &mut vs);
                                 let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
@@ -963,19 +998,21 @@ impl<'a> Why<'a> {
                         i += 3;
                     } else {
                         // an aggregate is said with its correlation's values, bound before it
-                        if let B::Agg(n, _) = b {
-                            self.agg_text = Some(subst(&prog.aggs[*n].text, &rule.names, &slots, &bound));
-                        }
+                        let at = if let B::Agg(n, _) = b { Some(books(prog, rule, &subst(&prog.aggs[*n].text, &rule.names, &slots, &bound))) } else { None };
                         if let Some(row) = self.row(p) {
                             unify(args, &row, &mut slots, &mut bound);
                         }
-                        self.tell(p, depth, all);
+                        if plain {
+                            parts.push((std::mem::take(&mut self.out), p, at));
+                        } else {
+                            self.agg_text = at.or(self.agg_text.take());
+                            self.tell(p, depth, all);
+                        }
                         i += 1;
                     }
                 }
                 B::Neg(a) => {
-                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
-                    let fact = text(prog, a.rel, &row);
+                    let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
                     self.line(depth, &format!("not {fact} [finite failure]"));
                     if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
                         let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
@@ -995,6 +1032,11 @@ impl<'a> Why<'a> {
                                 }
                             }
                         }
+                        // a pattern matched against a value binds what it leaves open
+                        if op == "=" && ground(l, &bound) != ground(r, &bound) {
+                            let (pat, v) = if ground(l, &bound) { (r, l) } else { (l, r) };
+                            unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
+                        }
                     }
                     let mut s = String::new();
                     render(l, &slots, &mut s);
@@ -1005,6 +1047,15 @@ impl<'a> Why<'a> {
                 }
             }
         }
+        let tail = std::mem::replace(&mut self.out, before);
+        for (text, p, at) in parts {
+            self.out.push_str(&text);
+            if at.is_some() {
+                self.agg_text = at;
+            }
+            self.tell(p, depth, all);
+        }
+        self.out.push_str(&tail);
     }
 
     /// The members of a threshold's group, each with its height, lowest first.
@@ -1043,10 +1094,10 @@ impl<'a> Why<'a> {
 
     /// `at_least(N, ...)` held: the first N of its members.
     #[allow(clippy::too_many_arguments)]
-    fn quorum(&mut self, t: usize, row: &[val::Val], names: &[String], slots: &[val::Val], bound: &[bool], depth: usize, all: bool) {
+    fn quorum(&mut self, t: usize, row: &[val::Val], rule: &crate::mesh::plan::Rule, slots: &[val::Val], bound: &[bool], depth: usize, all: bool) {
         let g = row[..row.len() - 1].to_vec();
         let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(0) as usize;
-        let text = subst(&self.prog.thrs[t].text, names, slots, bound);
+        let text = books(self.prog, rule, &subst(&self.prog.thrs[t].text, &rule.names, slots, bound));
         self.line(depth, &format!("{text} [quorum: the first {n} member{}]", if n == 1 { "" } else { "s" }));
         let ms = self.thr_members(t, &g);
         for (k, (h, vals, f)) in ms.into_iter().take(n).enumerate() {
@@ -1334,6 +1385,7 @@ impl<'a> Why<'a> {
     /// derivations.
     fn height(&mut self, f: u64) -> u32 {
         if let Some(&h) = self.heights.get(&f) {
+            self.cyclic |= h == u32::MAX;
             return h;
         }
         let Some(&(w, rel, i)) = self.at.get(&f) else { return 0 };
@@ -1363,12 +1415,30 @@ impl<'a> Why<'a> {
         h
     }
 
+    /// Heights met through a cycle are settled over the world: one walked down from here counts a cycle's
+    /// facts from where it entered.
+    fn true_heights(&mut self, wits: &[Vec<u64>]) {
+        for wt in wits {
+            self.wit_height(wt);
+        }
+        if self.cyclic && self.joins.is_none() {
+            self.settle_heights();
+        }
+    }
+
     fn wit_height(&mut self, wt: &[u64]) -> u32 {
+        self.member_height(wt, 0)
+    }
+
+    /// A derivation's height, the first `skip` body elements left out: an aggregate member's premises shared with
+    /// the rule it stands in are that rule's.
+    fn member_height(&mut self, wt: &[u64], skip: usize) -> u32 {
         if (wt[0] & 0xffff_ffff) >= FOLDED {
             return 0;
         }
+        let rule = &self.prog.rules[(wt[0] & 0xffff_ffff) as usize];
         let mut h = 0u32;
-        let mut i = 1;
+        let mut i = 1 + rule.body.iter().take(skip).filter(|b| matches!(b, B::Pos(_))).count();
         while i < wt.len() {
             let p = wt[i];
             if p == NONE {
@@ -1796,7 +1866,11 @@ impl<'a> Why<'a> {
             return;
         }
         let mut wits = wits;
+        // one derivation found again (by another worker, or in another round) is one derivation
+        let mut once = HashSet::default();
+        wits.retain(|wt| once.insert(wt.clone()));
         if wits.len() > 1 {
+            self.true_heights(&wits);
             let mut ranked: Vec<(u32, String, Vec<u64>)> = wits.into_iter().map(|wt| {
                 let mut sig = self.rule_id(&wt).to_string();
                 for p in Self::prems(&wt) {
@@ -1917,6 +1991,79 @@ fn render(t: &T, slots: &[val::Val], out: &mut String) {
             out.push(')');
         }
     }
+}
+
+fn ground(t: &T, bound: &[bool]) -> bool {
+    match t {
+        T::Var(v) => bound[*v as usize],
+        T::Func(_, args) => args.iter().all(|a| ground(a, bound)),
+        T::Const(_) => true,
+    }
+}
+
+/// A negated literal as its key: an unbound variable named by its place among them, `?0` the first.
+fn neg_text(prog: &Program, rel: usize, args: &[T], slots: &[val::Val], bound: &[bool]) -> String {
+    fn go(t: &T, slots: &[val::Val], bound: &[bool], free: &mut Vec<u16>, out: &mut String) {
+        match t {
+            T::Var(v) if !bound[*v as usize] => {
+                let k = free.iter().position(|x| x == v).unwrap_or_else(|| {
+                    free.push(*v);
+                    free.len() - 1
+                });
+                out.push_str(&format!("?{k}"));
+            }
+            T::Func(name, args) if !ground(t, bound) => {
+                val::dict().show(*name, out);
+                out.push('(');
+                for (i, a) in args.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    go(a, slots, bound, free, out);
+                }
+                out.push(')');
+            }
+            _ => val::dict().canon(crate::mesh::eval::build(t, slots), out),
+        }
+    }
+    let mut s = prog.rels[rel].name.clone();
+    if !args.is_empty() {
+        s.push('(');
+        let mut free = Vec::new();
+        for (i, t) in args.iter().enumerate() {
+            if i > 0 {
+                s.push(',');
+            }
+            go(t, slots, bound, &mut free, &mut s);
+        }
+        s.push(')');
+    }
+    s
+}
+
+/// The text with each book a variable names, `thm[?G]`, written as the book the rule stands in: the book of a
+/// relation of that name the rule reads or concludes.
+fn books(prog: &Program, rule: &crate::mesh::plan::Rule, text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(q) = rest.find("[?") {
+        let name_at = rest[..q].rfind(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).map_or(0, |x| x + 1);
+        let name = &rest[name_at..q];
+        let Some(end) = rest[q..].find(']') else { break };
+        let atoms = std::iter::once(&rule.head).chain(rule.body.iter().filter_map(|b| match b {
+            B::Pos(a) | B::Neg(a) => Some(a),
+            _ => None,
+        }));
+        let book = atoms.filter_map(|a| prog.rels[a.rel].name.strip_prefix(name)?.strip_prefix('[')?.strip_suffix(']').map(str::to_string)).find(|b| !b.starts_with('?'));
+        out.push_str(&rest[..q]);
+        match book {
+            Some(b) => out.push_str(&format!("[{b}]")),
+            None => out.push_str(&rest[q..q + end + 1]),
+        }
+        rest = &rest[q + end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// The text with each bound `?Name` replaced by its value, `@now` left out.

@@ -93,6 +93,8 @@ pub struct Rule {
     pub body: Vec<B>,
     pub nvars: usize,
     pub names: Vec<String>,
+    /// As `RRule::added`.
+    pub added: usize,
     pub stratum: u32,
     pub text: String,
     /// The rule's id as an atom, which a hole names: `$rule(Id)`.
@@ -349,6 +351,8 @@ pub struct RRule {
     pub nvars: usize,
     /// The variables' names, for a why; empty where the front end keeps none.
     pub names: Vec<String>,
+    /// The premises a rule answered on demand was given beyond its own: its call, first, and equalities, last.
+    pub added: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -498,7 +502,7 @@ fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
             Elem::Agg(_) => return Err(format!("not built yet in text, an aggregate: {}", rofl::rofl_parse::show(h, c))),
         }
     }
-    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new() });
+    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new(), added: 0 });
     Ok(())
 }
 
@@ -826,7 +830,7 @@ impl Program {
                         }
                         let skip = of_body.len();
                         of_body.extend(a.body.iter().cloned());
-                        let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
+                        let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone(), added: 0 };
                         self.add_rule(&of_rule)?;
                         let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
                         let cnt = self.rel(&format!("$thrc{tk}"), by.len() + 1);
@@ -878,7 +882,7 @@ impl Program {
                     }
                     let skip = of_body.len();
                     of_body.extend(a.body.iter().cloned());
-                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone() };
+                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone(), added: 0 };
                     self.add_rule(&of_rule)?;
                     let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
                     let into = self.rel(&into_name, by.len() + 1);
@@ -923,7 +927,7 @@ impl Program {
                 }
             }
         }
-        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), stratum: 0, text: r.text.clone(), rid: rule_id(&r.text) });
+        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), added: r.added, stratum: 0, text: r.text.clone(), rid: rule_id(&r.text) });
         Ok(())
     }
 

@@ -1679,6 +1679,19 @@ impl Session {
     /// and an instrument that answers it by damaging its subject has only one
     /// use.
     pub fn excise(&mut self, query: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        self.excisable(query)?;
+        let before = self.visible();
+        let mut scratch = self.fork();
+        scratch.retract(query)?;
+        scratch.evaluate().map_err(|h| describe(&h))?;
+        let after = scratch.visible();
+        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
+        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
+        Ok((removed, added))
+    }
+
+    /// Whether `query` names a base fact an excise may take out of this world.
+    pub fn excisable(&mut self, query: &str) -> Result<(), String> {
         self.eval.settle_assertions();
         self.eval.store.unordered = false;
         let (id, key) = self.ground_fact(query, "excise")?;
@@ -1690,14 +1703,13 @@ impl Session {
         if self.eval.cone.is_some() && !self.eval.pruned.is_empty() {
             return Err(EXCISE_UNDER_ASKS.to_string());
         }
-        let before = self.visible();
-        let mut scratch = self.fork();
-        scratch.retract(query)?;
-        scratch.evaluate().map_err(|h| describe(&h))?;
-        let after = scratch.visible();
-        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
-        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
-        Ok((removed, added))
+        Ok(())
+    }
+
+    /// The relations an excise does not show: the kernel's own ledgers, as `visible` leaves them out.
+    pub fn ledgers(&self) -> std::collections::HashSet<String> {
+        let v = &self.eval.v;
+        v.reserved_set.iter().copied().chain([v.stratum, v.unstratified]).map(|r| self.eval.h.name(r).to_string()).collect()
     }
 
     /// The keys a caller can see: the kernel's own ledgers are the engine

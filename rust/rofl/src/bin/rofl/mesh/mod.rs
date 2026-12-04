@@ -33,6 +33,10 @@ pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasher
 /// The world handed to the caller in place of printed: `evaluate` sets it, and takes the session it leaves.
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
+/// The whys asked of a world handed, told from what mesh derived: (the fact, all) to its text and whether it holds.
+pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> = std::sync::Mutex::new(Vec::new());
+/// Under `--keys`, every fact of the world handed, as `--state` prints it: what an excise compares.
+pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
@@ -43,11 +47,11 @@ pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
     HANDED.lock().unwrap().take()
 }
 
-static ARGV: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+static ARGV: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// the arguments `rofl mesh` was given, which a round run in a child is given again
 fn argv() -> std::vec::IntoIter<String> {
-    ARGV.get().cloned().unwrap_or_default().into_iter()
+    ARGV.lock().unwrap().clone().into_iter()
 }
 
 /// this binary as `rofl mesh`, for a round run in a child
@@ -61,11 +65,12 @@ const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
 pub fn main(args: Vec<String>) {
-    let _ = ARGV.set(args);
+    *ARGV.lock().unwrap() = args;
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;
     let mut state = false;
+    let mut keys = false;
     let mut ask: Vec<String> = Vec::new();
     // the relations the requests of an explained world name: in its cone beside what it asks
     let mut asked_also: Vec<String> = Vec::new();
@@ -117,6 +122,7 @@ pub fn main(args: Vec<String>) {
             "-w" => workers = args.next().and_then(|n| n.parse().ok()).expect("-w N"),
             "--print" => print.push(args.next().expect("--print REL")),
             "--world" => use_world = true,
+            "--keys" => keys = true,
             // every row of the world, as `rofl load` prints it, in place of the census
             "--state" => {
                 state = true;
@@ -1505,6 +1511,45 @@ pub fn main(args: Vec<String>) {
         // a world the wall cut is answered as a partial one
         if let Some(s) = session.as_mut() {
             s.eval.store.partial_eval |= prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
+            // evaluated: its questions are answered from what mesh derived, never by evaluating it again
+            s.eval.store.dirty = false;
+            // and whatever the session evaluates after holds the same walls
+            if prog.budget > 0 {
+                s.eval.budget = prog.budget as i64;
+            }
+        }
+        if keys {
+            let d = val::dict();
+            let mut all = std::collections::BTreeSet::new();
+            for (i, r) in prog.rels.iter().enumerate() {
+                if r.name.starts_with("$lat") || r.name.contains("$wfs[") || r.name.contains('@') || r.name.starts_with('$') {
+                    continue;
+                }
+                let rows = &results[r.fin.unwrap_or(i)].2;
+                if r.arity == 0 {
+                    if results[r.fin.unwrap_or(i)].0 > 0 {
+                        all.insert(format!("{}()", r.name));
+                    }
+                    continue;
+                }
+                for row in rows.chunks(r.arity) {
+                    let mut s = format!("{}(", r.name);
+                    for (j, v) in row.iter().enumerate() {
+                        if j > 0 {
+                            s.push(',');
+                        }
+                        d.canon(*v, &mut s);
+                    }
+                    s.push(')');
+                    all.insert(s);
+                }
+            }
+            *HANDED_KEYS.lock().unwrap() = Some(all);
+        }
+        if prog.wit && !whys.is_empty() {
+            let sets = kept_sets.lock().unwrap();
+            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::new(&prog, &sets, session.as_mut()).ask(f, *all))).collect();
+            *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED.lock().unwrap() = session.take();
         return;
