@@ -113,7 +113,19 @@ pub fn round_of(t: u64) -> u64 {
     t & !0xff
 }
 pub fn stratum_of(t: u64) -> u64 {
-    t >> 40
+    (t >> 40) & 0xffff
+}
+/// A change given after the fixpoint: its time is above every layer's.
+pub fn epoch_of(t: u64) -> u64 {
+    t >> 56
+}
+/// What a premise read as old reads at `cur`: in a change's round 0 everything before the change, else its round.
+fn old_at(cur: u64) -> u64 {
+    if epoch_of(cur) > 0 && (cur >> 8) & 0xffff_ffff == 0 {
+        cur & !((1 << 56) - 1)
+    } else {
+        cur
+    }
 }
 fn next_round(t: u64) -> u64 {
     round_of(t) + 256
@@ -209,6 +221,10 @@ pub struct Cx {
     pub news: BTreeMap<u64, Vec<(u32, u32)>>,
     /// The round's firing stopped to send and goes on at the next call.
     pub resumed: bool,
+    /// Each relation's rows when the change now evaluated came, and the layer its rows were last fired at.
+    pub epoch_n: Vec<usize>,
+    pub epoch_at: u64,
+    pub epoch: u64,
     /// A layer's first pass, where it stopped to send.
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
@@ -1138,6 +1154,9 @@ impl Cx {
             }).collect(),
             gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
+            epoch_n: Vec::new(),
+            epoch_at: 0,
+            epoch: 0,
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
@@ -1927,7 +1946,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let ver = *ver;
             let mut nr = 0u64;
-            a.look(ki, &kb[..n], ver, cur, |row| {
+            a.look(ki, &kb[..n], ver, if matches!(ver, Ver::Old) { old_at(cur) } else { cur }, |row| {
                 cx.stats.reads += 1;
                 nr += 1;
                 if open && row.contains(&any()) {
@@ -2836,6 +2855,50 @@ impl Worker {
         }
     }
 
+    /// The facts given after the fixpoint, as change `e`: fired in its layer 0 as a world's first facts are.
+    pub fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
+        let prog = Arc::clone(&self.prog);
+        self.enter_epoch(e);
+        for (rel, rows) in facts {
+            for row in rows.chunks(prog.rels[*rel].arity.max(1)) {
+                self.cx.emit(&prog, *rel, if prog.rels[*rel].arity == 0 { &[] } else { row }, e << 56, &[AXIOM]);
+            }
+        }
+    }
+
+    /// What each relation held before change `e`, taken before the first row of it comes, from here or another worker.
+    fn enter_epoch(&mut self, e: u64) {
+        if e > self.cx.epoch {
+            self.cx.epoch = e;
+            self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
+        }
+    }
+
+    /// Layer `t` of a change starts: every row the change brought to the layers below, and given to this one, runs
+    /// the plans of this layer it starts; true when it is not done.
+    pub fn epoch_pass(&mut self, t: u64) -> bool {
+        if self.cx.epoch_at != t {
+            self.cx.epoch_at = t;
+            self.seal_upto(t);
+            let s = stratum_of(t) as u32;
+            let prog = Arc::clone(&self.prog);
+            let mut news = Vec::new();
+            if s > 0 {
+                for (r, rel) in prog.rels.iter().enumerate() {
+                    if rel.stratum > s || !rel.deltas.iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s) {
+                        continue;
+                    }
+                    news.extend((self.cx.epoch_n.get(r).copied().unwrap_or(0)..self.cx.sets[r].n).map(|i| (r as u32, i as u32)));
+                }
+            }
+            if news.is_empty() {
+                return false;
+            }
+            self.cx.news.insert(t, news);
+        }
+        self.fire(t)
+    }
+
     /// Put every row bound for round `r` or earlier into its arrangement.
     pub fn seal_upto(&mut self, r: u64) {
         while let Some((&t, _)) = self.cx.inserts.first_key_value() {
@@ -3736,6 +3799,7 @@ impl Worker {
     /// Messages that arrived for time `t`, whose round has started here, from word `i`; returns where it stopped
     /// when the outboxes filled, or the end.
     pub fn take(&mut self, t: u64, data: &[u64], mut i: usize) -> usize {
+        self.enter_epoch(epoch_of(t));
         let prog = Arc::clone(&self.prog);
         let cur = round_of(t);
         read_all!(self.shards, g, sh);

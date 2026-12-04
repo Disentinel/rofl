@@ -78,6 +78,9 @@ pub enum Step {
     Let { op: String, l: M, e: T, at: usize },
 }
 
+/// The world is kept live: a change given after its fixpoint is evaluated by delta.
+pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 #[derive(Clone, Debug)]
 pub struct Plan {
     pub rule: usize,
@@ -1568,7 +1571,8 @@ impl Program {
         self.naive[stratum as usize].push(self.plans.len() - 1);
         for &i in &pos {
             let B::Pos(a) = &body[i] else { unreachable!() };
-            if self.rels[a.rel].stratum == stratum {
+            // a world kept live fires a change's rows of the layers below too
+            if self.rels[a.rel].stratum == stratum || (LIVE.load(std::sync::atomic::Ordering::Relaxed) && self.rels[a.rel].tree.is_none()) {
                 let plan = self.plan(r, Some(i), Some(i))?;
                 self.plans.push(plan);
                 let k = self.plans.len() - 1;

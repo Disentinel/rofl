@@ -296,7 +296,9 @@ impl Arrangement {
         // merge what is older than the batch being added
         while self.batches.len() >= 2 {
             let n = self.batches.len();
-            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() {
+            // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
+            let now = |b: &Batch| b.tag >> 56 == tag >> 56;
+            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() || now(&self.batches[n - 2]) != now(&self.batches[n - 1]) {
                 break;
             }
             let b = self.batches.pop().unwrap();

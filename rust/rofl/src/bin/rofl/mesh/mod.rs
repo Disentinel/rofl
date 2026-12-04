@@ -19,7 +19,7 @@ mod why;
 mod whynot;
 mod world;
 
-use eval::{round_of, stratum_of, time, Msg, Worker};
+use eval::{epoch_of, round_of, stratum_of, time, Msg, Worker};
 use plan::{Piece, Program};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -93,6 +93,40 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     Some((removed, Vec::new()))
 }
 
+/// The rows `after` gives that `before` does not, by relation; None where `after` lacks one `before` gives.
+fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> Option<Vec<(String, usize, Vec<u64>)>> {
+    let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
+        fs.iter().flat_map(|(n, a, rows)| {
+            let a = *a;
+            let rs: Vec<Vec<u64>> = if a == 0 { if rows.is_empty() { vec![] } else { vec![vec![]] } } else { rows.chunks(a).map(<[u64]>::to_vec).collect() };
+            rs.into_iter().map(move |r| (n.clone(), a, r))
+        }).collect()
+    };
+    let (b0, b1) = (rows(before), rows(after));
+    if b0.difference(&b1).next().is_some() {
+        return None;
+    }
+    let mut out: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    for (n, a, r) in b1.difference(&b0) {
+        match out.last_mut() {
+            Some(l) if l.0 == *n && l.1 == *a => l.2.extend(r),
+            _ => out.push((n.clone(), *a, r.clone())),
+        }
+    }
+    Some(out)
+}
+
+/// Whether the facts of relation `n` shape the program itself (its cone, its strata, its walls, what the engine says
+/// of itself): a change to them is no delta.
+fn shapes(n: &str) -> bool {
+    ["asks[", "authority[", "edb[", "semantics[", "sealed[", "explain_request[", "stratum[", "unknown[", "shrug[", "scan_request[", "want_key["].iter().any(|p| n.starts_with(p)) || n.contains("[$") || n.contains("[profile]") || n.starts_with('?')
+}
+
+fn declined(why: &str) -> ! {
+    eprintln!("then: not by delta: {why}");
+    std::process::exit(3);
+}
+
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
 /// and the process ended where the evaluation refused it.
@@ -111,6 +145,9 @@ fn argv() -> std::vec::IntoIter<String> {
 
 /// this binary as `rofl mesh`, for a round run in a child
 fn me() -> std::process::Command {
+    if plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+        declined("it is evaluated in rounds of processes of its own");
+    }
     let mut c = std::process::Command::new(std::env::current_exe().unwrap());
     c.arg("mesh");
     c
@@ -133,6 +170,10 @@ pub fn main(args: Vec<String>) {
     // the base facts as the world gave them, which an excise takes one out of
     let mut base0: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut fill = false;
+    // `--then F`: the facts F adds given after the fixpoint, evaluated by delta (a check's oracle)
+    let mut then: Option<String> = None;
+    let mut then_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    let mut hold = 0u64;
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
@@ -192,6 +233,9 @@ pub fn main(args: Vec<String>) {
             "--question" => questions.push(args.next().expect("--question L")),
             // the session handed is to hold every fact: a question mesh does not answer yet reads it
             "--fill" => fill = true,
+            "--then" => then = Some(args.next().expect("--then FILE")),
+            // `--hold N`: every base fact whose hash N divides is held back and given after the fixpoint
+            "--hold" => hold = args.next().and_then(|n| n.parse().ok()).expect("--hold N"),
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
@@ -279,7 +323,18 @@ pub fn main(args: Vec<String>) {
             Ok(w)
         });
         match loaded {
-            Ok(w) => {
+            Ok(mut w) => {
+                if hold > 0 {
+                    for (n, a, rows) in w.facts.iter_mut().filter(|(n, _, _)| !shapes(n)) {
+                        let (keep, held): (Vec<&[u64]>, Vec<&[u64]>) = rows.chunks((*a).max(1)).partition(|r| !val::hash_row(9, r).is_multiple_of(hold));
+                        if !held.is_empty() && *a > 0 {
+                            then_rows.push((n.clone(), *a, held.concat()));
+                            *rows = keep.concat();
+                        }
+                    }
+                    then = Some(String::new());
+                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 if w.skipped > 0 {
                     eprintln!("left out: {} rules that are unsafe or conclude in the next tick, as the current engine leaves them", w.skipped);
                 }
@@ -297,6 +352,16 @@ pub fn main(args: Vec<String>) {
                 }
                 if !excises.is_empty() {
                     base0 = w.facts.clone();
+                }
+                if let Some(f) = then.as_ref().filter(|_| hold == 0) {
+                    let mut all = files.clone();
+                    all.push(f.clone());
+                    then_rows = match world::load(&all, &retract, None) {
+                        Ok(after) if after.rules.iter().map(|r| &r.text).eq(w.rules.iter().map(|r| &r.text)) => added(&w.facts, &after.facts).unwrap_or_else(|| declined("it takes a fact out")),
+                        Ok(_) => declined("it changes the rules"),
+                        Err(e) => declined(&e.to_string()),
+                    };
+                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
                 (w.facts, w.rules)
             }
@@ -754,6 +819,12 @@ pub fn main(args: Vec<String>) {
         eprintln!("refused: a why of a world on several processes is not built yet");
         std::process::exit(3);
     }
+    // what is held back where a delta can not add it is given at once
+    if hold > 0 {
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut then_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_none_or(|&r| !delta::can_add(&prog, &[r])));
+        then_rows = later;
+        facts.extend(now);
+    }
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
@@ -782,6 +853,42 @@ pub fn main(args: Vec<String>) {
         }
     }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
+    let live = then.is_some();
+    let mut then_by: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
+    if live {
+        if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
+            declined("the world has a wall, ticks or a question that walks it");
+        }
+        if prog.rels.iter().any(|r| r.name.contains("[profile]")) {
+            declined("the world reads its own profile");
+        }
+        if prog.hole.is_some() || !prog.ds.is_empty() || prog.edges_on || prog.rels.iter().any(|r| r.name.starts_with("shrug[") || r.name.starts_with("hole[")) {
+            declined("the world says what it does not know");
+        }
+        let mut rels = Vec::new();
+        for (name, ar, rows) in &then_rows {
+            if shapes(name) {
+                declined(&format!("{name} shapes the program"));
+            }
+            let Some(&rel) = prog.rel_ix.get(&(name.clone(), *ar)) else { declined(&format!("{name} is no relation of the world")) };
+            rels.push(rel);
+            let n = rows.len().checked_div(*ar).unwrap_or(1);
+            let per = n.div_ceil(workers).max(1);
+            for (i, w) in then_by.iter_mut().enumerate() {
+                let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
+                if a < b {
+                    w.push((rel, if *ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
+                }
+            }
+        }
+        eprintln!("then: {} facts held", then_rows.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>());
+        if !delta::can_add(&prog, &rels) {
+            declined("what it adds reaches a negation, an aggregate, a lattice or a closure");
+        }
+    }
+    let then_by: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = then_by.into_iter().map(Mutex::new).collect();
+    let then_by = Arc::new(then_by);
+    let keep_all = Arc::new(vec![true; prog.rels.len()]);
     let by_worker = Arc::new(by_worker);
     // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
     let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
@@ -903,6 +1010,8 @@ pub fn main(args: Vec<String>) {
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
         let facts = std::mem::take(&mut *by_worker[me].lock().unwrap());
+        let mut then_facts = live.then(|| std::mem::take(&mut *then_by[me].lock().unwrap()));
+        let keep_all = Arc::clone(&keep_all);
         let results = Arc::clone(&results2);
         let shown = Arc::clone(&shown2);
         let sets_bytes = Arc::clone(&sets_bytes2);
@@ -1033,6 +1142,29 @@ pub fn main(args: Vec<String>) {
                             if let Some(c) = &mut layer {
                                 let s = stratum_of(*c.time());
                                 if f >= *c.time() {
+                                    // a change given after the fixpoint: fired in its layer 0 as a world's first facts are
+                                    if s == wk.prog.strata as u64 {
+                                        if let Some(fs) = then_facts.take() {
+                                            let e = epoch_of(*c.time()) + 1;
+                                            wk.load_epoch(e, &fs);
+                                            let c2 = c.delayed(&(e << 56));
+                                            flush(&mut wk, &c2, &mut news_caps, output);
+                                            c.downgrade(&((e << 56) | time(1, 0, 0)));
+                                            continue;
+                                        }
+                                    }
+                                    if s < wk.prog.strata as u64 && epoch_of(*c.time()) > 0 {
+                                        let t = *c.time();
+                                        let more = wk.epoch_pass(t);
+                                        let c2 = c.clone();
+                                        flush(&mut wk, &c2, &mut news_caps, output);
+                                        if more {
+                                            act.activate();
+                                            break;
+                                        }
+                                        c.downgrade(&(t + time(1, 0, 0)));
+                                        continue;
+                                    }
                                     if s == wk.prog.strata as u64 {
                                         late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
@@ -1124,7 +1256,7 @@ pub fn main(args: Vec<String>) {
                                         wk.load(&fs);
                                     }
                                     if wk.cx.pass.is_none() {
-                                        wk.start(s, &shown);
+                                        wk.start(s, if live { &keep_all } else { &shown });
                                     }
                                     let more = wk.pass();
                                     let c2 = c.clone();

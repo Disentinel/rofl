@@ -10,33 +10,7 @@ use super::store::Set;
 
 /// The facts gone when `out` (relation, row) leave the base, as (relation, row); None where the delta declines.
 pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> Option<Vec<(usize, Vec<u64>)>> {
-    // the relations a change must not reach: read by a negation, an aggregate, a threshold, a dominance or a tree
-    let mut barred = vec![false; prog.rels.len()];
-    for r in &prog.rules {
-        for b in &r.body {
-            if let B::Neg(a) = b {
-                barred[a.rel] = true;
-            }
-        }
-    }
-    for a in &prog.aggs {
-        barred[a.of] = true;
-    }
-    for t in &prog.thrs {
-        barred[t.of] = true;
-        barred[t.cnt] = true;
-    }
-    for t in &prog.trees {
-        barred[t.of] = true;
-    }
-    for &(_, r) in &prog.dom_reads {
-        barred[r] = true;
-    }
-    for (i, r) in prog.rels.iter().enumerate() {
-        if r.lat.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || prog.doms.contains_key(&i) {
-            barred[i] = true;
-        }
-    }
+    let barred = barred(prog);
     // every fact by its id
     let mut ix: crate::mesh::HashMap<u64, u32> = Default::default();
     let mut facts: Vec<(usize, usize, usize)> = Vec::new();
@@ -128,4 +102,57 @@ pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> 
     }).collect();
     out.sort();
     Some(out)
+}
+
+/// The relations a change must not reach: read by a negation, an aggregate, a threshold, a dominance or a tree, or
+/// one of those itself.
+pub fn barred(prog: &Program) -> Vec<bool> {
+    let mut barred = vec![false; prog.rels.len()];
+    for r in &prog.rules {
+        for b in &r.body {
+            if let B::Neg(a) = b {
+                barred[a.rel] = true;
+            }
+        }
+    }
+    for a in &prog.aggs {
+        barred[a.of] = true;
+    }
+    for t in &prog.thrs {
+        barred[t.of] = true;
+        barred[t.cnt] = true;
+    }
+    for t in &prog.trees {
+        barred[t.of] = true;
+    }
+    for &(_, r) in &prog.dom_reads {
+        barred[r] = true;
+    }
+    for (i, r) in prog.rels.iter().enumerate() {
+        if r.lat.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || prog.doms.contains_key(&i) {
+            barred[i] = true;
+        }
+    }
+    barred
+}
+
+/// Whether facts of `rels` given after the fixpoint can be fired by delta: nothing they reach is barred.
+pub fn can_add(prog: &Program, rels: &[usize]) -> bool {
+    let barred = barred(prog);
+    let mut seen = vec![false; prog.rels.len()];
+    let mut todo = rels.to_vec();
+    while let Some(r) = todo.pop() {
+        if std::mem::replace(&mut seen[r], true) {
+            continue;
+        }
+        if barred[r] {
+            return false;
+        }
+        for rule in &prog.rules {
+            if rule.body.iter().any(|b| matches!(b, B::Pos(a) if a.rel == r)) {
+                todo.push(rule.head.rel);
+            }
+        }
+    }
+    true
 }
