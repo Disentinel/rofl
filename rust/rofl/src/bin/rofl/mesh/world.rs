@@ -714,14 +714,71 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
     let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
     // a call names the positions it binds and those it asks equal (`p(X, X)`): `$call<mask>[=i.j]*|<rel>`
     let call_name = |rel: &str, mask: u64, eqs: &[(usize, usize)]| format!("$call{mask:x}{}|{rel}", eqs.iter().map(|(i, j)| format!("={i}.{j}")).collect::<String>());
-    // the calls each rule makes, given what is bound as it starts
+    // the positions of a relation on demand its rules need bound: not bound by their own premises, and read by a
+    // test, a negation or an aggregate, or passed to a position a call needs (a value only passed through needs none)
+    let mut needed: BTreeMap<String, u64> = BTreeMap::new();
+    loop {
+        let mut grew = false;
+        for u in &unsafe_rules {
+            let own: Vec<RB> = u.body.iter().filter(|b| !matches!(b, RB::Pos(l) if on_demand.contains(&l.rel))).cloned().collect();
+            let ground = bound_by(&own, Vec::new());
+            let mut read = Vec::new();
+            for b in &u.body {
+                match b {
+                    RB::Op(_, l, r) => {
+                        l.vars(&mut read);
+                        r.vars(&mut read);
+                    }
+                    RB::Neg(l) => l.args.iter().for_each(|t| t.vars(&mut read)),
+                    RB::Agg(_) => crate::mesh::plan::rb_vars(b, &mut read),
+                    RB::Pos(l) => {
+                        let m = needed.get(&l.rel).copied().unwrap_or(0);
+                        l.args.iter().enumerate().filter(|(i, _)| m & (1 << i) != 0).for_each(|(_, t)| t.vars(&mut read));
+                    }
+                }
+            }
+            let mut m = needed.get(&u.head.rel).copied().unwrap_or(0);
+            for (i, t) in u.head.args.iter().enumerate() {
+                let mut vs = Vec::new();
+                t.vars(&mut vs);
+                if vs.iter().any(|v| !ground.contains(v) && read.contains(v)) {
+                    m |= 1 << i;
+                }
+            }
+            if needed.get(&u.head.rel).copied().unwrap_or(0) != m {
+                needed.insert(u.head.rel.clone(), m);
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    // the calls each rule makes, given what is bound as it starts: a call waits for the premises written after it that
+    // bind a position it needs
     let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
         let mut out = Vec::new();
         let mut bound: Vec<u16> = bound0.to_vec();
         let mut before: Vec<RB> = pre.into_iter().collect();
-        for b in &r.body {
+        for (k, b) in r.body.iter().enumerate() {
             if let RB::Pos(l) | RB::Neg(l) = b {
                 if on_demand.contains(&l.rel) {
+                    let mut bound = bound.clone();
+                    let mut before = before.clone();
+                    let need = needed.get(&l.rel).copied().unwrap_or(0);
+                    for (_, t) in l.args.iter().enumerate().filter(|(i, _)| need & (1 << i) != 0) {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        for v in vs {
+                            if bound.contains(&v) {
+                                continue;
+                            }
+                            if let Some(c) = r.body[k + 1..].iter().find(|c| matches!(c, RB::Pos(m) if !on_demand.contains(&m.rel) && m.args.iter().any(|t| { let mut ws = Vec::new(); t.vars(&mut ws); ws.contains(&v) }))) {
+                                pos_binds(c, &mut bound);
+                                before.push(c.clone());
+                            }
+                        }
+                    }
                     let mut mask = 0u64;
                     let mut args = Vec::new();
                     let mut eqs = Vec::new();

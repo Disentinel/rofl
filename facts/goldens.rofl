@@ -1238,7 +1238,7 @@ golden_cost("concat_builtin", 138, 642).
 golden_cost("concat_recursion", 126, 586).
 golden_cost("concat_value", 56498, 113034).
 golden_cost("cost_shapes_model", 323327, 325137).
-golden_cost("demand_asked_hole", 258, 899).
+golden_cost("demand_asked_hole", 263, 898).
 golden_cost("demand_chain", 2248, 2795).
 golden_cost("demand_cycle", 194, 718).
 golden_cost("demand_cycle_cut", 142, 647).
