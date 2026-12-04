@@ -87,7 +87,7 @@ impl Set {
     pub fn contains(&self, row: &[Val]) -> bool {
         let w = self.w;
         let rows = &self.rows;
-        self.table.find(crate::mesh::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some()
+        self.table.find(crate::mesh::val::hash_row(0, row), |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)).is_some()
     }
 
     /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.
@@ -99,7 +99,7 @@ impl Set {
         let w = self.w;
         let key = &self.rows[i * w..i * w + w - 1];
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).is_some_and(|&j| j as usize != i)
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).is_some_and(|&j| j as usize != i)
     }
 
     /// Bytes held: (rows, table).
@@ -140,7 +140,7 @@ impl Set {
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).map(|&j| rows[j as usize * w + w - 1])
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map(|&j| rows[j as usize * w + w - 1])
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
@@ -151,7 +151,7 @@ impl Set {
     pub fn find(&self, row: &[Val]) -> Option<usize> {
         let w = self.w;
         let rows = &self.rows;
-        self.table.find(crate::mesh::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).map(|&i| i as usize)
+        self.table.find(crate::mesh::val::hash_row(0, row), |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)).map(|&i| i as usize)
     }
 
     /// Row `i` taken out: no longer found, its derivations dropped; the same row given again is a new one.
@@ -181,14 +181,14 @@ impl Set {
         let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
         let rows = &self.rows;
-        if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
+        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
         }
         let mut cell = None;
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
-            if let Some(&j) = self.cells.find(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
                 if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
                     return Ins::Worse;
                 }
@@ -202,7 +202,7 @@ impl Set {
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         if let Some(hk) = cell {
             let key = &rows[i * w..i * w + w - 1];
-            match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+            match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
                 Some(j) => *j = i as u32,
                 None => {
                     self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
@@ -221,7 +221,7 @@ impl Set {
         let key = &row[..w - 1];
         let hk = crate::mesh::val::hash_row(2, key);
         let rows = &self.rows;
-        let at = self.cells.find(hk, |&i| &rows[i as usize * w..i as usize * w + w - 1] == key).copied();
+        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied();
         let old = at.map(|i| rows[i as usize * w + w - 1]);
         let v = match old {
             None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
@@ -243,7 +243,7 @@ impl Set {
         let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
         let rows = &self.rows;
-        if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
+        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
         }
         let i = self.n;
@@ -252,7 +252,7 @@ impl Set {
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         let key = &rows[i * w..i * w + w - 1];
-        match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
+        match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
             Some(j) => *j = i as u32,
             None => {
                 self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
@@ -333,17 +333,19 @@ impl Batch {
     }
 
     fn index(rows: &[Val], w: usize, k: usize) -> HashTable<u32> {
-        let mut index = HashTable::new();
         if k == 0 || w == 0 {
-            return index;
+            return HashTable::new();
         }
         let n = rows.len() / w;
+        // as many places as keys, made at once: the rows are sorted, so a key's rows are together
+        let keys = (0..n).filter(|&i| i == 0 || !same(&rows[(i - 1) * w..(i - 1) * w + k], &rows[i * w..i * w + k])).count();
+        let mut index = HashTable::with_capacity(keys);
         let mut i = 0;
         while i < n {
             let key = &rows[i * w..i * w + k];
             index.insert_unique(crate::mesh::val::hash_row(1, key), i as u32, |&j| crate::mesh::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
             let mut j = i + 1;
-            while j < n && &rows[j * w..j * w + k] == key {
+            while j < n && same(&rows[j * w..j * w + k], key) {
                 j += 1;
             }
             i = j;
@@ -397,7 +399,7 @@ impl Arrangement {
                     }
                 }
                 let mut i = lo;
-                while i < n && &b.rows[i * w..(i + 1) * w] == k {
+                while i < n && same(&b.rows[i * w..(i + 1) * w], k) {
                     b.kill(i, tag >> 56);
                     i += 1;
                 }
@@ -460,10 +462,10 @@ impl Arrangement {
                 continue;
             }
             let rows = &b.rows;
-            let Some(&start) = b.index[ki].find(h, |&i| &rows[i as usize * w..i as usize * w + k] == key) else { continue };
+            let Some(&start) = b.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)) else { continue };
             let n = rows.len() / w;
             let mut i = start as usize;
-            while i < n && &rows[i * w..i * w + k] == key {
+            while i < n && same(&rows[i * w..i * w + k], key) {
                 if !b.gone(i, before) {
                     f(&rows[i * w..(i + 1) * w]);
                 }
@@ -485,7 +487,7 @@ impl Arrangement {
             }
             let rows = &b.rows;
             let start = if k == 0 { 0 } else {
-                let Some(&start) = b.index[ki].find(h, |&i| &rows[i as usize * w..i as usize * w + k] == key) else { continue };
+                let Some(&start) = b.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)) else { continue };
                 start
             };
             let row = |i: usize| &rows[i * w..(i + 1) * w];
@@ -494,12 +496,12 @@ impl Arrangement {
                 if t < 0 {
                     continue;
                 }
-                let end = lo + bound(hi - lo, |i| &row(lo + i)[..k] == key);
+                let end = lo + bound(hi - lo, |i| same(&row(lo + i)[..k], key));
                 hi = lo + bound(end - lo, |i| vint(row(lo + i)) <= t);
                 lo += bound(hi - lo, |i| vint(row(lo + i)) <= t - m);
             }
             let mut i = lo;
-            while i < hi && &row(i)[..k] == key {
+            while i < hi && same(&row(i)[..k], key) {
                 if !b.gone(i, before) {
                     f(row(i));
                 }
@@ -569,6 +571,12 @@ fn merge(a: &[Val], b: &[Val], w: usize) -> Vec<Val> {
 fn merge_factor() -> usize {
     static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *F.get_or_init(|| std::env::var("DIST_MERGE").ok().and_then(|v| v.parse().ok()).unwrap_or(2))
+}
+
+/// Two rows alike, word by word: short rows are compared inline, not by a call out to memcmp.
+#[inline(always)]
+pub fn same(a: &[Val], b: &[Val]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y)
 }
 
 #[inline]
