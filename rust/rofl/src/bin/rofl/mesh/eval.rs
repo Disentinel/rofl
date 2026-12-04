@@ -527,6 +527,13 @@ pub fn build(t: &T, slots: &[Val]) -> Val {
     match t {
         T::Var(v) => slots[*v as usize],
         T::Const(c) => *c,
+        T::Func(name, args) if args.len() <= 16 => {
+            let mut vs = [0 as Val; 16];
+            for (x, a) in vs.iter_mut().zip(args) {
+                *x = build(a, slots);
+            }
+            val::dict().func(*name, &vs[..args.len()])
+        }
         T::Func(name, args) => {
             let vs: Vec<Val> = args.iter().map(|a| build(a, slots)).collect();
             val::dict().func(*name, &vs)
@@ -1126,8 +1133,15 @@ fn pattern(t: &T, v: Val, fresh: &[u16], set: &mut u64, slots: &mut [Val]) -> bo
             if !val::is_func(v) {
                 return false;
             }
-            match val::dict().get(v) {
-                Some(val::Entry::Func(n, vs)) if n == *name && vs.len() == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
+            let mut vs = [0 as Val; 16];
+            if args.len() > vs.len() {
+                return match val::dict().get(v) {
+                    Some(val::Entry::Func(n, vs)) if n == *name && vs.len() == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
+                    _ => false,
+                };
+            }
+            match val::dict().func_into(v, &mut vs) {
+                Some((n, len)) if n == *name && len == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
                 _ => false,
             }
         }

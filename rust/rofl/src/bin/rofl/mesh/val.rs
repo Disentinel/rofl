@@ -173,7 +173,25 @@ impl Dict {
 
     pub fn func(&self, name: Val, args: &[Val]) -> Val {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
-        self.put((homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC, Entry::Func(name, args.to_vec()))
+        let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
+        // a term made before is found without making its entry again
+        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v) {
+            Some(Entry::Func(n, a)) if *n == name && a[..] == *args => return v,
+            _ => {}
+        }
+        self.put(v, Entry::Func(name, args.to_vec()))
+    }
+
+    /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
+    /// `v` is no term held or has more arguments than `out` holds.
+    pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
+        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v)? {
+            Entry::Func(n, a) if a.len() <= out.len() => {
+                out[..a.len()].copy_from_slice(a);
+                Some((*n, a.len()))
+            }
+            _ => None,
+        }
     }
 
     pub fn text(&self, v: Val) -> Option<String> {
