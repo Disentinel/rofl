@@ -3225,7 +3225,7 @@ impl Worker {
                 } else {
                     src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots))
                 };
-                self.cx.unsure = (unknown && !(sure && !src_cond(src, &row))) as u32;
+                self.cx.unsure = (unknown && (!sure || src_cond(src, &row))) as u32;
                 if ok && prog.rels[rel].open && !unknown {
                     if let Some(it) = instance(src, &row, &slots) {
                         self.cx.emit(&prog, rel, &it, r, &[AXIOM]);
@@ -3440,7 +3440,7 @@ impl Worker {
                     self.cx.uread.push((rel, row.clone()));
                     let (sure, labs) = row_labels(&prog, rel, &row);
                     self.cx.ulabs = labs;
-                    self.cx.unsure = !(sure && !src_cond(src, &row)) as u32;
+                    self.cx.unsure = (!sure || src_cond(src, &row)) as u32;
                     if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
                         self.cx.ulat.push((l, row[..k].to_vec()));
                     }
