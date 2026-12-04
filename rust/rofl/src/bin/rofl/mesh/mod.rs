@@ -858,10 +858,12 @@ pub fn main(args: Vec<String>) {
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
-    for (n, a, rows) in facts.iter().filter(|(n, _, _)| n.split('[').next().is_some_and(|x| let_go.contains(x))) {
-        let mut seen: crate::mesh::HashSet<&[u64]> = Default::default();
+    // (as the change leaves them: what it adds counted, what it takes out not)
+    let out: crate::mesh::HashSet<(&str, &[u64])> = gone_rows.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).map(move |r| (n.as_str(), r))).collect();
+    let mut seen: crate::mesh::HashSet<(&str, &[u64])> = Default::default();
+    for (n, a, rows) in facts.iter().chain(then_rows.iter()).filter(|(n, _, _)| n.split('[').next().is_some_and(|x| let_go.contains(x))) {
         let e = given_census.entry(n.clone()).or_default();
-        for row in rows.chunks((*a).max(1)).filter(|r| seen.insert(*r)) {
+        for row in rows.chunks((*a).max(1)).filter(|r| !out.contains(&(n.as_str(), *r)) && seen.insert((n.as_str(), *r))) {
             e.0 += 1;
             e.1 = e.1.wrapping_add(val::hash_row(7, if *a == 0 { &[] } else { row }));
         }

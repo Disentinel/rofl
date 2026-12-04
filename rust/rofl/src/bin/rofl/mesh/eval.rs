@@ -3,7 +3,7 @@
 //! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
-use crate::mesh::plan::{AggDef, Program, Step, Ver, M, T};
+use crate::mesh::plan::{AggDef, Program, Step, Ver, B, M, T};
 use crate::mesh::store::{Arrangement, Ins, Order, Set};
 use crate::mesh::val::{self, Val};
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,8 @@ const FAR: u64 = 5 << 60;
 const MARK: u64 = 6 << 60;
 /// A row a change takes out of an arrangement: [KILL | store, row].
 const KIL: u64 = 7 << 60;
+/// An aggregate's group whose members a change moved, told to the worker that folds it: [RFD | into, key].
+const RFD: u64 = 8 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
 const UNKBIT: u64 = 1 << 59;
@@ -278,6 +280,14 @@ pub struct Cx {
     pub broken: crate::mesh::HashSet<u64>,
     pub gone_rows: Vec<(u32, u32)>,
     pub negseed: bool,
+    /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
+    pub folded: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
+    /// The groups a change moved, folded again as the layer takes what comes.
+    pub refold: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// The groups a change gave members to, and those it left with none: what reads them empty goes, or comes, in
+    /// the reader's layer.
+    pub empty_gone: Vec<(usize, Vec<Val>)>,
+    pub empty_come: Vec<(usize, Vec<Val>)>,
     /// A layer's first pass, where it stopped to send.
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
@@ -464,6 +474,26 @@ macro_rules! read_all {
         let $g: Vec<_> = $shards.iter().map(|s| s.read().unwrap()).collect();
         let $sh: Vec<&Vec<Arrangement>> = $g.iter().map(|x| &**x).collect();
     };
+}
+
+/// The rules that read group `key` of aggregate value `rel` as empty, fired: as derivations a change broke (`broken`,
+/// the group now has members) or as new ones (it has none left).
+fn fire_empty(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, rel: usize, key: &[Val], r: u64, broken: bool) {
+    let s = rule_layer(r) as u32;
+    let mut slots = vec![0u64; 64];
+    for &p in &prog.rels[rel].deltas {
+        let plan = &prog.plans[p];
+        let B::Agg(ai, _) = prog.rules[plan.rule].body[plan.src_at] else { continue };
+        let Some(empty) = prog.aggs[ai].empty.filter(|_| prog.aggs[ai].read == rel && prog.rules[plan.rule].stratum == s) else { continue };
+        let (_, src) = plan.src.as_ref().unwrap();
+        let row: Vec<Val> = key.iter().copied().chain([empty]).collect();
+        if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
+            cx.negseed = broken;
+            cx.prem[plan.src_at] = Prem::None;
+            exec(prog, sh, cx, p, 0, &mut slots, r);
+            cx.negseed = false;
+        }
+    }
 }
 
 #[inline]
@@ -1217,6 +1247,10 @@ impl Cx {
             broken: Default::default(),
             gone_rows: Vec::new(),
             negseed: false,
+            folded: Default::default(),
+            refold: Default::default(),
+            empty_gone: Vec::new(),
+            empty_come: Vec::new(),
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
@@ -1334,7 +1368,7 @@ impl Cx {
             }
             self.mark(f, true);
         } else {
-            if wit.len() == 1 && wit[0] & 0xffff_ffff == AXIOM {
+            if wit.len() == 1 && (wit[0] & 0xffff_ffff == AXIOM || wit[0] & 0xffff_ffff == FOLDED) {
                 self.retracted.insert(f);
             }
             if self.negseed {
@@ -1347,6 +1381,22 @@ impl Cx {
             self.mark(f, false);
         }
         self.news.entry(next_round(cur)).or_default().push((rel as u32, i as u32));
+    }
+
+    /// A group of aggregate value `rel` a change moved: its value may go, and it is folded again.
+    /// True where the group had no value: what read it as empty may go.
+    fn refold_old(&mut self, prog: &Program, rel: usize, key: Vec<Val>, cur: u64) -> bool {
+        let old = self.folded.get(&(rel, key.clone())).cloned();
+        if !self.refold.insert((rel, key)) {
+            return false;
+        }
+        match old {
+            Some(old) => {
+                self.emit(prog, rel, &old, cur, &[FOLDED]);
+                false
+            }
+            None => true,
+        }
     }
 
     /// Fact `f` may go (or is held after all): every worker is told.
@@ -1921,7 +1971,8 @@ pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
     let (n, by) = all.entry(rel).or_default();
     let mut kb = Vec::with_capacity(p.key.len());
     let mut vb = Vec::with_capacity(p.to.len());
-    for row in set.rows[..set.n * set.w].chunks(set.w.max(1)) {
+    // (a row a change took out holds no value)
+    for row in set.held().filter(|_| set.w > 0) {
         if row.contains(&any()) {
             continue;
         }
@@ -2329,7 +2380,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             let mut found = None;
-            arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |row| found = Some((row[n], row.as_ptr())));
+            let (ver, vc) = view(cur);
+            arrs[o][st].look(ki, &kb[..n], ver, vc, |row| found = Some((row[n], row.as_ptr())));
             cx.prem[*at] = match found {
                 Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
                 None => Prem::None,
@@ -3032,6 +3084,8 @@ impl Worker {
         if e > self.cx.epoch {
             self.cx.epoch = e;
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
+            self.cx.empty_gone.clear();
+            self.cx.empty_come.clear();
         }
     }
 
@@ -3062,6 +3116,32 @@ impl Worker {
             let mut news = Vec::new();
             match phase(t) {
                 OVER => {
+                    // the groups of this layer's aggregates whose members came or went: told to the worker that folds them
+                    let mut moved: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
+                    for ag in prog.aggs.iter().filter(|ag| prog.rels[ag.into].stratum == s) {
+                        let set = &self.cx.sets[ag.of];
+                        let rows = self.cx.gone_rows.iter().filter(|&&(r, _)| r as usize == ag.of).map(|&(_, i)| i as usize).chain((self.cx.epoch_n.get(ag.of).copied().unwrap_or(0)..set.n).filter(|&i| !set.superseded(i)));
+                        let st = prog.arrs[ag.arr].store;
+                        for i in rows {
+                            let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                            let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+                            let o = owner_key(&prog, st, &srow, self.cx.peers);
+                            if o == self.cx.me {
+                                moved.insert((ag.into, row[..ag.group].to_vec()));
+                            } else {
+                                self.cx.out_hop[o].push(RFD | ag.into as u64);
+                                self.cx.out_hop[o].extend_from_slice(&row[..ag.group]);
+                            }
+                        }
+                    }
+                    for (rel, key) in moved {
+                        if self.cx.refold_old(&prog, rel, key.clone(), t) {
+                            self.cx.empty_gone.push((rel, key));
+                        }
+                    }
+                    for (rel, key) in self.cx.empty_gone.clone() {
+                        self.fire_empty(rel, &key, t, true);
+                    }
                     // what may go: read from what went below and the given facts of this layer taken out, and blocked
                     // by what came below under a negation
                     if s > 0 {
@@ -3100,6 +3180,20 @@ impl Worker {
                     }
                     news.extend(added(&self.cx, s, false));
                     news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
+                    // the groups the change moved, folded again: their values come as new in the next round
+                    if !self.cx.refold.is_empty() {
+                        let keys: Vec<(usize, Vec<Val>)> = self.cx.refold.iter().cloned().collect();
+                        self.fold(s as u64, t);
+                        // a group left with no member is read as empty again
+                        for k in keys {
+                            if !self.cx.folded.contains_key(&k) {
+                                self.cx.empty_come.push(k);
+                            }
+                        }
+                    }
+                    for (rel, key) in self.cx.empty_come.clone() {
+                        self.fire_empty(rel, &key, t, false);
+                    }
                 }
             }
             if news.is_empty() {
@@ -3108,6 +3202,11 @@ impl Worker {
             self.cx.news.insert(t, news);
         }
         self.fire(t)
+    }
+
+    fn fire_empty(&mut self, rel: usize, key: &[Val], r: u64, broken: bool) {
+        read_all!(self.shards, g, sh);
+        fire_empty(&self.prog, &sh, &mut self.cx, rel, key, r, broken);
     }
 
     /// Put every row bound for round `r` or earlier into its arrangement.
@@ -3214,7 +3313,7 @@ impl Worker {
             }
             for &p in plans {
                 let plan = &prog.plans[p];
-                if prog.rules[plan.rule].stratum != s {
+                if prog.rules[plan.rule].stratum != s || epoch_of(r) == 0 && matches!(prog.rules[plan.rule].body[plan.src_at], B::Agg(..)) {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
@@ -3500,6 +3599,7 @@ impl Worker {
     /// The aggregates whose value is of layer `s`: each worker folds the groups its share of the members holds.
     fn fold(&mut self, s: u64, t: u64) {
         let prog = Arc::clone(&self.prog);
+        let refold = (epoch_of(t) > 0).then(|| std::mem::take(&mut self.cx.refold));
         // a dominance body's premises are done below the relation it compares: read whole as its layer starts
         for &(l, b) in &prog.dom_reads {
             if prog.rels[l].stratum as u64 != s {
@@ -3599,14 +3699,14 @@ impl Worker {
                 let mut newg: Vec<Vec<Val>> = Vec::new();
                 let mut only: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
                 let mut decided: crate::mesh::HashMap<Vec<Val>, Val> = crate::mesh::HashMap::default();
-                for b in &a.batches {
-                    for row in b.rows.chunks_exact(w.max(1)) {
-                        let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
+                {
+                    let mut member = |srow: &[Val]| {
+                        let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| srow[i]).collect() };
                         let key = row[..g].to_vec();
                         let e = acc.entry(key.clone()).or_insert((0, None));
                         if ag.op == "dom" {
                             fronts.entry(key).or_default().push(row);
-                            continue;
+                            return;
                         }
                         if let Some(j) = join {
                             let v = match joins.get(&key) {
@@ -3621,7 +3721,7 @@ impl Worker {
                                     bad.insert(key, "agg_type_error");
                                 }
                             }
-                            continue;
+                            return;
                         }
                         if !ag.desc.is_empty() {
                             let n = ag.desc.len();
@@ -3631,7 +3731,7 @@ impl Worker {
                                     bad.insert(key, "agg_type_error");
                                 }
                             }
-                            continue;
+                            return;
                         }
                         match ag.op.as_str() {
                             "count" => e.0 += 1,
@@ -3665,6 +3765,23 @@ impl Worker {
                                     bad.insert(key, "agg_type_error");
                                 }
                             },
+                        }
+                    };
+                    match &refold {
+                        None => {
+                            for b in &a.batches {
+                                for row in b.rows.chunks_exact(w.max(1)) {
+                                    member(row);
+                                }
+                            }
+                        }
+                        // a change: only the groups whose members it changed, and only what is held
+                        Some(o) => {
+                            let ar = &prog.arrs[ag.arr];
+                            for (_, k) in o.iter().filter(|(r, _)| *r == ag.into) {
+                                let kb: Vec<Val> = (0..ar.key.len()).map(|i| k[store.perm[i]]).collect();
+                                a.look(ar.ki, &kb, Ver::All, 0, &mut member);
+                            }
                         }
                     }
                 }
@@ -3965,7 +4082,14 @@ impl Worker {
                 }
             }
         }
+        for k in refold.iter().flatten() {
+            self.cx.folded.remove(k);
+        }
+        let live = crate::mesh::plan::LIVE.load(std::sync::atomic::Ordering::Relaxed);
         for (rel, row) in out {
+            if live {
+                self.cx.folded.insert((rel, row[..row.len() - 1].to_vec()), row.clone());
+            }
             self.cx.emit(&prog, rel, &row, t, &[FOLDED]);
         }
         for (ai, mut row, why) in holes {
@@ -4047,6 +4171,15 @@ impl Worker {
                     }
                     self.cx.negseed = false;
                     i += 1 + w + nw;
+                }
+                RFD => {
+                    let rel = (h & !KIND) as usize;
+                    let g = prog.rels[rel].arity - 1;
+                    let key = data[i + 1..i + 1 + g].to_vec();
+                    if self.cx.refold_old(&prog, rel, key.clone(), cur) {
+                        self.cx.empty_gone.push((rel, key));
+                    }
+                    i += 1 + g;
                 }
                 MARK => {
                     if h & 1 == 1 { &mut self.cx.held } else { &mut self.cx.over }.insert(data[i + 1]);

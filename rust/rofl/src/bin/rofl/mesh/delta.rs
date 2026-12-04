@@ -115,8 +115,13 @@ pub fn barred(prog: &Program, negs: bool) -> Vec<bool> {
             }
         }
     }
+    // an aggregate a change folds again by group (not in an excise, which joins nothing): one of a group's members
+    // alone
     for a in &prog.aggs {
-        barred[a.of] = true;
+        let by_group = !negs && (a.empty.is_none() || a.op == "count" || a.op == "sum") && a.desc.is_empty() && a.pct.is_none() && ["count", "sum", "min", "max", "and", "or"].contains(&a.op.as_str());
+        if !by_group {
+            barred[a.of] = true;
+        }
     }
     for t in &prog.thrs {
         barred[t.of] = true;

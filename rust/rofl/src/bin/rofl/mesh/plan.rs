@@ -1589,6 +1589,15 @@ impl Program {
             }
         }
         if LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+            // a change of an aggregate's value fires the rule that reads it (a world's first evaluation reads it in place)
+            for i in (0..body.len()).filter(|&i| matches!(body[i], B::Agg(..))) {
+                let B::Agg(ai, _) = &body[i] else { unreachable!() };
+                let read = self.aggs[*ai].read;
+                let plan = self.plan(r, Some(i), Some(i))?;
+                self.plans.push(plan);
+                let k = self.plans.len() - 1;
+                self.rels[read].deltas.push(k);
+            }
             for i in (0..body.len()).filter(|&i| matches!(body[i], B::Neg(_))) {
                 let B::Neg(a) = &body[i] else { unreachable!() };
                 if self.rels[a.rel].tree.is_some() {
@@ -1693,7 +1702,15 @@ impl Program {
         let mut left: Vec<usize> = (0..body.len()).filter(|i| Some(*i) != src || matches!(body[*i], B::Neg(_))).collect();
         let mut steps = Vec::new();
         let src_acts = src.map(|i| {
-            let (B::Pos(a) | B::Neg(a)) = &body[i] else { unreachable!() };
+            let agg_src;
+            let a = match &body[i] {
+                B::Pos(a) | B::Neg(a) => a,
+                B::Agg(ai, args) => {
+                    agg_src = Atom { rel: self.aggs[*ai].read, args: args.clone() };
+                    &agg_src
+                }
+                B::Op(..) => unreachable!(),
+            };
             let cols: Vec<usize> = (0..a.args.len()).collect();
             let acts = Self::matches(&a.args, &cols, &mut bound);
             // a place only the negation names is any value when it is checked again

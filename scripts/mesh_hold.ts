@@ -33,6 +33,7 @@ function run(a: string[]): Promise<[number, string, string]> {
 }
 
 const counts: Record<string, number> = {};
+const reasons: Record<string, number> = {};
 let bad = 0;
 async function one(w: World) {
   if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
@@ -41,7 +42,11 @@ async function one(w: World) {
   if (c0 !== 0) { counts.refused = (counts.refused || 0) + 1; return; }
   const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : '--hold', N, ...files]);
   let v: string;
-  if (c1 === 3 && /then: not by delta/.test(e1)) v = 'declined';
+  if (c1 === 3 && /then: not by delta/.test(e1)) {
+    v = 'declined';
+    const why = (e1.match(/then: not by delta: ([^\n]*)/)?.[1] ?? '').replace(/\(.*$/, '').trim();
+    reasons[why] = (reasons[why] || 0) + 1;
+  }
   else if (c1 === 0 && o0 === o1) v = 'same';
   else {
     v = 'DIFFERENT';
@@ -53,5 +58,6 @@ async function one(w: World) {
 }
 let i = 0;
 await Promise.all(Array.from({ length: jobs }, async () => { while (i < all.length) await one(all[i++]); }));
+if (Object.keys(reasons).length) console.error('declined because:', JSON.stringify(reasons));
 console.log(JSON.stringify(counts));
 process.exit(bad ? 1 : 0);
