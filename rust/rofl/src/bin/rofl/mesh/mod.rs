@@ -1183,6 +1183,17 @@ pub fn main(args: Vec<String>) {
                                     if s == wk.prog.strata as u64 {
                                         late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
+                                        if std::env::var("MESH_SHARE_HOMES").is_ok() {
+                                            let mut hs = SHARE_HOMES.lock().unwrap();
+                                            hs.resize(1 << 16, 0);
+                                            for set in wk.cx.sets.iter().filter(|s| s.w > 0) {
+                                                for row in set.rows[..set.n * set.w].chunks(set.w) {
+                                                    if let Some(m) = val::home(row[0]) {
+                                                        hs[m as usize] += 1;
+                                                    }
+                                                }
+                                            }
+                                        }
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
                                             if wk.cx.gone[r].is_none() && !shown[r] {
@@ -1311,6 +1322,15 @@ pub fn main(args: Vec<String>) {
         let st = stats.lock().unwrap();
         let sum = |f: fn(&eval::Stats) -> u64| st.iter().map(f).sum::<u64>();
         eprintln!("engine {i}: firings {}, facts {}, reads {}, probes {}, sent {}", sum(|s| s.firings), sum(|s| s.derived), sum(|s| s.reads), sum(|s| s.probes), sum(|s| s.sent));
+        if std::env::var("MESH_SHARE_HOMES").is_ok() {
+            let hs = SHARE_HOMES.lock().unwrap();
+            let mut by: Vec<(u64, usize)> = hs.iter().enumerate().map(|(m, n)| (*n, m)).filter(|x| x.0 > 0).collect();
+            by.sort_unstable_by(|a, b| b.cmp(a));
+            eprintln!("engine {i} homes {} rows {}", by.len(), by.iter().map(|x| x.0).sum::<u64>());
+            for (n, m) in by.iter().take(15) {
+                eprintln!("engine {i} home {m}: {n}");
+            }
+        }
         if std::env::var("MESH_SHARE_RELS").is_ok() {
             let res = results.lock().unwrap();
             let mut by: Vec<(usize, &str)> = res.iter().enumerate().map(|(r, e)| (e.0, prog.rels[r].name.as_str())).filter(|x| x.0 > 0).collect();
@@ -2360,6 +2380,9 @@ fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> cr
     }
     out
 }
+
+/// MESH_SHARE_HOMES: the rows this process concluded, by the home of their first value.
+static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
 /// `tcp://HOST:PORT,...`.
