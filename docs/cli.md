@@ -663,7 +663,7 @@ does. A world that meets a wall is explained as far as it went (exit 3). `--json
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
 
 Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by. A rule holed by a
-builtin's fault (`str_sub` past the end of a string) leaves what it concludes unknown, and the engine carries that
+builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
 unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
 holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
