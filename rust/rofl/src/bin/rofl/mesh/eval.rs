@@ -261,6 +261,8 @@ pub struct Cx {
     dom_ready: crate::mesh::HashSet<usize>,
     /// The `unknown(A)` notes held until A's layer is done.
     pending_meta: Vec<(usize, Vec<Val>, usize)>,
+    /// A threshold's groups with members that may be there, read in a layer above: counted once their layer is done.
+    pending_thr: Vec<(usize, Vec<Val>)>,
     dom_wait: Vec<(usize, Vec<Val>, u64, Vec<u64>)>,
 }
 
@@ -1169,6 +1171,7 @@ impl Cx {
             pending_wd: Vec::new(),
             dom_ready: Default::default(),
             pending_meta: Vec::new(),
+            pending_thr: Vec::new(),
             dom_wait: Vec::new(),
             prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
             open_src: None,
@@ -1439,7 +1442,7 @@ impl Cx {
             cnt.push(val::int(n));
             self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
             // with the members that may be there, the count may reach further
-            if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())) {
+            if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())).filter(|_| prog.rels[c].stratum <= prog.rels[rel].stratum) {
                 cnt[g] = val::int(n + u);
                 self.emit_unknown(prog, c, &cnt, cur);
             }
@@ -1525,10 +1528,17 @@ impl Cx {
             if !row[..g].contains(&unk()) {
                 let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
                 *u += 1;
-                let n = *u + self.counts.get(&(rel, row[..g].to_vec())).copied().unwrap_or(0);
-                let mut cnt = row[..g].to_vec();
-                cnt.push(val::int(n));
-                self.emit_unknown(prog, c, &cnt, cur);
+                // read above: counted once the members are all in, so the known ones are counted first in any order
+                if prog.rels[c].stratum > prog.rels[rel].stratum {
+                    if *u == 1 {
+                        self.pending_thr.push((rel, row[..g].to_vec()));
+                    }
+                } else {
+                    let n = *u + self.counts.get(&(rel, row[..g].to_vec())).copied().unwrap_or(0);
+                    let mut cnt = row[..g].to_vec();
+                    cnt.push(val::int(n));
+                    self.emit_unknown(prog, c, &cnt, cur);
+                }
             }
         }
         let r = next_round(cur);
@@ -3007,12 +3017,31 @@ impl Worker {
         }
     }
 
+    /// The counts of the thresholds of the layers below `s` with members that may be there: the known count and each
+    /// one more that may be.
+    fn settle_thr(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_thr).into_iter().partition(|(r, _)| (prog.rels[*r].stratum as u64) < s);
+        self.cx.pending_thr = later;
+        for (rel, g) in now {
+            let Some(c) = prog.rels[rel].thr else { continue };
+            let n = self.cx.counts.get(&(rel, g.clone())).copied().unwrap_or(0);
+            let u = self.cx.ucounts.get(&(rel, g.clone())).copied().unwrap_or(0);
+            for k in 1..=u {
+                let mut cnt = g.clone();
+                cnt.push(val::int(n + k));
+                self.cx.emit_unknown(&prog, c, &cnt, t);
+            }
+        }
+    }
+
     /// Layer `s` starts: its rules run over every fact there is.
     pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
         self.settle_wd(Some(s), t);
         self.settle_meta(s, t);
+        self.settle_thr(s, t);
         if !self.prog.doms.is_empty() {
             let prog = Arc::clone(&self.prog);
             self.cx.sub_check(&prog, s, t);

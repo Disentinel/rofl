@@ -572,7 +572,10 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     if let Some(rels) = question_rels(o) {
         if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
     }
-    evaluate_world(o, s);
+    match mesh_world(o) {
+        Some(m) => *s = m,
+        None => evaluate_world(o, s),
+    }
     let least = cool_and_go_on(o, s);
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     // (a world known larger than the cache gives is refused before its files' facts are read again: a cooled world
@@ -770,6 +773,21 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 }
 
 /// The world evaluated, retracted and explained as the flags ask; with `--ticks`, its ticks run instead.
+/// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
+/// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
+/// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
+fn mesh_world(o: &Opts) -> Option<Session> {
+    if o.ticks != 0 || !o.retracts.is_empty() || o.explain || !o.below.is_empty() || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some() {
+        return None;
+    }
+    let mut args = vec!["-w".to_string(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".to_string()];
+    if o.strata { args.push("--strata".into()); }
+    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    args.extend(o.files.iter().cloned());
+    crate::mesh::evaluate(args)
+}
+
 fn evaluate_world(o: &Opts, s: &mut Session) {
     let json = o.json;
     if o.ticks == 0 || !o.retracts.is_empty() {

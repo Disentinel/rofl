@@ -61,12 +61,12 @@ const GOLDEN = path.join(ROOT, 'facts/goldens.rofl');
 // for scripts/agg_breaks.ts. Every profile has the release semantics.
 export const PROFILE = process.env.ROFL_PROFILE || 'release';
 const RUST = path.join(ROOT, 'rust/target', PROFILE, 'rofl');
-/** THE RUST ENGINE IS MESH (2.0): `rofl load` prints the rows of the world and no bookkeeping of the old engine (witness
+/** THE RUST ENGINE IS MESH (2.0): `rofl mesh --state` prints the rows of the world and no bookkeeping of the old engine (witness
  *  lines, ticks, supports), so its answer is judged by the rows of the model's relations, the census `ours` keeps, and a
  *  world its wall cut is not compared further (walls may move). `ROFL_OLD_ENGINE=1` asks the old engine, judged as before. */
 const MESH = !process.env.ROFL_OLD_ENGINE;
 /** one thread a world: the pool runs ROFL_JOBS of them at once, and a wall counted on one thread falls where it falls */
-const LOAD = MESH ? ['load', '-w', '1'] : ['load'];
+const LOAD = MESH ? ['mesh', '-w', '1', '--world', '--state'] : ['load'];
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z]+\]$/.test(rel);
 /** What moved in the model's relations between the golden census and the mesh engine's; none where its wall cut it. */
 function meshMoved(g: Map<string, number>, a: Answer): string[] {

@@ -30,6 +30,19 @@ use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
 pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
 
+/// The world handed to the caller in place of printed: `evaluate` sets it, and takes the session it leaves.
+static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
+
+/// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
+/// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
+/// and the process ended where the evaluation refused it.
+pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
+    HAND.store(true, std::sync::atomic::Ordering::Relaxed);
+    main(args);
+    HANDED.lock().unwrap().take()
+}
+
 static ARGV: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
 
 /// the arguments `rofl mesh` was given, which a round run in a child is given again
@@ -306,6 +319,7 @@ pub fn main(args: Vec<String>) {
     // the shrug rows the rules that read them read: written from an evaluation of the world before them
     // and for a why, which says a shrug's
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+    let hand = HAND.load(std::sync::atomic::Ordering::Relaxed);
     let reads_shrug = asks_why || state || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
@@ -332,10 +346,16 @@ pub fn main(args: Vec<String>) {
     let reads_profile = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if prof::asked(&l.rel))));
     if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
         let out = std::env::temp_dir().join(format!("mesh-profile-{}.rofl", std::process::id()));
+        if hand {
+            return;
+        }
         let st = me().args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
         if !st.as_ref().is_ok_and(|s| s.success()) {
             eprintln!("refused: the evaluation to be profiled failed ({st:?})");
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        }
+        if hand {
+            return;
         }
         let st = me().args(argv()).arg(&out).status();
         let _ = std::fs::remove_file(&out);
@@ -494,6 +514,9 @@ pub fn main(args: Vec<String>) {
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
         // the current engine, unfolding each call, has not: such readers are evaluated on what the calls answered
         Err(e) if e.contains("can be settled first") && std::env::var("MESH_DEMAND_PLAIN").is_err() => {
+            if hand {
+                return;
+            }
             let st = me().args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
@@ -501,6 +524,9 @@ pub fn main(args: Vec<String>) {
             // the stock evaluator judges the program by its table before it orders anything
             let mut e = e;
             if strata && e.contains("can be settled first") && std::env::var("MESH_CUT_NEG").is_err() {
+                if hand {
+                    return;
+                }
                 let st = me().args(argv()).env("MESH_CUT_NEG", "1").status();
                 std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
             }
@@ -719,7 +745,7 @@ pub fn main(args: Vec<String>) {
             shown[i] |= w.derived.contains(&r.name);
         }
     }
-    if state {
+    if state || hand {
         shown.iter_mut().for_each(|s| *s = true);
     }
     let printed = shown.clone();
@@ -762,7 +788,7 @@ pub fn main(args: Vec<String>) {
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
-    let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
+    let keep_sets = hand || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -1201,6 +1227,9 @@ pub fn main(args: Vec<String>) {
                 }
             }
             drop(results);
+            if hand {
+                return;
+            }
             let st = me().args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
             let _ = std::fs::remove_file(&f);
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
@@ -1235,6 +1264,9 @@ pub fn main(args: Vec<String>) {
     }
     // a declared function or tree that the evaluation broke refuses the world
     if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && std::env::var("MESH_KEEP_PROMISES").is_err() {
+        if hand {
+            return;
+        }
         let st = me().args(argv()).env("MESH_KEEP_PROMISES", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
@@ -1368,6 +1400,9 @@ pub fn main(args: Vec<String>) {
                         eprintln!("answers of round {round}:\n{text}");
                     }
                     std::fs::write(&f, text).expect("answers written");
+                    if hand {
+                        return;
+                    }
                     let st = me().args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
                     let _ = std::fs::remove_file(&f);
                     std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
@@ -1399,7 +1434,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     // under --explain the census is the second evaluation's
-    for i in by_name.into_iter().filter(|_| !explain && ticks == 0) {
+    for i in by_name.into_iter().filter(|_| !explain && ticks == 0 && !hand) {
         let r = &prog.rels[i];
         // a request round's answers come by delta after the lower stage was cut: what they derive is kept
         if r.name.split('[').next().is_some_and(|n| let_go.contains(n)) && std::env::var_os("MESH_REQ_ROUND").is_none() {
@@ -1458,13 +1493,17 @@ pub fn main(args: Vec<String>) {
         }
     }
     let mut code = 0;
-    if !whys.is_empty() || !whynots.is_empty() || explain {
+    if hand || !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
             whynot::vias(s, &prog, &kept_sets.lock().unwrap());
             whynot::marks(s, &prog);
         }
+    }
+    if hand {
+        *HANDED.lock().unwrap() = session.take();
+        return;
     }
     if prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget {
         eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
@@ -1597,6 +1636,9 @@ pub fn main(args: Vec<String>) {
                 .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
                 .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
+        if hand {
+            return;
+        }
         let st = me()
             .args(&args)
             .arg("--ticks")
@@ -1647,6 +1689,9 @@ pub fn main(args: Vec<String>) {
             let mut q = String::new();
             d.show(r[1], &mut q);
             args.extend(["--asked".to_string(), q.split('(').next().unwrap_or("").trim().to_string()]);
+        }
+        if hand {
+            return;
         }
         let st = me().args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);

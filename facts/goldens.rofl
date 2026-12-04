@@ -1179,7 +1179,7 @@ golden_cost("agg_threshold_holes", 188, 773).
 golden_cost("agg_threshold_phrase", 259, 1169).
 golden_cost("agg_threshold_reflect", 678, 2211).
 golden_cost("agg_threshold_safety", 194, 851).
-golden_cost("agg_threshold_shrug", 570, 1943).
+golden_cost("agg_threshold_shrug", 569, 1943).
 golden_cost("agg_threshold_strata", 3287, 4858).
 golden_cost("agg_threshold_strata_stock", 3287, 4858).
 golden_cost("agg_threshold_syntax", 3435, 6178).
