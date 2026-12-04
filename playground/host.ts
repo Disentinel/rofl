@@ -169,7 +169,7 @@ const NOT_OURS = (rel: string, home: Record<string, string>) => `${rel} is the k
 /** A sentence or a literal as the writer wrote it: a relation the notebook introduced without the prefix that makes it its own. */
 const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 /** What a notebook writes without introducing a relation: the kernel's tables a program writes by hand (reflect.ts KERNEL_BOOK), and phrases. */
-const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase']);
+const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase', 'asks']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
 type Scanned = { key: string; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string> };
@@ -316,7 +316,7 @@ export class Host {
     read.forEach((r, i) => { for (const rel of r?.defined ?? []) if (!firstDef.has(rel)) firstDef.set(rel, i); });
     const texts: string[] = [], refused = new Set<number>();
     const notebook = this.notebook = new Map();
-    const heads = new Set<string>(), reads = new Set<string>();
+    const heads = new Set<string>(), reads = new Set<string>(), selfAsked = new Set<string>();
     const outs: CellOut[] = parts.map(({ c, clauses }, i) => {
       const errors: string[] = [], notes: string[] = [], at: Record<string, number> = {};
       const r = read[i];
@@ -358,7 +358,7 @@ export class Host {
           said(`the conclusion reads as the model's own sentence "${vocab.say(lit) ?? lit}", with ${free.join(', ')} standing for words of it, so this cell would rewrite the model. It is left out: say the conclusion in words the model does not use, and ask with the same words.`, k);
           texts[i] = ''; refused.add(i);
         }
-        if (!refused.has(i)) { for (const cl of program) heads.add(cl.head.rel); relsOf(program, reads); }
+        if (!refused.has(i)) { for (const cl of program) { heads.add(cl.head.rel); if (cl.head.rel === 'asks' && !cl.body.length && cl.head.args[0]?.k !== 'v') { const r = canonTerm(cl.head.args[0]); selfAsked.add(own.has(r) ? OWN + r : r); } } relsOf(program, reads); }
       } catch (e) {
         const n = Number(/^line (\d+):/.exec((e as Error).message)?.[1] ?? 0), made = r ? (r.rofl.match(/\n/g) ?? []).length === r.roflAt.length ? r.roflAt[n - 1] : undefined : undefined;
         const m = (e as Error).message.replace(/^line (\d+): (.*)$/, (m, n, why) => r ? `${why}, in the rule the reader made of this cell: ${text.split('\n')[Number(n) - 1]?.trim()}` : m);
@@ -382,10 +382,11 @@ export class Host {
       && !over.some((r) => this.kernelRels.has(r))
       && asks.every((as, i) => refused.has(i) || as.every((a) => a.kind !== 'excise' && !this.kernelRels.has(relOf(a.lit))));
     // what the run reads of the model: the relations its lines ask, the cells' own or those they read of it, and what is read after; the world then
-    // evaluates only their cone (docs/demand-cones.md). An excise or a picture reads the whole world.
+    // evaluates only their cone (docs/demand-cones.md). A notebook that says `asks` itself narrows the cells' own to what it asks; a page may read
+    // any of them after the run, so without it they all stay. An excise or a picture reads the whole world.
     const live = asks.flatMap((as, i) => refused.has(i) ? [] : as);
     const cone = live.some((a) => a.kind === 'excise' || a.kind === 'draw') ? undefined
-      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
+      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
     let unresolved: string[] = [], partial = false, model: RunOut['model'];
     let evaluatedWorld: Rofl | undefined;
     // a wall of the clock or the heap says itself; the engine's own, the step budget, is the hole its evaluation left
