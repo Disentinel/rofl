@@ -447,8 +447,18 @@ pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
     }
     let mut homes: Vec<usize> = (0..HOME_PROC.len()).filter(|&m| weight.get(m).is_some_and(|&w| w > 0)).collect();
     homes.sort_unstable_by(|&a, &b| weight[b].cmp(&weight[a]).then(a.cmp(&b)));
+    // a home too large to be dealt whole is spread over every process by its keys' hashes: what is derived of a
+    // file grows faster than the file, so a deal of whole files even in what is given is not even in what is
+    // derived (vs/platform on 3, every file whole: nodes 1.57 M in each process, may_be[flow] 3.78 M in the one
+    // holding the largest file against 1.63 M and 1.66 M)
+    let total: u64 = homes.iter().map(|&m| weight[m]).sum();
+    let limit = total / (procs as u64 * home_split());
     let mut load = vec![0u64; procs];
     for m in homes {
+        if procs > 1 && weight[m] > limit {
+            HOME_PROC[m].store(SPREAD, Relaxed);
+            continue;
+        }
         let p = (0..procs).min_by_key(|&p| (load[p], p)).unwrap();
         load[p] += weight[m];
         HOME_PROC[m].store(p as u16, Relaxed);
@@ -456,15 +466,28 @@ pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
     val::hash_row(procs as u64, &HOME_PROC.iter().map(|p| p.load(Relaxed) as u64).collect::<Vec<_>>())
 }
 
+/// A home dealt to no one process: its keys are placed by their hashes alone.
+const SPREAD: u16 = u16::MAX;
+
+/// How many whole homes of the largest size a process's share holds at least: a home of more than 1/k of a share
+/// is spread. ROFL_HOME_SPLIT, 8 by default: with every home dealt whole under an eighth of a share, the deal of
+/// the given facts is within an eighth of even, and what is derived has room to grow unevenly within that.
+fn home_split() -> u64 {
+    std::env::var("ROFL_HOME_SPLIT").ok().and_then(|v| v.parse().ok()).filter(|&k| k > 0).unwrap_or(8)
+}
+
 /// The worker of hash `h`, its process the home of `first` where it has one.
 #[inline]
 fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
     let procs = PROCS.load(std::sync::atomic::Ordering::Relaxed);
     match first.and_then(val::home) {
-        Some(m) if procs > 1 => {
-            let threads = peers / procs;
-            HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) as usize * threads + (h % threads as u64) as usize
-        }
+        Some(m) if procs > 1 => match HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) {
+            SPREAD => (h % peers as u64) as usize,
+            p => {
+                let threads = peers / procs;
+                p as usize * threads + (h % threads as u64) as usize
+            }
+        },
         _ => (h % peers as u64) as usize,
     }
 }
