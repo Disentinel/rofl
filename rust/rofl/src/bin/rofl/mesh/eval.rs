@@ -1423,7 +1423,11 @@ impl Cx {
                 }
                 let n = self.nbroken.entry(f).or_default();
                 *n += 1;
-                if (*n as usize) < self.sets[rel].witnesses(i).len() {
+                // (a derivation found twice is kept twice: counted once)
+                let mut ks: Vec<u64> = self.sets[rel].witnesses(i).iter().map(|w| broken_key(f, w)).collect();
+                ks.sort_unstable();
+                ks.dedup();
+                if (*n as usize) < ks.len() {
                     return;
                 }
             }

@@ -204,6 +204,8 @@ pub fn main(args: Vec<String>) {
     let mut gone_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut hold = 0u64;
     let mut drop_n = 0u64;
+    let mut churn = 0u64;
+    let mut churned: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = Vec::new();
     let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
     let mut asked_also: Vec<String> = Vec::new();
@@ -266,6 +268,9 @@ pub fn main(args: Vec<String>) {
             // the session handed is to hold every fact: a question mesh does not answer yet reads it
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
+            // `--churn N`: four changes after the fixpoint, every base fact whose hash N divides taken out and given
+            // back, then so by another hash; the world must end as it began
+            "--churn" => churn = args.next().and_then(|n| n.parse().ok()).expect("--churn N"),
             // `--hold N`: every base fact whose hash N divides is held back and given after the fixpoint
             // (`^P` for N: every base fact a value of which begins with P, as the nodes of one file)
             "--hold" => hold = pick_arg(&mut args, &mut pick_pre),
@@ -373,6 +378,21 @@ pub fn main(args: Vec<String>) {
                     then = Some(String::new());
                     plan::LIVE.store(!drop_fresh, std::sync::atomic::Ordering::Relaxed);
                 }
+                if churn > 0 {
+                    for seed in [9, 10] {
+                        let mut out = Vec::new();
+                        for (n, a, rows) in w.facts.iter().filter(|(n, a, _)| !shapes(n) && *a > 0) {
+                            let gone: Vec<&[u64]> = rows.chunks(*a).filter(|r| val::hash_row(seed, r).is_multiple_of(churn)).collect();
+                            if !gone.is_empty() {
+                                out.push((n.clone(), *a, gone.concat()));
+                            }
+                        }
+                        churned.push([out.clone(), Vec::new()]);
+                        churned.push([Vec::new(), out]);
+                    }
+                    then = Some(String::new());
+                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 if hold > 0 {
                     for (n, a, rows) in w.facts.iter_mut().filter(|(n, _, _)| !shapes(n)) {
                         let (keep, held): (Vec<&[u64]>, Vec<&[u64]>) = rows.chunks((*a).max(1)).partition(|r| !picked(r, hold, &pick_pre));
@@ -402,7 +422,7 @@ pub fn main(args: Vec<String>) {
                 if !excises.is_empty() {
                     base0 = w.facts.clone();
                 }
-                if let Some(f) = then.as_ref().filter(|_| hold == 0 && drop_n == 0) {
+                if let Some(f) = then.as_ref().filter(|_| hold == 0 && drop_n == 0 && churn == 0) {
                     let mut all = files.clone();
                     all.push(f.clone());
                     (then_rows, gone_rows) = match world::load(&all, &retract, None) {
@@ -888,6 +908,11 @@ pub fn main(args: Vec<String>) {
             plan::LIVE.store(false, std::sync::atomic::Ordering::Relaxed);
         }
     }
+    for c in churned.iter_mut() {
+        for side in c.iter_mut() {
+            side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| delta::can_add(&prog, &[r], false)));
+        }
+    }
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
@@ -919,7 +944,8 @@ pub fn main(args: Vec<String>) {
     }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
     let live = then.is_some();
-    let mut then_by: Vec<[Vec<(usize, Vec<u64>)>; 2]> = vec![Default::default(); workers];
+    let changes: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
+    let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
         if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
             declined("the world has a wall, ticks or a question that walks it");
@@ -931,7 +957,7 @@ pub fn main(args: Vec<String>) {
             declined("the world says what it does not know");
         }
         let mut rels = Vec::new();
-        for (k, (name, ar, rows)) in gone_rows.iter().map(|x| (0, x)).chain(then_rows.iter().map(|x| (1, x))) {
+        for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
             if shapes(name) {
                 declined(&format!("{name} shapes the program"));
             }
@@ -942,23 +968,27 @@ pub fn main(args: Vec<String>) {
             for (i, w) in then_by.iter_mut().enumerate() {
                 let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
                 if a < b {
-                    w[k].push((rel, if *ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
+                    w[ci][k].push((rel, if *ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
                 }
             }
         }
         let count = |rs: &[(String, usize, Vec<u64>)]| rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
-        eprintln!("then: {} facts held, {} taken out", count(&then_rows), count(&gone_rows));
+        if churn > 0 {
+            eprintln!("then: {} changes, {} facts taken out and given back", changes.len(), changes.iter().map(|c| count(&c[0])).sum::<usize>());
+        } else {
+            eprintln!("then: {} facts held, {} taken out", count(&then_rows), count(&gone_rows));
+        }
         if !delta::can_add(&prog, &rels, false) {
             declined("what it changes reaches a negation, an aggregate, a lattice or a closure");
         }
         if !prog.wit {
             declined("the world keeps no derivations");
         }
-        if prog.derived_by.is_some() && (!gone_rows.is_empty() || !delta::can_add(&prog, &rels, true)) {
+        if prog.derived_by.is_some() && (changes.iter().any(|c| !c[0].is_empty()) || !delta::can_add(&prog, &rels, true)) {
             declined("the world reads its derivations as facts");
         }
     }
-    let then_by: Vec<Mutex<[Vec<(usize, Vec<u64>)>; 2]>> = then_by.into_iter().map(Mutex::new).collect();
+    let then_by: Vec<Mutex<Vec<[Vec<(usize, Vec<u64>)>; 2]>>> = then_by.into_iter().map(Mutex::new).collect();
     let then_by = Arc::new(then_by);
     let keep_all = Arc::new(vec![true; prog.rels.len()]);
     let by_worker = Arc::new(by_worker);
@@ -1083,7 +1113,7 @@ pub fn main(args: Vec<String>) {
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
         let facts = std::mem::take(&mut *by_worker[me].lock().unwrap());
-        let mut then_facts = live.then(|| std::mem::take(&mut *then_by[me].lock().unwrap()));
+        let mut then_facts: std::collections::VecDeque<[Vec<(usize, Vec<u64>)>; 2]> = if live { std::mem::take(&mut *then_by[me].lock().unwrap()).into() } else { Default::default() };
         let mut change_adds: Option<Vec<(usize, Vec<u64>)>> = None;
         let keep_all = Arc::clone(&keep_all);
         let results = Arc::clone(&results2);
@@ -1225,8 +1255,8 @@ pub fn main(args: Vec<String>) {
                                     // last pass; each layer then goes four times (eval::phase)
                                     let t = *c.time();
                                     let end = if epoch_of(t) > 0 { 4 * wk.prog.strata as u64 } else { wk.prog.strata as u64 };
-                                    if s == end && then_facts.is_some() {
-                                        let [gone, adds] = then_facts.take().unwrap();
+                                    if s == end && !then_facts.is_empty() {
+                                        let [gone, adds] = then_facts.pop_front().unwrap();
                                         let e = epoch_of(t) + 1;
                                         wk.load_epoch(e, &gone);
                                         change_adds = Some(adds);
