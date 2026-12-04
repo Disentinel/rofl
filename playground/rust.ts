@@ -57,6 +57,16 @@ export class RustEngine implements Engine {
     return this.world(session, walls, partial);
   }
 
+  edited(world: Rofl, was: string, now: string, walls: Walls): Rofl | undefined {
+    const session = this.sessions.get(world);
+    if (session === undefined) return undefined;
+    // refused whole, the world untouched: a text that does not read
+    // (the edit leaves the world evaluated, by delta or whole: no evaluation after it)
+    let partial: boolean;
+    try { partial = !!this.limited({ op: 'edit', session, was, rofl: now }, walls.stop).partial; } catch { return undefined; }
+    return this.world(session, walls, partial);
+  }
+
   over(world: Rofl, texts: string[], rels: string[], walls: Walls): { world: Rofl; errors: string[][] } | undefined {
     const from = this.sessions.get(world);
     if (from === undefined) return undefined;

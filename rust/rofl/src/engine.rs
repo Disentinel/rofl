@@ -16680,7 +16680,7 @@ impl Eval {
     /// AN OPEN QUESTION THAT HOLDS, OVER A CORPUS, IS A TABLE OF FILES: how many answers each file holds, read off
     /// the units, and the files that hold none. Why a file holds none is not walked here: a row opens when the
     /// question is asked in that file (`whynot_files`), which thaws it alone. An answer is of the file its first
-    /// node names. None for a ground question and for a world whose facts name no file.
+    /// node names. None for a ground question, for a world whose facts name no file and for answers that name none.
     fn held_by_file(&mut self, lit: &Lit, k: &str, found: &[(Subst, PremRef)]) -> Option<String> {
         if self.h.is_ground(lit.persp) && lit.args.iter().all(|a| self.h.is_ground(*a)) {
             return None;
@@ -16705,6 +16705,10 @@ impl Eval {
             if let Some(f) = volumes::first_file(&key) {
                 *held.entry(format!("n{f}")).or_default() += 1;
             }
+        }
+        // answers that name no file (a ledger's ids beside a scanned corpus) are no table of files
+        if held.is_empty() {
+            return None;
         }
         let none: Vec<&String> = files.iter().filter(|f| !held.contains_key(*f)).collect();
         let mut lines = vec![format!("{k} holds: {} answers in {} of {} files", found.len(), files.len() - none.len(), files.len())];
@@ -17249,13 +17253,18 @@ impl Eval {
     /// The text of the file a node prefix names, where this world was given its files' (`lower_texts`), or what they
     /// are cut from (`lower_sources`, read once).
     fn lower_text(&mut self, file: &str) -> Option<String> {
+        self.lower_texts()?.get(file).cloned()
+    }
+
+    /// The texts of the files by the node prefix they name: given, or cut from `lower_sources` once.
+    pub fn lower_texts(&mut self) -> Option<Rc<HashMap<String, String>>> {
         if self.lower_texts.is_none() {
             let sources = self.lower_sources.clone()?;
             let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
             let cut = volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
             self.lower_texts = Some(Rc::new(cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
         }
-        self.lower_texts.as_ref()?.get(file).cloned()
+        self.lower_texts.clone()
     }
 
     /// A FILE THAWED: a fork of this world over the core alone that reads the file's `text` again and evaluates its

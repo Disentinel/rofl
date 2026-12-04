@@ -46,7 +46,7 @@ export type Line = { kind: Kind; text: string; lit: string; rows: Row[]; total: 
 export type CellOut = { id: string; errors: string[]; notes: string[]; lines: Line[]; rofl?: string; at?: Record<string, number> };
 export type Node = { kind: string; file: string; line: number; label: string };
 /** `unresolved`: a relative import or require that names no file of the code, as `file:line 'spec'`; a never holds only as far as these. */
-export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept'; /** what the evaluations of this run spent, the model's and the cells', counted by the engine */ cost?: { steps: number; peakRows: number } };
+export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, kept from one before, or kept and given the edited files' facts by delta */ model?: 'evaluated' | 'kept' | 'edited'; /** what the evaluations of this run spent, the model's and the cells', counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 const LITERAL = /^[a-z_]\w*(?:\[\w+\])?\(/;   // a question may also be asked in ROFL
 
@@ -128,6 +128,16 @@ export function codeFacts(files: Record<string, string>, data: string[] = [], ke
   return { facts, nodes, parseErrors, host: hostFacts([...Object.keys(files), ...data]) };
 }
 
+/** The code's facts that moved between two scans, as the text that goes and the text that comes: each edited file whole (an engine that cut a
+ *  book reads a file's cut lines whole, for the lemmas they prove) and the host's lines that moved; a line that goes and is still the code's comes too. */
+function moved(was: Scanned, now: Scanned): [string, string] {
+  const paths = new Set([...was.byFile.keys(), ...now.byFile.keys()].filter((p) => was.byFile.get(p) !== now.byFile.get(p)));
+  const all = new Set(now.lines), hostWas = new Set(was.host), hostNow = new Set(now.host);
+  const gone = [...[...paths].flatMap((p) => was.byFile.get(p) ?? []), ...was.host.filter((l) => !hostNow.has(l))];
+  const come = [...[...paths].flatMap((p) => now.byFile.get(p) ?? []), ...now.host.filter((l) => !hostWas.has(l)), ...gone.filter((l) => all.has(l))];
+  return [gone.join('\n'), come.join('\n')];
+}
+
 /** Two sets of files of the same paths and texts, compared file by file (a string compare is by reference first). */
 function sameText(a: Record<string, string>, b: Record<string, string>): boolean {
   const ka = Object.keys(a);
@@ -182,7 +192,8 @@ const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase', 'asks']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
-type Scanned = { files: Record<string, string>; data: string[]; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string> };
+type Scanned = { files: Record<string, string>; data: string[]; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string>;
+  /** each file's scan, the same array while its text is */ byFile: Map<string, string[]>; host: string[] };
 
 /** Every relation the clauses conclude or read. */
 function relsOf(program: Clause[], into = new Set<string>()): Set<string> {
@@ -263,6 +274,8 @@ export class Host {
   private fileScans = new Map<string, { src: string; lines: string[] }>();
   private base: Rofl | null = null;
   private baseAsks: Set<string> | undefined;   // what the kept base was asked; undefined: every rule
+  private baseOf: Scanned | null = null;   // the code the kept base was evaluated over
+  private how: RunOut['model'];   // how the last base came: evaluated, kept or edited
   rows = 50;   // answers kept per line
 
   /** `engine`: what evaluates the model over the code and the cells over it (playground/engine.ts); the TypeScript engine evaluates the cells only where the engine cannot. */
@@ -284,7 +297,7 @@ export class Host {
     this.said = new Set([...phraseText.matchAll(/^phrase\((\w+),/gm)].map((m) => m[1]));
     try { this.worldRels = relsOf(parseProgram(model)); } catch { this.worldRels = new Set(); }   // a model that does not parse is said by its load
     this.foreign = new Set([...(boot !== undefined ? relsOf(parseProgram(boot)) : []), ...RESERVED].filter((r) => !this.said.has(r) && !WRITTEN.has(r)));
-    this.scanned = this.base = null;
+    this.scanned = this.base = this.baseOf = null;
     this.shell = null;
     if (kernel !== undefined && l.ok) {
       this.shell = new Rofl({ reuse: false });
@@ -415,7 +428,7 @@ export class Host {
     const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
     let base: Rofl | null = null;
     if (layered) {
-      try { model = this.base ? 'kept' : 'evaluated'; base = this.evaluated(sc, cone, stop); partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
+      try { base = this.evaluated(sc, cone, stop); model = this.how; partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
     }
     lap('model');
     // not layered: the engine evaluates the code and the cells together
@@ -747,20 +760,24 @@ export class Host {
     if (same) return this.scanned!;
     const { facts, nodes, parseErrors, host } = codeFacts(files, data, this.fileScans);
     const all = [...facts, ...host];
-    this.base = null;
-    return this.scanned = { files: { ...files }, data: [...data], facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)) };
+    const byFile = new Map(Object.keys(files).map((p) => [p, this.fileScans.get(p)!.lines]));
+    return this.scanned = { files: { ...files }, data: [...data], facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)), byFile, host };
   }
 
   /** The model evaluated over the code, asked `cone` (undefined: every rule), once per text of the files: a kept world asked less answers as it is,
    *  one asked more grows its cone over what it holds. */
   private evaluated(sc: Scanned, cone: Set<string> | undefined, stop?: Stop): Rofl {
-    const walls = { budget: BUDGET, stop }, kept = this.base, had = this.baseAsks;
+    const walls = { budget: BUDGET, stop }, had = this.baseAsks, was = this.baseOf;
+    let kept = was === sc ? this.base : this.base && was && this.engine.edited ? this.engine.edited(this.base, ...moved(was, sc), walls) ?? null : null;
     this.base = null;
+    if (kept?.store.partialEval) kept = null;
+    this.how = !kept ? 'evaluated' : was === sc ? 'kept' : 'edited';
     let b: Rofl;
     if (kept && (!had || cone && [...cone].every((r) => had.has(r)))) b = kept;
     else if (kept && cone) b = this.engine.asked(kept, [...cone].filter((r) => !had!.has(r)), walls);
     else b = this.engine.evaluated(this.core!, this.model, cone ? [...sc.lines, asksOf(cone)] : sc.lines, walls);
     if (b !== kept) this.baseAsks = cone && had && kept ? new Set([...had, ...cone]) : cone;
+    this.baseOf = sc;
     return b.store.partialEval ? b : this.base = b;   // a world cut short is not kept for the next run
   }
 
