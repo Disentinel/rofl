@@ -14690,6 +14690,18 @@ pub fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64
     if let TermK::Int(v) = t.kind() {
         return Some(v);
     }
+    // a string builtin inside arithmetic (`str_len(F) - 1`) is its value
+    match eval_str_op(h, t, s, fail) {
+        StrOp::Value(v) => {
+            if let TermK::Int(n) = v.kind() {
+                return Some(n);
+            }
+            *fail = STR_TYPE;
+            return None;
+        }
+        StrOp::Refused => return None,
+        StrOp::NotOne => {}
+    }
     if let TermK::Func(i) = t.kind() {
         let args = h.fargs(i).to_vec();
         if args.len() == 2 {
