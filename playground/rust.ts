@@ -45,16 +45,26 @@ export class RustEngine implements Engine {
     const session = this.call({ op: 'fork', session: from }).session;
     this.forks.push(session);
     const errors = lits.flatMap((query) => { try { this.limited({ op: 'retract', session, query }, walls.stop); return []; } catch (e) { return [(e as Error).message.replace(/^the Rust engine refused retract: /, '')]; } });
-    const { partial } = this.limited({ op: 'evaluate', session }, walls.stop);
-    return { world: this.world(session, walls, partial), errors };
+    const ev = this.limited({ op: 'evaluate', session }, walls.stop);
+    return { world: this.world(session, walls, ev), errors };
   }
 
   asked(world: Rofl, rels: string[], walls: Walls): Rofl {
     const session = this.sessions.get(world);
     if (session === undefined) return typescript.asked(world, rels, walls);
     this.limited({ op: 'assert', session, rofl: asksOf(rels) }, walls.stop);
-    const { partial } = this.limited({ op: 'evaluate', session }, walls.stop);
-    return this.world(session, walls, partial);
+    const ev = this.limited({ op: 'evaluate', session }, walls.stop);
+    return this.world(session, walls, ev);
+  }
+
+  edited(world: Rofl, was: string, now: string, walls: Walls): Rofl | undefined {
+    const session = this.sessions.get(world);
+    if (session === undefined) return undefined;
+    // refused whole, the world untouched: a text that does not read
+    // (the edit leaves the world evaluated, by delta or whole: no evaluation after it)
+    let ev: Record<string, any>;
+    try { ev = this.limited({ op: 'edit', session, was, rofl: now }, walls.stop); } catch { return undefined; }
+    return this.world(session, walls, ev);
   }
 
   over(world: Rofl, texts: string[], rels: string[], walls: Walls): { world: Rofl; errors: string[][] } | undefined {
@@ -77,8 +87,8 @@ export class RustEngine implements Engine {
     const errors: string[][] = texts.map(() => []), all = texts.filter((x) => x.trim()).join('\n');
     const load = (rofl: string) => { try { this.limited({ op: 'load', session, rofl }, walls.stop); return undefined; } catch (e) { return (e as Error).message.replace(/^the Rust engine refused load: /, '').split('\n'); } };
     if (all.trim() && load(all)) texts.forEach((x, i) => { if (x.trim()) errors[i] = load(x) ?? []; });
-    const { partial } = this.limited({ op: 'evaluate', session }, walls.stop);
-    return { world: this.world(session, walls, partial), errors };
+    const ev = this.limited({ op: 'evaluate', session }, walls.stop);
+    return { world: this.world(session, walls, ev), errors };
   }
 
   /** A request under what the run has left of its clock and heap; a stop by either is said to the run. */
@@ -88,10 +98,12 @@ export class RustEngine implements Engine {
     return r;
   }
 
-  private world(session: number, walls: Walls, partial: boolean): Rofl {
+  /** The world a session holds, as its evaluation `ev` left it: partial or whole, and what it spent, counted by the engine. */
+  private world(session: number, walls: Walls, ev: Record<string, any>): Rofl {
     const ask = (req: Record<string, unknown>) => this.call({ ...req, session });
-    const world = answered(new Rofl({ space: walls.space, reuse: false }), ask);
-    world.store = rustStore(ask, partial);
+    const world = answered(new Rofl({ space: walls.space, reuse: false }), ask), spent = { steps: ev.steps ?? 0, peakRows: ev.peakRows ?? 0 };
+    world.store = rustStore(ask, !!ev.partial);
+    world.spent = () => spent;
     this.sessions.set(world, session);
     return world;
   }

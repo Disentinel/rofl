@@ -1221,6 +1221,15 @@ why) the world is evaluated whole once, at the end of the request, and a watch i
 (`changes_by` `whole`). Rust only (rust/rofl/tests/edit.rs holds every edit to the world evaluated whole from
 what remains, and its watch to the diff of `rows`).
 
+**A file edited, as one text for another.** `{"op":"edit","session":S,"was":OLD,"rofl":NEW}` swaps the facts of the
+text `OLD` (a file as it was) for those of `NEW` by delta: what `OLD` gives and `NEW` does not goes in one pass, then
+`NEW` comes in. In a world that cut a book below its stage (`cut[fixpointplan](ast_oxc)`, the JS model), the cut
+lines of each file stand as the lemmas they proved: the world's lemmas of the files named go, and each file's lower
+stage, evaluated alone over `NEW`, proves the ones that come, so the caller sends files whole and never thinks of the
+cut. It answers `{"out":n,"added":n,"full":null|WHY,"partial":b}` and leaves the world evaluated. The notebook takes
+an edited code file into its kept world so (playground/host.ts, `model: edited`). Rust only
+(rust/rofl/tests/stages.rs).
+
 **A rule out, as a fact goes.** A rule is facts of the kernel's book, and `edit` takes one out the way it takes a
 fact out: an entry of `out` written as a rule (a clause with a body) is a rule. It is found by its clause, so its
 spacing and the names of its variables need not be the program's; where the program holds two rules that differ only
