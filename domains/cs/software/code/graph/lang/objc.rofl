@@ -1,0 +1,110 @@
+-- objc.rofl — OBJECTIVE-C, DESCRIBED FOR ts-roles.rofl: what c.rofl says of C, and classes and messages.
+-- `@interface T : S` declares the class T, a subclass of S, and its properties (typed fields); the methods of `@implementation T`
+-- are its members (the interface's are prototypes). A method is named by its whole selector (`initWithURL:session:`), a
+-- message `[r m:x n:y]` sends that selector to r: the member of what r is. `super` is a value of the class S; a message in the
+-- alloc, init, new or copy family, or to a method declared `instancetype`, returns a value of what its receiver is. All the
+-- files are one unit, as C's.
+
+ts_root(objc, translation_unit).
+ts_ident(objc, identifier). ts_ident(objc, type_identifier). ts_ident(objc, field_identifier).
+ts_type_ident(objc, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, objc).
+
+ts_def(objc, function_definition, function, declarator).
+ts_def(objc, type_definition, type, declarator).
+ts_def(objc, enumerator, const, name).
+ts_def(objc, field_declaration, var, declarator).
+ts_name_via(objc, function_declarator, declarator).  ts_name_via(objc, pointer_declarator, declarator).
+ts_name_via(objc, array_declarator, declarator).     ts_name_via(objc, init_declarator, declarator).
+ts_name_via(objc, parenthesized_declarator, c).
+ts_body(objc, function_definition, body).
+ts_scope(objc, compound_statement).
+
+ts_call(objc, call_expression, function).
+ts_member(objc, field_expression, argument, field).
+
+ts_binder(objc, parameter_declaration, declarator).  ts_binder(objc, init_declarator, declarator).
+ts_label(objc, initializer_pair, designator).
+ts_typed(objc, parameter_declaration, declarator, type).  ts_typed(objc, declaration, declarator, type).
+ts_typed(objc, field_declaration, declarator, type).
+ts_assign(objc, init_declarator, declarator, value).  ts_assign(objc, assignment_expression, left, right).
+ts_return(objc, return_statement).
+ts_wrapper(objc, parenthesized_expression).
+ts_string(objc, string_literal).
+
+-- `int x;` binds x; a declaration of a function is a prototype and binds nothing
+ts_bound[ast_ts](N) :- ts_k[ast_ts](D, objc, declaration), child[ast_ts](D, declarator, _, N), ts_k[ast_ts](N, objc, identifier).
+-- a struct, union or enum with a body declares its tag; one without names it
+ts_named[ast_ts](D, W, N, Name) :- c_tagged(K, W), ts_k[ast_ts](D, objc, K), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N),
+                                   ts_text[ast_ts](N, Name).
+ts_self(objc, identifier, "self").
+ts_named[ast_ts](D, class, N, Name) :- ts_k[ast_ts](D, objc, class_interface), child[ast_ts](D, c, 0, N), ts_k[ast_ts](N, objc, identifier),
+                                       ts_text[ast_ts](N, Name).
+ts_extends(objc, class_interface, superclass, extends).
+oc_impl_fn[ast_ts](M, T, N) :- ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, c, 0, X), ts_text[ast_ts](X, T),
+                               child[ast_ts](I, c, _, Def), ts_k[ast_ts](Def, objc, implementation_definition),
+                               child[ast_ts](Def, c, 0, M), ts_k[ast_ts](M, objc, method_definition), oc_head[ast_ts](M, _, N).
+oc_head[ast_ts](M, K, N) :- ts_k[ast_ts](M, objc, method_definition), child[ast_ts](M, c, K, N), ts_k[ast_ts](N, objc, identifier), K < 2.
+-- a selector, keyword by keyword: each followed by `:` where an argument or a parameter follows it, the name alone where none does
+tree oc_next(A, B).
+oc_next[ast_ts](X, Y) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, I, X), J is I + 1, child[ast_ts](C, method, J, Y).
+oc_next[ast_ts](X, Y) :- ts_k[ast_ts](M, objc, method_definition), child[ast_ts](M, c, I, X), ts_k[ast_ts](X, objc, identifier),
+                         J is I + 1, oc_param_at[ast_ts](M, J), K is I + 2, child[ast_ts](M, c, K, Y), ts_k[ast_ts](Y, objc, identifier).
+oc_param_at[ast_ts](M, K) :- ts_k[ast_ts](P, objc, method_parameter), child[ast_ts](M, c, K, P).
+oc_kw[ast_ts](X) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, _, X), child[ast_ts](C, c, 0, _).
+oc_kw[ast_ts](X) :- ts_k[ast_ts](M, objc, method_definition), child[ast_ts](M, c, I, X), J is I + 1, oc_param_at[ast_ts](M, J).
+oc_word[ast_ts](X, S) :- oc_kw[ast_ts](X), ts_text[ast_ts](X, T), S is concat(T, ":").
+oc_word[ast_ts](X, T) :- oc_first[ast_ts](X), not oc_kw[ast_ts](X), ts_text[ast_ts](X, T).
+oc_first[ast_ts](X) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, 0, X).
+oc_first[ast_ts](N) :- oc_head[ast_ts](_, _, N).
+oc_path[ast_ts](X, S) :- oc_first[ast_ts](X), oc_word[ast_ts](X, S).
+oc_path[ast_ts](Y, S2) :- oc_path[ast_ts](X, S), oc_next[ast_ts](X, Y), oc_word[ast_ts](Y, W), S2 is concat(S, W).
+oc_last[ast_ts](X) :- oc_path[ast_ts](X, _), not oc_next[ast_ts](X, _).
+oc_sel_of[ast_ts](X, S) :- oc_last[ast_ts](X), oc_path[ast_ts](X, S).
+oc_mlast[ast_ts](M, S) :- oc_head[ast_ts](M, _, N), oc_walk[ast_ts](N, X), oc_sel_of[ast_ts](X, S).
+oc_walk[ast_ts](N, N) :- oc_first[ast_ts](N).
+oc_walk[ast_ts](N, Y) :- oc_walk[ast_ts](N, X), oc_next[ast_ts](X, Y).
+ts_named[ast_ts](M, function, N, Name) :- oc_impl_fn[ast_ts](M, _, N), oc_mlast[ast_ts](M, Name).
+-- the type a method declares it returns; `instancetype` is the type of its receiver, said apart
+oc_rtype[ast_ts](M, T) :- oc_impl_fn[ast_ts](M, _, _), child[ast_ts](M, c, 0, MT), ts_k[ast_ts](MT, objc, method_type),
+                          child[ast_ts](MT, c, 0, TN), child[ast_ts](TN, c, 0, T), ts_k[ast_ts](T, objc, type_identifier).
+ts_ret[ast_ts](M, T) :- oc_rtype[ast_ts](M, T), not ts_text[ast_ts](T, "instancetype").
+keeps_recv[code](M) :- oc_rtype[ast_ts](M, T), ts_text[ast_ts](T, "instancetype").
+-- a property: a field of the class, of the type written before its name; `self.p` reads it
+ts_named[ast_ts](S, var, N, Name) :- ts_k[ast_ts](P, objc, property_declaration), child[ast_ts](P, c, _, S), ts_k[ast_ts](S, objc, struct_declaration),
+                                     child[ast_ts](S, c, _, D), ts_k[ast_ts](D, objc, struct_declarator), child[ast_ts](D, c, 0, X),
+                                     ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+declared[value](N, T) :- ts_named[ast_ts](S, var, N, _), ts_k[ast_ts](S, objc, struct_declaration), child[ast_ts](S, c, 0, T),
+                         ts_k[ast_ts](T, objc, type_identifier).
+typed_members[code](P) :- file[ast_ts](P, _, objc).
+receiver[code](M, T) :- oc_impl_fn[ast_ts](M, T, _).
+ts_owned[ast_ts](M) :- oc_impl_fn[ast_ts](M, _, _).
+ts_place[ast_ts](X) :- ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, c, 0, X).
+-- `[r m:x n:y]`: a call of the member `m:n:` of r
+mark[value](C, call) :- ts_k[ast_ts](C, objc, message_expression).
+callee[value](C, C)  :- ts_k[ast_ts](C, objc, message_expression).
+member[value](C, R, Key) :- ts_k[ast_ts](C, objc, message_expression), ts_c[ast_ts](C, receiver, 0, R), oc_sel[ast_ts](C, Key).
+ts_place[ast_ts](K) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, _, K).
+oc_sel[ast_ts](C, S) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, 0, X), oc_walk[ast_ts](X, Y), oc_sel_of[ast_ts](Y, S).
+-- `[super m]`: m of the class the class around extends
+mark[value](R, super) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, receiver, 0, R), ts_text[ast_ts](R, "super").
+ts_place[ast_ts](R) :- mark[value](R, super).
+-- the families whose message returns a value of what the receiver is (clang's related result types: alloc, init, new, the first
+-- word of the selector, followed by no lowercase letter), NSObject's `self`, `retain`, `autorelease`, and `class`, the class itself,
+-- read as its value since the graph does not tell a class method from an instance one
+keeps_site[code](C) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, 0, K), ts_text[ast_ts](K, T), oc_in_family[ast_ts](T).
+oc_first_word[ast_ts](T) :- ts_k[ast_ts](C, objc, message_expression), child[ast_ts](C, method, 0, K), ts_text[ast_ts](K, T).
+oc_in_family[ast_ts](T) :- oc_first_word[ast_ts](T), oc_family(T).
+oc_in_family[ast_ts](T) :- oc_first_word[ast_ts](T), LT is str_len(T), oc_family(F), N is str_len(F), LT > N, H is str_sub(T, 0, N), H = F,
+                            U is str_sub(T, N, 1), not oc_lower(U).
+keeps_site[code](C) :- oc_sel[ast_ts](C, S), oc_returns_self(S).
+edb(oc_family). edb(oc_returns_self). edb(oc_lower).
+oc_family("alloc"). oc_family("init"). oc_family("new").
+oc_returns_self("class"). oc_returns_self("self"). oc_returns_self("retain"). oc_returns_self("autorelease").
+oc_lower("a"). oc_lower("b"). oc_lower("c"). oc_lower("d"). oc_lower("e"). oc_lower("f"). oc_lower("g"). oc_lower("h"). oc_lower("i"). oc_lower("j"). oc_lower("k"). oc_lower("l"). oc_lower("m").
+oc_lower("n"). oc_lower("o"). oc_lower("p"). oc_lower("q"). oc_lower("r"). oc_lower("s"). oc_lower("t"). oc_lower("u"). oc_lower("v"). oc_lower("w"). oc_lower("x"). oc_lower("y"). oc_lower("z").
+-- a message goes to the class of its receiver: one a class of the corpus does not answer, up its chain, goes to the library class the
+-- chain ends at, and one to a value of a library class is the library's, unless a category of the corpus adds it to that class
+sends_up[code](P) :- file[ast_ts](P, _, objc).
+ext_member[code](M) :- oc_impl_fn[ast_ts](M, _, _), ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, category, 0, _),
+                       child[ast_ts](I, c, _, Def), child[ast_ts](Def, c, 0, M).

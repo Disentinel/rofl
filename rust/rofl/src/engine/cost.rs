@@ -60,6 +60,10 @@ pub struct CostState {
     pub fresh_whole_by_rule: FxMap<Sym, u64>,
     /// Solutions that added nothing: the witness was recorded before (or, where none is kept, the row stood).
     pub again_by_rule: FxMap<Sym, u64>,
+    /// The steps of the budget each rule's firings took, its own (a firing inside it keeps its own), and the steps
+    /// given to a rule so far: what a wall's steps went to.
+    pub steps_by_rule: FxMap<Sym, u64>,
+    pub(super) steps_given: i64,
     /// Firings solved delta-first.
     pub delta_by_rule: FxMap<Sym, u64>,
     /// The place of each rule's firing over the whole store in the run's sequence of them, from 1: a relation a
@@ -87,7 +91,7 @@ impl Default for CostState {
             prem_cost: FxMap::default(), prem_cost_at: FxMap::default(), read_rows: 0, widest: Widest::default(), wide_floor: 0,
             read_by_rule: FxMap::default(), hot_read: 1, hot_given: false, top_read: 0, on_hot: None, hot_said: Vec::new(),
             argm_by_rule: FxMap::default(), ns_by_rule: FxMap::default(), fires_by_rule: FxMap::default(),
-            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
+            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), steps_given: 0, delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
             mem: MemPeak::default(),
         }
     }
@@ -177,6 +181,8 @@ pub struct RuleCost {
     pub work: u64,
     pub new: u64,
     pub fires: u64,
+    /// the steps of the budget its firings took
+    pub budget: u64,
     pub prems: Vec<PremSaid>,
 }
 
@@ -364,8 +370,9 @@ impl Eval {
                 prems.push(PremSaid { at, text, asked: c.rows_in, read: c.read, met: c.rows_out, widest: c.widest.n, bound });
             }
             let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
-            if work > 0 {
-                out.push(RuleCost { rule: r.id, work, new: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), fires: self.cost.fires_by_rule.get(&r.id).copied().unwrap_or(0), prems });
+            let budget = self.cost.steps_by_rule.get(&r.id).copied().unwrap_or(0);
+            if work > 0 || budget > 0 {
+                out.push(RuleCost { rule: r.id, work, new: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), fires: self.cost.fires_by_rule.get(&r.id).copied().unwrap_or(0), budget, prems });
             }
         }
         out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
@@ -729,6 +736,21 @@ impl Eval {
 }
 
 impl CostState {
+    /// The steps `now` and those given so far, where a firing begins.
+    pub(super) fn steps_mark(&self, now: i64) -> (i64, i64) {
+        (now, self.steps_given)
+    }
+
+    /// The firing of `rule` begun at `m` ends at `now`: what it spent less what the firings inside it were given.
+    pub(super) fn steps_note(&mut self, rule: Sym, m: (i64, i64), now: i64) {
+        let spent = (now - m.0).max(0);
+        let own = spent - (self.steps_given - m.1);
+        if own > 0 {
+            *self.steps_by_rule.entry(rule).or_insert(0) += own as u64;
+        }
+        self.steps_given = m.1 + spent;
+    }
+
     /// Premise `b` of rule `rid` about to be solved: what its cost is measured from.
     #[inline(never)]
     pub(super) fn cost_mark(&mut self, rid: Option<Sym>, at: Option<u64>, b: &BodyElem) -> Option<Mark> {

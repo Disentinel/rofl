@@ -1,0 +1,33 @@
+import A from './a.js';
+import C from './c.js';
+import D from './d.js';
+import g from './g.js';
+import g2 from './g2.js';
+import { E } from './e.js';
+import { h } from './h.js';
+import o from './o.js';
+import u from './u.js';
+import r from './r.js';
+import { put } from './put.js';
+export function main() {
+  new A();
+  A.f();
+  new C();
+  C.f();
+  new D();
+  D.f();
+  g();
+  g2();
+  new E();
+  E.f();
+  h();
+  o.k();
+  u.m();
+  r.get();
+  const p = {};
+  const q = {};
+  put(p, { x: g }, 'x');
+  put(q, { y: h }, 'y');
+  p.x();
+  q.y();
+}

@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/table.rofl.md
+  - "@table"
 ---
 
 # Test suites, drawn as a bar chart

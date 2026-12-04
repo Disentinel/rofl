@@ -64,14 +64,17 @@ jobs:
           workspaces: |
             rust
             domains/cs/software/code/lang/js/scanner/oxc_scan
+            domains/cs/software/code/graph/scanner/ts_tree
+            domains/cs/software/code/lang/rust/scanner/rs_tree
       - run: cd rust && cargo build --release
       # THE SERVE PROTOCOL'S OWN TESTS, on every pull request: `edit` (facts and rules out), a watch's changes, each
       # held to the world evaluated whole. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
       # names it, in the breaks job, which a pull request does not run. Seconds; the release library above is reused.
       - name: serve tests (rust)
-        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch
-      # the scanner `rofl scan` and the JS worlds run (domains/cs/software/code/lang/js/scanner/cli.ts)
-      - run: cd domains/cs/software/code/lang/js/scanner/oxc_scan && cargo build --release
+        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule
+      # the scanners of the libraries: oxc_scan, which `rofl scan` and the JS worlds run (domains/cs/software/code/lang/js/scanner/cli.ts),
+      # ts_tree and rs_tree, which the npm packages below carry
+      - run: for m in $(find domains -path '*/scanner/*/Cargo.toml' -not -path '*/target/*'); do (cd $(dirname $m) && cargo build --release) || exit 1; done
       # THE KEEP, AND WHERE IT IS NOT TRUSTED. `npm test` reads back a world's answer kept under the hash of everything
       # it is a function of (scripts/keep.ts), so a pull request runs warm on the keep of earlier runs. A wrongly kept
       # answer that equals the golden would turn a real regression green, so a push to main and a release tag run COLD,
@@ -186,17 +189,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: '${{ matrix.triple }}' }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: 'rust\ndomains/cs/software/code/lang/js/scanner/oxc_scan', key: '${{ matrix.target }}' }
+        with: { workspaces: 'rust\ndomains/cs/software/code/lang/js/scanner/oxc_scan\ndomains/cs/software/code/graph/scanner/ts_tree\ndomains/cs/software/code/lang/rust/scanner/rs_tree', key: '${{ matrix.target }}' }
       - run: cd rust && cargo build --release --bin rofl ${{ matrix.triple && format('--target {0}', matrix.triple) || '' }}
-      - run: cd domains/cs/software/code/lang/js/scanner/oxc_scan && cargo build --release ${{ matrix.triple && format('--target {0}', matrix.triple) || '' }}
-      # the engine and its scanner, side by side: rust/target/rofl-<target>/ for dist
+      # the engine and every library's scanner (domains/**/scanner/<name>, scripts/dist.ts ships each), side by side:
+      # rust/target/rofl-<target>/ for dist
       - shell: bash
         run: |
           mkdir stage
           x=${{ startsWith(matrix.target, 'win32') && '.exe' || '' }}
           t=${{ matrix.triple && format('{0}/', matrix.triple) || '' }}
           cp rust/target/${t}release/rofl$x stage/
-          cp domains/cs/software/code/lang/js/scanner/oxc_scan/target/${t}release/oxc_scan$x stage/
+          for m in $(find domains -path '*/scanner/*/Cargo.toml' -not -path '*/target/*' | sort); do
+            d=$(dirname $m); n=$(basename $d)
+            (cd $d && cargo build --release ${{ matrix.triple && format('--target {0}', matrix.triple) || '' }})
+            cp $d/target/${t}release/$n$x stage/
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: rofl-${{ matrix.target }}

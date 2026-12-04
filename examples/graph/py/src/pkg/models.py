@@ -11,3 +11,6 @@ class Response(Base):
 def make(code):
     r = Response(code)
     return r.ok()
+
+def build(code) -> Response:
+    return Response(code)

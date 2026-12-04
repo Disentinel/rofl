@@ -1,0 +1,489 @@
+-- effects/objc.rofl — what Foundation, CFNetwork, Security, the Objective-C runtime around them and the Apple C functions do
+-- outside the program (effects.rofl); libc and POSIX are in effects/c.rofl, written for objc there. A message is keyed by its whole
+-- selector, as lang/objc.rofl names it: `[[NSFileManager defaultManager] removeItemAtPath:p error:&e]` is removeItemAtPath:error: of
+-- "NSFileManager" (a member of a member keeps its root), `[fm removeItemAtPath:p error:nil]` with `NSFileManager *fm` the same by the
+-- declared type, and `[[NSData alloc] initWithContentsOfFile:p]` is initWithContentsOfFile: of "NSData". Two rules of ObjC's own:
+--   * a value an outside message of the alloc, init or new family made (lang/objc.rofl's keeps_site), or a shared instance a
+--     class hands out (oc_shared below: `[NSFileManager defaultManager]`), is a value of that class: its methods are read under the
+--     class's root
+--   * a receiver declared of a library class is read by that class even where a value an outside call made reaches it
+-- Not told apart, because the model reads no argument and no property: `[NSData dataWithContentsOfURL:u]` is a request whether u is
+-- a file or not, a property read (`processInfo.environment`, dot syntax) is no call, an ivar a property synthesizes (`_session`) has no
+-- type here; NSLog writes to stderr (and the system log).
+
+imports(effect, code). imports(effect, ast_ts).
+oc_site[effect](C) :- ext_site[effect](C), file_of[code](C, P), file[ast_ts](P, _, objc).
+api_obj[effect](C, R, "") :- api_call[effect](C, R, _), keeps_site[code](C), oc_site[effect](C).
+api_obj[effect](C, R, "") :- api_call[effect](C, R, K), oc_shared(R, K), oc_site[effect](C).
+api_at[effect](C, T, Key) :- oc_site[effect](C), api_mcall[effect](C, _, _), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T),
+                             not type_decl[graph](T), not type_var[code](T).
+
+edb(oc_shared).
+oc_shared("NSFileManager", "defaultManager"). oc_shared("NSNotificationCenter", "defaultCenter"). oc_shared("NSUserDefaults", "standardUserDefaults").
+oc_shared("NSBundle", "mainBundle"). oc_shared("NSProcessInfo", "processInfo"). oc_shared("NSURLSession", "sharedSession").
+oc_shared("NSURLCache", "sharedURLCache"). oc_shared("NSRunLoop", "currentRunLoop"). oc_shared("NSRunLoop", "mainRunLoop").
+oc_shared("NSThread", "currentThread"). oc_shared("NSThread", "mainThread"). oc_shared("NSWorkspace", "sharedWorkspace").
+oc_shared("UIApplication", "sharedApplication"). oc_shared("NSApplication", "sharedApplication"). oc_shared("UIDevice", "currentDevice").
+oc_shared("NSURLSession", "sessionWithConfiguration:"). oc_shared("NSURLSession", "sessionWithConfiguration:delegate:delegateQueue:").
+oc_shared("NSFileHandle", "fileHandleForReadingAtPath:"). oc_shared("NSFileHandle", "fileHandleForWritingAtPath:").
+oc_shared("NSFileHandle", "fileHandleForUpdatingAtPath:"). oc_shared("NSFileHandle", "fileHandleForReadingFromURL:error:").
+oc_shared("NSFileHandle", "fileHandleForWritingToURL:error:"). oc_shared("NSInputStream", "inputStreamWithFileAtPath:").
+oc_shared("NSInputStream", "inputStreamWithURL:"). oc_shared("NSInputStream", "inputStreamWithData:").
+oc_shared("NSOutputStream", "outputStreamToFileAtPath:append:"). oc_shared("NSOutputStream", "outputStreamWithURL:append:").
+oc_shared("NSTask", "launchedTaskWithLaunchPath:arguments:"). oc_shared("NSDate", "date").
+
+api_effect(objc, "CACurrentMediaTime", "", clock).
+api_effect(objc, "CCRandomGenerateBytes", "", random).
+api_effect(objc, "CFAbsoluteTimeGetCurrent", "", clock).
+api_effect(objc, "CFHostCreateWithName", "", dns).
+api_effect(objc, "CFHostStartInfoResolution", "", dns).
+api_effect(objc, "CFPreferencesAppSynchronize", "", disk_write).
+api_effect(objc, "CFPreferencesCopyAppValue", "", disk_read).
+api_effect(objc, "CFPreferencesSetAppValue", "", disk_write).
+api_effect(objc, "CFReadStreamCreateWithFile", "", disk_read).
+api_effect(objc, "CFRunLoopRunInMode", "", sleep).
+api_effect(objc, "CFShow", "", stdout).
+api_effect(objc, "CFSocketConnectToAddress", "", net_connect).
+api_effect(objc, "CFSocketCreate", "", net_connect).
+api_effect(objc, "CFSocketCreateWithNative", "", net_connect).
+api_effect(objc, "CFSocketSetAddress", "", net_listen).
+api_effect(objc, "CFStreamCreatePairWithSocket", "", net_connect).
+api_effect(objc, "CFStreamCreatePairWithSocketToCFHost", "", net_connect).
+api_effect(objc, "CFStreamCreatePairWithSocketToHost", "", net_connect).
+api_effect(objc, "CFUUIDCreate", "", random).
+api_effect(objc, "CFWriteStreamCreateWithFile", "", disk_write).
+api_effect(objc, "CGDataProviderCreateWithFilename", "", disk_read).
+api_effect(objc, "CGDataProviderCreateWithURL", "", disk_read).
+api_effect(objc, "CGImageDestinationCreateWithURL", "", disk_write).
+api_effect(objc, "CGImageDestinationFinalize", "", disk_write).
+api_effect(objc, "CGImageSourceCreateWithURL", "", disk_read).
+api_effect(objc, "CNCopyCurrentNetworkInfo", "", os_info).
+api_effect(objc, "CNCopySupportedInterfaces", "", os_info).
+api_effect(objc, "DNSServiceGetAddrInfo", "", dns).
+api_effect(objc, "DNSServiceQueryRecord", "", dns).
+api_effect(objc, "DNSServiceResolve", "", dns).
+api_effect(objc, "NSApplication", "terminate:", proc_exit).
+api_effect(objc, "NSArray", "arrayWithContentsOfFile:", disk_read).
+api_effect(objc, "NSArray", "arrayWithContentsOfURL:", disk_read).
+api_effect(objc, "NSArray", "arrayWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSArray", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSArray", "initWithContentsOfURL:", disk_read).
+api_effect(objc, "NSArray", "initWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSArray", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSArray", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSArray", "writeToURL:error:", disk_write).
+api_effect(objc, "NSBundle", "URLForResource:withExtension:", disk_meta).
+api_effect(objc, "NSBundle", "URLForResource:withExtension:subdirectory:", disk_meta).
+api_effect(objc, "NSBundle", "URLsForResourcesWithExtension:subdirectory:", disk_meta).
+api_effect(objc, "NSBundle", "bundleWithPath:", disk_read).
+api_effect(objc, "NSBundle", "bundleWithURL:", disk_read).
+api_effect(objc, "NSBundle", "initWithPath:", disk_read).
+api_effect(objc, "NSBundle", "initWithURL:", disk_read).
+api_effect(objc, "NSBundle", "load", disk_read).
+api_effect(objc, "NSBundle", "loadAndReturnError:", disk_read).
+api_effect(objc, "NSBundle", "loadNibNamed:owner:options:", disk_read).
+api_effect(objc, "NSBundle", "pathForResource:ofType:", disk_meta).
+api_effect(objc, "NSBundle", "pathForResource:ofType:inDirectory:", disk_meta).
+api_effect(objc, "NSBundle", "pathsForResourcesOfType:inDirectory:", disk_meta).
+api_effect(objc, "NSData", "dataWithContentsOfFile:", disk_read).
+api_effect(objc, "NSData", "dataWithContentsOfFile:options:error:", disk_read).
+api_effect(objc, "NSData", "dataWithContentsOfMappedFile:", disk_read).
+api_effect(objc, "NSData", "dataWithContentsOfURL:", net_request).
+api_effect(objc, "NSData", "dataWithContentsOfURL:options:error:", net_request).
+api_effect(objc, "NSData", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSData", "initWithContentsOfFile:options:error:", disk_read).
+api_effect(objc, "NSData", "initWithContentsOfMappedFile:", disk_read).
+api_effect(objc, "NSData", "initWithContentsOfURL:", net_request).
+api_effect(objc, "NSData", "initWithContentsOfURL:options:error:", net_request).
+api_effect(objc, "NSData", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSData", "writeToFile:options:error:", disk_write).
+api_effect(objc, "NSData", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSData", "writeToURL:options:error:", disk_write).
+api_effect(objc, "NSDate", "date", clock).
+api_effect(objc, "NSDate", "dateWithTimeIntervalSinceNow:", clock).
+api_effect(objc, "NSDate", "init", clock).
+api_effect(objc, "NSDate", "initWithTimeIntervalSinceNow:", clock).
+api_effect(objc, "NSDate", "new", clock).
+api_effect(objc, "NSDate", "timeIntervalSinceNow", clock).
+api_effect(objc, "NSDictionary", "dictionaryWithContentsOfFile:", disk_read).
+api_effect(objc, "NSDictionary", "dictionaryWithContentsOfURL:", disk_read).
+api_effect(objc, "NSDictionary", "dictionaryWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSDictionary", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSDictionary", "initWithContentsOfURL:", disk_read).
+api_effect(objc, "NSDictionary", "initWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSDictionary", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSDictionary", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSDictionary", "writeToURL:error:", disk_write).
+api_effect(objc, "NSFileCoordinator", "coordinateReadingItemAtURL:options:error:byAccessor:", disk_read).
+api_effect(objc, "NSFileCoordinator", "coordinateWritingItemAtURL:options:error:byAccessor:", disk_write).
+api_effect(objc, "NSFileHandle", "availableData", disk_read).
+api_effect(objc, "NSFileHandle", "fileHandleForReadingAtPath:", disk_read).
+api_effect(objc, "NSFileHandle", "fileHandleForReadingFromURL:error:", disk_read).
+api_effect(objc, "NSFileHandle", "fileHandleForUpdatingAtPath:", disk_read).
+api_effect(objc, "NSFileHandle", "fileHandleForUpdatingAtPath:", disk_write).
+api_effect(objc, "NSFileHandle", "fileHandleForUpdatingURL:error:", disk_read).
+api_effect(objc, "NSFileHandle", "fileHandleForUpdatingURL:error:", disk_write).
+api_effect(objc, "NSFileHandle", "fileHandleForWritingAtPath:", disk_write).
+api_effect(objc, "NSFileHandle", "fileHandleForWritingToURL:error:", disk_write).
+api_effect(objc, "NSFileHandle", "fileHandleWithStandardError", stdout).
+api_effect(objc, "NSFileHandle", "fileHandleWithStandardInput", stdin).
+api_effect(objc, "NSFileHandle", "fileHandleWithStandardOutput", stdout).
+api_effect(objc, "NSFileHandle", "readDataOfLength:", disk_read).
+api_effect(objc, "NSFileHandle", "readDataToEndOfFile", disk_read).
+api_effect(objc, "NSFileHandle", "readDataToEndOfFileAndReturnError:", disk_read).
+api_effect(objc, "NSFileHandle", "readDataUpToLength:error:", disk_read).
+api_effect(objc, "NSFileHandle", "readInBackgroundAndNotify", disk_read).
+api_effect(objc, "NSFileHandle", "readToEndOfFileInBackgroundAndNotify", disk_read).
+api_effect(objc, "NSFileHandle", "synchronizeAndReturnError:", disk_write).
+api_effect(objc, "NSFileHandle", "synchronizeFile", disk_write).
+api_effect(objc, "NSFileHandle", "truncateAtOffset:error:", disk_write).
+api_effect(objc, "NSFileHandle", "truncateFileAtOffset:", disk_write).
+api_effect(objc, "NSFileHandle", "writeData:", disk_write).
+api_effect(objc, "NSFileHandle", "writeData:error:", disk_write).
+api_effect(objc, "NSFileManager", "URLForDirectory:inDomain:appropriateForURL:create:error:", disk_meta).
+api_effect(objc, "NSFileManager", "URLForUbiquityContainerIdentifier:", disk_meta).
+api_effect(objc, "NSFileManager", "URLsForDirectory:inDomains:", disk_meta).
+api_effect(objc, "NSFileManager", "attributesOfFileSystemForPath:error:", disk_meta).
+api_effect(objc, "NSFileManager", "attributesOfItemAtPath:error:", disk_meta).
+api_effect(objc, "NSFileManager", "changeCurrentDirectoryPath:", proc_state).
+api_effect(objc, "NSFileManager", "containerURLForSecurityApplicationGroupIdentifier:", disk_meta).
+api_effect(objc, "NSFileManager", "contentsAtPath:", disk_read).
+api_effect(objc, "NSFileManager", "contentsEqualAtPath:andPath:", disk_meta).
+api_effect(objc, "NSFileManager", "contentsOfDirectoryAtPath:error:", disk_read).
+api_effect(objc, "NSFileManager", "contentsOfDirectoryAtURL:includingPropertiesForKeys:options:error:", disk_read).
+api_effect(objc, "NSFileManager", "copyItemAtPath:toPath:error:", disk_write).
+api_effect(objc, "NSFileManager", "copyItemAtURL:toURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "createDirectoryAtPath:attributes:", disk_write).
+api_effect(objc, "NSFileManager", "createDirectoryAtPath:withIntermediateDirectories:attributes:error:", disk_write).
+api_effect(objc, "NSFileManager", "createDirectoryAtURL:withIntermediateDirectories:attributes:error:", disk_write).
+api_effect(objc, "NSFileManager", "createFileAtPath:contents:attributes:", disk_write).
+api_effect(objc, "NSFileManager", "createSymbolicLinkAtPath:withDestinationPath:error:", disk_write).
+api_effect(objc, "NSFileManager", "createSymbolicLinkAtURL:withDestinationURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "currentDirectoryPath", disk_meta).
+api_effect(objc, "NSFileManager", "destinationOfSymbolicLinkAtPath:error:", disk_meta).
+api_effect(objc, "NSFileManager", "directoryContentsAtPath:", disk_read).
+api_effect(objc, "NSFileManager", "displayNameAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "enumeratorAtPath:", disk_read).
+api_effect(objc, "NSFileManager", "enumeratorAtURL:includingPropertiesForKeys:options:errorHandler:", disk_read).
+api_effect(objc, "NSFileManager", "fileAttributesAtPath:traverseLink:", disk_meta).
+api_effect(objc, "NSFileManager", "fileExistsAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "fileExistsAtPath:isDirectory:", disk_meta).
+api_effect(objc, "NSFileManager", "getRelationship:ofDirectoryAtURL:toItemAtURL:error:", disk_meta).
+api_effect(objc, "NSFileManager", "isDeletableFileAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "isExecutableFileAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "isReadableFileAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "isUbiquitousItemAtURL:", disk_meta).
+api_effect(objc, "NSFileManager", "isWritableFileAtPath:", disk_meta).
+api_effect(objc, "NSFileManager", "linkItemAtPath:toPath:error:", disk_write).
+api_effect(objc, "NSFileManager", "linkItemAtURL:toURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "moveItemAtPath:toPath:error:", disk_write).
+api_effect(objc, "NSFileManager", "moveItemAtURL:toURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "removeFileAtPath:handler:", disk_delete).
+api_effect(objc, "NSFileManager", "removeItemAtPath:error:", disk_delete).
+api_effect(objc, "NSFileManager", "removeItemAtURL:error:", disk_delete).
+api_effect(objc, "NSFileManager", "replaceItemAtURL:withItemAtURL:backupItemName:options:resultingItemURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "setAttributes:ofItemAtPath:error:", disk_write).
+api_effect(objc, "NSFileManager", "setUbiquitous:itemAtURL:destinationURL:error:", disk_write).
+api_effect(objc, "NSFileManager", "subpathsAtPath:", disk_read).
+api_effect(objc, "NSFileManager", "subpathsOfDirectoryAtPath:error:", disk_read).
+api_effect(objc, "NSFileManager", "trashItemAtURL:resultingItemURL:error:", disk_delete).
+api_effect(objc, "NSFullUserName", "", os_info).
+api_effect(objc, "NSHomeDirectory", "", os_info).
+api_effect(objc, "NSHomeDirectoryForUser", "", os_info).
+api_effect(objc, "NSHost", "currentHost", os_info).
+api_effect(objc, "NSHost", "hostWithAddress:", dns).
+api_effect(objc, "NSHost", "hostWithName:", dns).
+api_effect(objc, "NSImage", "imageNamed:", disk_read).
+api_effect(objc, "NSImage", "initByReferencingFile:", disk_read).
+api_effect(objc, "NSImage", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSImage", "initWithContentsOfURL:", disk_read).
+api_effect(objc, "NSInputStream", "initWithFileAtPath:", disk_read).
+api_effect(objc, "NSInputStream", "initWithURL:", disk_read).
+api_effect(objc, "NSInputStream", "inputStreamWithFileAtPath:", disk_read).
+api_effect(objc, "NSInputStream", "inputStreamWithURL:", disk_read).
+api_effect(objc, "NSInputStream", "read:maxLength:", disk_read).
+api_effect(objc, "NSKeyedArchiver", "archiveRootObject:toFile:", disk_write).
+api_effect(objc, "NSKeyedUnarchiver", "unarchiveObjectWithFile:", disk_read).
+api_effect(objc, "NSLog", "", stderr).
+api_effect(objc, "NSLogv", "", stderr).
+api_effect(objc, "NSMutableArray", "arrayWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableArray", "arrayWithContentsOfURL:", disk_read).
+api_effect(objc, "NSMutableArray", "arrayWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSMutableArray", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableArray", "initWithContentsOfURL:", disk_read).
+api_effect(objc, "NSMutableArray", "initWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSMutableArray", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSMutableArray", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSMutableArray", "writeToURL:error:", disk_write).
+api_effect(objc, "NSMutableData", "dataWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableData", "dataWithContentsOfFile:options:error:", disk_read).
+api_effect(objc, "NSMutableData", "dataWithContentsOfMappedFile:", disk_read).
+api_effect(objc, "NSMutableData", "dataWithContentsOfURL:", net_request).
+api_effect(objc, "NSMutableData", "dataWithContentsOfURL:options:error:", net_request).
+api_effect(objc, "NSMutableData", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableData", "initWithContentsOfFile:options:error:", disk_read).
+api_effect(objc, "NSMutableData", "initWithContentsOfMappedFile:", disk_read).
+api_effect(objc, "NSMutableData", "initWithContentsOfURL:", net_request).
+api_effect(objc, "NSMutableData", "initWithContentsOfURL:options:error:", net_request).
+api_effect(objc, "NSMutableData", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSMutableData", "writeToFile:options:error:", disk_write).
+api_effect(objc, "NSMutableData", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSMutableData", "writeToURL:options:error:", disk_write).
+api_effect(objc, "NSMutableDictionary", "dictionaryWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableDictionary", "dictionaryWithContentsOfURL:", disk_read).
+api_effect(objc, "NSMutableDictionary", "dictionaryWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSMutableDictionary", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableDictionary", "initWithContentsOfURL:", disk_read).
+api_effect(objc, "NSMutableDictionary", "initWithContentsOfURL:error:", disk_read).
+api_effect(objc, "NSMutableDictionary", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSMutableDictionary", "writeToURL:atomically:", disk_write).
+api_effect(objc, "NSMutableDictionary", "writeToURL:error:", disk_write).
+api_effect(objc, "NSMutableString", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableString", "initWithContentsOfFile:encoding:error:", disk_read).
+api_effect(objc, "NSMutableString", "initWithContentsOfFile:usedEncoding:error:", disk_read).
+api_effect(objc, "NSMutableString", "initWithContentsOfURL:encoding:error:", net_request).
+api_effect(objc, "NSMutableString", "initWithContentsOfURL:usedEncoding:error:", net_request).
+api_effect(objc, "NSMutableString", "stringWithContentsOfFile:", disk_read).
+api_effect(objc, "NSMutableString", "stringWithContentsOfFile:encoding:error:", disk_read).
+api_effect(objc, "NSMutableString", "stringWithContentsOfFile:usedEncoding:error:", disk_read).
+api_effect(objc, "NSMutableString", "stringWithContentsOfURL:encoding:error:", net_request).
+api_effect(objc, "NSMutableString", "stringWithContentsOfURL:usedEncoding:error:", net_request).
+api_effect(objc, "NSMutableString", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSMutableString", "writeToFile:atomically:encoding:error:", disk_write).
+api_effect(objc, "NSMutableString", "writeToURL:atomically:encoding:error:", disk_write).
+api_effect(objc, "NSOpenStepRootDirectory", "", os_info).
+api_effect(objc, "NSOutputStream", "initToFileAtPath:append:", disk_write).
+api_effect(objc, "NSOutputStream", "initWithURL:append:", disk_write).
+api_effect(objc, "NSOutputStream", "outputStreamToFileAtPath:append:", disk_write).
+api_effect(objc, "NSOutputStream", "outputStreamWithURL:append:", disk_write).
+api_effect(objc, "NSOutputStream", "write:maxLength:", disk_write).
+api_effect(objc, "NSProcessInfo", "activeProcessorCount", os_info).
+api_effect(objc, "NSProcessInfo", "arguments", env_read).
+api_effect(objc, "NSProcessInfo", "environment", env_read).
+api_effect(objc, "NSProcessInfo", "fullUserName", os_info).
+api_effect(objc, "NSProcessInfo", "globallyUniqueString", os_info).
+api_effect(objc, "NSProcessInfo", "globallyUniqueString", random).
+api_effect(objc, "NSProcessInfo", "hostName", os_info).
+api_effect(objc, "NSProcessInfo", "isLowPowerModeEnabled", os_info).
+api_effect(objc, "NSProcessInfo", "isOperatingSystemAtLeastVersion:", os_info).
+api_effect(objc, "NSProcessInfo", "operatingSystem", os_info).
+api_effect(objc, "NSProcessInfo", "operatingSystemName", os_info).
+api_effect(objc, "NSProcessInfo", "operatingSystemVersion", os_info).
+api_effect(objc, "NSProcessInfo", "operatingSystemVersionString", os_info).
+api_effect(objc, "NSProcessInfo", "physicalMemory", os_info).
+api_effect(objc, "NSProcessInfo", "processIdentifier", os_info).
+api_effect(objc, "NSProcessInfo", "processName", os_info).
+api_effect(objc, "NSProcessInfo", "processorCount", os_info).
+api_effect(objc, "NSProcessInfo", "systemUptime", clock).
+api_effect(objc, "NSProcessInfo", "thermalState", os_info).
+api_effect(objc, "NSProcessInfo", "userName", os_info).
+api_effect(objc, "NSRunLoop", "runMode:beforeDate:", sleep).
+api_effect(objc, "NSRunLoop", "runUntilDate:", sleep).
+api_effect(objc, "NSRunningApplication", "forceTerminate", proc_signal).
+api_effect(objc, "NSRunningApplication", "terminate", proc_signal).
+api_effect(objc, "NSSearchPathForDirectoriesInDomains", "", os_info).
+api_effect(objc, "NSStream", "getStreamsToHost:port:inputStream:outputStream:", net_connect).
+api_effect(objc, "NSStream", "getStreamsToHostWithName:port:inputStream:outputStream:", net_connect).
+api_effect(objc, "NSString", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "NSString", "initWithContentsOfFile:encoding:error:", disk_read).
+api_effect(objc, "NSString", "initWithContentsOfFile:usedEncoding:error:", disk_read).
+api_effect(objc, "NSString", "initWithContentsOfURL:encoding:error:", net_request).
+api_effect(objc, "NSString", "initWithContentsOfURL:usedEncoding:error:", net_request).
+api_effect(objc, "NSString", "stringWithContentsOfFile:", disk_read).
+api_effect(objc, "NSString", "stringWithContentsOfFile:encoding:error:", disk_read).
+api_effect(objc, "NSString", "stringWithContentsOfFile:usedEncoding:error:", disk_read).
+api_effect(objc, "NSString", "stringWithContentsOfURL:encoding:error:", net_request).
+api_effect(objc, "NSString", "stringWithContentsOfURL:usedEncoding:error:", net_request).
+api_effect(objc, "NSString", "writeToFile:atomically:", disk_write).
+api_effect(objc, "NSString", "writeToFile:atomically:encoding:error:", disk_write).
+api_effect(objc, "NSString", "writeToURL:atomically:encoding:error:", disk_write).
+api_effect(objc, "NSTask", "interrupt", proc_signal).
+api_effect(objc, "NSTask", "launch", proc_spawn).
+api_effect(objc, "NSTask", "launchAndReturnError:", proc_spawn).
+api_effect(objc, "NSTask", "launchedTaskWithExecutableURL:arguments:error:terminationHandler:", proc_spawn).
+api_effect(objc, "NSTask", "launchedTaskWithLaunchPath:arguments:", proc_spawn).
+api_effect(objc, "NSTask", "resume", proc_signal).
+api_effect(objc, "NSTask", "suspend", proc_signal).
+api_effect(objc, "NSTask", "terminate", proc_signal).
+api_effect(objc, "NSTemporaryDirectory", "", os_info).
+api_effect(objc, "NSThread", "sleepForTimeInterval:", sleep).
+api_effect(objc, "NSThread", "sleepUntilDate:", sleep).
+api_effect(objc, "NSTimer", "scheduledTimerWithTimeInterval:invocation:repeats:", sleep).
+api_effect(objc, "NSTimer", "scheduledTimerWithTimeInterval:repeats:block:", sleep).
+api_effect(objc, "NSTimer", "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:", sleep).
+api_effect(objc, "NSURL", "checkPromisedItemIsReachableAndReturnError:", disk_meta).
+api_effect(objc, "NSURL", "checkResourceIsReachableAndReturnError:", disk_meta).
+api_effect(objc, "NSURL", "getResourceValue:forKey:error:", disk_meta).
+api_effect(objc, "NSURL", "resourceValuesForKeys:error:", disk_meta).
+api_effect(objc, "NSURL", "setResourceValue:forKey:error:", disk_write).
+api_effect(objc, "NSURL", "setResourceValues:error:", disk_write).
+api_effect(objc, "NSURLCache", "cachedResponseForRequest:", disk_read).
+api_effect(objc, "NSURLCache", "initWithMemoryCapacity:diskCapacity:directoryURL:", disk_write).
+api_effect(objc, "NSURLCache", "initWithMemoryCapacity:diskCapacity:diskPath:", disk_write).
+api_effect(objc, "NSURLCache", "removeAllCachedResponses", disk_delete).
+api_effect(objc, "NSURLCache", "removeCachedResponseForRequest:", disk_delete).
+api_effect(objc, "NSURLCache", "removeCachedResponsesSinceDate:", disk_delete).
+api_effect(objc, "NSURLCache", "storeCachedResponse:forRequest:", disk_write).
+api_effect(objc, "NSURLConnection", "connectionWithRequest:delegate:", net_request).
+api_effect(objc, "NSURLConnection", "initWithRequest:delegate:", net_request).
+api_effect(objc, "NSURLConnection", "initWithRequest:delegate:startImmediately:", net_request).
+api_effect(objc, "NSURLConnection", "sendAsynchronousRequest:queue:completionHandler:", net_request).
+api_effect(objc, "NSURLConnection", "sendSynchronousRequest:returningResponse:error:", net_request).
+api_effect(objc, "NSURLConnection", "start", net_request).
+api_effect(objc, "NSURLSession", "dataTaskWithRequest:", net_request).
+api_effect(objc, "NSURLSession", "dataTaskWithRequest:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "dataTaskWithURL:", net_request).
+api_effect(objc, "NSURLSession", "dataTaskWithURL:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithRequest:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithRequest:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithResumeData:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithResumeData:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithURL:", net_request).
+api_effect(objc, "NSURLSession", "downloadTaskWithURL:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "streamTaskWithHostName:port:", net_request).
+api_effect(objc, "NSURLSession", "uploadTaskWithRequest:fromData:", net_request).
+api_effect(objc, "NSURLSession", "uploadTaskWithRequest:fromData:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "uploadTaskWithRequest:fromFile:", net_request).
+api_effect(objc, "NSURLSession", "uploadTaskWithRequest:fromFile:completionHandler:", net_request).
+api_effect(objc, "NSURLSession", "uploadTaskWithStreamedRequest:", net_request).
+api_effect(objc, "NSURLSession", "webSocketTaskWithRequest:", net_request).
+api_effect(objc, "NSURLSession", "webSocketTaskWithURL:", net_request).
+api_effect(objc, "NSURLSession", "webSocketTaskWithURL:protocols:", net_request).
+api_effect(objc, "NSURLSessionDataTask", "resume", net_request).
+api_effect(objc, "NSURLSessionDownloadTask", "resume", net_request).
+api_effect(objc, "NSURLSessionStreamTask", "readDataOfMinLength:maxLength:timeout:completionHandler:", net_request).
+api_effect(objc, "NSURLSessionStreamTask", "resume", net_request).
+api_effect(objc, "NSURLSessionStreamTask", "writeData:timeout:completionHandler:", net_request).
+api_effect(objc, "NSURLSessionTask", "resume", net_request).
+api_effect(objc, "NSURLSessionUploadTask", "resume", net_request).
+api_effect(objc, "NSURLSessionWebSocketTask", "receiveMessageWithCompletionHandler:", net_request).
+api_effect(objc, "NSURLSessionWebSocketTask", "resume", net_request).
+api_effect(objc, "NSURLSessionWebSocketTask", "sendMessage:completionHandler:", net_request).
+api_effect(objc, "NSURLSessionWebSocketTask", "sendPingWithPongReceiveHandler:", net_request).
+api_effect(objc, "NSUUID", "UUID", random).
+api_effect(objc, "NSUUID", "init", random).
+api_effect(objc, "NSUUID", "new", random).
+api_effect(objc, "NSUserDefaults", "URLForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "arrayForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "boolForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "dataForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "dictionaryForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "dictionaryRepresentation", disk_read).
+api_effect(objc, "NSUserDefaults", "doubleForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "floatForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "integerForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "objectForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "persistentDomainForName:", disk_read).
+api_effect(objc, "NSUserDefaults", "removeObjectForKey:", disk_delete).
+api_effect(objc, "NSUserDefaults", "removePersistentDomainForName:", disk_delete).
+api_effect(objc, "NSUserDefaults", "setBool:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setDouble:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setFloat:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setInteger:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setObject:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setPersistentDomain:forName:", disk_write).
+api_effect(objc, "NSUserDefaults", "setURL:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "setValue:forKey:", disk_write).
+api_effect(objc, "NSUserDefaults", "stringArrayForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "stringForKey:", disk_read).
+api_effect(objc, "NSUserDefaults", "synchronize", disk_write).
+api_effect(objc, "NSUserDefaults", "valueForKey:", disk_read).
+api_effect(objc, "NSUserName", "", os_info).
+api_effect(objc, "NSWorkspace", "launchAppWithBundleIdentifier:options:additionalEventParamDescriptor:launchIdentifier:", proc_spawn).
+api_effect(objc, "NSWorkspace", "launchApplication:", proc_spawn).
+api_effect(objc, "NSWorkspace", "openApplicationAtURL:configuration:completionHandler:", proc_spawn).
+api_effect(objc, "NSWorkspace", "openFile:", proc_spawn).
+api_effect(objc, "NSWorkspace", "openURL:", proc_spawn).
+api_effect(objc, "NSWorkspace", "openURL:configuration:completionHandler:", proc_spawn).
+api_effect(objc, "SCNetworkReachabilityCreateWithAddress", "", os_info).
+api_effect(objc, "SCNetworkReachabilityCreateWithName", "", os_info).
+api_effect(objc, "SCNetworkReachabilityGetFlags", "", os_info).
+api_effect(objc, "SCNetworkReachabilityScheduleWithRunLoop", "", os_info).
+api_effect(objc, "SCNetworkReachabilitySetCallback", "", os_info).
+api_effect(objc, "SecItemAdd", "", disk_write).
+api_effect(objc, "SecItemCopyMatching", "", disk_read).
+api_effect(objc, "SecItemDelete", "", disk_delete).
+api_effect(objc, "SecItemUpdate", "", disk_write).
+api_effect(objc, "SecRandomCopyBytes", "", random).
+api_effect(objc, "UIApplication", "openURL:", proc_spawn).
+api_effect(objc, "UIApplication", "openURL:options:completionHandler:", proc_spawn).
+api_effect(objc, "UIDevice", "batteryLevel", os_info).
+api_effect(objc, "UIDevice", "batteryState", os_info).
+api_effect(objc, "UIDevice", "identifierForVendor", os_info).
+api_effect(objc, "UIDevice", "model", os_info).
+api_effect(objc, "UIDevice", "name", os_info).
+api_effect(objc, "UIDevice", "orientation", os_info).
+api_effect(objc, "UIDevice", "systemName", os_info).
+api_effect(objc, "UIDevice", "systemVersion", os_info).
+api_effect(objc, "UIDevice", "userInterfaceIdiom", os_info).
+api_effect(objc, "UIImage", "imageNamed:", disk_read).
+api_effect(objc, "UIImage", "imageWithContentsOfFile:", disk_read).
+api_effect(objc, "UIImage", "initWithContentsOfFile:", disk_read).
+api_effect(objc, "UIImageWriteToSavedPhotosAlbum", "", disk_write).
+api_effect(objc, "asl_log", "", stdout).
+api_effect(objc, "asl_vlog", "", stdout).
+api_effect(objc, "dlopen", "", disk_read).
+api_effect(objc, "getrusage", "", os_info).
+api_effect(objc, "host_page_size", "", os_info).
+api_effect(objc, "host_statistics", "", os_info).
+api_effect(objc, "host_statistics64", "", os_info).
+api_effect(objc, "mach_absolute_time", "", clock).
+api_effect(objc, "mach_approximate_time", "", clock).
+api_effect(objc, "mach_continuous_time", "", clock).
+api_effect(objc, "mach_host_self", "", os_info).
+api_effect(objc, "nw_connection_receive", "", net_connect).
+api_effect(objc, "nw_connection_send", "", net_connect).
+api_effect(objc, "nw_connection_start", "", net_connect).
+api_effect(objc, "nw_listener_start", "", net_listen).
+api_effect(objc, "os_log", "", stdout).
+api_effect(objc, "os_log_debug", "", stdout).
+api_effect(objc, "os_log_error", "", stdout).
+api_effect(objc, "os_log_fault", "", stdout).
+api_effect(objc, "os_log_info", "", stdout).
+api_effect(objc, "os_log_with_type", "", stdout).
+api_effect(objc, "proc_pidinfo", "", os_info).
+api_effect(objc, "sysctl", "", os_info).
+api_effect(objc, "sysctlbyname", "", os_info).
+api_effect(objc, "syslog", "", stdout).
+api_effect(objc, "task_info", "", os_info).
+api_effect(objc, "usleep", "", sleep).
+api_effect(objc, "uuid_generate", "", random).
+api_effect(objc, "uuid_generate_random", "", random).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(objc, "CFRelease", "").  api_none(objc, "CGImageRelease", "").  api_none(objc, "CGRectMake", "").  api_none(objc, "MIN", "").
+api_none(objc, "NSArray", "arrayWithArray:").  api_none(objc, "NSArray", "count").  api_none(objc, "NSCAssert", "").
+api_none(objc, "NSClassFromString", "").  api_none(objc, "NSData", "data").  api_none(objc, "NSData", "length").
+api_none(objc, "NSError", "alloc").  api_none(objc, "NSError", "errorWithDomain:code:userInfo:").
+api_none(objc, "NSError", "initWithDomain:code:userInfo:").  api_none(objc, "NSHTTPURLResponse", "alloc").
+api_none(objc, "NSHTTPURLResponse", "initWithURL:statusCode:HTTPVersion:headerFields:").
+api_none(objc, "NSIndexSet", "indexSetWithIndex:").  api_none(objc, "NSJSONSerialization", "dataWithJSONObject:options:error:").
+api_none(objc, "NSMakeRange", "").  api_none(objc, "NSMutableArray", "addObject:").  api_none(objc, "NSMutableArray", "array").
+api_none(objc, "NSMutableArray.array", "addObject:").  api_none(objc, "NSMutableDictionary", "dictionary").
+api_none(objc, "NSMutableDictionary", "setValue:forKey:").  api_none(objc, "NSMutableDictionary.dictionary", "setValue:forKey:").
+api_none(objc, "NSMutableString", "appendString:").  api_none(objc, "NSMutableString", "lengthOfBytesUsingEncoding:").
+api_none(objc, "NSMutableString", "stringWithString:").  api_none(objc, "NSMutableString.stringWithString:", "appendString:").
+api_none(objc, "NSMutableString.stringWithString:", "lengthOfBytesUsingEncoding:").
+api_none(objc, "NSMutableURLRequest", "requestWithURL:").  api_none(objc, "NSMutableURLRequest", "setValue:forHTTPHeaderField:").
+api_none(objc, "NSNotificationCenter", "addObserver:selector:name:object:").  api_none(objc, "NSNotificationCenter", "defaultCenter").
+api_none(objc, "NSNotificationCenter", "removeObserver:name:object:").
+api_none(objc, "NSNotificationCenter.defaultCenter", "addObserver:selector:name:object:").
+api_none(objc, "NSNotificationCenter.defaultCenter", "removeObserver:name:object:").  api_none(objc, "NSNull", "null").
+api_none(objc, "NSParameterAssert", "").  api_none(objc, "NSSet", "alloc").  api_none(objc, "NSSet", "initWithObjects:").
+api_none(objc, "NSSet", "set").  api_none(objc, "NSSet", "setWithObject:").  api_none(objc, "NSSet", "setWithObjects:").
+api_none(objc, "NSString", "alloc").  api_none(objc, "NSString", "dataUsingEncoding:").  api_none(objc, "NSString", "isEqualToString:").
+api_none(objc, "NSString", "stringWithFormat:").  api_none(objc, "NSStringFromClass", "").
+api_none(objc, "NSStringFromClass", "isEqualToString:").  api_none(objc, "NSStringFromSelector", "").
+api_none(objc, "NSURL", "URLByAppendingPathComponent:").  api_none(objc, "NSURL", "URLWithString:").
+api_none(objc, "NSURL", "URLWithString:relativeToURL:").  api_none(objc, "NSURL", "absoluteString").  api_none(objc, "NSURLRequest", "URL").
+api_none(objc, "NSURLRequest", "alloc").  api_none(objc, "NSURLRequest", "initWithURL:").  api_none(objc, "NSURLRequest", "mutableCopy").
+api_none(objc, "NSURLRequest", "requestWithURL:").  api_none(objc, "NSUUID", "UUIDString").  api_none(objc, "NSUUID", "isEqual:").
+api_none(objc, "SecCertificateCopyData", "").  api_none(objc, "SecCertificateCreateWithData", "").
+api_none(objc, "SecPolicyCreateBasicX509", "").  api_none(objc, "SecTrustCreateWithCertificates", "").  api_none(objc, "XCTAssert", "").
+api_none(objc, "XCTAssertEqual", "").  api_none(objc, "XCTAssertEqualObjects", "").  api_none(objc, "XCTAssertFalse", "").
+api_none(objc, "XCTAssertNil", "").  api_none(objc, "XCTAssertNoThrow", "").  api_none(objc, "XCTAssertNotEqual", "").
+api_none(objc, "XCTAssertNotNil", "").  api_none(objc, "XCTAssertThrowsSpecificNamed", "").  api_none(objc, "XCTAssertTrue", "").
+api_none(objc, "XCTFail", "").  api_none(objc, "XCTestExpectation", "fulfill").  api_none(objc, "class_getInstanceMethod", "").
+api_none(objc, "dispatch_get_main_queue", "").  api_none(objc, "dispatch_queue_create", "").
+api_none(objc, "method_getImplementation", "").  api_none(objc, "objc_getAssociatedObject", "").
+api_none(objc, "objc_setAssociatedObject", "").

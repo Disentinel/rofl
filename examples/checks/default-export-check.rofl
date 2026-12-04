@@ -1,0 +1,15 @@
+-- default-export-check.rofl — a function or a class reaches its importer however it is exported (world
+-- js_default_export over examples/default-export/src): `export default A;` after the class, `export default class D`,
+-- `export default function g`, `export default g2;` after the function, beside the named `export class E` and
+-- `export { h }`; an object literal exported as default, `export default { k }` and `export default u;` after
+-- `const u = {...}`, and an instance, `export default new R()`, read at its member (`o.k()`, `u.m()`, `r.get()`);
+-- `put(t, s, key)` writing `t[key] = s[key]` puts under each call's key the value at that key: `p.x()` runs g and
+-- not h (dx_crossed). Each call of b.js runs the constructor or the function the other file declares; dx_unplaced and
+-- dx_crossed are empty.
+dx_site(C, Name, Line) :- callee[value](C, E), ref[value](E, Name), at[tree](C, "src/b.js", Line).
+dx_site(C, Name, Line) :- callee[value](C, E), member[value](E, _, Name), at[tree](C, "src/b.js", Line).
+dx_runs(Line, Name, File, To) :- dx_site(C, Name, Line), runs[code](C, G), at[tree](G, File, To).
+dx_placed(C) :- dx_site(C, _, _), runs[code](C, _).
+dx_unplaced(Line, Name) :- dx_site(C, Name, Line), not dx_placed(C).
+dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "x", F = "src/h.js".
+dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "y", F = "src/g.js".

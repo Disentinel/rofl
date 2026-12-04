@@ -4347,6 +4347,9 @@ work(w_kept_cut_world_edit_beside_rule_file,
   "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
 work_state(w_kept_cut_world_edit_beside_rule_file, open).
 work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
+work(w_embed_wasm_on_cdn,
+  "OPTIONAL, usability (owner, 2026-12-02). The embed of the npm package (embed/, one line from jsdelivr) runs a notebook in the browser but carries no oxc_scan.wasm, so a notebook that reads code cannot run from the CDN. Ship in embed/ what can be wasm, the scanner first (and the Rust engine as wasm if it builds), so a page uses ROFL over code straight from the browser. ACCEPTANCE: a page on another origin mounts a notebook that scans a JS file, loading everything from the package's embed/.").
+work_state(w_embed_wasm_on_cdn, open).
 
 work(w_large_answer_read_in_parts,
   "Owner, 2026-11-28, to think through: an answer too large for one body. vscode src/vs/platform answers `calls[code](A, B)` with 338 515 lines; `rofl ask` writes them all to stdout, and `rofl serve`'s `ask` answers them in one JSON line, with no limit, page or cursor; over a remote server that body is past any sane bound. The rows are facts of the kept world already (`rows` and `holding` read the store piece by piece), so a cursor over the kept world costs no evaluation. Open: what the bound is and who sets it (a gate must say its source), whether an answer over it is refused with its count and the narrower questions, or paged, and how `places` and `why` go with a page. ACCEPTANCE: an agent over serve reads the whole vs_platform answer in parts, each part bounded, the parts together equal to the whole answer.").
@@ -4360,3 +4363,8 @@ work_state(w_libraries_by_domain_with_versions, done).
 work(w_drop_the_train_scanner_link,
   "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/lang/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
 work_state(w_drop_the_train_scanner_link, done).
+
+work(w_keywise_copy_one_summary,
+  "From f_a_default_object_is_read_at_its_members (2026-12-03): a key-wise copy, `t[k] = s[k]` over the keys of s (Chart.js's merge/_merger), is summarised per key with the key read from every source ever merged, so each call writes every key onto every target (125 keys, wput x3.5 when the registry's calls are placed). Summarise it as one row, the target takes the source's members, read where a rule asks; then an instance exported as default (`export default new Registry()`) can be read at its members as the object literal is, and Chart.js keeps its time.").
+work_state(w_keywise_copy_one_summary, done).
+-- DONE 2026-12-03 (f_a_default_object_is_read_at_its_members): a computed key kept as the key, the registry read at its members.

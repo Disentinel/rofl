@@ -11,7 +11,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Kernel, nearest, short, unresolvedSaid, VERDICT, type NbLine, type NbResult } from './kernel.ts';
-import { builtin, cellsOf, codeNames, libFiles, NOT_BUILTIN, parseFront, translated, unread, type NbCell } from './front.ts';
+import { builtin, readAsNotebook, cellsOf, codeNames, libFiles, NOT_BUILTIN, parseFront, translated, unread, type NbCell } from './front.ts';
 import { worldOf, type Inputs } from './world.ts';
 import { concernsOf, homeOf, translatorVocab, type Stop } from '../playground/host.ts';
 import { viaDaemon } from './serve.ts';
@@ -34,7 +34,7 @@ export const wallOf = ({ ROFL_NB_LIMIT: limit, ROFL_NB_MEMORY: memory }: Limits)
   const ms = Number(limit ?? 120) * 1000, heap = memory ? Number(memory) * 2 ** 30 : 0.8 * getHeapStatistics().heap_size_limit;
   return () => {
     const end = performance.now() + ms;
-    const clock = `the clock ran out at ${ms / 1000} s; ROFL_NB_LIMIT=<seconds> raises it`, full = `the heap passed ${+(heap / 2 ** 30).toFixed(3)} GB; ROFL_NB_MEMORY=<GB> raises it`;
+    const clock = `the clock ran out at ${ms / 1000} s; ROFL_NB_LIMIT=<seconds> raises it`, full = `the heap passed this run's own budget of ${+(heap / 2 ** 30).toFixed(3)} GB, not a limit of the machine or the container; ROFL_NB_MEMORY=<GB> raises it`;
     // the Rust engine keeps the clock, and the heap only where one was set: its own heap is not this process's
     const stop: Stop = Object.assign((): boolean => {
       if (performance.now() > end) stop.cause = clock;
@@ -260,7 +260,7 @@ function context(file: string, text: string, where?: Where): Context | { errors:
   const model = want.model.map((f) => input.lib[f]).join('\n'), phrases = want.phrases.map((f) => input.lib[f]).join('\n');
   const { vocab, functions, rels } = translatorVocab(model, phrases);
   const home = homeOf(model);
-  const own = [...Object.entries(input.reads).filter(([r]) => r.endsWith('.rofl.md')).map(([, t]) => t), text].flatMap((t) => worldOf(t, phrases, home).phrases).map(sentenceOf);
+  const own = [...Object.entries(input.reads).filter(([r]) => readAsNotebook(r)).map(([, t]) => t), text].flatMap((t) => worldOf(t, phrases, home).phrases).map(sentenceOf);
   return { repo: workspace(path.resolve(file), where), outside, input, vocab, functions, own, rels, phrases };
 }
 

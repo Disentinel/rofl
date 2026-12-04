@@ -62,6 +62,9 @@
 //!     evaluated whole over the program of session 1 (forked), its files by the key prefix their nodes share
 //!   {"op":"volumes_edit","session":n,"files":[{"at":3,"rofl":"..."}]} -> {"files":[3],"ms":n}: files edited by
 //!     their place, taken out and in by delta
+//!   {"op":"edit","session":2,"was":TEXT,"rofl":TEXT} -> {"out":n,"added":n,"full":null|"why","partial":b}: a text
+//!                                                        swapped for another by delta (a file edited), in a world that
+//!                                                        cut a book its lemmas proved again (Session::swap_delta)
 //!   {"op":"edit","session":2,"out":["q(a)","q(b)"],"rofl":"q(c)."} -> {"out":n,"added":n,"touched":k,"full":null|"why"}:
 //!                                                        an edit in one request: the base facts `out` names taken out
 //!                                                        in one pass by delta (Session::retract_queries_delta), then
@@ -253,7 +256,7 @@ impl Server {
         }
         let op = str_of(r, "op", "`op` is required")?;
         if op != "close" && rofl::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(format!("{op} refused: the process is at the memory it may use; close a session or give it more memory"));
+            return Err(format!("{op} refused: {}; closing a session frees what it holds", rofl::engine::memory_said()));
         }
         // what came back to the post since the last request is loaded before this one is answered
         if op != "close" && op != "inbox" {
@@ -430,6 +433,20 @@ impl Server {
             self.get(r)?.guard_permit(&text)?;
         }
         let s = self.get(r)?;
+        // `was`: the text `rofl` replaces (a file edited), its facts and the lemmas of what it says of a book cut out
+        if let Some(was) = r.get("was").and_then(|v| v.as_str()) {
+            if !out.is_empty() {
+                return Err("edit takes `was` or `out`, not both".into());
+            }
+            let (n_out, added, full) = match s.swap_delta(was, &text)? {
+                Ok((o, a)) => (o, a, None),
+                Err(why) => (0, 0, Some(why)),
+            };
+            if s.eval.store.dirty {
+                s.evaluate().map_err(|e| rofl::describe(&e))?;
+            }
+            return Ok(json!({ "out": n_out, "added": added, "touched": Value::Null, "full": full, "pass": Value::Null, "partial": s.eval.store.partial_eval }));
+        }
         // a rule is named by its text as written in the program; anything else in `out` is a base fact
         let (rules, queries): (Vec<&str>, Vec<&str>) = out.iter().map(String::as_str).partition(|q| s.is_rule_text(q));
         let rules = rules.join("\n");

@@ -235,8 +235,8 @@ the machine against the process's physical footprint, what the system counts
 against it, about twice the engine's live heap (src/bin/rofl/memory.rs). Past
 it, an evaluation stops at its next step or premise, as at a step wall, with
 `hole($adhoc, memory_exhausted)`: a question verb answers partial (exit 5), says
-on stderr `the world reached the memory this process may use and stopped there:
-its answers are partial, and it is not kept`, and keeps nothing; `rofl serve`
+on stderr `the world stopped at the memory wall, its answers partial and not kept:
+...`, and keeps nothing; `rofl serve`
 answers the request with `"stopped":"heap"`, as under a caller's `limit.bytes`,
 and refuses every later request but `close` while the memory stays spent, so a
 host is told instead of finding the engine killed. **The edge**: a phase that takes no
@@ -247,6 +247,16 @@ process, exit 5, before the kernel kills it without a word. Measured on the JS
 model over 493 vscode files in a cgroup of 6 GB (2026-11-18): before, killed by
 the kernel at 6.1 GB with no line; now stopped at 5.2 to 5.4 GB with the line,
 whole. Nothing to turn on or off.
+
+**The wall says whose it is.** Every place that meets the memory wall (a partial answer, the stderr line, the
+edge, a `rofl serve` request refused while the memory stays spent, a notebook cut short) says one sentence: whose
+limit it is (the container's cgroup with its path and size, which every process in it shares; the machine's; the
+share of a Mac one process may hold), how much is in use against what this process may use, how much of it is this
+process's and how much other processes', and what to do: `other processes hold most of it: free memory there or
+raise the limit, and ask again; this question alone did not fill it`, or `this process holds most of it: ask over
+fewer files, or raise the limit` (`rofl::engine::memory_said`; tests/memory_wall.rs). A notebook's own heap budget,
+`ROFL_NB_MEMORY`, is another wall and says so: `the heap passed this run's own budget of N GB, not a limit of the
+machine or the container`.
 
 **Memory freed is held for the next round.** Under seven eighths of the memory it may use, a process keeps what it
 frees and uses it again, instead of giving it back to the system and faulting it in anew a round later (a page fault
@@ -302,8 +312,8 @@ now takes that much, not a flag (f_the_js_model_since_1117_takes_three_times_the
 
 **A partial answer reads as one.** Its first line is `[partial answer: the rows
 below may be short of the whole answer]` and its last says why and which flag
-moves it: `[partial: the memory this process may use, 10.0 GB, ran out, and the
-world stopped there; ask over fewer files]`, `[partial: the step budget of N
+moves it: `[partial: the world stopped at the memory wall: ...]` (the wall's
+sentence, below), `[partial: the step budget of N
 steps was spent; --budget sets it, a larger one goes further]`, `[partial: the
 row wall of N rows that --space set was met; ...]`, the disk cap, or a scan that
 failed; `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
@@ -660,7 +670,17 @@ comes with a rewrite: the premise it spent the most on joined first with the pre
 variables with, as a relation of its own keeping only the variables the rest of the rule reads, so the rows the join
 threw away at every firing are made once, by a key. `--ask L` evaluates only the cone of the question, as `rofl ask`
 does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
-`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `premises` and `hint`.
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
+
+Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by. A rule holed by a
+builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
+unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
+rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
+holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
+whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
+files) with `@graph` and the effects before #332, the wall of 200 M steps was 200.0 M carried, mostly by
+`graph.rofl:163` (53.7 M) and `graph.rofl:140` (37.5 M), begun at `lang/zig.rofl:29`: `@import("std")` is shorter than
+`.zig`, and `str_sub(T, 0, -1)` holed the rule.
 
 Over the points-to world of the page toy at 500 files (210 K given facts, 0.96 M in all) its first rule is
 `pts(T, O) :- p_load(T, X, F), pts(X, B), hpts(B, F, O).`: premise 1 asked 257 K times read 24 M rows, premise 2 then
@@ -705,7 +725,7 @@ of its own and a manifest, `library.rofl`:
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `js` | `domains/cs/software/code/lang/js/` | `roles` |
 | `rust` | `domains/cs/software/code/lang/rust/` | `roles` |
-| `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby and PHP (*A code graph of any language*, below) |
+| `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -750,9 +770,16 @@ A world over two languages asks for both in one line, e.g. the JS client of a
 Rust server (examples/parity/polyglot):
 `rofl ask 'pg_edge(A, B)' @web_js @web_rust rs-facts.rofl js-facts.rofl net.rofl check.rofl`.
 
-The scanner is a program of its own, never built into the engine:
-`oxc_scan` ships beside `rofl` in each platform package, and a world names it
-as its scanner (*A world that asks for its own input*). A library's rule worlds
+The scanner is a program of its own, never built into the engine. The npm
+package @grafema/rofl carries every library of `domains/` whole (owner,
+2026-12-04: what a default install need not hold is to be kept elsewhere), and
+each platform package lays every library's scanner (`domains/**/scanner/<name>`:
+`oxc_scan`, `ts_tree`, `rs_tree`) beside `rofl`; a world names it as its scanner
+(*A world that asks for its own input*), and a scanner named by a bare name the
+`PATH` does not hold is run from beside the engine. So from the package
+`uses("cs/software/code/graph"). scan_root(graph, "src").` in a `world.rofl`
+scans a folder of any tree-sitter language with no build (`scripts/npm_check.ts`
+holds it). A library's rule worlds
 are checked by `npm test` as `rules_<lib>_<file>` (`rules_net_net-http`), the
 JS model's under the names they always had (`rules_js-dataflow`).
 
@@ -790,18 +817,24 @@ ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
 
 What code-graph tools build from tree-sitter (symbols, what holds them, calls,
 imports, inheritance, the files one file uses), each edge with its proof. The
-scanner reads a directory of Python, Go, Java, C#, Ruby, PHP (and the other
-grammars it was built with, `ts_tree --langs`) into tree-sitter's tree, book
+scanner reads a directory of Python, Go, Java, C#, Ruby, PHP, TypeScript, TSX,
+JavaScript, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml,
+Zig and Objective-C (`ts_tree --langs`) into tree-sitter's tree, book
 `[ast_ts]`; `ts-roles.rofl` turns it into the roles as each language's
 description in `lang/` says (a table of which kinds of its grammar declare,
 call, read a member, inherit, import, and a rule or two where a language does
 more), and `graph.rofl` reads the roles:
 
+From the npm package a `world.rofl` of `uses("cs/software/code/graph").` and
+`scan_root(graph, "src").` scans `src/` itself and is kept: `ts_tree` names each
+file and folder it read (`-- reads:`), so an edited or added file is scanned
+again. From the tree:
+
 ```sh
 cargo build --release --manifest-path domains/cs/software/code/graph/scanner/ts_tree/Cargo.toml
 domains/cs/software/code/graph/scanner/ts_tree/target/release/ts_tree path/to/src --out code.rofl   # --lang python,go
-rofl ask 'call_named[graph](From, To, How, Line)' @graph code.rofl
-rofl why 'calls[code](F, G)' @graph code.rofl
+rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
+rofl why 'calls[code](F, G)' @cs/software/code/graph code.rofl
 ```
 
 `call_named[graph](From, To, How, Line)` is each call by the qualified names
@@ -815,6 +848,94 @@ inheritance), `this` (a method's bare name for a member of its type),
 another file uses. A new language is a file in `lang/` and a line in
 `graph.files`. Checked by `npm test` as `graph_<lang>` over
 `examples/graph/<lang>/`.
+
+What the descriptions do not yet read is said, not dropped:
+`domains/cs/software/code/graph/audit.rofl`, loaded beside the model with
+`grammar.rofl` (every named kind each grammar can write, from `ts_tree
+--kinds`), puts every kind of every described grammar in one class,
+`kind_class(L, K, told|plain|open)`, with its reason (`kind_plain`,
+`kind_open`), and every call site in one class, `call_class(C,
+placed|by_name|local|outside|ambiguous|open)`; `class_nodes(L, Class, N)`,
+`calls_in(Class, N)` and `open_kind_nodes(L, K, N)` measure a corpus, and
+`told_unknown[audit](L, K)` names a kind a description reads that its grammar
+cannot write. Open is the share to lower:
+
+```sh
+rofl load --ask 'class_nodes(L,C,N)' --ask 'calls_in(C,N)' @cs/software/code/graph \
+  domains/cs/software/code/graph/grammar.rofl domains/cs/software/code/graph/audit.rofl code.rofl
+```
+
+Checked by `npm test` as `graph_audit`.
+
+`domains/cs/software/code/graph/work.rofl`, loaded beside the audit, turns
+what is open into work: `cover_work[audit](L, What, Target, Gain, Unit)`, an
+item per open callee kind (`read_callee`), call with no callee
+(`read_bare_call`), ambiguous calls (`disambiguate`), open kind (`describe`,
+`judge`) and description row its grammar cannot write (`fix_row`), each sized
+by the call sites or nodes it would move; `cover_next[audit](L, What, Target,
+Gain)` is the item of each language that moves the most calls. Checked by
+`npm test` as `graph_work` over the twenty fixtures together.
+
+What a function does to the world outside its program is
+`domains/cs/software/code/graph/effects.rofl` with its tables
+`effects/<lang>.rofl` (Bash, C, C++, C#, Dart, Elixir, Go, Java, Kotlin, Lua, Objective-C, PHP,
+Python, Ruby, Swift, TypeScript, Zig; an Objective-C message is keyed by its whole selector, libc for C and
+Objective-C is in `effects/c.rofl`), loaded beside the model:
+
+```sh
+G=domains/cs/software/code/graph
+rofl ask 'effect_named[effect](Fn, E)' @cs/software/code/graph $G/effects.rofl $G/effects/*.rofl code.rofl
+```
+
+`effect_named[effect](Fn, E)` is each function (or file, for code at its top)
+by its qualified name and an effect of the vocabulary `effect(E, Area)`
+(net, disk, os, time, random, io; stderr apart from stdout, thread_start, proc_state: the process changes its own directory, umask, user or limits):
+by a library call it makes (`call_effect[effect](C, E)`), a library value it
+reads and uses (`read_effect[effect](O, E)`: `os.environ[k]`, `ENV["K"]`,
+`process.env.X`, `System.err`), a C++ declaration that constructs
+(`decl_effect[effect](D, E)`: `std::ifstream in(p);`), or a corpus function
+it calls by a proof. Where a table names the argument that decides, its
+value decides: the mode of `open`/`fopen` (`api_mode`, a language's own
+letters by `api_mode_letter`: PHP's `c`), the stream of
+`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`), the number of
+arguments (`api_argc`: Swift and Kotlin `Date()` read the clock and `Date(t)`
+does not, C++ `std::remove(p)` deletes and `std::remove(b, e, v)` is the
+algorithm, Elixir `IO.puts(x)` is stdout), an argument's label (`api_label`:
+Swift `Data(contentsOf: u)`), or a literal argument (`api_arg_lit`: Elixir
+`IO.puts(:stderr, x)`; a device the model cannot name says nothing). A member
+of a value read is written when assigned or deleted (`process.env.X = v`,
+`delete process.env.X`, `del os.environ[k]` are env_write), and a method
+called on it is that value's (`os.environ.update(d)`). A member a corpus
+module does not declare, called (Lua's `fs.delete` of a table luarocks fills
+at load time), is one of the corpus functions of that name and has the
+effects each of them has (`open_mod_call[effect]`). Zig reads a name bound to
+a std chain as the chain (`const posix = std.posix;`) and has the rows of
+0.16's `std.Io`. A mapping a table indexes passed whole to a call is read
+whole (`dict(os.environ)`, `env=os.environ`); Lua's `io.open` reads its mode,
+and `ok, m = pcall(require, "x")` binds `m` as `require` would, also into a
+local declared before; a package written out (`java.util.Date()` in Kotlin,
+Java, Scala) roots as its import would; Haskell's `hPutStrLn stderr` writes
+where its handle says. A generator made with a seed (`Random(42)`, `api_seed`)
+and its methods say nothing. pytest's `monkeypatch` parameter is a MonkeyPatch
+(`api_param`): `setenv` is env_write, `setitem(os.environ, k, v)` writes the
+mapping its argument is (`api_arg_map`).
+Where the model stops is said too: `effect_open[effect](F)` holds when F, or
+a function it reaches by a proof, makes a call the model neither places nor
+finds in a table (a library API no row says, a call of a value, a name several
+symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+`effect_free[effect](F)` is a function with no effect and none open: every
+call it makes is placed, or said by an `api_none` row to do nothing outside
+(`len`, `sprintf`, `tostring`, test assertions).
+`api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
+most called first. Checked by `npm test` as `graph_effects` over
+`examples/graph/effects/`.
+
+The JS model writes the same words over the same table (`effects/vocabulary.rofl`, `effects/typescript.rofl`) with
+`domains/cs/software/code/lang/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
+of values (the module a value came out of, a name an import takes from it, a runtime global), so
+`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
+`area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
+`graph_effects`'s TypeScript.
 
 ## JS code, through the Rust engine
 
@@ -1121,6 +1242,15 @@ the world untouched, when `out` names no fact or a derived one; where the engine
 why) the world is evaluated whole once, at the end of the request, and a watch is told the same net change
 (`changes_by` `whole`). Rust only (rust/rofl/tests/edit.rs holds every edit to the world evaluated whole from
 what remains, and its watch to the diff of `rows`).
+
+**A file edited, as one text for another.** `{"op":"edit","session":S,"was":OLD,"rofl":NEW}` swaps the facts of the
+text `OLD` (a file as it was) for those of `NEW` by delta: what `OLD` gives and `NEW` does not goes in one pass, then
+`NEW` comes in. In a world that cut a book below its stage (`cut[fixpointplan](ast_oxc)`, the JS model), the cut
+lines of each file stand as the lemmas they proved: the world's lemmas of the files named go, and each file's lower
+stage, evaluated alone over `NEW`, proves the ones that come, so the caller sends files whole and never thinks of the
+cut. It answers `{"out":n,"added":n,"full":null|WHY,"partial":b}` and leaves the world evaluated. The notebook takes
+an edited code file into its kept world so (playground/host.ts, `model: edited`). Rust only
+(rust/rofl/tests/stages.rs).
 
 **A rule out, as a fact goes.** A rule is facts of the kernel's book, and `edit` takes one out the way it takes a
 fact out: an entry of `out` written as a rule (a clause with a body) is a rule. It is found by its clause, so its

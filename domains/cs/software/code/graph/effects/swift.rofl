@@ -1,0 +1,295 @@
+-- effects/swift.rofl — what Swift's standard library, Foundation, Dispatch, Network.framework, Security and the C library
+-- (Darwin/Glibc) do outside the program (effects.rofl). Roots are global names and library type names as the code writes
+-- them: `URLSession.shared.dataTask(...)` is dataTask of "URLSession" (a member of a member keeps its root), `session.dataTask`
+-- with `session: URLSession` is the same by the declared type, and `session.dataTask(with: r).resume()` is resume of
+-- "URLSession.dataTask" (a method of a value an outside call made). A free function (print, exit, arc4random) is the root
+-- with key "". A constructor is also the root with key "", told by its arguments where they decide (effects.rofl, api_argc
+-- and api_label, at the end): `Date()` reads the clock and `Date(timeIntervalSince1970:)` does not, `Data(contentsOf: u)`
+-- reads a file and `Data()` nothing; `UUID()` has a plain row, and UUID(uuidString:) pays for it. A property read
+-- is a value read (effects.rofl, read_effect): `ProcessInfo.processInfo.environment[k]` reads as a call of environment.
+-- URLSession and the tasks it makes: the network
+api_effect(swift, "URLSession", "dataTask", net_request).
+api_effect(swift, "URLSession", "uploadTask", net_request).
+api_effect(swift, "URLSession", "downloadTask", net_request).
+api_effect(swift, "URLSession", "webSocketTask", net_request).
+api_effect(swift, "URLSession", "streamTask", net_request).
+api_effect(swift, "URLSession", "data", net_request).
+api_effect(swift, "URLSession", "upload", net_request).
+api_effect(swift, "URLSession", "download", net_request).
+api_effect(swift, "URLSession", "bytes", net_request).
+api_effect(swift, "URLSession", "dataTaskPublisher", net_request).
+api_effect(swift, "URLSession.dataTask", "resume", net_request).
+api_effect(swift, "URLSession.uploadTask", "resume", net_request).
+api_effect(swift, "URLSession.downloadTask", "resume", net_request).
+api_effect(swift, "URLSession.webSocketTask", "resume", net_request).
+api_effect(swift, "URLSession.streamTask", "resume", net_request).
+api_effect(swift, "URLSessionTask", "resume", net_request).
+api_effect(swift, "URLSessionDataTask", "resume", net_request).
+api_effect(swift, "URLSessionUploadTask", "resume", net_request).
+api_effect(swift, "URLSessionDownloadTask", "resume", net_request).
+api_effect(swift, "URLSessionStreamTask", "resume", net_request).
+api_effect(swift, "URLSessionWebSocketTask", "resume", net_request).
+api_effect(swift, "URLSessionWebSocketTask", "send", net_request).
+api_effect(swift, "URLSessionWebSocketTask", "receive", net_request).
+api_effect(swift, "URLSessionWebSocketTask", "sendPing", net_request).
+api_effect(swift, "URLSessionStreamTask", "readData", net_request).
+api_effect(swift, "URLSessionStreamTask", "write", net_request).
+api_effect(swift, "NSURLConnection", "sendSynchronousRequest", net_request).
+api_effect(swift, "NSURLConnection", "sendAsynchronousRequest", net_request).
+-- Network.framework, CFNetwork, SystemConfiguration
+api_effect(swift, "NWConnection", "start", net_connect).
+api_effect(swift, "NWConnection", "send", net_connect).
+api_effect(swift, "NWConnection", "receive", net_connect).
+api_effect(swift, "NWListener", "start", net_listen).
+api_effect(swift, "CFStreamCreatePairWithSocketToHost", "", net_connect).
+api_effect(swift, "CFSocketCreate", "", net_connect).
+api_effect(swift, "CFSocketCreateWithNative", "", net_connect).
+api_effect(swift, "CFStreamCreatePairWithSocket", "", net_connect).
+api_effect(swift, "SCNetworkReachabilityGetFlags", "", os_info).
+-- BSD sockets and name resolution
+api_effect(swift, "socket", "", net_connect).
+api_effect(swift, "connect", "", net_connect).
+api_effect(swift, "bind", "", net_listen).
+api_effect(swift, "listen", "", net_listen).
+api_effect(swift, "accept", "", net_listen).
+api_effect(swift, "send", "", net_request).
+api_effect(swift, "sendto", "", net_request).
+api_effect(swift, "recv", "", net_request).
+api_effect(swift, "recvfrom", "", net_request).
+api_effect(swift, "sendmsg", "", net_request).
+api_effect(swift, "recvmsg", "", net_request).
+api_effect(swift, "getaddrinfo", "", dns).
+api_effect(swift, "gethostbyname", "", dns).
+api_effect(swift, "gethostbyname2", "", dns).
+api_effect(swift, "getnameinfo", "", dns).
+-- FileManager (FileManager.default.X is X of FileManager, so is a call on a FileManager parameter)
+api_effect(swift, "FileManager", "fileExists", disk_meta).
+api_effect(swift, "FileManager", "isReadableFile", disk_meta).
+api_effect(swift, "FileManager", "isWritableFile", disk_meta).
+api_effect(swift, "FileManager", "isExecutableFile", disk_meta).
+api_effect(swift, "FileManager", "isDeletableFile", disk_meta).
+api_effect(swift, "FileManager", "attributesOfItem", disk_meta).
+api_effect(swift, "FileManager", "attributesOfFileSystem", disk_meta).
+api_effect(swift, "FileManager", "displayName", disk_meta).
+api_effect(swift, "Bundle", "path", disk_meta).
+api_effect(swift, "FileManager", "contentsEqual", disk_read).
+api_effect(swift, "FileManager", "contentsOfDirectory", disk_read).
+api_effect(swift, "FileManager", "contents", disk_read).
+api_effect(swift, "FileManager", "contentsAtPath", disk_read).
+api_effect(swift, "FileManager", "subpathsOfDirectory", disk_read).
+api_effect(swift, "FileManager", "subpaths", disk_read).
+api_effect(swift, "FileManager", "enumerator", disk_read).
+api_effect(swift, "FileManager", "destinationOfSymbolicLink", disk_read).
+api_effect(swift, "FileManager", "createFile", disk_write).
+api_effect(swift, "FileManager", "createDirectory", disk_write).
+api_effect(swift, "FileManager", "copyItem", disk_write).
+api_effect(swift, "FileManager", "moveItem", disk_write).
+api_effect(swift, "FileManager", "linkItem", disk_write).
+api_effect(swift, "FileManager", "createSymbolicLink", disk_write).
+api_effect(swift, "FileManager", "setAttributes", disk_write).
+api_effect(swift, "FileManager", "replaceItem", disk_write).
+api_effect(swift, "FileManager", "replaceItemAt", disk_write).
+api_effect(swift, "FileManager", "removeItem", disk_delete).
+api_effect(swift, "FileManager", "trashItem", disk_delete).
+-- Data, NSData, URL, FileHandle, streams, defaults, keychain
+api_effect(swift, "Data", "write", disk_write).
+api_effect(swift, "NSData", "write", disk_write).
+api_effect(swift, "URL", "resourceValues", disk_meta).
+api_effect(swift, "URL", "checkResourceIsReachable", disk_meta).
+api_effect(swift, "URL", "checkPromisedItemIsReachable", disk_meta).
+api_effect(swift, "FileHandle", "readToEnd", disk_read).
+api_effect(swift, "FileHandle", "readData", disk_read).
+api_effect(swift, "FileHandle", "read", disk_read).
+api_effect(swift, "FileHandle", "readDataToEndOfFile", disk_read).
+api_effect(swift, "FileHandle", "write", disk_write).
+api_effect(swift, "FileHandle", "synchronize", disk_write).
+api_effect(swift, "FileHandle", "truncate", disk_write).
+api_effect(swift, "FileHandle", "truncateFile", disk_write).
+api_effect(swift, "OutputStream", "write", disk_write).
+api_effect(swift, "InputStream", "read", disk_read).
+api_effect(swift, "NSTemporaryDirectory", "", os_info).
+api_effect(swift, "UserDefaults", "string", disk_read).
+api_effect(swift, "UserDefaults", "object", disk_read).
+api_effect(swift, "UserDefaults", "data", disk_read).
+api_effect(swift, "UserDefaults", "integer", disk_read).
+api_effect(swift, "UserDefaults", "bool", disk_read).
+api_effect(swift, "UserDefaults", "double", disk_read).
+api_effect(swift, "UserDefaults", "float", disk_read).
+api_effect(swift, "UserDefaults", "array", disk_read).
+api_effect(swift, "UserDefaults", "dictionary", disk_read).
+api_effect(swift, "UserDefaults", "stringArray", disk_read).
+api_effect(swift, "UserDefaults", "url", disk_read).
+api_effect(swift, "UserDefaults", "value", disk_read).
+api_effect(swift, "UserDefaults", "set", disk_write).
+api_effect(swift, "UserDefaults", "setValue", disk_write).
+api_effect(swift, "UserDefaults", "synchronize", disk_write).
+api_effect(swift, "UserDefaults", "removeObject", disk_delete).
+api_effect(swift, "UserDefaults", "removePersistentDomain", disk_delete).
+api_effect(swift, "SecItemCopyMatching", "", disk_read).
+api_effect(swift, "SecItemAdd", "", disk_write).
+api_effect(swift, "SecItemUpdate", "", disk_write).
+api_effect(swift, "SecItemDelete", "", disk_delete).
+-- C library: files
+api_effect(swift, "unlink", "", disk_delete).
+api_effect(swift, "rmdir", "", disk_delete).
+api_effect(swift, "mkdir", "", disk_write).
+api_effect(swift, "mkdtemp", "", disk_write).
+api_effect(swift, "mkstemp", "", disk_write).
+api_effect(swift, "rename", "", disk_write).
+api_effect(swift, "symlink", "", disk_write).
+api_effect(swift, "link", "", disk_write).
+api_effect(swift, "chmod", "", disk_write).
+api_effect(swift, "chown", "", disk_write).
+api_effect(swift, "truncate", "", disk_write).
+api_effect(swift, "ftruncate", "", disk_write).
+api_effect(swift, "stat", "", disk_meta).
+api_effect(swift, "lstat", "", disk_meta).
+api_effect(swift, "fstat", "", disk_meta).
+api_effect(swift, "access", "", disk_meta).
+api_effect(swift, "realpath", "", disk_meta).
+api_effect(swift, "opendir", "", disk_read).
+api_effect(swift, "readdir", "", disk_read).
+-- process, environment, operating system
+api_effect(swift, "Process", "launch", proc_spawn).
+api_effect(swift, "Process", "run", proc_spawn).
+api_effect(swift, "Process", "terminate", proc_signal).
+api_effect(swift, "Process", "interrupt", proc_signal).
+api_effect(swift, "fork", "", proc_spawn).
+api_effect(swift, "execv", "", proc_spawn).
+api_effect(swift, "execve", "", proc_spawn).
+api_effect(swift, "execvp", "", proc_spawn).
+api_effect(swift, "posix_spawn", "", proc_spawn).
+api_effect(swift, "posix_spawnp", "", proc_spawn).
+api_effect(swift, "system", "", proc_spawn).
+api_effect(swift, "popen", "", proc_spawn).
+api_effect(swift, "exit", "", proc_exit).
+api_effect(swift, "abort", "", proc_exit).
+api_effect(swift, "_exit", "", proc_exit).
+api_effect(swift, "fatalError", "", proc_exit).
+api_effect(swift, "kill", "", proc_signal).
+api_effect(swift, "raise", "", proc_signal).
+api_effect(swift, "signal", "", proc_signal).
+api_effect(swift, "sigaction", "", proc_signal).
+api_effect(swift, "killpg", "", proc_signal).
+api_effect(swift, "getenv", "", env_read).
+api_effect(swift, "setenv", "", env_write).
+api_effect(swift, "unsetenv", "", env_write).
+api_effect(swift, "putenv", "", env_write).
+api_effect(swift, "ProcessInfo", "isOperatingSystemAtLeast", os_info).
+api_effect(swift, "getpid", "", os_info).
+api_effect(swift, "getppid", "", os_info).
+api_effect(swift, "getuid", "", os_info).
+api_effect(swift, "gethostname", "", os_info).
+api_effect(swift, "uname", "", os_info).
+api_effect(swift, "sysctl", "", os_info).
+api_effect(swift, "sysctlbyname", "", os_info).
+api_effect(swift, "getcwd", "", os_info).
+api_effect(swift, "chdir", "", proc_state).
+api_effect(swift, "sysconf", "", os_info).
+-- clock and sleep
+api_effect(swift, "CACurrentMediaTime", "", clock).
+api_effect(swift, "clock_gettime", "", clock).
+api_effect(swift, "gettimeofday", "", clock).
+api_effect(swift, "mach_absolute_time", "", clock).
+api_effect(swift, "mach_continuous_time", "", clock).
+api_effect(swift, "time", "", clock).
+api_effect(swift, "clock", "", clock).
+api_effect(swift, "DispatchTime", "now", clock).
+api_effect(swift, "DispatchWallTime", "now", clock).
+api_effect(swift, "ContinuousClock", "measure", clock).
+api_effect(swift, "SuspendingClock", "measure", clock).
+api_effect(swift, "Thread", "sleep", sleep).
+api_effect(swift, "Task", "sleep", sleep).
+api_effect(swift, "sleep", "", sleep).
+api_effect(swift, "usleep", "", sleep).
+api_effect(swift, "nanosleep", "", sleep).
+api_effect(swift, "DispatchQueue", "asyncAfter", sleep).
+api_effect(swift, "DispatchQueue.global", "asyncAfter", sleep).
+api_effect(swift, "DispatchQueue.main", "asyncAfter", sleep).
+api_effect(swift, "Timer", "scheduledTimer", sleep).
+-- randomness
+api_effect(swift, "arc4random", "", random).
+api_effect(swift, "arc4random_uniform", "", random).
+api_effect(swift, "arc4random_buf", "", random).
+api_effect(swift, "SecRandomCopyBytes", "", random).
+api_effect(swift, "CCRandomGenerateBytes", "", random).
+api_effect(swift, "drand48", "", random).
+api_effect(swift, "random", "", random).
+api_effect(swift, "rand", "", random).
+api_effect(swift, "UUID", "", random).
+api_effect(swift, "Int", "random", random).
+api_effect(swift, "Int8", "random", random).
+api_effect(swift, "Int16", "random", random).
+api_effect(swift, "Int32", "random", random).
+api_effect(swift, "Int64", "random", random).
+api_effect(swift, "UInt", "random", random).
+api_effect(swift, "UInt8", "random", random).
+api_effect(swift, "UInt16", "random", random).
+api_effect(swift, "UInt32", "random", random).
+api_effect(swift, "UInt64", "random", random).
+api_effect(swift, "Double", "random", random).
+api_effect(swift, "Float", "random", random).
+api_effect(swift, "Bool", "random", random).
+api_effect(swift, "CGFloat", "random", random).
+-- standard streams and logging
+api_effect(swift, "print", "", stdout).
+api_effect(swift, "debugPrint", "", stdout).
+api_effect(swift, "dump", "", stdout).
+api_effect(swift, "puts", "", stdout).
+api_effect(swift, "printf", "", stdout).
+api_effect(swift, "fputs", "", stdout).
+api_effect(swift, "putchar", "", stdout).
+api_effect(swift, "fflush", "", stdout).
+api_effect(swift, "Swift", "print", stdout).
+api_effect(swift, "NSLog", "", stderr).
+api_effect(swift, "os_log", "", stdout).
+api_effect(swift, "Logger", "debug", stdout).
+api_effect(swift, "Logger", "info", stdout).
+api_effect(swift, "Logger", "notice", stdout).
+api_effect(swift, "Logger", "error", stdout).
+api_effect(swift, "Logger", "warning", stdout).
+api_effect(swift, "Logger", "fault", stdout).
+api_effect(swift, "Logger", "critical", stdout).
+api_effect(swift, "Logger", "trace", stdout).
+api_effect(swift, "Logger", "log", stdout).
+api_effect(swift, "readLine", "", stdin).
+
+-- a thread, and the environment of the process (a subscript of it reads as a call of `environment`)
+api_effect(swift, "ProcessInfo", "environment", env_read).
+api_effect(swift, "Thread", "detachNewThread", thread_start).  api_effect(swift, "Thread", "start", thread_start).
+
+-- constructors told by their arguments: none, or the label of one
+api_argc(swift, "Date", "", 0, clock).  api_argc(swift, "NSDate", "", 0, clock).
+api_label(swift, "Date", "", "timeIntervalSinceNow", clock).  api_label(swift, "NSDate", "", "timeIntervalSinceNow", clock).
+api_label(swift, "Data", "", "contentsOf", disk_read).  api_label(swift, "NSData", "", "contentsOf", disk_read).
+api_label(swift, "NSData", "", "contentsOfFile", disk_read).
+api_label(swift, "String", "", "contentsOf", disk_read).  api_label(swift, "String", "", "contentsOfFile", disk_read).
+api_label(swift, "NSString", "", "contentsOf", disk_read).  api_label(swift, "NSString", "", "contentsOfFile", disk_read).
+api_label(swift, "FileHandle", "", "forReadingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forReadingFrom", disk_read).
+api_label(swift, "FileHandle", "", "forWritingAtPath", disk_write).  api_label(swift, "FileHandle", "", "forWritingTo", disk_write).
+api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_write).
+api_label(swift, "FileHandle", "", "forUpdating", disk_read).  api_label(swift, "FileHandle", "", "forUpdating", disk_write).
+api_label(swift, "InputStream", "", "fileAtPath", disk_read).  api_label(swift, "OutputStream", "", "toFileAtPath", disk_write).
+api_label(swift, "InputStream", "", "url", disk_read).  api_label(swift, "OutputStream", "", "url", disk_write).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(swift, "Array", "").  api_none(swift, "Array", "append").  api_none(swift, "Array", "compactMap").
+api_none(swift, "Array", "contains").  api_none(swift, "Array", "enumerated").  api_none(swift, "Array", "index").
+api_none(swift, "Array", "joined").  api_none(swift, "Array", "map").  api_none(swift, "Array", "reduce").
+api_none(swift, "Array", "removeFirst").  api_none(swift, "Array", "sorted").  api_none(swift, "Data", "append").
+api_none(swift, "Dictionary", "removeValue").  api_none(swift, "Double", "").  api_none(swift, "HTTPURLResponse", "").
+api_none(swift, "Hasher", "combine").  api_none(swift, "Int", "").  api_none(swift, "Issue", "record").  api_none(swift, "JSONDecoder", "").
+api_none(swift, "JSONEncoder", "").  api_none(swift, "JSONSerialization", "data").  api_none(swift, "JSONSerialization", "jsonObject").
+api_none(swift, "KeyedEncodingContainer", "").  api_none(swift, "NSNull", "").  api_none(swift, "NSNumber", "").
+api_none(swift, "Notification", "Name").  api_none(swift, "ObjectIdentifier", "").  api_none(swift, "Result", "").
+api_none(swift, "Result", "mapError").  api_none(swift, "SecCertificateCreateWithData", "").
+api_none(swift, "SecPolicyCreateBasicX509", "").  api_none(swift, "SecPolicyCreateSSL", "").  api_none(swift, "SecTrustSetPolicies", "").
+api_none(swift, "Set", "").  api_none(swift, "Set", "contains").  api_none(swift, "SourceLocation", "").
+api_none(swift, "String", "consoleStylized").  api_none(swift, "String", "consoleText").  api_none(swift, "String", "index").
+api_none(swift, "String", "lowercased").  api_none(swift, "String", "replacingOccurrences").  api_none(swift, "UInt32", "").
+api_none(swift, "UInt64", "").  api_none(swift, "URL", "").  api_none(swift, "URL", "appendingPathComponent").
+api_none(swift, "URLComponents", "").  api_none(swift, "URLCredential", "").  api_none(swift, "URLError", "").
+api_none(swift, "URLQueryItem", "").  api_none(swift, "URLRequest", "").  api_none(swift, "contains", "").
+api_none(swift, "dispatchPrecondition", "").  api_none(swift, "max", "").  api_none(swift, "min", "").
+api_none(swift, "precondition", "").  api_none(swift, "unsafeBitCast", "").  api_none(swift, "withKnownIssue", "").
+api_none(swift, "zip", "").

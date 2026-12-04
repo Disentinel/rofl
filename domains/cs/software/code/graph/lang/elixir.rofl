@@ -1,0 +1,117 @@
+-- elixir.rofl — ELIXIR, DESCRIBED FOR ts-roles.rofl: tree-sitter-elixir writes every form as a call, so the
+-- description is rules over the call's target. Modules are named in full (App.Util.Checker) across the corpus, so all
+-- the Elixir files are one unit and a module is a holder of its functions. `alias A.B.C` binds C to A.B.C; `import M`
+-- lets the module read M's functions bare, as members it inherits; a function reads its own module's bare.
+
+ts_root(elixir, source).
+unit[code](P, "") :- file[ast_ts](P, _, elixir).
+ts_implicit_this(elixir).
+ts_scope(elixir, do_block).
+ts_string(elixir, string).
+
+edb(ex_form).
+ex_form("defmodule"). ex_form("def"). ex_form("defp"). ex_form("defmacro"). ex_form("defmacrop"). ex_form("alias").
+ex_form("import"). ex_form("require"). ex_form("use"). ex_form("if"). ex_form("unless"). ex_form("case"). ex_form("cond").
+ex_form("with"). ex_form("for"). ex_form("fn"). ex_form("quote"). ex_form("unquote"). ex_form("receive"). ex_form("try").
+ex_form("raise"). ex_form("defstruct"). ex_form("defdelegate"). ex_form("defguard"). ex_form("defexception").
+ex_form("defimpl"). ex_form("defprotocol").
+edb(ex_modular).
+ex_modular("defmodule"). ex_modular("defprotocol").
+edb(ex_def).
+ex_def("def"). ex_def("defp"). ex_def("defmacro"). ex_def("defmacrop").
+
+ex_form_call[ast_ts](C, T) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, target, 0, X), ts_k[ast_ts](X, elixir, identifier),
+                              ts_text[ast_ts](X, T), ex_form(T).
+ex_arg[ast_ts](C, I, A) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, c, _, As), ts_k[ast_ts](As, elixir, arguments), child[ast_ts](As, c, I, A).
+-- the arguments of a call by position (arg_node[code]): a call on the right of `|>` takes the left as its first; an atom is a
+-- literal (`IO.puts(:stderr, x)`)
+ex_piped[ast_ts](C, L) :- ts_k[ast_ts](B, elixir, binary_operator), attr[ast_ts](B, operator, "|>"), child[ast_ts](B, right, 0, C),
+                          ts_k[ast_ts](C, elixir, call), child[ast_ts](B, left, 0, L).
+arg_node[code](C, I, A) :- ex_arg[ast_ts](C, I, A), not ex_piped[ast_ts](C, _).
+arg_node[code](C, J, A) :- ex_arg[ast_ts](C, I, A), ex_piped[ast_ts](C, _), J is I + 1.
+arg_node[code](C, 0, L) :- ex_piped[ast_ts](C, L).
+literal[value](A, T) :- ts_k[ast_ts](A, elixir, atom), ts_text[ast_ts](A, T).
+
+-- `defmodule A.B do ... end`, and a protocol alike: a holder named A.B
+ts_named[ast_ts](D, class, N, Name) :- ex_form_call[ast_ts](D, T), ex_modular(T), ex_arg[ast_ts](D, 0, N), ts_text[ast_ts](N, Name).
+-- `def f(x) do ... end`, `def f, do: ...`: a function f of the module around it, its arguments its parameters
+-- `def f(x) when guard`: the head is the left of the guard
+ex_head[ast_ts](D, H) :- ex_form_call[ast_ts](D, T), ex_def(T), ex_arg[ast_ts](D, 0, H), not ts_k[ast_ts](H, elixir, binary_operator).
+ex_head[ast_ts](D, H) :- ex_form_call[ast_ts](D, T), ex_def(T), ex_arg[ast_ts](D, 0, G), ts_k[ast_ts](G, elixir, binary_operator),
+                         child[ast_ts](G, left, 0, H).
+ex_head_name[ast_ts](D, H, N) :- ex_head[ast_ts](D, H), ts_k[ast_ts](H, elixir, call), child[ast_ts](H, target, 0, N).
+ex_head_name[ast_ts](D, H, H) :- ex_head[ast_ts](D, H), ts_k[ast_ts](H, elixir, identifier).
+ts_named[ast_ts](D, function, N, Name) :- ex_head_name[ast_ts](D, _, N), ts_text[ast_ts](N, Name).
+ts_bound[ast_ts](X) :- ex_head[ast_ts](_, H), ts_k[ast_ts](H, elixir, call), ex_arg[ast_ts](H, _, X), ts_k[ast_ts](X, elixir, identifier).
+binds[value](X, Name) :- ts_bound[ast_ts](X), ts_text[ast_ts](X, Name).
+
+-- A CALL: any call but a form and the head of a def; `f(x)` reads f, `M.f(x)` the member f of M
+ex_call[ast_ts](C) :- ts_k[ast_ts](C, elixir, call), not ex_form_call[ast_ts](C, _), not ex_head[ast_ts](_, C), not ex_field[ast_ts](C).
+-- `conn.status` with no parentheses and no block, on a value and not on a module or an Erlang atom, reads a key: no call
+-- (`__MODULE__.f` is a call, and so is `m.f` for a module in a variable, which only the value tells from a map: read as a key)
+ex_dot_call[ast_ts](C, D) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, target, 0, D), ts_k[ast_ts](D, elixir, dot).
+ex_field[ast_ts](C) :- ex_dot_call[ast_ts](C, D), child[ast_ts](D, left, 0, O), not ts_k[ast_ts](O, elixir, alias),
+                       not ts_k[ast_ts](O, elixir, atom), not ex_this_module[ast_ts](O), not ex_parts[ast_ts](C).
+ex_this_module[ast_ts](O) :- ts_k[ast_ts](O, elixir, identifier), ts_text[ast_ts](O, "__MODULE__").
+ex_parts[ast_ts](C) :- ex_dot_call[ast_ts](C, _), child[ast_ts](C, c, _, X), ts_k[ast_ts](X, elixir, arguments).
+ex_parts[ast_ts](C) :- ex_dot_call[ast_ts](C, _), child[ast_ts](C, c, _, X), ts_k[ast_ts](X, elixir, do_block).
+mark[value](C, call) :- ex_call[ast_ts](C).
+callee[value](C, X)  :- ex_call[ast_ts](C), child[ast_ts](C, target, 0, X).
+ref[value](X, Name)  :- ex_call[ast_ts](C), child[ast_ts](C, target, 0, X), ts_k[ast_ts](X, elixir, identifier), ts_text[ast_ts](X, Name).
+member[value](D, O, Key) :- ts_k[ast_ts](D, elixir, dot), child[ast_ts](D, left, 0, O), child[ast_ts](D, right, 0, K),
+                            ts_k[ast_ts](K, elixir, identifier), ts_text[ast_ts](K, Key).
+-- a variable, and a module named where an expression stands
+ref[value](X, Name) :- ts_k[ast_ts](X, elixir, identifier), not ex_written[ast_ts](X), not ex_callee_name[ast_ts](X), ts_text[ast_ts](X, Name).
+ex_written[ast_ts](X) :- ts_named[ast_ts](_, _, X, _).
+ex_written[ast_ts](X) :- ts_bound[ast_ts](X).
+ex_written[ast_ts](X) :- ts_k[ast_ts](C, elixir, call), child[ast_ts](C, target, 0, X).
+ex_written[ast_ts](K) :- ts_k[ast_ts](D, elixir, dot), child[ast_ts](D, right, 0, K).
+ex_callee_name[ast_ts](X) :- ex_head[ast_ts](_, X).
+ref[value](A, Name) :- ts_k[ast_ts](A, elixir, alias), not ex_module_name[ast_ts](A), not ex_multi[ast_ts](A, _), ts_text[ast_ts](A, Name).
+-- an Erlang module, `:gen_tcp.connect(..)`: the atom read as a module named with its colon (":gen_tcp")
+ref[value](A, Name) :- ts_k[ast_ts](D, elixir, dot), child[ast_ts](D, left, 0, A), ts_k[ast_ts](A, elixir, atom), ts_text[ast_ts](A, Name).
+ex_module_name[ast_ts](A) :- ex_form_call[ast_ts](D, T), ex_modular(T), ex_arg[ast_ts](D, 0, A).
+
+-- `alias A.B.C` binds C (its last segment) where the alias stands, to what A.B.C names
+ex_alias[ast_ts](A, Last) :- ex_form_call[ast_ts](C, "alias"), ex_arg[ast_ts](C, 0, A), ts_k[ast_ts](A, elixir, alias), ts_text[ast_ts](A, T),
+                             N is str_segs(T, "."), K is N - 1, Last is str_seg(T, ".", K).
+-- `alias A.{B, C}` binds B to A.B and C to A.C
+ex_multi[ast_ts](X, Full) :- ex_form_call[ast_ts](C, "alias"), ex_arg[ast_ts](C, 0, D), ts_k[ast_ts](D, elixir, dot), child[ast_ts](D, left, 0, L),
+                             ts_k[ast_ts](L, elixir, alias), child[ast_ts](D, right, 0, R), ts_k[ast_ts](R, elixir, tuple), child[ast_ts](R, c, _, X),
+                             ts_k[ast_ts](X, elixir, alias), ts_text[ast_ts](L, LT), ts_text[ast_ts](X, XT), Full is concat(LT, concat(".", XT)).
+ref[value](X, Full) :- ex_multi[ast_ts](X, Full).
+binds[value](X, Last) :- ex_multi[ast_ts](X, _), ts_text[ast_ts](X, T), N is str_segs(T, "."), K is N - 1, Last is str_seg(T, ".", K).
+-- `alias A.B.C, as: X` binds X
+ex_as[ast_ts](A, X) :- ex_form_call[ast_ts](C, "alias"), ex_arg[ast_ts](C, 0, A), ts_k[ast_ts](A, elixir, alias), ex_arg[ast_ts](C, 1, K),
+                       child[ast_ts](K, _, _, P), child[ast_ts](P, _, _, Y), ts_k[ast_ts](Y, elixir, alias), ts_text[ast_ts](Y, X).
+binds[value](A, Last) :- ex_alias[ast_ts](A, Last), not ex_as[ast_ts](A, _).
+binds[value](A, X) :- ex_as[ast_ts](A, X).
+-- `import M`: the module reads M's functions bare, as members it inherits, and only its own (scope_import[code]: not what M imports)
+extends[value](M, A) :- ex_form_call[ast_ts](C, "import"), ex_arg[ast_ts](C, 0, A), ts_up[ast_ts](M, C), ts_named[ast_ts](M, class, _, _).
+scope_import[code](A) :- ex_form_call[ast_ts](C, "import"), ex_arg[ast_ts](C, 0, A).
+
+-- a module named where an expression stands that no module of the corpus is named by and no alias binds (`Keyword`, `Map`,
+-- `Plug.Exception`) is a library's, and a call on it
+ex_alias_ref[ast_ts](A) :- ts_k[ast_ts](A, elixir, alias), not ex_module_name[ast_ts](A).
+ext_val[graph](A) :- ex_alias_ref[ast_ts](A), ref[value](A, Name), not found[graph](A, _, _), not named_anywhere[code](Name).
+
+-- `use M` runs M's `__using__`, which imports what its quote imports (`import Plug.Router`): the module reads those
+-- functions bare, as it does after an import of its own
+-- (an import with `only:` or `except:` brings part of the functions, which no extension says: left out)
+ex_using_form[ast_ts](T, I, F) :- ex_form_call[ast_ts](D, "defmacro"), ex_arg[ast_ts](D, 0, H), ts_k[ast_ts](H, elixir, call),
+                                  child[ast_ts](H, target, 0, N), ts_text[ast_ts](N, "__using__"), ts_up[ast_ts](M, D),
+                                  ts_named[ast_ts](M, class, _, T), ex_form_call[ast_ts](Q, "quote"), ts_up[ast_ts](D, Q),
+                                  ex_below[ast_ts](Q, I), ex_form_call[ast_ts](I, F), ex_using_kind(F), ts_up[ast_ts](D, I).
+ex_using_kind("import"). ex_using_kind("use").
+edb(ex_using_kind).
+ex_using_import[ast_ts](T, X) :- ex_using_form[ast_ts](T, I, "import"), ex_arg[ast_ts](I, 0, X), not ex_arg[ast_ts](I, 1, _).
+-- a `use U` in the quote runs U's `__using__` there too (Plug.Router's quote uses Plug.Builder, which imports Plug.Conn)
+ex_using_import[ast_ts](T, X) :- ex_using_form[ast_ts](T, I, "use"), ex_arg[ast_ts](I, 0, A), ts_k[ast_ts](A, elixir, alias),
+                                 ts_text[ast_ts](A, U), ex_using_import[ast_ts](U, X).
+ex_below[ast_ts](Q, N) :- ex_form_call[ast_ts](Q, "quote"), child[ast_ts](Q, _, _, N).
+ex_below[ast_ts](Q, N) :- ex_below[ast_ts](Q, P), child[ast_ts](P, _, _, N).
+extends[value](M, X) :- ex_form_call[ast_ts](C, "use"), ex_arg[ast_ts](C, 0, A), ts_k[ast_ts](A, elixir, alias), ts_text[ast_ts](A, T),
+                        ts_up[ast_ts](M, C), ts_named[ast_ts](M, class, _, _), ex_using_import[ast_ts](T, X).
+scope_import[code](X) :- ex_using_import[ast_ts](_, X).
+-- an Erlang module (`:ets.delete(t, k)`) is a library's
+ext_val[graph](A) :- ts_k[ast_ts](D, elixir, dot), child[ast_ts](D, left, 0, A), ts_k[ast_ts](A, elixir, atom).

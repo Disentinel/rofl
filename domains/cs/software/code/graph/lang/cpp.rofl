@@ -1,0 +1,199 @@
+-- cpp.rofl — C++, DESCRIBED FOR ts-roles.rofl: what c.rofl says of C, and classes, namespaces and methods.
+-- All the C++ files of a corpus are one unit, as C's: a namespace qualifies a name and does not hide it, so `a::b::C` is
+-- the member C of what a::b names where that is a class, else the C the corpus declares; a namespace declares nothing. A method reads its class's
+-- members bare; `void T::m() {...}` outside the class is the member m of T.
+
+ts_root(cpp, translation_unit).
+ts_ident(cpp, identifier). ts_ident(cpp, type_identifier). ts_ident(cpp, field_identifier).
+ts_type_ident(cpp, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, cpp).
+
+ts_def(cpp, type_definition, type, declarator).  ts_def(cpp, alias_declaration, type, name).
+ts_def(cpp, enumerator, const, name).
+ts_name_via(cpp, function_declarator, declarator).  ts_name_via(cpp, pointer_declarator, declarator).
+ts_name_via(cpp, array_declarator, declarator).     ts_name_via(cpp, init_declarator, declarator).
+ts_name_via(cpp, parenthesized_declarator, c).
+ts_body(cpp, function_definition, body).
+ts_scope(cpp, compound_statement).
+
+ts_call(cpp, call_expression, function).
+-- `int(x)`, `unsigned(x)` and the `void (*f)(void*)` the grammar reads as a call have a type for callee; `static_cast<T>(x)` a template named so
+ts_cast(cpp, primitive_type, "").  ts_cast(cpp, sized_type_specifier, "").
+ts_cast(cpp, template_function, "static_cast").      ts_cast(cpp, template_function, "reinterpret_cast").
+ts_cast(cpp, template_function, "const_cast").       ts_cast(cpp, template_function, "dynamic_cast").
+ts_member(cpp, field_expression, argument, field).
+
+ts_binder(cpp, init_declarator, declarator).
+ts_label(cpp, initializer_pair, designator).
+ts_typed(cpp, parameter_declaration, declarator, type).  ts_typed(cpp, declaration, declarator, type).
+ts_typed(cpp, field_declaration, declarator, type).
+ts_assign(cpp, init_declarator, declarator, value).  ts_assign(cpp, assignment_expression, left, right).
+ts_return(cpp, return_statement).
+ts_wrapper(cpp, parenthesized_expression).
+ts_string(cpp, string_literal).
+ts_args(cpp, call_expression, arguments).
+
+-- a declarator that declares a function: `f(int)`, `*f(int)`, `&f()`, `(f)(int)`
+cpp_fd[ast_ts](X, X) :- ts_k[ast_ts](X, cpp, function_declarator).
+cpp_fd[ast_ts](X, FD) :- cpp_wrapdecl(K), ts_k[ast_ts](X, cpp, K), child[ast_ts](X, _, _, Y), cpp_fd[ast_ts](Y, FD).
+cpp_fchain[ast_ts](X) :- cpp_fd[ast_ts](X, _).
+edb(cpp_wrapdecl).
+cpp_wrapdecl(pointer_declarator). cpp_wrapdecl(reference_declarator). cpp_wrapdecl(array_declarator). cpp_wrapdecl(parenthesized_declarator).
+-- the parameters of a prototype are no names of the scope around it
+cpp_proto_param[ast_ts](P) :- cpp_proto[ast_ts](FD), child[ast_ts](FD, parameters, 0, PL), child[ast_ts](PL, _, _, P).
+cpp_proto[ast_ts](FD) :- ts_k[ast_ts](D, cpp, declaration), not cpp_misread[ast_ts](D, _), child[ast_ts](D, declarator, _, X), cpp_fd[ast_ts](X, FD).
+cpp_proto[ast_ts](FD) :- ts_k[ast_ts](D, cpp, field_declaration), child[ast_ts](D, declarator, _, X), cpp_fd[ast_ts](X, FD).
+cpp_proto[ast_ts](FD) :- ts_k[ast_ts](D, cpp, declaration), child[ast_ts](D, declarator, 0, I), ts_k[ast_ts](I, cpp, init_declarator), child[ast_ts](I, declarator, 0, X), cpp_fd[ast_ts](X, FD), not cpp_misread[ast_ts](D, _).
+ts_bound[ast_ts](N) :- ts_k[ast_ts](P, cpp, parameter_declaration), not cpp_proto_param[ast_ts](P), ts_c[ast_ts](P, declarator, _, X), ts_leaf[ast_ts](X, N).
+-- `Slice input(rep_);` and `Random rnd(test::Seed());` the grammar reads as a function declared in a block: its parameters have a
+-- type of a name and no name of their own, and it is the variable of that type
+edb(cpp_abstract).
+cpp_abstract(abstract_function_declarator). cpp_abstract(abstract_pointer_declarator). cpp_abstract(abstract_reference_declarator).
+cpp_vexed_bad[ast_ts](FD) :- ts_k[ast_ts](FD, cpp, function_declarator), child[ast_ts](FD, parameters, 0, PL), child[ast_ts](PL, _, _, P),
+                             child[ast_ts](P, declarator, 0, X), ts_k[ast_ts](X, cpp, K), not cpp_abstract(K).
+cpp_vexed_bad[ast_ts](FD) :- ts_k[ast_ts](FD, cpp, function_declarator), child[ast_ts](FD, parameters, 0, PL), child[ast_ts](PL, _, _, P),
+                             child[ast_ts](P, type, 0, T), ts_k[ast_ts](T, cpp, K), K != type_identifier, K != qualified_identifier.
+cpp_vexed[ast_ts](N) :- ts_k[ast_ts](D, cpp, declaration), not cpp_mdecl[ast_ts](D), child[ast_ts](B, _, _, D), ts_k[ast_ts](B, cpp, compound_statement),
+                        child[ast_ts](D, declarator, 0, FD), ts_k[ast_ts](FD, cpp, function_declarator), child[ast_ts](FD, declarator, 0, N),
+                        ts_k[ast_ts](N, cpp, identifier), child[ast_ts](FD, parameters, 0, PL), child[ast_ts](PL, _, 0, _),
+                        not cpp_vexed_bad[ast_ts](FD).
+ts_bound[ast_ts](N) :- cpp_vexed[ast_ts](N).
+-- `int x;` and `T* const p;` bind x and p; a declaration of a function is a prototype and binds nothing; a member of a class the
+-- grammar read as a function (below) is not a name of its scope
+ts_bound[ast_ts](N) :- ts_k[ast_ts](D, cpp, declaration), not cpp_mfield[ast_ts](D), not cpp_misread[ast_ts](D, _), not cpp_pure[ast_ts](D, _),
+                       child[ast_ts](D, declarator, _, X),
+                       not cpp_fchain[ast_ts](X), ts_leaf[ast_ts](X, N).
+-- a struct, union or enum with a body declares its tag; one without names it
+ts_k_cpp_tagged[ast_ts](D, W) :- cpp_tagged(K, W), ts_k[ast_ts](D, cpp, K).
+ts_named[ast_ts](D, W, N, Name) :- ts_k_cpp_tagged[ast_ts](D, W), child[ast_ts](D, body, 0, _), child[ast_ts](D, name, 0, N0),
+                                   ts_leaf[ast_ts](N0, N), ts_text[ast_ts](N, Name).
+ts_ident(cpp, namespace_identifier).
+cpp_tagged(class_specifier, class). cpp_tagged(struct_specifier, class). cpp_tagged(union_specifier, class).
+cpp_tagged(enum_specifier, enum).
+edb(cpp_tagged).
+ts_lambda(cpp, lambda_expression, body).
+ts_self(cpp, this, "").
+ts_extends(cpp, class_specifier, c, extends).  ts_extends(cpp, struct_specifier, c, extends).
+ts_list(cpp, base_class_clause).
+ts_name_via(cpp, qualified_identifier, name).  ts_name_via(cpp, template_type, name).  ts_name_via(cpp, reference_declarator, c).
+ts_binder(cpp, for_range_loop, declarator).
+ts_typed(cpp, for_range_loop, declarator, type).
+ts_implicit_this(cpp). ts_member_hides(cpp).
+receiver_scope[code](P) :- file[ast_ts](P, _, cpp).
+-- C++ overloads: a type the corpus does not declare is the library's, so a call on a value of it is the library's (std::string::size)
+overloaded[code](P) :- file[ast_ts](P, _, cpp).
+
+-- a field of a class; a declaration of a method in its class is a prototype, the definition is the member
+ts_named[ast_ts](D, var, N, Name) :- ts_k[ast_ts](D, cpp, field_declaration), child[ast_ts](D, declarator, _, X),
+                                     not cpp_fchain[ast_ts](X), ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+-- `a::b`: the member b of a, and where a is a namespace, b itself
+ts_member(cpp, qualified_identifier, scope, name).
+cpp_q[ast_ts](Q, N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), ts_leaf[ast_ts](N, N).
+ref[value](N, Name) :- cpp_q[ast_ts](_, N), ts_text[ast_ts](N, Name), not cpp_defined[ast_ts](N), not cpp_nested[ast_ts](N).
+passes[value](Q, N) :- cpp_q[ast_ts](Q, N), not cpp_defined[ast_ts](N).
+passes[value](Q, Q2) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, Q2), ts_k[ast_ts](Q2, cpp, qualified_identifier).
+-- `void T::m() {...}`: a member of T, declared outside it
+cpp_qdef[ast_ts](M, S, N) :- ts_k[ast_ts](M, cpp, function_definition), child[ast_ts](M, declarator, 0, X), cpp_fd[ast_ts](X, FD), child[ast_ts](FD, declarator, 0, Q),
+                             ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, scope, 0, S), child[ast_ts](Q, name, 0, N).
+cpp_defined[ast_ts](N) :- cpp_qdef[ast_ts](_, _, N).
+receiver[code](M, Name) :- cpp_qdef[ast_ts](M, S, _), ts_leaf[ast_ts](S, T), ts_text[ast_ts](T, Name).
+ts_owned[ast_ts](M) :- cpp_qdef[ast_ts](M, _, _).
+
+-- `f<T>(x)` calls f; `static_cast<T>(x)` and its kin are operators, read nowhere (they stay open: a site no description can unmake)
+edb(cpp_cast).
+cpp_cast("static_cast"). cpp_cast("reinterpret_cast"). cpp_cast("const_cast"). cpp_cast("dynamic_cast").
+cpp_tf[ast_ts](T, N) :- ts_k[ast_ts](T, cpp, template_function), child[ast_ts](T, name, 0, N), ts_k[ast_ts](N, cpp, identifier),
+                        ts_text[ast_ts](N, Name), not cpp_cast(Name).
+passes[value](T, N) :- cpp_tf[ast_ts](T, N).
+-- `a::f<T>(x)`: the member f of a, as `a::f(x)`; `::f<T>(x)`: f
+cpp_qt[ast_ts](Q, N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, T), cpp_tf[ast_ts](T, N).
+-- under `std::` the name is left unread: it could land on a function of the corpus that has the same name
+member[value](Q, S, Key) :- cpp_qt[ast_ts](Q, N), child[ast_ts](Q, scope, 0, S), ts_text[ast_ts](S, Scope), Scope != "std", ts_text[ast_ts](N, Key).
+ts_place[ast_ts](N) :- cpp_qt[ast_ts](Q, N), child[ast_ts](Q, scope, 0, _).
+passes[value](Q, N) :- cpp_qt[ast_ts](Q, N), not child[ast_ts](Q, scope, _, _).
+-- `x.B::m(..)` calls the m of B, whatever x is
+cpp_inner[ast_ts](Q, Q) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), not ts_k[ast_ts](N, cpp, qualified_identifier).
+cpp_inner[ast_ts](Q, I) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), cpp_inner[ast_ts](N, I).
+passes[value](F, I) :- ts_k[ast_ts](F, cpp, field_expression), child[ast_ts](F, field, 0, Q), cpp_inner[ast_ts](Q, I).
+-- `new T(..)` constructs T; `new char[n]` allocates, constructs nothing
+cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, primitive_type).
+cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, sized_type_specifier).
+mark[value](C, construct) :- ts_k[ast_ts](C, cpp, new_expression), not cpp_new_prim[ast_ts](C).
+callee[value](C, T) :- ts_k[ast_ts](C, cpp, new_expression), not cpp_new_prim[ast_ts](C), ts_c[ast_ts](C, type, 0, T0), ts_type_at[ast_ts](T0, T).
+
+-- `TEST_F(Fixture, Name) {...}` (googletest: TEST_F and TEST_P only; TYPED_TEST and the like stay unplaced) is the body of a class derived from Fixture: a method of it, reading its members bare.
+-- The grammar reads it as a function with no type, at the top or in a namespace, whose first parameter is a bare type
+edb(cpp_fixture_macro).
+cpp_fixture_macro("TEST_F"). cpp_fixture_macro("TEST_P").
+cpp_fixture[ast_ts](F, T) :- ts_k[ast_ts](F, cpp, function_definition), not child[ast_ts](F, type, _, _), child[ast_ts](F, declarator, 0, FD),
+                             ts_k[ast_ts](FD, cpp, function_declarator), child[ast_ts](FD, declarator, 0, M), ts_k[ast_ts](M, cpp, identifier),
+                             ts_text[ast_ts](M, Macro), cpp_fixture_macro(Macro), child[ast_ts](FD, parameters, 0, PL),
+                             child[ast_ts](PL, _, 0, P), ts_k[ast_ts](P, cpp, parameter_declaration), not child[ast_ts](P, declarator, _, _),
+                             child[ast_ts](P, type, 0, T0), ts_leaf[ast_ts](T0, T).
+receiver[code](F, Name) :- cpp_fixture[ast_ts](F, T), ts_text[ast_ts](T, Name).
+
+-- `class EXPORT Name : public Base { ... };` (a macro between the keyword and the name, which the grammar cannot know): it reads the
+-- tag as a type with no body, the class as a function named Name whose body holds the members as statements. Such a function is
+-- the class: its base, its inline methods and the fields written at the top of its body are members of Name
+cpp_mclass[ast_ts](F) :- ts_k[ast_ts](F, cpp, function_definition), child[ast_ts](F, type, 0, T), ts_k[ast_ts](T, cpp, K), cpp_tag_kind(K),
+                         not child[ast_ts](T, body, _, _), child[ast_ts](F, declarator, 0, X), ts_k[ast_ts](X, cpp, identifier).
+edb(cpp_tag_kind).
+cpp_tag_kind(class_specifier). cpp_tag_kind(struct_specifier). cpp_tag_kind(union_specifier).
+ts_named[ast_ts](D, function, N, Name) :- ts_k[ast_ts](D, cpp, function_definition), not cpp_mclass[ast_ts](D), child[ast_ts](D, declarator, 0, X),
+                                          ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+ts_named[ast_ts](D, class, N, Name) :- cpp_mclass[ast_ts](D), child[ast_ts](D, declarator, 0, N), ts_text[ast_ts](N, Name).
+ts_base[ast_ts](D, extends, B) :- cpp_mclass[ast_ts](D), child[ast_ts](D, c, 0, E), child[ast_ts](E, _, _, B), ts_k[ast_ts](B, cpp, identifier).
+-- a method of such a class with a body the grammar read as the initializer of its declaration (`int size() const { return n_; }`
+-- written where only statements go) is the function it was written as
+cpp_misread[ast_ts](D, N) :- ts_k[ast_ts](D, cpp, declaration), child[ast_ts](D, declarator, 0, I), ts_k[ast_ts](I, cpp, init_declarator),
+                             child[ast_ts](I, declarator, 0, FD), cpp_fchain[ast_ts](FD), child[ast_ts](I, value, 0, V),
+                             ts_k[ast_ts](V, cpp, initializer_list), ts_leaf[ast_ts](FD, N).
+ts_named[ast_ts](D, function, N, Name) :- cpp_misread[ast_ts](D, N), ts_text[ast_ts](N, Name).
+-- a template's type parameter names a type of its instance, which may be the corpus's
+edb(cpp_tparam).
+cpp_tparam(type_parameter_declaration). cpp_tparam(optional_type_parameter_declaration). cpp_tparam(variadic_type_parameter_declaration).
+type_var[code](Name) :- cpp_tparam(K), ts_k[ast_ts](P, cpp, K), child[ast_ts](P, _, 0, N), ts_k[ast_ts](N, cpp, type_identifier), ts_text[ast_ts](N, Name).
+-- `virtual R f(..) = 0;` declares f in its class and defines it nowhere: the class's member that a call on a value of it names (a
+-- method of another kind has its definition for the member). In a class the grammar read as a function, the same is a declaration
+cpp_pure[ast_ts](D, N) :- ts_k[ast_ts](D, cpp, field_declaration), child[ast_ts](D, declarator, 0, FD), cpp_fchain[ast_ts](FD),
+                          child[ast_ts](D, default_value, 0, V), ts_k[ast_ts](V, cpp, number_literal), ts_text[ast_ts](V, "0"), ts_leaf[ast_ts](FD, N).
+cpp_pure[ast_ts](D, N) :- ts_k[ast_ts](D, cpp, declaration), child[ast_ts](D, declarator, 0, I), ts_k[ast_ts](I, cpp, init_declarator),
+                          child[ast_ts](I, declarator, 0, FD), cpp_fchain[ast_ts](FD), child[ast_ts](I, value, 0, V),
+                          ts_k[ast_ts](V, cpp, number_literal), ts_text[ast_ts](V, "0"), ts_leaf[ast_ts](FD, N).
+ts_named[ast_ts](D, function, N, Name) :- cpp_pure[ast_ts](D, N), not cpp_pure_defined[ast_ts](D), ts_text[ast_ts](N, Name).
+-- one that the corpus also defines (`Status DB::Delete(..) {..}`) has its definition for the member
+cpp_pure_owner[ast_ts](D, Name) :- cpp_pure[ast_ts](D, _), child[ast_ts](L, _, _, D), ts_k[ast_ts](L, cpp, field_declaration_list),
+                                   child[ast_ts](C, body, 0, L), child[ast_ts](C, name, 0, N0), ts_leaf[ast_ts](N0, N), ts_text[ast_ts](N, Name).
+cpp_pure_owner[ast_ts](D, Name) :- cpp_pure[ast_ts](D, _), cpp_mdecl[ast_ts](D), cpp_mclass[ast_ts](F), child[ast_ts](F, body, 0, B),
+                                   cpp_under[ast_ts](B, D), child[ast_ts](F, declarator, 0, X), ts_text[ast_ts](X, Name).
+cpp_under[ast_ts](B, D) :- cpp_mbody[ast_ts](B), child[ast_ts](B, _, _, D).
+cpp_under[ast_ts](B, D) :- cpp_mbody[ast_ts](B), child[ast_ts](B, _, _, L), ts_k[ast_ts](L, cpp, labeled_statement), child[ast_ts](L, _, _, D).
+cpp_defined_in[ast_ts](Owner, Name) :- cpp_qdef[ast_ts](_, S, N), ts_leaf[ast_ts](S, T), ts_text[ast_ts](T, Owner), ts_text[ast_ts](N, Name).
+cpp_pure_defined[ast_ts](D) :- cpp_pure[ast_ts](D, N), cpp_pure_owner[ast_ts](D, Owner), ts_text[ast_ts](N, Name), cpp_defined_in[ast_ts](Owner, Name).
+ts_named[ast_ts](D, var, N, Name) :- cpp_mfield[ast_ts](D), child[ast_ts](D, declarator, _, X), not ts_k[ast_ts](X, cpp, function_declarator),
+                                     ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
+cpp_mbody[ast_ts](B) :- cpp_mclass[ast_ts](F), child[ast_ts](F, body, 0, B).
+cpp_mdecl[ast_ts](D) :- cpp_under[ast_ts](_, D), ts_k[ast_ts](D, cpp, declaration).
+cpp_mfield[ast_ts](D) :- cpp_mdecl[ast_ts](D), not cpp_misread[ast_ts](D, _), not cpp_pure[ast_ts](D, _).
+
+-- nothing runs in the body of such a class outside its methods: a call written there is a declaration (`Slice() : n_(0) {}`, `~T();`)
+ts_cast_call[ast_ts](C) :- ts_call(cpp, K, _), ts_k[ast_ts](C, cpp, K), ts_sc[ast_ts](B, C), cpp_mbody[ast_ts](B).
+
+-- the type a function declares it returns: what a call of it is a value of
+ts_returns(cpp, function_definition, type). ts_returns(cpp, field_declaration, type). ts_returns(cpp, declaration, type).
+
+-- `A::B` where A is a class of the corpus (`Cache::Handle`, `SkipList<K, C>::Iterator`) names a type nested in A: the B of the top of
+-- the corpus is not meant, and a nested type is read through its owner, which a name read at the top cannot do
+cpp_class_name(Name) :- ts_named[ast_ts](_, W, _, Name), ts_holder(W).
+cpp_nested[ast_ts](N) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, scope, 0, S), ts_leaf[ast_ts](S, L), ts_text[ast_ts](L, Scope),
+                         cpp_class_name(Scope), child[ast_ts](Q, name, 0, N), ts_k[ast_ts](N, cpp, type_identifier).
+ts_place[ast_ts](N) :- cpp_nested[ast_ts](N).
+
+-- a variable a function declares by value with arguments is constructed from them where it stands (`std::thread t(f);`,
+-- `std::ifstream in{p};`, and `std::ifstream in(p);`, which the grammar reads as a function declarator): its type is at T.
+-- One declared without arguments (`std::ofstream out;`) is constructed empty and does nothing outside yet
+constructs_at[code](D, T) :- ts_k[ast_ts](D, cpp, declaration), ts_fn[ast_ts](_, D), child[ast_ts](D, declarator, _, X),
+                             cpp_ctor_decl[ast_ts](X), child[ast_ts](D, type, 0, T0), ts_leaf[ast_ts](T0, T).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, function_declarator).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, argument_list).
+cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, initializer_list).

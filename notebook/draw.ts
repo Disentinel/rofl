@@ -3,15 +3,16 @@
 import { ICON_MAX, ICONS, isColour } from './icons.ts';
 
 export type DrawKind = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'timeline' | 'timing' | 'chart' | 'heatmap' | 'upset' | 'euler' | 'decision'
-  | 'architecture' | 'state' | 'process' | 'causal' | 'proof';
-type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation';
+  | 'architecture' | 'state' | 'process' | 'causal' | 'proof' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'own';
+type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'own';
 /** A kind's family: the relations it reads, and the picture and text it falls back to when it has none of its own. */
 export const FAMILY: Record<DrawKind, Family> = { graph: 'graph', time: 'time', table: 'table', argument: 'argument', space: 'space', notation: 'notation',
   timeline: 'time', timing: 'time', chart: 'table', heatmap: 'table', upset: 'table', euler: 'table', decision: 'table',
-  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph' };
-export const KINDS = Object.keys(FAMILY) as DrawKind[];
+  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph', blocks: 'blocks', scene: 'scene', lesson: 'lesson', stage: 'stage', terrain: 'terrain', own: 'own' };
+/** The kinds a `draw` line names; `own` is what a kind of a notebook's own (@kind) is drawn as when it is drawn like none of them. */
+export const KINDS: DrawKind[] = (Object.keys(FAMILY) as DrawKind[]).filter((k) => k !== 'own');
 /** The graph and its dialects: the graph's words, a dialect's tags, its own layout and notation. */
-export const GRAPHS = KINDS.filter((k) => FAMILY[k] === 'graph' || FAMILY[k] === 'argument');
+export const GRAPHS: DrawKind[] = KINDS.filter((k) => FAMILY[k] === 'graph' || FAMILY[k] === 'argument');
 /** The tags only the renderer writes: from what the model could not see, from a what-if, from a failing never, from a link to no node. */
 /** The MIME type of a draw line's output, which VS Code's notebook renderer (vscode/visual/renderer.ts) draws. */
 export const VIEW_MIME = 'application/vnd.rofl.view+json';
@@ -24,27 +25,48 @@ export type Fact = { rel: string; args: string[]; literal: string; from: string[
 export type Mark = { label: string; tags: string[]; from: string[]; on: string[]; at?: string[]; icon?: string };
 /** `cells`: a table's cells a row of a failing never names by both its row and its column, with that tag. `icons`: the SVG text of each icon a mark
  *  is drawn as, the notebook's own or the renderer's; `colours`: each coloured tag's colour, checked. */
-export type View = { kind: DrawKind; facts: Fact[]; marks: Record<string, Mark>; notes: string[]; cells?: { row: string; column: string; tags: string[] }[]; icons?: Record<string, string>; colours?: Record<string, string> };
+/** `own`: the name of a kind a vocabulary declared (@kind), drawn by the picture a page registered for it, else as `kind`. */
+export type View = { kind: DrawKind; own?: string; facts: Fact[]; marks: Record<string, Mark>; notes: string[]; cells?: { row: string; column: string; tags: string[] }[]; icons?: Record<string, string>; colours?: Record<string, string>; styles?: Styled[] };
+/** What a target looks like, as @style resolved it: `all`, a tag or a mark, a property of STYLE_PROPS and a CSS value. */
+export type Styled = { target: string; prop: string; value: string };
+export const STYLE_PROPS = ['ground', 'ink', 'mute', 'edge', 'face', 'accent', 'font', 'size'];
 
 const RELS: Record<Family, [string, number][]> = {
-  graph: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['level', 2], ['placed', 3], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2],
+  graph: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['level', 2], ['placed', 3], ['above', 2], ['left_of', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2],
     ['note', 3], ['points_at', 3], ['contract', 4], ['laid_out', 2], ['sits', 3], ['subtitled', 2], ['heat', 2]],
   argument: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
   time: [['lane', 2], ['during', 3], ['happens', 2], ['message', 4], ['in_state', 2], ['tagged', 2], ['labelled', 2], ['frame', 2], ['lane_group', 2], ['collapsed', 1]],
-  table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2]],
+  table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2], ['tag_colour', 2]],
   notation: [['named', 2], ['born', 2], ['partner', 2], ['child', 2], ['frame', 2], ['collapsed', 1]],
+  lesson: [['lesson_node', 4], ['lesson_link', 3], ['link_says', 3], ['badge', 2], ['meter', 2], ['changed', 3], ['appeared', 1], ['meter_unit', 2], ['meter_order', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  stage: [['piece_text', 2], ['stage_view', 1], ['view_kind', 2], ['view_gap', 2], ['piece_at', 4], ['cell_at', 4], ['stands_for', 2], ['block_at', 3], ['arrow', 3], ['boxed', 1], ['says', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['motion_of', 3], ['motion_order', 2]],
+  scene: [['scene_node', 3], ['scene_layer', 3], ['shape', 2], ['node_height', 2], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  terrain: [['terrain_land', 2], ['terrain_height', 3], ['terrain_river', 3], ['terrain_lake', 3], ['terrain_site', 4], ['terrain_summit', 4], ['terrain_leg', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  blocks: [['block_xyz', 4], ['block_whd', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  own: [['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2], ['icon', 2], ['icon_drawing', 2]],
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
 };
 /** Every relation a picture reads: the renderer's words, which a notebook writes into by name. */
-export const VIEW_RELS = new Set(Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)));
+export const VIEW_RELS = new Set([...Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)), 'style_of', 'kind_reads', 'kind_marks', 'kind_like']);
 const VARS = ['A', 'B', 'C', 'D', 'E'];
 
 /** How the host answers: the rows of a literal, null when nothing can put a row there; a fact's premises said, null when it was given. */
 export type World = { rows(lit: string): Record<string, string>[] | null; from(literal: string): { said: string[]; terms: string[] } | null; label(term: string): { label: string; at?: string[] } };
 
-export function collect(kind: DrawKind, w: World): View {
+/** A kind of a notebook's own, as its vocabulary declares it (domains/visual/kind): the relations it reads with their places, those whose first
+ *  place is a mark, and the kind it is drawn like where the page has no picture of its own for it. */
+export type OwnKind = { name: string; reads: [string, number][]; marks: string[]; like?: DrawKind };
+export function ownKind(name: string, w: World): OwnKind | null {
+  const reads = (w.rows(`kind_reads(${name}, A, B)`) ?? []).map((b) => [b.A, Number(b.B)] as [string, number]).filter(([, n]) => Number.isInteger(n) && n > 0 && n <= VARS.length);
+  if (!reads.length) return null;
+  const like = (w.rows(`kind_like(${name}, A)`) ?? []).map((b) => b.A as DrawKind).find((k) => KINDS.includes(k));
+  return { name, reads, marks: (w.rows(`kind_marks(${name}, A)`) ?? []).map((b) => b.A), ...(like && { like }) };
+}
+
+export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
   const fam = FAMILY[kind], facts: Fact[] = [], notes: string[] = [], on = new Map<string, string[]>();
-  for (const [rel, n] of RELS[fam]) {
+  const words = [...RELS[fam], ...(own?.reads ?? []).filter(([r]) => !RELS[fam].some(([x]) => x === r)), ['style_of', 3] as [string, number]];
+  for (const [rel, n] of words) {
     const vars = VARS.slice(0, n), rows = w.rows(`${rel}(${vars.join(', ')})`);
     if (!rows) continue;
     for (const b of rows) {
@@ -54,8 +76,9 @@ export function collect(kind: DrawKind, w: World): View {
     }
   }
   const first = RELS[fam][0][0];
-  if (!facts.length && !w.rows(`${first}(${VARS.slice(0, RELS[fam][0][1]).join(', ')})`)) notes.push(`nothing to draw: no sentence here writes ${first}; a notebook reads the words of visual/${fam === 'argument' ? 'graph' : fam}.rofl.md and says in rules what is a mark`);
-  const given = facts.filter((f) => f.given && !['placed', 'projection', 'axis', 'tag_colour', 'icon_drawing'].includes(f.rel));
+  if (own) { if (!facts.some((f) => own.reads.some(([r]) => r === f.rel))) notes.push(`nothing to draw: no rule here concludes ${own.reads.map(([r]) => r).join(', ')}, which the kind ${own.name} reads`); }
+  else if (!facts.length && !w.rows(`${first}(${VARS.slice(0, RELS[fam][0][1]).join(', ')})`)) notes.push(`nothing to draw: no sentence here writes ${first}; a notebook reads the words of @${fam === 'argument' ? 'graph' : fam} and says in rules what is a mark`);
+  const given = facts.filter((f) => f.given && !own?.reads.some(([r]) => r === f.rel) && !['placed', 'above', 'left_of', 'projection', 'axis', 'tag_colour', 'icon_drawing', 'block_whd', 'meter_unit', 'meter_order', 'view_kind', 'view_gap', 'style_of'].includes(f.rel));
   if (given.length) notes.push(`${given.length} view ${given.length === 1 ? 'fact is' : 'facts are'} given, not derived from the domain, so ${given.length === 1 ? 'it has' : 'they have'} no provenance: ${given.slice(0, 5).map((f) => f.literal).join(', ')}`);
   const marks: Record<string, Mark> = {};
   const mark = (id: string, f?: Fact) => {
@@ -71,15 +94,34 @@ export function collect(kind: DrawKind, w: World): View {
   if (fam === 'time') for (const f of facts) if (['lane', 'during', 'happens', 'message', 'in_state'].includes(f.rel)) mark(f.args[0], f);
   if (fam === 'table') for (const f of is('value')) mark(f.args[0], f);
   if (fam === 'notation') for (const f of facts) { mark(f.args[0], f); if (f.rel === 'partner' || f.rel === 'child') mark(f.args[1], f); }
+  if (fam === 'blocks') for (const f of is('block_xyz')) mark(f.args[0], f);
+  if (fam === 'lesson') for (const f of is('lesson_node')) mark(f.args[0], f);
+  if (fam === 'stage') { for (const f of is('piece_text')) mark(f.args[0], f); for (const f of is('block_at')) mark(f.args[0], f); }
+  if (fam === 'terrain') { for (const r of ['terrain_site', 'terrain_summit', 'terrain_leg']) for (const f of is(r)) mark(f.args[0], f); }
+  if (fam === 'scene') { for (const f of is('scene_layer')) mark(f.args[0], f); for (const f of is('scene_node')) mark(f.args[0], f); for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling'); }
   if (fam === 'space') {
     for (const f of facts) if (['at', 'box', 'corner'].includes(f.rel)) mark(f.args[0], f);
     for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling');
   }
+  for (const r of own?.marks ?? []) for (const f of is(r)) mark(f.args[0], f);
   for (const f of is('labelled')) if (marks[f.args[0]]) marks[f.args[0]].label = unquote(f.args[1]);
   for (const f of is('tagged')) { mark(f.args[0], f); tag(marks[f.args[0]], unquote(f.args[1])); }
-  const own = is('tagged').filter((f) => RESERVED.includes(unquote(f.args[1])));
-  if (own.length) notes.push(`${own.map((f) => f.literal).join(', ')}: ${RESERVED.join(', ')} are the renderer's tags, not an adapter's`);
-  return { kind, facts, marks, notes, ...looks(is, marks, notes) };
+  const reserved = is('tagged').filter((f) => RESERVED.includes(unquote(f.args[1])));
+  if (reserved.length) notes.push(`${reserved.map((f) => f.literal).join(', ')}: ${RESERVED.join(', ')} are the renderer's tags, not an adapter's`);
+  return { kind, ...(own && { own: own.name }), facts, marks, notes, ...looks(is, marks, notes), ...styled(is, marks, notes) };
+}
+
+/** The styles a picture is drawn in, checked: a property no renderer reads, a value that is no plain CSS value or a target that is no mark, tag or `all` is said and left out. */
+function styled(is: (rel: string) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'styles'> {
+  const tags = new Set(Object.values(marks).flatMap((m) => m.tags)), styles: Styled[] = [];
+  for (const f of is('style_of')) {
+    const [target, prop, value] = f.args.map(unquote);
+    if (!STYLE_PROPS.includes(prop)) notes.push(`${f.literal}: no picture reads the property ${prop}; the properties are ${STYLE_PROPS.join(', ')}`);
+    else if (!/^[#\w\s.,%()'"\/+-]{1,120}$/.test(value)) notes.push(`${f.literal}: ${JSON.stringify(value).slice(0, 60)} is no plain CSS value`);
+    else if (target !== 'all' && !marks[target] && !tags.has(target)) continue;
+    else styles.push({ target, prop, value });
+  }
+  return styles.length ? { styles } : {};
 }
 
 /** Each mark's icon and each tag's colour, checked, and a note for each one refused: a mark whose icon is not drawn keeps its shape. */
@@ -140,7 +182,7 @@ export function diff(before: View, after: View): View {
   // a mark changes with the facts about it: one only before is gone, one only after is new, and a mark in both can be either or both
   for (const f of facts) if (f.change && marks[f.args[0]]) tag(marks[f.args[0]], f.change);
   const n = (c: string) => facts.filter((f) => f.change === c).length;
-  return { kind: after.kind, facts, marks, notes: [...after.notes, `what-if: ${n('gone')} view facts gone, ${n('new')} new`], icons: { ...before.icons, ...after.icons }, colours: { ...before.colours, ...after.colours } };
+  return { kind: after.kind, ...(after.own && { own: after.own }), facts, marks, notes: [...after.notes, `what-if: ${n('gone')} view facts gone, ${n('new')} new`], icons: { ...before.icons, ...after.icons }, colours: { ...before.colours, ...after.colours }, ...(after.styles && { styles: after.styles }) };
 }
 
 /** A link's own tags: its link_tagged rows, a dangling end, and a change a what-if made. */

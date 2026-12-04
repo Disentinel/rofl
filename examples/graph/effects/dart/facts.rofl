@@ -1,0 +1,2463 @@
+file[ast_ts]("nf4ef218d265df7a4_root", "app.dart", dart).
+node[ast_ts]("nf4ef218d265df7a4_root", dart, source_file, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_root", 1).
+last[ast_ts]("nf4ef218d265df7a4_root", 52).
+child[ast_ts]("nf4ef218d265df7a4_root", c, 0, "nf4ef218d265df7a4_69b37ddec89f").
+node[ast_ts]("nf4ef218d265df7a4_69b37ddec89f", dart, import_or_export, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_69b37ddec89f", 1).
+child[ast_ts]("nf4ef218d265df7a4_69b37ddec89f", c, 0, "nf4ef218d265df7a4_165327cdfd96").
+node[ast_ts]("nf4ef218d265df7a4_165327cdfd96", dart, library_import, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_165327cdfd96", 1).
+child[ast_ts]("nf4ef218d265df7a4_165327cdfd96", c, 0, "nf4ef218d265df7a4_bfbc894d1cfc").
+node[ast_ts]("nf4ef218d265df7a4_bfbc894d1cfc", dart, import_specification, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bfbc894d1cfc", 1).
+attr[ast_ts]("nf4ef218d265df7a4_bfbc894d1cfc", token, "import").
+child[ast_ts]("nf4ef218d265df7a4_bfbc894d1cfc", uri, 0, "nf4ef218d265df7a4_9624e7d81e15").
+node[ast_ts]("nf4ef218d265df7a4_9624e7d81e15", dart, configurable_uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9624e7d81e15", 1).
+child[ast_ts]("nf4ef218d265df7a4_9624e7d81e15", c, 0, "nf4ef218d265df7a4_6e8dfc58efa2").
+node[ast_ts]("nf4ef218d265df7a4_6e8dfc58efa2", dart, uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6e8dfc58efa2", 1).
+child[ast_ts]("nf4ef218d265df7a4_6e8dfc58efa2", c, 0, "nf4ef218d265df7a4_9d80d9085c85").
+node[ast_ts]("nf4ef218d265df7a4_9d80d9085c85", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9d80d9085c85", 1).
+child[ast_ts]("nf4ef218d265df7a4_9d80d9085c85", c, 0, "nf4ef218d265df7a4_3c337686ff80").
+node[ast_ts]("nf4ef218d265df7a4_3c337686ff80", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3c337686ff80", 1).
+child[ast_ts]("nf4ef218d265df7a4_3c337686ff80", c, 0, "nf4ef218d265df7a4_33fb5b8c53b2").
+node[ast_ts]("nf4ef218d265df7a4_33fb5b8c53b2", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_33fb5b8c53b2", 1).
+attr[ast_ts]("nf4ef218d265df7a4_33fb5b8c53b2", text, "dart:async").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 1, "nf4ef218d265df7a4_c0df7b181a20").
+node[ast_ts]("nf4ef218d265df7a4_c0df7b181a20", dart, import_or_export, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c0df7b181a20", 2).
+child[ast_ts]("nf4ef218d265df7a4_c0df7b181a20", c, 0, "nf4ef218d265df7a4_8f2a3bb5b98c").
+node[ast_ts]("nf4ef218d265df7a4_8f2a3bb5b98c", dart, library_import, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8f2a3bb5b98c", 2).
+child[ast_ts]("nf4ef218d265df7a4_8f2a3bb5b98c", c, 0, "nf4ef218d265df7a4_9760e051f93c").
+node[ast_ts]("nf4ef218d265df7a4_9760e051f93c", dart, import_specification, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9760e051f93c", 2).
+attr[ast_ts]("nf4ef218d265df7a4_9760e051f93c", token, "import").
+child[ast_ts]("nf4ef218d265df7a4_9760e051f93c", uri, 0, "nf4ef218d265df7a4_22f9845605a8").
+node[ast_ts]("nf4ef218d265df7a4_22f9845605a8", dart, configurable_uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_22f9845605a8", 2).
+child[ast_ts]("nf4ef218d265df7a4_22f9845605a8", c, 0, "nf4ef218d265df7a4_09c449cb7eb5").
+node[ast_ts]("nf4ef218d265df7a4_09c449cb7eb5", dart, uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_09c449cb7eb5", 2).
+child[ast_ts]("nf4ef218d265df7a4_09c449cb7eb5", c, 0, "nf4ef218d265df7a4_320670cbceb7").
+node[ast_ts]("nf4ef218d265df7a4_320670cbceb7", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_320670cbceb7", 2).
+child[ast_ts]("nf4ef218d265df7a4_320670cbceb7", c, 0, "nf4ef218d265df7a4_a6ade4e13053").
+node[ast_ts]("nf4ef218d265df7a4_a6ade4e13053", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a6ade4e13053", 2).
+child[ast_ts]("nf4ef218d265df7a4_a6ade4e13053", c, 0, "nf4ef218d265df7a4_e957f0539f4e").
+node[ast_ts]("nf4ef218d265df7a4_e957f0539f4e", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e957f0539f4e", 2).
+attr[ast_ts]("nf4ef218d265df7a4_e957f0539f4e", text, "dart:io").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 2, "nf4ef218d265df7a4_ecc8d89a846b").
+node[ast_ts]("nf4ef218d265df7a4_ecc8d89a846b", dart, import_or_export, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ecc8d89a846b", 3).
+child[ast_ts]("nf4ef218d265df7a4_ecc8d89a846b", c, 0, "nf4ef218d265df7a4_58ac69672a6b").
+node[ast_ts]("nf4ef218d265df7a4_58ac69672a6b", dart, library_import, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_58ac69672a6b", 3).
+child[ast_ts]("nf4ef218d265df7a4_58ac69672a6b", c, 0, "nf4ef218d265df7a4_846bd0b81828").
+node[ast_ts]("nf4ef218d265df7a4_846bd0b81828", dart, import_specification, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_846bd0b81828", 3).
+attr[ast_ts]("nf4ef218d265df7a4_846bd0b81828", token, "import").
+child[ast_ts]("nf4ef218d265df7a4_846bd0b81828", uri, 0, "nf4ef218d265df7a4_e910b22ea265").
+node[ast_ts]("nf4ef218d265df7a4_e910b22ea265", dart, configurable_uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e910b22ea265", 3).
+child[ast_ts]("nf4ef218d265df7a4_e910b22ea265", c, 0, "nf4ef218d265df7a4_ad8997161115").
+node[ast_ts]("nf4ef218d265df7a4_ad8997161115", dart, uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ad8997161115", 3).
+child[ast_ts]("nf4ef218d265df7a4_ad8997161115", c, 0, "nf4ef218d265df7a4_8c9ca6b819f1").
+node[ast_ts]("nf4ef218d265df7a4_8c9ca6b819f1", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8c9ca6b819f1", 3).
+child[ast_ts]("nf4ef218d265df7a4_8c9ca6b819f1", c, 0, "nf4ef218d265df7a4_66821990d48c").
+node[ast_ts]("nf4ef218d265df7a4_66821990d48c", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_66821990d48c", 3).
+child[ast_ts]("nf4ef218d265df7a4_66821990d48c", c, 0, "nf4ef218d265df7a4_746353cea276").
+node[ast_ts]("nf4ef218d265df7a4_746353cea276", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_746353cea276", 3).
+attr[ast_ts]("nf4ef218d265df7a4_746353cea276", text, "dart:math").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 3, "nf4ef218d265df7a4_a7a2493b604e").
+node[ast_ts]("nf4ef218d265df7a4_a7a2493b604e", dart, import_or_export, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a7a2493b604e", 5).
+child[ast_ts]("nf4ef218d265df7a4_a7a2493b604e", c, 0, "nf4ef218d265df7a4_8eaaf16a6eb1").
+node[ast_ts]("nf4ef218d265df7a4_8eaaf16a6eb1", dart, library_import, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8eaaf16a6eb1", 5).
+child[ast_ts]("nf4ef218d265df7a4_8eaaf16a6eb1", c, 0, "nf4ef218d265df7a4_8effa83194fc").
+node[ast_ts]("nf4ef218d265df7a4_8effa83194fc", dart, import_specification, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8effa83194fc", 5).
+attr[ast_ts]("nf4ef218d265df7a4_8effa83194fc", token, "import").
+child[ast_ts]("nf4ef218d265df7a4_8effa83194fc", uri, 0, "nf4ef218d265df7a4_c0477bdd70b0").
+node[ast_ts]("nf4ef218d265df7a4_c0477bdd70b0", dart, configurable_uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c0477bdd70b0", 5).
+child[ast_ts]("nf4ef218d265df7a4_c0477bdd70b0", c, 0, "nf4ef218d265df7a4_d65b9c5a36b5").
+node[ast_ts]("nf4ef218d265df7a4_d65b9c5a36b5", dart, uri, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d65b9c5a36b5", 5).
+child[ast_ts]("nf4ef218d265df7a4_d65b9c5a36b5", c, 0, "nf4ef218d265df7a4_d4d591851241").
+node[ast_ts]("nf4ef218d265df7a4_d4d591851241", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d4d591851241", 5).
+child[ast_ts]("nf4ef218d265df7a4_d4d591851241", c, 0, "nf4ef218d265df7a4_649acf82a28d").
+node[ast_ts]("nf4ef218d265df7a4_649acf82a28d", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_649acf82a28d", 5).
+child[ast_ts]("nf4ef218d265df7a4_649acf82a28d", c, 0, "nf4ef218d265df7a4_2840541bbf2d").
+node[ast_ts]("nf4ef218d265df7a4_2840541bbf2d", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2840541bbf2d", 5).
+attr[ast_ts]("nf4ef218d265df7a4_2840541bbf2d", text, "package:http/http.dart").
+attr[ast_ts]("nf4ef218d265df7a4_8effa83194fc", token, "as").
+child[ast_ts]("nf4ef218d265df7a4_8effa83194fc", alias, 0, "nf4ef218d265df7a4_e9b4e3525603").
+node[ast_ts]("nf4ef218d265df7a4_e9b4e3525603", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e9b4e3525603", 5).
+attr[ast_ts]("nf4ef218d265df7a4_e9b4e3525603", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 4, "nf4ef218d265df7a4_0b3376feb447").
+node[ast_ts]("nf4ef218d265df7a4_0b3376feb447", dart, class_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0b3376feb447", 7).
+last[ast_ts]("nf4ef218d265df7a4_0b3376feb447", 18).
+child[ast_ts]("nf4ef218d265df7a4_0b3376feb447", name, 0, "nf4ef218d265df7a4_2772e9e991f4").
+node[ast_ts]("nf4ef218d265df7a4_2772e9e991f4", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2772e9e991f4", 7).
+attr[ast_ts]("nf4ef218d265df7a4_2772e9e991f4", text, "Api").
+child[ast_ts]("nf4ef218d265df7a4_0b3376feb447", body, 0, "nf4ef218d265df7a4_0149c40b2276").
+node[ast_ts]("nf4ef218d265df7a4_0149c40b2276", dart, class_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0149c40b2276", 7).
+last[ast_ts]("nf4ef218d265df7a4_0149c40b2276", 18).
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 0, "nf4ef218d265df7a4_b202cff65394").
+node[ast_ts]("nf4ef218d265df7a4_b202cff65394", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b202cff65394", 8).
+child[ast_ts]("nf4ef218d265df7a4_b202cff65394", c, 0, "nf4ef218d265df7a4_19528114bdfc").
+node[ast_ts]("nf4ef218d265df7a4_19528114bdfc", dart, declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_19528114bdfc", 8).
+attr[ast_ts]("nf4ef218d265df7a4_19528114bdfc", token, "final").
+child[ast_ts]("nf4ef218d265df7a4_19528114bdfc", c, 0, "nf4ef218d265df7a4_3c4c7be17df2").
+node[ast_ts]("nf4ef218d265df7a4_3c4c7be17df2", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3c4c7be17df2", 8).
+child[ast_ts]("nf4ef218d265df7a4_3c4c7be17df2", c, 0, "nf4ef218d265df7a4_93957d4ab4fe").
+node[ast_ts]("nf4ef218d265df7a4_93957d4ab4fe", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_93957d4ab4fe", 8).
+attr[ast_ts]("nf4ef218d265df7a4_93957d4ab4fe", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_3c4c7be17df2", c, 1, "nf4ef218d265df7a4_a79efed2bc28").
+node[ast_ts]("nf4ef218d265df7a4_a79efed2bc28", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a79efed2bc28", 8).
+attr[ast_ts]("nf4ef218d265df7a4_a79efed2bc28", text, "Client").
+child[ast_ts]("nf4ef218d265df7a4_19528114bdfc", c, 1, "nf4ef218d265df7a4_15c109c06c4e").
+node[ast_ts]("nf4ef218d265df7a4_15c109c06c4e", dart, initialized_identifier_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_15c109c06c4e", 8).
+child[ast_ts]("nf4ef218d265df7a4_15c109c06c4e", c, 0, "nf4ef218d265df7a4_3e08c8f2d72f").
+node[ast_ts]("nf4ef218d265df7a4_3e08c8f2d72f", dart, initialized_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3e08c8f2d72f", 8).
+child[ast_ts]("nf4ef218d265df7a4_3e08c8f2d72f", name, 0, "nf4ef218d265df7a4_8a25cd988ca6").
+node[ast_ts]("nf4ef218d265df7a4_8a25cd988ca6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8a25cd988ca6", 8).
+attr[ast_ts]("nf4ef218d265df7a4_8a25cd988ca6", text, "client").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 1, "nf4ef218d265df7a4_381bfbdc8076").
+node[ast_ts]("nf4ef218d265df7a4_381bfbdc8076", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_381bfbdc8076", 9).
+child[ast_ts]("nf4ef218d265df7a4_381bfbdc8076", c, 0, "nf4ef218d265df7a4_408eb3cbff05").
+node[ast_ts]("nf4ef218d265df7a4_408eb3cbff05", dart, declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_408eb3cbff05", 9).
+child[ast_ts]("nf4ef218d265df7a4_408eb3cbff05", c, 0, "nf4ef218d265df7a4_e7f1641c597f").
+node[ast_ts]("nf4ef218d265df7a4_e7f1641c597f", dart, constructor_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e7f1641c597f", 9).
+child[ast_ts]("nf4ef218d265df7a4_e7f1641c597f", name, 0, "nf4ef218d265df7a4_37c1ff130e1b").
+node[ast_ts]("nf4ef218d265df7a4_37c1ff130e1b", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_37c1ff130e1b", 9).
+attr[ast_ts]("nf4ef218d265df7a4_37c1ff130e1b", text, "Api").
+child[ast_ts]("nf4ef218d265df7a4_e7f1641c597f", parameters, 0, "nf4ef218d265df7a4_b335b3f1aeed").
+node[ast_ts]("nf4ef218d265df7a4_b335b3f1aeed", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b335b3f1aeed", 9).
+child[ast_ts]("nf4ef218d265df7a4_b335b3f1aeed", c, 0, "nf4ef218d265df7a4_ffecc6ffb957").
+node[ast_ts]("nf4ef218d265df7a4_ffecc6ffb957", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ffecc6ffb957", 9).
+child[ast_ts]("nf4ef218d265df7a4_ffecc6ffb957", c, 0, "nf4ef218d265df7a4_53417185c2f7").
+node[ast_ts]("nf4ef218d265df7a4_53417185c2f7", dart, field_formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_53417185c2f7", 9).
+attr[ast_ts]("nf4ef218d265df7a4_53417185c2f7", token, "this").
+child[ast_ts]("nf4ef218d265df7a4_53417185c2f7", name, 0, "nf4ef218d265df7a4_cf90d89cccd6").
+node[ast_ts]("nf4ef218d265df7a4_cf90d89cccd6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cf90d89cccd6", 9).
+attr[ast_ts]("nf4ef218d265df7a4_cf90d89cccd6", text, "client").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 2, "nf4ef218d265df7a4_5d0415359a88").
+node[ast_ts]("nf4ef218d265df7a4_5d0415359a88", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5d0415359a88", 11).
+child[ast_ts]("nf4ef218d265df7a4_5d0415359a88", c, 0, "nf4ef218d265df7a4_aef7ae4438d4").
+node[ast_ts]("nf4ef218d265df7a4_aef7ae4438d4", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_aef7ae4438d4", 11).
+child[ast_ts]("nf4ef218d265df7a4_aef7ae4438d4", signature, 0, "nf4ef218d265df7a4_bf385b3bb117").
+node[ast_ts]("nf4ef218d265df7a4_bf385b3bb117", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bf385b3bb117", 11).
+child[ast_ts]("nf4ef218d265df7a4_bf385b3bb117", c, 0, "nf4ef218d265df7a4_467f1fbde969").
+node[ast_ts]("nf4ef218d265df7a4_467f1fbde969", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_467f1fbde969", 11).
+child[ast_ts]("nf4ef218d265df7a4_467f1fbde969", return_type, 0, "nf4ef218d265df7a4_8f66cf90a671").
+node[ast_ts]("nf4ef218d265df7a4_8f66cf90a671", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8f66cf90a671", 11).
+child[ast_ts]("nf4ef218d265df7a4_8f66cf90a671", c, 0, "nf4ef218d265df7a4_d5086d65d9b1").
+node[ast_ts]("nf4ef218d265df7a4_d5086d65d9b1", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d5086d65d9b1", 11).
+attr[ast_ts]("nf4ef218d265df7a4_d5086d65d9b1", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_8f66cf90a671", c, 1, "nf4ef218d265df7a4_dfe201666096").
+node[ast_ts]("nf4ef218d265df7a4_dfe201666096", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dfe201666096", 11).
+attr[ast_ts]("nf4ef218d265df7a4_dfe201666096", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_dfe201666096", c, 0, "nf4ef218d265df7a4_dd91ee49c3db").
+node[ast_ts]("nf4ef218d265df7a4_dd91ee49c3db", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dd91ee49c3db", 11).
+child[ast_ts]("nf4ef218d265df7a4_dd91ee49c3db", c, 0, "nf4ef218d265df7a4_2592511c0226").
+node[ast_ts]("nf4ef218d265df7a4_2592511c0226", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2592511c0226", 11).
+attr[ast_ts]("nf4ef218d265df7a4_2592511c0226", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_dd91ee49c3db", c, 1, "nf4ef218d265df7a4_b05f429a6cdc").
+node[ast_ts]("nf4ef218d265df7a4_b05f429a6cdc", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b05f429a6cdc", 11).
+attr[ast_ts]("nf4ef218d265df7a4_b05f429a6cdc", text, "Response").
+attr[ast_ts]("nf4ef218d265df7a4_dfe201666096", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_467f1fbde969", name, 0, "nf4ef218d265df7a4_d09eb478403e").
+node[ast_ts]("nf4ef218d265df7a4_d09eb478403e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d09eb478403e", 11).
+attr[ast_ts]("nf4ef218d265df7a4_d09eb478403e", text, "fetch").
+child[ast_ts]("nf4ef218d265df7a4_467f1fbde969", parameters, 0, "nf4ef218d265df7a4_3df3c51068d3").
+node[ast_ts]("nf4ef218d265df7a4_3df3c51068d3", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3df3c51068d3", 11).
+child[ast_ts]("nf4ef218d265df7a4_3df3c51068d3", c, 0, "nf4ef218d265df7a4_7d0fba4fa16c").
+node[ast_ts]("nf4ef218d265df7a4_7d0fba4fa16c", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7d0fba4fa16c", 11).
+child[ast_ts]("nf4ef218d265df7a4_7d0fba4fa16c", c, 0, "nf4ef218d265df7a4_9bcba4c8e76c").
+node[ast_ts]("nf4ef218d265df7a4_9bcba4c8e76c", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9bcba4c8e76c", 11).
+child[ast_ts]("nf4ef218d265df7a4_9bcba4c8e76c", c, 0, "nf4ef218d265df7a4_47f2fcb8f044").
+node[ast_ts]("nf4ef218d265df7a4_47f2fcb8f044", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_47f2fcb8f044", 11).
+attr[ast_ts]("nf4ef218d265df7a4_47f2fcb8f044", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_7d0fba4fa16c", name, 0, "nf4ef218d265df7a4_f214342f5bc6").
+node[ast_ts]("nf4ef218d265df7a4_f214342f5bc6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f214342f5bc6", 11).
+attr[ast_ts]("nf4ef218d265df7a4_f214342f5bc6", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_aef7ae4438d4", body, 0, "nf4ef218d265df7a4_bc4a7b3e1a79").
+node[ast_ts]("nf4ef218d265df7a4_bc4a7b3e1a79", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bc4a7b3e1a79", 11).
+child[ast_ts]("nf4ef218d265df7a4_bc4a7b3e1a79", c, 0, "nf4ef218d265df7a4_e4d22b7d51cf").
+node[ast_ts]("nf4ef218d265df7a4_e4d22b7d51cf", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e4d22b7d51cf", 11).
+child[ast_ts]("nf4ef218d265df7a4_e4d22b7d51cf", function, 0, "nf4ef218d265df7a4_c60aae9d1604").
+node[ast_ts]("nf4ef218d265df7a4_c60aae9d1604", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c60aae9d1604", 11).
+child[ast_ts]("nf4ef218d265df7a4_c60aae9d1604", object, 0, "nf4ef218d265df7a4_a29f3f670baa").
+node[ast_ts]("nf4ef218d265df7a4_a29f3f670baa", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a29f3f670baa", 11).
+attr[ast_ts]("nf4ef218d265df7a4_a29f3f670baa", text, "client").
+child[ast_ts]("nf4ef218d265df7a4_c60aae9d1604", property, 0, "nf4ef218d265df7a4_eaa78a466eac").
+node[ast_ts]("nf4ef218d265df7a4_eaa78a466eac", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_eaa78a466eac", 11).
+attr[ast_ts]("nf4ef218d265df7a4_eaa78a466eac", text, "get").
+child[ast_ts]("nf4ef218d265df7a4_e4d22b7d51cf", arguments, 0, "nf4ef218d265df7a4_7dc3643a2bfd").
+node[ast_ts]("nf4ef218d265df7a4_7dc3643a2bfd", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7dc3643a2bfd", 11).
+child[ast_ts]("nf4ef218d265df7a4_7dc3643a2bfd", c, 0, "nf4ef218d265df7a4_4ab41eaa5890").
+node[ast_ts]("nf4ef218d265df7a4_4ab41eaa5890", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4ab41eaa5890", 11).
+attr[ast_ts]("nf4ef218d265df7a4_4ab41eaa5890", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 3, "nf4ef218d265df7a4_e79ba145a1b0").
+node[ast_ts]("nf4ef218d265df7a4_e79ba145a1b0", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e79ba145a1b0", 12).
+child[ast_ts]("nf4ef218d265df7a4_e79ba145a1b0", c, 0, "nf4ef218d265df7a4_83d367edbc9d").
+node[ast_ts]("nf4ef218d265df7a4_83d367edbc9d", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_83d367edbc9d", 12).
+child[ast_ts]("nf4ef218d265df7a4_83d367edbc9d", signature, 0, "nf4ef218d265df7a4_6354b67b62d0").
+node[ast_ts]("nf4ef218d265df7a4_6354b67b62d0", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6354b67b62d0", 12).
+child[ast_ts]("nf4ef218d265df7a4_6354b67b62d0", c, 0, "nf4ef218d265df7a4_4fcf7b58ae32").
+node[ast_ts]("nf4ef218d265df7a4_4fcf7b58ae32", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4fcf7b58ae32", 12).
+child[ast_ts]("nf4ef218d265df7a4_4fcf7b58ae32", return_type, 0, "nf4ef218d265df7a4_36e13c4f0282").
+node[ast_ts]("nf4ef218d265df7a4_36e13c4f0282", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_36e13c4f0282", 12).
+child[ast_ts]("nf4ef218d265df7a4_36e13c4f0282", c, 0, "nf4ef218d265df7a4_a950182cc1f3").
+node[ast_ts]("nf4ef218d265df7a4_a950182cc1f3", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a950182cc1f3", 12).
+attr[ast_ts]("nf4ef218d265df7a4_a950182cc1f3", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_36e13c4f0282", c, 1, "nf4ef218d265df7a4_157419d5e104").
+node[ast_ts]("nf4ef218d265df7a4_157419d5e104", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_157419d5e104", 12).
+attr[ast_ts]("nf4ef218d265df7a4_157419d5e104", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_157419d5e104", c, 0, "nf4ef218d265df7a4_b0d42a1aa6c8").
+node[ast_ts]("nf4ef218d265df7a4_b0d42a1aa6c8", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b0d42a1aa6c8", 12).
+child[ast_ts]("nf4ef218d265df7a4_b0d42a1aa6c8", c, 0, "nf4ef218d265df7a4_f79e9da473f4").
+node[ast_ts]("nf4ef218d265df7a4_f79e9da473f4", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f79e9da473f4", 12).
+attr[ast_ts]("nf4ef218d265df7a4_f79e9da473f4", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_b0d42a1aa6c8", c, 1, "nf4ef218d265df7a4_d5960a84c1f2").
+node[ast_ts]("nf4ef218d265df7a4_d5960a84c1f2", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d5960a84c1f2", 12).
+attr[ast_ts]("nf4ef218d265df7a4_d5960a84c1f2", text, "Response").
+attr[ast_ts]("nf4ef218d265df7a4_157419d5e104", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_4fcf7b58ae32", name, 0, "nf4ef218d265df7a4_540f48a801fd").
+node[ast_ts]("nf4ef218d265df7a4_540f48a801fd", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_540f48a801fd", 12).
+attr[ast_ts]("nf4ef218d265df7a4_540f48a801fd", text, "post").
+child[ast_ts]("nf4ef218d265df7a4_4fcf7b58ae32", parameters, 0, "nf4ef218d265df7a4_8c0e2ba6f584").
+node[ast_ts]("nf4ef218d265df7a4_8c0e2ba6f584", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8c0e2ba6f584", 12).
+child[ast_ts]("nf4ef218d265df7a4_8c0e2ba6f584", c, 0, "nf4ef218d265df7a4_4e6e6711e8f2").
+node[ast_ts]("nf4ef218d265df7a4_4e6e6711e8f2", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4e6e6711e8f2", 12).
+child[ast_ts]("nf4ef218d265df7a4_4e6e6711e8f2", c, 0, "nf4ef218d265df7a4_1328f3f7557b").
+node[ast_ts]("nf4ef218d265df7a4_1328f3f7557b", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1328f3f7557b", 12).
+child[ast_ts]("nf4ef218d265df7a4_1328f3f7557b", c, 0, "nf4ef218d265df7a4_968641489d0e").
+node[ast_ts]("nf4ef218d265df7a4_968641489d0e", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_968641489d0e", 12).
+attr[ast_ts]("nf4ef218d265df7a4_968641489d0e", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_4e6e6711e8f2", name, 0, "nf4ef218d265df7a4_c2a0777852ad").
+node[ast_ts]("nf4ef218d265df7a4_c2a0777852ad", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c2a0777852ad", 12).
+attr[ast_ts]("nf4ef218d265df7a4_c2a0777852ad", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_83d367edbc9d", body, 0, "nf4ef218d265df7a4_75c1174e20bd").
+node[ast_ts]("nf4ef218d265df7a4_75c1174e20bd", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_75c1174e20bd", 12).
+child[ast_ts]("nf4ef218d265df7a4_75c1174e20bd", c, 0, "nf4ef218d265df7a4_223713b9e473").
+node[ast_ts]("nf4ef218d265df7a4_223713b9e473", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_223713b9e473", 12).
+child[ast_ts]("nf4ef218d265df7a4_223713b9e473", function, 0, "nf4ef218d265df7a4_c4e5266f7ccb").
+node[ast_ts]("nf4ef218d265df7a4_c4e5266f7ccb", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c4e5266f7ccb", 12).
+child[ast_ts]("nf4ef218d265df7a4_c4e5266f7ccb", object, 0, "nf4ef218d265df7a4_f215634d1334").
+node[ast_ts]("nf4ef218d265df7a4_f215634d1334", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f215634d1334", 12).
+attr[ast_ts]("nf4ef218d265df7a4_f215634d1334", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_c4e5266f7ccb", property, 0, "nf4ef218d265df7a4_18db3672d665").
+node[ast_ts]("nf4ef218d265df7a4_18db3672d665", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18db3672d665", 12).
+attr[ast_ts]("nf4ef218d265df7a4_18db3672d665", text, "post").
+child[ast_ts]("nf4ef218d265df7a4_223713b9e473", arguments, 0, "nf4ef218d265df7a4_0847e1bcc432").
+node[ast_ts]("nf4ef218d265df7a4_0847e1bcc432", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0847e1bcc432", 12).
+child[ast_ts]("nf4ef218d265df7a4_0847e1bcc432", c, 0, "nf4ef218d265df7a4_4ae1c4d0becf").
+node[ast_ts]("nf4ef218d265df7a4_4ae1c4d0becf", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4ae1c4d0becf", 12).
+attr[ast_ts]("nf4ef218d265df7a4_4ae1c4d0becf", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_0847e1bcc432", c, 1, "nf4ef218d265df7a4_553e69ce35be").
+node[ast_ts]("nf4ef218d265df7a4_553e69ce35be", dart, named_argument, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_553e69ce35be", 12).
+child[ast_ts]("nf4ef218d265df7a4_553e69ce35be", c, 0, "nf4ef218d265df7a4_9c8bc6b7cf6f").
+node[ast_ts]("nf4ef218d265df7a4_9c8bc6b7cf6f", dart, label, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9c8bc6b7cf6f", 12).
+child[ast_ts]("nf4ef218d265df7a4_9c8bc6b7cf6f", c, 0, "nf4ef218d265df7a4_1002a8c9e283").
+node[ast_ts]("nf4ef218d265df7a4_1002a8c9e283", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1002a8c9e283", 12).
+attr[ast_ts]("nf4ef218d265df7a4_1002a8c9e283", text, "body").
+child[ast_ts]("nf4ef218d265df7a4_553e69ce35be", c, 1, "nf4ef218d265df7a4_6e34cdebc2b1").
+node[ast_ts]("nf4ef218d265df7a4_6e34cdebc2b1", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6e34cdebc2b1", 12).
+child[ast_ts]("nf4ef218d265df7a4_6e34cdebc2b1", c, 0, "nf4ef218d265df7a4_61f232ed248e").
+node[ast_ts]("nf4ef218d265df7a4_61f232ed248e", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_61f232ed248e", 12).
+child[ast_ts]("nf4ef218d265df7a4_61f232ed248e", c, 0, "nf4ef218d265df7a4_a2bb93d60fcc").
+node[ast_ts]("nf4ef218d265df7a4_a2bb93d60fcc", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a2bb93d60fcc", 12).
+attr[ast_ts]("nf4ef218d265df7a4_a2bb93d60fcc", text, "x").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 4, "nf4ef218d265df7a4_79c2ba7b73d6").
+node[ast_ts]("nf4ef218d265df7a4_79c2ba7b73d6", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_79c2ba7b73d6", 13).
+child[ast_ts]("nf4ef218d265df7a4_79c2ba7b73d6", c, 0, "nf4ef218d265df7a4_c512479a41e2").
+node[ast_ts]("nf4ef218d265df7a4_c512479a41e2", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c512479a41e2", 13).
+child[ast_ts]("nf4ef218d265df7a4_c512479a41e2", signature, 0, "nf4ef218d265df7a4_dc4b9ccd666f").
+node[ast_ts]("nf4ef218d265df7a4_dc4b9ccd666f", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dc4b9ccd666f", 13).
+child[ast_ts]("nf4ef218d265df7a4_dc4b9ccd666f", c, 0, "nf4ef218d265df7a4_b1f7db752ca6").
+node[ast_ts]("nf4ef218d265df7a4_b1f7db752ca6", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1f7db752ca6", 13).
+child[ast_ts]("nf4ef218d265df7a4_b1f7db752ca6", return_type, 0, "nf4ef218d265df7a4_8815313745d6").
+node[ast_ts]("nf4ef218d265df7a4_8815313745d6", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8815313745d6", 13).
+child[ast_ts]("nf4ef218d265df7a4_8815313745d6", c, 0, "nf4ef218d265df7a4_68abd37176e5").
+node[ast_ts]("nf4ef218d265df7a4_68abd37176e5", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_68abd37176e5", 13).
+attr[ast_ts]("nf4ef218d265df7a4_68abd37176e5", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_8815313745d6", c, 1, "nf4ef218d265df7a4_b7ecb984d36a").
+node[ast_ts]("nf4ef218d265df7a4_b7ecb984d36a", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b7ecb984d36a", 13).
+attr[ast_ts]("nf4ef218d265df7a4_b7ecb984d36a", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_b7ecb984d36a", c, 0, "nf4ef218d265df7a4_cce2e5221908").
+node[ast_ts]("nf4ef218d265df7a4_cce2e5221908", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cce2e5221908", 13).
+child[ast_ts]("nf4ef218d265df7a4_cce2e5221908", c, 0, "nf4ef218d265df7a4_0ff277d11344").
+node[ast_ts]("nf4ef218d265df7a4_0ff277d11344", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0ff277d11344", 13).
+attr[ast_ts]("nf4ef218d265df7a4_0ff277d11344", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_cce2e5221908", c, 1, "nf4ef218d265df7a4_ce3be3699e82").
+node[ast_ts]("nf4ef218d265df7a4_ce3be3699e82", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ce3be3699e82", 13).
+attr[ast_ts]("nf4ef218d265df7a4_ce3be3699e82", text, "Response").
+attr[ast_ts]("nf4ef218d265df7a4_b7ecb984d36a", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_b1f7db752ca6", name, 0, "nf4ef218d265df7a4_4c153dd879ed").
+node[ast_ts]("nf4ef218d265df7a4_4c153dd879ed", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4c153dd879ed", 13).
+attr[ast_ts]("nf4ef218d265df7a4_4c153dd879ed", text, "put").
+child[ast_ts]("nf4ef218d265df7a4_b1f7db752ca6", parameters, 0, "nf4ef218d265df7a4_de1c45b746df").
+node[ast_ts]("nf4ef218d265df7a4_de1c45b746df", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_de1c45b746df", 13).
+child[ast_ts]("nf4ef218d265df7a4_de1c45b746df", c, 0, "nf4ef218d265df7a4_26864e80cdaf").
+node[ast_ts]("nf4ef218d265df7a4_26864e80cdaf", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_26864e80cdaf", 13).
+child[ast_ts]("nf4ef218d265df7a4_26864e80cdaf", c, 0, "nf4ef218d265df7a4_15a24198e5cb").
+node[ast_ts]("nf4ef218d265df7a4_15a24198e5cb", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_15a24198e5cb", 13).
+child[ast_ts]("nf4ef218d265df7a4_15a24198e5cb", c, 0, "nf4ef218d265df7a4_64725de202b9").
+node[ast_ts]("nf4ef218d265df7a4_64725de202b9", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_64725de202b9", 13).
+attr[ast_ts]("nf4ef218d265df7a4_64725de202b9", text, "http").
+child[ast_ts]("nf4ef218d265df7a4_15a24198e5cb", c, 1, "nf4ef218d265df7a4_048074cd3c3b").
+node[ast_ts]("nf4ef218d265df7a4_048074cd3c3b", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_048074cd3c3b", 13).
+attr[ast_ts]("nf4ef218d265df7a4_048074cd3c3b", text, "Client").
+child[ast_ts]("nf4ef218d265df7a4_26864e80cdaf", name, 0, "nf4ef218d265df7a4_db578282e650").
+node[ast_ts]("nf4ef218d265df7a4_db578282e650", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_db578282e650", 13).
+attr[ast_ts]("nf4ef218d265df7a4_db578282e650", text, "c").
+child[ast_ts]("nf4ef218d265df7a4_de1c45b746df", c, 1, "nf4ef218d265df7a4_26864e9db415").
+node[ast_ts]("nf4ef218d265df7a4_26864e9db415", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_26864e9db415", 13).
+child[ast_ts]("nf4ef218d265df7a4_26864e9db415", c, 0, "nf4ef218d265df7a4_c5fc0f4c948d").
+node[ast_ts]("nf4ef218d265df7a4_c5fc0f4c948d", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c5fc0f4c948d", 13).
+child[ast_ts]("nf4ef218d265df7a4_c5fc0f4c948d", c, 0, "nf4ef218d265df7a4_9f21442d744a").
+node[ast_ts]("nf4ef218d265df7a4_9f21442d744a", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9f21442d744a", 13).
+attr[ast_ts]("nf4ef218d265df7a4_9f21442d744a", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_26864e9db415", name, 0, "nf4ef218d265df7a4_83688ad7213b").
+node[ast_ts]("nf4ef218d265df7a4_83688ad7213b", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_83688ad7213b", 13).
+attr[ast_ts]("nf4ef218d265df7a4_83688ad7213b", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_c512479a41e2", body, 0, "nf4ef218d265df7a4_f04ee96826e9").
+node[ast_ts]("nf4ef218d265df7a4_f04ee96826e9", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f04ee96826e9", 13).
+child[ast_ts]("nf4ef218d265df7a4_f04ee96826e9", c, 0, "nf4ef218d265df7a4_15eda16bd3d8").
+node[ast_ts]("nf4ef218d265df7a4_15eda16bd3d8", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_15eda16bd3d8", 13).
+child[ast_ts]("nf4ef218d265df7a4_15eda16bd3d8", function, 0, "nf4ef218d265df7a4_032f196e8c77").
+node[ast_ts]("nf4ef218d265df7a4_032f196e8c77", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_032f196e8c77", 13).
+child[ast_ts]("nf4ef218d265df7a4_032f196e8c77", object, 0, "nf4ef218d265df7a4_fc228d08a504").
+node[ast_ts]("nf4ef218d265df7a4_fc228d08a504", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fc228d08a504", 13).
+attr[ast_ts]("nf4ef218d265df7a4_fc228d08a504", text, "c").
+child[ast_ts]("nf4ef218d265df7a4_032f196e8c77", property, 0, "nf4ef218d265df7a4_774b8227b5ba").
+node[ast_ts]("nf4ef218d265df7a4_774b8227b5ba", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_774b8227b5ba", 13).
+attr[ast_ts]("nf4ef218d265df7a4_774b8227b5ba", text, "put").
+child[ast_ts]("nf4ef218d265df7a4_15eda16bd3d8", arguments, 0, "nf4ef218d265df7a4_fb6a13811736").
+node[ast_ts]("nf4ef218d265df7a4_fb6a13811736", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fb6a13811736", 13).
+child[ast_ts]("nf4ef218d265df7a4_fb6a13811736", c, 0, "nf4ef218d265df7a4_6a998c2cd5fe").
+node[ast_ts]("nf4ef218d265df7a4_6a998c2cd5fe", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6a998c2cd5fe", 13).
+attr[ast_ts]("nf4ef218d265df7a4_6a998c2cd5fe", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 5, "nf4ef218d265df7a4_56ac1ce1103a").
+node[ast_ts]("nf4ef218d265df7a4_56ac1ce1103a", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_56ac1ce1103a", 14).
+child[ast_ts]("nf4ef218d265df7a4_56ac1ce1103a", c, 0, "nf4ef218d265df7a4_c05c1e57018d").
+node[ast_ts]("nf4ef218d265df7a4_c05c1e57018d", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c05c1e57018d", 14).
+child[ast_ts]("nf4ef218d265df7a4_c05c1e57018d", signature, 0, "nf4ef218d265df7a4_f4e2fc3431ac").
+node[ast_ts]("nf4ef218d265df7a4_f4e2fc3431ac", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f4e2fc3431ac", 14).
+child[ast_ts]("nf4ef218d265df7a4_f4e2fc3431ac", c, 0, "nf4ef218d265df7a4_3c1748b0afdc").
+node[ast_ts]("nf4ef218d265df7a4_3c1748b0afdc", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3c1748b0afdc", 14).
+child[ast_ts]("nf4ef218d265df7a4_3c1748b0afdc", return_type, 0, "nf4ef218d265df7a4_144428d9b315").
+node[ast_ts]("nf4ef218d265df7a4_144428d9b315", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_144428d9b315", 14).
+child[ast_ts]("nf4ef218d265df7a4_144428d9b315", c, 0, "nf4ef218d265df7a4_75ab56173aa5").
+node[ast_ts]("nf4ef218d265df7a4_75ab56173aa5", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_75ab56173aa5", 14).
+attr[ast_ts]("nf4ef218d265df7a4_75ab56173aa5", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_144428d9b315", c, 1, "nf4ef218d265df7a4_98162e23ddfb").
+node[ast_ts]("nf4ef218d265df7a4_98162e23ddfb", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_98162e23ddfb", 14).
+attr[ast_ts]("nf4ef218d265df7a4_98162e23ddfb", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_98162e23ddfb", c, 0, "nf4ef218d265df7a4_6ab88eed598b").
+node[ast_ts]("nf4ef218d265df7a4_6ab88eed598b", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6ab88eed598b", 14).
+child[ast_ts]("nf4ef218d265df7a4_6ab88eed598b", c, 0, "nf4ef218d265df7a4_de3fd32e67d8").
+node[ast_ts]("nf4ef218d265df7a4_de3fd32e67d8", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_de3fd32e67d8", 14).
+attr[ast_ts]("nf4ef218d265df7a4_de3fd32e67d8", text, "Socket").
+attr[ast_ts]("nf4ef218d265df7a4_98162e23ddfb", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_3c1748b0afdc", name, 0, "nf4ef218d265df7a4_b94068465341").
+node[ast_ts]("nf4ef218d265df7a4_b94068465341", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b94068465341", 14).
+attr[ast_ts]("nf4ef218d265df7a4_b94068465341", text, "dial").
+child[ast_ts]("nf4ef218d265df7a4_3c1748b0afdc", parameters, 0, "nf4ef218d265df7a4_0e7b00ab5f11").
+node[ast_ts]("nf4ef218d265df7a4_0e7b00ab5f11", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0e7b00ab5f11", 14).
+child[ast_ts]("nf4ef218d265df7a4_0e7b00ab5f11", c, 0, "nf4ef218d265df7a4_1ebeecf892f1").
+node[ast_ts]("nf4ef218d265df7a4_1ebeecf892f1", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1ebeecf892f1", 14).
+child[ast_ts]("nf4ef218d265df7a4_1ebeecf892f1", c, 0, "nf4ef218d265df7a4_93641f28f84e").
+node[ast_ts]("nf4ef218d265df7a4_93641f28f84e", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_93641f28f84e", 14).
+child[ast_ts]("nf4ef218d265df7a4_93641f28f84e", c, 0, "nf4ef218d265df7a4_daa3e42747ef").
+node[ast_ts]("nf4ef218d265df7a4_daa3e42747ef", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_daa3e42747ef", 14).
+attr[ast_ts]("nf4ef218d265df7a4_daa3e42747ef", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_1ebeecf892f1", name, 0, "nf4ef218d265df7a4_b876647881a1").
+node[ast_ts]("nf4ef218d265df7a4_b876647881a1", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b876647881a1", 14).
+attr[ast_ts]("nf4ef218d265df7a4_b876647881a1", text, "host").
+child[ast_ts]("nf4ef218d265df7a4_c05c1e57018d", body, 0, "nf4ef218d265df7a4_d59ddc73aedf").
+node[ast_ts]("nf4ef218d265df7a4_d59ddc73aedf", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d59ddc73aedf", 14).
+child[ast_ts]("nf4ef218d265df7a4_d59ddc73aedf", c, 0, "nf4ef218d265df7a4_b48c54cf4f27").
+node[ast_ts]("nf4ef218d265df7a4_b48c54cf4f27", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b48c54cf4f27", 14).
+child[ast_ts]("nf4ef218d265df7a4_b48c54cf4f27", function, 0, "nf4ef218d265df7a4_cdba2fe82da7").
+node[ast_ts]("nf4ef218d265df7a4_cdba2fe82da7", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cdba2fe82da7", 14).
+child[ast_ts]("nf4ef218d265df7a4_cdba2fe82da7", object, 0, "nf4ef218d265df7a4_8bd6d5b5b313").
+node[ast_ts]("nf4ef218d265df7a4_8bd6d5b5b313", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8bd6d5b5b313", 14).
+attr[ast_ts]("nf4ef218d265df7a4_8bd6d5b5b313", text, "Socket").
+child[ast_ts]("nf4ef218d265df7a4_cdba2fe82da7", property, 0, "nf4ef218d265df7a4_f2c8062c4bad").
+node[ast_ts]("nf4ef218d265df7a4_f2c8062c4bad", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f2c8062c4bad", 14).
+attr[ast_ts]("nf4ef218d265df7a4_f2c8062c4bad", text, "connect").
+child[ast_ts]("nf4ef218d265df7a4_b48c54cf4f27", arguments, 0, "nf4ef218d265df7a4_e45098a0cc89").
+node[ast_ts]("nf4ef218d265df7a4_e45098a0cc89", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e45098a0cc89", 14).
+child[ast_ts]("nf4ef218d265df7a4_e45098a0cc89", c, 0, "nf4ef218d265df7a4_218ecafe7533").
+node[ast_ts]("nf4ef218d265df7a4_218ecafe7533", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_218ecafe7533", 14).
+attr[ast_ts]("nf4ef218d265df7a4_218ecafe7533", text, "host").
+child[ast_ts]("nf4ef218d265df7a4_e45098a0cc89", c, 1, "nf4ef218d265df7a4_d20d4c35d61c").
+node[ast_ts]("nf4ef218d265df7a4_d20d4c35d61c", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d20d4c35d61c", 14).
+attr[ast_ts]("nf4ef218d265df7a4_d20d4c35d61c", text, "80").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 6, "nf4ef218d265df7a4_9f80fd63279c").
+node[ast_ts]("nf4ef218d265df7a4_9f80fd63279c", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9f80fd63279c", 15).
+child[ast_ts]("nf4ef218d265df7a4_9f80fd63279c", c, 0, "nf4ef218d265df7a4_9655177668e0").
+node[ast_ts]("nf4ef218d265df7a4_9655177668e0", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9655177668e0", 15).
+child[ast_ts]("nf4ef218d265df7a4_9655177668e0", signature, 0, "nf4ef218d265df7a4_e9df76259e1d").
+node[ast_ts]("nf4ef218d265df7a4_e9df76259e1d", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e9df76259e1d", 15).
+child[ast_ts]("nf4ef218d265df7a4_e9df76259e1d", c, 0, "nf4ef218d265df7a4_da4426ac97ab").
+node[ast_ts]("nf4ef218d265df7a4_da4426ac97ab", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_da4426ac97ab", 15).
+child[ast_ts]("nf4ef218d265df7a4_da4426ac97ab", return_type, 0, "nf4ef218d265df7a4_cf7971f571ab").
+node[ast_ts]("nf4ef218d265df7a4_cf7971f571ab", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cf7971f571ab", 15).
+child[ast_ts]("nf4ef218d265df7a4_cf7971f571ab", c, 0, "nf4ef218d265df7a4_68663955230f").
+node[ast_ts]("nf4ef218d265df7a4_68663955230f", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_68663955230f", 15).
+attr[ast_ts]("nf4ef218d265df7a4_68663955230f", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_cf7971f571ab", c, 1, "nf4ef218d265df7a4_393221f4767c").
+node[ast_ts]("nf4ef218d265df7a4_393221f4767c", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_393221f4767c", 15).
+attr[ast_ts]("nf4ef218d265df7a4_393221f4767c", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_393221f4767c", c, 0, "nf4ef218d265df7a4_75e4c646d1e1").
+node[ast_ts]("nf4ef218d265df7a4_75e4c646d1e1", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_75e4c646d1e1", 15).
+child[ast_ts]("nf4ef218d265df7a4_75e4c646d1e1", c, 0, "nf4ef218d265df7a4_a0fea51366ff").
+node[ast_ts]("nf4ef218d265df7a4_a0fea51366ff", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a0fea51366ff", 15).
+attr[ast_ts]("nf4ef218d265df7a4_a0fea51366ff", text, "HttpServer").
+attr[ast_ts]("nf4ef218d265df7a4_393221f4767c", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_da4426ac97ab", name, 0, "nf4ef218d265df7a4_1958435c7c42").
+node[ast_ts]("nf4ef218d265df7a4_1958435c7c42", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1958435c7c42", 15).
+attr[ast_ts]("nf4ef218d265df7a4_1958435c7c42", text, "serve").
+child[ast_ts]("nf4ef218d265df7a4_da4426ac97ab", parameters, 0, "nf4ef218d265df7a4_6238dfec2fdf").
+node[ast_ts]("nf4ef218d265df7a4_6238dfec2fdf", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6238dfec2fdf", 15).
+attr[ast_ts]("nf4ef218d265df7a4_6238dfec2fdf", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_9655177668e0", body, 0, "nf4ef218d265df7a4_24d9fbdf18da").
+node[ast_ts]("nf4ef218d265df7a4_24d9fbdf18da", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_24d9fbdf18da", 15).
+child[ast_ts]("nf4ef218d265df7a4_24d9fbdf18da", c, 0, "nf4ef218d265df7a4_b1ccbe0d32cd").
+node[ast_ts]("nf4ef218d265df7a4_b1ccbe0d32cd", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1ccbe0d32cd", 15).
+child[ast_ts]("nf4ef218d265df7a4_b1ccbe0d32cd", function, 0, "nf4ef218d265df7a4_7b9d52c66859").
+node[ast_ts]("nf4ef218d265df7a4_7b9d52c66859", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7b9d52c66859", 15).
+child[ast_ts]("nf4ef218d265df7a4_7b9d52c66859", object, 0, "nf4ef218d265df7a4_18fe76a1a12d").
+node[ast_ts]("nf4ef218d265df7a4_18fe76a1a12d", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18fe76a1a12d", 15).
+attr[ast_ts]("nf4ef218d265df7a4_18fe76a1a12d", text, "HttpServer").
+child[ast_ts]("nf4ef218d265df7a4_7b9d52c66859", property, 0, "nf4ef218d265df7a4_26924d64170a").
+node[ast_ts]("nf4ef218d265df7a4_26924d64170a", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_26924d64170a", 15).
+attr[ast_ts]("nf4ef218d265df7a4_26924d64170a", text, "bind").
+child[ast_ts]("nf4ef218d265df7a4_b1ccbe0d32cd", arguments, 0, "nf4ef218d265df7a4_3418ad4a67de").
+node[ast_ts]("nf4ef218d265df7a4_3418ad4a67de", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3418ad4a67de", 15).
+child[ast_ts]("nf4ef218d265df7a4_3418ad4a67de", c, 0, "nf4ef218d265df7a4_651d713851c3").
+node[ast_ts]("nf4ef218d265df7a4_651d713851c3", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_651d713851c3", 15).
+child[ast_ts]("nf4ef218d265df7a4_651d713851c3", c, 0, "nf4ef218d265df7a4_130055eaf6f5").
+node[ast_ts]("nf4ef218d265df7a4_130055eaf6f5", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_130055eaf6f5", 15).
+child[ast_ts]("nf4ef218d265df7a4_130055eaf6f5", c, 0, "nf4ef218d265df7a4_210d8863e73c").
+node[ast_ts]("nf4ef218d265df7a4_210d8863e73c", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_210d8863e73c", 15).
+attr[ast_ts]("nf4ef218d265df7a4_210d8863e73c", text, "0.0.0.0").
+child[ast_ts]("nf4ef218d265df7a4_3418ad4a67de", c, 1, "nf4ef218d265df7a4_655d3df069b5").
+node[ast_ts]("nf4ef218d265df7a4_655d3df069b5", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_655d3df069b5", 15).
+attr[ast_ts]("nf4ef218d265df7a4_655d3df069b5", text, "80").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 7, "nf4ef218d265df7a4_d17e5bfd053c").
+node[ast_ts]("nf4ef218d265df7a4_d17e5bfd053c", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d17e5bfd053c", 16).
+child[ast_ts]("nf4ef218d265df7a4_d17e5bfd053c", c, 0, "nf4ef218d265df7a4_3cb759d0202a").
+node[ast_ts]("nf4ef218d265df7a4_3cb759d0202a", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3cb759d0202a", 16).
+child[ast_ts]("nf4ef218d265df7a4_3cb759d0202a", signature, 0, "nf4ef218d265df7a4_651afd6659c2").
+node[ast_ts]("nf4ef218d265df7a4_651afd6659c2", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_651afd6659c2", 16).
+child[ast_ts]("nf4ef218d265df7a4_651afd6659c2", c, 0, "nf4ef218d265df7a4_e96919efd627").
+node[ast_ts]("nf4ef218d265df7a4_e96919efd627", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e96919efd627", 16).
+child[ast_ts]("nf4ef218d265df7a4_e96919efd627", return_type, 0, "nf4ef218d265df7a4_cd477dbbd369").
+node[ast_ts]("nf4ef218d265df7a4_cd477dbbd369", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cd477dbbd369", 16).
+child[ast_ts]("nf4ef218d265df7a4_cd477dbbd369", c, 0, "nf4ef218d265df7a4_67f9337b0d55").
+node[ast_ts]("nf4ef218d265df7a4_67f9337b0d55", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_67f9337b0d55", 16).
+attr[ast_ts]("nf4ef218d265df7a4_67f9337b0d55", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_cd477dbbd369", c, 1, "nf4ef218d265df7a4_a6f5f4a86c1d").
+node[ast_ts]("nf4ef218d265df7a4_a6f5f4a86c1d", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a6f5f4a86c1d", 16).
+attr[ast_ts]("nf4ef218d265df7a4_a6f5f4a86c1d", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_a6f5f4a86c1d", c, 0, "nf4ef218d265df7a4_8b56f11c6940").
+node[ast_ts]("nf4ef218d265df7a4_8b56f11c6940", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8b56f11c6940", 16).
+child[ast_ts]("nf4ef218d265df7a4_8b56f11c6940", c, 0, "nf4ef218d265df7a4_a693ba92ced8").
+node[ast_ts]("nf4ef218d265df7a4_a693ba92ced8", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a693ba92ced8", 16).
+attr[ast_ts]("nf4ef218d265df7a4_a693ba92ced8", text, "List").
+child[ast_ts]("nf4ef218d265df7a4_8b56f11c6940", c, 1, "nf4ef218d265df7a4_95630551b0a7").
+node[ast_ts]("nf4ef218d265df7a4_95630551b0a7", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_95630551b0a7", 16).
+attr[ast_ts]("nf4ef218d265df7a4_95630551b0a7", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_95630551b0a7", c, 0, "nf4ef218d265df7a4_e813e1716633").
+node[ast_ts]("nf4ef218d265df7a4_e813e1716633", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e813e1716633", 16).
+child[ast_ts]("nf4ef218d265df7a4_e813e1716633", c, 0, "nf4ef218d265df7a4_195c4a6352c6").
+node[ast_ts]("nf4ef218d265df7a4_195c4a6352c6", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_195c4a6352c6", 16).
+attr[ast_ts]("nf4ef218d265df7a4_195c4a6352c6", text, "InternetAddress").
+attr[ast_ts]("nf4ef218d265df7a4_95630551b0a7", token, ">").
+attr[ast_ts]("nf4ef218d265df7a4_a6f5f4a86c1d", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_e96919efd627", name, 0, "nf4ef218d265df7a4_2768e54a6d20").
+node[ast_ts]("nf4ef218d265df7a4_2768e54a6d20", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2768e54a6d20", 16).
+attr[ast_ts]("nf4ef218d265df7a4_2768e54a6d20", text, "resolve").
+child[ast_ts]("nf4ef218d265df7a4_e96919efd627", parameters, 0, "nf4ef218d265df7a4_b1bb80d6c0ed").
+node[ast_ts]("nf4ef218d265df7a4_b1bb80d6c0ed", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1bb80d6c0ed", 16).
+child[ast_ts]("nf4ef218d265df7a4_b1bb80d6c0ed", c, 0, "nf4ef218d265df7a4_5029797fd396").
+node[ast_ts]("nf4ef218d265df7a4_5029797fd396", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5029797fd396", 16).
+child[ast_ts]("nf4ef218d265df7a4_5029797fd396", c, 0, "nf4ef218d265df7a4_0752d01daa2a").
+node[ast_ts]("nf4ef218d265df7a4_0752d01daa2a", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0752d01daa2a", 16).
+child[ast_ts]("nf4ef218d265df7a4_0752d01daa2a", c, 0, "nf4ef218d265df7a4_5a0f70d3e359").
+node[ast_ts]("nf4ef218d265df7a4_5a0f70d3e359", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5a0f70d3e359", 16).
+attr[ast_ts]("nf4ef218d265df7a4_5a0f70d3e359", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_5029797fd396", name, 0, "nf4ef218d265df7a4_b767f85ee87c").
+node[ast_ts]("nf4ef218d265df7a4_b767f85ee87c", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b767f85ee87c", 16).
+attr[ast_ts]("nf4ef218d265df7a4_b767f85ee87c", text, "h").
+child[ast_ts]("nf4ef218d265df7a4_3cb759d0202a", body, 0, "nf4ef218d265df7a4_674c149c49f1").
+node[ast_ts]("nf4ef218d265df7a4_674c149c49f1", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_674c149c49f1", 16).
+child[ast_ts]("nf4ef218d265df7a4_674c149c49f1", c, 0, "nf4ef218d265df7a4_62f04ea12b43").
+node[ast_ts]("nf4ef218d265df7a4_62f04ea12b43", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_62f04ea12b43", 16).
+child[ast_ts]("nf4ef218d265df7a4_62f04ea12b43", function, 0, "nf4ef218d265df7a4_2f47f1af7e8b").
+node[ast_ts]("nf4ef218d265df7a4_2f47f1af7e8b", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2f47f1af7e8b", 16).
+child[ast_ts]("nf4ef218d265df7a4_2f47f1af7e8b", object, 0, "nf4ef218d265df7a4_5d89ef733589").
+node[ast_ts]("nf4ef218d265df7a4_5d89ef733589", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5d89ef733589", 16).
+attr[ast_ts]("nf4ef218d265df7a4_5d89ef733589", text, "InternetAddress").
+child[ast_ts]("nf4ef218d265df7a4_2f47f1af7e8b", property, 0, "nf4ef218d265df7a4_f34caf287c53").
+node[ast_ts]("nf4ef218d265df7a4_f34caf287c53", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f34caf287c53", 16).
+attr[ast_ts]("nf4ef218d265df7a4_f34caf287c53", text, "lookup").
+child[ast_ts]("nf4ef218d265df7a4_62f04ea12b43", arguments, 0, "nf4ef218d265df7a4_c3cda66f7a67").
+node[ast_ts]("nf4ef218d265df7a4_c3cda66f7a67", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c3cda66f7a67", 16).
+child[ast_ts]("nf4ef218d265df7a4_c3cda66f7a67", c, 0, "nf4ef218d265df7a4_bd3da2faf5aa").
+node[ast_ts]("nf4ef218d265df7a4_bd3da2faf5aa", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bd3da2faf5aa", 16).
+attr[ast_ts]("nf4ef218d265df7a4_bd3da2faf5aa", text, "h").
+child[ast_ts]("nf4ef218d265df7a4_0149c40b2276", c, 8, "nf4ef218d265df7a4_e69f60f01b15").
+node[ast_ts]("nf4ef218d265df7a4_e69f60f01b15", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e69f60f01b15", 17).
+child[ast_ts]("nf4ef218d265df7a4_e69f60f01b15", c, 0, "nf4ef218d265df7a4_641535962c85").
+node[ast_ts]("nf4ef218d265df7a4_641535962c85", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_641535962c85", 17).
+child[ast_ts]("nf4ef218d265df7a4_641535962c85", signature, 0, "nf4ef218d265df7a4_3d9fe76663b0").
+node[ast_ts]("nf4ef218d265df7a4_3d9fe76663b0", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3d9fe76663b0", 17).
+child[ast_ts]("nf4ef218d265df7a4_3d9fe76663b0", c, 0, "nf4ef218d265df7a4_b7ec475913ca").
+node[ast_ts]("nf4ef218d265df7a4_b7ec475913ca", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b7ec475913ca", 17).
+child[ast_ts]("nf4ef218d265df7a4_b7ec475913ca", return_type, 0, "nf4ef218d265df7a4_2756d30ec3c2").
+node[ast_ts]("nf4ef218d265df7a4_2756d30ec3c2", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2756d30ec3c2", 17).
+child[ast_ts]("nf4ef218d265df7a4_2756d30ec3c2", c, 0, "nf4ef218d265df7a4_6f7003610482").
+node[ast_ts]("nf4ef218d265df7a4_6f7003610482", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6f7003610482", 17).
+attr[ast_ts]("nf4ef218d265df7a4_6f7003610482", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_b7ec475913ca", name, 0, "nf4ef218d265df7a4_ef57cf5c6e62").
+node[ast_ts]("nf4ef218d265df7a4_ef57cf5c6e62", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ef57cf5c6e62", 17).
+attr[ast_ts]("nf4ef218d265df7a4_ef57cf5c6e62", text, "raw").
+child[ast_ts]("nf4ef218d265df7a4_b7ec475913ca", parameters, 0, "nf4ef218d265df7a4_0deda7e6c3cc").
+node[ast_ts]("nf4ef218d265df7a4_0deda7e6c3cc", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0deda7e6c3cc", 17).
+child[ast_ts]("nf4ef218d265df7a4_0deda7e6c3cc", c, 0, "nf4ef218d265df7a4_f9fc6f74c5ac").
+node[ast_ts]("nf4ef218d265df7a4_f9fc6f74c5ac", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f9fc6f74c5ac", 17).
+child[ast_ts]("nf4ef218d265df7a4_f9fc6f74c5ac", c, 0, "nf4ef218d265df7a4_c4dbd016579a").
+node[ast_ts]("nf4ef218d265df7a4_c4dbd016579a", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c4dbd016579a", 17).
+child[ast_ts]("nf4ef218d265df7a4_c4dbd016579a", c, 0, "nf4ef218d265df7a4_2ca025fe5f43").
+node[ast_ts]("nf4ef218d265df7a4_2ca025fe5f43", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2ca025fe5f43", 17).
+attr[ast_ts]("nf4ef218d265df7a4_2ca025fe5f43", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_f9fc6f74c5ac", name, 0, "nf4ef218d265df7a4_0ec8290a8318").
+node[ast_ts]("nf4ef218d265df7a4_0ec8290a8318", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0ec8290a8318", 17).
+attr[ast_ts]("nf4ef218d265df7a4_0ec8290a8318", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_641535962c85", body, 0, "nf4ef218d265df7a4_7061a7cd5a5e").
+node[ast_ts]("nf4ef218d265df7a4_7061a7cd5a5e", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7061a7cd5a5e", 17).
+child[ast_ts]("nf4ef218d265df7a4_7061a7cd5a5e", c, 0, "nf4ef218d265df7a4_9a713fdfd12d").
+node[ast_ts]("nf4ef218d265df7a4_9a713fdfd12d", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9a713fdfd12d", 17).
+child[ast_ts]("nf4ef218d265df7a4_9a713fdfd12d", c, 0, "nf4ef218d265df7a4_50e9b2913685").
+node[ast_ts]("nf4ef218d265df7a4_50e9b2913685", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_50e9b2913685", 17).
+child[ast_ts]("nf4ef218d265df7a4_50e9b2913685", c, 0, "nf4ef218d265df7a4_ea92b19cab50").
+node[ast_ts]("nf4ef218d265df7a4_ea92b19cab50", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ea92b19cab50", 17).
+child[ast_ts]("nf4ef218d265df7a4_ea92b19cab50", function, 0, "nf4ef218d265df7a4_5ffe588debdb").
+node[ast_ts]("nf4ef218d265df7a4_5ffe588debdb", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5ffe588debdb", 17).
+child[ast_ts]("nf4ef218d265df7a4_5ffe588debdb", object, 0, "nf4ef218d265df7a4_198f64c729a8").
+node[ast_ts]("nf4ef218d265df7a4_198f64c729a8", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_198f64c729a8", 17).
+child[ast_ts]("nf4ef218d265df7a4_198f64c729a8", function, 0, "nf4ef218d265df7a4_6ebe76b92f03").
+node[ast_ts]("nf4ef218d265df7a4_6ebe76b92f03", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6ebe76b92f03", 17).
+attr[ast_ts]("nf4ef218d265df7a4_6ebe76b92f03", text, "HttpClient").
+child[ast_ts]("nf4ef218d265df7a4_198f64c729a8", arguments, 0, "nf4ef218d265df7a4_90944cfad747").
+node[ast_ts]("nf4ef218d265df7a4_90944cfad747", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_90944cfad747", 17).
+attr[ast_ts]("nf4ef218d265df7a4_90944cfad747", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_5ffe588debdb", property, 0, "nf4ef218d265df7a4_f176d68c7dc0").
+node[ast_ts]("nf4ef218d265df7a4_f176d68c7dc0", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f176d68c7dc0", 17).
+attr[ast_ts]("nf4ef218d265df7a4_f176d68c7dc0", text, "getUrl").
+child[ast_ts]("nf4ef218d265df7a4_ea92b19cab50", arguments, 0, "nf4ef218d265df7a4_ca84d6042994").
+node[ast_ts]("nf4ef218d265df7a4_ca84d6042994", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ca84d6042994", 17).
+child[ast_ts]("nf4ef218d265df7a4_ca84d6042994", c, 0, "nf4ef218d265df7a4_2bb1f17f91eb").
+node[ast_ts]("nf4ef218d265df7a4_2bb1f17f91eb", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2bb1f17f91eb", 17).
+attr[ast_ts]("nf4ef218d265df7a4_2bb1f17f91eb", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 5, "nf4ef218d265df7a4_febee9fa27fd").
+node[ast_ts]("nf4ef218d265df7a4_febee9fa27fd", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_febee9fa27fd", 20).
+child[ast_ts]("nf4ef218d265df7a4_febee9fa27fd", signature, 0, "nf4ef218d265df7a4_81acb059bd68").
+node[ast_ts]("nf4ef218d265df7a4_81acb059bd68", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_81acb059bd68", 20).
+child[ast_ts]("nf4ef218d265df7a4_81acb059bd68", return_type, 0, "nf4ef218d265df7a4_b6833e0c0ad8").
+node[ast_ts]("nf4ef218d265df7a4_b6833e0c0ad8", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b6833e0c0ad8", 20).
+child[ast_ts]("nf4ef218d265df7a4_b6833e0c0ad8", c, 0, "nf4ef218d265df7a4_23cd563b7fe2").
+node[ast_ts]("nf4ef218d265df7a4_23cd563b7fe2", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_23cd563b7fe2", 20).
+attr[ast_ts]("nf4ef218d265df7a4_23cd563b7fe2", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_81acb059bd68", name, 0, "nf4ef218d265df7a4_3f310e0ddcd5").
+node[ast_ts]("nf4ef218d265df7a4_3f310e0ddcd5", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3f310e0ddcd5", 20).
+attr[ast_ts]("nf4ef218d265df7a4_3f310e0ddcd5", text, "slurp").
+child[ast_ts]("nf4ef218d265df7a4_81acb059bd68", parameters, 0, "nf4ef218d265df7a4_dd10da3883b1").
+node[ast_ts]("nf4ef218d265df7a4_dd10da3883b1", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dd10da3883b1", 20).
+child[ast_ts]("nf4ef218d265df7a4_dd10da3883b1", c, 0, "nf4ef218d265df7a4_e5d6bb08d392").
+node[ast_ts]("nf4ef218d265df7a4_e5d6bb08d392", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e5d6bb08d392", 20).
+child[ast_ts]("nf4ef218d265df7a4_e5d6bb08d392", c, 0, "nf4ef218d265df7a4_8d98ba3d2261").
+node[ast_ts]("nf4ef218d265df7a4_8d98ba3d2261", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8d98ba3d2261", 20).
+child[ast_ts]("nf4ef218d265df7a4_8d98ba3d2261", c, 0, "nf4ef218d265df7a4_b656eaa84cd7").
+node[ast_ts]("nf4ef218d265df7a4_b656eaa84cd7", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b656eaa84cd7", 20).
+attr[ast_ts]("nf4ef218d265df7a4_b656eaa84cd7", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_e5d6bb08d392", name, 0, "nf4ef218d265df7a4_cf969b85e523").
+node[ast_ts]("nf4ef218d265df7a4_cf969b85e523", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cf969b85e523", 20).
+attr[ast_ts]("nf4ef218d265df7a4_cf969b85e523", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_febee9fa27fd", body, 0, "nf4ef218d265df7a4_628d7d66671b").
+node[ast_ts]("nf4ef218d265df7a4_628d7d66671b", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_628d7d66671b", 20).
+child[ast_ts]("nf4ef218d265df7a4_628d7d66671b", c, 0, "nf4ef218d265df7a4_12fcd75c9dea").
+node[ast_ts]("nf4ef218d265df7a4_12fcd75c9dea", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_12fcd75c9dea", 20).
+child[ast_ts]("nf4ef218d265df7a4_12fcd75c9dea", function, 0, "nf4ef218d265df7a4_8e0c7a99ad13").
+node[ast_ts]("nf4ef218d265df7a4_8e0c7a99ad13", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8e0c7a99ad13", 20).
+child[ast_ts]("nf4ef218d265df7a4_8e0c7a99ad13", object, 0, "nf4ef218d265df7a4_0716199ebf22").
+node[ast_ts]("nf4ef218d265df7a4_0716199ebf22", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0716199ebf22", 20).
+child[ast_ts]("nf4ef218d265df7a4_0716199ebf22", function, 0, "nf4ef218d265df7a4_692a4726577e").
+node[ast_ts]("nf4ef218d265df7a4_692a4726577e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_692a4726577e", 20).
+attr[ast_ts]("nf4ef218d265df7a4_692a4726577e", text, "File").
+child[ast_ts]("nf4ef218d265df7a4_0716199ebf22", arguments, 0, "nf4ef218d265df7a4_c79be32d208a").
+node[ast_ts]("nf4ef218d265df7a4_c79be32d208a", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c79be32d208a", 20).
+child[ast_ts]("nf4ef218d265df7a4_c79be32d208a", c, 0, "nf4ef218d265df7a4_5b69ed7b6579").
+node[ast_ts]("nf4ef218d265df7a4_5b69ed7b6579", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5b69ed7b6579", 20).
+attr[ast_ts]("nf4ef218d265df7a4_5b69ed7b6579", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_8e0c7a99ad13", property, 0, "nf4ef218d265df7a4_603df2b43457").
+node[ast_ts]("nf4ef218d265df7a4_603df2b43457", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_603df2b43457", 20).
+attr[ast_ts]("nf4ef218d265df7a4_603df2b43457", text, "readAsStringSync").
+child[ast_ts]("nf4ef218d265df7a4_12fcd75c9dea", arguments, 0, "nf4ef218d265df7a4_583897dafb65").
+node[ast_ts]("nf4ef218d265df7a4_583897dafb65", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_583897dafb65", 20).
+attr[ast_ts]("nf4ef218d265df7a4_583897dafb65", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 6, "nf4ef218d265df7a4_ab957bd842a6").
+node[ast_ts]("nf4ef218d265df7a4_ab957bd842a6", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ab957bd842a6", 21).
+child[ast_ts]("nf4ef218d265df7a4_ab957bd842a6", signature, 0, "nf4ef218d265df7a4_00cf4978ea21").
+node[ast_ts]("nf4ef218d265df7a4_00cf4978ea21", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_00cf4978ea21", 21).
+child[ast_ts]("nf4ef218d265df7a4_00cf4978ea21", return_type, 0, "nf4ef218d265df7a4_8f3ad5697219").
+node[ast_ts]("nf4ef218d265df7a4_8f3ad5697219", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8f3ad5697219", 21).
+child[ast_ts]("nf4ef218d265df7a4_8f3ad5697219", c, 0, "nf4ef218d265df7a4_11547d075497").
+node[ast_ts]("nf4ef218d265df7a4_11547d075497", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_11547d075497", 21).
+attr[ast_ts]("nf4ef218d265df7a4_11547d075497", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_8f3ad5697219", c, 1, "nf4ef218d265df7a4_0ec42d3248de").
+node[ast_ts]("nf4ef218d265df7a4_0ec42d3248de", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0ec42d3248de", 21).
+attr[ast_ts]("nf4ef218d265df7a4_0ec42d3248de", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_0ec42d3248de", c, 0, "nf4ef218d265df7a4_3d0acfd23498").
+node[ast_ts]("nf4ef218d265df7a4_3d0acfd23498", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3d0acfd23498", 21).
+child[ast_ts]("nf4ef218d265df7a4_3d0acfd23498", c, 0, "nf4ef218d265df7a4_10be6a6e7b56").
+node[ast_ts]("nf4ef218d265df7a4_10be6a6e7b56", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_10be6a6e7b56", 21).
+attr[ast_ts]("nf4ef218d265df7a4_10be6a6e7b56", text, "void").
+attr[ast_ts]("nf4ef218d265df7a4_0ec42d3248de", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_00cf4978ea21", name, 0, "nf4ef218d265df7a4_2523a55ff22e").
+node[ast_ts]("nf4ef218d265df7a4_2523a55ff22e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2523a55ff22e", 21).
+attr[ast_ts]("nf4ef218d265df7a4_2523a55ff22e", text, "spill").
+child[ast_ts]("nf4ef218d265df7a4_00cf4978ea21", parameters, 0, "nf4ef218d265df7a4_2b923ba9071a").
+node[ast_ts]("nf4ef218d265df7a4_2b923ba9071a", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2b923ba9071a", 21).
+child[ast_ts]("nf4ef218d265df7a4_2b923ba9071a", c, 0, "nf4ef218d265df7a4_2ea79c7e3690").
+node[ast_ts]("nf4ef218d265df7a4_2ea79c7e3690", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2ea79c7e3690", 21).
+child[ast_ts]("nf4ef218d265df7a4_2ea79c7e3690", c, 0, "nf4ef218d265df7a4_7a14dc4c56cc").
+node[ast_ts]("nf4ef218d265df7a4_7a14dc4c56cc", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7a14dc4c56cc", 21).
+child[ast_ts]("nf4ef218d265df7a4_7a14dc4c56cc", c, 0, "nf4ef218d265df7a4_ad4c3d55376d").
+node[ast_ts]("nf4ef218d265df7a4_ad4c3d55376d", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ad4c3d55376d", 21).
+attr[ast_ts]("nf4ef218d265df7a4_ad4c3d55376d", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_2ea79c7e3690", name, 0, "nf4ef218d265df7a4_5f6bc7a84a8a").
+node[ast_ts]("nf4ef218d265df7a4_5f6bc7a84a8a", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5f6bc7a84a8a", 21).
+attr[ast_ts]("nf4ef218d265df7a4_5f6bc7a84a8a", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_ab957bd842a6", body, 0, "nf4ef218d265df7a4_c8a33e0cd180").
+node[ast_ts]("nf4ef218d265df7a4_c8a33e0cd180", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c8a33e0cd180", 21).
+child[ast_ts]("nf4ef218d265df7a4_c8a33e0cd180", c, 0, "nf4ef218d265df7a4_385a2f3c6f31").
+node[ast_ts]("nf4ef218d265df7a4_385a2f3c6f31", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_385a2f3c6f31", 21).
+child[ast_ts]("nf4ef218d265df7a4_385a2f3c6f31", function, 0, "nf4ef218d265df7a4_224555e6ffd9").
+node[ast_ts]("nf4ef218d265df7a4_224555e6ffd9", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_224555e6ffd9", 21).
+child[ast_ts]("nf4ef218d265df7a4_224555e6ffd9", object, 0, "nf4ef218d265df7a4_36d3f58261ea").
+node[ast_ts]("nf4ef218d265df7a4_36d3f58261ea", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_36d3f58261ea", 21).
+child[ast_ts]("nf4ef218d265df7a4_36d3f58261ea", function, 0, "nf4ef218d265df7a4_443c6f4349dc").
+node[ast_ts]("nf4ef218d265df7a4_443c6f4349dc", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_443c6f4349dc", 21).
+attr[ast_ts]("nf4ef218d265df7a4_443c6f4349dc", text, "File").
+child[ast_ts]("nf4ef218d265df7a4_36d3f58261ea", arguments, 0, "nf4ef218d265df7a4_b2841821a5d8").
+node[ast_ts]("nf4ef218d265df7a4_b2841821a5d8", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b2841821a5d8", 21).
+child[ast_ts]("nf4ef218d265df7a4_b2841821a5d8", c, 0, "nf4ef218d265df7a4_0b383ce2e1d1").
+node[ast_ts]("nf4ef218d265df7a4_0b383ce2e1d1", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0b383ce2e1d1", 21).
+attr[ast_ts]("nf4ef218d265df7a4_0b383ce2e1d1", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_224555e6ffd9", property, 0, "nf4ef218d265df7a4_809e5e6f8d1f").
+node[ast_ts]("nf4ef218d265df7a4_809e5e6f8d1f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_809e5e6f8d1f", 21).
+attr[ast_ts]("nf4ef218d265df7a4_809e5e6f8d1f", text, "writeAsString").
+child[ast_ts]("nf4ef218d265df7a4_385a2f3c6f31", arguments, 0, "nf4ef218d265df7a4_012b20487033").
+node[ast_ts]("nf4ef218d265df7a4_012b20487033", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_012b20487033", 21).
+child[ast_ts]("nf4ef218d265df7a4_012b20487033", c, 0, "nf4ef218d265df7a4_3863a7e89fe7").
+node[ast_ts]("nf4ef218d265df7a4_3863a7e89fe7", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3863a7e89fe7", 21).
+child[ast_ts]("nf4ef218d265df7a4_3863a7e89fe7", c, 0, "nf4ef218d265df7a4_e53908b12fce").
+node[ast_ts]("nf4ef218d265df7a4_e53908b12fce", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e53908b12fce", 21).
+child[ast_ts]("nf4ef218d265df7a4_e53908b12fce", c, 0, "nf4ef218d265df7a4_b14a9ffbe42b").
+node[ast_ts]("nf4ef218d265df7a4_b14a9ffbe42b", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b14a9ffbe42b", 21).
+attr[ast_ts]("nf4ef218d265df7a4_b14a9ffbe42b", text, "x").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 7, "nf4ef218d265df7a4_3e4a54e7f648").
+node[ast_ts]("nf4ef218d265df7a4_3e4a54e7f648", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3e4a54e7f648", 22).
+child[ast_ts]("nf4ef218d265df7a4_3e4a54e7f648", signature, 0, "nf4ef218d265df7a4_c77fc0c3b5b9").
+node[ast_ts]("nf4ef218d265df7a4_c77fc0c3b5b9", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c77fc0c3b5b9", 22).
+child[ast_ts]("nf4ef218d265df7a4_c77fc0c3b5b9", return_type, 0, "nf4ef218d265df7a4_6c06ccdeae28").
+node[ast_ts]("nf4ef218d265df7a4_6c06ccdeae28", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6c06ccdeae28", 22).
+child[ast_ts]("nf4ef218d265df7a4_6c06ccdeae28", c, 0, "nf4ef218d265df7a4_086e632551a7").
+node[ast_ts]("nf4ef218d265df7a4_086e632551a7", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_086e632551a7", 22).
+attr[ast_ts]("nf4ef218d265df7a4_086e632551a7", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_c77fc0c3b5b9", name, 0, "nf4ef218d265df7a4_de28382b1091").
+node[ast_ts]("nf4ef218d265df7a4_de28382b1091", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_de28382b1091", 22).
+attr[ast_ts]("nf4ef218d265df7a4_de28382b1091", text, "drop").
+child[ast_ts]("nf4ef218d265df7a4_c77fc0c3b5b9", parameters, 0, "nf4ef218d265df7a4_7e139ff672bc").
+node[ast_ts]("nf4ef218d265df7a4_7e139ff672bc", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7e139ff672bc", 22).
+child[ast_ts]("nf4ef218d265df7a4_7e139ff672bc", c, 0, "nf4ef218d265df7a4_2f8cdefd79c0").
+node[ast_ts]("nf4ef218d265df7a4_2f8cdefd79c0", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2f8cdefd79c0", 22).
+child[ast_ts]("nf4ef218d265df7a4_2f8cdefd79c0", c, 0, "nf4ef218d265df7a4_82f2685b0ca9").
+node[ast_ts]("nf4ef218d265df7a4_82f2685b0ca9", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_82f2685b0ca9", 22).
+child[ast_ts]("nf4ef218d265df7a4_82f2685b0ca9", c, 0, "nf4ef218d265df7a4_55dd57b3108e").
+node[ast_ts]("nf4ef218d265df7a4_55dd57b3108e", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_55dd57b3108e", 22).
+attr[ast_ts]("nf4ef218d265df7a4_55dd57b3108e", text, "File").
+child[ast_ts]("nf4ef218d265df7a4_2f8cdefd79c0", name, 0, "nf4ef218d265df7a4_6b766feb6b27").
+node[ast_ts]("nf4ef218d265df7a4_6b766feb6b27", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6b766feb6b27", 22).
+attr[ast_ts]("nf4ef218d265df7a4_6b766feb6b27", text, "f").
+child[ast_ts]("nf4ef218d265df7a4_3e4a54e7f648", body, 0, "nf4ef218d265df7a4_7343b8e089cb").
+node[ast_ts]("nf4ef218d265df7a4_7343b8e089cb", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7343b8e089cb", 22).
+child[ast_ts]("nf4ef218d265df7a4_7343b8e089cb", c, 0, "nf4ef218d265df7a4_69d867f52984").
+node[ast_ts]("nf4ef218d265df7a4_69d867f52984", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_69d867f52984", 22).
+child[ast_ts]("nf4ef218d265df7a4_69d867f52984", c, 0, "nf4ef218d265df7a4_94df0b33c189").
+node[ast_ts]("nf4ef218d265df7a4_94df0b33c189", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_94df0b33c189", 22).
+child[ast_ts]("nf4ef218d265df7a4_94df0b33c189", c, 0, "nf4ef218d265df7a4_da29dbb39aab").
+node[ast_ts]("nf4ef218d265df7a4_da29dbb39aab", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_da29dbb39aab", 22).
+child[ast_ts]("nf4ef218d265df7a4_da29dbb39aab", function, 0, "nf4ef218d265df7a4_6b667fa4a3e4").
+node[ast_ts]("nf4ef218d265df7a4_6b667fa4a3e4", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6b667fa4a3e4", 22).
+child[ast_ts]("nf4ef218d265df7a4_6b667fa4a3e4", object, 0, "nf4ef218d265df7a4_313f1f0b2b71").
+node[ast_ts]("nf4ef218d265df7a4_313f1f0b2b71", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_313f1f0b2b71", 22).
+attr[ast_ts]("nf4ef218d265df7a4_313f1f0b2b71", text, "f").
+child[ast_ts]("nf4ef218d265df7a4_6b667fa4a3e4", property, 0, "nf4ef218d265df7a4_d949bc128e73").
+node[ast_ts]("nf4ef218d265df7a4_d949bc128e73", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d949bc128e73", 22).
+attr[ast_ts]("nf4ef218d265df7a4_d949bc128e73", text, "deleteSync").
+child[ast_ts]("nf4ef218d265df7a4_da29dbb39aab", arguments, 0, "nf4ef218d265df7a4_d08d655f6531").
+node[ast_ts]("nf4ef218d265df7a4_d08d655f6531", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d08d655f6531", 22).
+attr[ast_ts]("nf4ef218d265df7a4_d08d655f6531", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 8, "nf4ef218d265df7a4_87415f0ef01c").
+node[ast_ts]("nf4ef218d265df7a4_87415f0ef01c", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_87415f0ef01c", 23).
+child[ast_ts]("nf4ef218d265df7a4_87415f0ef01c", signature, 0, "nf4ef218d265df7a4_fe9766471a7a").
+node[ast_ts]("nf4ef218d265df7a4_fe9766471a7a", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fe9766471a7a", 23).
+child[ast_ts]("nf4ef218d265df7a4_fe9766471a7a", return_type, 0, "nf4ef218d265df7a4_3c1b1d39b257").
+node[ast_ts]("nf4ef218d265df7a4_3c1b1d39b257", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3c1b1d39b257", 23).
+child[ast_ts]("nf4ef218d265df7a4_3c1b1d39b257", c, 0, "nf4ef218d265df7a4_77e94c6b03dd").
+node[ast_ts]("nf4ef218d265df7a4_77e94c6b03dd", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_77e94c6b03dd", 23).
+attr[ast_ts]("nf4ef218d265df7a4_77e94c6b03dd", text, "bool").
+child[ast_ts]("nf4ef218d265df7a4_fe9766471a7a", name, 0, "nf4ef218d265df7a4_cd2b6549b045").
+node[ast_ts]("nf4ef218d265df7a4_cd2b6549b045", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cd2b6549b045", 23).
+attr[ast_ts]("nf4ef218d265df7a4_cd2b6549b045", text, "has").
+child[ast_ts]("nf4ef218d265df7a4_fe9766471a7a", parameters, 0, "nf4ef218d265df7a4_258425a7d156").
+node[ast_ts]("nf4ef218d265df7a4_258425a7d156", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_258425a7d156", 23).
+child[ast_ts]("nf4ef218d265df7a4_258425a7d156", c, 0, "nf4ef218d265df7a4_3b03b550388b").
+node[ast_ts]("nf4ef218d265df7a4_3b03b550388b", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3b03b550388b", 23).
+child[ast_ts]("nf4ef218d265df7a4_3b03b550388b", c, 0, "nf4ef218d265df7a4_89f39f464d88").
+node[ast_ts]("nf4ef218d265df7a4_89f39f464d88", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_89f39f464d88", 23).
+child[ast_ts]("nf4ef218d265df7a4_89f39f464d88", c, 0, "nf4ef218d265df7a4_db4bc5dae90c").
+node[ast_ts]("nf4ef218d265df7a4_db4bc5dae90c", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_db4bc5dae90c", 23).
+attr[ast_ts]("nf4ef218d265df7a4_db4bc5dae90c", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_3b03b550388b", name, 0, "nf4ef218d265df7a4_f5f326d5fa0e").
+node[ast_ts]("nf4ef218d265df7a4_f5f326d5fa0e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f5f326d5fa0e", 23).
+attr[ast_ts]("nf4ef218d265df7a4_f5f326d5fa0e", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_87415f0ef01c", body, 0, "nf4ef218d265df7a4_2f4f602be905").
+node[ast_ts]("nf4ef218d265df7a4_2f4f602be905", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2f4f602be905", 23).
+child[ast_ts]("nf4ef218d265df7a4_2f4f602be905", c, 0, "nf4ef218d265df7a4_d1de0f89fae1").
+node[ast_ts]("nf4ef218d265df7a4_d1de0f89fae1", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d1de0f89fae1", 23).
+child[ast_ts]("nf4ef218d265df7a4_d1de0f89fae1", function, 0, "nf4ef218d265df7a4_7aa0cdce2284").
+node[ast_ts]("nf4ef218d265df7a4_7aa0cdce2284", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7aa0cdce2284", 23).
+child[ast_ts]("nf4ef218d265df7a4_7aa0cdce2284", object, 0, "nf4ef218d265df7a4_41f4baf17563").
+node[ast_ts]("nf4ef218d265df7a4_41f4baf17563", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_41f4baf17563", 23).
+child[ast_ts]("nf4ef218d265df7a4_41f4baf17563", function, 0, "nf4ef218d265df7a4_d11f3ad59ed2").
+node[ast_ts]("nf4ef218d265df7a4_d11f3ad59ed2", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d11f3ad59ed2", 23).
+attr[ast_ts]("nf4ef218d265df7a4_d11f3ad59ed2", text, "File").
+child[ast_ts]("nf4ef218d265df7a4_41f4baf17563", arguments, 0, "nf4ef218d265df7a4_8afd3957ef46").
+node[ast_ts]("nf4ef218d265df7a4_8afd3957ef46", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8afd3957ef46", 23).
+child[ast_ts]("nf4ef218d265df7a4_8afd3957ef46", c, 0, "nf4ef218d265df7a4_59e2dbd3bcdb").
+node[ast_ts]("nf4ef218d265df7a4_59e2dbd3bcdb", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_59e2dbd3bcdb", 23).
+attr[ast_ts]("nf4ef218d265df7a4_59e2dbd3bcdb", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_7aa0cdce2284", property, 0, "nf4ef218d265df7a4_a292b93e006b").
+node[ast_ts]("nf4ef218d265df7a4_a292b93e006b", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a292b93e006b", 23).
+attr[ast_ts]("nf4ef218d265df7a4_a292b93e006b", text, "existsSync").
+child[ast_ts]("nf4ef218d265df7a4_d1de0f89fae1", arguments, 0, "nf4ef218d265df7a4_9c0b0792bd29").
+node[ast_ts]("nf4ef218d265df7a4_9c0b0792bd29", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9c0b0792bd29", 23).
+attr[ast_ts]("nf4ef218d265df7a4_9c0b0792bd29", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 9, "nf4ef218d265df7a4_178ebc6dda2a").
+node[ast_ts]("nf4ef218d265df7a4_178ebc6dda2a", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_178ebc6dda2a", 24).
+child[ast_ts]("nf4ef218d265df7a4_178ebc6dda2a", signature, 0, "nf4ef218d265df7a4_4d0deaf08848").
+node[ast_ts]("nf4ef218d265df7a4_4d0deaf08848", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4d0deaf08848", 24).
+child[ast_ts]("nf4ef218d265df7a4_4d0deaf08848", return_type, 0, "nf4ef218d265df7a4_8af2aff760dd").
+node[ast_ts]("nf4ef218d265df7a4_8af2aff760dd", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8af2aff760dd", 24).
+child[ast_ts]("nf4ef218d265df7a4_8af2aff760dd", c, 0, "nf4ef218d265df7a4_2d43bb751723").
+node[ast_ts]("nf4ef218d265df7a4_2d43bb751723", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2d43bb751723", 24).
+attr[ast_ts]("nf4ef218d265df7a4_2d43bb751723", text, "Stream").
+child[ast_ts]("nf4ef218d265df7a4_8af2aff760dd", c, 1, "nf4ef218d265df7a4_e7b073a6df7e").
+node[ast_ts]("nf4ef218d265df7a4_e7b073a6df7e", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e7b073a6df7e", 24).
+attr[ast_ts]("nf4ef218d265df7a4_e7b073a6df7e", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_e7b073a6df7e", c, 0, "nf4ef218d265df7a4_4a477939c408").
+node[ast_ts]("nf4ef218d265df7a4_4a477939c408", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4a477939c408", 24).
+child[ast_ts]("nf4ef218d265df7a4_4a477939c408", c, 0, "nf4ef218d265df7a4_c57239e069a8").
+node[ast_ts]("nf4ef218d265df7a4_c57239e069a8", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c57239e069a8", 24).
+attr[ast_ts]("nf4ef218d265df7a4_c57239e069a8", text, "FileSystemEntity").
+attr[ast_ts]("nf4ef218d265df7a4_e7b073a6df7e", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_4d0deaf08848", name, 0, "nf4ef218d265df7a4_6a2cdc01340d").
+node[ast_ts]("nf4ef218d265df7a4_6a2cdc01340d", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6a2cdc01340d", 24).
+attr[ast_ts]("nf4ef218d265df7a4_6a2cdc01340d", text, "list").
+child[ast_ts]("nf4ef218d265df7a4_4d0deaf08848", parameters, 0, "nf4ef218d265df7a4_e2585ad0721c").
+node[ast_ts]("nf4ef218d265df7a4_e2585ad0721c", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e2585ad0721c", 24).
+child[ast_ts]("nf4ef218d265df7a4_e2585ad0721c", c, 0, "nf4ef218d265df7a4_d425ec49757e").
+node[ast_ts]("nf4ef218d265df7a4_d425ec49757e", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d425ec49757e", 24).
+child[ast_ts]("nf4ef218d265df7a4_d425ec49757e", c, 0, "nf4ef218d265df7a4_3078199a54d1").
+node[ast_ts]("nf4ef218d265df7a4_3078199a54d1", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3078199a54d1", 24).
+child[ast_ts]("nf4ef218d265df7a4_3078199a54d1", c, 0, "nf4ef218d265df7a4_a669f7a67fef").
+node[ast_ts]("nf4ef218d265df7a4_a669f7a67fef", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a669f7a67fef", 24).
+attr[ast_ts]("nf4ef218d265df7a4_a669f7a67fef", text, "Directory").
+child[ast_ts]("nf4ef218d265df7a4_d425ec49757e", name, 0, "nf4ef218d265df7a4_aab31c531024").
+node[ast_ts]("nf4ef218d265df7a4_aab31c531024", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_aab31c531024", 24).
+attr[ast_ts]("nf4ef218d265df7a4_aab31c531024", text, "d").
+child[ast_ts]("nf4ef218d265df7a4_178ebc6dda2a", body, 0, "nf4ef218d265df7a4_c37759e865b1").
+node[ast_ts]("nf4ef218d265df7a4_c37759e865b1", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c37759e865b1", 24).
+child[ast_ts]("nf4ef218d265df7a4_c37759e865b1", c, 0, "nf4ef218d265df7a4_4b89167bbbad").
+node[ast_ts]("nf4ef218d265df7a4_4b89167bbbad", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4b89167bbbad", 24).
+child[ast_ts]("nf4ef218d265df7a4_4b89167bbbad", function, 0, "nf4ef218d265df7a4_d9a3da42172a").
+node[ast_ts]("nf4ef218d265df7a4_d9a3da42172a", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d9a3da42172a", 24).
+child[ast_ts]("nf4ef218d265df7a4_d9a3da42172a", object, 0, "nf4ef218d265df7a4_14a194af907b").
+node[ast_ts]("nf4ef218d265df7a4_14a194af907b", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_14a194af907b", 24).
+attr[ast_ts]("nf4ef218d265df7a4_14a194af907b", text, "d").
+child[ast_ts]("nf4ef218d265df7a4_d9a3da42172a", property, 0, "nf4ef218d265df7a4_c36c96d3aa4c").
+node[ast_ts]("nf4ef218d265df7a4_c36c96d3aa4c", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c36c96d3aa4c", 24).
+attr[ast_ts]("nf4ef218d265df7a4_c36c96d3aa4c", text, "list").
+child[ast_ts]("nf4ef218d265df7a4_4b89167bbbad", arguments, 0, "nf4ef218d265df7a4_e397250e5d1d").
+node[ast_ts]("nf4ef218d265df7a4_e397250e5d1d", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e397250e5d1d", 24).
+attr[ast_ts]("nf4ef218d265df7a4_e397250e5d1d", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 10, "nf4ef218d265df7a4_f643d4e42f8d").
+node[ast_ts]("nf4ef218d265df7a4_f643d4e42f8d", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f643d4e42f8d", 25).
+child[ast_ts]("nf4ef218d265df7a4_f643d4e42f8d", signature, 0, "nf4ef218d265df7a4_9b1be1cd94d1").
+node[ast_ts]("nf4ef218d265df7a4_9b1be1cd94d1", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9b1be1cd94d1", 25).
+child[ast_ts]("nf4ef218d265df7a4_9b1be1cd94d1", return_type, 0, "nf4ef218d265df7a4_e541d1af733b").
+node[ast_ts]("nf4ef218d265df7a4_e541d1af733b", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e541d1af733b", 25).
+child[ast_ts]("nf4ef218d265df7a4_e541d1af733b", c, 0, "nf4ef218d265df7a4_80e25f16eb5d").
+node[ast_ts]("nf4ef218d265df7a4_80e25f16eb5d", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_80e25f16eb5d", 25).
+attr[ast_ts]("nf4ef218d265df7a4_80e25f16eb5d", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_9b1be1cd94d1", name, 0, "nf4ef218d265df7a4_6103137dd065").
+node[ast_ts]("nf4ef218d265df7a4_6103137dd065", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6103137dd065", 25).
+attr[ast_ts]("nf4ef218d265df7a4_6103137dd065", text, "makeDir").
+child[ast_ts]("nf4ef218d265df7a4_9b1be1cd94d1", parameters, 0, "nf4ef218d265df7a4_90fd1a536d7d").
+node[ast_ts]("nf4ef218d265df7a4_90fd1a536d7d", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_90fd1a536d7d", 25).
+child[ast_ts]("nf4ef218d265df7a4_90fd1a536d7d", c, 0, "nf4ef218d265df7a4_06f99037864b").
+node[ast_ts]("nf4ef218d265df7a4_06f99037864b", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_06f99037864b", 25).
+child[ast_ts]("nf4ef218d265df7a4_06f99037864b", c, 0, "nf4ef218d265df7a4_ab3c9d1466cf").
+node[ast_ts]("nf4ef218d265df7a4_ab3c9d1466cf", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ab3c9d1466cf", 25).
+child[ast_ts]("nf4ef218d265df7a4_ab3c9d1466cf", c, 0, "nf4ef218d265df7a4_65ccf0b42631").
+node[ast_ts]("nf4ef218d265df7a4_65ccf0b42631", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_65ccf0b42631", 25).
+attr[ast_ts]("nf4ef218d265df7a4_65ccf0b42631", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_06f99037864b", name, 0, "nf4ef218d265df7a4_b1715a5d09ed").
+node[ast_ts]("nf4ef218d265df7a4_b1715a5d09ed", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1715a5d09ed", 25).
+attr[ast_ts]("nf4ef218d265df7a4_b1715a5d09ed", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_f643d4e42f8d", body, 0, "nf4ef218d265df7a4_451a135313f9").
+node[ast_ts]("nf4ef218d265df7a4_451a135313f9", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_451a135313f9", 25).
+child[ast_ts]("nf4ef218d265df7a4_451a135313f9", c, 0, "nf4ef218d265df7a4_ceed5c89c1a2").
+node[ast_ts]("nf4ef218d265df7a4_ceed5c89c1a2", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ceed5c89c1a2", 25).
+child[ast_ts]("nf4ef218d265df7a4_ceed5c89c1a2", c, 0, "nf4ef218d265df7a4_faa09f57deae").
+node[ast_ts]("nf4ef218d265df7a4_faa09f57deae", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_faa09f57deae", 25).
+child[ast_ts]("nf4ef218d265df7a4_faa09f57deae", c, 0, "nf4ef218d265df7a4_9ddf323d375c").
+node[ast_ts]("nf4ef218d265df7a4_9ddf323d375c", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9ddf323d375c", 25).
+child[ast_ts]("nf4ef218d265df7a4_9ddf323d375c", function, 0, "nf4ef218d265df7a4_7dbc7bca6ff4").
+node[ast_ts]("nf4ef218d265df7a4_7dbc7bca6ff4", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7dbc7bca6ff4", 25).
+child[ast_ts]("nf4ef218d265df7a4_7dbc7bca6ff4", object, 0, "nf4ef218d265df7a4_2d443da529b1").
+node[ast_ts]("nf4ef218d265df7a4_2d443da529b1", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2d443da529b1", 25).
+child[ast_ts]("nf4ef218d265df7a4_2d443da529b1", function, 0, "nf4ef218d265df7a4_4bc5d173ad0c").
+node[ast_ts]("nf4ef218d265df7a4_4bc5d173ad0c", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4bc5d173ad0c", 25).
+attr[ast_ts]("nf4ef218d265df7a4_4bc5d173ad0c", text, "Directory").
+child[ast_ts]("nf4ef218d265df7a4_2d443da529b1", arguments, 0, "nf4ef218d265df7a4_9377e24dd56d").
+node[ast_ts]("nf4ef218d265df7a4_9377e24dd56d", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9377e24dd56d", 25).
+child[ast_ts]("nf4ef218d265df7a4_9377e24dd56d", c, 0, "nf4ef218d265df7a4_c76c6d05c97b").
+node[ast_ts]("nf4ef218d265df7a4_c76c6d05c97b", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c76c6d05c97b", 25).
+attr[ast_ts]("nf4ef218d265df7a4_c76c6d05c97b", text, "p").
+child[ast_ts]("nf4ef218d265df7a4_7dbc7bca6ff4", property, 0, "nf4ef218d265df7a4_640ce136aa63").
+node[ast_ts]("nf4ef218d265df7a4_640ce136aa63", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_640ce136aa63", 25).
+attr[ast_ts]("nf4ef218d265df7a4_640ce136aa63", text, "createSync").
+child[ast_ts]("nf4ef218d265df7a4_9ddf323d375c", arguments, 0, "nf4ef218d265df7a4_d51ba7f66da5").
+node[ast_ts]("nf4ef218d265df7a4_d51ba7f66da5", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d51ba7f66da5", 25).
+child[ast_ts]("nf4ef218d265df7a4_d51ba7f66da5", c, 0, "nf4ef218d265df7a4_cecbe0e5cef3").
+node[ast_ts]("nf4ef218d265df7a4_cecbe0e5cef3", dart, named_argument, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cecbe0e5cef3", 25).
+child[ast_ts]("nf4ef218d265df7a4_cecbe0e5cef3", c, 0, "nf4ef218d265df7a4_cb281b70f0c6").
+node[ast_ts]("nf4ef218d265df7a4_cb281b70f0c6", dart, label, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cb281b70f0c6", 25).
+child[ast_ts]("nf4ef218d265df7a4_cb281b70f0c6", c, 0, "nf4ef218d265df7a4_267bd8e7066e").
+node[ast_ts]("nf4ef218d265df7a4_267bd8e7066e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_267bd8e7066e", 25).
+attr[ast_ts]("nf4ef218d265df7a4_267bd8e7066e", text, "recursive").
+child[ast_ts]("nf4ef218d265df7a4_cecbe0e5cef3", c, 1, "nf4ef218d265df7a4_3efae158618c").
+node[ast_ts]("nf4ef218d265df7a4_3efae158618c", dart, true, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3efae158618c", 25).
+attr[ast_ts]("nf4ef218d265df7a4_3efae158618c", text, "true").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 11, "nf4ef218d265df7a4_1de4f83e4c59").
+node[ast_ts]("nf4ef218d265df7a4_1de4f83e4c59", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1de4f83e4c59", 27).
+child[ast_ts]("nf4ef218d265df7a4_1de4f83e4c59", signature, 0, "nf4ef218d265df7a4_1ee61640aa86").
+node[ast_ts]("nf4ef218d265df7a4_1ee61640aa86", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1ee61640aa86", 27).
+child[ast_ts]("nf4ef218d265df7a4_1ee61640aa86", return_type, 0, "nf4ef218d265df7a4_2ca899ec2492").
+node[ast_ts]("nf4ef218d265df7a4_2ca899ec2492", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2ca899ec2492", 27).
+child[ast_ts]("nf4ef218d265df7a4_2ca899ec2492", c, 0, "nf4ef218d265df7a4_05f87c588730").
+node[ast_ts]("nf4ef218d265df7a4_05f87c588730", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_05f87c588730", 27).
+attr[ast_ts]("nf4ef218d265df7a4_05f87c588730", text, "String").
+attr[ast_ts]("nf4ef218d265df7a4_2ca899ec2492", token, "?").
+child[ast_ts]("nf4ef218d265df7a4_1ee61640aa86", name, 0, "nf4ef218d265df7a4_68a435eb2339").
+node[ast_ts]("nf4ef218d265df7a4_68a435eb2339", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_68a435eb2339", 27).
+attr[ast_ts]("nf4ef218d265df7a4_68a435eb2339", text, "home").
+child[ast_ts]("nf4ef218d265df7a4_1ee61640aa86", parameters, 0, "nf4ef218d265df7a4_0d0eb88a6875").
+node[ast_ts]("nf4ef218d265df7a4_0d0eb88a6875", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0d0eb88a6875", 27).
+attr[ast_ts]("nf4ef218d265df7a4_0d0eb88a6875", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_1de4f83e4c59", body, 0, "nf4ef218d265df7a4_96e1c1d6a074").
+node[ast_ts]("nf4ef218d265df7a4_96e1c1d6a074", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_96e1c1d6a074", 27).
+child[ast_ts]("nf4ef218d265df7a4_96e1c1d6a074", c, 0, "nf4ef218d265df7a4_092c80f91cc7").
+node[ast_ts]("nf4ef218d265df7a4_092c80f91cc7", dart, index_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_092c80f91cc7", 27).
+child[ast_ts]("nf4ef218d265df7a4_092c80f91cc7", object, 0, "nf4ef218d265df7a4_ca4b10627869").
+node[ast_ts]("nf4ef218d265df7a4_ca4b10627869", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ca4b10627869", 27).
+child[ast_ts]("nf4ef218d265df7a4_ca4b10627869", object, 0, "nf4ef218d265df7a4_2c7a046d1340").
+node[ast_ts]("nf4ef218d265df7a4_2c7a046d1340", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2c7a046d1340", 27).
+attr[ast_ts]("nf4ef218d265df7a4_2c7a046d1340", text, "Platform").
+child[ast_ts]("nf4ef218d265df7a4_ca4b10627869", property, 0, "nf4ef218d265df7a4_cb6b84632612").
+node[ast_ts]("nf4ef218d265df7a4_cb6b84632612", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cb6b84632612", 27).
+attr[ast_ts]("nf4ef218d265df7a4_cb6b84632612", text, "environment").
+child[ast_ts]("nf4ef218d265df7a4_092c80f91cc7", index, 0, "nf4ef218d265df7a4_bee454654014").
+node[ast_ts]("nf4ef218d265df7a4_bee454654014", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bee454654014", 27).
+child[ast_ts]("nf4ef218d265df7a4_bee454654014", c, 0, "nf4ef218d265df7a4_bb73746bc6aa").
+node[ast_ts]("nf4ef218d265df7a4_bb73746bc6aa", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bb73746bc6aa", 27).
+child[ast_ts]("nf4ef218d265df7a4_bb73746bc6aa", c, 0, "nf4ef218d265df7a4_0fddf3d59b81").
+node[ast_ts]("nf4ef218d265df7a4_0fddf3d59b81", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0fddf3d59b81", 27).
+attr[ast_ts]("nf4ef218d265df7a4_0fddf3d59b81", text, "HOME").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 12, "nf4ef218d265df7a4_ab0bde9846ef").
+node[ast_ts]("nf4ef218d265df7a4_ab0bde9846ef", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ab0bde9846ef", 28).
+child[ast_ts]("nf4ef218d265df7a4_ab0bde9846ef", signature, 0, "nf4ef218d265df7a4_63e5173e5bdf").
+node[ast_ts]("nf4ef218d265df7a4_63e5173e5bdf", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_63e5173e5bdf", 28).
+child[ast_ts]("nf4ef218d265df7a4_63e5173e5bdf", return_type, 0, "nf4ef218d265df7a4_9510c6e9c53e").
+node[ast_ts]("nf4ef218d265df7a4_9510c6e9c53e", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9510c6e9c53e", 28).
+child[ast_ts]("nf4ef218d265df7a4_9510c6e9c53e", c, 0, "nf4ef218d265df7a4_17aaad31b663").
+node[ast_ts]("nf4ef218d265df7a4_17aaad31b663", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_17aaad31b663", 28).
+attr[ast_ts]("nf4ef218d265df7a4_17aaad31b663", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_63e5173e5bdf", name, 0, "nf4ef218d265df7a4_9d7c50c9b8ea").
+node[ast_ts]("nf4ef218d265df7a4_9d7c50c9b8ea", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9d7c50c9b8ea", 28).
+attr[ast_ts]("nf4ef218d265df7a4_9d7c50c9b8ea", text, "quit").
+child[ast_ts]("nf4ef218d265df7a4_63e5173e5bdf", parameters, 0, "nf4ef218d265df7a4_8bde96260413").
+node[ast_ts]("nf4ef218d265df7a4_8bde96260413", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8bde96260413", 28).
+attr[ast_ts]("nf4ef218d265df7a4_8bde96260413", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_ab0bde9846ef", body, 0, "nf4ef218d265df7a4_4f6a704d0d77").
+node[ast_ts]("nf4ef218d265df7a4_4f6a704d0d77", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4f6a704d0d77", 28).
+child[ast_ts]("nf4ef218d265df7a4_4f6a704d0d77", c, 0, "nf4ef218d265df7a4_36cc27e2430c").
+node[ast_ts]("nf4ef218d265df7a4_36cc27e2430c", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_36cc27e2430c", 28).
+child[ast_ts]("nf4ef218d265df7a4_36cc27e2430c", c, 0, "nf4ef218d265df7a4_fd1b1e0bc76a").
+node[ast_ts]("nf4ef218d265df7a4_fd1b1e0bc76a", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fd1b1e0bc76a", 28).
+child[ast_ts]("nf4ef218d265df7a4_fd1b1e0bc76a", c, 0, "nf4ef218d265df7a4_fbea6c3b85f5").
+node[ast_ts]("nf4ef218d265df7a4_fbea6c3b85f5", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fbea6c3b85f5", 28).
+child[ast_ts]("nf4ef218d265df7a4_fbea6c3b85f5", function, 0, "nf4ef218d265df7a4_4eab08f65ba5").
+node[ast_ts]("nf4ef218d265df7a4_4eab08f65ba5", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4eab08f65ba5", 28).
+attr[ast_ts]("nf4ef218d265df7a4_4eab08f65ba5", text, "exit").
+child[ast_ts]("nf4ef218d265df7a4_fbea6c3b85f5", arguments, 0, "nf4ef218d265df7a4_7d89694b4316").
+node[ast_ts]("nf4ef218d265df7a4_7d89694b4316", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7d89694b4316", 28).
+child[ast_ts]("nf4ef218d265df7a4_7d89694b4316", c, 0, "nf4ef218d265df7a4_e2013cbef56e").
+node[ast_ts]("nf4ef218d265df7a4_e2013cbef56e", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e2013cbef56e", 28).
+attr[ast_ts]("nf4ef218d265df7a4_e2013cbef56e", text, "1").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 13, "nf4ef218d265df7a4_c046a8a62ebc").
+node[ast_ts]("nf4ef218d265df7a4_c046a8a62ebc", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c046a8a62ebc", 29).
+child[ast_ts]("nf4ef218d265df7a4_c046a8a62ebc", signature, 0, "nf4ef218d265df7a4_3bcb57d8fe40").
+node[ast_ts]("nf4ef218d265df7a4_3bcb57d8fe40", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3bcb57d8fe40", 29).
+child[ast_ts]("nf4ef218d265df7a4_3bcb57d8fe40", return_type, 0, "nf4ef218d265df7a4_fb69e12f5e28").
+node[ast_ts]("nf4ef218d265df7a4_fb69e12f5e28", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fb69e12f5e28", 29).
+child[ast_ts]("nf4ef218d265df7a4_fb69e12f5e28", c, 0, "nf4ef218d265df7a4_a418d148d18b").
+node[ast_ts]("nf4ef218d265df7a4_a418d148d18b", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a418d148d18b", 29).
+attr[ast_ts]("nf4ef218d265df7a4_a418d148d18b", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_fb69e12f5e28", c, 1, "nf4ef218d265df7a4_b471f136bac5").
+node[ast_ts]("nf4ef218d265df7a4_b471f136bac5", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b471f136bac5", 29).
+attr[ast_ts]("nf4ef218d265df7a4_b471f136bac5", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_b471f136bac5", c, 0, "nf4ef218d265df7a4_973d7964b284").
+node[ast_ts]("nf4ef218d265df7a4_973d7964b284", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_973d7964b284", 29).
+child[ast_ts]("nf4ef218d265df7a4_973d7964b284", c, 0, "nf4ef218d265df7a4_abf920dfb486").
+node[ast_ts]("nf4ef218d265df7a4_abf920dfb486", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_abf920dfb486", 29).
+attr[ast_ts]("nf4ef218d265df7a4_abf920dfb486", text, "ProcessResult").
+attr[ast_ts]("nf4ef218d265df7a4_b471f136bac5", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_3bcb57d8fe40", name, 0, "nf4ef218d265df7a4_333416de8cbe").
+node[ast_ts]("nf4ef218d265df7a4_333416de8cbe", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_333416de8cbe", 29).
+attr[ast_ts]("nf4ef218d265df7a4_333416de8cbe", text, "run").
+child[ast_ts]("nf4ef218d265df7a4_3bcb57d8fe40", parameters, 0, "nf4ef218d265df7a4_6b90b1657953").
+node[ast_ts]("nf4ef218d265df7a4_6b90b1657953", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6b90b1657953", 29).
+child[ast_ts]("nf4ef218d265df7a4_6b90b1657953", c, 0, "nf4ef218d265df7a4_ce3be4357c02").
+node[ast_ts]("nf4ef218d265df7a4_ce3be4357c02", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ce3be4357c02", 29).
+child[ast_ts]("nf4ef218d265df7a4_ce3be4357c02", c, 0, "nf4ef218d265df7a4_3c6688c2cf27").
+node[ast_ts]("nf4ef218d265df7a4_3c6688c2cf27", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3c6688c2cf27", 29).
+child[ast_ts]("nf4ef218d265df7a4_3c6688c2cf27", c, 0, "nf4ef218d265df7a4_02772c710550").
+node[ast_ts]("nf4ef218d265df7a4_02772c710550", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_02772c710550", 29).
+attr[ast_ts]("nf4ef218d265df7a4_02772c710550", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_ce3be4357c02", name, 0, "nf4ef218d265df7a4_11182fa2d43c").
+node[ast_ts]("nf4ef218d265df7a4_11182fa2d43c", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_11182fa2d43c", 29).
+attr[ast_ts]("nf4ef218d265df7a4_11182fa2d43c", text, "cmd").
+child[ast_ts]("nf4ef218d265df7a4_c046a8a62ebc", body, 0, "nf4ef218d265df7a4_faebfe536fa0").
+node[ast_ts]("nf4ef218d265df7a4_faebfe536fa0", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_faebfe536fa0", 29).
+child[ast_ts]("nf4ef218d265df7a4_faebfe536fa0", c, 0, "nf4ef218d265df7a4_ef4b136c01ca").
+node[ast_ts]("nf4ef218d265df7a4_ef4b136c01ca", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ef4b136c01ca", 29).
+child[ast_ts]("nf4ef218d265df7a4_ef4b136c01ca", function, 0, "nf4ef218d265df7a4_6237cb1cf38a").
+node[ast_ts]("nf4ef218d265df7a4_6237cb1cf38a", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6237cb1cf38a", 29).
+child[ast_ts]("nf4ef218d265df7a4_6237cb1cf38a", object, 0, "nf4ef218d265df7a4_49f9db415368").
+node[ast_ts]("nf4ef218d265df7a4_49f9db415368", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_49f9db415368", 29).
+attr[ast_ts]("nf4ef218d265df7a4_49f9db415368", text, "Process").
+child[ast_ts]("nf4ef218d265df7a4_6237cb1cf38a", property, 0, "nf4ef218d265df7a4_23e187be10da").
+node[ast_ts]("nf4ef218d265df7a4_23e187be10da", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_23e187be10da", 29).
+attr[ast_ts]("nf4ef218d265df7a4_23e187be10da", text, "run").
+child[ast_ts]("nf4ef218d265df7a4_ef4b136c01ca", arguments, 0, "nf4ef218d265df7a4_a6d4b7ffb330").
+node[ast_ts]("nf4ef218d265df7a4_a6d4b7ffb330", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a6d4b7ffb330", 29).
+child[ast_ts]("nf4ef218d265df7a4_a6d4b7ffb330", c, 0, "nf4ef218d265df7a4_a9a0b674ded2").
+node[ast_ts]("nf4ef218d265df7a4_a9a0b674ded2", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a9a0b674ded2", 29).
+attr[ast_ts]("nf4ef218d265df7a4_a9a0b674ded2", text, "cmd").
+child[ast_ts]("nf4ef218d265df7a4_a6d4b7ffb330", c, 1, "nf4ef218d265df7a4_2e934b928f4d").
+node[ast_ts]("nf4ef218d265df7a4_2e934b928f4d", dart, list_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2e934b928f4d", 29).
+attr[ast_ts]("nf4ef218d265df7a4_2e934b928f4d", text, "[]").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 14, "nf4ef218d265df7a4_2c9eeb794a27").
+node[ast_ts]("nf4ef218d265df7a4_2c9eeb794a27", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2c9eeb794a27", 30).
+child[ast_ts]("nf4ef218d265df7a4_2c9eeb794a27", signature, 0, "nf4ef218d265df7a4_42ac02547a31").
+node[ast_ts]("nf4ef218d265df7a4_42ac02547a31", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_42ac02547a31", 30).
+child[ast_ts]("nf4ef218d265df7a4_42ac02547a31", return_type, 0, "nf4ef218d265df7a4_3e4e256b2895").
+node[ast_ts]("nf4ef218d265df7a4_3e4e256b2895", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3e4e256b2895", 30).
+child[ast_ts]("nf4ef218d265df7a4_3e4e256b2895", c, 0, "nf4ef218d265df7a4_14816b1ac98d").
+node[ast_ts]("nf4ef218d265df7a4_14816b1ac98d", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_14816b1ac98d", 30).
+attr[ast_ts]("nf4ef218d265df7a4_14816b1ac98d", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_42ac02547a31", name, 0, "nf4ef218d265df7a4_72a6fbbc49fd").
+node[ast_ts]("nf4ef218d265df7a4_72a6fbbc49fd", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_72a6fbbc49fd", 30).
+attr[ast_ts]("nf4ef218d265df7a4_72a6fbbc49fd", text, "nap").
+child[ast_ts]("nf4ef218d265df7a4_42ac02547a31", parameters, 0, "nf4ef218d265df7a4_526662f2457e").
+node[ast_ts]("nf4ef218d265df7a4_526662f2457e", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_526662f2457e", 30).
+attr[ast_ts]("nf4ef218d265df7a4_526662f2457e", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_2c9eeb794a27", body, 0, "nf4ef218d265df7a4_8ef2369a67b7").
+node[ast_ts]("nf4ef218d265df7a4_8ef2369a67b7", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8ef2369a67b7", 30).
+child[ast_ts]("nf4ef218d265df7a4_8ef2369a67b7", c, 0, "nf4ef218d265df7a4_5f93d15a804a").
+node[ast_ts]("nf4ef218d265df7a4_5f93d15a804a", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5f93d15a804a", 30).
+child[ast_ts]("nf4ef218d265df7a4_5f93d15a804a", c, 0, "nf4ef218d265df7a4_dfd74293b066").
+node[ast_ts]("nf4ef218d265df7a4_dfd74293b066", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dfd74293b066", 30).
+child[ast_ts]("nf4ef218d265df7a4_dfd74293b066", c, 0, "nf4ef218d265df7a4_7dc557ca15da").
+node[ast_ts]("nf4ef218d265df7a4_7dc557ca15da", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7dc557ca15da", 30).
+child[ast_ts]("nf4ef218d265df7a4_7dc557ca15da", function, 0, "nf4ef218d265df7a4_3dcd3cc8cdd7").
+node[ast_ts]("nf4ef218d265df7a4_3dcd3cc8cdd7", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3dcd3cc8cdd7", 30).
+attr[ast_ts]("nf4ef218d265df7a4_3dcd3cc8cdd7", text, "sleep").
+child[ast_ts]("nf4ef218d265df7a4_7dc557ca15da", arguments, 0, "nf4ef218d265df7a4_21935110f204").
+node[ast_ts]("nf4ef218d265df7a4_21935110f204", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_21935110f204", 30).
+child[ast_ts]("nf4ef218d265df7a4_21935110f204", c, 0, "nf4ef218d265df7a4_a975b92e8e77").
+node[ast_ts]("nf4ef218d265df7a4_a975b92e8e77", dart, const_object_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a975b92e8e77", 30).
+attr[ast_ts]("nf4ef218d265df7a4_a975b92e8e77", token, "const").
+child[ast_ts]("nf4ef218d265df7a4_a975b92e8e77", type, 0, "nf4ef218d265df7a4_bd41eab747cd").
+node[ast_ts]("nf4ef218d265df7a4_bd41eab747cd", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bd41eab747cd", 30).
+child[ast_ts]("nf4ef218d265df7a4_bd41eab747cd", c, 0, "nf4ef218d265df7a4_728b290a2f29").
+node[ast_ts]("nf4ef218d265df7a4_728b290a2f29", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_728b290a2f29", 30).
+attr[ast_ts]("nf4ef218d265df7a4_728b290a2f29", text, "Duration").
+child[ast_ts]("nf4ef218d265df7a4_a975b92e8e77", arguments, 0, "nf4ef218d265df7a4_49ccc5dc320d").
+node[ast_ts]("nf4ef218d265df7a4_49ccc5dc320d", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_49ccc5dc320d", 30).
+child[ast_ts]("nf4ef218d265df7a4_49ccc5dc320d", c, 0, "nf4ef218d265df7a4_57c242af4588").
+node[ast_ts]("nf4ef218d265df7a4_57c242af4588", dart, named_argument, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_57c242af4588", 30).
+child[ast_ts]("nf4ef218d265df7a4_57c242af4588", c, 0, "nf4ef218d265df7a4_a8528c286f99").
+node[ast_ts]("nf4ef218d265df7a4_a8528c286f99", dart, label, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a8528c286f99", 30).
+child[ast_ts]("nf4ef218d265df7a4_a8528c286f99", c, 0, "nf4ef218d265df7a4_43ffafec54aa").
+node[ast_ts]("nf4ef218d265df7a4_43ffafec54aa", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_43ffafec54aa", 30).
+attr[ast_ts]("nf4ef218d265df7a4_43ffafec54aa", text, "seconds").
+child[ast_ts]("nf4ef218d265df7a4_57c242af4588", c, 1, "nf4ef218d265df7a4_41c63f8ebc0c").
+node[ast_ts]("nf4ef218d265df7a4_41c63f8ebc0c", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_41c63f8ebc0c", 30).
+attr[ast_ts]("nf4ef218d265df7a4_41c63f8ebc0c", text, "1").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 15, "nf4ef218d265df7a4_6660220acc53").
+node[ast_ts]("nf4ef218d265df7a4_6660220acc53", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6660220acc53", 31).
+child[ast_ts]("nf4ef218d265df7a4_6660220acc53", signature, 0, "nf4ef218d265df7a4_e2530c623dfb").
+node[ast_ts]("nf4ef218d265df7a4_e2530c623dfb", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e2530c623dfb", 31).
+child[ast_ts]("nf4ef218d265df7a4_e2530c623dfb", return_type, 0, "nf4ef218d265df7a4_b5d070ce7f00").
+node[ast_ts]("nf4ef218d265df7a4_b5d070ce7f00", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b5d070ce7f00", 31).
+child[ast_ts]("nf4ef218d265df7a4_b5d070ce7f00", c, 0, "nf4ef218d265df7a4_b170ad050cb3").
+node[ast_ts]("nf4ef218d265df7a4_b170ad050cb3", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b170ad050cb3", 31).
+attr[ast_ts]("nf4ef218d265df7a4_b170ad050cb3", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_b5d070ce7f00", c, 1, "nf4ef218d265df7a4_03f7c27375b2").
+node[ast_ts]("nf4ef218d265df7a4_03f7c27375b2", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_03f7c27375b2", 31).
+attr[ast_ts]("nf4ef218d265df7a4_03f7c27375b2", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_03f7c27375b2", c, 0, "nf4ef218d265df7a4_2419062bf75f").
+node[ast_ts]("nf4ef218d265df7a4_2419062bf75f", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2419062bf75f", 31).
+child[ast_ts]("nf4ef218d265df7a4_2419062bf75f", c, 0, "nf4ef218d265df7a4_c14c7e4461f1").
+node[ast_ts]("nf4ef218d265df7a4_c14c7e4461f1", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c14c7e4461f1", 31).
+attr[ast_ts]("nf4ef218d265df7a4_c14c7e4461f1", text, "void").
+attr[ast_ts]("nf4ef218d265df7a4_03f7c27375b2", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_e2530c623dfb", name, 0, "nf4ef218d265df7a4_3238298c3518").
+node[ast_ts]("nf4ef218d265df7a4_3238298c3518", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3238298c3518", 31).
+attr[ast_ts]("nf4ef218d265df7a4_3238298c3518", text, "later").
+child[ast_ts]("nf4ef218d265df7a4_e2530c623dfb", parameters, 0, "nf4ef218d265df7a4_dde256371672").
+node[ast_ts]("nf4ef218d265df7a4_dde256371672", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dde256371672", 31).
+attr[ast_ts]("nf4ef218d265df7a4_dde256371672", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_6660220acc53", body, 0, "nf4ef218d265df7a4_50a24dc75d3a").
+node[ast_ts]("nf4ef218d265df7a4_50a24dc75d3a", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_50a24dc75d3a", 31).
+child[ast_ts]("nf4ef218d265df7a4_50a24dc75d3a", c, 0, "nf4ef218d265df7a4_134976dd513d").
+node[ast_ts]("nf4ef218d265df7a4_134976dd513d", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_134976dd513d", 31).
+child[ast_ts]("nf4ef218d265df7a4_134976dd513d", function, 0, "nf4ef218d265df7a4_1ab0457d7824").
+node[ast_ts]("nf4ef218d265df7a4_1ab0457d7824", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1ab0457d7824", 31).
+child[ast_ts]("nf4ef218d265df7a4_1ab0457d7824", object, 0, "nf4ef218d265df7a4_a7993bb864aa").
+node[ast_ts]("nf4ef218d265df7a4_a7993bb864aa", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a7993bb864aa", 31).
+attr[ast_ts]("nf4ef218d265df7a4_a7993bb864aa", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_1ab0457d7824", property, 0, "nf4ef218d265df7a4_909f6c5c3605").
+node[ast_ts]("nf4ef218d265df7a4_909f6c5c3605", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_909f6c5c3605", 31).
+attr[ast_ts]("nf4ef218d265df7a4_909f6c5c3605", text, "delayed").
+child[ast_ts]("nf4ef218d265df7a4_134976dd513d", arguments, 0, "nf4ef218d265df7a4_eafde0898e09").
+node[ast_ts]("nf4ef218d265df7a4_eafde0898e09", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_eafde0898e09", 31).
+child[ast_ts]("nf4ef218d265df7a4_eafde0898e09", c, 0, "nf4ef218d265df7a4_4eddd949c39f").
+node[ast_ts]("nf4ef218d265df7a4_4eddd949c39f", dart, const_object_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4eddd949c39f", 31).
+attr[ast_ts]("nf4ef218d265df7a4_4eddd949c39f", token, "const").
+child[ast_ts]("nf4ef218d265df7a4_4eddd949c39f", type, 0, "nf4ef218d265df7a4_e4f3c2b0344c").
+node[ast_ts]("nf4ef218d265df7a4_e4f3c2b0344c", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e4f3c2b0344c", 31).
+child[ast_ts]("nf4ef218d265df7a4_e4f3c2b0344c", c, 0, "nf4ef218d265df7a4_ad495c152078").
+node[ast_ts]("nf4ef218d265df7a4_ad495c152078", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ad495c152078", 31).
+attr[ast_ts]("nf4ef218d265df7a4_ad495c152078", text, "Duration").
+child[ast_ts]("nf4ef218d265df7a4_4eddd949c39f", arguments, 0, "nf4ef218d265df7a4_b3a564c74b70").
+node[ast_ts]("nf4ef218d265df7a4_b3a564c74b70", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b3a564c74b70", 31).
+child[ast_ts]("nf4ef218d265df7a4_b3a564c74b70", c, 0, "nf4ef218d265df7a4_8760d5f07f17").
+node[ast_ts]("nf4ef218d265df7a4_8760d5f07f17", dart, named_argument, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8760d5f07f17", 31).
+child[ast_ts]("nf4ef218d265df7a4_8760d5f07f17", c, 0, "nf4ef218d265df7a4_5e93cc31f5a5").
+node[ast_ts]("nf4ef218d265df7a4_5e93cc31f5a5", dart, label, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5e93cc31f5a5", 31).
+child[ast_ts]("nf4ef218d265df7a4_5e93cc31f5a5", c, 0, "nf4ef218d265df7a4_a42003cdbdd2").
+node[ast_ts]("nf4ef218d265df7a4_a42003cdbdd2", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a42003cdbdd2", 31).
+attr[ast_ts]("nf4ef218d265df7a4_a42003cdbdd2", text, "seconds").
+child[ast_ts]("nf4ef218d265df7a4_8760d5f07f17", c, 1, "nf4ef218d265df7a4_54a4fd383ca8").
+node[ast_ts]("nf4ef218d265df7a4_54a4fd383ca8", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_54a4fd383ca8", 31).
+attr[ast_ts]("nf4ef218d265df7a4_54a4fd383ca8", text, "1").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 16, "nf4ef218d265df7a4_121f67949546").
+node[ast_ts]("nf4ef218d265df7a4_121f67949546", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_121f67949546", 32).
+child[ast_ts]("nf4ef218d265df7a4_121f67949546", signature, 0, "nf4ef218d265df7a4_54e84d4f5525").
+node[ast_ts]("nf4ef218d265df7a4_54e84d4f5525", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_54e84d4f5525", 32).
+child[ast_ts]("nf4ef218d265df7a4_54e84d4f5525", return_type, 0, "nf4ef218d265df7a4_1ccba8f92ac1").
+node[ast_ts]("nf4ef218d265df7a4_1ccba8f92ac1", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1ccba8f92ac1", 32).
+child[ast_ts]("nf4ef218d265df7a4_1ccba8f92ac1", c, 0, "nf4ef218d265df7a4_b5b689f00a43").
+node[ast_ts]("nf4ef218d265df7a4_b5b689f00a43", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b5b689f00a43", 32).
+attr[ast_ts]("nf4ef218d265df7a4_b5b689f00a43", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_54e84d4f5525", name, 0, "nf4ef218d265df7a4_9764d0de883e").
+node[ast_ts]("nf4ef218d265df7a4_9764d0de883e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9764d0de883e", 32).
+attr[ast_ts]("nf4ef218d265df7a4_9764d0de883e", text, "tick").
+child[ast_ts]("nf4ef218d265df7a4_54e84d4f5525", parameters, 0, "nf4ef218d265df7a4_f60546746ef7").
+node[ast_ts]("nf4ef218d265df7a4_f60546746ef7", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f60546746ef7", 32).
+child[ast_ts]("nf4ef218d265df7a4_f60546746ef7", c, 0, "nf4ef218d265df7a4_b1c940388e69").
+node[ast_ts]("nf4ef218d265df7a4_b1c940388e69", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1c940388e69", 32).
+child[ast_ts]("nf4ef218d265df7a4_b1c940388e69", c, 0, "nf4ef218d265df7a4_e8af9bece0bd").
+node[ast_ts]("nf4ef218d265df7a4_e8af9bece0bd", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e8af9bece0bd", 32).
+child[ast_ts]("nf4ef218d265df7a4_e8af9bece0bd", c, 0, "nf4ef218d265df7a4_e77ae38012a2").
+node[ast_ts]("nf4ef218d265df7a4_e77ae38012a2", dart, function_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e77ae38012a2", 32).
+child[ast_ts]("nf4ef218d265df7a4_e77ae38012a2", c, 0, "nf4ef218d265df7a4_1a7a83377568").
+node[ast_ts]("nf4ef218d265df7a4_1a7a83377568", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1a7a83377568", 32).
+child[ast_ts]("nf4ef218d265df7a4_1a7a83377568", c, 0, "nf4ef218d265df7a4_406569f6b0ec").
+node[ast_ts]("nf4ef218d265df7a4_406569f6b0ec", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_406569f6b0ec", 32).
+attr[ast_ts]("nf4ef218d265df7a4_406569f6b0ec", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_e77ae38012a2", c, 1, "nf4ef218d265df7a4_bad5d9504b86").
+node[ast_ts]("nf4ef218d265df7a4_bad5d9504b86", dart, parameter_type_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bad5d9504b86", 32).
+child[ast_ts]("nf4ef218d265df7a4_bad5d9504b86", c, 0, "nf4ef218d265df7a4_30c48d803a59").
+node[ast_ts]("nf4ef218d265df7a4_30c48d803a59", dart, normal_parameter_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_30c48d803a59", 32).
+child[ast_ts]("nf4ef218d265df7a4_30c48d803a59", c, 0, "nf4ef218d265df7a4_6c16e1d61c97").
+node[ast_ts]("nf4ef218d265df7a4_6c16e1d61c97", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6c16e1d61c97", 32).
+child[ast_ts]("nf4ef218d265df7a4_6c16e1d61c97", c, 0, "nf4ef218d265df7a4_e4ce3decd2d7").
+node[ast_ts]("nf4ef218d265df7a4_e4ce3decd2d7", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e4ce3decd2d7", 32).
+attr[ast_ts]("nf4ef218d265df7a4_e4ce3decd2d7", text, "Timer").
+child[ast_ts]("nf4ef218d265df7a4_b1c940388e69", name, 0, "nf4ef218d265df7a4_048a23215996").
+node[ast_ts]("nf4ef218d265df7a4_048a23215996", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_048a23215996", 32).
+attr[ast_ts]("nf4ef218d265df7a4_048a23215996", text, "f").
+child[ast_ts]("nf4ef218d265df7a4_121f67949546", body, 0, "nf4ef218d265df7a4_4dc2a9db175f").
+node[ast_ts]("nf4ef218d265df7a4_4dc2a9db175f", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4dc2a9db175f", 32).
+child[ast_ts]("nf4ef218d265df7a4_4dc2a9db175f", c, 0, "nf4ef218d265df7a4_1d4784195c24").
+node[ast_ts]("nf4ef218d265df7a4_1d4784195c24", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1d4784195c24", 32).
+child[ast_ts]("nf4ef218d265df7a4_1d4784195c24", c, 0, "nf4ef218d265df7a4_d5be5c5cbf23").
+node[ast_ts]("nf4ef218d265df7a4_d5be5c5cbf23", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d5be5c5cbf23", 32).
+child[ast_ts]("nf4ef218d265df7a4_d5be5c5cbf23", c, 0, "nf4ef218d265df7a4_1e6c0e331bfe").
+node[ast_ts]("nf4ef218d265df7a4_1e6c0e331bfe", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1e6c0e331bfe", 32).
+child[ast_ts]("nf4ef218d265df7a4_1e6c0e331bfe", function, 0, "nf4ef218d265df7a4_a082836596c7").
+node[ast_ts]("nf4ef218d265df7a4_a082836596c7", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a082836596c7", 32).
+child[ast_ts]("nf4ef218d265df7a4_a082836596c7", object, 0, "nf4ef218d265df7a4_a4bc10789bc6").
+node[ast_ts]("nf4ef218d265df7a4_a4bc10789bc6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a4bc10789bc6", 32).
+attr[ast_ts]("nf4ef218d265df7a4_a4bc10789bc6", text, "Timer").
+child[ast_ts]("nf4ef218d265df7a4_a082836596c7", property, 0, "nf4ef218d265df7a4_5fc29fae0625").
+node[ast_ts]("nf4ef218d265df7a4_5fc29fae0625", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5fc29fae0625", 32).
+attr[ast_ts]("nf4ef218d265df7a4_5fc29fae0625", text, "periodic").
+child[ast_ts]("nf4ef218d265df7a4_1e6c0e331bfe", arguments, 0, "nf4ef218d265df7a4_14588f9604f3").
+node[ast_ts]("nf4ef218d265df7a4_14588f9604f3", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_14588f9604f3", 32).
+child[ast_ts]("nf4ef218d265df7a4_14588f9604f3", c, 0, "nf4ef218d265df7a4_ca6acd2a37cf").
+node[ast_ts]("nf4ef218d265df7a4_ca6acd2a37cf", dart, const_object_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ca6acd2a37cf", 32).
+attr[ast_ts]("nf4ef218d265df7a4_ca6acd2a37cf", token, "const").
+child[ast_ts]("nf4ef218d265df7a4_ca6acd2a37cf", type, 0, "nf4ef218d265df7a4_8c4d836673d2").
+node[ast_ts]("nf4ef218d265df7a4_8c4d836673d2", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8c4d836673d2", 32).
+child[ast_ts]("nf4ef218d265df7a4_8c4d836673d2", c, 0, "nf4ef218d265df7a4_8afd4fd1d323").
+node[ast_ts]("nf4ef218d265df7a4_8afd4fd1d323", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8afd4fd1d323", 32).
+attr[ast_ts]("nf4ef218d265df7a4_8afd4fd1d323", text, "Duration").
+child[ast_ts]("nf4ef218d265df7a4_ca6acd2a37cf", arguments, 0, "nf4ef218d265df7a4_875ad5dbfb92").
+node[ast_ts]("nf4ef218d265df7a4_875ad5dbfb92", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_875ad5dbfb92", 32).
+child[ast_ts]("nf4ef218d265df7a4_875ad5dbfb92", c, 0, "nf4ef218d265df7a4_7248b7d5f238").
+node[ast_ts]("nf4ef218d265df7a4_7248b7d5f238", dart, named_argument, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7248b7d5f238", 32).
+child[ast_ts]("nf4ef218d265df7a4_7248b7d5f238", c, 0, "nf4ef218d265df7a4_a85520555188").
+node[ast_ts]("nf4ef218d265df7a4_a85520555188", dart, label, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a85520555188", 32).
+child[ast_ts]("nf4ef218d265df7a4_a85520555188", c, 0, "nf4ef218d265df7a4_66556148ea84").
+node[ast_ts]("nf4ef218d265df7a4_66556148ea84", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_66556148ea84", 32).
+attr[ast_ts]("nf4ef218d265df7a4_66556148ea84", text, "seconds").
+child[ast_ts]("nf4ef218d265df7a4_7248b7d5f238", c, 1, "nf4ef218d265df7a4_a219b1cb10f7").
+node[ast_ts]("nf4ef218d265df7a4_a219b1cb10f7", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a219b1cb10f7", 32).
+attr[ast_ts]("nf4ef218d265df7a4_a219b1cb10f7", text, "1").
+child[ast_ts]("nf4ef218d265df7a4_14588f9604f3", c, 1, "nf4ef218d265df7a4_50ff54b7b2c6").
+node[ast_ts]("nf4ef218d265df7a4_50ff54b7b2c6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_50ff54b7b2c6", 32).
+attr[ast_ts]("nf4ef218d265df7a4_50ff54b7b2c6", text, "f").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 17, "nf4ef218d265df7a4_557454f84dc8").
+node[ast_ts]("nf4ef218d265df7a4_557454f84dc8", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_557454f84dc8", 33).
+child[ast_ts]("nf4ef218d265df7a4_557454f84dc8", signature, 0, "nf4ef218d265df7a4_a7847bd22e9e").
+node[ast_ts]("nf4ef218d265df7a4_a7847bd22e9e", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a7847bd22e9e", 33).
+child[ast_ts]("nf4ef218d265df7a4_a7847bd22e9e", return_type, 0, "nf4ef218d265df7a4_5396164c3083").
+node[ast_ts]("nf4ef218d265df7a4_5396164c3083", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5396164c3083", 33).
+child[ast_ts]("nf4ef218d265df7a4_5396164c3083", c, 0, "nf4ef218d265df7a4_cd39861ce02c").
+node[ast_ts]("nf4ef218d265df7a4_cd39861ce02c", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cd39861ce02c", 33).
+attr[ast_ts]("nf4ef218d265df7a4_cd39861ce02c", text, "DateTime").
+child[ast_ts]("nf4ef218d265df7a4_a7847bd22e9e", name, 0, "nf4ef218d265df7a4_95674ee60a32").
+node[ast_ts]("nf4ef218d265df7a4_95674ee60a32", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_95674ee60a32", 33).
+attr[ast_ts]("nf4ef218d265df7a4_95674ee60a32", text, "stamp").
+child[ast_ts]("nf4ef218d265df7a4_a7847bd22e9e", parameters, 0, "nf4ef218d265df7a4_a24ce81d9a9f").
+node[ast_ts]("nf4ef218d265df7a4_a24ce81d9a9f", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a24ce81d9a9f", 33).
+attr[ast_ts]("nf4ef218d265df7a4_a24ce81d9a9f", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_557454f84dc8", body, 0, "nf4ef218d265df7a4_a50720af5790").
+node[ast_ts]("nf4ef218d265df7a4_a50720af5790", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a50720af5790", 33).
+child[ast_ts]("nf4ef218d265df7a4_a50720af5790", c, 0, "nf4ef218d265df7a4_8cafc4913659").
+node[ast_ts]("nf4ef218d265df7a4_8cafc4913659", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8cafc4913659", 33).
+child[ast_ts]("nf4ef218d265df7a4_8cafc4913659", function, 0, "nf4ef218d265df7a4_0147049f6daa").
+node[ast_ts]("nf4ef218d265df7a4_0147049f6daa", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0147049f6daa", 33).
+child[ast_ts]("nf4ef218d265df7a4_0147049f6daa", object, 0, "nf4ef218d265df7a4_fda88cf2b2dd").
+node[ast_ts]("nf4ef218d265df7a4_fda88cf2b2dd", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fda88cf2b2dd", 33).
+attr[ast_ts]("nf4ef218d265df7a4_fda88cf2b2dd", text, "DateTime").
+child[ast_ts]("nf4ef218d265df7a4_0147049f6daa", property, 0, "nf4ef218d265df7a4_affb5c3c5dd2").
+node[ast_ts]("nf4ef218d265df7a4_affb5c3c5dd2", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_affb5c3c5dd2", 33).
+attr[ast_ts]("nf4ef218d265df7a4_affb5c3c5dd2", text, "now").
+child[ast_ts]("nf4ef218d265df7a4_8cafc4913659", arguments, 0, "nf4ef218d265df7a4_77ba6c33785f").
+node[ast_ts]("nf4ef218d265df7a4_77ba6c33785f", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_77ba6c33785f", 33).
+attr[ast_ts]("nf4ef218d265df7a4_77ba6c33785f", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 18, "nf4ef218d265df7a4_75f246a1def1").
+node[ast_ts]("nf4ef218d265df7a4_75f246a1def1", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_75f246a1def1", 34).
+child[ast_ts]("nf4ef218d265df7a4_75f246a1def1", signature, 0, "nf4ef218d265df7a4_aa2da07f4ee5").
+node[ast_ts]("nf4ef218d265df7a4_aa2da07f4ee5", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_aa2da07f4ee5", 34).
+child[ast_ts]("nf4ef218d265df7a4_aa2da07f4ee5", return_type, 0, "nf4ef218d265df7a4_443b5d1a8c15").
+node[ast_ts]("nf4ef218d265df7a4_443b5d1a8c15", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_443b5d1a8c15", 34).
+child[ast_ts]("nf4ef218d265df7a4_443b5d1a8c15", c, 0, "nf4ef218d265df7a4_19eac022b2b7").
+node[ast_ts]("nf4ef218d265df7a4_19eac022b2b7", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_19eac022b2b7", 34).
+attr[ast_ts]("nf4ef218d265df7a4_19eac022b2b7", text, "Stopwatch").
+child[ast_ts]("nf4ef218d265df7a4_aa2da07f4ee5", name, 0, "nf4ef218d265df7a4_8f2c9e76d069").
+node[ast_ts]("nf4ef218d265df7a4_8f2c9e76d069", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8f2c9e76d069", 34).
+attr[ast_ts]("nf4ef218d265df7a4_8f2c9e76d069", text, "watch").
+child[ast_ts]("nf4ef218d265df7a4_aa2da07f4ee5", parameters, 0, "nf4ef218d265df7a4_2ace7836a46a").
+node[ast_ts]("nf4ef218d265df7a4_2ace7836a46a", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2ace7836a46a", 34).
+attr[ast_ts]("nf4ef218d265df7a4_2ace7836a46a", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_75f246a1def1", body, 0, "nf4ef218d265df7a4_1c034976786b").
+node[ast_ts]("nf4ef218d265df7a4_1c034976786b", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1c034976786b", 34).
+child[ast_ts]("nf4ef218d265df7a4_1c034976786b", c, 0, "nf4ef218d265df7a4_2e3968f2c896").
+node[ast_ts]("nf4ef218d265df7a4_2e3968f2c896", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2e3968f2c896", 34).
+child[ast_ts]("nf4ef218d265df7a4_2e3968f2c896", c, 0, "nf4ef218d265df7a4_0e8133edb914").
+node[ast_ts]("nf4ef218d265df7a4_0e8133edb914", dart, local_variable_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0e8133edb914", 34).
+child[ast_ts]("nf4ef218d265df7a4_0e8133edb914", c, 0, "nf4ef218d265df7a4_1eabc4ff318a").
+node[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", dart, initialized_variable_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", 34).
+attr[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", token, "final").
+child[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", name, 0, "nf4ef218d265df7a4_6b30c210b955").
+node[ast_ts]("nf4ef218d265df7a4_6b30c210b955", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6b30c210b955", 34).
+attr[ast_ts]("nf4ef218d265df7a4_6b30c210b955", text, "s").
+attr[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", token, "=").
+child[ast_ts]("nf4ef218d265df7a4_1eabc4ff318a", value, 0, "nf4ef218d265df7a4_95dc3fe88530").
+node[ast_ts]("nf4ef218d265df7a4_95dc3fe88530", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_95dc3fe88530", 34).
+child[ast_ts]("nf4ef218d265df7a4_95dc3fe88530", function, 0, "nf4ef218d265df7a4_a6a158ab639f").
+node[ast_ts]("nf4ef218d265df7a4_a6a158ab639f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a6a158ab639f", 34).
+attr[ast_ts]("nf4ef218d265df7a4_a6a158ab639f", text, "Stopwatch").
+child[ast_ts]("nf4ef218d265df7a4_95dc3fe88530", arguments, 0, "nf4ef218d265df7a4_b4859817b79e").
+node[ast_ts]("nf4ef218d265df7a4_b4859817b79e", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b4859817b79e", 34).
+attr[ast_ts]("nf4ef218d265df7a4_b4859817b79e", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_2e3968f2c896", c, 1, "nf4ef218d265df7a4_73bda1c0945e").
+node[ast_ts]("nf4ef218d265df7a4_73bda1c0945e", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_73bda1c0945e", 34).
+child[ast_ts]("nf4ef218d265df7a4_73bda1c0945e", c, 0, "nf4ef218d265df7a4_61173d86a4bb").
+node[ast_ts]("nf4ef218d265df7a4_61173d86a4bb", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_61173d86a4bb", 34).
+child[ast_ts]("nf4ef218d265df7a4_61173d86a4bb", function, 0, "nf4ef218d265df7a4_66f15921b27c").
+node[ast_ts]("nf4ef218d265df7a4_66f15921b27c", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_66f15921b27c", 34).
+child[ast_ts]("nf4ef218d265df7a4_66f15921b27c", object, 0, "nf4ef218d265df7a4_77a4b0fc3346").
+node[ast_ts]("nf4ef218d265df7a4_77a4b0fc3346", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_77a4b0fc3346", 34).
+attr[ast_ts]("nf4ef218d265df7a4_77a4b0fc3346", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_66f15921b27c", property, 0, "nf4ef218d265df7a4_095ed71cfa6d").
+node[ast_ts]("nf4ef218d265df7a4_095ed71cfa6d", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_095ed71cfa6d", 34).
+attr[ast_ts]("nf4ef218d265df7a4_095ed71cfa6d", text, "start").
+child[ast_ts]("nf4ef218d265df7a4_61173d86a4bb", arguments, 0, "nf4ef218d265df7a4_dba811ee3d30").
+node[ast_ts]("nf4ef218d265df7a4_dba811ee3d30", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dba811ee3d30", 34).
+attr[ast_ts]("nf4ef218d265df7a4_dba811ee3d30", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_2e3968f2c896", c, 2, "nf4ef218d265df7a4_a8ef19730896").
+node[ast_ts]("nf4ef218d265df7a4_a8ef19730896", dart, return_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a8ef19730896", 34).
+child[ast_ts]("nf4ef218d265df7a4_a8ef19730896", c, 0, "nf4ef218d265df7a4_7e157f28e3d9").
+node[ast_ts]("nf4ef218d265df7a4_7e157f28e3d9", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7e157f28e3d9", 34).
+attr[ast_ts]("nf4ef218d265df7a4_7e157f28e3d9", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 19, "nf4ef218d265df7a4_b31bf872cc52").
+node[ast_ts]("nf4ef218d265df7a4_b31bf872cc52", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b31bf872cc52", 35).
+child[ast_ts]("nf4ef218d265df7a4_b31bf872cc52", signature, 0, "nf4ef218d265df7a4_c70053b4d323").
+node[ast_ts]("nf4ef218d265df7a4_c70053b4d323", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c70053b4d323", 35).
+child[ast_ts]("nf4ef218d265df7a4_c70053b4d323", return_type, 0, "nf4ef218d265df7a4_0bdbfd72be59").
+node[ast_ts]("nf4ef218d265df7a4_0bdbfd72be59", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0bdbfd72be59", 35).
+child[ast_ts]("nf4ef218d265df7a4_0bdbfd72be59", c, 0, "nf4ef218d265df7a4_b0638ec55623").
+node[ast_ts]("nf4ef218d265df7a4_b0638ec55623", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b0638ec55623", 35).
+attr[ast_ts]("nf4ef218d265df7a4_b0638ec55623", text, "int").
+child[ast_ts]("nf4ef218d265df7a4_c70053b4d323", name, 0, "nf4ef218d265df7a4_36689fa7bbd0").
+node[ast_ts]("nf4ef218d265df7a4_36689fa7bbd0", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_36689fa7bbd0", 35).
+attr[ast_ts]("nf4ef218d265df7a4_36689fa7bbd0", text, "roll").
+child[ast_ts]("nf4ef218d265df7a4_c70053b4d323", parameters, 0, "nf4ef218d265df7a4_886a98f664e9").
+node[ast_ts]("nf4ef218d265df7a4_886a98f664e9", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_886a98f664e9", 35).
+attr[ast_ts]("nf4ef218d265df7a4_886a98f664e9", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_b31bf872cc52", body, 0, "nf4ef218d265df7a4_adf198c9be0b").
+node[ast_ts]("nf4ef218d265df7a4_adf198c9be0b", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_adf198c9be0b", 35).
+child[ast_ts]("nf4ef218d265df7a4_adf198c9be0b", c, 0, "nf4ef218d265df7a4_2139319653de").
+node[ast_ts]("nf4ef218d265df7a4_2139319653de", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2139319653de", 35).
+child[ast_ts]("nf4ef218d265df7a4_2139319653de", function, 0, "nf4ef218d265df7a4_f99f3295de2b").
+node[ast_ts]("nf4ef218d265df7a4_f99f3295de2b", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f99f3295de2b", 35).
+child[ast_ts]("nf4ef218d265df7a4_f99f3295de2b", object, 0, "nf4ef218d265df7a4_a2a5291af54d").
+node[ast_ts]("nf4ef218d265df7a4_a2a5291af54d", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a2a5291af54d", 35).
+child[ast_ts]("nf4ef218d265df7a4_a2a5291af54d", function, 0, "nf4ef218d265df7a4_7ae9377cd127").
+node[ast_ts]("nf4ef218d265df7a4_7ae9377cd127", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7ae9377cd127", 35).
+attr[ast_ts]("nf4ef218d265df7a4_7ae9377cd127", text, "Random").
+child[ast_ts]("nf4ef218d265df7a4_a2a5291af54d", arguments, 0, "nf4ef218d265df7a4_03951dcc2a46").
+node[ast_ts]("nf4ef218d265df7a4_03951dcc2a46", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_03951dcc2a46", 35).
+attr[ast_ts]("nf4ef218d265df7a4_03951dcc2a46", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_f99f3295de2b", property, 0, "nf4ef218d265df7a4_76771d8e61bc").
+node[ast_ts]("nf4ef218d265df7a4_76771d8e61bc", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_76771d8e61bc", 35).
+attr[ast_ts]("nf4ef218d265df7a4_76771d8e61bc", text, "nextInt").
+child[ast_ts]("nf4ef218d265df7a4_2139319653de", arguments, 0, "nf4ef218d265df7a4_3dcc04d104cf").
+node[ast_ts]("nf4ef218d265df7a4_3dcc04d104cf", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3dcc04d104cf", 35).
+child[ast_ts]("nf4ef218d265df7a4_3dcc04d104cf", c, 0, "nf4ef218d265df7a4_f5ef6ac718a2").
+node[ast_ts]("nf4ef218d265df7a4_f5ef6ac718a2", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f5ef6ac718a2", 35).
+attr[ast_ts]("nf4ef218d265df7a4_f5ef6ac718a2", text, "6").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 20, "nf4ef218d265df7a4_c40542430434").
+node[ast_ts]("nf4ef218d265df7a4_c40542430434", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c40542430434", 36).
+child[ast_ts]("nf4ef218d265df7a4_c40542430434", signature, 0, "nf4ef218d265df7a4_bdc0edc5d2fb").
+node[ast_ts]("nf4ef218d265df7a4_bdc0edc5d2fb", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bdc0edc5d2fb", 36).
+child[ast_ts]("nf4ef218d265df7a4_bdc0edc5d2fb", return_type, 0, "nf4ef218d265df7a4_bfb37300aaf5").
+node[ast_ts]("nf4ef218d265df7a4_bfb37300aaf5", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_bfb37300aaf5", 36).
+child[ast_ts]("nf4ef218d265df7a4_bfb37300aaf5", c, 0, "nf4ef218d265df7a4_868c1c5e8d3d").
+node[ast_ts]("nf4ef218d265df7a4_868c1c5e8d3d", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_868c1c5e8d3d", 36).
+attr[ast_ts]("nf4ef218d265df7a4_868c1c5e8d3d", text, "int").
+child[ast_ts]("nf4ef218d265df7a4_bdc0edc5d2fb", name, 0, "nf4ef218d265df7a4_50ab73d2c73e").
+node[ast_ts]("nf4ef218d265df7a4_50ab73d2c73e", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_50ab73d2c73e", 36).
+attr[ast_ts]("nf4ef218d265df7a4_50ab73d2c73e", text, "secure").
+child[ast_ts]("nf4ef218d265df7a4_bdc0edc5d2fb", parameters, 0, "nf4ef218d265df7a4_242dfda3e28d").
+node[ast_ts]("nf4ef218d265df7a4_242dfda3e28d", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_242dfda3e28d", 36).
+attr[ast_ts]("nf4ef218d265df7a4_242dfda3e28d", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_c40542430434", body, 0, "nf4ef218d265df7a4_afd44fc03a21").
+node[ast_ts]("nf4ef218d265df7a4_afd44fc03a21", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_afd44fc03a21", 36).
+child[ast_ts]("nf4ef218d265df7a4_afd44fc03a21", c, 0, "nf4ef218d265df7a4_5faa594739f8").
+node[ast_ts]("nf4ef218d265df7a4_5faa594739f8", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5faa594739f8", 36).
+child[ast_ts]("nf4ef218d265df7a4_5faa594739f8", function, 0, "nf4ef218d265df7a4_b4d431139170").
+node[ast_ts]("nf4ef218d265df7a4_b4d431139170", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b4d431139170", 36).
+child[ast_ts]("nf4ef218d265df7a4_b4d431139170", object, 0, "nf4ef218d265df7a4_32e86f50976b").
+node[ast_ts]("nf4ef218d265df7a4_32e86f50976b", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_32e86f50976b", 36).
+child[ast_ts]("nf4ef218d265df7a4_32e86f50976b", function, 0, "nf4ef218d265df7a4_6a04ae2dfc22").
+node[ast_ts]("nf4ef218d265df7a4_6a04ae2dfc22", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6a04ae2dfc22", 36).
+child[ast_ts]("nf4ef218d265df7a4_6a04ae2dfc22", object, 0, "nf4ef218d265df7a4_d33e417ca227").
+node[ast_ts]("nf4ef218d265df7a4_d33e417ca227", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d33e417ca227", 36).
+attr[ast_ts]("nf4ef218d265df7a4_d33e417ca227", text, "Random").
+child[ast_ts]("nf4ef218d265df7a4_6a04ae2dfc22", property, 0, "nf4ef218d265df7a4_6f5deebdeaf8").
+node[ast_ts]("nf4ef218d265df7a4_6f5deebdeaf8", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6f5deebdeaf8", 36).
+attr[ast_ts]("nf4ef218d265df7a4_6f5deebdeaf8", text, "secure").
+child[ast_ts]("nf4ef218d265df7a4_32e86f50976b", arguments, 0, "nf4ef218d265df7a4_afae10160ddc").
+node[ast_ts]("nf4ef218d265df7a4_afae10160ddc", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_afae10160ddc", 36).
+attr[ast_ts]("nf4ef218d265df7a4_afae10160ddc", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_b4d431139170", property, 0, "nf4ef218d265df7a4_b80ab99c8d9f").
+node[ast_ts]("nf4ef218d265df7a4_b80ab99c8d9f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b80ab99c8d9f", 36).
+attr[ast_ts]("nf4ef218d265df7a4_b80ab99c8d9f", text, "nextInt").
+child[ast_ts]("nf4ef218d265df7a4_5faa594739f8", arguments, 0, "nf4ef218d265df7a4_e90f7762b4aa").
+node[ast_ts]("nf4ef218d265df7a4_e90f7762b4aa", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e90f7762b4aa", 36).
+child[ast_ts]("nf4ef218d265df7a4_e90f7762b4aa", c, 0, "nf4ef218d265df7a4_70b5031c5191").
+node[ast_ts]("nf4ef218d265df7a4_70b5031c5191", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_70b5031c5191", 36).
+attr[ast_ts]("nf4ef218d265df7a4_70b5031c5191", text, "6").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 21, "nf4ef218d265df7a4_b7a61df95e0a").
+node[ast_ts]("nf4ef218d265df7a4_b7a61df95e0a", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b7a61df95e0a", 37).
+child[ast_ts]("nf4ef218d265df7a4_b7a61df95e0a", signature, 0, "nf4ef218d265df7a4_89410bf7c962").
+node[ast_ts]("nf4ef218d265df7a4_89410bf7c962", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_89410bf7c962", 37).
+child[ast_ts]("nf4ef218d265df7a4_89410bf7c962", return_type, 0, "nf4ef218d265df7a4_1026671ff0f1").
+node[ast_ts]("nf4ef218d265df7a4_1026671ff0f1", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1026671ff0f1", 37).
+child[ast_ts]("nf4ef218d265df7a4_1026671ff0f1", c, 0, "nf4ef218d265df7a4_795dcdb9c869").
+node[ast_ts]("nf4ef218d265df7a4_795dcdb9c869", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_795dcdb9c869", 37).
+attr[ast_ts]("nf4ef218d265df7a4_795dcdb9c869", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_89410bf7c962", name, 0, "nf4ef218d265df7a4_3083a5aa3055").
+node[ast_ts]("nf4ef218d265df7a4_3083a5aa3055", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3083a5aa3055", 37).
+attr[ast_ts]("nf4ef218d265df7a4_3083a5aa3055", text, "say").
+child[ast_ts]("nf4ef218d265df7a4_89410bf7c962", parameters, 0, "nf4ef218d265df7a4_31d736178c07").
+node[ast_ts]("nf4ef218d265df7a4_31d736178c07", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_31d736178c07", 37).
+child[ast_ts]("nf4ef218d265df7a4_31d736178c07", c, 0, "nf4ef218d265df7a4_18321fc349a4").
+node[ast_ts]("nf4ef218d265df7a4_18321fc349a4", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18321fc349a4", 37).
+child[ast_ts]("nf4ef218d265df7a4_18321fc349a4", c, 0, "nf4ef218d265df7a4_5d86e7d21f3e").
+node[ast_ts]("nf4ef218d265df7a4_5d86e7d21f3e", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5d86e7d21f3e", 37).
+child[ast_ts]("nf4ef218d265df7a4_5d86e7d21f3e", c, 0, "nf4ef218d265df7a4_73d85e180247").
+node[ast_ts]("nf4ef218d265df7a4_73d85e180247", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_73d85e180247", 37).
+attr[ast_ts]("nf4ef218d265df7a4_73d85e180247", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_18321fc349a4", name, 0, "nf4ef218d265df7a4_4c321dacd79f").
+node[ast_ts]("nf4ef218d265df7a4_4c321dacd79f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4c321dacd79f", 37).
+attr[ast_ts]("nf4ef218d265df7a4_4c321dacd79f", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_b7a61df95e0a", body, 0, "nf4ef218d265df7a4_abed6d24c040").
+node[ast_ts]("nf4ef218d265df7a4_abed6d24c040", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_abed6d24c040", 37).
+child[ast_ts]("nf4ef218d265df7a4_abed6d24c040", c, 0, "nf4ef218d265df7a4_7c7eb174a0fd").
+node[ast_ts]("nf4ef218d265df7a4_7c7eb174a0fd", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7c7eb174a0fd", 37).
+child[ast_ts]("nf4ef218d265df7a4_7c7eb174a0fd", c, 0, "nf4ef218d265df7a4_d107311d203a").
+node[ast_ts]("nf4ef218d265df7a4_d107311d203a", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d107311d203a", 37).
+child[ast_ts]("nf4ef218d265df7a4_d107311d203a", c, 0, "nf4ef218d265df7a4_c46a3a80b0fa").
+node[ast_ts]("nf4ef218d265df7a4_c46a3a80b0fa", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c46a3a80b0fa", 37).
+child[ast_ts]("nf4ef218d265df7a4_c46a3a80b0fa", function, 0, "nf4ef218d265df7a4_9ea7a60cfb9a").
+node[ast_ts]("nf4ef218d265df7a4_9ea7a60cfb9a", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9ea7a60cfb9a", 37).
+attr[ast_ts]("nf4ef218d265df7a4_9ea7a60cfb9a", text, "print").
+child[ast_ts]("nf4ef218d265df7a4_c46a3a80b0fa", arguments, 0, "nf4ef218d265df7a4_83a0bf778fcf").
+node[ast_ts]("nf4ef218d265df7a4_83a0bf778fcf", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_83a0bf778fcf", 37).
+child[ast_ts]("nf4ef218d265df7a4_83a0bf778fcf", c, 0, "nf4ef218d265df7a4_ce64ad022769").
+node[ast_ts]("nf4ef218d265df7a4_ce64ad022769", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ce64ad022769", 37).
+attr[ast_ts]("nf4ef218d265df7a4_ce64ad022769", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 22, "nf4ef218d265df7a4_10d15bdfeda3").
+node[ast_ts]("nf4ef218d265df7a4_10d15bdfeda3", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_10d15bdfeda3", 38).
+child[ast_ts]("nf4ef218d265df7a4_10d15bdfeda3", signature, 0, "nf4ef218d265df7a4_dde6af438090").
+node[ast_ts]("nf4ef218d265df7a4_dde6af438090", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dde6af438090", 38).
+child[ast_ts]("nf4ef218d265df7a4_dde6af438090", return_type, 0, "nf4ef218d265df7a4_9085d1bb13e2").
+node[ast_ts]("nf4ef218d265df7a4_9085d1bb13e2", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9085d1bb13e2", 38).
+child[ast_ts]("nf4ef218d265df7a4_9085d1bb13e2", c, 0, "nf4ef218d265df7a4_c55a596d67c1").
+node[ast_ts]("nf4ef218d265df7a4_c55a596d67c1", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c55a596d67c1", 38).
+attr[ast_ts]("nf4ef218d265df7a4_c55a596d67c1", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_dde6af438090", name, 0, "nf4ef218d265df7a4_e48e559eac61").
+node[ast_ts]("nf4ef218d265df7a4_e48e559eac61", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e48e559eac61", 38).
+attr[ast_ts]("nf4ef218d265df7a4_e48e559eac61", text, "out").
+child[ast_ts]("nf4ef218d265df7a4_dde6af438090", parameters, 0, "nf4ef218d265df7a4_1fcdd03385d4").
+node[ast_ts]("nf4ef218d265df7a4_1fcdd03385d4", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1fcdd03385d4", 38).
+child[ast_ts]("nf4ef218d265df7a4_1fcdd03385d4", c, 0, "nf4ef218d265df7a4_9def59569ff5").
+node[ast_ts]("nf4ef218d265df7a4_9def59569ff5", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9def59569ff5", 38).
+child[ast_ts]("nf4ef218d265df7a4_9def59569ff5", c, 0, "nf4ef218d265df7a4_644c24dc6bcc").
+node[ast_ts]("nf4ef218d265df7a4_644c24dc6bcc", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_644c24dc6bcc", 38).
+child[ast_ts]("nf4ef218d265df7a4_644c24dc6bcc", c, 0, "nf4ef218d265df7a4_303f9a66632f").
+node[ast_ts]("nf4ef218d265df7a4_303f9a66632f", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_303f9a66632f", 38).
+attr[ast_ts]("nf4ef218d265df7a4_303f9a66632f", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_9def59569ff5", name, 0, "nf4ef218d265df7a4_79fcfe87e1a1").
+node[ast_ts]("nf4ef218d265df7a4_79fcfe87e1a1", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_79fcfe87e1a1", 38).
+attr[ast_ts]("nf4ef218d265df7a4_79fcfe87e1a1", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_10d15bdfeda3", body, 0, "nf4ef218d265df7a4_e45b48724d0b").
+node[ast_ts]("nf4ef218d265df7a4_e45b48724d0b", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e45b48724d0b", 38).
+child[ast_ts]("nf4ef218d265df7a4_e45b48724d0b", c, 0, "nf4ef218d265df7a4_5f037e742935").
+node[ast_ts]("nf4ef218d265df7a4_5f037e742935", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5f037e742935", 38).
+child[ast_ts]("nf4ef218d265df7a4_5f037e742935", c, 0, "nf4ef218d265df7a4_1364551ef823").
+node[ast_ts]("nf4ef218d265df7a4_1364551ef823", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1364551ef823", 38).
+child[ast_ts]("nf4ef218d265df7a4_1364551ef823", c, 0, "nf4ef218d265df7a4_c798384e7c72").
+node[ast_ts]("nf4ef218d265df7a4_c798384e7c72", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c798384e7c72", 38).
+child[ast_ts]("nf4ef218d265df7a4_c798384e7c72", function, 0, "nf4ef218d265df7a4_d4afe617bb7c").
+node[ast_ts]("nf4ef218d265df7a4_d4afe617bb7c", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d4afe617bb7c", 38).
+child[ast_ts]("nf4ef218d265df7a4_d4afe617bb7c", object, 0, "nf4ef218d265df7a4_6766af0b67e1").
+node[ast_ts]("nf4ef218d265df7a4_6766af0b67e1", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6766af0b67e1", 38).
+attr[ast_ts]("nf4ef218d265df7a4_6766af0b67e1", text, "stdout").
+child[ast_ts]("nf4ef218d265df7a4_d4afe617bb7c", property, 0, "nf4ef218d265df7a4_f373af4bb949").
+node[ast_ts]("nf4ef218d265df7a4_f373af4bb949", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f373af4bb949", 38).
+attr[ast_ts]("nf4ef218d265df7a4_f373af4bb949", text, "writeln").
+child[ast_ts]("nf4ef218d265df7a4_c798384e7c72", arguments, 0, "nf4ef218d265df7a4_977bd268c1be").
+node[ast_ts]("nf4ef218d265df7a4_977bd268c1be", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_977bd268c1be", 38).
+child[ast_ts]("nf4ef218d265df7a4_977bd268c1be", c, 0, "nf4ef218d265df7a4_1b9988da1624").
+node[ast_ts]("nf4ef218d265df7a4_1b9988da1624", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1b9988da1624", 38).
+attr[ast_ts]("nf4ef218d265df7a4_1b9988da1624", text, "s").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 23, "nf4ef218d265df7a4_2644b89adf40").
+node[ast_ts]("nf4ef218d265df7a4_2644b89adf40", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2644b89adf40", 39).
+child[ast_ts]("nf4ef218d265df7a4_2644b89adf40", signature, 0, "nf4ef218d265df7a4_6c39a9aa477b").
+node[ast_ts]("nf4ef218d265df7a4_6c39a9aa477b", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6c39a9aa477b", 39).
+child[ast_ts]("nf4ef218d265df7a4_6c39a9aa477b", return_type, 0, "nf4ef218d265df7a4_e0acc5930699").
+node[ast_ts]("nf4ef218d265df7a4_e0acc5930699", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e0acc5930699", 39).
+child[ast_ts]("nf4ef218d265df7a4_e0acc5930699", c, 0, "nf4ef218d265df7a4_d4ead39c10d8").
+node[ast_ts]("nf4ef218d265df7a4_d4ead39c10d8", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d4ead39c10d8", 39).
+attr[ast_ts]("nf4ef218d265df7a4_d4ead39c10d8", text, "String").
+attr[ast_ts]("nf4ef218d265df7a4_e0acc5930699", token, "?").
+child[ast_ts]("nf4ef218d265df7a4_6c39a9aa477b", name, 0, "nf4ef218d265df7a4_c987b6f726e5").
+node[ast_ts]("nf4ef218d265df7a4_c987b6f726e5", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c987b6f726e5", 39).
+attr[ast_ts]("nf4ef218d265df7a4_c987b6f726e5", text, "ask").
+child[ast_ts]("nf4ef218d265df7a4_6c39a9aa477b", parameters, 0, "nf4ef218d265df7a4_2067a1f4cdac").
+node[ast_ts]("nf4ef218d265df7a4_2067a1f4cdac", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2067a1f4cdac", 39).
+attr[ast_ts]("nf4ef218d265df7a4_2067a1f4cdac", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_2644b89adf40", body, 0, "nf4ef218d265df7a4_ee9856198d3f").
+node[ast_ts]("nf4ef218d265df7a4_ee9856198d3f", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ee9856198d3f", 39).
+child[ast_ts]("nf4ef218d265df7a4_ee9856198d3f", c, 0, "nf4ef218d265df7a4_e19793373d86").
+node[ast_ts]("nf4ef218d265df7a4_e19793373d86", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e19793373d86", 39).
+child[ast_ts]("nf4ef218d265df7a4_e19793373d86", function, 0, "nf4ef218d265df7a4_748ca69d6eb7").
+node[ast_ts]("nf4ef218d265df7a4_748ca69d6eb7", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_748ca69d6eb7", 39).
+child[ast_ts]("nf4ef218d265df7a4_748ca69d6eb7", object, 0, "nf4ef218d265df7a4_ca7719abbbbb").
+node[ast_ts]("nf4ef218d265df7a4_ca7719abbbbb", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ca7719abbbbb", 39).
+attr[ast_ts]("nf4ef218d265df7a4_ca7719abbbbb", text, "stdin").
+child[ast_ts]("nf4ef218d265df7a4_748ca69d6eb7", property, 0, "nf4ef218d265df7a4_c45cc311ba1f").
+node[ast_ts]("nf4ef218d265df7a4_c45cc311ba1f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c45cc311ba1f", 39).
+attr[ast_ts]("nf4ef218d265df7a4_c45cc311ba1f", text, "readLineSync").
+child[ast_ts]("nf4ef218d265df7a4_e19793373d86", arguments, 0, "nf4ef218d265df7a4_df70b4ad5b70").
+node[ast_ts]("nf4ef218d265df7a4_df70b4ad5b70", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_df70b4ad5b70", 39).
+attr[ast_ts]("nf4ef218d265df7a4_df70b4ad5b70", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 24, "nf4ef218d265df7a4_b732acc8164f").
+node[ast_ts]("nf4ef218d265df7a4_b732acc8164f", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b732acc8164f", 40).
+child[ast_ts]("nf4ef218d265df7a4_b732acc8164f", signature, 0, "nf4ef218d265df7a4_8cdf26a53c8a").
+node[ast_ts]("nf4ef218d265df7a4_8cdf26a53c8a", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8cdf26a53c8a", 40).
+child[ast_ts]("nf4ef218d265df7a4_8cdf26a53c8a", return_type, 0, "nf4ef218d265df7a4_5b208ba15bab").
+node[ast_ts]("nf4ef218d265df7a4_5b208ba15bab", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5b208ba15bab", 40).
+child[ast_ts]("nf4ef218d265df7a4_5b208ba15bab", c, 0, "nf4ef218d265df7a4_c3593932a0c6").
+node[ast_ts]("nf4ef218d265df7a4_c3593932a0c6", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c3593932a0c6", 40).
+attr[ast_ts]("nf4ef218d265df7a4_c3593932a0c6", text, "int").
+child[ast_ts]("nf4ef218d265df7a4_8cdf26a53c8a", name, 0, "nf4ef218d265df7a4_18a514279ca6").
+node[ast_ts]("nf4ef218d265df7a4_18a514279ca6", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18a514279ca6", 40).
+attr[ast_ts]("nf4ef218d265df7a4_18a514279ca6", text, "pure").
+child[ast_ts]("nf4ef218d265df7a4_8cdf26a53c8a", parameters, 0, "nf4ef218d265df7a4_0983fbdf2891").
+node[ast_ts]("nf4ef218d265df7a4_0983fbdf2891", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0983fbdf2891", 40).
+child[ast_ts]("nf4ef218d265df7a4_0983fbdf2891", c, 0, "nf4ef218d265df7a4_a89bbfd93ba2").
+node[ast_ts]("nf4ef218d265df7a4_a89bbfd93ba2", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a89bbfd93ba2", 40).
+child[ast_ts]("nf4ef218d265df7a4_a89bbfd93ba2", c, 0, "nf4ef218d265df7a4_8492536d60d4").
+node[ast_ts]("nf4ef218d265df7a4_8492536d60d4", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8492536d60d4", 40).
+child[ast_ts]("nf4ef218d265df7a4_8492536d60d4", c, 0, "nf4ef218d265df7a4_8f4694b6f5d0").
+node[ast_ts]("nf4ef218d265df7a4_8f4694b6f5d0", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8f4694b6f5d0", 40).
+attr[ast_ts]("nf4ef218d265df7a4_8f4694b6f5d0", text, "int").
+child[ast_ts]("nf4ef218d265df7a4_a89bbfd93ba2", name, 0, "nf4ef218d265df7a4_a8ef525183d7").
+node[ast_ts]("nf4ef218d265df7a4_a8ef525183d7", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a8ef525183d7", 40).
+attr[ast_ts]("nf4ef218d265df7a4_a8ef525183d7", text, "a").
+child[ast_ts]("nf4ef218d265df7a4_b732acc8164f", body, 0, "nf4ef218d265df7a4_7b9745495ca1").
+node[ast_ts]("nf4ef218d265df7a4_7b9745495ca1", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7b9745495ca1", 40).
+child[ast_ts]("nf4ef218d265df7a4_7b9745495ca1", c, 0, "nf4ef218d265df7a4_677434ef34c7").
+node[ast_ts]("nf4ef218d265df7a4_677434ef34c7", dart, additive_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_677434ef34c7", 40).
+child[ast_ts]("nf4ef218d265df7a4_677434ef34c7", c, 0, "nf4ef218d265df7a4_e3efd6deea39").
+node[ast_ts]("nf4ef218d265df7a4_e3efd6deea39", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e3efd6deea39", 40).
+attr[ast_ts]("nf4ef218d265df7a4_e3efd6deea39", text, "a").
+child[ast_ts]("nf4ef218d265df7a4_677434ef34c7", operator, 0, "nf4ef218d265df7a4_d3efd1c64de6").
+node[ast_ts]("nf4ef218d265df7a4_d3efd1c64de6", dart, additive_operator, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d3efd1c64de6", 40).
+attr[ast_ts]("nf4ef218d265df7a4_d3efd1c64de6", text, "+").
+attr[ast_ts]("nf4ef218d265df7a4_d3efd1c64de6", token, "+").
+child[ast_ts]("nf4ef218d265df7a4_677434ef34c7", c, 1, "nf4ef218d265df7a4_3bd2b0581cea").
+node[ast_ts]("nf4ef218d265df7a4_3bd2b0581cea", dart, decimal_integer_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3bd2b0581cea", 40).
+attr[ast_ts]("nf4ef218d265df7a4_3bd2b0581cea", text, "1").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 25, "nf4ef218d265df7a4_6cf71f0be5b3").
+node[ast_ts]("nf4ef218d265df7a4_6cf71f0be5b3", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6cf71f0be5b3", 42).
+child[ast_ts]("nf4ef218d265df7a4_6cf71f0be5b3", signature, 0, "nf4ef218d265df7a4_f5d4e6cb6d77").
+node[ast_ts]("nf4ef218d265df7a4_f5d4e6cb6d77", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f5d4e6cb6d77", 42).
+child[ast_ts]("nf4ef218d265df7a4_f5d4e6cb6d77", return_type, 0, "nf4ef218d265df7a4_68fe3f62abb3").
+node[ast_ts]("nf4ef218d265df7a4_68fe3f62abb3", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_68fe3f62abb3", 42).
+child[ast_ts]("nf4ef218d265df7a4_68fe3f62abb3", c, 0, "nf4ef218d265df7a4_5c5d43cb84e5").
+node[ast_ts]("nf4ef218d265df7a4_5c5d43cb84e5", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5c5d43cb84e5", 42).
+attr[ast_ts]("nf4ef218d265df7a4_5c5d43cb84e5", text, "void").
+child[ast_ts]("nf4ef218d265df7a4_f5d4e6cb6d77", name, 0, "nf4ef218d265df7a4_1f7497539fb1").
+node[ast_ts]("nf4ef218d265df7a4_1f7497539fb1", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1f7497539fb1", 42).
+attr[ast_ts]("nf4ef218d265df7a4_1f7497539fb1", text, "retryAll").
+child[ast_ts]("nf4ef218d265df7a4_f5d4e6cb6d77", parameters, 0, "nf4ef218d265df7a4_34bd4db67da8").
+node[ast_ts]("nf4ef218d265df7a4_34bd4db67da8", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_34bd4db67da8", 42).
+child[ast_ts]("nf4ef218d265df7a4_34bd4db67da8", c, 0, "nf4ef218d265df7a4_2c5470f8e00c").
+node[ast_ts]("nf4ef218d265df7a4_2c5470f8e00c", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2c5470f8e00c", 42).
+child[ast_ts]("nf4ef218d265df7a4_2c5470f8e00c", c, 0, "nf4ef218d265df7a4_ae0db5311b87").
+node[ast_ts]("nf4ef218d265df7a4_ae0db5311b87", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ae0db5311b87", 42).
+child[ast_ts]("nf4ef218d265df7a4_ae0db5311b87", c, 0, "nf4ef218d265df7a4_639c1d84e161").
+node[ast_ts]("nf4ef218d265df7a4_639c1d84e161", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_639c1d84e161", 42).
+attr[ast_ts]("nf4ef218d265df7a4_639c1d84e161", text, "Api").
+child[ast_ts]("nf4ef218d265df7a4_2c5470f8e00c", name, 0, "nf4ef218d265df7a4_ce40b9c8e910").
+node[ast_ts]("nf4ef218d265df7a4_ce40b9c8e910", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ce40b9c8e910", 42).
+attr[ast_ts]("nf4ef218d265df7a4_ce40b9c8e910", text, "api").
+child[ast_ts]("nf4ef218d265df7a4_34bd4db67da8", c, 1, "nf4ef218d265df7a4_cf8be5878df9").
+node[ast_ts]("nf4ef218d265df7a4_cf8be5878df9", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cf8be5878df9", 42).
+child[ast_ts]("nf4ef218d265df7a4_cf8be5878df9", c, 0, "nf4ef218d265df7a4_fd072739c736").
+node[ast_ts]("nf4ef218d265df7a4_fd072739c736", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fd072739c736", 42).
+child[ast_ts]("nf4ef218d265df7a4_fd072739c736", c, 0, "nf4ef218d265df7a4_29e5dd7db7dc").
+node[ast_ts]("nf4ef218d265df7a4_29e5dd7db7dc", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_29e5dd7db7dc", 42).
+attr[ast_ts]("nf4ef218d265df7a4_29e5dd7db7dc", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_cf8be5878df9", name, 0, "nf4ef218d265df7a4_a19237d69e24").
+node[ast_ts]("nf4ef218d265df7a4_a19237d69e24", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a19237d69e24", 42).
+attr[ast_ts]("nf4ef218d265df7a4_a19237d69e24", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_6cf71f0be5b3", body, 0, "nf4ef218d265df7a4_18ca4321acb9").
+node[ast_ts]("nf4ef218d265df7a4_18ca4321acb9", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18ca4321acb9", 42).
+child[ast_ts]("nf4ef218d265df7a4_18ca4321acb9", c, 0, "nf4ef218d265df7a4_65d1ee942fae").
+node[ast_ts]("nf4ef218d265df7a4_65d1ee942fae", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_65d1ee942fae", 42).
+child[ast_ts]("nf4ef218d265df7a4_65d1ee942fae", c, 0, "nf4ef218d265df7a4_4dea82c72e4b").
+node[ast_ts]("nf4ef218d265df7a4_4dea82c72e4b", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4dea82c72e4b", 42).
+child[ast_ts]("nf4ef218d265df7a4_4dea82c72e4b", c, 0, "nf4ef218d265df7a4_30bb09051231").
+node[ast_ts]("nf4ef218d265df7a4_30bb09051231", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_30bb09051231", 42).
+child[ast_ts]("nf4ef218d265df7a4_30bb09051231", function, 0, "nf4ef218d265df7a4_20f6f8ac13db").
+node[ast_ts]("nf4ef218d265df7a4_20f6f8ac13db", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_20f6f8ac13db", 42).
+child[ast_ts]("nf4ef218d265df7a4_20f6f8ac13db", object, 0, "nf4ef218d265df7a4_28a7f45b9d5d").
+node[ast_ts]("nf4ef218d265df7a4_28a7f45b9d5d", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_28a7f45b9d5d", 42).
+attr[ast_ts]("nf4ef218d265df7a4_28a7f45b9d5d", text, "api").
+child[ast_ts]("nf4ef218d265df7a4_20f6f8ac13db", property, 0, "nf4ef218d265df7a4_861f87930d93").
+node[ast_ts]("nf4ef218d265df7a4_861f87930d93", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_861f87930d93", 42).
+attr[ast_ts]("nf4ef218d265df7a4_861f87930d93", text, "fetch").
+child[ast_ts]("nf4ef218d265df7a4_30bb09051231", arguments, 0, "nf4ef218d265df7a4_466788d36316").
+node[ast_ts]("nf4ef218d265df7a4_466788d36316", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_466788d36316", 42).
+child[ast_ts]("nf4ef218d265df7a4_466788d36316", c, 0, "nf4ef218d265df7a4_6a0c583111ed").
+node[ast_ts]("nf4ef218d265df7a4_6a0c583111ed", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_6a0c583111ed", 42).
+attr[ast_ts]("nf4ef218d265df7a4_6a0c583111ed", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_65d1ee942fae", c, 1, "nf4ef218d265df7a4_8991c27a0df7").
+node[ast_ts]("nf4ef218d265df7a4_8991c27a0df7", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8991c27a0df7", 42).
+child[ast_ts]("nf4ef218d265df7a4_8991c27a0df7", c, 0, "nf4ef218d265df7a4_d99215c5310b").
+node[ast_ts]("nf4ef218d265df7a4_d99215c5310b", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d99215c5310b", 42).
+child[ast_ts]("nf4ef218d265df7a4_d99215c5310b", function, 0, "nf4ef218d265df7a4_f6921037a775").
+node[ast_ts]("nf4ef218d265df7a4_f6921037a775", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f6921037a775", 42).
+attr[ast_ts]("nf4ef218d265df7a4_f6921037a775", text, "nap").
+child[ast_ts]("nf4ef218d265df7a4_d99215c5310b", arguments, 0, "nf4ef218d265df7a4_16cc3b52c953").
+node[ast_ts]("nf4ef218d265df7a4_16cc3b52c953", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_16cc3b52c953", 42).
+attr[ast_ts]("nf4ef218d265df7a4_16cc3b52c953", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 26, "nf4ef218d265df7a4_de9dde22c79d").
+node[ast_ts]("nf4ef218d265df7a4_de9dde22c79d", dart, function_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_de9dde22c79d", 43).
+child[ast_ts]("nf4ef218d265df7a4_de9dde22c79d", signature, 0, "nf4ef218d265df7a4_1a305c20bb90").
+node[ast_ts]("nf4ef218d265df7a4_1a305c20bb90", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1a305c20bb90", 43).
+child[ast_ts]("nf4ef218d265df7a4_1a305c20bb90", return_type, 0, "nf4ef218d265df7a4_18dd088544f3").
+node[ast_ts]("nf4ef218d265df7a4_18dd088544f3", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_18dd088544f3", 43).
+child[ast_ts]("nf4ef218d265df7a4_18dd088544f3", c, 0, "nf4ef218d265df7a4_f4f74e27c7f0").
+node[ast_ts]("nf4ef218d265df7a4_f4f74e27c7f0", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f4f74e27c7f0", 43).
+attr[ast_ts]("nf4ef218d265df7a4_f4f74e27c7f0", text, "String").
+child[ast_ts]("nf4ef218d265df7a4_1a305c20bb90", name, 0, "nf4ef218d265df7a4_92cc695880ef").
+node[ast_ts]("nf4ef218d265df7a4_92cc695880ef", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_92cc695880ef", 43).
+attr[ast_ts]("nf4ef218d265df7a4_92cc695880ef", text, "own").
+child[ast_ts]("nf4ef218d265df7a4_1a305c20bb90", parameters, 0, "nf4ef218d265df7a4_0606c07330c5").
+node[ast_ts]("nf4ef218d265df7a4_0606c07330c5", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0606c07330c5", 43).
+attr[ast_ts]("nf4ef218d265df7a4_0606c07330c5", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_de9dde22c79d", body, 0, "nf4ef218d265df7a4_b1a1862b928b").
+node[ast_ts]("nf4ef218d265df7a4_b1a1862b928b", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b1a1862b928b", 43).
+child[ast_ts]("nf4ef218d265df7a4_b1a1862b928b", c, 0, "nf4ef218d265df7a4_5cab343f0be9").
+node[ast_ts]("nf4ef218d265df7a4_5cab343f0be9", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5cab343f0be9", 43).
+child[ast_ts]("nf4ef218d265df7a4_5cab343f0be9", function, 0, "nf4ef218d265df7a4_e4a4160079be").
+node[ast_ts]("nf4ef218d265df7a4_e4a4160079be", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e4a4160079be", 43).
+attr[ast_ts]("nf4ef218d265df7a4_e4a4160079be", text, "slurp").
+child[ast_ts]("nf4ef218d265df7a4_5cab343f0be9", arguments, 0, "nf4ef218d265df7a4_f4694ca2c5c5").
+node[ast_ts]("nf4ef218d265df7a4_f4694ca2c5c5", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f4694ca2c5c5", 43).
+child[ast_ts]("nf4ef218d265df7a4_f4694ca2c5c5", c, 0, "nf4ef218d265df7a4_e21e2ff5777c").
+node[ast_ts]("nf4ef218d265df7a4_e21e2ff5777c", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e21e2ff5777c", 43).
+child[ast_ts]("nf4ef218d265df7a4_e21e2ff5777c", c, 0, "nf4ef218d265df7a4_1e16085f7d60").
+node[ast_ts]("nf4ef218d265df7a4_1e16085f7d60", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1e16085f7d60", 43).
+child[ast_ts]("nf4ef218d265df7a4_1e16085f7d60", c, 0, "nf4ef218d265df7a4_622df3d02863").
+node[ast_ts]("nf4ef218d265df7a4_622df3d02863", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_622df3d02863", 43).
+attr[ast_ts]("nf4ef218d265df7a4_622df3d02863", text, "x").
+child[ast_ts]("nf4ef218d265df7a4_root", c, 27, "nf4ef218d265df7a4_16e2e2b1b688").
+node[ast_ts]("nf4ef218d265df7a4_16e2e2b1b688", dart, class_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_16e2e2b1b688", 45).
+last[ast_ts]("nf4ef218d265df7a4_16e2e2b1b688", 52).
+child[ast_ts]("nf4ef218d265df7a4_16e2e2b1b688", name, 0, "nf4ef218d265df7a4_ee0bf73e221f").
+node[ast_ts]("nf4ef218d265df7a4_ee0bf73e221f", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ee0bf73e221f", 45).
+attr[ast_ts]("nf4ef218d265df7a4_ee0bf73e221f", text, "Wrapped").
+child[ast_ts]("nf4ef218d265df7a4_16e2e2b1b688", body, 0, "nf4ef218d265df7a4_f62011226341").
+node[ast_ts]("nf4ef218d265df7a4_f62011226341", dart, class_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f62011226341", 45).
+last[ast_ts]("nf4ef218d265df7a4_f62011226341", 52).
+child[ast_ts]("nf4ef218d265df7a4_f62011226341", c, 0, "nf4ef218d265df7a4_624a6075eb38").
+node[ast_ts]("nf4ef218d265df7a4_624a6075eb38", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_624a6075eb38", 46).
+child[ast_ts]("nf4ef218d265df7a4_624a6075eb38", c, 0, "nf4ef218d265df7a4_b6942aa6ba81").
+node[ast_ts]("nf4ef218d265df7a4_b6942aa6ba81", dart, declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b6942aa6ba81", 46).
+child[ast_ts]("nf4ef218d265df7a4_b6942aa6ba81", c, 0, "nf4ef218d265df7a4_e37115306e5d").
+node[ast_ts]("nf4ef218d265df7a4_e37115306e5d", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e37115306e5d", 46).
+child[ast_ts]("nf4ef218d265df7a4_e37115306e5d", c, 0, "nf4ef218d265df7a4_a8f35e9ff2d8").
+node[ast_ts]("nf4ef218d265df7a4_a8f35e9ff2d8", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a8f35e9ff2d8", 46).
+attr[ast_ts]("nf4ef218d265df7a4_a8f35e9ff2d8", text, "HttpClient").
+attr[ast_ts]("nf4ef218d265df7a4_e37115306e5d", token, "?").
+child[ast_ts]("nf4ef218d265df7a4_b6942aa6ba81", c, 1, "nf4ef218d265df7a4_2625f84468eb").
+node[ast_ts]("nf4ef218d265df7a4_2625f84468eb", dart, initialized_identifier_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2625f84468eb", 46).
+child[ast_ts]("nf4ef218d265df7a4_2625f84468eb", c, 0, "nf4ef218d265df7a4_f885ba287363").
+node[ast_ts]("nf4ef218d265df7a4_f885ba287363", dart, initialized_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f885ba287363", 46).
+child[ast_ts]("nf4ef218d265df7a4_f885ba287363", name, 0, "nf4ef218d265df7a4_04e55eb0d3e9").
+node[ast_ts]("nf4ef218d265df7a4_04e55eb0d3e9", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_04e55eb0d3e9", 46).
+attr[ast_ts]("nf4ef218d265df7a4_04e55eb0d3e9", text, "_inner").
+child[ast_ts]("nf4ef218d265df7a4_f62011226341", c, 1, "nf4ef218d265df7a4_7d2d1a5e2535").
+node[ast_ts]("nf4ef218d265df7a4_7d2d1a5e2535", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7d2d1a5e2535", 47).
+child[ast_ts]("nf4ef218d265df7a4_7d2d1a5e2535", c, 0, "nf4ef218d265df7a4_21d54b388bf6").
+node[ast_ts]("nf4ef218d265df7a4_21d54b388bf6", dart, declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_21d54b388bf6", 47).
+child[ast_ts]("nf4ef218d265df7a4_21d54b388bf6", c, 0, "nf4ef218d265df7a4_f6a2d033d1fd").
+node[ast_ts]("nf4ef218d265df7a4_f6a2d033d1fd", dart, constructor_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f6a2d033d1fd", 47).
+child[ast_ts]("nf4ef218d265df7a4_f6a2d033d1fd", name, 0, "nf4ef218d265df7a4_dd0192435f29").
+node[ast_ts]("nf4ef218d265df7a4_dd0192435f29", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_dd0192435f29", 47).
+attr[ast_ts]("nf4ef218d265df7a4_dd0192435f29", text, "Wrapped").
+child[ast_ts]("nf4ef218d265df7a4_f6a2d033d1fd", parameters, 0, "nf4ef218d265df7a4_87255f09af29").
+node[ast_ts]("nf4ef218d265df7a4_87255f09af29", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_87255f09af29", 47).
+child[ast_ts]("nf4ef218d265df7a4_87255f09af29", c, 0, "nf4ef218d265df7a4_fba8cc95cd8b").
+node[ast_ts]("nf4ef218d265df7a4_fba8cc95cd8b", dart, optional_formal_parameters, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fba8cc95cd8b", 47).
+child[ast_ts]("nf4ef218d265df7a4_fba8cc95cd8b", c, 0, "nf4ef218d265df7a4_f9ed532959b3").
+node[ast_ts]("nf4ef218d265df7a4_f9ed532959b3", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f9ed532959b3", 47).
+child[ast_ts]("nf4ef218d265df7a4_f9ed532959b3", c, 0, "nf4ef218d265df7a4_b544195b9822").
+node[ast_ts]("nf4ef218d265df7a4_b544195b9822", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b544195b9822", 47).
+child[ast_ts]("nf4ef218d265df7a4_b544195b9822", c, 0, "nf4ef218d265df7a4_7efca6144714").
+node[ast_ts]("nf4ef218d265df7a4_7efca6144714", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_7efca6144714", 47).
+attr[ast_ts]("nf4ef218d265df7a4_7efca6144714", text, "HttpClient").
+attr[ast_ts]("nf4ef218d265df7a4_b544195b9822", token, "?").
+child[ast_ts]("nf4ef218d265df7a4_f9ed532959b3", name, 0, "nf4ef218d265df7a4_a796b5847236").
+node[ast_ts]("nf4ef218d265df7a4_a796b5847236", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a796b5847236", 47).
+attr[ast_ts]("nf4ef218d265df7a4_a796b5847236", text, "inner").
+child[ast_ts]("nf4ef218d265df7a4_21d54b388bf6", c, 1, "nf4ef218d265df7a4_997408bf6f28").
+node[ast_ts]("nf4ef218d265df7a4_997408bf6f28", dart, initializers, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_997408bf6f28", 47).
+child[ast_ts]("nf4ef218d265df7a4_997408bf6f28", c, 0, "nf4ef218d265df7a4_2660954adab0").
+node[ast_ts]("nf4ef218d265df7a4_2660954adab0", dart, initializer_list_entry, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_2660954adab0", 47).
+child[ast_ts]("nf4ef218d265df7a4_2660954adab0", c, 0, "nf4ef218d265df7a4_3e78caf99f54").
+node[ast_ts]("nf4ef218d265df7a4_3e78caf99f54", dart, field_initializer, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_3e78caf99f54", 47).
+child[ast_ts]("nf4ef218d265df7a4_3e78caf99f54", name, 0, "nf4ef218d265df7a4_4eafe823a9ee").
+node[ast_ts]("nf4ef218d265df7a4_4eafe823a9ee", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_4eafe823a9ee", 47).
+attr[ast_ts]("nf4ef218d265df7a4_4eafe823a9ee", text, "_inner").
+attr[ast_ts]("nf4ef218d265df7a4_3e78caf99f54", token, "=").
+child[ast_ts]("nf4ef218d265df7a4_3e78caf99f54", value, 0, "nf4ef218d265df7a4_c4685903b348").
+node[ast_ts]("nf4ef218d265df7a4_c4685903b348", dart, if_null_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c4685903b348", 47).
+child[ast_ts]("nf4ef218d265df7a4_c4685903b348", c, 0, "nf4ef218d265df7a4_a12aa4d788cf").
+node[ast_ts]("nf4ef218d265df7a4_a12aa4d788cf", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a12aa4d788cf", 47).
+attr[ast_ts]("nf4ef218d265df7a4_a12aa4d788cf", text, "inner").
+attr[ast_ts]("nf4ef218d265df7a4_c4685903b348", token, "??").
+child[ast_ts]("nf4ef218d265df7a4_c4685903b348", c, 1, "nf4ef218d265df7a4_b503148357c1").
+node[ast_ts]("nf4ef218d265df7a4_b503148357c1", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b503148357c1", 47).
+child[ast_ts]("nf4ef218d265df7a4_b503148357c1", function, 0, "nf4ef218d265df7a4_63f7118b5187").
+node[ast_ts]("nf4ef218d265df7a4_63f7118b5187", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_63f7118b5187", 47).
+attr[ast_ts]("nf4ef218d265df7a4_63f7118b5187", text, "HttpClient").
+child[ast_ts]("nf4ef218d265df7a4_b503148357c1", arguments, 0, "nf4ef218d265df7a4_9a3f5cf2dab3").
+node[ast_ts]("nf4ef218d265df7a4_9a3f5cf2dab3", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9a3f5cf2dab3", 47).
+attr[ast_ts]("nf4ef218d265df7a4_9a3f5cf2dab3", text, "()").
+child[ast_ts]("nf4ef218d265df7a4_f62011226341", c, 2, "nf4ef218d265df7a4_1f18456a3683").
+node[ast_ts]("nf4ef218d265df7a4_1f18456a3683", dart, member_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1f18456a3683", 48).
+last[ast_ts]("nf4ef218d265df7a4_1f18456a3683", 51).
+child[ast_ts]("nf4ef218d265df7a4_1f18456a3683", c, 0, "nf4ef218d265df7a4_86b21cbb62fe").
+node[ast_ts]("nf4ef218d265df7a4_86b21cbb62fe", dart, method_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_86b21cbb62fe", 48).
+last[ast_ts]("nf4ef218d265df7a4_86b21cbb62fe", 51).
+child[ast_ts]("nf4ef218d265df7a4_86b21cbb62fe", signature, 0, "nf4ef218d265df7a4_5e585add6c84").
+node[ast_ts]("nf4ef218d265df7a4_5e585add6c84", dart, method_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_5e585add6c84", 48).
+child[ast_ts]("nf4ef218d265df7a4_5e585add6c84", c, 0, "nf4ef218d265df7a4_b3561b71ef41").
+node[ast_ts]("nf4ef218d265df7a4_b3561b71ef41", dart, function_signature, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_b3561b71ef41", 48).
+child[ast_ts]("nf4ef218d265df7a4_b3561b71ef41", return_type, 0, "nf4ef218d265df7a4_26fbfa52d582").
+node[ast_ts]("nf4ef218d265df7a4_26fbfa52d582", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_26fbfa52d582", 48).
+child[ast_ts]("nf4ef218d265df7a4_26fbfa52d582", c, 0, "nf4ef218d265df7a4_996919511f1b").
+node[ast_ts]("nf4ef218d265df7a4_996919511f1b", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_996919511f1b", 48).
+attr[ast_ts]("nf4ef218d265df7a4_996919511f1b", text, "Future").
+child[ast_ts]("nf4ef218d265df7a4_26fbfa52d582", c, 1, "nf4ef218d265df7a4_971249c06fda").
+node[ast_ts]("nf4ef218d265df7a4_971249c06fda", dart, type_arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_971249c06fda", 48).
+attr[ast_ts]("nf4ef218d265df7a4_971249c06fda", token, "<").
+child[ast_ts]("nf4ef218d265df7a4_971249c06fda", c, 0, "nf4ef218d265df7a4_ef9b6ec8a274").
+node[ast_ts]("nf4ef218d265df7a4_ef9b6ec8a274", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ef9b6ec8a274", 48).
+child[ast_ts]("nf4ef218d265df7a4_ef9b6ec8a274", c, 0, "nf4ef218d265df7a4_d8c02418f939").
+node[ast_ts]("nf4ef218d265df7a4_d8c02418f939", dart, void_type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d8c02418f939", 48).
+attr[ast_ts]("nf4ef218d265df7a4_d8c02418f939", text, "void").
+attr[ast_ts]("nf4ef218d265df7a4_971249c06fda", token, ">").
+child[ast_ts]("nf4ef218d265df7a4_b3561b71ef41", name, 0, "nf4ef218d265df7a4_088989b5f986").
+node[ast_ts]("nf4ef218d265df7a4_088989b5f986", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_088989b5f986", 48).
+attr[ast_ts]("nf4ef218d265df7a4_088989b5f986", text, "send").
+child[ast_ts]("nf4ef218d265df7a4_b3561b71ef41", parameters, 0, "nf4ef218d265df7a4_fe30ee47dee1").
+node[ast_ts]("nf4ef218d265df7a4_fe30ee47dee1", dart, formal_parameter_list, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_fe30ee47dee1", 48).
+child[ast_ts]("nf4ef218d265df7a4_fe30ee47dee1", c, 0, "nf4ef218d265df7a4_a85964016cba").
+node[ast_ts]("nf4ef218d265df7a4_a85964016cba", dart, formal_parameter, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a85964016cba", 48).
+child[ast_ts]("nf4ef218d265df7a4_a85964016cba", c, 0, "nf4ef218d265df7a4_56a5483c3345").
+node[ast_ts]("nf4ef218d265df7a4_56a5483c3345", dart, type, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_56a5483c3345", 48).
+child[ast_ts]("nf4ef218d265df7a4_56a5483c3345", c, 0, "nf4ef218d265df7a4_f38fbbf9e961").
+node[ast_ts]("nf4ef218d265df7a4_f38fbbf9e961", dart, type_identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f38fbbf9e961", 48).
+attr[ast_ts]("nf4ef218d265df7a4_f38fbbf9e961", text, "Uri").
+child[ast_ts]("nf4ef218d265df7a4_a85964016cba", name, 0, "nf4ef218d265df7a4_97485c7a1aa3").
+node[ast_ts]("nf4ef218d265df7a4_97485c7a1aa3", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_97485c7a1aa3", 48).
+attr[ast_ts]("nf4ef218d265df7a4_97485c7a1aa3", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_86b21cbb62fe", body, 0, "nf4ef218d265df7a4_009354cc15ce").
+node[ast_ts]("nf4ef218d265df7a4_009354cc15ce", dart, function_body, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_009354cc15ce", 48).
+last[ast_ts]("nf4ef218d265df7a4_009354cc15ce", 51).
+attr[ast_ts]("nf4ef218d265df7a4_009354cc15ce", token, "async").
+child[ast_ts]("nf4ef218d265df7a4_009354cc15ce", c, 0, "nf4ef218d265df7a4_0b5dee64842d").
+node[ast_ts]("nf4ef218d265df7a4_0b5dee64842d", dart, block, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_0b5dee64842d", 48).
+last[ast_ts]("nf4ef218d265df7a4_0b5dee64842d", 51).
+child[ast_ts]("nf4ef218d265df7a4_0b5dee64842d", c, 0, "nf4ef218d265df7a4_05bc2e9a6c13").
+node[ast_ts]("nf4ef218d265df7a4_05bc2e9a6c13", dart, local_variable_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_05bc2e9a6c13", 49).
+child[ast_ts]("nf4ef218d265df7a4_05bc2e9a6c13", c, 0, "nf4ef218d265df7a4_03d48f44462a").
+node[ast_ts]("nf4ef218d265df7a4_03d48f44462a", dart, initialized_variable_declaration, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_03d48f44462a", 49).
+attr[ast_ts]("nf4ef218d265df7a4_03d48f44462a", token, "final").
+child[ast_ts]("nf4ef218d265df7a4_03d48f44462a", name, 0, "nf4ef218d265df7a4_f30f8c08056d").
+node[ast_ts]("nf4ef218d265df7a4_f30f8c08056d", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_f30f8c08056d", 49).
+attr[ast_ts]("nf4ef218d265df7a4_f30f8c08056d", text, "req").
+attr[ast_ts]("nf4ef218d265df7a4_03d48f44462a", token, "=").
+child[ast_ts]("nf4ef218d265df7a4_03d48f44462a", value, 0, "nf4ef218d265df7a4_e6236f3bc923").
+node[ast_ts]("nf4ef218d265df7a4_e6236f3bc923", dart, unary_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_e6236f3bc923", 49).
+child[ast_ts]("nf4ef218d265df7a4_e6236f3bc923", c, 0, "nf4ef218d265df7a4_d33e22ce9a4a").
+node[ast_ts]("nf4ef218d265df7a4_d33e22ce9a4a", dart, await_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d33e22ce9a4a", 49).
+attr[ast_ts]("nf4ef218d265df7a4_d33e22ce9a4a", token, "await").
+child[ast_ts]("nf4ef218d265df7a4_d33e22ce9a4a", c, 0, "nf4ef218d265df7a4_1340e9112a05").
+node[ast_ts]("nf4ef218d265df7a4_1340e9112a05", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_1340e9112a05", 49).
+child[ast_ts]("nf4ef218d265df7a4_1340e9112a05", function, 0, "nf4ef218d265df7a4_8bb407fc07c6").
+node[ast_ts]("nf4ef218d265df7a4_8bb407fc07c6", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_8bb407fc07c6", 49).
+child[ast_ts]("nf4ef218d265df7a4_8bb407fc07c6", object, 0, "nf4ef218d265df7a4_418e69bc56d8").
+node[ast_ts]("nf4ef218d265df7a4_418e69bc56d8", dart, null_assertion_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_418e69bc56d8", 49).
+child[ast_ts]("nf4ef218d265df7a4_418e69bc56d8", value, 0, "nf4ef218d265df7a4_cfd5061367cf").
+node[ast_ts]("nf4ef218d265df7a4_cfd5061367cf", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_cfd5061367cf", 49).
+attr[ast_ts]("nf4ef218d265df7a4_cfd5061367cf", text, "_inner").
+attr[ast_ts]("nf4ef218d265df7a4_418e69bc56d8", token, "!").
+child[ast_ts]("nf4ef218d265df7a4_8bb407fc07c6", property, 0, "nf4ef218d265df7a4_367a11730b78").
+node[ast_ts]("nf4ef218d265df7a4_367a11730b78", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_367a11730b78", 49).
+attr[ast_ts]("nf4ef218d265df7a4_367a11730b78", text, "openUrl").
+child[ast_ts]("nf4ef218d265df7a4_1340e9112a05", arguments, 0, "nf4ef218d265df7a4_02e4bf82c40d").
+node[ast_ts]("nf4ef218d265df7a4_02e4bf82c40d", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_02e4bf82c40d", 49).
+child[ast_ts]("nf4ef218d265df7a4_02e4bf82c40d", c, 0, "nf4ef218d265df7a4_97b29711fd4c").
+node[ast_ts]("nf4ef218d265df7a4_97b29711fd4c", dart, string_literal, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_97b29711fd4c", 49).
+child[ast_ts]("nf4ef218d265df7a4_97b29711fd4c", c, 0, "nf4ef218d265df7a4_56c4915d80ae").
+node[ast_ts]("nf4ef218d265df7a4_56c4915d80ae", dart, string_literal_single_quotes, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_56c4915d80ae", 49).
+child[ast_ts]("nf4ef218d265df7a4_56c4915d80ae", c, 0, "nf4ef218d265df7a4_9916fc97327b").
+node[ast_ts]("nf4ef218d265df7a4_9916fc97327b", dart, template_chars_single_single, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_9916fc97327b", 49).
+attr[ast_ts]("nf4ef218d265df7a4_9916fc97327b", text, "GET").
+child[ast_ts]("nf4ef218d265df7a4_02e4bf82c40d", c, 1, "nf4ef218d265df7a4_ef2807aca7c3").
+node[ast_ts]("nf4ef218d265df7a4_ef2807aca7c3", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_ef2807aca7c3", 49).
+attr[ast_ts]("nf4ef218d265df7a4_ef2807aca7c3", text, "u").
+child[ast_ts]("nf4ef218d265df7a4_0b5dee64842d", c, 1, "nf4ef218d265df7a4_c5dde0854814").
+node[ast_ts]("nf4ef218d265df7a4_c5dde0854814", dart, expression_statement, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_c5dde0854814", 50).
+child[ast_ts]("nf4ef218d265df7a4_c5dde0854814", c, 0, "nf4ef218d265df7a4_73dcec0f6b1c").
+node[ast_ts]("nf4ef218d265df7a4_73dcec0f6b1c", dart, unary_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_73dcec0f6b1c", 50).
+child[ast_ts]("nf4ef218d265df7a4_73dcec0f6b1c", c, 0, "nf4ef218d265df7a4_327d4ce0f439").
+node[ast_ts]("nf4ef218d265df7a4_327d4ce0f439", dart, await_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_327d4ce0f439", 50).
+attr[ast_ts]("nf4ef218d265df7a4_327d4ce0f439", token, "await").
+child[ast_ts]("nf4ef218d265df7a4_327d4ce0f439", c, 0, "nf4ef218d265df7a4_d37dd2e8f8d8").
+node[ast_ts]("nf4ef218d265df7a4_d37dd2e8f8d8", dart, call_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d37dd2e8f8d8", 50).
+child[ast_ts]("nf4ef218d265df7a4_d37dd2e8f8d8", function, 0, "nf4ef218d265df7a4_65c475673ccb").
+node[ast_ts]("nf4ef218d265df7a4_65c475673ccb", dart, member_expression, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_65c475673ccb", 50).
+child[ast_ts]("nf4ef218d265df7a4_65c475673ccb", object, 0, "nf4ef218d265df7a4_d9c9f2fefc67").
+node[ast_ts]("nf4ef218d265df7a4_d9c9f2fefc67", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_d9c9f2fefc67", 50).
+attr[ast_ts]("nf4ef218d265df7a4_d9c9f2fefc67", text, "req").
+child[ast_ts]("nf4ef218d265df7a4_65c475673ccb", property, 0, "nf4ef218d265df7a4_a02352a44891").
+node[ast_ts]("nf4ef218d265df7a4_a02352a44891", dart, identifier, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_a02352a44891", 50).
+attr[ast_ts]("nf4ef218d265df7a4_a02352a44891", text, "close").
+child[ast_ts]("nf4ef218d265df7a4_d37dd2e8f8d8", arguments, 0, "nf4ef218d265df7a4_888027a4a626").
+node[ast_ts]("nf4ef218d265df7a4_888027a4a626", dart, arguments, "app.dart").
+line[ast_ts]("nf4ef218d265df7a4_888027a4a626", 50).
+attr[ast_ts]("nf4ef218d265df7a4_888027a4a626", text, "()").

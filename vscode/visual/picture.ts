@@ -8,6 +8,8 @@ export type Report = { frames: string[]; labels: string[]; laid: string[]; featu
 export type Hooks = {
   /** `why` of a view fact, written into `into` */
   why?(literal: string, into: HTMLElement): void;
+  /** a mark picked by a click, for a host that brings it back to the notebook as `picked(M)` */
+  pick?(mark: string): void;
   /** the picture's layout as placed(M, X, Y) facts, to keep beside the notebook */
   pin?(facts: string): void;
   /** where a graph's marks were laid, as placed(M, X, Y) facts, each time it is drawn: what a test reads back */
@@ -24,7 +26,8 @@ export type Hooks = {
   libs(): Promise<boolean>;
 };
 /** A kind's module: `mount` draws the view into `el`, calls `detail` when a mark is picked and `toggle` when a group is (zoom). */
-export type Picture = { kind: DrawKind; mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void): Promise<void> | void };
+/** `kind`: a shipped kind, or the name of a kind of a notebook's own (@kind) a page draws itself. */
+export type Picture = { kind: DrawKind | (string & {}); mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void): Promise<void> | void };
 
 /** Each drawn picture's positions now, as facts (placed(M, X, Y) for a graph, at(M, X, Y) for space): what Pin layout writes and a test reads back. */
 export const layouts = new WeakMap<HTMLElement, () => string[]>();
@@ -38,6 +41,29 @@ export const drawnTags = new WeakMap<HTMLElement, () => string[]>();
 export const fits = new WeakMap<HTMLElement, () => void>();
 /** A graph's drawing against its box, as the schema draws it: what reaches past the box's edges, said; nothing when all of it is in. */
 export const spills = new WeakMap<HTMLElement, () => string[]>();
+
+/** The tokens of the picture's own look that a style said of `all` sets, beside `--rofl-P` for a renderer that reads it. */
+const TOKENS: Record<string, string> = { ground: '--p-bg', ink: '--p-fg', mute: '--p-mute', edge: '--p-line', accent: '--p-accent', font: '--p-mono' };
+const attr = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
+/** A picture dressed in the styles its notebook said (@style): `all` on the picture, a tag's then a mark's on the marks, `--rofl-mark-P`, so the mark wins over its tag, and of a mark's tags the first. */
+export function dress(el: HTMLElement, v: View): void {
+  el.querySelector(':scope > style.rofl-style')?.remove();
+  for (const p of [...el.style]) if (p.startsWith('--rofl-') || Object.values(TOKENS).includes(p) || p === 'font-size') el.style.removeProperty(p);
+  const styles = v.styles ?? [];
+  for (const s of styles.filter((x) => x.target === 'all')) { el.style.setProperty(`--rofl-${s.prop}`, s.value); if (TOKENS[s.prop]) el.style.setProperty(TOKENS[s.prop], s.value); }
+  if (styles.some((x) => x.target === 'all' && x.prop === 'size')) el.style.fontSize = 'var(--rofl-size)';
+  const by = (t: string) => styles.filter((x) => x.target === t), rules: string[] = [];
+  for (const [id, m] of Object.entries(v.marks)) {
+    const own = [...[...m.tags].reverse().flatMap(by), ...by(id)];
+    if (own.length) rules.push(`[data-mark="${attr(id)}"] { ${own.map((s) => `--rofl-mark-${s.prop}: ${s.value};`).join(' ')} }`);
+  }
+  if (!rules.length) return;
+  const sheet = el.ownerDocument.createElement('style'); sheet.className = 'rofl-style';
+  el.dataset.styled = el.dataset.styled ?? Math.random().toString(36).slice(2, 8);
+  sheet.textContent = rules.map((r) => `[data-styled="${el.dataset.styled}"] ${r}`).join('\n');
+  el.prepend(sheet);
+}
 
 export const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const tagsOf = (v: View, id: string) => v.marks[id]?.tags ?? [];
@@ -100,7 +126,7 @@ export function style(doc: Document): void {
 .rofl-pic svg text { font: 11px var(--p-mono); fill: var(--p-fg); }
 .rofl-pic svg .axis text { fill: var(--p-mute); }
 .rofl-pic svg .axis line, .rofl-pic svg .lanes line { stroke: var(--p-line); }
-.rofl-pic svg [data-mark] { fill: var(--p-accent-bg); stroke: var(--p-accent); stroke-width: 1.2; }
+.rofl-pic svg [data-mark] { fill: var(--rofl-mark-face, var(--p-accent-bg)); stroke: var(--rofl-mark-edge, var(--p-accent)); stroke-width: 1.2; }
 .rofl-pic svg line[data-mark] { stroke-width: 1.6; }
 .rofl-pic .failing, .rofl-pic .dangling, .rofl-pic svg .failing, .rofl-pic svg .dangling { color: var(--p-fail); background: var(--p-fail-bg); fill: var(--p-fail-bg); stroke: var(--p-fail); }
 .rofl-pic .dangling, .rofl-pic svg .dangling { border-style: dashed; stroke-dasharray: 4 3; }

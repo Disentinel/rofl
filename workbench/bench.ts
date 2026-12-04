@@ -1,7 +1,7 @@
 // The workbench's notebook without a page: its cells as a `.rofl.md`, run by the notebook kernel over the files published with the page, what each
 // cell said as HTML, and a natural cell translated by whatever model the page reaches. The page (workbench/page.ts) and its check load this alone.
 import { Kernel, short, SIGN, VERDICT, type NbCellOut, type NbLine, type NbResult } from '../notebook/kernel.ts';
-import { builtin, cellsOf, globRe, codeNames, libFiles, normal, parseFront, translated, unread, NB_MODEL_FILES, PHRASE_FILES, SHIPPED } from '../notebook/front.ts';
+import { builtin, NOT_BUILTIN, cellsOf, globRe, codeNames, libFiles, normal, parseFront, translated, unread, NB_MODEL_FILES, PHRASE_FILES, SHIPPED } from '../notebook/front.ts';
 import { assemble, worldOf, type Inputs } from '../notebook/world.ts';
 import { homeOf, translatorVocab } from '../playground/host.ts';
 import { QUESTIONS, questionsOnly, sentenceOf, translateOne } from '../notebook/translate.ts';
@@ -24,7 +24,7 @@ const FENCED = new Set(['rofl', 'datalog', 'natural']);
 const WALL = 20_000;
 
 /** What a notebook reads when no cell names what: the graph's words, so `draw graph` works in a notebook of bare cells. */
-export const READS = '---\nreads:\n  - rofl:visual/graph.rofl.md\n---';
+export const READS = '---\nreads:\n  - "@graph"\n---';
 /** The syntax in one cell that reads and draws, which the page shows as its hint: a sentence declared, a fact, rules, a check, a picture. */
 export const HINT = 'Declared as facts:\n\n- <a id="leads"></a>A thing A leads to a thing B\n\nThe facts:\n\n- `a` leads to `b`.\n\nA mark X is a node if X leads to something.\n\nA mark X links to a mark Y if X leads to Y.\n\nnever X leads to X\n\ndraw graph';
 /** The cells in the order a viewer reads them: newest first reverses the display, never the notebook. */
@@ -101,7 +101,7 @@ export class Bench {
       tried.add(r);
       const b = builtin(r);
       if (b === undefined && near) { const t = await near.read(beside(r)); if (t === undefined) errors.push(`${r}: not found beside the notebook, at ${beside(r)}`); else reads[r] = t; continue; }
-      if (!b) { errors.push(b === null ? `${r}: not a vocabulary ROFL ships` : `${r}: a notebook here reads only what ROFL ships, ${SHIPPED.map((v) => `rofl:${v}`).join(', ')}`); continue; }
+      if (!b) { errors.push(b === null ? `${r}: not a vocabulary ROFL ships` : `${r}: a notebook here reads only what ROFL ships: ${NOT_BUILTIN(r)}`); continue; }
       const t = await this.file(b);
       if (t === undefined) errors.push(`${r}: not published with the page`); else reads[r] = t;
     }
@@ -138,6 +138,9 @@ export class Bench {
 
   /** The proof of one answer of the last run, as a person reads it. */
   why(literal: string): string { return this.kernel.why(literal); }
+
+  /** The rows of a literal over the last run, null where nothing can put a row there. */
+  query(literal: string): Record<string, string>[] | null { return this.kernel.query(literal); }
 
   /** The natural cell `id` translated: its rofl cell, tried against the kernel and asked again once, or what the model said instead. `ask` is the page's model. */
   async translate(cells: Cell[], id: string, ask: Ask, step: (s: string) => void = () => {}): Promise<{ code: number; said: string[]; cell?: string; reply?: string; added?: string }> {

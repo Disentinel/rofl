@@ -1,0 +1,4 @@
+-- THE BLOCKS VIEW: the words a notebook says `draw blocks` in
+library(blocks, "1.0.0").
+needs_engine(blocks, "1.8.1").
+files(blocks, "blocks.files").

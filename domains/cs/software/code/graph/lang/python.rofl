@@ -28,6 +28,12 @@ ts_name_via(python, type, c).
 ts_assign(python, assignment, left, right).
 ts_return(python, return_statement).
 ts_wrapper(python, parenthesized_expression).
+ts_args(python, call, arguments).  ts_kwarg(python, keyword_argument, name, value).
+ts_index(python, subscript, value, subscript).
+deleted[code](O) :- ts_k[ast_ts](D, python, delete_statement), child[ast_ts](D, c, _, O).
+deleted[code](O) :- ts_k[ast_ts](D, python, delete_statement), child[ast_ts](D, c, _, L), ts_k[ast_ts](L, python, expression_list),
+                    child[ast_ts](L, c, _, O).
+literal[value](S, T) :- ts_k[ast_ts](S, python, string), child[ast_ts](S, c, _, X), ts_k[ast_ts](X, python, string_content), ts_text[ast_ts](X, T).
 
 -- IMPORTS: `import a.b` binds a to the module a; `import a.b as c` binds c to a/b; `from M import x as y` binds y to
 -- the member x of M, which is a name M declares or its submodule M/x; `from M import *` gives every name of M.
@@ -74,3 +80,5 @@ pattern_prop[value](I, Key, X) :- py_takes[ast_ts](I, Key, X).
 binds[value](X, N)      :- py_takes[ast_ts](_, _, X), ts_text[ast_ts](X, N).
 spread_props[value](I, 0, M) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, c, _, W), ts_k[ast_ts](W, python, wildcard_import),
                                 child[ast_ts](I, module_name, 0, M).
+
+ts_returns(python, function_definition, return_type).

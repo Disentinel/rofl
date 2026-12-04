@@ -17,9 +17,7 @@ const BUDGET: i64 = 4_000_000_000;
 pub const SHOWN: usize = 12;
 
 /// What the renderer reads by name: the pictures' words (notebook/draw.ts `VIEW_RELS`) and `unknown`, which a notebook writes.
-const DRAWN: [&str; 39] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "frame", "collapsed", "icon", "icon_drawing", "tag_colour", "note", "points_at",
-    "contract", "laid_out", "sits", "subtitled", "heat", "lane", "during", "happens", "message", "in_state", "lane_group", "value", "draws", "shows", "named", "born", "partner", "child",
-    "at", "box", "corner", "axis", "projection", "unknown"];
+fn drawn(r: &str) -> bool { r == "unknown" || super::VIEW_RELS.contains(&r) }
 
 #[derive(Clone, Debug, Default)]
 pub struct Row { pub sentence: String, pub literal: String }
@@ -116,7 +114,7 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String) -> Vec<String> {
         stack.push((ind, if g(&m, 2) == "above" { String::new() } else { key }));
     }
     if top.is_empty() { return Vec::new(); }
-    let rel_of = |k: &str| -> String { let r = &k[..k.find('(').unwrap_or(k.len())]; rx::sub(r"\[\w+\]$", &rx::sub("^nb__", r, false, ""), false, "") };
+    let rel_of = |k: &str| -> String { let r = &k[..k.find('(').unwrap_or(k.len())]; rx::sub(r"\[\w+\]$", &rx::sub("^(?:nb|pic)__", r, false, ""), false, "") };
     let args_of = |k: &str| -> Vec<String> { let from = k.find('(').map(|i| i + 1).unwrap_or(0); rx::all(r#""(?:[^"\\]|\\.)*"|[^,]+"#, &k[from..k.len().saturating_sub(1).max(from)]) };
     let value = |k: &str| rx::test("^(may_be_|sx_)", &rel_of(k));
     let unq = |s: &str| if s.starts_with('"') && s.len() > 1 { s[1..s.len() - 1].to_string() } else { s.to_string() };
@@ -158,7 +156,7 @@ fn rel_of_key(k: &str) -> String {
     match k.find(['[', '(']) { Some(i) => k[..i].to_string(), None => { let mut c: Vec<char> = k.chars().collect(); c.pop(); c.into_iter().collect() } }
 }
 fn uniq(v: &[String]) -> Vec<String> { let mut out: Vec<String> = Vec::new(); for x in v { if !out.contains(x) { out.push(x.clone()); } } out }
-fn plain(s: &str) -> String { rx::sub(r"\bnb__", s, true, "") }
+fn plain(s: &str) -> String { rx::sub(r"\b(?:nb|pic)__", s, true, "") }
 fn spaced(s: &str) -> String { plain(s).replace('_', " ") }
 fn ground(lit: &str, b: &HashMap<String, String>) -> String { rx::replace(r"\b[A-Z_][A-Za-z0-9_]*\b", lit, true, |c| b.get(&c[0]).cloned().unwrap_or_else(|| c[0].to_string())) }
 
@@ -376,9 +374,12 @@ impl Program {
     }
 }
 
-/// A name the notebook introduces as its own, in a text: `late(` is `nb__late(`, `phrase(late,` is `phrase(nb__late,`.
+/// A name the notebook introduces as its own, in a text: `late(` is `nb__late(`, `phrase(late,` is `phrase(nb__late,`. A name of `names` written
+/// `pic__node` is a picture's word the model names too, and is written so (super::pictured).
 fn owned(t: &str, names: &HashSet<String>) -> String {
     if names.is_empty() { return t.to_string(); }
+    let pics: Vec<String> = names.iter().filter_map(|n| n.strip_prefix(super::PIC)).map(str::to_string).collect();
+    let names: HashSet<String> = names.iter().filter(|n| !n.starts_with(super::PIC)).cloned().collect();
     let (cs, w) = (t.chars().collect::<Vec<_>>(), |c: char| c.is_ascii_alphanumeric() || c == '_');
     let (mut out, mut i) = (String::new(), 0);
     while i < cs.len() {
@@ -390,8 +391,11 @@ fn owned(t: &str, names: &HashSet<String>) -> String {
         out.push_str(&word);
         i = j;
     }
-    let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
-    rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({OWN}{}{}", &c[1], &c[2], &c[3]))
+    if !names.is_empty() {
+        let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
+        out = rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({OWN}{}{}", &c[1], &c[2], &c[3]));
+    }
+    super::pictured(&out, &pics)
 }
 
 struct Out { errors: Vec<String>, notes: Vec<String>, lines: Vec<HLine> }
@@ -509,7 +513,7 @@ fn read_cells(a: &Assembled, runs: &[&super::Cell], parts: &mut [PartC], k: &Ker
         h
     };
     let book = read_book(parts, &a.phrases, &read_home, true);
-    let names: HashSet<String> = own_relations(parts, &book, k).iter().map(|r| r.strip_prefix(OWN).unwrap_or(r).to_string()).collect();
+    let names: HashSet<String> = own_relations(parts, &book, k).iter().map(|r| r.strip_prefix(OWN).unwrap_or(r).to_string()).chain(a.pictures.iter().map(|p| format!("{}{p}", super::PIC))).collect();
     let own_of = |t: &str| owned(t, &names);
     let mut vocab = Vocabulary::new();
     vocab.blanks = true;
@@ -531,7 +535,6 @@ fn read_cells(a: &Assembled, runs: &[&super::Cell], parts: &mut [PartC], k: &Ker
 }
 
 fn own_relations(parts: &[PartC], book: &super::Book, k: &Kernel) -> HashSet<String> {
-    let drawn = |r: &str| DRAWN.contains(&r);
     let mut own: HashSet<String> = book.learned.iter().filter_map(|l| rx::exec(r"^phrase\((\w+),", l).map(|m| g(&m, 1).to_string())).filter(|r| !drawn(r) && (k.foreign.contains(r) || !k.world_rels.contains(r))).collect();
     for p in parts.iter().filter(|p| !p.form_md) {
         if let Ok(pr) = program(&p.clauses) {
@@ -862,7 +865,7 @@ fn cut_reason(f: &mut Session) -> Option<String> {
     let holes = query(f, "hole[$kernel](H, R)");
     let k = holes.vars.iter().position(|v| v == "R");
     let has = |w: &str| k.is_some_and(|k| holes.rows.iter().any(|r| r[k] == w));
-    if has("memory_exhausted") { Some("the memory this process may use ran out, and the notebook stopped there; ROFL_NB_MEMORY bounds it".to_string()) }
+    if has("memory_exhausted") { Some(format!("the notebook stopped at the memory wall: {}", crate::engine::memory_said())) }
     else if has("budget_exhausted") { Some("the step budget of 4,000,000,000 was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it".to_string()) }
     else { None }
 }

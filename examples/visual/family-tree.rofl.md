@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/notation.rofl.md
+  - "@notation"
 ---
 
 # A family, written as GEDCOM

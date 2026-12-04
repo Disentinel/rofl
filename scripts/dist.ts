@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { NB_MODEL_FILES, PHRASE_FILES, SHIPPED } from '../notebook/front.ts';
 import { buildRenderer } from './renderer.ts';
-import { wasmScanner } from './emit.ts';
+import { emitAll, wasmScanner } from './emit.ts';
+import { FILES } from '../workbench/bench.ts';
 import { PLATFORMS } from '../npm/platform.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = path.join(ROOT, 'dist');
@@ -22,6 +23,23 @@ const root = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')), 
 const ext = JSON.parse(readFileSync(path.join(ROOT, 'vscode/package.json'), 'utf8')), vsix = `${ext.name}-${version}.vsix`;
 const NODE = '>=22.0.0', VSCODE = '^1.101.0';   // fs.globSync is Node 22; VS Code 1.101 is the first on Node 22 (Electron 35)
 const PKG = path.join(OUT, 'rofl-nb'), VSIX = path.join(OUT, 'vsix');
+// THE LIBRARIES OF THE TREE, every one shipped (owner, 2026-12-04): a folder of domains/ with a library.rofl, the list its
+// files(NAME, LIST) names, and the scanners it builds (scanner/<name>/Cargo.toml), each laid beside the engine of a platform
+const LIBRARIES = (readdirSync(path.join(ROOT, 'domains'), { recursive: true }) as string[]).filter((f) => path.basename(f) === 'library.rofl').sort().map((f) => {
+  const dir = path.join('domains', path.dirname(f)), text = readFileSync(path.join(ROOT, dir, 'library.rofl'), 'utf8');
+  const list = /^files\([a-z_0-9]+, "([^"]+)"\)/m.exec(text)?.[1];
+  if (!list) throw new Error(`${dir}/library.rofl names no files(NAME, LIST)`);
+  const crates = existsSync(path.join(ROOT, dir, 'scanner')) ? readdirSync(path.join(ROOT, dir, 'scanner')).filter((c) => existsSync(path.join(ROOT, dir, 'scanner', c, 'Cargo.toml'))) : [];
+  return { dir, list, crates };
+});
+// each scanner a library builds, for the platform p: CI lays it beside that platform's engine (rust/target/rofl-<p>/), and this
+// machine's own build is taken from its crate
+const scanners = (p: string, own: boolean): [string, string][] => LIBRARIES.flatMap((lib) => lib.crates.map((c): [string, string] => {
+  const exe = `${c}${p.startsWith('win32') ? '.exe' : ''}`;
+  const from = [path.join(ROOT, 'rust/target', `rofl-${p}`, exe), ...(own ? [path.join(ROOT, lib.dir, 'scanner', c, 'target/release', exe)] : [])].find(existsSync);
+  if (!from) throw new Error(`${p}: the engine is built and ${lib.dir}/scanner/${c} is not (cargo build --release --manifest-path ${lib.dir}/scanner/${c}/Cargo.toml; CI lays it out beside the engine, rust/target/rofl-${p}/)`);
+  return [exe, from];
+}));
 // ROFL_DIST_BREAK, for vscode/test/dist.ts --break: `vocab` leaves out what `rofl:` names, `resolver` makes a `rofl:` name read as a path
 const BREAK = process.env.ROFL_DIST_BREAK;
 const TARGET = process.argv.includes('--target') ? process.argv[process.argv.indexOf('--target') + 1] : undefined;
@@ -78,12 +96,21 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 `;
-writeFileSync(path.join(PKG, 'THIRD_PARTY_NOTICES'), OXC_NOTICE);
+// ts_tree and rs_tree, the scanners of @cs/software/code/graph and @rust, in each platform package
+const TREE_SITTER_NOTICE = `
+ts_tree (domains/cs/software/code/graph/scanner/ts_tree) and rs_tree (domains/cs/software/code/lang/rust/scanner/rs_tree) are built with
+tree-sitter (https://github.com/tree-sitter/tree-sitter, MIT) and its grammars for Python, Go, Java, C, C++, C#, Ruby, PHP, JavaScript,
+TypeScript, Rust, Kotlin (tree-sitter-kotlin-ng), Scala, Bash, Lua, Swift, Dart, Haskell, OCaml, Zig and Objective-C, each under the MIT
+license, and Elixir (tree-sitter-elixir, https://github.com/elixir-lang/tree-sitter-elixir) under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The MIT license's text is above, with each project's own copyright.
+`;
+writeFileSync(path.join(PKG, 'THIRD_PARTY_NOTICES'), OXC_NOTICE + TREE_SITTER_NOTICE);
 for (const f of [...NB_MODEL_FILES, ...PHRASE_FILES, 'facts/kernel-phrases.rofl', 'facts/ring1-phrases.rofl', 'LICENSE']) cpSync(path.join(ROOT, f), path.join(PKG, f));
 const tutorial = (readdirSync(path.join(ROOT, 'examples/tutorial'), { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).map((f) => `examples/tutorial/${f}`);
 const start = readdirSync(path.join(ROOT, 'examples/start')).map((f) => `examples/start/${f}`);
-// the pictures a notebook draws: what `reads: [rofl:visual/graph.rofl.md]` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
-const visual = readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`);
+// the pictures a notebook draws: what `reads: ['"@graph"']` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
+const visual = [...readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`),
+  ...readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? readdirSync(path.join(ROOT, 'domains/visual', e.name)).map((f) => `domains/visual/${e.name}/${f}`) : [`domains/visual/${e.name}`])];
 const drawn = readdirSync(path.join(ROOT, 'examples/visual')).map((f) => `examples/visual/${f}`);
 const spat = ['examples/spat/spat.rofl', 'examples/spat/week.example.rofl'];
 for (const f of BREAK === 'vocab' ? [] : new Set([...SHIPPED, ...visual])) cpSync(path.join(ROOT, f), path.join(PKG, f));
@@ -97,7 +124,7 @@ for (const f of ['examples/review.rofl.md', 'examples/notebook/review.rofl.md', 
 }
 const guide = (f: string) => readFileSync(path.join(ROOT, 'guide', f), 'utf8').replace(/<!-- (BEGIN|END) [^>]*-->\n/g, '');
 if (!guide('INSTALL.md').includes(`Node ${NODE.match(/\d+/)![0]} or later`) || !guide('INSTALL.md').includes(`VS Code ${VSCODE.slice(1).replace(/\.0$/, '')} or later`)) throw new Error(`guide/INSTALL.md does not ask for Node ${NODE} and VS Code ${VSCODE}`);
-for (const f of ['WHAT.md', 'ASKING.md', 'QUICKSTART.md', 'CONCEPTS.md', 'WRITING.md', 'AGENTS.md', 'CHEATSHEET.md', 'INSTALL.md', 'MODELS.md']) writeFileSync(path.join(PKG, f), guide(f));
+for (const f of ['WHAT.md', 'ASKING.md', 'QUICKSTART.md', 'CONCEPTS.md', 'WRITING.md', 'AGENTS.md', 'CHEATSHEET.md', 'INSTALL.md', 'MODELS.md', 'CUSTOMIZING.md']) writeFileSync(path.join(PKG, f), guide(f));
 writeFileSync(path.join(PKG, 'DRAWING.md'), guide('DRAWING.md').replace(/\]\(\.\.\//g, ']('));
 cpSync(path.join(ROOT, 'guide/pictures'), path.join(PKG, 'pictures'), { recursive: true });
 writeFileSync(path.join(PKG, 'README.md'), guide('README-npm.md'));
@@ -114,14 +141,41 @@ writeFileSync(path.join(PKG, 'package.json'), JSON.stringify({
 cpSync(PKG, path.join(VSIX, 'rofl-nb'), { recursive: true });
 // the editor's modules ship in the VSIX alone: no command of the npm package reaches them
 rmSync(path.join(PKG, 'vscode'), { recursive: true });
+// @grafema/rofl-visual, the browser part at the same version: a notebook drawn in any page from a CDN, one line,
+// `import { mount } from 'https://cdn.jsdelivr.net/npm/@grafema/rofl-visual@<v>/lib/embed.js'`; it fetches the vocabularies and ROFL's grammar
+// from the package's root, one level above itself (workbench/embed.ts). The vocabularies stay in @grafema/rofl too: the command line reads them there.
+const VISUAL = path.join(OUT, 'visual');
+mkdirSync(path.join(VISUAL, 'lib'), { recursive: true });
+emitAll(ROOT.endsWith('/') ? ROOT : `${ROOT}/`, path.join(VISUAL, 'lib'), ['workbench/embed.ts']);
+for (const f of [...FILES, 'vscode/rofl.tmLanguage.json']) { mkdirSync(path.dirname(path.join(VISUAL, f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(VISUAL, f)); }
+cpSync(path.join(ROOT, 'LICENSE'), path.join(VISUAL, 'LICENSE'));
+writeFileSync(path.join(VISUAL, 'README.md'), guide('README-visual.md'));
+writeFileSync(path.join(VISUAL, 'CUSTOMIZING.md'), guide('CUSTOMIZING.md').replace(/\]\(\.\.\//g, '](https://github.com/Disentinel/rofl/tree/main/').replace(/\]\(([A-Z]+\.md)/g, '](https://disentinel.github.io/rofl/guide/$1').replace(/\]\(pictures\//g, '](https://raw.githubusercontent.com/Disentinel/rofl/main/guide/pictures/'));
+writeFileSync(path.join(VISUAL, 'package.json'), JSON.stringify({
+  name: '@grafema/rofl-visual', version, description: 'ROFL notebooks drawn in a web page: mount(el, text), pictures and styles of your own', license: root.license, type: 'module',
+  exports: { '.': './lib/embed.js' }, repository: root.repository, homepage: root.homepage, bugs: root.bugs,
+}, null, 2) + '\n');
 
 // the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/lang/js/js.files names the model from domains/cs/software/code/lang/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });
-for (const f of [...root.files.filter((f: string) => f !== 'dist/' && f !== 'README.md'), 'domains/cs/software/code/lang/js/js.files', 'domains/cs/software/code/lang/js/library.rofl', 'domains/cs/software/code/roles/roles.files', 'domains/cs/software/code/roles/library.rofl']) cpSync(path.join(ROOT, f), path.join(PKG, f), { recursive: true });
-// @js and the @roles it needs: each list's files carried
-for (const [lib, list] of [['domains/cs/software/code/lang/js', 'js.files'], ['domains/cs/software/code/roles', 'roles.files']]) for (const f of readFileSync(path.join(ROOT, lib, list), 'utf8').split('\n').filter(Boolean)) if (!existsSync(path.join(PKG, lib, f))) throw new Error(`${lib}/${list} names ${f}, which the package does not carry`);
+for (const f of root.files.filter((f: string) => f !== 'dist/' && f !== 'README.md')) cpSync(path.join(ROOT, f), path.join(PKG, f), { recursive: true });
+// every library of the tree whole: each .rofl, .rofl.md and list of its folder but the scanners' sources (the tables a library
+// keeps beside its list, as graph/effects/, are loaded by a path), and each file its list names, wherever it is
+for (const lib of LIBRARIES) {
+  for (const f of (readdirSync(path.join(ROOT, lib.dir), { recursive: true }) as string[]).filter((f) => !f.split(path.sep).includes('scanner') && /\.(rofl|rofl\.md|files)$/.test(f))) {
+    mkdirSync(path.dirname(path.join(PKG, lib.dir, f)), { recursive: true });
+    cpSync(path.join(ROOT, lib.dir, f), path.join(PKG, lib.dir, f));
+  }
+  for (const f of readFileSync(path.join(ROOT, lib.dir, lib.list), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))) {
+    const at = path.normalize(path.join(lib.dir, f));
+    if (!existsSync(path.join(ROOT, at))) throw new Error(`${lib.dir}/${lib.list} names ${f}, which the tree does not hold`);
+    mkdirSync(path.dirname(path.join(PKG, at)), { recursive: true });
+    cpSync(path.join(ROOT, at), path.join(PKG, at));
+  }
+}
 execFileSync('npm', ['pack', '--silent', '--pack-destination', OUT], { cwd: PKG, stdio: ['ignore', 'ignore', 'inherit'] });
-const packed = [`grafema-rofl-${version}.tgz`];
+execFileSync('npm', ['pack', '--silent', '--pack-destination', OUT], { cwd: VISUAL, stdio: ['ignore', 'ignore', 'inherit'] });
+const packed = [`grafema-rofl-${version}.tgz`, `grafema-rofl-visual-${version}.tgz`];
 for (const p of PLATFORMS) {
   const exe = `rofl${p.startsWith('win32') ? '.exe' : ''}`, own = p === `${process.platform}-${process.arch}`;
   const built = [path.join(ROOT, 'rust/target', `rofl-${p}`, exe), ...(own ? [path.join(ROOT, 'rust/target/release', exe)] : [])].find(existsSync);
@@ -131,11 +185,10 @@ for (const p of PLATFORMS) {
   cpSync(built, path.join(dir, 'bin', exe));
   chmodSync(path.join(dir, 'bin', exe), 0o755);
   // the scanner `rofl scan` runs (domains/cs/software/code/lang/js/scanner/cli.ts looks for it beside the engine), built for the same platform
-  const scan = `oxc_scan${p.startsWith('win32') ? '.exe' : ''}`;
-  const scanner = [path.join(ROOT, 'rust/target', `rofl-${p}`, scan), ...(own ? [path.join(ROOT, 'domains/cs/software/code/lang/js/scanner/oxc_scan/target/release', scan)] : [])].find(existsSync);
-  if (!scanner) throw new Error(`${p}: the engine is built and domains/cs/software/code/lang/js/scanner/oxc_scan is not (cargo build --release --manifest-path domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.toml; CI lays it out beside the engine, rust/target/rofl-${p}/)`);
-  cpSync(scanner, path.join(dir, 'bin', scan));
-  chmodSync(path.join(dir, 'bin', scan), 0o755);
+  for (const [scan, from] of scanners(p, own)) {
+    cpSync(from, path.join(dir, 'bin', scan));
+    chmodSync(path.join(dir, 'bin', scan), 0o755);
+  }
   cpSync(path.join(ROOT, 'LICENSE'), path.join(dir, 'LICENSE'));
   writeFileSync(path.join(dir, 'README.md'), `# @grafema/rofl-${p}\n\nThe ROFL engine for ${p}, installed by [@grafema/rofl](https://www.npmjs.com/package/@grafema/rofl), whose \`rofl\` command runs it.\n`);
   writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
@@ -160,10 +213,7 @@ if (TARGET) {
   mkdirSync(path.join(VSIX, 'rofl-nb/bin'), { recursive: true });
   const built = [`rofl-${TARGET}`, 'release'].map((d) => path.join(ROOT, 'rust/target', d, exe)).find(existsSync)!;
   cpSync(built, path.join(VSIX, 'rofl-nb/bin', exe));
-  const scan = `oxc_scan${TARGET.startsWith('win32') ? '.exe' : ''}`;
-  const scanner = [path.join(ROOT, 'rust/target', `rofl-${TARGET}`, scan), path.join(ROOT, 'domains/cs/software/code/lang/js/scanner/oxc_scan/target/release', scan)].find(existsSync);
-  if (!scanner) throw new Error(`${TARGET}: no oxc_scan built for it (domains/cs/software/code/lang/js/scanner/oxc_scan)`);
-  cpSync(scanner, path.join(VSIX, 'rofl-nb/bin', scan));
+  for (const [scan, from] of scanners(TARGET, true)) cpSync(from, path.join(VSIX, 'rofl-nb/bin', scan));
 }
 writeFileSync(path.join(VSIX, 'main.js'), "exports.activate = async (ctx) => (await import('./rofl-nb/vscode/extension.js')).activate(ctx);\n");
 const { type: _, devDependencies: __, ...manifest } = ext;

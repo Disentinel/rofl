@@ -1524,14 +1524,81 @@ member_value[flow](O, Key, V) :- sx_mwrite[flow](O, Key, V).
 -- the input is at each call, the receiver or the argument, and nowhere else. A value that is the function's own
 -- input is named apart (`sx_wsum_in`) and becomes this call's argument; a write onto the caller's input is the
 -- caller's summary in turn, so a summary composes through its callees and a recursion is a fixpoint.
-sx_wsum[flow](G, S, Key, node, X)  :- mwrite_at[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, node, X)  :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
                                          own_node[flow](V, X).
-sx_wsum[flow](G, S, Key, lit, X)   :- mwrite_at[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, lit, X)   :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
                                          may_be[flow](V, lit, X).
-sx_wsum[flow](G, S, Key, input, X) :- mwrite_at[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, input, X) :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
                                          may_be[flow](V, input, X), not input_of[flow](X, G).
-sx_wsum_in[flow](G, S, Key, X)     :- mwrite_at[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum_in[flow](G, S, Key, X)     :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
                                          may_be[flow](V, input, X), input_of[flow](X, G).
+-- A KEY THE CODE COMPUTES is kept as the key, not as each literal it may be. A parameter (`target[key] =
+-- clone(source[key])`) is the caller's to say: the summary keeps it (`sx_wk`), a value read off an input at the same
+-- key stays paired with it (`sx_wkp`), and each call writes the keys it hands, each the value under that key. Any other
+-- (`source[keys[k]]`) is `kx(P)`, read as one value, `pfield(S, kx(P))`, which says what the input holds at any key P
+-- may be. Read as every literal, each key took every value: Chart.js's clone and _merger wrote 125 x 125 per target.
+key_by_param[code](N, P, KV) :- computed_key[code](N, P), param_use[flow](F, Name, P), param_of[flow](F, I, Name),
+                                input_param[flow](KV, F, I).
+key_param[flow](N, KV)    :- key_by_param[code](N, _, KV).
+-- any other key the code computes is any key it may be (`kx(P)`), one value for the read and not one for each key
+key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _).
+keylit[flow](KV, K)       :- key_by_param[code](_, _, KV), input_lit[flow](KV, K).
+kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_of[flow](P, K).
+kxkey[flow](kx(P), K)     :- kxlit[flow](P, K).
+keylit[flow](KT, K)       :- kxkey[flow](KT, K).
+sel_sum[flow](N, Key)     :- selects[flow](N, Key), not key_param[flow](N, _).
+sel_sum[flow](N, Key)     :- key_by_param[code](N, P, _), may_be[flow](P, lit, Key), selects[flow](N, Key).
+mwrite_sum[flow](Obj, Key, V) :- object_of[code](L, Obj), sel_sum[flow](L, Key),
+                                 assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+mwrite_sum[flow](Obj, Key, A) :- object_of[code](L, Obj), sel_sum[flow](L, Key), open_write[code](A, L).
+mwrite_k[flow](Obj, KV, V) :- object_of[code](L, Obj), key_param[flow](L, KV),
+                              assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+-- the value read off a parameter at the key parameter: what `sx_wkp` keeps paired with the key
+pf_keyed[flow](pfield(S, KV)) :- key_param[flow](N, KV), object_of[code](N, O), param_use[flow](F, Name, O),
+                                 param_of[flow](F, I, Name), input_param[flow](S, F, I).
+sx_wk[flow](G, S, KV, node, X)  :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), own_node[flow](V, X).
+sx_wk[flow](G, S, KV, lit, X)   :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), may_be[flow](V, lit, X).
+-- the value written, an input of another function: a parameter, a `this`, a field, a hop; or what an input holds at
+-- a key, but not an input read at this key, whose literal reads it already stands for
+sx_wk[flow](G, S, KV, input, param(F, I)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, param(F, I)), not input_of[flow](param(F, I), G).
+sx_wk[flow](G, S, KV, input, this(M)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, this(M)), not input_of[flow](this(M), G).
+sx_wk[flow](G, S, KV, input, field(M, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, field(M, K)), not input_of[flow](field(M, K), G).
+sx_wk[flow](G, S, KV, input, hop(A, B, D)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, hop(A, B, D)).
+sx_wk[flow](G, S, KV, input, pfield(Src, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, pfield(Src, K)), not kread_src[flow](Src, KV).
+kread_src[flow](Src, KV) :- pf_keyed[flow](pfield(Src, KV)).
+sx_wkp[flow](G, S, KV, Src)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, pfield(Src, KV)).
+sx_wk_in[flow](G, S, KV, X)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+                                   may_be[flow](V, input, X), input_of[flow](X, G).
+winput[flow](G, S)  :- sx_wk[flow](G, S, _, _, _).
+winput[flow](G, KV) :- sx_wk[flow](G, _, KV, _, _), input_param[flow](KV, _, _).
+winput[flow](G, S)  :- sx_wkp[flow](G, S, _, _).
+winput[flow](G, KV) :- sx_wkp[flow](G, _, KV, _), input_param[flow](KV, _, _).
+winput[flow](G, S)  :- sx_wk_in[flow](G, S, _, _).
+winput[flow](G, KV) :- sx_wk_in[flow](G, _, KV, _), input_param[flow](KV, _, _).
+winput[flow](G, X)  :- sx_wk_in[flow](G, _, _, X).
+-- the key at the call: a literal the argument holds, or, where the argument is the caller's input, each literal it may be
+key_at[flow](C, KV, K) :- at_call[flow](C, KV, lit, K).
+key_at[flow](C, KV, K) :- at_call[flow](C, KV, input, T), input_lit[flow](T, K).
+-- a key of the function's own making, or a parameter of a function inside it (`methods.forEach((m) => { this[m] =
+-- ... })`), is each literal it may be, whatever the call
+key_own[flow](G, KV) :- sx_wk[flow](G, _, KV, _, _), not input_param[flow](KV, G, _).
+key_own[flow](G, KV) :- sx_wkp[flow](G, _, KV, _), not input_param[flow](KV, G, _).
+key_own[flow](G, KV) :- sx_wk_in[flow](G, _, KV, _), not input_param[flow](KV, G, _).
+key_at[flow](C, KV, K) :- applies[flow](C, G), key_own[flow](G, KV), keylit[flow](KV, K).
+wput[flow](C, S, K, VK, X) :- applies[flow](C, G), sx_wk[flow](G, S, KV, VK, X), key_at[flow](C, KV, K).
+wkp_at[flow](C, S, Src, K) :- applies[flow](C, G), sx_wkp[flow](G, S, KV, Src), key_at[flow](C, KV, K).
+wput[flow](C, S, K, input, pfield(Src, K)) :- wkp_at[flow](C, S, Src, K).
+pkey[flow](Src, K) :- wkp_at[flow](_, _, Src, K).
+wput[flow](C, S, K, VK, X) :- applies[flow](C, G), sx_wk_in[flow](G, S, KV, Y), key_at[flow](C, KV, K), at_call[flow](C, Y, VK, X).
+sx_wkey[flow](G, S, K) :- sx_wk[flow](G, S, KV, _, _), keylit[flow](KV, K).
+sx_wkey[flow](G, S, K) :- sx_wkp[flow](G, S, KV, _), keylit[flow](KV, K).
+sx_wkey[flow](G, S, K) :- sx_wk_in[flow](G, S, KV, _), keylit[flow](KV, K).
 winput[flow](G, S)  :- sx_wsum[flow](G, S, _, _, _).
 winput[flow](G, S)  :- sx_wsum_in[flow](G, S, _, _).
 winput[flow](G, X)  :- sx_wsum_in[flow](G, _, _, X).
@@ -1821,7 +1888,13 @@ member_cp[flow](N, Obj, Key) :- object_of[code](N, O), may_be[flow](O, node, Obj
 member_cp[flow](N, Obj, Key) :- object_of[code](N, O), may_be[flow](O, input, S), not input_param[flow](S, _, _), input_node[flow](S, Obj),
                                 member_node_v[flow](N), selects[flow](N, Key).
 pread[flow](N, S, Key)        :- object_of[code](N, O), may_be[flow](O, input, S), input_param[flow](S, _, _), member_node_v[flow](N),
-                                 selects[flow](N, Key), not this_reads[code](N).
+                                 sel_sum[flow](N, Key), not this_reads[code](N).
+-- read at a key that is a parameter: `pfield(S, KV)`, what the input holds at any key KV may be, where a rule asks
+preadk[flow](N, S, KV)        :- object_of[code](N, O), may_be[flow](O, input, S), input_param[flow](S, _, _), member_node_v[flow](N),
+                                 key_param[flow](N, KV), not this_reads[code](N).
+may_be[flow](N, input, pfield(S, KV)) :- preadk[flow](N, S, KV).
+pkey[flow](S, K)              :- preadk[flow](_, S, KV), keylit[flow](KV, K).
+pval[flow](S, KV, VK, X)      :- preadk[flow](_, S, KV), keylit[flow](KV, K), pval[flow](S, K, VK, X).
 may_be[flow](N, input, pfield(S, Key)) :- pread[flow](N, S, Key).
 pkey[flow](S, Key)            :- pread[flow](_, S, Key).
 pobj[flow](S, Key, I)         :- pkey[flow](S, Key), input_node[flow](S, I).
@@ -1878,6 +1951,13 @@ key_wanted[flow](R, Key)                :- resolves[code](C, F), sx_ret_field[fl
 -- the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 key_wanted[flow](A, Key)                :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A), key_on[flow](A, Key, VK, X).
+-- `get(o, key)` returning `o[key]`: the key this call hands
+ret_key_at[flow](C, I, A, K) :- resolves[code](C, F), sx_ret_pfield[flow](F, I, KV), input_param[flow](KV, F, J),
+                                arg_at[flow](C, J, B), lit_of[flow](B, K), arg_at[flow](C, I, A).
+ret_kx[flow](F, I, K) :- sx_ret_pfield[flow](F, I, KT), kxkey[flow](KT, K).
+ret_key_at[flow](C, I, A, K) :- resolves[code](C, F), ret_kx[flow](F, I, K), arg_at[flow](C, I, A).
+key_wanted[flow](A, K)                  :- ret_key_at[flow](_, _, A, K).
+may_be[flow](C, VK, X)                  :- ret_key_at[flow](C, _, A, K), key_on[flow](A, K, VK, X).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R), key_on[flow](R, Key, VK, X).
 has_recv[code](C)                       :- recv_call[code](C, _).
 has_recv[code](N)                       :- member_node_v[flow](N).
@@ -2207,8 +2287,13 @@ member_value[flow](P, Name, F) :- module_object[flow](P, Target),
 imports_default[code](Local, D, File) :-
     binding[code](D, Sp, Local, "default"), at[tree](D, File, _).
 
-exports_default[code](F, File) :- default_declaration[code](E, F), at[tree](E, File, _),
+exports_default[code](F, File) :- default_declaration[code](E, F), at[tree](E, File, _), fn_node[code](F).
+exports_default[code](D, File) :- default_declaration[code](E, D), at[tree](E, File, _), class_or_namespace[code](D).
+-- `export default g;` and `export default C;`: the function or the class the name stands for
+exports_default[code](F, File) :- default_declaration[code](E, X), at[tree](E, File, _), node_of[flow](X, F),
                                   fn_node[code](F).
+exports_default[code](D, File) :- default_declaration[code](E, X), at[tree](E, File, _), node_of[flow](X, D),
+                                  class_or_namespace[code](D).
 
 may_be[flow](E, node, F) :- imports_default[code](Local, D, File),
                             module_target[code](D, Target),
@@ -2706,9 +2791,14 @@ may_be[flow](E, open, open) :- import_local[code](Local, D, File), unseen_module
 -- a default import is what the other module exports as default, a name what it exports under the name, open or not
 default_value[code](X, File) :- default_declaration[code](E, X), at[tree](E, File, _).
 may_be[flow](E, VK, V) :- default_import[flow](E, X), may_be[flow](X, VK, V), VK != node.
--- an object or a class exported as default is open where it is imported: carried as a node, Chart.js's classes took
--- their instances' members to every importer and the run went from 17 s to 108 s (sx_mset 0.35 -> 2.9 million rows)
-may_be[flow](E, open, open) :- default_import[flow](E, X), node_of[flow](X, _).
+-- an object exported as default, a literal or an instance (`export default new Registry()`), is read at its members where
+-- it is imported (`utils.isFunction(x)` calls the function the object holds); handed on whole it is open. Read so, the
+-- registry's calls reached `merge`, which took Chart.js from 8 s to 49 s until a read at a computed key became one value
+-- (`key_param`); a function or a class is carried whole (exports_default) (f_a_default_object_is_read_at_its_members)
+default_object[flow](E, D) :- default_import[flow](E, X), node_of[flow](X, D), not fn_node[code](D), not class_or_namespace[code](D).
+member_cp[flow](N, D, Key) :- object_of[code](N, E), default_object[flow](E, D), member_node_v[flow](N),
+                              selects[flow](N, Key).
+may_be[flow](E, open, open) :- default_object[flow](E, _).
 default_import[flow](E, X) :- imports_default[code](Local, D, File), module_target[code](D, Target),
                               default_value[code](X, Target), top_read[code](E, Local, File).
 may_be[flow](E, open, open) :- imports_name[code](Local, Name, D, File), module_target[code](D, Target),

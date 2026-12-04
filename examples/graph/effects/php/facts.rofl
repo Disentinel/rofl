@@ -1,0 +1,1366 @@
+file[ast_ts]("ncd782a1e12092a6f_root", "app.php", php).
+node[ast_ts]("ncd782a1e12092a6f_root", php, program, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_root", 1).
+last[ast_ts]("ncd782a1e12092a6f_root", 110).
+child[ast_ts]("ncd782a1e12092a6f_root", c, 0, "ncd782a1e12092a6f_e618961ad649").
+node[ast_ts]("ncd782a1e12092a6f_e618961ad649", php, php_tag, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e618961ad649", 1).
+attr[ast_ts]("ncd782a1e12092a6f_e618961ad649", text, "<?php").
+child[ast_ts]("ncd782a1e12092a6f_root", c, 1, "ncd782a1e12092a6f_0eae4d695a79").
+node[ast_ts]("ncd782a1e12092a6f_0eae4d695a79", php, namespace_definition, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0eae4d695a79", 3).
+child[ast_ts]("ncd782a1e12092a6f_0eae4d695a79", name, 0, "ncd782a1e12092a6f_e49be0506fcd").
+node[ast_ts]("ncd782a1e12092a6f_e49be0506fcd", php, namespace_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e49be0506fcd", 3).
+child[ast_ts]("ncd782a1e12092a6f_e49be0506fcd", c, 0, "ncd782a1e12092a6f_bb8461eea1f4").
+node[ast_ts]("ncd782a1e12092a6f_bb8461eea1f4", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bb8461eea1f4", 3).
+attr[ast_ts]("ncd782a1e12092a6f_bb8461eea1f4", text, "App").
+child[ast_ts]("ncd782a1e12092a6f_root", c, 2, "ncd782a1e12092a6f_989ec109b60c").
+node[ast_ts]("ncd782a1e12092a6f_989ec109b60c", php, namespace_use_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_989ec109b60c", 5).
+child[ast_ts]("ncd782a1e12092a6f_989ec109b60c", c, 0, "ncd782a1e12092a6f_50d707aec164").
+node[ast_ts]("ncd782a1e12092a6f_50d707aec164", php, namespace_use_clause, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_50d707aec164", 5).
+child[ast_ts]("ncd782a1e12092a6f_50d707aec164", c, 0, "ncd782a1e12092a6f_5677696f2b16").
+node[ast_ts]("ncd782a1e12092a6f_5677696f2b16", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5677696f2b16", 5).
+attr[ast_ts]("ncd782a1e12092a6f_5677696f2b16", text, "Redis").
+child[ast_ts]("ncd782a1e12092a6f_root", c, 3, "ncd782a1e12092a6f_3f3245926a56").
+node[ast_ts]("ncd782a1e12092a6f_3f3245926a56", php, namespace_use_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3f3245926a56", 6).
+child[ast_ts]("ncd782a1e12092a6f_3f3245926a56", c, 0, "ncd782a1e12092a6f_2cbb0da3e988").
+node[ast_ts]("ncd782a1e12092a6f_2cbb0da3e988", php, namespace_use_clause, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2cbb0da3e988", 6).
+child[ast_ts]("ncd782a1e12092a6f_2cbb0da3e988", c, 0, "ncd782a1e12092a6f_04941ba2a4c8").
+node[ast_ts]("ncd782a1e12092a6f_04941ba2a4c8", php, qualified_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_04941ba2a4c8", 6).
+child[ast_ts]("ncd782a1e12092a6f_04941ba2a4c8", prefix, 0, "ncd782a1e12092a6f_12481c2638c9").
+node[ast_ts]("ncd782a1e12092a6f_12481c2638c9", php, namespace_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_12481c2638c9", 6).
+child[ast_ts]("ncd782a1e12092a6f_12481c2638c9", c, 0, "ncd782a1e12092a6f_18802ca71fdc").
+node[ast_ts]("ncd782a1e12092a6f_18802ca71fdc", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_18802ca71fdc", 6).
+attr[ast_ts]("ncd782a1e12092a6f_18802ca71fdc", text, "Psr").
+child[ast_ts]("ncd782a1e12092a6f_12481c2638c9", c, 1, "ncd782a1e12092a6f_7d23b0472c73").
+node[ast_ts]("ncd782a1e12092a6f_7d23b0472c73", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7d23b0472c73", 6).
+attr[ast_ts]("ncd782a1e12092a6f_7d23b0472c73", text, "Clock").
+attr[ast_ts]("ncd782a1e12092a6f_04941ba2a4c8", prefix, "\\").
+child[ast_ts]("ncd782a1e12092a6f_04941ba2a4c8", c, 0, "ncd782a1e12092a6f_9e2aaff72718").
+node[ast_ts]("ncd782a1e12092a6f_9e2aaff72718", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9e2aaff72718", 6).
+attr[ast_ts]("ncd782a1e12092a6f_9e2aaff72718", text, "ClockInterface").
+child[ast_ts]("ncd782a1e12092a6f_root", c, 4, "ncd782a1e12092a6f_43b46e762267").
+node[ast_ts]("ncd782a1e12092a6f_43b46e762267", php, class_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_43b46e762267", 8).
+last[ast_ts]("ncd782a1e12092a6f_43b46e762267", 110).
+child[ast_ts]("ncd782a1e12092a6f_43b46e762267", name, 0, "ncd782a1e12092a6f_1291cfec740f").
+node[ast_ts]("ncd782a1e12092a6f_1291cfec740f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1291cfec740f", 8).
+attr[ast_ts]("ncd782a1e12092a6f_1291cfec740f", text, "App").
+child[ast_ts]("ncd782a1e12092a6f_43b46e762267", body, 0, "ncd782a1e12092a6f_56ce08c5821a").
+node[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", php, declaration_list, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", 9).
+last[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", 110).
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 0, "ncd782a1e12092a6f_0368235b554c").
+node[ast_ts]("ncd782a1e12092a6f_0368235b554c", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0368235b554c", 10).
+last[ast_ts]("ncd782a1e12092a6f_0368235b554c", 13).
+child[ast_ts]("ncd782a1e12092a6f_0368235b554c", c, 0, "ncd782a1e12092a6f_92ef609040d2").
+node[ast_ts]("ncd782a1e12092a6f_92ef609040d2", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_92ef609040d2", 10).
+attr[ast_ts]("ncd782a1e12092a6f_92ef609040d2", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_92ef609040d2", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_0368235b554c", name, 0, "ncd782a1e12092a6f_50122bbd7a58").
+node[ast_ts]("ncd782a1e12092a6f_50122bbd7a58", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_50122bbd7a58", 10).
+attr[ast_ts]("ncd782a1e12092a6f_50122bbd7a58", text, "readFile").
+child[ast_ts]("ncd782a1e12092a6f_0368235b554c", parameters, 0, "ncd782a1e12092a6f_5961087585b0").
+node[ast_ts]("ncd782a1e12092a6f_5961087585b0", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5961087585b0", 10).
+child[ast_ts]("ncd782a1e12092a6f_5961087585b0", c, 0, "ncd782a1e12092a6f_589d0d875628").
+node[ast_ts]("ncd782a1e12092a6f_589d0d875628", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_589d0d875628", 10).
+child[ast_ts]("ncd782a1e12092a6f_589d0d875628", type, 0, "ncd782a1e12092a6f_89adcd0c1b30").
+node[ast_ts]("ncd782a1e12092a6f_89adcd0c1b30", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_89adcd0c1b30", 10).
+attr[ast_ts]("ncd782a1e12092a6f_89adcd0c1b30", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_589d0d875628", name, 0, "ncd782a1e12092a6f_31036473cd6f").
+node[ast_ts]("ncd782a1e12092a6f_31036473cd6f", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_31036473cd6f", 10).
+child[ast_ts]("ncd782a1e12092a6f_31036473cd6f", c, 0, "ncd782a1e12092a6f_a87ab880091e").
+node[ast_ts]("ncd782a1e12092a6f_a87ab880091e", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a87ab880091e", 10).
+attr[ast_ts]("ncd782a1e12092a6f_a87ab880091e", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_0368235b554c", return_type, 0, "ncd782a1e12092a6f_5da1b571c05f").
+node[ast_ts]("ncd782a1e12092a6f_5da1b571c05f", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5da1b571c05f", 10).
+attr[ast_ts]("ncd782a1e12092a6f_5da1b571c05f", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_0368235b554c", body, 0, "ncd782a1e12092a6f_1c9c66124518").
+node[ast_ts]("ncd782a1e12092a6f_1c9c66124518", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1c9c66124518", 11).
+last[ast_ts]("ncd782a1e12092a6f_1c9c66124518", 13).
+child[ast_ts]("ncd782a1e12092a6f_1c9c66124518", c, 0, "ncd782a1e12092a6f_8fed5aabd520").
+node[ast_ts]("ncd782a1e12092a6f_8fed5aabd520", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8fed5aabd520", 12).
+child[ast_ts]("ncd782a1e12092a6f_8fed5aabd520", c, 0, "ncd782a1e12092a6f_95c6bf5f83b7").
+node[ast_ts]("ncd782a1e12092a6f_95c6bf5f83b7", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_95c6bf5f83b7", 12).
+child[ast_ts]("ncd782a1e12092a6f_95c6bf5f83b7", function, 0, "ncd782a1e12092a6f_fa13ae6d3161").
+node[ast_ts]("ncd782a1e12092a6f_fa13ae6d3161", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fa13ae6d3161", 12).
+attr[ast_ts]("ncd782a1e12092a6f_fa13ae6d3161", text, "file_get_contents").
+child[ast_ts]("ncd782a1e12092a6f_95c6bf5f83b7", arguments, 0, "ncd782a1e12092a6f_ed04a1593eaa").
+node[ast_ts]("ncd782a1e12092a6f_ed04a1593eaa", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ed04a1593eaa", 12).
+child[ast_ts]("ncd782a1e12092a6f_ed04a1593eaa", c, 0, "ncd782a1e12092a6f_ae1707283dd5").
+node[ast_ts]("ncd782a1e12092a6f_ae1707283dd5", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ae1707283dd5", 12).
+child[ast_ts]("ncd782a1e12092a6f_ae1707283dd5", c, 0, "ncd782a1e12092a6f_734248ccabfe").
+node[ast_ts]("ncd782a1e12092a6f_734248ccabfe", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_734248ccabfe", 12).
+child[ast_ts]("ncd782a1e12092a6f_734248ccabfe", c, 0, "ncd782a1e12092a6f_c5ca9c6e35c0").
+node[ast_ts]("ncd782a1e12092a6f_c5ca9c6e35c0", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c5ca9c6e35c0", 12).
+attr[ast_ts]("ncd782a1e12092a6f_c5ca9c6e35c0", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 1, "ncd782a1e12092a6f_835b49949d27").
+node[ast_ts]("ncd782a1e12092a6f_835b49949d27", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_835b49949d27", 15).
+last[ast_ts]("ncd782a1e12092a6f_835b49949d27", 18).
+child[ast_ts]("ncd782a1e12092a6f_835b49949d27", c, 0, "ncd782a1e12092a6f_9ef5331a6b28").
+node[ast_ts]("ncd782a1e12092a6f_9ef5331a6b28", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9ef5331a6b28", 15).
+attr[ast_ts]("ncd782a1e12092a6f_9ef5331a6b28", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_9ef5331a6b28", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_835b49949d27", name, 0, "ncd782a1e12092a6f_874b7b76822b").
+node[ast_ts]("ncd782a1e12092a6f_874b7b76822b", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_874b7b76822b", 15).
+attr[ast_ts]("ncd782a1e12092a6f_874b7b76822b", text, "writeFile").
+child[ast_ts]("ncd782a1e12092a6f_835b49949d27", parameters, 0, "ncd782a1e12092a6f_b68abb47fa62").
+node[ast_ts]("ncd782a1e12092a6f_b68abb47fa62", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b68abb47fa62", 15).
+child[ast_ts]("ncd782a1e12092a6f_b68abb47fa62", c, 0, "ncd782a1e12092a6f_2e30960a006f").
+node[ast_ts]("ncd782a1e12092a6f_2e30960a006f", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2e30960a006f", 15).
+child[ast_ts]("ncd782a1e12092a6f_2e30960a006f", type, 0, "ncd782a1e12092a6f_cb496eef818a").
+node[ast_ts]("ncd782a1e12092a6f_cb496eef818a", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cb496eef818a", 15).
+attr[ast_ts]("ncd782a1e12092a6f_cb496eef818a", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_2e30960a006f", name, 0, "ncd782a1e12092a6f_a6c5065f2335").
+node[ast_ts]("ncd782a1e12092a6f_a6c5065f2335", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a6c5065f2335", 15).
+child[ast_ts]("ncd782a1e12092a6f_a6c5065f2335", c, 0, "ncd782a1e12092a6f_67a418c926fd").
+node[ast_ts]("ncd782a1e12092a6f_67a418c926fd", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_67a418c926fd", 15).
+attr[ast_ts]("ncd782a1e12092a6f_67a418c926fd", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_b68abb47fa62", c, 1, "ncd782a1e12092a6f_3f93e4c791e9").
+node[ast_ts]("ncd782a1e12092a6f_3f93e4c791e9", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3f93e4c791e9", 15).
+child[ast_ts]("ncd782a1e12092a6f_3f93e4c791e9", type, 0, "ncd782a1e12092a6f_54b8ba3331aa").
+node[ast_ts]("ncd782a1e12092a6f_54b8ba3331aa", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_54b8ba3331aa", 15).
+attr[ast_ts]("ncd782a1e12092a6f_54b8ba3331aa", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_3f93e4c791e9", name, 0, "ncd782a1e12092a6f_dd203ecc3fea").
+node[ast_ts]("ncd782a1e12092a6f_dd203ecc3fea", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_dd203ecc3fea", 15).
+child[ast_ts]("ncd782a1e12092a6f_dd203ecc3fea", c, 0, "ncd782a1e12092a6f_e2f1ed1e7cac").
+node[ast_ts]("ncd782a1e12092a6f_e2f1ed1e7cac", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e2f1ed1e7cac", 15).
+attr[ast_ts]("ncd782a1e12092a6f_e2f1ed1e7cac", text, "d").
+child[ast_ts]("ncd782a1e12092a6f_835b49949d27", return_type, 0, "ncd782a1e12092a6f_2d326f7d06df").
+node[ast_ts]("ncd782a1e12092a6f_2d326f7d06df", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2d326f7d06df", 15).
+attr[ast_ts]("ncd782a1e12092a6f_2d326f7d06df", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_835b49949d27", body, 0, "ncd782a1e12092a6f_d0d16c584a1a").
+node[ast_ts]("ncd782a1e12092a6f_d0d16c584a1a", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d0d16c584a1a", 16).
+last[ast_ts]("ncd782a1e12092a6f_d0d16c584a1a", 18).
+child[ast_ts]("ncd782a1e12092a6f_d0d16c584a1a", c, 0, "ncd782a1e12092a6f_8c3513a01ae4").
+node[ast_ts]("ncd782a1e12092a6f_8c3513a01ae4", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8c3513a01ae4", 17).
+child[ast_ts]("ncd782a1e12092a6f_8c3513a01ae4", c, 0, "ncd782a1e12092a6f_b3eae855837b").
+node[ast_ts]("ncd782a1e12092a6f_b3eae855837b", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b3eae855837b", 17).
+child[ast_ts]("ncd782a1e12092a6f_b3eae855837b", function, 0, "ncd782a1e12092a6f_ca59f64dabef").
+node[ast_ts]("ncd782a1e12092a6f_ca59f64dabef", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ca59f64dabef", 17).
+attr[ast_ts]("ncd782a1e12092a6f_ca59f64dabef", text, "file_put_contents").
+child[ast_ts]("ncd782a1e12092a6f_b3eae855837b", arguments, 0, "ncd782a1e12092a6f_23de2f69c7bf").
+node[ast_ts]("ncd782a1e12092a6f_23de2f69c7bf", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_23de2f69c7bf", 17).
+child[ast_ts]("ncd782a1e12092a6f_23de2f69c7bf", c, 0, "ncd782a1e12092a6f_d775fc927921").
+node[ast_ts]("ncd782a1e12092a6f_d775fc927921", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d775fc927921", 17).
+child[ast_ts]("ncd782a1e12092a6f_d775fc927921", c, 0, "ncd782a1e12092a6f_54e79432f2f3").
+node[ast_ts]("ncd782a1e12092a6f_54e79432f2f3", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_54e79432f2f3", 17).
+child[ast_ts]("ncd782a1e12092a6f_54e79432f2f3", c, 0, "ncd782a1e12092a6f_d400ca547daa").
+node[ast_ts]("ncd782a1e12092a6f_d400ca547daa", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d400ca547daa", 17).
+attr[ast_ts]("ncd782a1e12092a6f_d400ca547daa", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_23de2f69c7bf", c, 1, "ncd782a1e12092a6f_c673e611393e").
+node[ast_ts]("ncd782a1e12092a6f_c673e611393e", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c673e611393e", 17).
+child[ast_ts]("ncd782a1e12092a6f_c673e611393e", c, 0, "ncd782a1e12092a6f_e8075e24774e").
+node[ast_ts]("ncd782a1e12092a6f_e8075e24774e", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e8075e24774e", 17).
+child[ast_ts]("ncd782a1e12092a6f_e8075e24774e", c, 0, "ncd782a1e12092a6f_7c170f2a27b6").
+node[ast_ts]("ncd782a1e12092a6f_7c170f2a27b6", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7c170f2a27b6", 17).
+attr[ast_ts]("ncd782a1e12092a6f_7c170f2a27b6", text, "d").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 2, "ncd782a1e12092a6f_342058c32244").
+node[ast_ts]("ncd782a1e12092a6f_342058c32244", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_342058c32244", 20).
+last[ast_ts]("ncd782a1e12092a6f_342058c32244", 23).
+child[ast_ts]("ncd782a1e12092a6f_342058c32244", c, 0, "ncd782a1e12092a6f_474a9d546350").
+node[ast_ts]("ncd782a1e12092a6f_474a9d546350", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_474a9d546350", 20).
+attr[ast_ts]("ncd782a1e12092a6f_474a9d546350", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_474a9d546350", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_342058c32244", name, 0, "ncd782a1e12092a6f_e852a1bead64").
+node[ast_ts]("ncd782a1e12092a6f_e852a1bead64", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e852a1bead64", 20).
+attr[ast_ts]("ncd782a1e12092a6f_e852a1bead64", text, "removeFile").
+child[ast_ts]("ncd782a1e12092a6f_342058c32244", parameters, 0, "ncd782a1e12092a6f_f0d948095d92").
+node[ast_ts]("ncd782a1e12092a6f_f0d948095d92", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f0d948095d92", 20).
+child[ast_ts]("ncd782a1e12092a6f_f0d948095d92", c, 0, "ncd782a1e12092a6f_6f149c192fd6").
+node[ast_ts]("ncd782a1e12092a6f_6f149c192fd6", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6f149c192fd6", 20).
+child[ast_ts]("ncd782a1e12092a6f_6f149c192fd6", type, 0, "ncd782a1e12092a6f_bea1238bf675").
+node[ast_ts]("ncd782a1e12092a6f_bea1238bf675", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bea1238bf675", 20).
+attr[ast_ts]("ncd782a1e12092a6f_bea1238bf675", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_6f149c192fd6", name, 0, "ncd782a1e12092a6f_63a278080680").
+node[ast_ts]("ncd782a1e12092a6f_63a278080680", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_63a278080680", 20).
+child[ast_ts]("ncd782a1e12092a6f_63a278080680", c, 0, "ncd782a1e12092a6f_e7206ad79179").
+node[ast_ts]("ncd782a1e12092a6f_e7206ad79179", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e7206ad79179", 20).
+attr[ast_ts]("ncd782a1e12092a6f_e7206ad79179", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_342058c32244", return_type, 0, "ncd782a1e12092a6f_c2b38dba2fd7").
+node[ast_ts]("ncd782a1e12092a6f_c2b38dba2fd7", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c2b38dba2fd7", 20).
+attr[ast_ts]("ncd782a1e12092a6f_c2b38dba2fd7", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_342058c32244", body, 0, "ncd782a1e12092a6f_f93959134322").
+node[ast_ts]("ncd782a1e12092a6f_f93959134322", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f93959134322", 21).
+last[ast_ts]("ncd782a1e12092a6f_f93959134322", 23).
+child[ast_ts]("ncd782a1e12092a6f_f93959134322", c, 0, "ncd782a1e12092a6f_fcf94b679991").
+node[ast_ts]("ncd782a1e12092a6f_fcf94b679991", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fcf94b679991", 22).
+child[ast_ts]("ncd782a1e12092a6f_fcf94b679991", c, 0, "ncd782a1e12092a6f_1749eec13e99").
+node[ast_ts]("ncd782a1e12092a6f_1749eec13e99", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1749eec13e99", 22).
+child[ast_ts]("ncd782a1e12092a6f_1749eec13e99", function, 0, "ncd782a1e12092a6f_7e481f75edeb").
+node[ast_ts]("ncd782a1e12092a6f_7e481f75edeb", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7e481f75edeb", 22).
+attr[ast_ts]("ncd782a1e12092a6f_7e481f75edeb", text, "unlink").
+child[ast_ts]("ncd782a1e12092a6f_1749eec13e99", arguments, 0, "ncd782a1e12092a6f_5fc27a637a87").
+node[ast_ts]("ncd782a1e12092a6f_5fc27a637a87", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5fc27a637a87", 22).
+child[ast_ts]("ncd782a1e12092a6f_5fc27a637a87", c, 0, "ncd782a1e12092a6f_a6fe5f9198c4").
+node[ast_ts]("ncd782a1e12092a6f_a6fe5f9198c4", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a6fe5f9198c4", 22).
+child[ast_ts]("ncd782a1e12092a6f_a6fe5f9198c4", c, 0, "ncd782a1e12092a6f_55926aa5bf9a").
+node[ast_ts]("ncd782a1e12092a6f_55926aa5bf9a", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_55926aa5bf9a", 22).
+child[ast_ts]("ncd782a1e12092a6f_55926aa5bf9a", c, 0, "ncd782a1e12092a6f_d6c1378273f0").
+node[ast_ts]("ncd782a1e12092a6f_d6c1378273f0", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d6c1378273f0", 22).
+attr[ast_ts]("ncd782a1e12092a6f_d6c1378273f0", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 3, "ncd782a1e12092a6f_8862b9c1efda").
+node[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", 25).
+last[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", 28).
+child[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", c, 0, "ncd782a1e12092a6f_e4dc7bc484f3").
+node[ast_ts]("ncd782a1e12092a6f_e4dc7bc484f3", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e4dc7bc484f3", 25).
+attr[ast_ts]("ncd782a1e12092a6f_e4dc7bc484f3", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_e4dc7bc484f3", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", name, 0, "ncd782a1e12092a6f_c0ed275f2763").
+node[ast_ts]("ncd782a1e12092a6f_c0ed275f2763", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c0ed275f2763", 25).
+attr[ast_ts]("ncd782a1e12092a6f_c0ed275f2763", text, "statFile").
+child[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", parameters, 0, "ncd782a1e12092a6f_ba50b243e05b").
+node[ast_ts]("ncd782a1e12092a6f_ba50b243e05b", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ba50b243e05b", 25).
+child[ast_ts]("ncd782a1e12092a6f_ba50b243e05b", c, 0, "ncd782a1e12092a6f_ed0fcab34ae3").
+node[ast_ts]("ncd782a1e12092a6f_ed0fcab34ae3", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ed0fcab34ae3", 25).
+child[ast_ts]("ncd782a1e12092a6f_ed0fcab34ae3", type, 0, "ncd782a1e12092a6f_02c178f2aa93").
+node[ast_ts]("ncd782a1e12092a6f_02c178f2aa93", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_02c178f2aa93", 25).
+attr[ast_ts]("ncd782a1e12092a6f_02c178f2aa93", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_ed0fcab34ae3", name, 0, "ncd782a1e12092a6f_0570a7483552").
+node[ast_ts]("ncd782a1e12092a6f_0570a7483552", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0570a7483552", 25).
+child[ast_ts]("ncd782a1e12092a6f_0570a7483552", c, 0, "ncd782a1e12092a6f_0402b0f82b27").
+node[ast_ts]("ncd782a1e12092a6f_0402b0f82b27", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0402b0f82b27", 25).
+attr[ast_ts]("ncd782a1e12092a6f_0402b0f82b27", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", return_type, 0, "ncd782a1e12092a6f_89cb5ff5dca9").
+node[ast_ts]("ncd782a1e12092a6f_89cb5ff5dca9", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_89cb5ff5dca9", 25).
+attr[ast_ts]("ncd782a1e12092a6f_89cb5ff5dca9", text, "bool").
+child[ast_ts]("ncd782a1e12092a6f_8862b9c1efda", body, 0, "ncd782a1e12092a6f_79563269df2b").
+node[ast_ts]("ncd782a1e12092a6f_79563269df2b", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_79563269df2b", 26).
+last[ast_ts]("ncd782a1e12092a6f_79563269df2b", 28).
+child[ast_ts]("ncd782a1e12092a6f_79563269df2b", c, 0, "ncd782a1e12092a6f_e289985a0fb5").
+node[ast_ts]("ncd782a1e12092a6f_e289985a0fb5", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e289985a0fb5", 27).
+child[ast_ts]("ncd782a1e12092a6f_e289985a0fb5", c, 0, "ncd782a1e12092a6f_680019f3084d").
+node[ast_ts]("ncd782a1e12092a6f_680019f3084d", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_680019f3084d", 27).
+child[ast_ts]("ncd782a1e12092a6f_680019f3084d", function, 0, "ncd782a1e12092a6f_6227f8a8f227").
+node[ast_ts]("ncd782a1e12092a6f_6227f8a8f227", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6227f8a8f227", 27).
+attr[ast_ts]("ncd782a1e12092a6f_6227f8a8f227", text, "file_exists").
+child[ast_ts]("ncd782a1e12092a6f_680019f3084d", arguments, 0, "ncd782a1e12092a6f_0229f7f856db").
+node[ast_ts]("ncd782a1e12092a6f_0229f7f856db", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0229f7f856db", 27).
+child[ast_ts]("ncd782a1e12092a6f_0229f7f856db", c, 0, "ncd782a1e12092a6f_5734826d37ed").
+node[ast_ts]("ncd782a1e12092a6f_5734826d37ed", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5734826d37ed", 27).
+child[ast_ts]("ncd782a1e12092a6f_5734826d37ed", c, 0, "ncd782a1e12092a6f_6116b05ad4a7").
+node[ast_ts]("ncd782a1e12092a6f_6116b05ad4a7", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6116b05ad4a7", 27).
+child[ast_ts]("ncd782a1e12092a6f_6116b05ad4a7", c, 0, "ncd782a1e12092a6f_87aa9f086712").
+node[ast_ts]("ncd782a1e12092a6f_87aa9f086712", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_87aa9f086712", 27).
+attr[ast_ts]("ncd782a1e12092a6f_87aa9f086712", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 4, "ncd782a1e12092a6f_eba37cfacead").
+node[ast_ts]("ncd782a1e12092a6f_eba37cfacead", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_eba37cfacead", 30).
+last[ast_ts]("ncd782a1e12092a6f_eba37cfacead", 33).
+child[ast_ts]("ncd782a1e12092a6f_eba37cfacead", c, 0, "ncd782a1e12092a6f_e1473ab1b3ff").
+node[ast_ts]("ncd782a1e12092a6f_e1473ab1b3ff", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e1473ab1b3ff", 30).
+attr[ast_ts]("ncd782a1e12092a6f_e1473ab1b3ff", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_e1473ab1b3ff", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_eba37cfacead", name, 0, "ncd782a1e12092a6f_4591a374f9b2").
+node[ast_ts]("ncd782a1e12092a6f_4591a374f9b2", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4591a374f9b2", 30).
+attr[ast_ts]("ncd782a1e12092a6f_4591a374f9b2", text, "openSocket").
+child[ast_ts]("ncd782a1e12092a6f_eba37cfacead", parameters, 0, "ncd782a1e12092a6f_f08d46a34356").
+node[ast_ts]("ncd782a1e12092a6f_f08d46a34356", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f08d46a34356", 30).
+child[ast_ts]("ncd782a1e12092a6f_f08d46a34356", c, 0, "ncd782a1e12092a6f_fb25fedefd4e").
+node[ast_ts]("ncd782a1e12092a6f_fb25fedefd4e", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fb25fedefd4e", 30).
+child[ast_ts]("ncd782a1e12092a6f_fb25fedefd4e", type, 0, "ncd782a1e12092a6f_89b1cd6fdcba").
+node[ast_ts]("ncd782a1e12092a6f_89b1cd6fdcba", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_89b1cd6fdcba", 30).
+attr[ast_ts]("ncd782a1e12092a6f_89b1cd6fdcba", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_fb25fedefd4e", name, 0, "ncd782a1e12092a6f_49fc6072c116").
+node[ast_ts]("ncd782a1e12092a6f_49fc6072c116", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_49fc6072c116", 30).
+child[ast_ts]("ncd782a1e12092a6f_49fc6072c116", c, 0, "ncd782a1e12092a6f_554ec9599cb9").
+node[ast_ts]("ncd782a1e12092a6f_554ec9599cb9", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_554ec9599cb9", 30).
+attr[ast_ts]("ncd782a1e12092a6f_554ec9599cb9", text, "host").
+child[ast_ts]("ncd782a1e12092a6f_eba37cfacead", return_type, 0, "ncd782a1e12092a6f_6618ffb97dd4").
+node[ast_ts]("ncd782a1e12092a6f_6618ffb97dd4", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6618ffb97dd4", 30).
+attr[ast_ts]("ncd782a1e12092a6f_6618ffb97dd4", text, "mixed").
+child[ast_ts]("ncd782a1e12092a6f_eba37cfacead", body, 0, "ncd782a1e12092a6f_9ad7f8a74957").
+node[ast_ts]("ncd782a1e12092a6f_9ad7f8a74957", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9ad7f8a74957", 31).
+last[ast_ts]("ncd782a1e12092a6f_9ad7f8a74957", 33).
+child[ast_ts]("ncd782a1e12092a6f_9ad7f8a74957", c, 0, "ncd782a1e12092a6f_1fbfd6959c2f").
+node[ast_ts]("ncd782a1e12092a6f_1fbfd6959c2f", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1fbfd6959c2f", 32).
+child[ast_ts]("ncd782a1e12092a6f_1fbfd6959c2f", c, 0, "ncd782a1e12092a6f_192e43bebd96").
+node[ast_ts]("ncd782a1e12092a6f_192e43bebd96", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_192e43bebd96", 32).
+child[ast_ts]("ncd782a1e12092a6f_192e43bebd96", function, 0, "ncd782a1e12092a6f_931af8197968").
+node[ast_ts]("ncd782a1e12092a6f_931af8197968", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_931af8197968", 32).
+attr[ast_ts]("ncd782a1e12092a6f_931af8197968", text, "fsockopen").
+child[ast_ts]("ncd782a1e12092a6f_192e43bebd96", arguments, 0, "ncd782a1e12092a6f_5f42d24683e0").
+node[ast_ts]("ncd782a1e12092a6f_5f42d24683e0", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5f42d24683e0", 32).
+child[ast_ts]("ncd782a1e12092a6f_5f42d24683e0", c, 0, "ncd782a1e12092a6f_ea14c49c12d4").
+node[ast_ts]("ncd782a1e12092a6f_ea14c49c12d4", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ea14c49c12d4", 32).
+child[ast_ts]("ncd782a1e12092a6f_ea14c49c12d4", c, 0, "ncd782a1e12092a6f_805e8ed9351b").
+node[ast_ts]("ncd782a1e12092a6f_805e8ed9351b", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_805e8ed9351b", 32).
+child[ast_ts]("ncd782a1e12092a6f_805e8ed9351b", c, 0, "ncd782a1e12092a6f_5a724c4b46de").
+node[ast_ts]("ncd782a1e12092a6f_5a724c4b46de", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5a724c4b46de", 32).
+attr[ast_ts]("ncd782a1e12092a6f_5a724c4b46de", text, "host").
+child[ast_ts]("ncd782a1e12092a6f_5f42d24683e0", c, 1, "ncd782a1e12092a6f_f284b607d8ba").
+node[ast_ts]("ncd782a1e12092a6f_f284b607d8ba", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f284b607d8ba", 32).
+child[ast_ts]("ncd782a1e12092a6f_f284b607d8ba", c, 0, "ncd782a1e12092a6f_3f6b784d5836").
+node[ast_ts]("ncd782a1e12092a6f_3f6b784d5836", php, integer, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3f6b784d5836", 32).
+attr[ast_ts]("ncd782a1e12092a6f_3f6b784d5836", text, "80").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 5, "ncd782a1e12092a6f_d18e0426d58c").
+node[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", 35).
+last[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", 39).
+child[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", c, 0, "ncd782a1e12092a6f_ecec357e4b88").
+node[ast_ts]("ncd782a1e12092a6f_ecec357e4b88", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ecec357e4b88", 35).
+attr[ast_ts]("ncd782a1e12092a6f_ecec357e4b88", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_ecec357e4b88", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", name, 0, "ncd782a1e12092a6f_74ebb90b783a").
+node[ast_ts]("ncd782a1e12092a6f_74ebb90b783a", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_74ebb90b783a", 35).
+attr[ast_ts]("ncd782a1e12092a6f_74ebb90b783a", text, "fetch").
+child[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", parameters, 0, "ncd782a1e12092a6f_800417a5932d").
+node[ast_ts]("ncd782a1e12092a6f_800417a5932d", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_800417a5932d", 35).
+child[ast_ts]("ncd782a1e12092a6f_800417a5932d", c, 0, "ncd782a1e12092a6f_151a33ceb407").
+node[ast_ts]("ncd782a1e12092a6f_151a33ceb407", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_151a33ceb407", 35).
+child[ast_ts]("ncd782a1e12092a6f_151a33ceb407", type, 0, "ncd782a1e12092a6f_45b5ada65575").
+node[ast_ts]("ncd782a1e12092a6f_45b5ada65575", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_45b5ada65575", 35).
+attr[ast_ts]("ncd782a1e12092a6f_45b5ada65575", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_151a33ceb407", name, 0, "ncd782a1e12092a6f_6f712f98538c").
+node[ast_ts]("ncd782a1e12092a6f_6f712f98538c", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6f712f98538c", 35).
+child[ast_ts]("ncd782a1e12092a6f_6f712f98538c", c, 0, "ncd782a1e12092a6f_e030c0e2de6f").
+node[ast_ts]("ncd782a1e12092a6f_e030c0e2de6f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e030c0e2de6f", 35).
+attr[ast_ts]("ncd782a1e12092a6f_e030c0e2de6f", text, "url").
+child[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", return_type, 0, "ncd782a1e12092a6f_ba7d5a783d2d").
+node[ast_ts]("ncd782a1e12092a6f_ba7d5a783d2d", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ba7d5a783d2d", 35).
+attr[ast_ts]("ncd782a1e12092a6f_ba7d5a783d2d", text, "mixed").
+child[ast_ts]("ncd782a1e12092a6f_d18e0426d58c", body, 0, "ncd782a1e12092a6f_3284a5df6bfa").
+node[ast_ts]("ncd782a1e12092a6f_3284a5df6bfa", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3284a5df6bfa", 36).
+last[ast_ts]("ncd782a1e12092a6f_3284a5df6bfa", 39).
+child[ast_ts]("ncd782a1e12092a6f_3284a5df6bfa", c, 0, "ncd782a1e12092a6f_a0a732f7732c").
+node[ast_ts]("ncd782a1e12092a6f_a0a732f7732c", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a0a732f7732c", 37).
+child[ast_ts]("ncd782a1e12092a6f_a0a732f7732c", c, 0, "ncd782a1e12092a6f_18ae06f55c48").
+node[ast_ts]("ncd782a1e12092a6f_18ae06f55c48", php, assignment_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_18ae06f55c48", 37).
+child[ast_ts]("ncd782a1e12092a6f_18ae06f55c48", left, 0, "ncd782a1e12092a6f_48cf760f0ce1").
+node[ast_ts]("ncd782a1e12092a6f_48cf760f0ce1", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_48cf760f0ce1", 37).
+child[ast_ts]("ncd782a1e12092a6f_48cf760f0ce1", c, 0, "ncd782a1e12092a6f_07ceced7e4d1").
+node[ast_ts]("ncd782a1e12092a6f_07ceced7e4d1", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_07ceced7e4d1", 37).
+attr[ast_ts]("ncd782a1e12092a6f_07ceced7e4d1", text, "ch").
+attr[ast_ts]("ncd782a1e12092a6f_18ae06f55c48", token, "=").
+child[ast_ts]("ncd782a1e12092a6f_18ae06f55c48", right, 0, "ncd782a1e12092a6f_2958d2e60677").
+node[ast_ts]("ncd782a1e12092a6f_2958d2e60677", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2958d2e60677", 37).
+child[ast_ts]("ncd782a1e12092a6f_2958d2e60677", function, 0, "ncd782a1e12092a6f_a57d68c05256").
+node[ast_ts]("ncd782a1e12092a6f_a57d68c05256", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a57d68c05256", 37).
+attr[ast_ts]("ncd782a1e12092a6f_a57d68c05256", text, "curl_init").
+child[ast_ts]("ncd782a1e12092a6f_2958d2e60677", arguments, 0, "ncd782a1e12092a6f_d5ab72c46a57").
+node[ast_ts]("ncd782a1e12092a6f_d5ab72c46a57", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d5ab72c46a57", 37).
+child[ast_ts]("ncd782a1e12092a6f_d5ab72c46a57", c, 0, "ncd782a1e12092a6f_f1ee4318f395").
+node[ast_ts]("ncd782a1e12092a6f_f1ee4318f395", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f1ee4318f395", 37).
+child[ast_ts]("ncd782a1e12092a6f_f1ee4318f395", c, 0, "ncd782a1e12092a6f_0223b7127745").
+node[ast_ts]("ncd782a1e12092a6f_0223b7127745", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0223b7127745", 37).
+child[ast_ts]("ncd782a1e12092a6f_0223b7127745", c, 0, "ncd782a1e12092a6f_431b2048276b").
+node[ast_ts]("ncd782a1e12092a6f_431b2048276b", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_431b2048276b", 37).
+attr[ast_ts]("ncd782a1e12092a6f_431b2048276b", text, "url").
+child[ast_ts]("ncd782a1e12092a6f_3284a5df6bfa", c, 1, "ncd782a1e12092a6f_3cc98eb142b0").
+node[ast_ts]("ncd782a1e12092a6f_3cc98eb142b0", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3cc98eb142b0", 38).
+child[ast_ts]("ncd782a1e12092a6f_3cc98eb142b0", c, 0, "ncd782a1e12092a6f_d57f1aae922a").
+node[ast_ts]("ncd782a1e12092a6f_d57f1aae922a", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d57f1aae922a", 38).
+child[ast_ts]("ncd782a1e12092a6f_d57f1aae922a", function, 0, "ncd782a1e12092a6f_1eb7437e7d15").
+node[ast_ts]("ncd782a1e12092a6f_1eb7437e7d15", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1eb7437e7d15", 38).
+attr[ast_ts]("ncd782a1e12092a6f_1eb7437e7d15", text, "curl_exec").
+child[ast_ts]("ncd782a1e12092a6f_d57f1aae922a", arguments, 0, "ncd782a1e12092a6f_dd39d8b3e1cc").
+node[ast_ts]("ncd782a1e12092a6f_dd39d8b3e1cc", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_dd39d8b3e1cc", 38).
+child[ast_ts]("ncd782a1e12092a6f_dd39d8b3e1cc", c, 0, "ncd782a1e12092a6f_65d278c600e1").
+node[ast_ts]("ncd782a1e12092a6f_65d278c600e1", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_65d278c600e1", 38).
+child[ast_ts]("ncd782a1e12092a6f_65d278c600e1", c, 0, "ncd782a1e12092a6f_09962eaae40c").
+node[ast_ts]("ncd782a1e12092a6f_09962eaae40c", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_09962eaae40c", 38).
+child[ast_ts]("ncd782a1e12092a6f_09962eaae40c", c, 0, "ncd782a1e12092a6f_e535e717a8bb").
+node[ast_ts]("ncd782a1e12092a6f_e535e717a8bb", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e535e717a8bb", 38).
+attr[ast_ts]("ncd782a1e12092a6f_e535e717a8bb", text, "ch").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 6, "ncd782a1e12092a6f_9dd9c8a767d4").
+node[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", 41).
+last[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", 44).
+child[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", c, 0, "ncd782a1e12092a6f_d8e725dce96c").
+node[ast_ts]("ncd782a1e12092a6f_d8e725dce96c", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d8e725dce96c", 41).
+attr[ast_ts]("ncd782a1e12092a6f_d8e725dce96c", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_d8e725dce96c", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", name, 0, "ncd782a1e12092a6f_6f568a8d133d").
+node[ast_ts]("ncd782a1e12092a6f_6f568a8d133d", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6f568a8d133d", 41).
+attr[ast_ts]("ncd782a1e12092a6f_6f568a8d133d", text, "lookup").
+child[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", parameters, 0, "ncd782a1e12092a6f_dcd00531595b").
+node[ast_ts]("ncd782a1e12092a6f_dcd00531595b", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_dcd00531595b", 41).
+child[ast_ts]("ncd782a1e12092a6f_dcd00531595b", c, 0, "ncd782a1e12092a6f_cd726d8d499d").
+node[ast_ts]("ncd782a1e12092a6f_cd726d8d499d", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cd726d8d499d", 41).
+child[ast_ts]("ncd782a1e12092a6f_cd726d8d499d", type, 0, "ncd782a1e12092a6f_5bf22aebb75e").
+node[ast_ts]("ncd782a1e12092a6f_5bf22aebb75e", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5bf22aebb75e", 41).
+attr[ast_ts]("ncd782a1e12092a6f_5bf22aebb75e", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_cd726d8d499d", name, 0, "ncd782a1e12092a6f_8c2da7c4ee7a").
+node[ast_ts]("ncd782a1e12092a6f_8c2da7c4ee7a", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8c2da7c4ee7a", 41).
+child[ast_ts]("ncd782a1e12092a6f_8c2da7c4ee7a", c, 0, "ncd782a1e12092a6f_9b96fca7cebb").
+node[ast_ts]("ncd782a1e12092a6f_9b96fca7cebb", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9b96fca7cebb", 41).
+attr[ast_ts]("ncd782a1e12092a6f_9b96fca7cebb", text, "host").
+child[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", return_type, 0, "ncd782a1e12092a6f_31cad61b4bb1").
+node[ast_ts]("ncd782a1e12092a6f_31cad61b4bb1", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_31cad61b4bb1", 41).
+attr[ast_ts]("ncd782a1e12092a6f_31cad61b4bb1", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_9dd9c8a767d4", body, 0, "ncd782a1e12092a6f_4231120bad5e").
+node[ast_ts]("ncd782a1e12092a6f_4231120bad5e", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4231120bad5e", 42).
+last[ast_ts]("ncd782a1e12092a6f_4231120bad5e", 44).
+child[ast_ts]("ncd782a1e12092a6f_4231120bad5e", c, 0, "ncd782a1e12092a6f_0e2529bca9ec").
+node[ast_ts]("ncd782a1e12092a6f_0e2529bca9ec", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0e2529bca9ec", 43).
+child[ast_ts]("ncd782a1e12092a6f_0e2529bca9ec", c, 0, "ncd782a1e12092a6f_6c9f87dfc231").
+node[ast_ts]("ncd782a1e12092a6f_6c9f87dfc231", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6c9f87dfc231", 43).
+child[ast_ts]("ncd782a1e12092a6f_6c9f87dfc231", function, 0, "ncd782a1e12092a6f_25b197438a31").
+node[ast_ts]("ncd782a1e12092a6f_25b197438a31", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_25b197438a31", 43).
+attr[ast_ts]("ncd782a1e12092a6f_25b197438a31", text, "gethostbyname").
+child[ast_ts]("ncd782a1e12092a6f_6c9f87dfc231", arguments, 0, "ncd782a1e12092a6f_bdb966f8ef56").
+node[ast_ts]("ncd782a1e12092a6f_bdb966f8ef56", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bdb966f8ef56", 43).
+child[ast_ts]("ncd782a1e12092a6f_bdb966f8ef56", c, 0, "ncd782a1e12092a6f_e0db44ba73b4").
+node[ast_ts]("ncd782a1e12092a6f_e0db44ba73b4", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e0db44ba73b4", 43).
+child[ast_ts]("ncd782a1e12092a6f_e0db44ba73b4", c, 0, "ncd782a1e12092a6f_2bf0c2f76f5e").
+node[ast_ts]("ncd782a1e12092a6f_2bf0c2f76f5e", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2bf0c2f76f5e", 43).
+child[ast_ts]("ncd782a1e12092a6f_2bf0c2f76f5e", c, 0, "ncd782a1e12092a6f_f3092e40c2d7").
+node[ast_ts]("ncd782a1e12092a6f_f3092e40c2d7", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f3092e40c2d7", 43).
+attr[ast_ts]("ncd782a1e12092a6f_f3092e40c2d7", text, "host").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 7, "ncd782a1e12092a6f_7b81a2bfc93d").
+node[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", 46).
+last[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", 49).
+child[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", c, 0, "ncd782a1e12092a6f_22489cf8d604").
+node[ast_ts]("ncd782a1e12092a6f_22489cf8d604", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_22489cf8d604", 46).
+attr[ast_ts]("ncd782a1e12092a6f_22489cf8d604", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_22489cf8d604", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", name, 0, "ncd782a1e12092a6f_6a13131d0c17").
+node[ast_ts]("ncd782a1e12092a6f_6a13131d0c17", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6a13131d0c17", 46).
+attr[ast_ts]("ncd782a1e12092a6f_6a13131d0c17", text, "sendMail").
+child[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", parameters, 0, "ncd782a1e12092a6f_e9ee7a190d21").
+node[ast_ts]("ncd782a1e12092a6f_e9ee7a190d21", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e9ee7a190d21", 46).
+child[ast_ts]("ncd782a1e12092a6f_e9ee7a190d21", c, 0, "ncd782a1e12092a6f_ebea06ac0152").
+node[ast_ts]("ncd782a1e12092a6f_ebea06ac0152", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ebea06ac0152", 46).
+child[ast_ts]("ncd782a1e12092a6f_ebea06ac0152", type, 0, "ncd782a1e12092a6f_8f0b57f7e533").
+node[ast_ts]("ncd782a1e12092a6f_8f0b57f7e533", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8f0b57f7e533", 46).
+attr[ast_ts]("ncd782a1e12092a6f_8f0b57f7e533", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_ebea06ac0152", name, 0, "ncd782a1e12092a6f_25489ba44ea4").
+node[ast_ts]("ncd782a1e12092a6f_25489ba44ea4", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_25489ba44ea4", 46).
+child[ast_ts]("ncd782a1e12092a6f_25489ba44ea4", c, 0, "ncd782a1e12092a6f_603c2834c2ee").
+node[ast_ts]("ncd782a1e12092a6f_603c2834c2ee", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_603c2834c2ee", 46).
+attr[ast_ts]("ncd782a1e12092a6f_603c2834c2ee", text, "to").
+child[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", return_type, 0, "ncd782a1e12092a6f_1f8f2bf55a4b").
+node[ast_ts]("ncd782a1e12092a6f_1f8f2bf55a4b", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1f8f2bf55a4b", 46).
+attr[ast_ts]("ncd782a1e12092a6f_1f8f2bf55a4b", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_7b81a2bfc93d", body, 0, "ncd782a1e12092a6f_888a23e7a376").
+node[ast_ts]("ncd782a1e12092a6f_888a23e7a376", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_888a23e7a376", 47).
+last[ast_ts]("ncd782a1e12092a6f_888a23e7a376", 49).
+child[ast_ts]("ncd782a1e12092a6f_888a23e7a376", c, 0, "ncd782a1e12092a6f_a9380d2be2f4").
+node[ast_ts]("ncd782a1e12092a6f_a9380d2be2f4", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a9380d2be2f4", 48).
+child[ast_ts]("ncd782a1e12092a6f_a9380d2be2f4", c, 0, "ncd782a1e12092a6f_434afb00b036").
+node[ast_ts]("ncd782a1e12092a6f_434afb00b036", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_434afb00b036", 48).
+child[ast_ts]("ncd782a1e12092a6f_434afb00b036", function, 0, "ncd782a1e12092a6f_cc98c684534c").
+node[ast_ts]("ncd782a1e12092a6f_cc98c684534c", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cc98c684534c", 48).
+attr[ast_ts]("ncd782a1e12092a6f_cc98c684534c", text, "mail").
+child[ast_ts]("ncd782a1e12092a6f_434afb00b036", arguments, 0, "ncd782a1e12092a6f_07fcc9817946").
+node[ast_ts]("ncd782a1e12092a6f_07fcc9817946", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_07fcc9817946", 48).
+child[ast_ts]("ncd782a1e12092a6f_07fcc9817946", c, 0, "ncd782a1e12092a6f_95bb30dd80f7").
+node[ast_ts]("ncd782a1e12092a6f_95bb30dd80f7", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_95bb30dd80f7", 48).
+child[ast_ts]("ncd782a1e12092a6f_95bb30dd80f7", c, 0, "ncd782a1e12092a6f_93524ce00b0b").
+node[ast_ts]("ncd782a1e12092a6f_93524ce00b0b", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_93524ce00b0b", 48).
+child[ast_ts]("ncd782a1e12092a6f_93524ce00b0b", c, 0, "ncd782a1e12092a6f_d6d7efc35b14").
+node[ast_ts]("ncd782a1e12092a6f_d6d7efc35b14", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d6d7efc35b14", 48).
+attr[ast_ts]("ncd782a1e12092a6f_d6d7efc35b14", text, "to").
+child[ast_ts]("ncd782a1e12092a6f_07fcc9817946", c, 1, "ncd782a1e12092a6f_fbfb740b2d0a").
+node[ast_ts]("ncd782a1e12092a6f_fbfb740b2d0a", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fbfb740b2d0a", 48).
+child[ast_ts]("ncd782a1e12092a6f_fbfb740b2d0a", c, 0, "ncd782a1e12092a6f_84517b6bf1bd").
+node[ast_ts]("ncd782a1e12092a6f_84517b6bf1bd", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_84517b6bf1bd", 48).
+child[ast_ts]("ncd782a1e12092a6f_84517b6bf1bd", c, 0, "ncd782a1e12092a6f_fc4862cc1474").
+node[ast_ts]("ncd782a1e12092a6f_fc4862cc1474", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fc4862cc1474", 48).
+attr[ast_ts]("ncd782a1e12092a6f_fc4862cc1474", text, "subject").
+child[ast_ts]("ncd782a1e12092a6f_07fcc9817946", c, 2, "ncd782a1e12092a6f_f2499eff44f4").
+node[ast_ts]("ncd782a1e12092a6f_f2499eff44f4", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f2499eff44f4", 48).
+child[ast_ts]("ncd782a1e12092a6f_f2499eff44f4", c, 0, "ncd782a1e12092a6f_e9b3126c61a2").
+node[ast_ts]("ncd782a1e12092a6f_e9b3126c61a2", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e9b3126c61a2", 48).
+child[ast_ts]("ncd782a1e12092a6f_e9b3126c61a2", c, 0, "ncd782a1e12092a6f_aa9b84df9ca4").
+node[ast_ts]("ncd782a1e12092a6f_aa9b84df9ca4", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_aa9b84df9ca4", 48).
+attr[ast_ts]("ncd782a1e12092a6f_aa9b84df9ca4", text, "body").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 8, "ncd782a1e12092a6f_70f705337a27").
+node[ast_ts]("ncd782a1e12092a6f_70f705337a27", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_70f705337a27", 51).
+last[ast_ts]("ncd782a1e12092a6f_70f705337a27", 54).
+child[ast_ts]("ncd782a1e12092a6f_70f705337a27", c, 0, "ncd782a1e12092a6f_1a600fa24f90").
+node[ast_ts]("ncd782a1e12092a6f_1a600fa24f90", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1a600fa24f90", 51).
+attr[ast_ts]("ncd782a1e12092a6f_1a600fa24f90", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_1a600fa24f90", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_70f705337a27", name, 0, "ncd782a1e12092a6f_c8525ebe31d6").
+node[ast_ts]("ncd782a1e12092a6f_c8525ebe31d6", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c8525ebe31d6", 51).
+attr[ast_ts]("ncd782a1e12092a6f_c8525ebe31d6", text, "run").
+child[ast_ts]("ncd782a1e12092a6f_70f705337a27", parameters, 0, "ncd782a1e12092a6f_cb5df8aa16ba").
+node[ast_ts]("ncd782a1e12092a6f_cb5df8aa16ba", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cb5df8aa16ba", 51).
+child[ast_ts]("ncd782a1e12092a6f_cb5df8aa16ba", c, 0, "ncd782a1e12092a6f_3a419c5e8673").
+node[ast_ts]("ncd782a1e12092a6f_3a419c5e8673", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3a419c5e8673", 51).
+child[ast_ts]("ncd782a1e12092a6f_3a419c5e8673", type, 0, "ncd782a1e12092a6f_11f7042bf75d").
+node[ast_ts]("ncd782a1e12092a6f_11f7042bf75d", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_11f7042bf75d", 51).
+attr[ast_ts]("ncd782a1e12092a6f_11f7042bf75d", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_3a419c5e8673", name, 0, "ncd782a1e12092a6f_bc6882bf3438").
+node[ast_ts]("ncd782a1e12092a6f_bc6882bf3438", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bc6882bf3438", 51).
+child[ast_ts]("ncd782a1e12092a6f_bc6882bf3438", c, 0, "ncd782a1e12092a6f_ed7a1c4ff52e").
+node[ast_ts]("ncd782a1e12092a6f_ed7a1c4ff52e", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ed7a1c4ff52e", 51).
+attr[ast_ts]("ncd782a1e12092a6f_ed7a1c4ff52e", text, "cmd").
+child[ast_ts]("ncd782a1e12092a6f_70f705337a27", return_type, 0, "ncd782a1e12092a6f_a82754197305").
+node[ast_ts]("ncd782a1e12092a6f_a82754197305", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a82754197305", 51).
+attr[ast_ts]("ncd782a1e12092a6f_a82754197305", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_70f705337a27", body, 0, "ncd782a1e12092a6f_3b4d4718fbe2").
+node[ast_ts]("ncd782a1e12092a6f_3b4d4718fbe2", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3b4d4718fbe2", 52).
+last[ast_ts]("ncd782a1e12092a6f_3b4d4718fbe2", 54).
+child[ast_ts]("ncd782a1e12092a6f_3b4d4718fbe2", c, 0, "ncd782a1e12092a6f_cbfd61931c44").
+node[ast_ts]("ncd782a1e12092a6f_cbfd61931c44", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cbfd61931c44", 53).
+child[ast_ts]("ncd782a1e12092a6f_cbfd61931c44", c, 0, "ncd782a1e12092a6f_1ca8843d7279").
+node[ast_ts]("ncd782a1e12092a6f_1ca8843d7279", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1ca8843d7279", 53).
+child[ast_ts]("ncd782a1e12092a6f_1ca8843d7279", function, 0, "ncd782a1e12092a6f_9a7f5d60eaa7").
+node[ast_ts]("ncd782a1e12092a6f_9a7f5d60eaa7", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9a7f5d60eaa7", 53).
+attr[ast_ts]("ncd782a1e12092a6f_9a7f5d60eaa7", text, "shell_exec").
+child[ast_ts]("ncd782a1e12092a6f_1ca8843d7279", arguments, 0, "ncd782a1e12092a6f_b88367b6ebea").
+node[ast_ts]("ncd782a1e12092a6f_b88367b6ebea", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b88367b6ebea", 53).
+child[ast_ts]("ncd782a1e12092a6f_b88367b6ebea", c, 0, "ncd782a1e12092a6f_8de4e8cd4d9f").
+node[ast_ts]("ncd782a1e12092a6f_8de4e8cd4d9f", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8de4e8cd4d9f", 53).
+child[ast_ts]("ncd782a1e12092a6f_8de4e8cd4d9f", c, 0, "ncd782a1e12092a6f_55f84a6f1b77").
+node[ast_ts]("ncd782a1e12092a6f_55f84a6f1b77", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_55f84a6f1b77", 53).
+child[ast_ts]("ncd782a1e12092a6f_55f84a6f1b77", c, 0, "ncd782a1e12092a6f_f3c837aaab69").
+node[ast_ts]("ncd782a1e12092a6f_f3c837aaab69", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f3c837aaab69", 53).
+attr[ast_ts]("ncd782a1e12092a6f_f3c837aaab69", text, "cmd").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 9, "ncd782a1e12092a6f_39c66d3a1dab").
+node[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", 56).
+last[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", 59).
+child[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", c, 0, "ncd782a1e12092a6f_263deed43637").
+node[ast_ts]("ncd782a1e12092a6f_263deed43637", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_263deed43637", 56).
+attr[ast_ts]("ncd782a1e12092a6f_263deed43637", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_263deed43637", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", name, 0, "ncd782a1e12092a6f_264269a7123d").
+node[ast_ts]("ncd782a1e12092a6f_264269a7123d", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_264269a7123d", 56).
+attr[ast_ts]("ncd782a1e12092a6f_264269a7123d", text, "home").
+child[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", parameters, 0, "ncd782a1e12092a6f_5bdcf11dd689").
+node[ast_ts]("ncd782a1e12092a6f_5bdcf11dd689", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5bdcf11dd689", 56).
+attr[ast_ts]("ncd782a1e12092a6f_5bdcf11dd689", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", return_type, 0, "ncd782a1e12092a6f_4fbb4ce7bf2c").
+node[ast_ts]("ncd782a1e12092a6f_4fbb4ce7bf2c", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4fbb4ce7bf2c", 56).
+attr[ast_ts]("ncd782a1e12092a6f_4fbb4ce7bf2c", text, "mixed").
+child[ast_ts]("ncd782a1e12092a6f_39c66d3a1dab", body, 0, "ncd782a1e12092a6f_536f364c68cf").
+node[ast_ts]("ncd782a1e12092a6f_536f364c68cf", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_536f364c68cf", 57).
+last[ast_ts]("ncd782a1e12092a6f_536f364c68cf", 59).
+child[ast_ts]("ncd782a1e12092a6f_536f364c68cf", c, 0, "ncd782a1e12092a6f_61c00bfc7e79").
+node[ast_ts]("ncd782a1e12092a6f_61c00bfc7e79", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_61c00bfc7e79", 58).
+child[ast_ts]("ncd782a1e12092a6f_61c00bfc7e79", c, 0, "ncd782a1e12092a6f_4c13543f18c0").
+node[ast_ts]("ncd782a1e12092a6f_4c13543f18c0", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4c13543f18c0", 58).
+child[ast_ts]("ncd782a1e12092a6f_4c13543f18c0", function, 0, "ncd782a1e12092a6f_b0bb88ff20ea").
+node[ast_ts]("ncd782a1e12092a6f_b0bb88ff20ea", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b0bb88ff20ea", 58).
+attr[ast_ts]("ncd782a1e12092a6f_b0bb88ff20ea", text, "getenv").
+child[ast_ts]("ncd782a1e12092a6f_4c13543f18c0", arguments, 0, "ncd782a1e12092a6f_a6773d909a37").
+node[ast_ts]("ncd782a1e12092a6f_a6773d909a37", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a6773d909a37", 58).
+child[ast_ts]("ncd782a1e12092a6f_a6773d909a37", c, 0, "ncd782a1e12092a6f_f876a233ca6c").
+node[ast_ts]("ncd782a1e12092a6f_f876a233ca6c", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f876a233ca6c", 58).
+child[ast_ts]("ncd782a1e12092a6f_f876a233ca6c", c, 0, "ncd782a1e12092a6f_9df826838a68").
+node[ast_ts]("ncd782a1e12092a6f_9df826838a68", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9df826838a68", 58).
+child[ast_ts]("ncd782a1e12092a6f_9df826838a68", c, 0, "ncd782a1e12092a6f_ae69c3071996").
+node[ast_ts]("ncd782a1e12092a6f_ae69c3071996", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ae69c3071996", 58).
+attr[ast_ts]("ncd782a1e12092a6f_ae69c3071996", text, "HOME").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 10, "ncd782a1e12092a6f_2fc68980e328").
+node[ast_ts]("ncd782a1e12092a6f_2fc68980e328", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2fc68980e328", 61).
+last[ast_ts]("ncd782a1e12092a6f_2fc68980e328", 64).
+child[ast_ts]("ncd782a1e12092a6f_2fc68980e328", c, 0, "ncd782a1e12092a6f_fdfeae77a1ca").
+node[ast_ts]("ncd782a1e12092a6f_fdfeae77a1ca", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fdfeae77a1ca", 61).
+attr[ast_ts]("ncd782a1e12092a6f_fdfeae77a1ca", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_fdfeae77a1ca", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_2fc68980e328", name, 0, "ncd782a1e12092a6f_5dc2332e5fad").
+node[ast_ts]("ncd782a1e12092a6f_5dc2332e5fad", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5dc2332e5fad", 61).
+attr[ast_ts]("ncd782a1e12092a6f_5dc2332e5fad", text, "host").
+child[ast_ts]("ncd782a1e12092a6f_2fc68980e328", parameters, 0, "ncd782a1e12092a6f_37103121f7c8").
+node[ast_ts]("ncd782a1e12092a6f_37103121f7c8", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_37103121f7c8", 61).
+attr[ast_ts]("ncd782a1e12092a6f_37103121f7c8", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_2fc68980e328", return_type, 0, "ncd782a1e12092a6f_ac6355be1f17").
+node[ast_ts]("ncd782a1e12092a6f_ac6355be1f17", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ac6355be1f17", 61).
+attr[ast_ts]("ncd782a1e12092a6f_ac6355be1f17", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_2fc68980e328", body, 0, "ncd782a1e12092a6f_9029c06d4d70").
+node[ast_ts]("ncd782a1e12092a6f_9029c06d4d70", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9029c06d4d70", 62).
+last[ast_ts]("ncd782a1e12092a6f_9029c06d4d70", 64).
+child[ast_ts]("ncd782a1e12092a6f_9029c06d4d70", c, 0, "ncd782a1e12092a6f_995bce165a41").
+node[ast_ts]("ncd782a1e12092a6f_995bce165a41", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_995bce165a41", 63).
+child[ast_ts]("ncd782a1e12092a6f_995bce165a41", c, 0, "ncd782a1e12092a6f_136d32affd19").
+node[ast_ts]("ncd782a1e12092a6f_136d32affd19", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_136d32affd19", 63).
+child[ast_ts]("ncd782a1e12092a6f_136d32affd19", function, 0, "ncd782a1e12092a6f_d66faa2ce663").
+node[ast_ts]("ncd782a1e12092a6f_d66faa2ce663", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d66faa2ce663", 63).
+attr[ast_ts]("ncd782a1e12092a6f_d66faa2ce663", text, "gethostname").
+child[ast_ts]("ncd782a1e12092a6f_136d32affd19", arguments, 0, "ncd782a1e12092a6f_1634917fc29a").
+node[ast_ts]("ncd782a1e12092a6f_1634917fc29a", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1634917fc29a", 63).
+attr[ast_ts]("ncd782a1e12092a6f_1634917fc29a", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 11, "ncd782a1e12092a6f_eb19f039d9e0").
+node[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", 66).
+last[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", 69).
+child[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", c, 0, "ncd782a1e12092a6f_79939c20dc23").
+node[ast_ts]("ncd782a1e12092a6f_79939c20dc23", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_79939c20dc23", 66).
+attr[ast_ts]("ncd782a1e12092a6f_79939c20dc23", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_79939c20dc23", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", name, 0, "ncd782a1e12092a6f_3edfb947134b").
+node[ast_ts]("ncd782a1e12092a6f_3edfb947134b", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3edfb947134b", 66).
+attr[ast_ts]("ncd782a1e12092a6f_3edfb947134b", text, "now").
+child[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", parameters, 0, "ncd782a1e12092a6f_b26b78a24cb5").
+node[ast_ts]("ncd782a1e12092a6f_b26b78a24cb5", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b26b78a24cb5", 66).
+attr[ast_ts]("ncd782a1e12092a6f_b26b78a24cb5", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", return_type, 0, "ncd782a1e12092a6f_41ddfd403b96").
+node[ast_ts]("ncd782a1e12092a6f_41ddfd403b96", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_41ddfd403b96", 66).
+attr[ast_ts]("ncd782a1e12092a6f_41ddfd403b96", text, "float").
+child[ast_ts]("ncd782a1e12092a6f_eb19f039d9e0", body, 0, "ncd782a1e12092a6f_92c7b33eab1b").
+node[ast_ts]("ncd782a1e12092a6f_92c7b33eab1b", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_92c7b33eab1b", 67).
+last[ast_ts]("ncd782a1e12092a6f_92c7b33eab1b", 69).
+child[ast_ts]("ncd782a1e12092a6f_92c7b33eab1b", c, 0, "ncd782a1e12092a6f_8b1725ed453e").
+node[ast_ts]("ncd782a1e12092a6f_8b1725ed453e", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8b1725ed453e", 68).
+child[ast_ts]("ncd782a1e12092a6f_8b1725ed453e", c, 0, "ncd782a1e12092a6f_80574e813c63").
+node[ast_ts]("ncd782a1e12092a6f_80574e813c63", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_80574e813c63", 68).
+child[ast_ts]("ncd782a1e12092a6f_80574e813c63", function, 0, "ncd782a1e12092a6f_efc799b0999d").
+node[ast_ts]("ncd782a1e12092a6f_efc799b0999d", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_efc799b0999d", 68).
+attr[ast_ts]("ncd782a1e12092a6f_efc799b0999d", text, "microtime").
+child[ast_ts]("ncd782a1e12092a6f_80574e813c63", arguments, 0, "ncd782a1e12092a6f_e5e8121b9ec9").
+node[ast_ts]("ncd782a1e12092a6f_e5e8121b9ec9", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e5e8121b9ec9", 68).
+child[ast_ts]("ncd782a1e12092a6f_e5e8121b9ec9", c, 0, "ncd782a1e12092a6f_02a92f10812a").
+node[ast_ts]("ncd782a1e12092a6f_02a92f10812a", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_02a92f10812a", 68).
+child[ast_ts]("ncd782a1e12092a6f_02a92f10812a", c, 0, "ncd782a1e12092a6f_aa82cbcfd7ef").
+node[ast_ts]("ncd782a1e12092a6f_aa82cbcfd7ef", php, boolean, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_aa82cbcfd7ef", 68).
+attr[ast_ts]("ncd782a1e12092a6f_aa82cbcfd7ef", text, "true").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 12, "ncd782a1e12092a6f_3d19faba0fc5").
+node[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", 71).
+last[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", 74).
+child[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", c, 0, "ncd782a1e12092a6f_a7a85b7041d5").
+node[ast_ts]("ncd782a1e12092a6f_a7a85b7041d5", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a7a85b7041d5", 71).
+attr[ast_ts]("ncd782a1e12092a6f_a7a85b7041d5", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_a7a85b7041d5", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", name, 0, "ncd782a1e12092a6f_8a8cb4095774").
+node[ast_ts]("ncd782a1e12092a6f_8a8cb4095774", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8a8cb4095774", 71).
+attr[ast_ts]("ncd782a1e12092a6f_8a8cb4095774", text, "nap").
+child[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", parameters, 0, "ncd782a1e12092a6f_834ffeed4b8f").
+node[ast_ts]("ncd782a1e12092a6f_834ffeed4b8f", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_834ffeed4b8f", 71).
+attr[ast_ts]("ncd782a1e12092a6f_834ffeed4b8f", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", return_type, 0, "ncd782a1e12092a6f_2cbaede82e74").
+node[ast_ts]("ncd782a1e12092a6f_2cbaede82e74", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2cbaede82e74", 71).
+attr[ast_ts]("ncd782a1e12092a6f_2cbaede82e74", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_3d19faba0fc5", body, 0, "ncd782a1e12092a6f_bf4a8cb880e9").
+node[ast_ts]("ncd782a1e12092a6f_bf4a8cb880e9", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bf4a8cb880e9", 72).
+last[ast_ts]("ncd782a1e12092a6f_bf4a8cb880e9", 74).
+child[ast_ts]("ncd782a1e12092a6f_bf4a8cb880e9", c, 0, "ncd782a1e12092a6f_5590dedd693f").
+node[ast_ts]("ncd782a1e12092a6f_5590dedd693f", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5590dedd693f", 73).
+child[ast_ts]("ncd782a1e12092a6f_5590dedd693f", c, 0, "ncd782a1e12092a6f_b1b190b9fbc7").
+node[ast_ts]("ncd782a1e12092a6f_b1b190b9fbc7", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b1b190b9fbc7", 73).
+child[ast_ts]("ncd782a1e12092a6f_b1b190b9fbc7", function, 0, "ncd782a1e12092a6f_c9b34f0ddef1").
+node[ast_ts]("ncd782a1e12092a6f_c9b34f0ddef1", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c9b34f0ddef1", 73).
+attr[ast_ts]("ncd782a1e12092a6f_c9b34f0ddef1", text, "usleep").
+child[ast_ts]("ncd782a1e12092a6f_b1b190b9fbc7", arguments, 0, "ncd782a1e12092a6f_2d32cbd9dd79").
+node[ast_ts]("ncd782a1e12092a6f_2d32cbd9dd79", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2d32cbd9dd79", 73).
+child[ast_ts]("ncd782a1e12092a6f_2d32cbd9dd79", c, 0, "ncd782a1e12092a6f_2c895e2eb58e").
+node[ast_ts]("ncd782a1e12092a6f_2c895e2eb58e", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2c895e2eb58e", 73).
+child[ast_ts]("ncd782a1e12092a6f_2c895e2eb58e", c, 0, "ncd782a1e12092a6f_04468472c50b").
+node[ast_ts]("ncd782a1e12092a6f_04468472c50b", php, integer, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_04468472c50b", 73).
+attr[ast_ts]("ncd782a1e12092a6f_04468472c50b", text, "1000").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 13, "ncd782a1e12092a6f_88cacaa2c0d3").
+node[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", 76).
+last[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", 79).
+child[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", c, 0, "ncd782a1e12092a6f_b24615801423").
+node[ast_ts]("ncd782a1e12092a6f_b24615801423", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b24615801423", 76).
+attr[ast_ts]("ncd782a1e12092a6f_b24615801423", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_b24615801423", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", name, 0, "ncd782a1e12092a6f_753b4d519691").
+node[ast_ts]("ncd782a1e12092a6f_753b4d519691", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_753b4d519691", 76).
+attr[ast_ts]("ncd782a1e12092a6f_753b4d519691", text, "dice").
+child[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", parameters, 0, "ncd782a1e12092a6f_b583dc25c4b5").
+node[ast_ts]("ncd782a1e12092a6f_b583dc25c4b5", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b583dc25c4b5", 76).
+attr[ast_ts]("ncd782a1e12092a6f_b583dc25c4b5", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", return_type, 0, "ncd782a1e12092a6f_8f44474838cb").
+node[ast_ts]("ncd782a1e12092a6f_8f44474838cb", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8f44474838cb", 76).
+attr[ast_ts]("ncd782a1e12092a6f_8f44474838cb", text, "int").
+child[ast_ts]("ncd782a1e12092a6f_88cacaa2c0d3", body, 0, "ncd782a1e12092a6f_36b3218f131b").
+node[ast_ts]("ncd782a1e12092a6f_36b3218f131b", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_36b3218f131b", 77).
+last[ast_ts]("ncd782a1e12092a6f_36b3218f131b", 79).
+child[ast_ts]("ncd782a1e12092a6f_36b3218f131b", c, 0, "ncd782a1e12092a6f_cc06333e5b9f").
+node[ast_ts]("ncd782a1e12092a6f_cc06333e5b9f", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cc06333e5b9f", 78).
+child[ast_ts]("ncd782a1e12092a6f_cc06333e5b9f", c, 0, "ncd782a1e12092a6f_7e8da414344c").
+node[ast_ts]("ncd782a1e12092a6f_7e8da414344c", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7e8da414344c", 78).
+child[ast_ts]("ncd782a1e12092a6f_7e8da414344c", function, 0, "ncd782a1e12092a6f_863ceeeda178").
+node[ast_ts]("ncd782a1e12092a6f_863ceeeda178", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_863ceeeda178", 78).
+attr[ast_ts]("ncd782a1e12092a6f_863ceeeda178", text, "random_int").
+child[ast_ts]("ncd782a1e12092a6f_7e8da414344c", arguments, 0, "ncd782a1e12092a6f_47a82aa1d20a").
+node[ast_ts]("ncd782a1e12092a6f_47a82aa1d20a", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_47a82aa1d20a", 78).
+child[ast_ts]("ncd782a1e12092a6f_47a82aa1d20a", c, 0, "ncd782a1e12092a6f_b9f720d8a53b").
+node[ast_ts]("ncd782a1e12092a6f_b9f720d8a53b", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b9f720d8a53b", 78).
+child[ast_ts]("ncd782a1e12092a6f_b9f720d8a53b", c, 0, "ncd782a1e12092a6f_a16196669829").
+node[ast_ts]("ncd782a1e12092a6f_a16196669829", php, integer, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a16196669829", 78).
+attr[ast_ts]("ncd782a1e12092a6f_a16196669829", text, "1").
+child[ast_ts]("ncd782a1e12092a6f_47a82aa1d20a", c, 1, "ncd782a1e12092a6f_5b3f7b7bd3e9").
+node[ast_ts]("ncd782a1e12092a6f_5b3f7b7bd3e9", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5b3f7b7bd3e9", 78).
+child[ast_ts]("ncd782a1e12092a6f_5b3f7b7bd3e9", c, 0, "ncd782a1e12092a6f_6425a9b486b1").
+node[ast_ts]("ncd782a1e12092a6f_6425a9b486b1", php, integer, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6425a9b486b1", 78).
+attr[ast_ts]("ncd782a1e12092a6f_6425a9b486b1", text, "6").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 14, "ncd782a1e12092a6f_eb0845887792").
+node[ast_ts]("ncd782a1e12092a6f_eb0845887792", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_eb0845887792", 81).
+last[ast_ts]("ncd782a1e12092a6f_eb0845887792", 84).
+child[ast_ts]("ncd782a1e12092a6f_eb0845887792", c, 0, "ncd782a1e12092a6f_43a949473c3f").
+node[ast_ts]("ncd782a1e12092a6f_43a949473c3f", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_43a949473c3f", 81).
+attr[ast_ts]("ncd782a1e12092a6f_43a949473c3f", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_43a949473c3f", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_eb0845887792", name, 0, "ncd782a1e12092a6f_de2ee0280e1f").
+node[ast_ts]("ncd782a1e12092a6f_de2ee0280e1f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_de2ee0280e1f", 81).
+attr[ast_ts]("ncd782a1e12092a6f_de2ee0280e1f", text, "log").
+child[ast_ts]("ncd782a1e12092a6f_eb0845887792", parameters, 0, "ncd782a1e12092a6f_f8d945155adc").
+node[ast_ts]("ncd782a1e12092a6f_f8d945155adc", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f8d945155adc", 81).
+child[ast_ts]("ncd782a1e12092a6f_f8d945155adc", c, 0, "ncd782a1e12092a6f_757a9353819f").
+node[ast_ts]("ncd782a1e12092a6f_757a9353819f", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_757a9353819f", 81).
+child[ast_ts]("ncd782a1e12092a6f_757a9353819f", type, 0, "ncd782a1e12092a6f_ac9541bf6204").
+node[ast_ts]("ncd782a1e12092a6f_ac9541bf6204", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ac9541bf6204", 81).
+attr[ast_ts]("ncd782a1e12092a6f_ac9541bf6204", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_757a9353819f", name, 0, "ncd782a1e12092a6f_115543d8cee4").
+node[ast_ts]("ncd782a1e12092a6f_115543d8cee4", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_115543d8cee4", 81).
+child[ast_ts]("ncd782a1e12092a6f_115543d8cee4", c, 0, "ncd782a1e12092a6f_c51c0faf51a7").
+node[ast_ts]("ncd782a1e12092a6f_c51c0faf51a7", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c51c0faf51a7", 81).
+attr[ast_ts]("ncd782a1e12092a6f_c51c0faf51a7", text, "m").
+child[ast_ts]("ncd782a1e12092a6f_eb0845887792", return_type, 0, "ncd782a1e12092a6f_9aecb7ee73ee").
+node[ast_ts]("ncd782a1e12092a6f_9aecb7ee73ee", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9aecb7ee73ee", 81).
+attr[ast_ts]("ncd782a1e12092a6f_9aecb7ee73ee", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_eb0845887792", body, 0, "ncd782a1e12092a6f_2c8bebf16017").
+node[ast_ts]("ncd782a1e12092a6f_2c8bebf16017", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2c8bebf16017", 82).
+last[ast_ts]("ncd782a1e12092a6f_2c8bebf16017", 84).
+child[ast_ts]("ncd782a1e12092a6f_2c8bebf16017", c, 0, "ncd782a1e12092a6f_722dbaa2099a").
+node[ast_ts]("ncd782a1e12092a6f_722dbaa2099a", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_722dbaa2099a", 83).
+child[ast_ts]("ncd782a1e12092a6f_722dbaa2099a", c, 0, "ncd782a1e12092a6f_9867b12e219b").
+node[ast_ts]("ncd782a1e12092a6f_9867b12e219b", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_9867b12e219b", 83).
+child[ast_ts]("ncd782a1e12092a6f_9867b12e219b", function, 0, "ncd782a1e12092a6f_92257becf2dd").
+node[ast_ts]("ncd782a1e12092a6f_92257becf2dd", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_92257becf2dd", 83).
+attr[ast_ts]("ncd782a1e12092a6f_92257becf2dd", text, "error_log").
+child[ast_ts]("ncd782a1e12092a6f_9867b12e219b", arguments, 0, "ncd782a1e12092a6f_7d9e0821cba4").
+node[ast_ts]("ncd782a1e12092a6f_7d9e0821cba4", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7d9e0821cba4", 83).
+child[ast_ts]("ncd782a1e12092a6f_7d9e0821cba4", c, 0, "ncd782a1e12092a6f_051ee57115b3").
+node[ast_ts]("ncd782a1e12092a6f_051ee57115b3", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_051ee57115b3", 83).
+child[ast_ts]("ncd782a1e12092a6f_051ee57115b3", c, 0, "ncd782a1e12092a6f_91660245385a").
+node[ast_ts]("ncd782a1e12092a6f_91660245385a", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_91660245385a", 83).
+child[ast_ts]("ncd782a1e12092a6f_91660245385a", c, 0, "ncd782a1e12092a6f_2202c15398d9").
+node[ast_ts]("ncd782a1e12092a6f_2202c15398d9", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2202c15398d9", 83).
+attr[ast_ts]("ncd782a1e12092a6f_2202c15398d9", text, "m").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 15, "ncd782a1e12092a6f_8053a16d5f4e").
+node[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", 86).
+last[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", 89).
+child[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", c, 0, "ncd782a1e12092a6f_2bf6bca04b4a").
+node[ast_ts]("ncd782a1e12092a6f_2bf6bca04b4a", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2bf6bca04b4a", 86).
+attr[ast_ts]("ncd782a1e12092a6f_2bf6bca04b4a", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_2bf6bca04b4a", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", name, 0, "ncd782a1e12092a6f_40b227f78bd5").
+node[ast_ts]("ncd782a1e12092a6f_40b227f78bd5", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_40b227f78bd5", 86).
+attr[ast_ts]("ncd782a1e12092a6f_40b227f78bd5", text, "push").
+child[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", parameters, 0, "ncd782a1e12092a6f_bfd391786269").
+node[ast_ts]("ncd782a1e12092a6f_bfd391786269", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bfd391786269", 86).
+child[ast_ts]("ncd782a1e12092a6f_bfd391786269", c, 0, "ncd782a1e12092a6f_f680044ef41a").
+node[ast_ts]("ncd782a1e12092a6f_f680044ef41a", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f680044ef41a", 86).
+child[ast_ts]("ncd782a1e12092a6f_f680044ef41a", type, 0, "ncd782a1e12092a6f_44c5410df002").
+node[ast_ts]("ncd782a1e12092a6f_44c5410df002", php, named_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_44c5410df002", 86).
+child[ast_ts]("ncd782a1e12092a6f_44c5410df002", c, 0, "ncd782a1e12092a6f_0d3fbe59a128").
+node[ast_ts]("ncd782a1e12092a6f_0d3fbe59a128", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0d3fbe59a128", 86).
+attr[ast_ts]("ncd782a1e12092a6f_0d3fbe59a128", text, "Redis").
+child[ast_ts]("ncd782a1e12092a6f_f680044ef41a", name, 0, "ncd782a1e12092a6f_94aab04266d0").
+node[ast_ts]("ncd782a1e12092a6f_94aab04266d0", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_94aab04266d0", 86).
+child[ast_ts]("ncd782a1e12092a6f_94aab04266d0", c, 0, "ncd782a1e12092a6f_347a4a2e8ed9").
+node[ast_ts]("ncd782a1e12092a6f_347a4a2e8ed9", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_347a4a2e8ed9", 86).
+attr[ast_ts]("ncd782a1e12092a6f_347a4a2e8ed9", text, "r").
+child[ast_ts]("ncd782a1e12092a6f_bfd391786269", c, 1, "ncd782a1e12092a6f_faf67434e636").
+node[ast_ts]("ncd782a1e12092a6f_faf67434e636", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_faf67434e636", 86).
+child[ast_ts]("ncd782a1e12092a6f_faf67434e636", type, 0, "ncd782a1e12092a6f_2661c91debbf").
+node[ast_ts]("ncd782a1e12092a6f_2661c91debbf", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2661c91debbf", 86).
+attr[ast_ts]("ncd782a1e12092a6f_2661c91debbf", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_faf67434e636", name, 0, "ncd782a1e12092a6f_408bac167097").
+node[ast_ts]("ncd782a1e12092a6f_408bac167097", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_408bac167097", 86).
+child[ast_ts]("ncd782a1e12092a6f_408bac167097", c, 0, "ncd782a1e12092a6f_1021da4e6a00").
+node[ast_ts]("ncd782a1e12092a6f_1021da4e6a00", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1021da4e6a00", 86).
+attr[ast_ts]("ncd782a1e12092a6f_1021da4e6a00", text, "v").
+child[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", return_type, 0, "ncd782a1e12092a6f_5e45ca852eb1").
+node[ast_ts]("ncd782a1e12092a6f_5e45ca852eb1", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5e45ca852eb1", 86).
+attr[ast_ts]("ncd782a1e12092a6f_5e45ca852eb1", text, "void").
+child[ast_ts]("ncd782a1e12092a6f_8053a16d5f4e", body, 0, "ncd782a1e12092a6f_74fe555f61f0").
+node[ast_ts]("ncd782a1e12092a6f_74fe555f61f0", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_74fe555f61f0", 87).
+last[ast_ts]("ncd782a1e12092a6f_74fe555f61f0", 89).
+child[ast_ts]("ncd782a1e12092a6f_74fe555f61f0", c, 0, "ncd782a1e12092a6f_1ccca7dd3fa9").
+node[ast_ts]("ncd782a1e12092a6f_1ccca7dd3fa9", php, expression_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_1ccca7dd3fa9", 88).
+child[ast_ts]("ncd782a1e12092a6f_1ccca7dd3fa9", c, 0, "ncd782a1e12092a6f_baf9f4af76c4").
+node[ast_ts]("ncd782a1e12092a6f_baf9f4af76c4", php, member_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_baf9f4af76c4", 88).
+child[ast_ts]("ncd782a1e12092a6f_baf9f4af76c4", object, 0, "ncd782a1e12092a6f_8b21855f8f18").
+node[ast_ts]("ncd782a1e12092a6f_8b21855f8f18", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8b21855f8f18", 88).
+child[ast_ts]("ncd782a1e12092a6f_8b21855f8f18", c, 0, "ncd782a1e12092a6f_d0c1aa831bae").
+node[ast_ts]("ncd782a1e12092a6f_d0c1aa831bae", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d0c1aa831bae", 88).
+attr[ast_ts]("ncd782a1e12092a6f_d0c1aa831bae", text, "r").
+child[ast_ts]("ncd782a1e12092a6f_baf9f4af76c4", name, 0, "ncd782a1e12092a6f_580a18f519b8").
+node[ast_ts]("ncd782a1e12092a6f_580a18f519b8", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_580a18f519b8", 88).
+attr[ast_ts]("ncd782a1e12092a6f_580a18f519b8", text, "rPush").
+child[ast_ts]("ncd782a1e12092a6f_baf9f4af76c4", arguments, 0, "ncd782a1e12092a6f_e4f4d858e523").
+node[ast_ts]("ncd782a1e12092a6f_e4f4d858e523", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e4f4d858e523", 88).
+child[ast_ts]("ncd782a1e12092a6f_e4f4d858e523", c, 0, "ncd782a1e12092a6f_510c8e705216").
+node[ast_ts]("ncd782a1e12092a6f_510c8e705216", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_510c8e705216", 88).
+child[ast_ts]("ncd782a1e12092a6f_510c8e705216", c, 0, "ncd782a1e12092a6f_3cec1c2e335c").
+node[ast_ts]("ncd782a1e12092a6f_3cec1c2e335c", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3cec1c2e335c", 88).
+child[ast_ts]("ncd782a1e12092a6f_3cec1c2e335c", c, 0, "ncd782a1e12092a6f_59ba6263d22b").
+node[ast_ts]("ncd782a1e12092a6f_59ba6263d22b", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_59ba6263d22b", 88).
+attr[ast_ts]("ncd782a1e12092a6f_59ba6263d22b", text, "k").
+child[ast_ts]("ncd782a1e12092a6f_e4f4d858e523", c, 1, "ncd782a1e12092a6f_f8b92ca206e4").
+node[ast_ts]("ncd782a1e12092a6f_f8b92ca206e4", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f8b92ca206e4", 88).
+child[ast_ts]("ncd782a1e12092a6f_f8b92ca206e4", c, 0, "ncd782a1e12092a6f_57b668a032d6").
+node[ast_ts]("ncd782a1e12092a6f_57b668a032d6", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_57b668a032d6", 88).
+child[ast_ts]("ncd782a1e12092a6f_57b668a032d6", c, 0, "ncd782a1e12092a6f_42fb67fc8312").
+node[ast_ts]("ncd782a1e12092a6f_42fb67fc8312", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_42fb67fc8312", 88).
+attr[ast_ts]("ncd782a1e12092a6f_42fb67fc8312", text, "v").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 16, "ncd782a1e12092a6f_783af7094839").
+node[ast_ts]("ncd782a1e12092a6f_783af7094839", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_783af7094839", 91).
+last[ast_ts]("ncd782a1e12092a6f_783af7094839", 94).
+child[ast_ts]("ncd782a1e12092a6f_783af7094839", c, 0, "ncd782a1e12092a6f_868eb6f0880d").
+node[ast_ts]("ncd782a1e12092a6f_868eb6f0880d", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_868eb6f0880d", 91).
+attr[ast_ts]("ncd782a1e12092a6f_868eb6f0880d", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_868eb6f0880d", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_783af7094839", name, 0, "ncd782a1e12092a6f_75f6f650aa77").
+node[ast_ts]("ncd782a1e12092a6f_75f6f650aa77", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_75f6f650aa77", 91).
+attr[ast_ts]("ncd782a1e12092a6f_75f6f650aa77", text, "tick").
+child[ast_ts]("ncd782a1e12092a6f_783af7094839", parameters, 0, "ncd782a1e12092a6f_63e217dce31f").
+node[ast_ts]("ncd782a1e12092a6f_63e217dce31f", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_63e217dce31f", 91).
+child[ast_ts]("ncd782a1e12092a6f_63e217dce31f", c, 0, "ncd782a1e12092a6f_ff01a8976120").
+node[ast_ts]("ncd782a1e12092a6f_ff01a8976120", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ff01a8976120", 91).
+child[ast_ts]("ncd782a1e12092a6f_ff01a8976120", type, 0, "ncd782a1e12092a6f_8f2a21b3f010").
+node[ast_ts]("ncd782a1e12092a6f_8f2a21b3f010", php, named_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8f2a21b3f010", 91).
+child[ast_ts]("ncd782a1e12092a6f_8f2a21b3f010", c, 0, "ncd782a1e12092a6f_c10338bdbb5f").
+node[ast_ts]("ncd782a1e12092a6f_c10338bdbb5f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c10338bdbb5f", 91).
+attr[ast_ts]("ncd782a1e12092a6f_c10338bdbb5f", text, "ClockInterface").
+child[ast_ts]("ncd782a1e12092a6f_ff01a8976120", name, 0, "ncd782a1e12092a6f_d6f5d1116a1c").
+node[ast_ts]("ncd782a1e12092a6f_d6f5d1116a1c", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d6f5d1116a1c", 91).
+child[ast_ts]("ncd782a1e12092a6f_d6f5d1116a1c", c, 0, "ncd782a1e12092a6f_772b09918041").
+node[ast_ts]("ncd782a1e12092a6f_772b09918041", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_772b09918041", 91).
+attr[ast_ts]("ncd782a1e12092a6f_772b09918041", text, "c").
+child[ast_ts]("ncd782a1e12092a6f_783af7094839", return_type, 0, "ncd782a1e12092a6f_94ef234c9e6a").
+node[ast_ts]("ncd782a1e12092a6f_94ef234c9e6a", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_94ef234c9e6a", 91).
+attr[ast_ts]("ncd782a1e12092a6f_94ef234c9e6a", text, "mixed").
+child[ast_ts]("ncd782a1e12092a6f_783af7094839", body, 0, "ncd782a1e12092a6f_388972913361").
+node[ast_ts]("ncd782a1e12092a6f_388972913361", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_388972913361", 92).
+last[ast_ts]("ncd782a1e12092a6f_388972913361", 94).
+child[ast_ts]("ncd782a1e12092a6f_388972913361", c, 0, "ncd782a1e12092a6f_02e29869ec03").
+node[ast_ts]("ncd782a1e12092a6f_02e29869ec03", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_02e29869ec03", 93).
+child[ast_ts]("ncd782a1e12092a6f_02e29869ec03", c, 0, "ncd782a1e12092a6f_8c1e04215d53").
+node[ast_ts]("ncd782a1e12092a6f_8c1e04215d53", php, member_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8c1e04215d53", 93).
+child[ast_ts]("ncd782a1e12092a6f_8c1e04215d53", object, 0, "ncd782a1e12092a6f_fd737adfbb4e").
+node[ast_ts]("ncd782a1e12092a6f_fd737adfbb4e", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fd737adfbb4e", 93).
+child[ast_ts]("ncd782a1e12092a6f_fd737adfbb4e", c, 0, "ncd782a1e12092a6f_cb8e15ca7007").
+node[ast_ts]("ncd782a1e12092a6f_cb8e15ca7007", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cb8e15ca7007", 93).
+attr[ast_ts]("ncd782a1e12092a6f_cb8e15ca7007", text, "c").
+child[ast_ts]("ncd782a1e12092a6f_8c1e04215d53", name, 0, "ncd782a1e12092a6f_31719114c0d9").
+node[ast_ts]("ncd782a1e12092a6f_31719114c0d9", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_31719114c0d9", 93).
+attr[ast_ts]("ncd782a1e12092a6f_31719114c0d9", text, "now").
+child[ast_ts]("ncd782a1e12092a6f_8c1e04215d53", arguments, 0, "ncd782a1e12092a6f_e04339bbbeab").
+node[ast_ts]("ncd782a1e12092a6f_e04339bbbeab", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e04339bbbeab", 93).
+attr[ast_ts]("ncd782a1e12092a6f_e04339bbbeab", text, "()").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 17, "ncd782a1e12092a6f_53db180aa9ac").
+node[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", 96).
+last[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", 99).
+child[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", c, 0, "ncd782a1e12092a6f_ac0a2ea8f00c").
+node[ast_ts]("ncd782a1e12092a6f_ac0a2ea8f00c", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ac0a2ea8f00c", 96).
+attr[ast_ts]("ncd782a1e12092a6f_ac0a2ea8f00c", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_ac0a2ea8f00c", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", name, 0, "ncd782a1e12092a6f_7774a941b46f").
+node[ast_ts]("ncd782a1e12092a6f_7774a941b46f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7774a941b46f", 96).
+attr[ast_ts]("ncd782a1e12092a6f_7774a941b46f", text, "viaCall").
+child[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", parameters, 0, "ncd782a1e12092a6f_bc27f5c2b576").
+node[ast_ts]("ncd782a1e12092a6f_bc27f5c2b576", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bc27f5c2b576", 96).
+child[ast_ts]("ncd782a1e12092a6f_bc27f5c2b576", c, 0, "ncd782a1e12092a6f_5d3519146b02").
+node[ast_ts]("ncd782a1e12092a6f_5d3519146b02", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5d3519146b02", 96).
+child[ast_ts]("ncd782a1e12092a6f_5d3519146b02", type, 0, "ncd782a1e12092a6f_a942eb6e9a54").
+node[ast_ts]("ncd782a1e12092a6f_a942eb6e9a54", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a942eb6e9a54", 96).
+attr[ast_ts]("ncd782a1e12092a6f_a942eb6e9a54", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_5d3519146b02", name, 0, "ncd782a1e12092a6f_a80b5b4ffadb").
+node[ast_ts]("ncd782a1e12092a6f_a80b5b4ffadb", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a80b5b4ffadb", 96).
+child[ast_ts]("ncd782a1e12092a6f_a80b5b4ffadb", c, 0, "ncd782a1e12092a6f_e4aa00449d61").
+node[ast_ts]("ncd782a1e12092a6f_e4aa00449d61", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_e4aa00449d61", 96).
+attr[ast_ts]("ncd782a1e12092a6f_e4aa00449d61", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", return_type, 0, "ncd782a1e12092a6f_d6f31f16a291").
+node[ast_ts]("ncd782a1e12092a6f_d6f31f16a291", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d6f31f16a291", 96).
+attr[ast_ts]("ncd782a1e12092a6f_d6f31f16a291", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_53db180aa9ac", body, 0, "ncd782a1e12092a6f_68159c1c577e").
+node[ast_ts]("ncd782a1e12092a6f_68159c1c577e", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_68159c1c577e", 97).
+last[ast_ts]("ncd782a1e12092a6f_68159c1c577e", 99).
+child[ast_ts]("ncd782a1e12092a6f_68159c1c577e", c, 0, "ncd782a1e12092a6f_3bc5dafe6d5b").
+node[ast_ts]("ncd782a1e12092a6f_3bc5dafe6d5b", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_3bc5dafe6d5b", 98).
+child[ast_ts]("ncd782a1e12092a6f_3bc5dafe6d5b", c, 0, "ncd782a1e12092a6f_2ff4324b4f3b").
+node[ast_ts]("ncd782a1e12092a6f_2ff4324b4f3b", php, member_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2ff4324b4f3b", 98).
+child[ast_ts]("ncd782a1e12092a6f_2ff4324b4f3b", object, 0, "ncd782a1e12092a6f_5e3d71c63d9c").
+node[ast_ts]("ncd782a1e12092a6f_5e3d71c63d9c", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5e3d71c63d9c", 98).
+child[ast_ts]("ncd782a1e12092a6f_5e3d71c63d9c", c, 0, "ncd782a1e12092a6f_8e85a53b5b4f").
+node[ast_ts]("ncd782a1e12092a6f_8e85a53b5b4f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8e85a53b5b4f", 98).
+attr[ast_ts]("ncd782a1e12092a6f_8e85a53b5b4f", text, "this").
+child[ast_ts]("ncd782a1e12092a6f_2ff4324b4f3b", name, 0, "ncd782a1e12092a6f_19212c528106").
+node[ast_ts]("ncd782a1e12092a6f_19212c528106", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_19212c528106", 98).
+attr[ast_ts]("ncd782a1e12092a6f_19212c528106", text, "readFile").
+child[ast_ts]("ncd782a1e12092a6f_2ff4324b4f3b", arguments, 0, "ncd782a1e12092a6f_13df7387b6f6").
+node[ast_ts]("ncd782a1e12092a6f_13df7387b6f6", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_13df7387b6f6", 98).
+child[ast_ts]("ncd782a1e12092a6f_13df7387b6f6", c, 0, "ncd782a1e12092a6f_6bd311b63e43").
+node[ast_ts]("ncd782a1e12092a6f_6bd311b63e43", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6bd311b63e43", 98).
+child[ast_ts]("ncd782a1e12092a6f_6bd311b63e43", c, 0, "ncd782a1e12092a6f_b51b8090d795").
+node[ast_ts]("ncd782a1e12092a6f_b51b8090d795", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b51b8090d795", 98).
+child[ast_ts]("ncd782a1e12092a6f_b51b8090d795", c, 0, "ncd782a1e12092a6f_4e387870ea9c").
+node[ast_ts]("ncd782a1e12092a6f_4e387870ea9c", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4e387870ea9c", 98).
+attr[ast_ts]("ncd782a1e12092a6f_4e387870ea9c", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 18, "ncd782a1e12092a6f_49a7ebccc909").
+node[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", 101).
+last[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", 104).
+child[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", c, 0, "ncd782a1e12092a6f_0578d8d9c53f").
+node[ast_ts]("ncd782a1e12092a6f_0578d8d9c53f", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_0578d8d9c53f", 101).
+attr[ast_ts]("ncd782a1e12092a6f_0578d8d9c53f", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_0578d8d9c53f", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", name, 0, "ncd782a1e12092a6f_959e7acf1b25").
+node[ast_ts]("ncd782a1e12092a6f_959e7acf1b25", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_959e7acf1b25", 101).
+attr[ast_ts]("ncd782a1e12092a6f_959e7acf1b25", text, "lockFile").
+child[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", parameters, 0, "ncd782a1e12092a6f_71fc764c151f").
+node[ast_ts]("ncd782a1e12092a6f_71fc764c151f", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_71fc764c151f", 101).
+child[ast_ts]("ncd782a1e12092a6f_71fc764c151f", c, 0, "ncd782a1e12092a6f_7a5150fa2b30").
+node[ast_ts]("ncd782a1e12092a6f_7a5150fa2b30", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7a5150fa2b30", 101).
+child[ast_ts]("ncd782a1e12092a6f_7a5150fa2b30", type, 0, "ncd782a1e12092a6f_b2c50fa6be55").
+node[ast_ts]("ncd782a1e12092a6f_b2c50fa6be55", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b2c50fa6be55", 101).
+attr[ast_ts]("ncd782a1e12092a6f_b2c50fa6be55", text, "string").
+child[ast_ts]("ncd782a1e12092a6f_7a5150fa2b30", name, 0, "ncd782a1e12092a6f_b4e565ecd1e0").
+node[ast_ts]("ncd782a1e12092a6f_b4e565ecd1e0", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_b4e565ecd1e0", 101).
+child[ast_ts]("ncd782a1e12092a6f_b4e565ecd1e0", c, 0, "ncd782a1e12092a6f_cdc301166ea7").
+node[ast_ts]("ncd782a1e12092a6f_cdc301166ea7", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_cdc301166ea7", 101).
+attr[ast_ts]("ncd782a1e12092a6f_cdc301166ea7", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_49a7ebccc909", body, 0, "ncd782a1e12092a6f_fea1fec82317").
+node[ast_ts]("ncd782a1e12092a6f_fea1fec82317", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fea1fec82317", 102).
+last[ast_ts]("ncd782a1e12092a6f_fea1fec82317", 104).
+child[ast_ts]("ncd782a1e12092a6f_fea1fec82317", c, 0, "ncd782a1e12092a6f_54aca8c29436").
+node[ast_ts]("ncd782a1e12092a6f_54aca8c29436", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_54aca8c29436", 103).
+child[ast_ts]("ncd782a1e12092a6f_54aca8c29436", c, 0, "ncd782a1e12092a6f_db16d40e4210").
+node[ast_ts]("ncd782a1e12092a6f_db16d40e4210", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_db16d40e4210", 103).
+child[ast_ts]("ncd782a1e12092a6f_db16d40e4210", function, 0, "ncd782a1e12092a6f_d73aeb4c944b").
+node[ast_ts]("ncd782a1e12092a6f_d73aeb4c944b", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d73aeb4c944b", 103).
+attr[ast_ts]("ncd782a1e12092a6f_d73aeb4c944b", text, "fopen").
+child[ast_ts]("ncd782a1e12092a6f_db16d40e4210", arguments, 0, "ncd782a1e12092a6f_f4cb78e416d4").
+node[ast_ts]("ncd782a1e12092a6f_f4cb78e416d4", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f4cb78e416d4", 103).
+child[ast_ts]("ncd782a1e12092a6f_f4cb78e416d4", c, 0, "ncd782a1e12092a6f_fb72c05b4402").
+node[ast_ts]("ncd782a1e12092a6f_fb72c05b4402", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fb72c05b4402", 103).
+child[ast_ts]("ncd782a1e12092a6f_fb72c05b4402", c, 0, "ncd782a1e12092a6f_2af908213be8").
+node[ast_ts]("ncd782a1e12092a6f_2af908213be8", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_2af908213be8", 103).
+child[ast_ts]("ncd782a1e12092a6f_2af908213be8", c, 0, "ncd782a1e12092a6f_d1452cdaca01").
+node[ast_ts]("ncd782a1e12092a6f_d1452cdaca01", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d1452cdaca01", 103).
+attr[ast_ts]("ncd782a1e12092a6f_d1452cdaca01", text, "p").
+child[ast_ts]("ncd782a1e12092a6f_f4cb78e416d4", c, 1, "ncd782a1e12092a6f_5a5519a22926").
+node[ast_ts]("ncd782a1e12092a6f_5a5519a22926", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5a5519a22926", 103).
+child[ast_ts]("ncd782a1e12092a6f_5a5519a22926", c, 0, "ncd782a1e12092a6f_4183da304b16").
+node[ast_ts]("ncd782a1e12092a6f_4183da304b16", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_4183da304b16", 103).
+child[ast_ts]("ncd782a1e12092a6f_4183da304b16", c, 0, "ncd782a1e12092a6f_f191f41f7009").
+node[ast_ts]("ncd782a1e12092a6f_f191f41f7009", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f191f41f7009", 103).
+attr[ast_ts]("ncd782a1e12092a6f_f191f41f7009", text, "c").
+child[ast_ts]("ncd782a1e12092a6f_56ce08c5821a", c, 19, "ncd782a1e12092a6f_57539b22caac").
+node[ast_ts]("ncd782a1e12092a6f_57539b22caac", php, method_declaration, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_57539b22caac", 106).
+last[ast_ts]("ncd782a1e12092a6f_57539b22caac", 109).
+child[ast_ts]("ncd782a1e12092a6f_57539b22caac", c, 0, "ncd782a1e12092a6f_6f83ddf5db15").
+node[ast_ts]("ncd782a1e12092a6f_6f83ddf5db15", php, visibility_modifier, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_6f83ddf5db15", 106).
+attr[ast_ts]("ncd782a1e12092a6f_6f83ddf5db15", text, "public").
+attr[ast_ts]("ncd782a1e12092a6f_6f83ddf5db15", token, "public").
+child[ast_ts]("ncd782a1e12092a6f_57539b22caac", name, 0, "ncd782a1e12092a6f_f591a61b3c5a").
+node[ast_ts]("ncd782a1e12092a6f_f591a61b3c5a", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_f591a61b3c5a", 106).
+attr[ast_ts]("ncd782a1e12092a6f_f591a61b3c5a", text, "pure").
+child[ast_ts]("ncd782a1e12092a6f_57539b22caac", parameters, 0, "ncd782a1e12092a6f_ea6c97d68834").
+node[ast_ts]("ncd782a1e12092a6f_ea6c97d68834", php, formal_parameters, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ea6c97d68834", 106).
+child[ast_ts]("ncd782a1e12092a6f_ea6c97d68834", c, 0, "ncd782a1e12092a6f_25b72a4b7cd3").
+node[ast_ts]("ncd782a1e12092a6f_25b72a4b7cd3", php, simple_parameter, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_25b72a4b7cd3", 106).
+child[ast_ts]("ncd782a1e12092a6f_25b72a4b7cd3", type, 0, "ncd782a1e12092a6f_fde31e9db1b2").
+node[ast_ts]("ncd782a1e12092a6f_fde31e9db1b2", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_fde31e9db1b2", 106).
+attr[ast_ts]("ncd782a1e12092a6f_fde31e9db1b2", text, "array").
+child[ast_ts]("ncd782a1e12092a6f_25b72a4b7cd3", name, 0, "ncd782a1e12092a6f_aef9ef70a52e").
+node[ast_ts]("ncd782a1e12092a6f_aef9ef70a52e", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_aef9ef70a52e", 106).
+child[ast_ts]("ncd782a1e12092a6f_aef9ef70a52e", c, 0, "ncd782a1e12092a6f_81c891d8420f").
+node[ast_ts]("ncd782a1e12092a6f_81c891d8420f", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_81c891d8420f", 106).
+attr[ast_ts]("ncd782a1e12092a6f_81c891d8420f", text, "a").
+child[ast_ts]("ncd782a1e12092a6f_57539b22caac", return_type, 0, "ncd782a1e12092a6f_04b878d18f01").
+node[ast_ts]("ncd782a1e12092a6f_04b878d18f01", php, primitive_type, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_04b878d18f01", 106).
+attr[ast_ts]("ncd782a1e12092a6f_04b878d18f01", text, "int").
+child[ast_ts]("ncd782a1e12092a6f_57539b22caac", body, 0, "ncd782a1e12092a6f_5473841858a9").
+node[ast_ts]("ncd782a1e12092a6f_5473841858a9", php, compound_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_5473841858a9", 107).
+last[ast_ts]("ncd782a1e12092a6f_5473841858a9", 109).
+child[ast_ts]("ncd782a1e12092a6f_5473841858a9", c, 0, "ncd782a1e12092a6f_c5772135255c").
+node[ast_ts]("ncd782a1e12092a6f_c5772135255c", php, return_statement, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_c5772135255c", 108).
+child[ast_ts]("ncd782a1e12092a6f_c5772135255c", c, 0, "ncd782a1e12092a6f_34dbe01351e5").
+node[ast_ts]("ncd782a1e12092a6f_34dbe01351e5", php, binary_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_34dbe01351e5", 108).
+child[ast_ts]("ncd782a1e12092a6f_34dbe01351e5", left, 0, "ncd782a1e12092a6f_7585013d14d8").
+node[ast_ts]("ncd782a1e12092a6f_7585013d14d8", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_7585013d14d8", 108).
+child[ast_ts]("ncd782a1e12092a6f_7585013d14d8", function, 0, "ncd782a1e12092a6f_bda9a9876001").
+node[ast_ts]("ncd782a1e12092a6f_bda9a9876001", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_bda9a9876001", 108).
+attr[ast_ts]("ncd782a1e12092a6f_bda9a9876001", text, "count").
+child[ast_ts]("ncd782a1e12092a6f_7585013d14d8", arguments, 0, "ncd782a1e12092a6f_44e09e524eec").
+node[ast_ts]("ncd782a1e12092a6f_44e09e524eec", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_44e09e524eec", 108).
+child[ast_ts]("ncd782a1e12092a6f_44e09e524eec", c, 0, "ncd782a1e12092a6f_33bd40211efa").
+node[ast_ts]("ncd782a1e12092a6f_33bd40211efa", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_33bd40211efa", 108).
+child[ast_ts]("ncd782a1e12092a6f_33bd40211efa", c, 0, "ncd782a1e12092a6f_a1f8c536e7a6").
+node[ast_ts]("ncd782a1e12092a6f_a1f8c536e7a6", php, variable_name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_a1f8c536e7a6", 108).
+child[ast_ts]("ncd782a1e12092a6f_a1f8c536e7a6", c, 0, "ncd782a1e12092a6f_d03d6afff775").
+node[ast_ts]("ncd782a1e12092a6f_d03d6afff775", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_d03d6afff775", 108).
+attr[ast_ts]("ncd782a1e12092a6f_d03d6afff775", text, "a").
+attr[ast_ts]("ncd782a1e12092a6f_34dbe01351e5", operator, "+").
+child[ast_ts]("ncd782a1e12092a6f_34dbe01351e5", right, 0, "ncd782a1e12092a6f_44d026e242a9").
+node[ast_ts]("ncd782a1e12092a6f_44d026e242a9", php, function_call_expression, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_44d026e242a9", 108).
+child[ast_ts]("ncd782a1e12092a6f_44d026e242a9", function, 0, "ncd782a1e12092a6f_16e2638b3c81").
+node[ast_ts]("ncd782a1e12092a6f_16e2638b3c81", php, name, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_16e2638b3c81", 108).
+attr[ast_ts]("ncd782a1e12092a6f_16e2638b3c81", text, "strlen").
+child[ast_ts]("ncd782a1e12092a6f_44d026e242a9", arguments, 0, "ncd782a1e12092a6f_8e9a6b901b7c").
+node[ast_ts]("ncd782a1e12092a6f_8e9a6b901b7c", php, arguments, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_8e9a6b901b7c", 108).
+child[ast_ts]("ncd782a1e12092a6f_8e9a6b901b7c", c, 0, "ncd782a1e12092a6f_dc0ce8027357").
+node[ast_ts]("ncd782a1e12092a6f_dc0ce8027357", php, argument, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_dc0ce8027357", 108).
+child[ast_ts]("ncd782a1e12092a6f_dc0ce8027357", c, 0, "ncd782a1e12092a6f_ac19ad1e9c89").
+node[ast_ts]("ncd782a1e12092a6f_ac19ad1e9c89", php, string, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ac19ad1e9c89", 108).
+child[ast_ts]("ncd782a1e12092a6f_ac19ad1e9c89", c, 0, "ncd782a1e12092a6f_ce07d859d7f2").
+node[ast_ts]("ncd782a1e12092a6f_ce07d859d7f2", php, string_content, "app.php").
+line[ast_ts]("ncd782a1e12092a6f_ce07d859d7f2", 108).
+attr[ast_ts]("ncd782a1e12092a6f_ce07d859d7f2", text, "x").

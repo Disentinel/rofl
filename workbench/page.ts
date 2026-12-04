@@ -12,7 +12,7 @@
 //   {action: "write_db", db_op: "set", collection: "notebooks/shared/cells", doc_id: "c010", data: {kind: "rofl", order: 10,
 //    text: "Declared as facts:\n\n- <a id=\"calls\"></a>A service A calls a service B\n\nThe calls:\n\n- `web` calls `api`.\n- `api` calls `db`.\n\nA mark X is a node if X calls something.\n\nA mark X is a node if something calls X.\n\nA mark X links to a mark Y if X calls Y.\n\nnever X calls X"}}
 //   {action: "write_db", db_op: "set", collection: "notebooks/shared/cells", doc_id: "c020", data: {kind: "rofl", order: 20, text: "draw graph"}}
-// A notebook whose first cell is not prose opening with front matter reads rofl:visual/graph.rofl.md, so `draw graph` works in bare cells.
+// A notebook whose first cell is not prose opening with front matter reads @graph, so `draw graph` works in bare cells.
 import { Bench, HINT, addWhere, answered, ghLink, keyAction, nearFiles, nearLink, notebookOf, shown, split, esc, prose, said, state, type Cell, type Kind, type Near, type Ran } from './bench.ts';
 import { SAID } from '../notebook/kernel.ts';
 import { loadWasm } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';

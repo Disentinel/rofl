@@ -16,8 +16,20 @@ ts_self(ruby, self, "").
 ts_extends(ruby, class, superclass, extends).
 ts_list(ruby, superclass).
 
+-- MIXINS: `include M` (and prepend; `extend` adds class methods, not read) written directly in the body of a class or module (not in a block of it) gives it
+-- the methods of M, as a base does
+rb_mixin[ast_ts](C, X) :- rb_call[ast_ts](C, M), not child[ast_ts](C, receiver, _, _), ts_text[ast_ts](M, Name), rb_mixin_word(Name),
+                          ts_c[ast_ts](C, arguments, 0, X), ts_base_leaf[ast_ts](X).
+rb_mixin_word("include"). rb_mixin_word("prepend").
+ts_base_leaf[ast_ts](X) :- ts_k[ast_ts](X, ruby, constant).
+ts_base_leaf[ast_ts](X) :- ts_k[ast_ts](X, ruby, scope_resolution).
+rb_body[ast_ts](O, C) :- ts_named[ast_ts](O, W, _, _), ts_holder(W), child[ast_ts](O, _, _, C).
+rb_body[ast_ts](O, C) :- ts_named[ast_ts](O, W, _, _), ts_holder(W), child[ast_ts](O, _, _, B), ts_k[ast_ts](B, ruby, body_statement),
+                         child[ast_ts](B, _, _, C).
+extends[value](O, X) :- rb_mixin[ast_ts](C, X), rb_body[ast_ts](O, C).
+
 ts_binder(ruby, method_parameters, c).  ts_binder(ruby, lambda_parameters, c).  ts_binder(ruby, block_parameters, c).
-ts_binder(ruby, optional_parameter, name).  ts_binder(ruby, keyword_parameter, name).
+ts_binder(ruby, left_assignment_list, c).  ts_binder(ruby, optional_parameter, name).  ts_binder(ruby, keyword_parameter, name).
 ts_binder(ruby, splat_parameter, name).  ts_binder(ruby, block_parameter, name).
 ts_binder(ruby, assignment, left).  ts_binder(ruby, for, pattern).
 ts_label(ruby, pair, key).
@@ -25,7 +37,11 @@ ts_assign(ruby, assignment, left, right).
 ts_return(ruby, return).
 ts_wrapper(ruby, parenthesized_statements). ts_wrapper(ruby, argument_list).
 ts_string(ruby, string).
-ts_implicit_this(ruby).
+ts_args(ruby, call, arguments).  ts_kwarg(ruby, pair, key, value).
+ts_index(ruby, element_reference, object, c).
+-- a global variable (`$stderr`) is read by its name, which no declaration of the corpus binds
+ref[value](N, Name) :- ts_k[ast_ts](N, ruby, global_variable), ts_text[ast_ts](N, Name).
+ts_implicit_this(ruby). ts_member_hides(ruby).
 
 -- CALLS: `r.m(...)` reads the member m of r, `m(...)` the name m; `C.new` constructs C
 rb_call[ast_ts](C, M) :- ts_k[ast_ts](C, ruby, call), child[ast_ts](C, method, 0, M).

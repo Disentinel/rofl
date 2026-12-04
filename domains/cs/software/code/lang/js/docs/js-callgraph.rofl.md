@@ -782,7 +782,7 @@ An invocation runs the function F if [`invoked`](js-dataflow.rofl.md#invoked)(it
 
 In the flow:
 
-<a id="may_be"></a>`may_be`(B, `node`, F) if all of:
+`may_be`(B, `node`, F) if all of:
   - [`call_on`](#call_on)(B, F, "bind");
   - [`fn_value`](js-surface.rofl.md#fn_value)(F);
   - [`arg_count`](js-surface.rofl.md#arg_count)(B, N);
@@ -2156,7 +2156,7 @@ In the audit:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `code` | `flow` |
 | `audit` | `flow` |
@@ -2214,7 +2214,7 @@ In the flow:
 
 `imports` lists:
 
-| arg 1 | arg 2 |
+| book | book |
 |---|---|
 | `execution` | `value` |
 | `execution` | `tree` |

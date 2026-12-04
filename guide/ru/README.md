@@ -29,6 +29,7 @@ ROFL держит модель вашего кода и отвечает на в
 | [WRITING.md](WRITING.md) | Форма предложения: все её правила на одной странице |
 | [CHEATSHEET.md](CHEATSHEET.md) | Всё то же на одном экране |
 | [DRAWING.md](DRAWING.md) | `draw`: картинка того, к чему пришёл блокнот |
+| [CUSTOMIZING.md](CUSTOMIZING.md) | Свой стиль и свои виды картинок на веб-странице, без нового релиза |
 | [MODELS.md](MODELS.md) | `translate`: языковая модель пишет ячейку `rofl` по просьбе словами, и что ей разрешено читать |
 
 ## Для агентов и авторов инструментов
@@ -183,4 +184,4 @@ ROFL держит модель вашего кода и отвечает на в
 [docs/cli.md](../../docs/cli.md); что изменилось в каждом выпуске и что
 агенту теперь делать иначе — в [docs/releases/](../../docs/releases/).
 Блокнот работает и в браузере, ничего не устанавливая:
-[disentinel.github.io/rofl](https://disentinel.github.io/rofl/).
+[disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/).

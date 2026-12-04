@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 (preview, ROFL 1.9.0)
+
+- `draw` takes a kind of the notebook's own, declared with `"@kind"`; the
+  editor draws each of its marks as a card with its facts, or like the
+  shipped kind it names.
+- New picture kinds: 3D scenes with shapes, terrain, lessons and stages.
+- The kernel is ROFL 1.9.0. See docs/releases/1.9.md.
+
 ## 1.8.1 (preview, ROFL 1.8.1)
 
 - The kernel is ROFL 1.8.1. See docs/releases/1.8.md.

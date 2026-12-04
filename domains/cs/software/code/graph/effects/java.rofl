@@ -1,0 +1,681 @@
+-- effects/java.rofl — what the Java standard library and common packages do outside the program (effects.rofl)
+-- Roots: `new T(..)` after `import p.T` is key T of root p (java/io); a static member after `import p.T` is a key of
+-- "p.T" (java/nio/file.Files); after a static import, of "p/T" (java/nio/file/Files); a star import is not read, so the
+-- class is a global root by its bare name (Files). java.lang classes are global roots (System, Thread, Math).
+-- A value an outside call made has its methods under "Root.Key" (java/io.FileInputStream); a value of a declared
+-- library type under the type as written (Socket). System.out.println reads as System, println; System.err is a value read of its own (stderr), so System.err.println is stderr.
+
+
+-- java.lang
+api_effect(java, "System", "getenv", env_read).
+api_effect(java, "System", "getProperty", os_info).
+api_effect(java, "System", "getProperties", os_info).
+api_effect(java, "System", "currentTimeMillis", clock).
+api_effect(java, "System", "nanoTime", clock).
+api_effect(java, "System", "exit", proc_exit).
+api_effect(java, "System", "println", stdout).
+api_effect(java, "System", "print", stdout).
+api_effect(java, "System", "printf", stdout).
+api_effect(java, "System", "read", stdin).
+api_effect(java, "Thread", "sleep", sleep).
+api_effect(java, "Math", "random", random).
+api_effect(java, "Runtime.getRuntime", "exec", proc_spawn).
+api_effect(java, "Runtime.getRuntime", "exit", proc_exit).
+api_effect(java, "Runtime.getRuntime", "halt", proc_exit).
+api_effect(java, "Runtime.getRuntime", "availableProcessors", os_info).
+api_effect(java, "Runtime.getRuntime", "totalMemory", os_info).
+api_effect(java, "Runtime.getRuntime", "freeMemory", os_info).
+api_effect(java, "Runtime.getRuntime", "maxMemory", os_info).
+api_effect(java, "ProcessBuilder", "start", proc_spawn).
+api_effect(java, "Process", "waitFor", proc_signal).
+api_effect(java, "Process", "destroy", proc_signal).
+api_effect(java, "Process", "destroyForcibly", proc_signal).
+api_effect(java, "Process", "exitValue", proc_signal).
+
+-- opening a file (new T after import)
+api_effect(java, "java/io", "FileInputStream", disk_read).
+api_effect(java, "java/io", "FileReader", disk_read).
+api_effect(java, "java/io", "FileOutputStream", disk_write).
+api_effect(java, "java/io", "FileWriter", disk_write).
+api_effect(java, "java/io", "RandomAccessFile", disk_read).
+api_effect(java, "java/io", "RandomAccessFile", disk_write).
+api_effect(java, "java/util/zip", "ZipFile", disk_read).
+api_effect(java, "java/util/jar", "JarFile", disk_read).
+api_effect(java, "java/net", "Socket", net_connect).
+api_effect(java, "java/net", "ServerSocket", net_listen).
+api_effect(java, "java/net", "DatagramSocket", net_listen).
+api_effect(java, "java/net", "MulticastSocket", net_listen).
+api_effect(java, "java/security", "SecureRandom", random).
+api_effect(java, "redis/clients/jedis", "Jedis", net_connect).
+api_effect(java, "redis/clients/jedis", "JedisPool", net_connect).
+api_effect(java, "com/mongodb", "MongoClient", net_connect).
+
+-- java.nio.file.Files: by import (java/nio/file.Files), static import (java/nio/file/Files), star import (Files)
+api_effect(java, "java/nio/file.Files", "readAllBytes", disk_read).
+api_effect(java, "java/nio/file.Files", "readString", disk_read).
+api_effect(java, "java/nio/file.Files", "readAllLines", disk_read).
+api_effect(java, "java/nio/file.Files", "lines", disk_read).
+api_effect(java, "java/nio/file.Files", "newInputStream", disk_read).
+api_effect(java, "java/nio/file.Files", "newBufferedReader", disk_read).
+api_effect(java, "java/nio/file.Files", "list", disk_read).
+api_effect(java, "java/nio/file.Files", "walk", disk_read).
+api_effect(java, "java/nio/file.Files", "find", disk_read).
+api_effect(java, "java/nio/file.Files", "readAttributes", disk_meta).
+api_effect(java, "java/nio/file.Files", "readSymbolicLink", disk_read).
+api_effect(java, "java/nio/file.Files", "walkFileTree", disk_read).
+api_effect(java, "java/nio/file.Files", "write", disk_write).
+api_effect(java, "java/nio/file.Files", "writeString", disk_write).
+api_effect(java, "java/nio/file.Files", "newOutputStream", disk_write).
+api_effect(java, "java/nio/file.Files", "newBufferedWriter", disk_write).
+api_effect(java, "java/nio/file.Files", "createFile", disk_write).
+api_effect(java, "java/nio/file.Files", "createDirectory", disk_write).
+api_effect(java, "java/nio/file.Files", "createDirectories", disk_write).
+api_effect(java, "java/nio/file.Files", "createTempFile", disk_write).
+api_effect(java, "java/nio/file.Files", "createTempDirectory", disk_write).
+api_effect(java, "java/nio/file.Files", "createSymbolicLink", disk_write).
+api_effect(java, "java/nio/file.Files", "createLink", disk_write).
+api_effect(java, "java/nio/file.Files", "setLastModifiedTime", disk_write).
+api_effect(java, "java/nio/file.Files", "setPosixFilePermissions", disk_write).
+api_effect(java, "java/nio/file.Files", "exists", disk_meta).
+api_effect(java, "java/nio/file.Files", "notExists", disk_meta).
+api_effect(java, "java/nio/file.Files", "isRegularFile", disk_meta).
+api_effect(java, "java/nio/file.Files", "isDirectory", disk_meta).
+api_effect(java, "java/nio/file.Files", "isReadable", disk_meta).
+api_effect(java, "java/nio/file.Files", "isWritable", disk_meta).
+api_effect(java, "java/nio/file.Files", "isExecutable", disk_meta).
+api_effect(java, "java/nio/file.Files", "isSymbolicLink", disk_meta).
+api_effect(java, "java/nio/file.Files", "isHidden", disk_meta).
+api_effect(java, "java/nio/file.Files", "size", disk_meta).
+api_effect(java, "java/nio/file.Files", "getLastModifiedTime", disk_meta).
+api_effect(java, "java/nio/file.Files", "getAttribute", disk_meta).
+api_effect(java, "java/nio/file.Files", "getOwner", disk_meta).
+api_effect(java, "java/nio/file.Files", "getPosixFilePermissions", disk_meta).
+api_effect(java, "java/nio/file.Files", "isSameFile", disk_meta).
+api_effect(java, "java/nio/file.Files", "probeContentType", disk_meta).
+api_effect(java, "java/nio/file.Files", "delete", disk_delete).
+api_effect(java, "java/nio/file.Files", "deleteIfExists", disk_delete).
+api_effect(java, "java/nio/file.Files", "copy", disk_read).
+api_effect(java, "java/nio/file.Files", "copy", disk_write).
+api_effect(java, "java/nio/file.Files", "move", disk_write).
+api_effect(java, "java/nio/file.Files", "move", disk_delete).
+api_effect(java, "java/nio/file/Files", "readAllBytes", disk_read).
+api_effect(java, "java/nio/file/Files", "readString", disk_read).
+api_effect(java, "java/nio/file/Files", "readAllLines", disk_read).
+api_effect(java, "java/nio/file/Files", "lines", disk_read).
+api_effect(java, "java/nio/file/Files", "newInputStream", disk_read).
+api_effect(java, "java/nio/file/Files", "newBufferedReader", disk_read).
+api_effect(java, "java/nio/file/Files", "list", disk_read).
+api_effect(java, "java/nio/file/Files", "walk", disk_read).
+api_effect(java, "java/nio/file/Files", "find", disk_read).
+api_effect(java, "java/nio/file/Files", "readAttributes", disk_meta).
+api_effect(java, "java/nio/file/Files", "readSymbolicLink", disk_read).
+api_effect(java, "java/nio/file/Files", "walkFileTree", disk_read).
+api_effect(java, "java/nio/file/Files", "write", disk_write).
+api_effect(java, "java/nio/file/Files", "writeString", disk_write).
+api_effect(java, "java/nio/file/Files", "newOutputStream", disk_write).
+api_effect(java, "java/nio/file/Files", "newBufferedWriter", disk_write).
+api_effect(java, "java/nio/file/Files", "createFile", disk_write).
+api_effect(java, "java/nio/file/Files", "createDirectory", disk_write).
+api_effect(java, "java/nio/file/Files", "createDirectories", disk_write).
+api_effect(java, "java/nio/file/Files", "createTempFile", disk_write).
+api_effect(java, "java/nio/file/Files", "createTempDirectory", disk_write).
+api_effect(java, "java/nio/file/Files", "createSymbolicLink", disk_write).
+api_effect(java, "java/nio/file/Files", "createLink", disk_write).
+api_effect(java, "java/nio/file/Files", "setLastModifiedTime", disk_write).
+api_effect(java, "java/nio/file/Files", "setPosixFilePermissions", disk_write).
+api_effect(java, "java/nio/file/Files", "exists", disk_meta).
+api_effect(java, "java/nio/file/Files", "notExists", disk_meta).
+api_effect(java, "java/nio/file/Files", "isRegularFile", disk_meta).
+api_effect(java, "java/nio/file/Files", "isDirectory", disk_meta).
+api_effect(java, "java/nio/file/Files", "isReadable", disk_meta).
+api_effect(java, "java/nio/file/Files", "isWritable", disk_meta).
+api_effect(java, "java/nio/file/Files", "isExecutable", disk_meta).
+api_effect(java, "java/nio/file/Files", "isSymbolicLink", disk_meta).
+api_effect(java, "java/nio/file/Files", "isHidden", disk_meta).
+api_effect(java, "java/nio/file/Files", "size", disk_meta).
+api_effect(java, "java/nio/file/Files", "getLastModifiedTime", disk_meta).
+api_effect(java, "java/nio/file/Files", "getAttribute", disk_meta).
+api_effect(java, "java/nio/file/Files", "getOwner", disk_meta).
+api_effect(java, "java/nio/file/Files", "getPosixFilePermissions", disk_meta).
+api_effect(java, "java/nio/file/Files", "isSameFile", disk_meta).
+api_effect(java, "java/nio/file/Files", "probeContentType", disk_meta).
+api_effect(java, "java/nio/file/Files", "delete", disk_delete).
+api_effect(java, "java/nio/file/Files", "deleteIfExists", disk_delete).
+api_effect(java, "java/nio/file/Files", "copy", disk_read).
+api_effect(java, "java/nio/file/Files", "copy", disk_write).
+api_effect(java, "java/nio/file/Files", "move", disk_write).
+api_effect(java, "java/nio/file/Files", "move", disk_delete).
+api_effect(java, "Files", "readAllBytes", disk_read).
+api_effect(java, "Files", "readString", disk_read).
+api_effect(java, "Files", "readAllLines", disk_read).
+api_effect(java, "Files", "lines", disk_read).
+api_effect(java, "Files", "newInputStream", disk_read).
+api_effect(java, "Files", "newBufferedReader", disk_read).
+api_effect(java, "Files", "list", disk_read).
+api_effect(java, "Files", "walk", disk_read).
+api_effect(java, "Files", "find", disk_read).
+api_effect(java, "Files", "readAttributes", disk_meta).
+api_effect(java, "Files", "readSymbolicLink", disk_read).
+api_effect(java, "Files", "walkFileTree", disk_read).
+api_effect(java, "Files", "write", disk_write).
+api_effect(java, "Files", "writeString", disk_write).
+api_effect(java, "Files", "newOutputStream", disk_write).
+api_effect(java, "Files", "newBufferedWriter", disk_write).
+api_effect(java, "Files", "createFile", disk_write).
+api_effect(java, "Files", "createDirectory", disk_write).
+api_effect(java, "Files", "createDirectories", disk_write).
+api_effect(java, "Files", "createTempFile", disk_write).
+api_effect(java, "Files", "createTempDirectory", disk_write).
+api_effect(java, "Files", "createSymbolicLink", disk_write).
+api_effect(java, "Files", "createLink", disk_write).
+api_effect(java, "Files", "setLastModifiedTime", disk_write).
+api_effect(java, "Files", "setPosixFilePermissions", disk_write).
+api_effect(java, "Files", "exists", disk_meta).
+api_effect(java, "Files", "notExists", disk_meta).
+api_effect(java, "Files", "isRegularFile", disk_meta).
+api_effect(java, "Files", "isDirectory", disk_meta).
+api_effect(java, "Files", "isReadable", disk_meta).
+api_effect(java, "Files", "isWritable", disk_meta).
+api_effect(java, "Files", "isExecutable", disk_meta).
+api_effect(java, "Files", "isSymbolicLink", disk_meta).
+api_effect(java, "Files", "isHidden", disk_meta).
+api_effect(java, "Files", "size", disk_meta).
+api_effect(java, "Files", "getLastModifiedTime", disk_meta).
+api_effect(java, "Files", "getAttribute", disk_meta).
+api_effect(java, "Files", "getOwner", disk_meta).
+api_effect(java, "Files", "getPosixFilePermissions", disk_meta).
+api_effect(java, "Files", "isSameFile", disk_meta).
+api_effect(java, "Files", "probeContentType", disk_meta).
+api_effect(java, "Files", "delete", disk_delete).
+api_effect(java, "Files", "deleteIfExists", disk_delete).
+api_effect(java, "Files", "copy", disk_read).
+api_effect(java, "Files", "copy", disk_write).
+api_effect(java, "Files", "move", disk_write).
+api_effect(java, "Files", "move", disk_delete).
+
+-- static members of other classes: by import, then by bare name
+api_effect(java, "java/net.InetAddress", "getByName", dns).
+api_effect(java, "java/net.InetAddress", "getAllByName", dns).
+api_effect(java, "java/net.InetAddress", "getLocalHost", dns).
+api_effect(java, "InetAddress", "getByName", dns).
+api_effect(java, "InetAddress", "getAllByName", dns).
+api_effect(java, "InetAddress", "getLocalHost", dns).
+api_effect(java, "java/util.UUID", "randomUUID", random).
+api_effect(java, "UUID", "randomUUID", random).
+api_effect(java, "java/time.Instant", "now", clock).
+api_effect(java, "Instant", "now", clock).
+api_effect(java, "java/time.LocalDate", "now", clock).
+api_effect(java, "LocalDate", "now", clock).
+api_effect(java, "java/time.LocalDateTime", "now", clock).
+api_effect(java, "LocalDateTime", "now", clock).
+api_effect(java, "java/time.LocalTime", "now", clock).
+api_effect(java, "LocalTime", "now", clock).
+api_effect(java, "java/time.ZonedDateTime", "now", clock).
+api_effect(java, "ZonedDateTime", "now", clock).
+api_effect(java, "java/time.OffsetDateTime", "now", clock).
+api_effect(java, "OffsetDateTime", "now", clock).
+api_effect(java, "java/sql.DriverManager", "getConnection", net_connect).
+api_effect(java, "DriverManager", "getConnection", net_connect).
+api_effect(java, "com/mongodb/client.MongoClients", "create", net_connect).
+api_effect(java, "org/apache/commons/io.FileUtils", "readFileToString", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "readFileToByteArray", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "readLines", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "lineIterator", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "openInputStream", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "listFiles", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "iterateFiles", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "writeStringToFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "writeByteArrayToFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "writeLines", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "openOutputStream", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "touch", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "forceMkdir", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyFile", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyDirectory", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyToDirectory", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyToDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveFile", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "deleteDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "deleteQuietly", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "forceDelete", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "cleanDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "sizeOf", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "sizeOfDirectory", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "isFileNewer", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "isFileOlder", disk_meta).
+api_effect(java, "FileUtils", "readFileToString", disk_read).
+api_effect(java, "FileUtils", "readFileToByteArray", disk_read).
+api_effect(java, "FileUtils", "readLines", disk_read).
+api_effect(java, "FileUtils", "lineIterator", disk_read).
+api_effect(java, "FileUtils", "openInputStream", disk_read).
+api_effect(java, "FileUtils", "listFiles", disk_read).
+api_effect(java, "FileUtils", "iterateFiles", disk_read).
+api_effect(java, "FileUtils", "writeStringToFile", disk_write).
+api_effect(java, "FileUtils", "writeByteArrayToFile", disk_write).
+api_effect(java, "FileUtils", "writeLines", disk_write).
+api_effect(java, "FileUtils", "openOutputStream", disk_write).
+api_effect(java, "FileUtils", "touch", disk_write).
+api_effect(java, "FileUtils", "forceMkdir", disk_write).
+api_effect(java, "FileUtils", "copyFile", disk_read).
+api_effect(java, "FileUtils", "copyFile", disk_write).
+api_effect(java, "FileUtils", "copyDirectory", disk_read).
+api_effect(java, "FileUtils", "copyDirectory", disk_write).
+api_effect(java, "FileUtils", "copyToDirectory", disk_read).
+api_effect(java, "FileUtils", "copyToDirectory", disk_write).
+api_effect(java, "FileUtils", "moveFile", disk_write).
+api_effect(java, "FileUtils", "moveFile", disk_delete).
+api_effect(java, "FileUtils", "moveDirectory", disk_write).
+api_effect(java, "FileUtils", "moveDirectory", disk_delete).
+api_effect(java, "FileUtils", "deleteDirectory", disk_delete).
+api_effect(java, "FileUtils", "deleteQuietly", disk_delete).
+api_effect(java, "FileUtils", "forceDelete", disk_delete).
+api_effect(java, "FileUtils", "cleanDirectory", disk_delete).
+api_effect(java, "FileUtils", "sizeOf", disk_meta).
+api_effect(java, "FileUtils", "sizeOfDirectory", disk_meta).
+api_effect(java, "FileUtils", "isFileNewer", disk_meta).
+api_effect(java, "FileUtils", "isFileOlder", disk_meta).
+
+-- methods of a value an outside call made (api_mcall): root "Root.Key" of the call that made it
+api_effect(java, "java/io.FileInputStream", "read", disk_read).
+api_effect(java, "java/io.FileInputStream", "skip", disk_read).
+api_effect(java, "java/io.FileInputStream", "readAllBytes", disk_read).
+api_effect(java, "java/io.FileReader", "read", disk_read).
+api_effect(java, "java/io.FileReader", "skip", disk_read).
+api_effect(java, "java/io.FileOutputStream", "write", disk_write).
+api_effect(java, "java/io.FileOutputStream", "flush", disk_write).
+api_effect(java, "java/io.FileWriter", "write", disk_write).
+api_effect(java, "java/io.FileWriter", "append", disk_write).
+api_effect(java, "java/io.FileWriter", "flush", disk_write).
+api_effect(java, "java/io.RandomAccessFile", "read", disk_read).
+api_effect(java, "java/io.RandomAccessFile", "readFully", disk_read).
+api_effect(java, "java/io.RandomAccessFile", "readLine", disk_read).
+api_effect(java, "java/io.RandomAccessFile", "seek", disk_read).
+api_effect(java, "java/io.RandomAccessFile", "write", disk_write).
+api_effect(java, "java/io.RandomAccessFile", "writeBytes", disk_write).
+api_effect(java, "java/io.RandomAccessFile", "setLength", disk_write).
+api_effect(java, "java/net.Socket", "getInputStream", net_connect).
+api_effect(java, "java/net.Socket", "getOutputStream", net_connect).
+api_effect(java, "java/net.Socket", "connect", net_connect).
+api_effect(java, "java/net.ServerSocket", "accept", net_listen).
+api_effect(java, "java/net.ServerSocket", "bind", net_listen).
+api_effect(java, "java/net.DatagramSocket", "send", net_request).
+api_effect(java, "java/net.DatagramSocket", "receive", net_request).
+api_effect(java, "java/util.Random", "nextInt", random).
+api_effect(java, "java/util.Random", "nextLong", random).
+api_effect(java, "java/util.Random", "nextDouble", random).
+api_effect(java, "java/util.Random", "nextBoolean", random).
+api_effect(java, "java/util.Random", "nextBytes", random).
+api_effect(java, "java/security.SecureRandom", "nextInt", random).
+api_effect(java, "java/security.SecureRandom", "nextLong", random).
+api_effect(java, "java/security.SecureRandom", "nextDouble", random).
+api_effect(java, "java/security.SecureRandom", "nextBoolean", random).
+api_effect(java, "java/security.SecureRandom", "nextBytes", random).
+api_effect(java, "java/util.Random", "nextFloat", random).
+api_effect(java, "java/util.Random", "nextGaussian", random).
+api_effect(java, "java/sql.DriverManager.getConnection", "prepareStatement", net_request).
+api_effect(java, "java/sql.DriverManager.getConnection", "prepareCall", net_request).
+api_effect(java, "java/sql.DriverManager.getConnection", "commit", net_request).
+api_effect(java, "java/sql.DriverManager.getConnection", "rollback", net_request).
+api_effect(java, "java/nio/file.Files.newInputStream", "read", disk_read).
+api_effect(java, "java/nio/file.Files.newBufferedReader", "readLine", disk_read).
+api_effect(java, "java/nio/file.Files.newBufferedReader", "read", disk_read).
+api_effect(java, "java/nio/file.Files.newBufferedReader", "lines", disk_read).
+api_effect(java, "java/nio/file.Files.newOutputStream", "write", disk_write).
+api_effect(java, "java/nio/file.Files.newOutputStream", "flush", disk_write).
+api_effect(java, "java/nio/file.Files.newBufferedWriter", "write", disk_write).
+api_effect(java, "java/nio/file.Files.newBufferedWriter", "append", disk_write).
+api_effect(java, "java/nio/file.Files.newBufferedWriter", "newLine", disk_write).
+api_effect(java, "java/nio/file.Files.newBufferedWriter", "flush", disk_write).
+
+-- java.io.File and the other values of a library type (api_tcall): root is the type as written
+api_effect(java, "File", "exists", disk_meta).
+api_effect(java, "File", "isFile", disk_meta).
+api_effect(java, "File", "isDirectory", disk_meta).
+api_effect(java, "File", "length", disk_meta).
+api_effect(java, "File", "lastModified", disk_meta).
+api_effect(java, "File", "canRead", disk_meta).
+api_effect(java, "File", "canWrite", disk_meta).
+api_effect(java, "File", "canExecute", disk_meta).
+api_effect(java, "File", "isHidden", disk_meta).
+api_effect(java, "File", "list", disk_meta).
+api_effect(java, "File", "listFiles", disk_meta).
+api_effect(java, "File", "delete", disk_delete).
+api_effect(java, "File", "deleteOnExit", disk_delete).
+api_effect(java, "File", "mkdir", disk_write).
+api_effect(java, "File", "mkdirs", disk_write).
+api_effect(java, "File", "createNewFile", disk_write).
+api_effect(java, "File", "renameTo", disk_write).
+api_effect(java, "File", "setLastModified", disk_write).
+api_effect(java, "File", "setReadOnly", disk_write).
+api_effect(java, "File", "setWritable", disk_write).
+api_effect(java, "java/io.File", "exists", disk_meta).
+api_effect(java, "java/io.File", "isFile", disk_meta).
+api_effect(java, "java/io.File", "isDirectory", disk_meta).
+api_effect(java, "java/io.File", "length", disk_meta).
+api_effect(java, "java/io.File", "lastModified", disk_meta).
+api_effect(java, "java/io.File", "canRead", disk_meta).
+api_effect(java, "java/io.File", "canWrite", disk_meta).
+api_effect(java, "java/io.File", "canExecute", disk_meta).
+api_effect(java, "java/io.File", "isHidden", disk_meta).
+api_effect(java, "java/io.File", "list", disk_meta).
+api_effect(java, "java/io.File", "listFiles", disk_meta).
+api_effect(java, "java/io.File", "delete", disk_delete).
+api_effect(java, "java/io.File", "deleteOnExit", disk_delete).
+api_effect(java, "java/io.File", "mkdir", disk_write).
+api_effect(java, "java/io.File", "mkdirs", disk_write).
+api_effect(java, "java/io.File", "createNewFile", disk_write).
+api_effect(java, "java/io.File", "renameTo", disk_write).
+api_effect(java, "java/io.File", "setLastModified", disk_write).
+api_effect(java, "java/io.File", "setReadOnly", disk_write).
+api_effect(java, "java/io.File", "setWritable", disk_write).
+api_effect(java, "Socket", "getInputStream", net_connect).
+api_effect(java, "Socket", "getOutputStream", net_connect).
+api_effect(java, "Socket", "connect", net_connect).
+api_effect(java, "ServerSocket", "accept", net_listen).
+api_effect(java, "ServerSocket", "bind", net_listen).
+api_effect(java, "DatagramSocket", "send", net_request).
+api_effect(java, "DatagramSocket", "receive", net_request).
+api_effect(java, "DatagramSocket", "bind", net_listen).
+api_effect(java, "HttpURLConnection", "connect", net_request).
+api_effect(java, "HttpURLConnection", "getInputStream", net_request).
+api_effect(java, "HttpURLConnection", "getOutputStream", net_request).
+api_effect(java, "HttpURLConnection", "getResponseCode", net_request).
+api_effect(java, "HttpURLConnection", "getResponseMessage", net_request).
+api_effect(java, "HttpURLConnection", "getErrorStream", net_request).
+api_effect(java, "HttpURLConnection", "getHeaderField", net_request).
+api_effect(java, "HttpURLConnection", "getContentLength", net_request).
+api_effect(java, "URLConnection", "connect", net_request).
+api_effect(java, "URLConnection", "getInputStream", net_request).
+api_effect(java, "URLConnection", "getOutputStream", net_request).
+api_effect(java, "URLConnection", "getContentLength", net_request).
+api_effect(java, "URLConnection", "getContentType", net_request).
+api_effect(java, "URLConnection", "getHeaderField", net_request).
+api_effect(java, "URL", "openConnection", net_request).
+api_effect(java, "URL", "openStream", net_request).
+api_effect(java, "HttpClient", "send", net_request).
+api_effect(java, "HttpClient", "sendAsync", net_request).
+api_effect(java, "OkHttpClient", "newCall", net_request).
+api_effect(java, "Call", "execute", net_request).
+api_effect(java, "Call", "enqueue", net_request).
+api_effect(java, "CloseableHttpClient", "execute", net_request).
+api_effect(java, "HttpClient", "execute", net_request).
+api_effect(java, "RestTemplate", "getForObject", net_request).
+api_effect(java, "RestTemplate", "getForEntity", net_request).
+api_effect(java, "RestTemplate", "postForObject", net_request).
+api_effect(java, "RestTemplate", "postForEntity", net_request).
+api_effect(java, "RestTemplate", "exchange", net_request).
+api_effect(java, "RestTemplate", "execute", net_request).
+api_effect(java, "RestTemplate", "put", net_request).
+api_effect(java, "RestTemplate", "delete", net_request).
+api_effect(java, "RestTemplate", "headForHeaders", net_request).
+api_effect(java, "RestTemplate", "optionsForAllow", net_request).
+api_effect(java, "Connection", "prepareStatement", net_request).
+api_effect(java, "Connection", "prepareCall", net_request).
+api_effect(java, "Connection", "commit", net_request).
+api_effect(java, "Connection", "rollback", net_request).
+api_effect(java, "Statement", "executeQuery", net_request).
+api_effect(java, "Statement", "executeUpdate", net_request).
+api_effect(java, "Statement", "execute", net_request).
+api_effect(java, "Statement", "executeBatch", net_request).
+api_effect(java, "Statement", "executeLargeUpdate", net_request).
+api_effect(java, "PreparedStatement", "executeQuery", net_request).
+api_effect(java, "PreparedStatement", "executeUpdate", net_request).
+api_effect(java, "PreparedStatement", "execute", net_request).
+api_effect(java, "PreparedStatement", "executeBatch", net_request).
+api_effect(java, "PreparedStatement", "executeLargeUpdate", net_request).
+api_effect(java, "FileChannel", "read", disk_read).
+api_effect(java, "FileChannel", "transferTo", disk_read).
+api_effect(java, "FileChannel", "map", disk_read).
+api_effect(java, "FileChannel", "size", disk_meta).
+api_effect(java, "FileChannel", "write", disk_write).
+api_effect(java, "FileChannel", "transferFrom", disk_write).
+api_effect(java, "FileChannel", "force", disk_write).
+api_effect(java, "FileChannel", "truncate", disk_write).
+api_effect(java, "SocketChannel", "connect", net_request).
+api_effect(java, "SocketChannel", "read", net_request).
+api_effect(java, "SocketChannel", "write", net_request).
+api_effect(java, "SocketChannel", "finishConnect", net_request).
+api_effect(java, "ServerSocketChannel", "accept", net_listen).
+api_effect(java, "ServerSocketChannel", "bind", net_listen).
+api_effect(java, "RandomAccessFile", "read", disk_read).
+api_effect(java, "RandomAccessFile", "readFully", disk_read).
+api_effect(java, "RandomAccessFile", "readLine", disk_read).
+api_effect(java, "RandomAccessFile", "seek", disk_read).
+api_effect(java, "RandomAccessFile", "write", disk_write).
+api_effect(java, "RandomAccessFile", "writeBytes", disk_write).
+api_effect(java, "RandomAccessFile", "setLength", disk_write).
+api_effect(java, "FileInputStream", "read", disk_read).
+api_effect(java, "FileInputStream", "skip", disk_read).
+api_effect(java, "FileInputStream", "readAllBytes", disk_read).
+api_effect(java, "FileReader", "read", disk_read).
+api_effect(java, "FileOutputStream", "write", disk_write).
+api_effect(java, "FileOutputStream", "flush", disk_write).
+api_effect(java, "FileWriter", "write", disk_write).
+api_effect(java, "FileWriter", "append", disk_write).
+api_effect(java, "FileWriter", "flush", disk_write).
+api_effect(java, "Process", "waitFor", proc_signal).
+api_effect(java, "Process", "destroy", proc_signal).
+api_effect(java, "Process", "destroyForcibly", proc_signal).
+api_effect(java, "Random", "nextInt", random).
+api_effect(java, "Random", "nextLong", random).
+api_effect(java, "Random", "nextDouble", random).
+api_effect(java, "Random", "nextBoolean", random).
+api_effect(java, "Random", "nextBytes", random).
+api_effect(java, "Random", "nextFloat", random).
+api_effect(java, "Random", "nextGaussian", random).
+api_effect(java, "SecureRandom", "nextInt", random).
+api_effect(java, "SecureRandom", "nextLong", random).
+api_effect(java, "SecureRandom", "nextDouble", random).
+api_effect(java, "SecureRandom", "nextBoolean", random).
+api_effect(java, "SecureRandom", "nextBytes", random).
+api_effect(java, "Jedis", "get", net_request).
+api_effect(java, "Jedis", "set", net_request).
+api_effect(java, "Jedis", "del", net_request).
+api_effect(java, "Jedis", "hget", net_request).
+api_effect(java, "Jedis", "hset", net_request).
+api_effect(java, "Jedis", "lpush", net_request).
+api_effect(java, "Jedis", "rpush", net_request).
+api_effect(java, "Jedis", "publish", net_request).
+api_effect(java, "Jedis", "keys", net_request).
+api_effect(java, "Jedis", "expire", net_request).
+api_effect(java, "Jedis", "incr", net_request).
+api_effect(java, "ZipFile", "getInputStream", disk_read).
+api_effect(java, "ZipFile", "entries", disk_read).
+api_effect(java, "ZipFile", "stream", disk_read).
+
+-- more of java.nio.file, java.io.File and commons-io
+api_effect(java, "java/nio/file.Files", "newDirectoryStream", disk_read).
+api_effect(java, "java/nio/file.Files", "mismatch", disk_read).
+api_effect(java, "java/nio/file.Files", "getFileStore", disk_meta).
+api_effect(java, "java/nio/file.Files", "setAttribute", disk_write).
+api_effect(java, "java/nio/file.Files", "setOwner", disk_write).
+api_effect(java, "java/nio/file/Files", "newDirectoryStream", disk_read).
+api_effect(java, "java/nio/file/Files", "mismatch", disk_read).
+api_effect(java, "java/nio/file/Files", "getFileStore", disk_meta).
+api_effect(java, "java/nio/file/Files", "setAttribute", disk_write).
+api_effect(java, "java/nio/file/Files", "setOwner", disk_write).
+api_effect(java, "Files", "newDirectoryStream", disk_read).
+api_effect(java, "Files", "mismatch", disk_read).
+api_effect(java, "Files", "getFileStore", disk_meta).
+api_effect(java, "Files", "setAttribute", disk_write).
+api_effect(java, "Files", "setOwner", disk_write).
+api_effect(java, "java/nio/file.FileSystems", "newFileSystem", disk_read).
+api_effect(java, "FileSystems", "newFileSystem", disk_read).
+api_effect(java, "Path", "toRealPath", disk_meta).
+api_effect(java, "File", "createTempFile", disk_write).
+api_effect(java, "File", "getCanonicalPath", disk_meta).
+api_effect(java, "File", "getCanonicalFile", disk_meta).
+api_effect(java, "File", "setExecutable", disk_write).
+api_effect(java, "File", "setReadable", disk_write).
+api_effect(java, "File", "getFreeSpace", disk_meta).
+api_effect(java, "File", "getTotalSpace", disk_meta).
+api_effect(java, "File", "getUsableSpace", disk_meta).
+api_effect(java, "File", "listRoots", disk_meta).
+api_effect(java, "java/io.File", "createTempFile", disk_write).
+api_effect(java, "java/io.File", "getCanonicalPath", disk_meta).
+api_effect(java, "java/io.File", "getCanonicalFile", disk_meta).
+api_effect(java, "java/io.File", "setExecutable", disk_write).
+api_effect(java, "java/io.File", "setReadable", disk_write).
+api_effect(java, "java/io.File", "getFreeSpace", disk_meta).
+api_effect(java, "java/io.File", "getTotalSpace", disk_meta).
+api_effect(java, "java/io.File", "getUsableSpace", disk_meta).
+api_effect(java, "java/io.File", "listRoots", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "contentEquals", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "contentEqualsIgnoreEOL", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "directoryContains", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "isSymlink", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "isEmptyDirectory", disk_meta).
+api_effect(java, "org/apache/commons/io.FileUtils", "listFilesAndDirs", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "streamFiles", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyInputStreamToFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyToFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "write", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "forceMkdirParent", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyURLToFile", net_request).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyURLToFile", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyFileToDirectory", disk_read).
+api_effect(java, "org/apache/commons/io.FileUtils", "copyFileToDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveFileToDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveFileToDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveToDirectory", disk_write).
+api_effect(java, "org/apache/commons/io.FileUtils", "moveToDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "forceDeleteOnExit", disk_delete).
+api_effect(java, "org/apache/commons/io.FileUtils", "delete", disk_delete).
+api_effect(java, "FileUtils", "contentEquals", disk_read).
+api_effect(java, "FileUtils", "contentEqualsIgnoreEOL", disk_read).
+api_effect(java, "FileUtils", "directoryContains", disk_meta).
+api_effect(java, "FileUtils", "isSymlink", disk_meta).
+api_effect(java, "FileUtils", "isEmptyDirectory", disk_meta).
+api_effect(java, "FileUtils", "listFilesAndDirs", disk_read).
+api_effect(java, "FileUtils", "streamFiles", disk_read).
+api_effect(java, "FileUtils", "copyInputStreamToFile", disk_write).
+api_effect(java, "FileUtils", "copyToFile", disk_write).
+api_effect(java, "FileUtils", "write", disk_write).
+api_effect(java, "FileUtils", "forceMkdirParent", disk_write).
+api_effect(java, "FileUtils", "copyURLToFile", net_request).
+api_effect(java, "FileUtils", "copyURLToFile", disk_write).
+api_effect(java, "FileUtils", "copyFileToDirectory", disk_read).
+api_effect(java, "FileUtils", "copyFileToDirectory", disk_write).
+api_effect(java, "FileUtils", "moveFileToDirectory", disk_write).
+api_effect(java, "FileUtils", "moveFileToDirectory", disk_delete).
+api_effect(java, "FileUtils", "moveToDirectory", disk_write).
+api_effect(java, "FileUtils", "moveToDirectory", disk_delete).
+api_effect(java, "FileUtils", "forceDeleteOnExit", disk_delete).
+api_effect(java, "FileUtils", "delete", disk_delete).
+api_effect(java, "org/apache/commons/io.FileSystemUtils", "freeSpaceKb", disk_meta).
+api_effect(java, "org/apache/commons/io.FileSystemUtils", "freeSpace", disk_meta).
+api_effect(java, "FileSystemUtils", "freeSpaceKb", disk_meta).
+api_effect(java, "FileSystemUtils", "freeSpace", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyDirectory", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyDirectory", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyFileToDirectory", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyFileToDirectory", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyFile", net_request).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "copyFile", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "createParentDirectories", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "delete", disk_delete).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "deleteDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "deleteFile", disk_delete).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "cleanDirectory", disk_delete).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "directoryContentEquals", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "fileContentEquals", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "isEmptyDirectory", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "isEmptyFile", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "isNewer", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "isOlder", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "sizeOf", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "readAttributes", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "readOsFileAttributes", disk_meta).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "readString", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "newOutputStream", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "setReadOnly", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "touch", disk_write).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "visitFileTree", disk_read).
+api_effect(java, "org/apache/commons/io/file.PathUtils", "walk", disk_read).
+api_effect(java, "PathUtils", "copyDirectory", disk_read).
+api_effect(java, "PathUtils", "copyDirectory", disk_write).
+api_effect(java, "PathUtils", "copyFileToDirectory", disk_read).
+api_effect(java, "PathUtils", "copyFileToDirectory", disk_write).
+api_effect(java, "PathUtils", "copyFile", net_request).
+api_effect(java, "PathUtils", "copyFile", disk_write).
+api_effect(java, "PathUtils", "createParentDirectories", disk_write).
+api_effect(java, "PathUtils", "delete", disk_delete).
+api_effect(java, "PathUtils", "deleteDirectory", disk_delete).
+api_effect(java, "PathUtils", "deleteFile", disk_delete).
+api_effect(java, "PathUtils", "cleanDirectory", disk_delete).
+api_effect(java, "PathUtils", "directoryContentEquals", disk_read).
+api_effect(java, "PathUtils", "fileContentEquals", disk_read).
+api_effect(java, "PathUtils", "isEmptyDirectory", disk_meta).
+api_effect(java, "PathUtils", "isEmptyFile", disk_meta).
+api_effect(java, "PathUtils", "isNewer", disk_meta).
+api_effect(java, "PathUtils", "isOlder", disk_meta).
+api_effect(java, "PathUtils", "sizeOf", disk_meta).
+api_effect(java, "PathUtils", "readAttributes", disk_meta).
+api_effect(java, "PathUtils", "readOsFileAttributes", disk_meta).
+api_effect(java, "PathUtils", "readString", disk_read).
+api_effect(java, "PathUtils", "newOutputStream", disk_write).
+api_effect(java, "PathUtils", "setReadOnly", disk_write).
+api_effect(java, "PathUtils", "touch", disk_write).
+api_effect(java, "PathUtils", "visitFileTree", disk_read).
+api_effect(java, "PathUtils", "walk", disk_read).
+-- what effects.rofl reads besides rows: System.err is a value read, so System.err.println is stderr; a thread started
+api_effect(java, "System", "err", stderr).
+api_effect(java, "Thread", "start", thread_start).  api_effect(java, "java/lang.Thread", "start", thread_start).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(java).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(java, "java/util", "Random", 0, random).  api_seed(java, "java/util", "Random", 1).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(java, "com/google/common/truth/Truth", "assertThat").  api_none(java, "com/google/common/truth/Truth.assertThat", "isEqualTo").
+api_none(java, "org/junit/Assert", "assertThrows").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasMessageThat").
+api_none(java, "StringBuilder", "append").  api_none(java, "com/google/common/truth/Truth.assertThat", "isTrue").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isFalse").  api_none(java, "Map", "put").
+api_none(java, "com/google/common/truth/Truth.assertThat", "contains").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNull").  api_none(java, "List", "add").
+api_none(java, "java/io", "StringWriter").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasSize").
+api_none(java, "java/math", "BigDecimal").  api_none(java, "java/io", "StringReader").  api_none(java, "ArrayList", "add").
+api_none(java, "Map", "get").  api_none(java, "List", "get").  api_none(java, "com/google/common/truth/Truth.assertThat", "hasCauseThat").
+api_none(java, "java/io.StringWriter", "toString").  api_none(java, "StringBuilder", "toString").  api_none(java, "String", "length").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNotNull").
+api_none(java, "com/google/common/truth/Truth.assertThat", "containsExactly").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isInstanceOf").  api_none(java, "String", "charAt").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isSameInstanceAs").  api_none(java, "java/math", "BigInteger").
+api_none(java, "getClass", "").  api_none(java, "com/google/common/truth/Truth.assertThat", "isEmpty").  api_none(java, "Calendar", "get").
+api_none(java, "com/google/common/truth/Truth.assertThat", "doesNotContain").  api_none(java, "Class", "getName").
+api_none(java, "com/google/common/truth/extensions/proto/ProtoTruth", "assertThat").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNotEqualTo").  api_none(java, "Object", "getClass").
+api_none(java, "Integer", "toString").  api_none(java, "java/lang/Math", "toIntExact").  api_none(java, "Map", "getValue").
+api_none(java, "com/google/common/truth/extensions/proto/ProtoTruth.assertThat", "isEqualTo").
+api_none(java, "java/util/AbstractMap", "SimpleEntry").  api_none(java, "com/google/common/truth/Truth.assertWithMessage", "that").
+api_none(java, "String", "substring").  api_none(java, "Date", "getTime").  api_none(java, "Class", "isAssignableFrom").
+api_none(java, "String", "format").  api_none(java, "String", "equals").  api_none(java, "ParameterizedType", "getActualTypeArguments").
+api_none(java, "List", "size").  api_none(java, "com/google/protobuf.Value", "newBuilder").
+api_none(java, "com/google/common/truth/Truth", "assertWithMessage").  api_none(java, "getClass", "getSimpleName").
+api_none(java, "PriorityQueue", "poll").  api_none(java, "Map", "getKey").
+api_none(java, "Collection", "add").  api_none(java, "Calendar", "set").  api_none(java, "Set", "add").
+api_none(java, "java/text.DateFormat", "getDateTimeInstance").  api_none(java, "com/google/protobuf.Struct", "newBuilder").
+api_none(java, "String", "startsWith").  api_none(java, "ParameterizedType", "getRawType").
+api_none(java, "com/google/common/truth/Truth.assertThat", "containsKey").
+api_none(java, "com/google/common/truth/Truth.assertThat", "asList").  api_none(java, "com/google/common/truth.Expect.create", "that").
+api_none(java, "Map", "entrySet").  api_none(java, "Long", "toString").
+api_none(java, "List", "isEmpty").  api_none(java, "Integer", "parseInt").  api_none(java, "Double", "isNaN").
+api_none(java, "java/util/Objects", "requireNonNull").  api_none(java, "java/text.DateFormat.getDateTimeInstance", "format").
+api_none(java, "java/text", "SimpleDateFormat").  api_none(java, "java/io", "CharArrayReader").
+api_none(java, "com/google/protobuf.Struct.newBuilder", "putFields").  api_none(java, "String", "valueOf").
+api_none(java, "Number", "longValue").  api_none(java, "Class", "equals").  api_none(java, "java/time.LocalTime", "of").
+api_none(java, "java/lang/reflect.ParameterizedType", "getActualTypeArguments").
+api_none(java, "com/google/common/truth/Truth.assertThat", "matches").  api_none(java, "Map", "containsKey").
+api_none(java, "Double", "valueOf").  api_none(java, "Double", "toString").  api_none(java, "java/time.ZoneId", "of").
+api_none(java, "java/time.LocalDate", "of").  api_none(java, "java/time.Duration", "ofSeconds").  api_none(java, "java/io", "IOException").
+api_none(java, "com/google/common/truth/Truth.assertThat", "isNaN").  api_none(java, "com/google/common/collect.ImmutableMap", "builder").
+api_none(java, "Type", "hashCode").  api_none(java, "ParameterizedType", "getOwnerType").
+api_none(java, "Math", "max").  api_none(java, "List", "set").  api_none(java, "List", "removeIf").  api_none(java, "List", "remove").
+api_none(java, "Double", "isInfinite").  api_none(java, "BitSet", "set").

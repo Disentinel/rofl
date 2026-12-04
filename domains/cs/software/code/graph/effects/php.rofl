@@ -1,0 +1,682 @@
+-- effects/php.rofl — what PHP's builtins and common packages do outside the program (effects.rofl)
+-- root: a global function name (PHP writes a call to a global from a namespace as \name too: both rows), a library class; key "" for the function itself
+-- disk_read
+api_effect(php, "fopen", "", disk_read).
+api_effect(php, "fopen", "", disk_write).
+api_effect(php, "\\fopen", "", disk_read).
+api_effect(php, "\\fopen", "", disk_write).
+api_effect(php, "file_get_contents", "", disk_read).
+api_effect(php, "\\file_get_contents", "", disk_read).
+api_effect(php, "file", "", disk_read).
+api_effect(php, "\\file", "", disk_read).
+api_effect(php, "fread", "", disk_read).
+api_effect(php, "\\fread", "", disk_read).
+api_effect(php, "fgets", "", disk_read).
+api_effect(php, "\\fgets", "", disk_read).
+api_effect(php, "fgetc", "", disk_read).
+api_effect(php, "\\fgetc", "", disk_read).
+api_effect(php, "fgetcsv", "", disk_read).
+api_effect(php, "\\fgetcsv", "", disk_read).
+api_effect(php, "fpassthru", "", disk_read).
+api_effect(php, "\\fpassthru", "", disk_read).
+api_effect(php, "readfile", "", disk_read).
+api_effect(php, "\\readfile", "", disk_read).
+api_effect(php, "stream_get_contents", "", disk_read).
+api_effect(php, "\\stream_get_contents", "", disk_read).
+api_effect(php, "stream_get_line", "", disk_read).
+api_effect(php, "\\stream_get_line", "", disk_read).
+api_effect(php, "parse_ini_file", "", disk_read).
+api_effect(php, "\\parse_ini_file", "", disk_read).
+api_effect(php, "readlink", "", disk_read).
+api_effect(php, "\\readlink", "", disk_read).
+api_effect(php, "opendir", "", disk_read).
+api_effect(php, "\\opendir", "", disk_read).
+api_effect(php, "readdir", "", disk_read).
+api_effect(php, "\\readdir", "", disk_read).
+api_effect(php, "scandir", "", disk_read).
+api_effect(php, "\\scandir", "", disk_read).
+api_effect(php, "glob", "", disk_read).
+api_effect(php, "\\glob", "", disk_read).
+api_effect(php, "fscanf", "", disk_read).
+api_effect(php, "\\fscanf", "", disk_read).
+api_effect(php, "readgzfile", "", disk_read).
+api_effect(php, "\\readgzfile", "", disk_read).
+api_effect(php, "gzopen", "", disk_read).
+api_effect(php, "gzopen", "", disk_write).
+api_effect(php, "\\gzopen", "", disk_read).
+api_effect(php, "\\gzopen", "", disk_write).
+api_effect(php, "gzfile", "", disk_read).
+api_effect(php, "\\gzfile", "", disk_read).
+api_effect(php, "highlight_file", "", disk_read).
+api_effect(php, "\\highlight_file", "", disk_read).
+api_effect(php, "show_source", "", disk_read).
+api_effect(php, "\\show_source", "", disk_read).
+api_effect(php, "md5_file", "", disk_read).
+api_effect(php, "\\md5_file", "", disk_read).
+api_effect(php, "sha1_file", "", disk_read).
+api_effect(php, "\\sha1_file", "", disk_read).
+api_effect(php, "hash_file", "", disk_read).
+api_effect(php, "\\hash_file", "", disk_read).
+api_effect(php, "simplexml_load_file", "", disk_read).
+api_effect(php, "\\simplexml_load_file", "", disk_read).
+-- disk_write
+api_effect(php, "file_put_contents", "", disk_write).
+api_effect(php, "\\file_put_contents", "", disk_write).
+api_effect(php, "fwrite", "", disk_write).
+api_effect(php, "\\fwrite", "", disk_write).
+api_effect(php, "fputs", "", disk_write).
+api_effect(php, "\\fputs", "", disk_write).
+api_effect(php, "fputcsv", "", disk_write).
+api_effect(php, "\\fputcsv", "", disk_write).
+api_effect(php, "ftruncate", "", disk_write).
+api_effect(php, "\\ftruncate", "", disk_write).
+api_effect(php, "fflush", "", disk_write).
+api_effect(php, "\\fflush", "", disk_write).
+api_effect(php, "fsync", "", disk_write).
+api_effect(php, "\\fsync", "", disk_write).
+api_effect(php, "fdatasync", "", disk_write).
+api_effect(php, "\\fdatasync", "", disk_write).
+api_effect(php, "flock", "", disk_write).
+api_effect(php, "\\flock", "", disk_write).
+api_effect(php, "touch", "", disk_write).
+api_effect(php, "\\touch", "", disk_write).
+api_effect(php, "tmpfile", "", disk_write).
+api_effect(php, "\\tmpfile", "", disk_write).
+api_effect(php, "tempnam", "", disk_write).
+api_effect(php, "\\tempnam", "", disk_write).
+api_effect(php, "mkdir", "", disk_write).
+api_effect(php, "\\mkdir", "", disk_write).
+api_effect(php, "rename", "", disk_write).
+api_effect(php, "\\rename", "", disk_write).
+api_effect(php, "copy", "", disk_write).
+api_effect(php, "\\copy", "", disk_write).
+api_effect(php, "symlink", "", disk_write).
+api_effect(php, "\\symlink", "", disk_write).
+api_effect(php, "link", "", disk_write).
+api_effect(php, "\\link", "", disk_write).
+api_effect(php, "chmod", "", disk_write).
+api_effect(php, "\\chmod", "", disk_write).
+api_effect(php, "chown", "", disk_write).
+api_effect(php, "\\chown", "", disk_write).
+api_effect(php, "chgrp", "", disk_write).
+api_effect(php, "\\chgrp", "", disk_write).
+api_effect(php, "lchown", "", disk_write).
+api_effect(php, "\\lchown", "", disk_write).
+api_effect(php, "lchgrp", "", disk_write).
+api_effect(php, "\\lchgrp", "", disk_write).
+-- umask() with no argument reads the mask, umask($m) sets it
+api_argc(php, "umask", "", 0, os_info).  api_argc(php, "umask", "", 1, proc_state).
+api_argc(php, "\\umask", "", 0, os_info).  api_argc(php, "\\umask", "", 1, proc_state).
+-- disk_delete
+api_effect(php, "unlink", "", disk_delete).
+api_effect(php, "\\unlink", "", disk_delete).
+api_effect(php, "rmdir", "", disk_delete).
+api_effect(php, "\\rmdir", "", disk_delete).
+-- disk_meta
+api_effect(php, "file_exists", "", disk_meta).
+api_effect(php, "\\file_exists", "", disk_meta).
+api_effect(php, "is_file", "", disk_meta).
+api_effect(php, "\\is_file", "", disk_meta).
+api_effect(php, "is_dir", "", disk_meta).
+api_effect(php, "\\is_dir", "", disk_meta).
+api_effect(php, "is_link", "", disk_meta).
+api_effect(php, "\\is_link", "", disk_meta).
+api_effect(php, "is_readable", "", disk_meta).
+api_effect(php, "\\is_readable", "", disk_meta).
+api_effect(php, "is_writable", "", disk_meta).
+api_effect(php, "\\is_writable", "", disk_meta).
+api_effect(php, "is_writeable", "", disk_meta).
+api_effect(php, "\\is_writeable", "", disk_meta).
+api_effect(php, "is_executable", "", disk_meta).
+api_effect(php, "\\is_executable", "", disk_meta).
+api_effect(php, "filesize", "", disk_meta).
+api_effect(php, "\\filesize", "", disk_meta).
+api_effect(php, "filemtime", "", disk_meta).
+api_effect(php, "\\filemtime", "", disk_meta).
+api_effect(php, "fileatime", "", disk_meta).
+api_effect(php, "\\fileatime", "", disk_meta).
+api_effect(php, "filectime", "", disk_meta).
+api_effect(php, "\\filectime", "", disk_meta).
+api_effect(php, "fileperms", "", disk_meta).
+api_effect(php, "\\fileperms", "", disk_meta).
+api_effect(php, "fileowner", "", disk_meta).
+api_effect(php, "\\fileowner", "", disk_meta).
+api_effect(php, "filegroup", "", disk_meta).
+api_effect(php, "\\filegroup", "", disk_meta).
+api_effect(php, "fileinode", "", disk_meta).
+api_effect(php, "\\fileinode", "", disk_meta).
+api_effect(php, "filetype", "", disk_meta).
+api_effect(php, "\\filetype", "", disk_meta).
+api_effect(php, "stat", "", disk_meta).
+api_effect(php, "\\stat", "", disk_meta).
+api_effect(php, "lstat", "", disk_meta).
+api_effect(php, "\\lstat", "", disk_meta).
+api_effect(php, "fstat", "", disk_meta).
+api_effect(php, "\\fstat", "", disk_meta).
+api_effect(php, "realpath", "", disk_meta).
+api_effect(php, "\\realpath", "", disk_meta).
+api_effect(php, "disk_free_space", "", disk_meta).
+api_effect(php, "\\disk_free_space", "", disk_meta).
+api_effect(php, "disk_total_space", "", disk_meta).
+api_effect(php, "\\disk_total_space", "", disk_meta).
+api_effect(php, "getcwd", "", disk_meta).
+api_effect(php, "\\getcwd", "", disk_meta).
+api_effect(php, "chdir", "", proc_state).
+api_effect(php, "\\chdir", "", proc_state).
+api_effect(php, "chroot", "", proc_state).
+api_effect(php, "\\chroot", "", proc_state).
+api_effect(php, "clearstatcache", "", disk_meta).
+api_effect(php, "\\clearstatcache", "", disk_meta).
+api_effect(php, "sys_get_temp_dir", "", env_read).
+api_effect(php, "\\sys_get_temp_dir", "", env_read).
+-- net_connect
+api_effect(php, "fsockopen", "", net_connect).
+api_effect(php, "\\fsockopen", "", net_connect).
+api_effect(php, "pfsockopen", "", net_connect).
+api_effect(php, "\\pfsockopen", "", net_connect).
+api_effect(php, "stream_socket_client", "", net_connect).
+api_effect(php, "\\stream_socket_client", "", net_connect).
+api_effect(php, "socket_create", "", net_connect).
+api_effect(php, "\\socket_create", "", net_connect).
+api_effect(php, "socket_connect", "", net_connect).
+api_effect(php, "\\socket_connect", "", net_connect).
+api_effect(php, "ftp_connect", "", net_connect).
+api_effect(php, "\\ftp_connect", "", net_connect).
+api_effect(php, "ftp_ssl_connect", "", net_connect).
+api_effect(php, "\\ftp_ssl_connect", "", net_connect).
+api_effect(php, "mysqli_connect", "", net_connect).
+api_effect(php, "\\mysqli_connect", "", net_connect).
+api_effect(php, "mysqli_real_connect", "", net_connect).
+api_effect(php, "\\mysqli_real_connect", "", net_connect).
+api_effect(php, "pg_connect", "", net_connect).
+api_effect(php, "\\pg_connect", "", net_connect).
+api_effect(php, "pg_pconnect", "", net_connect).
+api_effect(php, "\\pg_pconnect", "", net_connect).
+api_effect(php, "oci_connect", "", net_connect).
+api_effect(php, "\\oci_connect", "", net_connect).
+api_effect(php, "mysql_connect", "", net_connect).
+api_effect(php, "\\mysql_connect", "", net_connect).
+api_effect(php, "ldap_connect", "", net_connect).
+api_effect(php, "\\ldap_connect", "", net_connect).
+-- net_listen
+api_effect(php, "socket_bind", "", net_listen).
+api_effect(php, "\\socket_bind", "", net_listen).
+api_effect(php, "socket_listen", "", net_listen).
+api_effect(php, "\\socket_listen", "", net_listen).
+api_effect(php, "socket_accept", "", net_listen).
+api_effect(php, "\\socket_accept", "", net_listen).
+api_effect(php, "stream_socket_server", "", net_listen).
+api_effect(php, "\\stream_socket_server", "", net_listen).
+api_effect(php, "stream_socket_accept", "", net_listen).
+api_effect(php, "\\stream_socket_accept", "", net_listen).
+api_effect(php, "socket_create_listen", "", net_listen).
+api_effect(php, "\\socket_create_listen", "", net_listen).
+-- net_request
+api_effect(php, "curl_exec", "", net_request).
+api_effect(php, "\\curl_exec", "", net_request).
+api_effect(php, "curl_multi_exec", "", net_request).
+api_effect(php, "\\curl_multi_exec", "", net_request).
+api_effect(php, "curl_multi_select", "", net_request).
+api_effect(php, "\\curl_multi_select", "", net_request).
+api_effect(php, "socket_send", "", net_request).
+api_effect(php, "\\socket_send", "", net_request).
+api_effect(php, "socket_sendto", "", net_request).
+api_effect(php, "\\socket_sendto", "", net_request).
+api_effect(php, "socket_sendmsg", "", net_request).
+api_effect(php, "\\socket_sendmsg", "", net_request).
+api_effect(php, "socket_recv", "", net_request).
+api_effect(php, "\\socket_recv", "", net_request).
+api_effect(php, "socket_recvfrom", "", net_request).
+api_effect(php, "\\socket_recvfrom", "", net_request).
+api_effect(php, "socket_recvmsg", "", net_request).
+api_effect(php, "\\socket_recvmsg", "", net_request).
+api_effect(php, "socket_read", "", net_request).
+api_effect(php, "\\socket_read", "", net_request).
+api_effect(php, "socket_write", "", net_request).
+api_effect(php, "\\socket_write", "", net_request).
+api_effect(php, "socket_select", "", net_request).
+api_effect(php, "\\socket_select", "", net_request).
+api_effect(php, "stream_socket_sendto", "", net_request).
+api_effect(php, "\\stream_socket_sendto", "", net_request).
+api_effect(php, "stream_socket_recvfrom", "", net_request).
+api_effect(php, "\\stream_socket_recvfrom", "", net_request).
+api_effect(php, "mail", "", net_request).
+api_effect(php, "\\mail", "", net_request).
+api_effect(php, "mb_send_mail", "", net_request).
+api_effect(php, "\\mb_send_mail", "", net_request).
+api_effect(php, "ftp_get", "", net_request).
+api_effect(php, "\\ftp_get", "", net_request).
+api_effect(php, "ftp_put", "", net_request).
+api_effect(php, "\\ftp_put", "", net_request).
+api_effect(php, "mysqli_query", "", net_request).
+api_effect(php, "\\mysqli_query", "", net_request).
+api_effect(php, "pg_query", "", net_request).
+api_effect(php, "\\pg_query", "", net_request).
+api_effect(php, "ldap_search", "", net_request).
+api_effect(php, "\\ldap_search", "", net_request).
+-- dns
+api_effect(php, "gethostbyname", "", dns).
+api_effect(php, "\\gethostbyname", "", dns).
+api_effect(php, "gethostbyaddr", "", dns).
+api_effect(php, "\\gethostbyaddr", "", dns).
+api_effect(php, "gethostbynamel", "", dns).
+api_effect(php, "\\gethostbynamel", "", dns).
+api_effect(php, "dns_get_record", "", dns).
+api_effect(php, "\\dns_get_record", "", dns).
+api_effect(php, "checkdnsrr", "", dns).
+api_effect(php, "\\checkdnsrr", "", dns).
+api_effect(php, "dns_check_record", "", dns).
+api_effect(php, "\\dns_check_record", "", dns).
+api_effect(php, "getmxrr", "", dns).
+api_effect(php, "\\getmxrr", "", dns).
+api_effect(php, "dns_get_mx", "", dns).
+api_effect(php, "\\dns_get_mx", "", dns).
+-- proc_spawn
+api_effect(php, "exec", "", proc_spawn).
+api_effect(php, "\\exec", "", proc_spawn).
+api_effect(php, "shell_exec", "", proc_spawn).
+api_effect(php, "\\shell_exec", "", proc_spawn).
+api_effect(php, "system", "", proc_spawn).
+api_effect(php, "\\system", "", proc_spawn).
+api_effect(php, "passthru", "", proc_spawn).
+api_effect(php, "\\passthru", "", proc_spawn).
+api_effect(php, "proc_open", "", proc_spawn).
+api_effect(php, "\\proc_open", "", proc_spawn).
+api_effect(php, "popen", "", proc_spawn).
+api_effect(php, "\\popen", "", proc_spawn).
+api_effect(php, "pcntl_exec", "", proc_spawn).
+api_effect(php, "\\pcntl_exec", "", proc_spawn).
+api_effect(php, "pcntl_fork", "", proc_spawn).
+api_effect(php, "\\pcntl_fork", "", proc_spawn).
+api_effect(php, "pcntl_wait", "", proc_spawn).
+api_effect(php, "\\pcntl_wait", "", proc_spawn).
+api_effect(php, "pcntl_waitpid", "", proc_spawn).
+api_effect(php, "\\pcntl_waitpid", "", proc_spawn).
+-- proc_exit
+api_effect(php, "exit", "", proc_exit).
+api_effect(php, "\\exit", "", proc_exit).
+api_effect(php, "die", "", proc_exit).
+api_effect(php, "\\die", "", proc_exit).
+-- proc_signal
+api_effect(php, "posix_kill", "", proc_signal).
+api_effect(php, "\\posix_kill", "", proc_signal).
+api_effect(php, "pcntl_signal", "", proc_signal).
+api_effect(php, "\\pcntl_signal", "", proc_signal).
+api_effect(php, "pcntl_alarm", "", proc_signal).
+api_effect(php, "\\pcntl_alarm", "", proc_signal).
+api_effect(php, "pcntl_signal_dispatch", "", proc_signal).
+api_effect(php, "\\pcntl_signal_dispatch", "", proc_signal).
+api_effect(php, "pcntl_async_signals", "", proc_signal).
+api_effect(php, "\\pcntl_async_signals", "", proc_signal).
+api_effect(php, "pcntl_sigprocmask", "", proc_signal).
+api_effect(php, "\\pcntl_sigprocmask", "", proc_signal).
+api_effect(php, "pcntl_sigwaitinfo", "", proc_signal).
+api_effect(php, "\\pcntl_sigwaitinfo", "", proc_signal).
+api_effect(php, "pcntl_sigtimedwait", "", proc_signal).
+api_effect(php, "\\pcntl_sigtimedwait", "", proc_signal).
+-- env_read
+api_effect(php, "getenv", "", env_read).
+api_effect(php, "\\getenv", "", env_read).
+api_effect(php, "ini_get", "", env_read).
+api_effect(php, "\\ini_get", "", env_read).
+api_effect(php, "ini_get_all", "", env_read).
+api_effect(php, "\\ini_get_all", "", env_read).
+api_effect(php, "get_cfg_var", "", env_read).
+api_effect(php, "\\get_cfg_var", "", env_read).
+-- env_write
+api_effect(php, "putenv", "", env_write).
+api_effect(php, "\\putenv", "", env_write).
+api_effect(php, "ini_set", "", env_write).
+api_effect(php, "\\ini_set", "", env_write).
+api_effect(php, "setlocale", "", env_write).
+api_effect(php, "\\setlocale", "", env_write).
+api_effect(php, "date_default_timezone_set", "", env_write).
+api_effect(php, "\\date_default_timezone_set", "", env_write).
+api_effect(php, "set_include_path", "", env_write).
+api_effect(php, "\\set_include_path", "", env_write).
+api_effect(php, "set_time_limit", "", env_write).
+api_effect(php, "\\set_time_limit", "", env_write).
+api_effect(php, "error_reporting", "", env_write).
+api_effect(php, "\\error_reporting", "", env_write).
+api_effect(php, "openlog", "", env_write).
+api_effect(php, "\\openlog", "", env_write).
+api_effect(php, "closelog", "", env_write).
+api_effect(php, "\\closelog", "", env_write).
+-- os_info
+api_effect(php, "gethostname", "", os_info).
+api_effect(php, "\\gethostname", "", os_info).
+api_effect(php, "php_uname", "", os_info).
+api_effect(php, "\\php_uname", "", os_info).
+api_effect(php, "php_sapi_name", "", os_info).
+api_effect(php, "\\php_sapi_name", "", os_info).
+api_effect(php, "phpversion", "", os_info).
+api_effect(php, "\\phpversion", "", os_info).
+api_effect(php, "sys_getloadavg", "", os_info).
+api_effect(php, "\\sys_getloadavg", "", os_info).
+api_effect(php, "memory_get_usage", "", os_info).
+api_effect(php, "\\memory_get_usage", "", os_info).
+api_effect(php, "memory_get_peak_usage", "", os_info).
+api_effect(php, "\\memory_get_peak_usage", "", os_info).
+api_effect(php, "php_ini_loaded_file", "", os_info).
+api_effect(php, "\\php_ini_loaded_file", "", os_info).
+api_effect(php, "posix_uname", "", os_info).
+api_effect(php, "\\posix_uname", "", os_info).
+api_effect(php, "posix_times", "", os_info).
+api_effect(php, "\\posix_times", "", os_info).
+api_effect(php, "zend_version", "", os_info).
+api_effect(php, "\\zend_version", "", os_info).
+api_effect(php, "getrusage", "", os_info).
+api_effect(php, "\\getrusage", "", os_info).
+api_effect(php, "getmypid", "", os_info).
+api_effect(php, "\\getmypid", "", os_info).
+api_effect(php, "posix_getpid", "", os_info).
+api_effect(php, "\\posix_getpid", "", os_info).
+api_effect(php, "posix_getppid", "", os_info).
+api_effect(php, "\\posix_getppid", "", os_info).
+api_effect(php, "getmyuid", "", os_info).
+api_effect(php, "\\getmyuid", "", os_info).
+api_effect(php, "getmygid", "", os_info).
+api_effect(php, "\\getmygid", "", os_info).
+api_effect(php, "posix_geteuid", "", os_info).
+api_effect(php, "\\posix_geteuid", "", os_info).
+api_effect(php, "posix_getuid", "", os_info).
+api_effect(php, "\\posix_getuid", "", os_info).
+api_effect(php, "posix_getgid", "", os_info).
+api_effect(php, "\\posix_getgid", "", os_info).
+api_effect(php, "posix_getegid", "", os_info).
+api_effect(php, "\\posix_getegid", "", os_info).
+api_effect(php, "posix_getpwuid", "", os_info).
+api_effect(php, "\\posix_getpwuid", "", os_info).
+api_effect(php, "posix_getlogin", "", os_info).
+api_effect(php, "\\posix_getlogin", "", os_info).
+api_effect(php, "get_current_user", "", os_info).
+api_effect(php, "\\get_current_user", "", os_info).
+api_effect(php, "getlastmod", "", os_info).
+api_effect(php, "\\getlastmod", "", os_info).
+api_effect(php, "getmyinode", "", os_info).
+api_effect(php, "\\getmyinode", "", os_info).
+-- clock
+api_effect(php, "time", "", clock).
+api_effect(php, "\\time", "", clock).
+api_effect(php, "microtime", "", clock).
+api_effect(php, "\\microtime", "", clock).
+api_effect(php, "hrtime", "", clock).
+api_effect(php, "\\hrtime", "", clock).
+api_effect(php, "date", "", clock).
+api_effect(php, "\\date", "", clock).
+api_effect(php, "gmdate", "", clock).
+api_effect(php, "\\gmdate", "", clock).
+api_effect(php, "mktime", "", clock).
+api_effect(php, "\\mktime", "", clock).
+api_effect(php, "gmmktime", "", clock).
+api_effect(php, "\\gmmktime", "", clock).
+api_effect(php, "strtotime", "", clock).
+api_effect(php, "\\strtotime", "", clock).
+api_effect(php, "date_create", "", clock).
+api_effect(php, "\\date_create", "", clock).
+api_effect(php, "idate", "", clock).
+api_effect(php, "\\idate", "", clock).
+api_effect(php, "getdate", "", clock).
+api_effect(php, "\\getdate", "", clock).
+api_effect(php, "localtime", "", clock).
+api_effect(php, "\\localtime", "", clock).
+api_effect(php, "strftime", "", clock).
+api_effect(php, "\\strftime", "", clock).
+api_effect(php, "gmstrftime", "", clock).
+api_effect(php, "\\gmstrftime", "", clock).
+api_effect(php, "date_default_timezone_get", "", env_read).
+api_effect(php, "\\date_default_timezone_get", "", env_read).
+-- sleep
+api_effect(php, "sleep", "", sleep).
+api_effect(php, "\\sleep", "", sleep).
+api_effect(php, "usleep", "", sleep).
+api_effect(php, "\\usleep", "", sleep).
+api_effect(php, "time_nanosleep", "", sleep).
+api_effect(php, "\\time_nanosleep", "", sleep).
+api_effect(php, "time_sleep_until", "", sleep).
+api_effect(php, "\\time_sleep_until", "", sleep).
+-- random
+api_effect(php, "rand", "", random).
+api_effect(php, "\\rand", "", random).
+api_effect(php, "mt_rand", "", random).
+api_effect(php, "\\mt_rand", "", random).
+api_effect(php, "random_int", "", random).
+api_effect(php, "\\random_int", "", random).
+api_effect(php, "random_bytes", "", random).
+api_effect(php, "\\random_bytes", "", random).
+api_effect(php, "mt_srand", "", random).
+api_effect(php, "\\mt_srand", "", random).
+api_effect(php, "srand", "", random).
+api_effect(php, "\\srand", "", random).
+api_effect(php, "lcg_value", "", random).
+api_effect(php, "\\lcg_value", "", random).
+api_effect(php, "openssl_random_pseudo_bytes", "", random).
+api_effect(php, "\\openssl_random_pseudo_bytes", "", random).
+api_effect(php, "str_shuffle", "", random).
+api_effect(php, "\\str_shuffle", "", random).
+api_effect(php, "array_rand", "", random).
+api_effect(php, "\\array_rand", "", random).
+-- stdout
+api_effect(php, "error_log", "", stdout).
+api_effect(php, "\\error_log", "", stdout).
+api_effect(php, "syslog", "", stdout).
+api_effect(php, "\\syslog", "", stdout).
+api_effect(php, "flush", "", stdout).
+api_effect(php, "\\flush", "", stdout).
+api_effect(php, "ob_flush", "", stdout).
+api_effect(php, "\\ob_flush", "", stdout).
+api_effect(php, "frankenphp_log", "", stdout).
+api_effect(php, "\\frankenphp_log", "", stdout).
+api_effect(php, "zend_monitor_custom_event", "", stdout).
+api_effect(php, "\\zend_monitor_custom_event", "", stdout).
+-- os_info (tty)
+api_effect(php, "posix_isatty", "", os_info).
+api_effect(php, "\\posix_isatty", "", os_info).
+api_effect(php, "stream_isatty", "", os_info).
+api_effect(php, "\\stream_isatty", "", os_info).
+-- stdin
+api_effect(php, "readline", "", stdin).
+api_effect(php, "\\readline", "", stdin).
+-- third-party clients: a member called on a value of the type as the code writes it (api_tcall), or of a value `new T()` made (api_mcall)
+-- every member of a client of a remote service talks to it; Key "*" says so
+api_effect(php, "Redis", "*", net_request).
+api_effect(php, "Predis", "*", net_request).
+api_effect(php, "Predis.Client", "*", net_request).
+api_effect(php, "Aws/DynamoDb.DynamoDbClient", "*", net_request).
+api_effect(php, "DynamoDbClient", "*", net_request).
+api_effect(php, "SqsClient", "*", net_request).
+api_effect(php, "Aws/Sqs.SqsClient", "*", net_request).
+api_effect(php, "CouchDBClient", "*", net_request).
+api_effect(php, "Doctrine/CouchDB.CouchDBClient", "*", net_request).
+api_effect(php, "AMQPChannel", "*", net_request).
+api_effect(php, "PhpAmqpLib/Channel.AMQPChannel", "*", net_request).
+api_effect(php, "AMQPStreamConnection", "*", net_request).
+api_effect(php, "RollbarLogger", "*", net_request).
+api_effect(php, "Rollbar.RollbarLogger", "*", net_request).
+api_effect(php, "Client", "addDocuments", net_request).
+api_effect(php, "Client", "bulk", net_request).
+api_effect(php, "Client", "index", net_request).
+api_effect(php, "Client", "search", net_request).
+api_effect(php, "Client", "request", net_request).
+api_effect(php, "Client", "ping", net_request).
+api_effect(php, "Client", "update", net_request).
+api_effect(php, "Client", "delete", net_request).
+api_effect(php, "Client", "deleteByQuery", net_request).
+api_effect(php, "Client8", "addDocuments", net_request).
+api_effect(php, "Client8", "bulk", net_request).
+api_effect(php, "Client8", "index", net_request).
+api_effect(php, "Client8", "search", net_request).
+api_effect(php, "Client8", "request", net_request).
+api_effect(php, "Client8", "ping", net_request).
+api_effect(php, "Client8", "update", net_request).
+api_effect(php, "Client8", "delete", net_request).
+api_effect(php, "Client8", "deleteByQuery", net_request).
+api_effect(php, "Elastica.Client", "addDocuments", net_request).
+api_effect(php, "Elastica.Client", "bulk", net_request).
+api_effect(php, "Elastica.Client", "index", net_request).
+api_effect(php, "Elastica.Client", "search", net_request).
+api_effect(php, "Elastica.Client", "request", net_request).
+api_effect(php, "Elastica.Client", "ping", net_request).
+api_effect(php, "Elastica.Client", "update", net_request).
+api_effect(php, "Elastica.Client", "delete", net_request).
+api_effect(php, "Elastica.Client", "deleteByQuery", net_request).
+api_effect(php, "Elasticsearch.Client", "addDocuments", net_request).
+api_effect(php, "Elasticsearch.Client", "bulk", net_request).
+api_effect(php, "Elasticsearch.Client", "index", net_request).
+api_effect(php, "Elasticsearch.Client", "search", net_request).
+api_effect(php, "Elasticsearch.Client", "request", net_request).
+api_effect(php, "Elasticsearch.Client", "ping", net_request).
+api_effect(php, "Elasticsearch.Client", "update", net_request).
+api_effect(php, "Elasticsearch.Client", "delete", net_request).
+api_effect(php, "Elasticsearch.Client", "deleteByQuery", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "addDocuments", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "bulk", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "index", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "search", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "request", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "ping", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "update", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "delete", net_request).
+api_effect(php, "Elastic/Elasticsearch.Client", "deleteByQuery", net_request).
+api_effect(php, "MongoDB.Client", "addDocuments", net_request).
+api_effect(php, "MongoDB.Client", "bulk", net_request).
+api_effect(php, "MongoDB.Client", "index", net_request).
+api_effect(php, "MongoDB.Client", "search", net_request).
+api_effect(php, "MongoDB.Client", "request", net_request).
+api_effect(php, "MongoDB.Client", "ping", net_request).
+api_effect(php, "MongoDB.Client", "update", net_request).
+api_effect(php, "MongoDB.Client", "delete", net_request).
+api_effect(php, "MongoDB.Client", "deleteByQuery", net_request).
+api_effect(php, "Manager", "executeBulkWrite", net_request).
+api_effect(php, "Manager", "executeQuery", net_request).
+api_effect(php, "Manager", "executeCommand", net_request).
+api_effect(php, "MongoDB/Driver.Manager", "executeBulkWrite", net_request).
+api_effect(php, "MongoDB/Driver.Manager", "executeQuery", net_request).
+api_effect(php, "MongoDB/Driver.Manager", "executeCommand", net_request).
+api_effect(php, "Collection", "insertOne", net_request).
+api_effect(php, "Collection", "insertMany", net_request).
+api_effect(php, "MongoDB.Collection", "insertOne", net_request).
+api_effect(php, "MongoDB.Collection", "insertMany", net_request).
+api_effect(php, "PublisherInterface", "publish", net_request).
+api_effect(php, "Gelf.Publisher", "publish", net_request).
+api_effect(php, "Swift_Mailer", "send", net_request).
+api_effect(php, "Swift", "send", net_request).
+api_effect(php, "MailerInterface", "send", net_request).
+api_effect(php, "TransportInterface", "send", net_request).
+api_effect(php, "Symfony/Component/Mailer.MailerInterface", "send", net_request).
+api_effect(php, "ClockInterface", "now", clock).
+api_effect(php, "Psr/Clock.ClockInterface", "now", clock).
+api_effect(php, "Process", "run", proc_spawn).
+api_effect(php, "Process", "mustRun", proc_spawn).
+api_effect(php, "Process", "start", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "run", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "mustRun", proc_spawn).
+api_effect(php, "Symfony/Component/Process.Process", "start", proc_spawn).
+api_effect(php, "ExecutableFinder", "find", disk_meta).
+api_effect(php, "PhpExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Process.ExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Process.PhpExecutableFinder", "find", disk_meta).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "symlink", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "mkdir", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "copy", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "dumpFile", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "touch", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "rename", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "mirror", disk_write).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "remove", disk_delete).
+api_effect(php, "Symfony/Component/Filesystem.Filesystem", "exists", disk_meta).
+api_effect(php, "Symfony/Component/Finder.Finder", "in", disk_meta).
+api_effect(php, "Symfony/Component/Finder.Finder.create", "in", disk_meta).
+api_effect(php, "Seld/Signal.SignalHandler", "create", proc_signal).
+api_effect(php, "SignalHandler", "create", proc_signal).
+api_effect(php, "SignalHandler", "exitWithLastSignal", proc_signal).
+api_effect(php, "Seld/Signal.SignalHandler.create", "unregister", proc_signal).
+
+-- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fwrite and fputs
+api_mode(php, "fopen", "", 1, "", "").  api_mode(php, "\\fopen", "", 1, "", "").
+api_mode_letter(php, "c", disk_write).
+api_stream(php, "fwrite", "", 0, "").  api_stream(php, "\\fwrite", "", 0, "").  api_stream(php, "fputs", "", 0, "").  api_stream(php, "\\fputs", "", 0, "").
+api_effect(php, "STDERR", "", stderr).  api_effect(php, "STDOUT", "", stdout).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(php, "isset", "").  api_none(php, "InputInterface", "getOption").  api_none(php, "sprintf", "").  api_none(php, "RuntimeException", "").
+api_none(php, "implode", "").  api_none(php, "count", "").  api_none(php, "trim", "").  api_none(php, "\\count", "").
+api_none(php, "array_merge", "").  api_none(php, "in_array", "").  api_none(php, "strpos", "").  api_none(php, "is_array", "").
+api_none(php, "substr", "").  api_none(php, "empty", "").  api_none(php, "is_string", "").  api_none(php, "dirname", "").
+api_none(php, "str_replace", "").  api_none(php, "array_map", "").  api_none(php, "json_decode", "").  api_none(php, "array_keys", "").
+api_none(php, "strtolower", "").  api_none(php, "LogicException", "").  api_none(php, "explode", "").
+api_none(php, "InvalidArgumentException", "").  api_none(php, "UnexpectedValueException", "").  api_none(php, "json_encode", "").
+api_none(php, "Symfony/Component/Console/Formatter.OutputFormatter", "escape").  api_none(php, "function_exists", "").
+api_none(php, "strlen", "").  api_none(php, "extension_loaded", "").  api_none(php, "strtr", "").  api_none(php, "preg_quote", "").
+api_none(php, "\\strlen", "").  api_none(php, "assert", "").  api_none(php, "str_repeat", "").  api_none(php, "rtrim", "").
+api_none(php, "\\is_array", "").  api_none(php, "stdClass", "").  api_none(php, "spl_object_id", "").
+api_none(php, "Symfony/Component/Console/Exception", "InvalidArgumentException").  api_none(php, "array_filter", "").
+api_none(php, "array_values", "").  api_none(php, "ReflectionMethod", "").
+api_none(php, "InputInterface", "getArgument").  api_none(php, "str_starts_with", "").  api_none(php, "str_contains", "").
+api_none(php, "curl_setopt", "").  api_none(php, "parse_url", "").  api_none(php, "array_key_exists", "").
+api_none(php, "ReflectionProperty", "").  api_none(php, "get_class", "").  api_none(php, "max", "").  api_none(php, "defined", "").
+api_none(php, "ReflectionMethod", "setAccessible").  api_none(php, "DateTimeZone", "").  api_none(php, "get_debug_type", "").
+api_none(php, "\\is_string", "").  api_none(php, "Symfony/Component/Process/Exception", "RuntimeException").
+api_none(php, "Symfony/Component/Console/Input", "ArrayInput").  api_none(php, "Symfony/Component/Console/Output", "BufferedOutput").
+api_none(php, "Symfony/Component/Console/Input", "InputOption").  api_none(php, "array_shift", "").  api_none(php, "method_exists", "").
+api_none(php, "stripos", "").  api_none(php, "\\function_exists", "").  api_none(php, "\\dirname", "").  api_none(php, "substr_count", "").
+api_none(php, "\\in_array", "").  api_none(php, "base64_encode", "").  api_none(php, "array_search", "").  api_none(php, "abs", "").
+api_none(php, "Symfony/Component/Console/Output.BufferedOutput", "fetch").  api_none(php, "\\extension_loaded", "").
+api_none(php, "ReflectionProperty", "setValue").  api_none(php, "version_compare", "").  api_none(php, "reset", "").
+api_none(php, "\\is_resource", "").  api_none(php, "\\defined", "").  api_none(php, "set_error_handler", "").  api_none(php, "rawurlencode", "").
+api_none(php, "ltrim", "").  api_none(php, "basename", "").  api_none(php, "ReflectionProperty", "setAccessible").  api_none(php, "ksort", "").
+api_none(php, "array_slice", "").  api_none(php, "sort", "").  api_none(php, "preg_match", "").  api_none(php, "hash", "").
+api_none(php, "is_int", "").  api_none(php, "\\get_class", "").  api_none(php, "InputInterface", "setOption").
+api_none(php, "restore_error_handler", "").  api_none(php, "InputInterface", "hasOption").  api_none(php, "usort", "").
+api_none(php, "array_unshift", "").  api_none(php, "array_unique", "").
+api_none(php, "Symfony/Component/Console/Input.ArrayInput", "getOption").  api_none(php, "ReflectionProperty", "getValue").
+api_none(php, "array_is_list", "").  api_none(php, "Symfony/Component/Console/Helper", "HelperSet").  api_none(php, "http_build_query", "").
+api_none(php, "filter_var", "").  api_none(php, "bin2hex", "").  api_none(php, "array_reverse", "").  api_none(php, "array_pop", "").
+api_none(php, "PHPStan/Type/Constant", "ConstantStringType").  api_none(php, "Exception", "").  api_none(php, "is_numeric", "").
+api_none(php, "Throwable", "getMessage").  api_none(php, "ConstraintInterface", "matches").  api_none(php, "strrpos", "").
+api_none(php, "Symfony/Component/Console/Command.Command", "addOption").  api_none(php, "ReflectionClass", "").
+api_none(php, "OutOfBoundsException", "").  api_none(php, "InputInterface", "hasParameterOption").  api_none(php, "strcmp", "").
+api_none(php, "preg_replace", "").  api_none(php, "is_object", "").  api_none(php, "end", "").
+api_none(php, "ucfirst", "").  api_none(php, "strip_tags", "").  api_none(php, "min", "").
+api_none(php, "is_callable", "").  api_none(php, "array_replace_recursive", "").  api_none(php, "array_intersect_key", "").
+api_none(php, "DateTimeInterface", "format").  api_none(php, "DateTime", "format").  api_none(php, "ConstraintInterface", "getPrettyString").
+api_none(php, "urlencode", "").  api_none(php, "strtoupper", "").  api_none(php, "round", "").  api_none(php, "is_bool", "").
+api_none(php, "array_flip", "").  api_none(php, "\\is_object", "").  api_none(php, "ArrayObject", "").  api_none(php, "str_pad", "").
+api_none(php, "array_intersect", "").  api_none(php, "array_diff", "").  api_none(php, "\\sprintf", "").
+api_none(php, "PHPUnit/Framework", "AssertionFailedError").  api_none(php, "InputInterface", "isInteractive").  api_none(php, "unpack", "").
+api_none(php, "range", "").  api_none(php, "chr", "").  api_none(php, "Psr/Log", "InvalidArgumentException").
+api_none(php, "CompletionInput", "getCompletionValue").  api_none(php, "rawurldecode", "").  api_none(php, "key", "").
+api_none(php, "func_num_args", "").  api_none(php, "addcslashes", "").  api_none(php, "\\is_scalar", "").
+api_none(php, "PHPStan/Type.TypeCombinator", "union").  api_none(php, "PHPStan/Type", "ObjectType").  api_none(php, "Error", "").
+api_none(php, "CompletionInput", "getOption").  api_none(php, "unserialize", "").  api_none(php, "str_ends_with", "").
+api_none(php, "serialize", "").  api_none(php, "preg_last_error_msg", "").  api_none(php, "number_format", "").
+api_none(php, "is_resource", "").  api_none(php, "floor", "").  api_none(php, "current", "").  api_none(php, "base64_decode", "").
+api_none(php, "array_diff_key", "").  api_none(php, "ReflectionClass", "getProperty").  api_none(php, "PHPUnit/Framework.Assert", "assertSame").
+api_none(php, "strpbrk", "").  api_none(php, "preg_last_error", "").  api_none(php, "json_last_error", "").  api_none(php, "is_a", "").
+api_none(php, "intval", "").  api_none(php, "array_walk_recursive", "").  api_none(php, "array_splice", "").  api_none(php, "\\is_int", "").
+api_none(php, "\\is_callable", "").  api_none(php, "Symfony/Component/Console/Formatter", "OutputFormatterStyle").
+api_none(php, "Symfony/Component/Console/Formatter", "OutputFormatter").  api_none(php, "PHPStan/Type", "StringType").
+api_none(php, "DateTimeImmutable", "setTime").  api_none(php, "DateTimeImmutable", "format").  api_none(php, "Constraint", "setPrettyString").
+api_none(php, "CompletionInput", "getArgument").  api_none(php, "uksort", "").  api_none(php, "uasort", "").
+api_none(php, "strtok", "").  api_none(php, "spl_object_hash", "").  api_none(php, "restore_exception_handler", "").
+api_none(php, "krsort", "").  api_none(php, "iterator_to_array", "").  api_none(php, "is_scalar", "").  api_none(php, "is_null", "").
+api_none(php, "htmlspecialchars", "").  api_none(php, "array_fill", "").  api_none(php, "array_column", "").  api_none(php, "array_chunk", "").
+api_none(php, "\\is_bool", "").  api_none(php, "\\func_get_args", "").
+api_none(php, "\\array_slice", "").  api_none(php, "\\array_key_exists", "").  api_none(php, "Throwable", "getLine").
+api_none(php, "Throwable", "getFile").  api_none(php, "Symfony/Component/Console/Input", "StringInput").
+api_none(php, "Symfony/Component/Console/Helper", "Table").  api_none(php, "SplFileInfo", "").  api_none(php, "SoapFault", "").
+api_none(php, "ReflectionClass", "getMethod").  api_none(php, "PHPStan/Type/Constant", "ConstantArrayType").
+api_none(php, "PHPStan/Type", "MixedType").  api_none(php, "MatchAllConstraint", "setPrettyString").
+api_none(php, "InputInterface", "setArgument").  api_none(php, "Exception", "getMessage").  api_none(php, "ErrorException", "").
+api_none(php, "substr_replace", "").  api_none(php, "preg_replace_callback", "").  api_none(php, "preg_match_all", "").
+api_none(php, "pack", "").  api_none(php, "mb_convert_encoding", "").  api_none(php, "html_entity_decode", "").
+api_none(php, "debug_backtrace", "").  api_none(php, "ctype_digit", "").  api_none(php, "array_replace", "").
+api_none(php, "array_fill_keys", "").  api_none(php, "array_combine", "").  api_none(php, "\\gettype", "").
+api_none(php, "Throwable", "getCode").  api_none(php, "Symfony/Component/Console/Question", "Question").
+api_none(php, "Symfony/Component/Console/Helper", "ProgressBar").  api_none(php, "Symfony/Component/Console/Exception", "LogicException").
+api_none(php, "SplQueue", "enqueue").  api_none(php, "Seld/JsonLint", "ParsingException").
+api_none(php, "ReflectionClass", "newInstanceWithoutConstructor").  api_none(php, "ProgressBar", "getMaxSteps").
+api_none(php, "PHPUnit/Framework.Assert", "assertTrue").  api_none(php, "PHPStan/Type.TypeCombinator", "addNull").
+api_none(php, "PHPStan/Type", "IntegerType").  api_none(php, "PHPStan/Type", "ArrayType").  api_none(php, "Exception", "getLine").
+api_none(php, "Exception", "getFile").  api_none(php, "DateTimeImmutable", "modify").  api_none(php, "ConstraintInterface", "getLowerBound").
+api_none(php, "BadMethodCallException", "").

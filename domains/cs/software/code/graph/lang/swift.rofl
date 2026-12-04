@@ -1,0 +1,222 @@
+-- swift.rofl — SWIFT, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-swift's grammar do what.
+-- The files of a module see each other's names without an import, so all the Swift files of a corpus are one unit.
+-- A class, struct, enum and actor are one kind of the grammar, an extension too: a method of `extension T` is a
+-- member of T. A method reads its type's members bare.
+
+ts_root(swift, source_file).
+ts_ident(swift, simple_identifier). ts_ident(swift, type_identifier).
+ts_type_ident(swift, type_identifier).
+unit[code](P, "") :- file[ast_ts](P, _, swift).
+
+ts_def(swift, protocol_declaration, interface, name).
+ts_def(swift, function_declaration, function, name).  ts_def(swift, protocol_function_declaration, function, name).
+ts_def(swift, init_declaration, function, name).
+ts_def(swift, property_declaration, var, name).
+ts_name_via(swift, pattern, bound_identifier).  ts_name_via(swift, user_type, c).
+ts_body(swift, function_declaration, body).
+ts_lambda(swift, lambda_literal, statements).
+ts_scope(swift, statements).
+ts_call(swift, call_expression, c).
+ts_self(swift, self_expression, "").
+ts_extends(swift, class_declaration, c, extends).  ts_extends(swift, protocol_declaration, c, extends).
+ts_list(swift, inheritance_specifier).
+ts_assign(swift, property_declaration, name, value).  ts_assign(swift, assignment, target, result).
+ts_wrapper(swift, directly_assignable_expression).  ts_wrapper(swift, tuple_expression).
+ts_return(swift, control_transfer_statement).
+ts_string(swift, line_string_literal).
+ts_implicit_this(swift). ts_member_hides(swift).
+
+-- a type, unless it extends one declared elsewhere
+ts_named[ast_ts](D, class, N, Name) :- ts_k[ast_ts](D, swift, class_declaration), not attr[ast_ts](D, declaration_kind, "extension"),
+                                       child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+sw_ext_fn[ast_ts](M, T) :- ts_k[ast_ts](E, swift, class_declaration), attr[ast_ts](E, declaration_kind, "extension"),
+                           child[ast_ts](E, name, 0, X), sw_last[ast_ts](X, L), ts_text[ast_ts](L, T),
+                           child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, M), ts_k[ast_ts](M, swift, function_declaration).
+-- the type an extension names is the last name of its path: `extension AFError.Reason` extends Reason
+sw_tid[ast_ts](X, I, L) :- ts_k[ast_ts](X, swift, user_type), child[ast_ts](X, c, I, L), ts_k[ast_ts](L, swift, type_identifier).
+sw_later[ast_ts](X, I) :- sw_tid[ast_ts](X, I, _), sw_tid[ast_ts](X, J, _), J > I.
+sw_last[ast_ts](X, L) :- sw_tid[ast_ts](X, I, L), not sw_later[ast_ts](X, I).
+receiver[code](M, T) :- sw_ext_fn[ast_ts](M, T).
+ext_member[code](M) :- sw_ext_fn[ast_ts](M, _).
+ts_owned[ast_ts](M)  :- sw_ext_fn[ast_ts](M, _).
+-- a parameter: its name, and its type after it
+ts_bound[ast_ts](N) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N).
+declared[value](N, T) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N), child[ast_ts](P, name, 1, T0), sw_tleaf[ast_ts](T0, T).
+-- `a.b`: the member b of a
+sw_nav[ast_ts](M, K) :- ts_k[ast_ts](M, swift, navigation_expression), child[ast_ts](M, suffix, 0, S), child[ast_ts](S, suffix, 0, K).
+-- a member the corpus declares in backticks (`` `default` ``) is read by that spelling, however a use writes it
+sw_bt[ast_ts](Bare) :- ts_named[ast_ts](D, _, _, Name), ts_owned[ast_ts](D), ts_k[ast_ts](D, swift, _), P is str_sub(Name, 0, 1), P = "`", L is str_len(Name),
+                       N is L - 2, Bare is str_sub(Name, 1, N).
+sw_key[ast_ts](K, Bare) :- sw_nav[ast_ts](_, K), ts_text[ast_ts](K, Bare), not sw_bt[ast_ts](Bare).
+sw_key[ast_ts](K, Q) :- sw_nav[ast_ts](_, K), ts_text[ast_ts](K, Bare), sw_bt[ast_ts](Bare), Q is concat("`", concat(Bare, "`")).
+member[value](M, O, Key) :- sw_nav[ast_ts](M, K), ts_c[ast_ts](M, target, 0, O), sw_key[ast_ts](K, Key).
+ts_place[ast_ts](K) :- sw_nav[ast_ts](_, K).
+ts_place_of[ast_ts](M, M) :- sw_nav[ast_ts](M, _).
+-- `.m(x)`: the member m of the type the context expects, a receiver the model does not know. It is read as a member of
+-- nothing it names, so it goes by the name m alone, as `a.m(x)` does where a is unknown. Two names are left open, for the
+-- type may be a corpus one: an enum case of the corpus (`.string(s)` builds a case, not the function `string`) and `init`
+sw_case[ast_ts](Name) :- ts_k[ast_ts](E, swift, enum_entry), child[ast_ts](E, name, _, N), ts_text[ast_ts](N, Name).
+sw_implicit[ast_ts](P, Key) :- ts_k[ast_ts](P, swift, prefix_expression), attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, K),
+                               ts_k[ast_ts](K, swift, simple_identifier), ts_text[ast_ts](K, Key), Key != "init", not sw_case[ast_ts](Key).
+member[value](P, P, Key) :- sw_implicit[ast_ts](P, Key).
+-- `!f(x)` and `-f(x)`: the grammar reads (!f)(x), and the call is f(x): the callee is what the operator is applied to
+sw_op_call[ast_ts](P, T) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, P), ts_k[ast_ts](P, swift, prefix_expression),
+                            not attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, T).
+callee[value](C, T) :- sw_op_call[ast_ts](P, T), child[ast_ts](C, c, 0, P).
+
+-- the type written after the name, the second `name` of the declaration
+ts_qualified(swift, user_type).
+ts_ret[ast_ts](D, T) :- ts_k[ast_ts](D, swift, function_declaration), child[ast_ts](D, name, 1, T), ts_k[ast_ts](T, swift, user_type).
+ts_tparams(swift, type_parameters).
+
+-- PLACES OF A TYPE: `var s: Session!`, `let r: Result<A, B> = v`, `s: Session?` in a parameter. The type is the name written in it,
+-- `T?` and `T!` the type T, for a member of it is read through `?.` or `!`; the members of an Optional itself are below
+ts_name_via(swift, optional_type, wrapped).
+sw_pname[ast_ts](D, N) :- ts_k[ast_ts](D, swift, property_declaration), child[ast_ts](D, name, 0, P), ts_leaf[ast_ts](P, N).
+declared[value](N, T) :- sw_pname[ast_ts](D, N), child[ast_ts](D, c, _, A), ts_k[ast_ts](A, swift, type_annotation),
+                         child[ast_ts](A, name, 0, T0), sw_tleaf[ast_ts](T0, T).
+-- the name a written type stands for: the last of its path (`AFError.Reason` is Reason), through `?`, `any` and `some`
+sw_tleaf[ast_ts](T0, L) :- ts_k[ast_ts](T0, swift, user_type), sw_last[ast_ts](T0, L).
+sw_tleaf[ast_ts](T0, L) :- ts_k[ast_ts](T0, swift, optional_type), child[ast_ts](T0, wrapped, 0, W), sw_tleaf[ast_ts](W, L).
+sw_tleaf[ast_ts](T0, L) :- ts_k[ast_ts](T0, swift, existential_type), child[ast_ts](T0, c, 0, W), sw_tleaf[ast_ts](W, L).
+sw_tleaf[ast_ts](T0, L) :- ts_k[ast_ts](T0, swift, opaque_type), child[ast_ts](T0, c, 0, W), sw_tleaf[ast_ts](W, L).
+-- a type parameter (`<S: Sequence>`, `associatedtype Element`) names no type of the corpus
+type_var[code]("Self").
+type_var[code](Name) :- ts_k[ast_ts](P, swift, type_parameter), child[ast_ts](P, c, 0, N), ts_text[ast_ts](N, Name).
+type_var[code](Name) :- ts_k[ast_ts](D, swift, associatedtype_declaration), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+ts_def(swift, typealias_declaration, type, name).
+ts_name_via(swift, existential_type, c).  ts_name_via(swift, opaque_type, c).
+
+-- HOW MANY ARGUMENTS, AND BY WHAT LABELS: a function takes from Lo to Hi parameters, a call gives as many as its arguments and
+-- trailing closures. The grammar leaves a default value beside its parameters, not in it, so the defaults are counted, not matched;
+-- a variadic parameter is open ended. Swift picks among overloads by the labels written at the call, and an unlabeled argument goes
+-- to a parameter labeled `_`: a call that writes a label the function has no parameter for, or more unlabeled arguments than it has
+-- `_` parameters, or a number of arguments it cannot take, is not a call of it (call_mismatch[code])
+edb(sw_fn_kind).
+sw_fn_kind(function_declaration). sw_fn_kind(init_declaration). sw_fn_kind(protocol_function_declaration).
+sw_fn[ast_ts](D) :- sw_fn_kind(K), ts_k[ast_ts](D, swift, K).
+sw_p[ast_ts](D, P) :- sw_fn[ast_ts](D), child[ast_ts](D, c, _, P), ts_k[ast_ts](P, swift, parameter).
+sw_dflt[ast_ts](D, V) :- sw_fn[ast_ts](D), child[ast_ts](D, default_value, _, V).
+sw_vararg[ast_ts](D) :- sw_p[ast_ts](D, P), attr[ast_ts](P, token, "...").
+sw_np[ast_ts](D, N) :- sw_p[ast_ts](D, _), N is count(P : sw_p[ast_ts](D, P)).
+sw_nd[ast_ts](D, N) :- sw_dflt[ast_ts](D, _), N is count(V : sw_dflt[ast_ts](D, V)).
+arity[code](D, 0, 0) :- sw_fn[ast_ts](D), not sw_p[ast_ts](D, _).
+arity[code](D, N, N) :- sw_np[ast_ts](D, N), not sw_dflt[ast_ts](D, _), not sw_vararg[ast_ts](D).
+arity[code](D, Lo, Hi) :- sw_np[ast_ts](D, Hi), sw_nd[ast_ts](D, Nd), not sw_vararg[ast_ts](D), Lo is Hi - Nd.
+arity_from[code](D, Lo) :- sw_np[ast_ts](D, Np), sw_nd[ast_ts](D, Nd), sw_vararg[ast_ts](D), Lo is Np - Nd - 1.
+arity_from[code](D, Lo) :- sw_np[ast_ts](D, Np), not sw_dflt[ast_ts](D, _), sw_vararg[ast_ts](D), Lo is Np - 1.
+sw_arg[ast_ts](C, X) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, _, S), ts_k[ast_ts](S, swift, call_suffix),
+                        child[ast_ts](S, c, _, A), ts_k[ast_ts](A, swift, value_arguments), child[ast_ts](A, c, _, X), ts_k[ast_ts](X, swift, value_argument).
+sw_arg[ast_ts](C, X) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, _, S), ts_k[ast_ts](S, swift, call_suffix),
+                        child[ast_ts](S, c, _, X), ts_k[ast_ts](X, swift, lambda_literal).
+argc[code](C, 0) :- ts_k[ast_ts](C, swift, call_expression), not sw_arg[ast_ts](C, _).
+argc[code](C, N) :- ts_k[ast_ts](C, swift, call_expression), sw_arg[ast_ts](C, _), N is count(X : sw_arg[ast_ts](C, X)).
+-- the label an argument is written with, and the unlabeled ones
+sw_alabel[ast_ts](C, L) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, N), ts_text[ast_ts](N, L), ts_k[ast_ts](N, swift, simple_identifier).
+sw_alabel[ast_ts](C, L) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, B), ts_k[ast_ts](B, swift, value_argument_label),
+                           child[ast_ts](B, c, 0, N), ts_text[ast_ts](N, L).
+sw_unl[ast_ts](C, X) :- sw_arg[ast_ts](C, X), ts_k[ast_ts](X, swift, value_argument), not child[ast_ts](X, name, _, _).
+-- an argument by its label (kw_arg[code]: `Data(contentsOf: u)`)
+kw_arg[code](C, L, V) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, B), ts_k[ast_ts](B, swift, value_argument_label),
+                         child[ast_ts](B, c, 0, N), ts_text[ast_ts](N, L), child[ast_ts](X, value, 0, V).
+kw_arg[code](C, L, V) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, N), ts_k[ast_ts](N, swift, simple_identifier),
+                         ts_text[ast_ts](N, L), child[ast_ts](X, value, 0, V).
+sw_nunl[ast_ts](C, N) :- sw_unl[ast_ts](C, _), N is count(X : sw_unl[ast_ts](C, X)).
+-- the label a parameter is called by: the one written before its name, else its name; `_` for none
+sw_plabel[ast_ts](D, L) :- sw_p[ast_ts](D, P), child[ast_ts](P, external_name, 0, N), ts_text[ast_ts](N, L).
+sw_plabel[ast_ts](D, L) :- sw_p[ast_ts](D, P), not child[ast_ts](P, external_name, _, _), child[ast_ts](P, name, 0, N), ts_text[ast_ts](N, L).
+sw_pund[ast_ts](D, P) :- sw_p[ast_ts](D, P), child[ast_ts](P, external_name, 0, N), ts_text[ast_ts](N, "_").
+sw_npund[ast_ts](D, N) :- sw_pund[ast_ts](D, _), N is count(P : sw_pund[ast_ts](D, P)).
+-- the name a call writes, and the name a function is declared by
+sw_cname[ast_ts](C, Name) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), ts_k[ast_ts](F, swift, simple_identifier), ts_text[ast_ts](F, Name).
+sw_cname[ast_ts](C, Name) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), sw_nav[ast_ts](F, K), ts_text[ast_ts](K, Name).
+sw_fname[ast_ts](D, Name) :- sw_fn[ast_ts](D), ts_named[ast_ts](D, function, _, Name).
+sw_bad[ast_ts](C, D) :- sw_cname[ast_ts](C, Name), sw_fname[ast_ts](D, Name), sw_alabel[ast_ts](C, L), not sw_plabel[ast_ts](D, L).
+sw_bad[ast_ts](C, D) :- sw_cname[ast_ts](C, Name), sw_fname[ast_ts](D, Name), sw_unl[ast_ts](C, _), not sw_pund[ast_ts](D, _).
+sw_bad[ast_ts](C, D) :- sw_cname[ast_ts](C, Name), sw_fname[ast_ts](D, Name), sw_nunl[ast_ts](C, N), sw_npund[ast_ts](D, M), N > M, not sw_vararg[ast_ts](D).
+-- the number of arguments is compared once for each distinct pair of numbers a name has, not for each call and function of the name
+sw_cn[ast_ts](Name, N, C) :- sw_cname[ast_ts](C, Name), argc[code](C, N).
+sw_hi[ast_ts](Name, Hi, D) :- sw_fname[ast_ts](D, Name), arity[code](D, _, Hi).
+sw_lo[ast_ts](Name, Lo, D) :- sw_fname[ast_ts](D, Name), arity[code](D, Lo, _).
+sw_lof[ast_ts](Name, Lo, D) :- sw_fname[ast_ts](D, Name), arity_from[code](D, Lo).
+sw_argn[ast_ts](Name, N) :- sw_cn[ast_ts](Name, N, _).
+sw_hin[ast_ts](Name, Hi) :- sw_hi[ast_ts](Name, Hi, _).
+sw_lon[ast_ts](Name, Lo) :- sw_lo[ast_ts](Name, Lo, _).
+sw_lofn[ast_ts](Name, Lo) :- sw_lof[ast_ts](Name, Lo, _).
+sw_over[ast_ts](Name, N, Hi) :- sw_argn[ast_ts](Name, N), sw_hin[ast_ts](Name, Hi), N > Hi.
+sw_under[ast_ts](Name, N, Lo) :- sw_argn[ast_ts](Name, N), sw_lon[ast_ts](Name, Lo), N < Lo.
+sw_underf[ast_ts](Name, N, Lo) :- sw_argn[ast_ts](Name, N), sw_lofn[ast_ts](Name, Lo), N < Lo.
+sw_bad[ast_ts](C, D) :- sw_over[ast_ts](Name, N, Hi), sw_cn[ast_ts](Name, N, C), sw_hi[ast_ts](Name, Hi, D).
+sw_bad[ast_ts](C, D) :- sw_under[ast_ts](Name, N, Lo), sw_cn[ast_ts](Name, N, C), sw_lo[ast_ts](Name, Lo, D).
+sw_bad[ast_ts](C, D) :- sw_underf[ast_ts](Name, N, Lo), sw_cn[ast_ts](Name, N, C), sw_lof[ast_ts](Name, Lo, D).
+call_mismatch[code](C, D) :- sw_bad[ast_ts](C, D).
+
+-- Swift overloads on the arguments, types its literals, and its extensions of a type of the library reach the values of it
+overloaded[code](P) :- file[ast_ts](P, _, swift).
+literal_type[code](N, "String") :- ts_k[ast_ts](N, swift, line_string_literal).
+literal_type[code](N, "String") :- ts_k[ast_ts](N, swift, multi_line_string_literal).
+literal_type[code](N, "String") :- ts_k[ast_ts](N, swift, raw_string_literal).
+literal_type[code](N, "Int")    :- ts_k[ast_ts](N, swift, integer_literal).
+literal_type[code](N, "Double") :- ts_k[ast_ts](N, swift, real_literal).
+literal_type[code](N, "Bool")   :- ts_k[ast_ts](N, swift, boolean_literal).
+literal_type[code](N, "Array")  :- ts_k[ast_ts](N, swift, array_literal).
+literal_type[code](N, "Dictionary") :- ts_k[ast_ts](N, swift, dictionary_literal).
+-- an extension of a type the corpus does not declare may be of a protocol the literal's type conforms to: any such type may be meant
+edb(sw_lit).
+sw_lit("String"). sw_lit("Int"). sw_lit("Double"). sw_lit("Bool"). sw_lit("Array"). sw_lit("Dictionary").
+literal_super[code](T, R) :- sw_lit(T), sw_ext_fn[ast_ts](_, R).
+-- a place an `is` check or a cast takes as its subject may hold a type of the corpus there
+sw_subject[ast_ts](N) :- ts_k[ast_ts](E, swift, as_expression), child[ast_ts](E, expr, 0, N).
+sw_subject[ast_ts](N) :- ts_k[ast_ts](E, swift, check_expression), child[ast_ts](E, target, 0, N).
+narrowed[code](F, Name) :- sw_subject[ast_ts](N), ts_k[ast_ts](N, swift, simple_identifier), ts_text[ast_ts](N, Name), fn_of[code](N, F).
+
+-- A FUNCTION THAT RETURNS ITS ARGUMENT'S TYPE, `func stored<T: AnyObject>(_ o: T) -> T`: a call of it stands for a value of what its
+-- first argument stands for. Only the first parameter is read: a call may leave out a parameter that has a default, and then
+-- the arguments no longer go by position
+sw_ident[ast_ts](D) :- ts_ret[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name), ts_tp_name[ast_ts](D, Name),
+                       sw_p[ast_ts](D, P), child[ast_ts](D, c, I, P), not sw_p_before[ast_ts](D, I),
+                       child[ast_ts](P, name, 1, PT0), ts_leaf[ast_ts](PT0, PT), ts_text[ast_ts](PT, Name).
+sw_p_before[ast_ts](D, I) :- sw_p[ast_ts](D, Q), child[ast_ts](D, c, J, Q), J < I.
+sw_arg0[ast_ts](C, V) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, _, S), ts_k[ast_ts](S, swift, call_suffix),
+                         child[ast_ts](S, c, _, A), ts_k[ast_ts](A, swift, value_arguments), child[ast_ts](A, c, 0, X),
+                         not child[ast_ts](X, name, _, _), child[ast_ts](X, value, 0, V).
+denotes_value[graph](C, X) :- site[graph](C), callee[value](C, E), denotes[graph](E, G), sw_ident[ast_ts](G), sw_arg0[ast_ts](C, V),
+                              denotes_value[graph](V, X).
+
+-- `Set<Foo>()` constructs the type written in it
+ts_new(swift, constructor_expression, constructed_type).
+-- a call of a name written as a type is (UpperCamelCase, Swift's own convention for a type) makes a value of that type; so does `[T]()` and `[K: V]()`. A place written `[T]` or `[K: V]` holds an Array or a Dictionary
+-- the capital letters: the kernel has no order on strings
+edb(sw_upper).
+sw_upper("A"). sw_upper("B"). sw_upper("C"). sw_upper("D"). sw_upper("E"). sw_upper("F"). sw_upper("G"). sw_upper("H"). sw_upper("I").
+sw_upper("J"). sw_upper("K"). sw_upper("L"). sw_upper("M"). sw_upper("N"). sw_upper("O"). sw_upper("P"). sw_upper("Q"). sw_upper("R").
+sw_upper("S"). sw_upper("T"). sw_upper("U"). sw_upper("V"). sw_upper("W"). sw_upper("X"). sw_upper("Y"). sw_upper("Z").
+sw_ucall[ast_ts](C, Name) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), ts_k[ast_ts](F, swift, simple_identifier),
+                             ts_text[ast_ts](F, Name), U is str_sub(Name, 0, 1), sw_upper(U).
+-- the type of such a call is read only where the corpus declares the name nowhere (no function, variable, type or alias of it)
+sw_dname[ast_ts](Name) :- ts_named[ast_ts](_, _, _, Name).
+sw_ufree[ast_ts](C, Name) :- sw_ucall[ast_ts](C, Name), not sw_dname[ast_ts](Name).
+tname[graph](C, Name) :- sw_ufree[ast_ts](C, Name).
+literal_type[code](C, "Array") :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), ts_k[ast_ts](F, swift, array_literal).
+literal_type[code](C, "Dictionary") :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), ts_k[ast_ts](F, swift, dictionary_literal).
+sw_collection_place[ast_ts](N, T0) :- sw_pname[ast_ts](D, N), child[ast_ts](D, c, _, A), ts_k[ast_ts](A, swift, type_annotation), child[ast_ts](A, name, 0, T0).
+sw_collection_place[ast_ts](N, T0) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N), child[ast_ts](P, name, 1, T0).
+literal_type[code](N, "Array") :- sw_collection_place[ast_ts](N, T0), ts_k[ast_ts](T0, swift, array_type).
+literal_type[code](N, "Dictionary") :- sw_collection_place[ast_ts](N, T0), ts_k[ast_ts](T0, swift, dictionary_type).
+
+-- `f(of:)` names a function by its labels, it calls nothing
+ts_cast_call[ast_ts](C) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, _, S), ts_k[ast_ts](S, swift, call_suffix),
+                           child[ast_ts](S, c, _, A), ts_k[ast_ts](A, swift, value_arguments), child[ast_ts](A, c, _, X),
+                           child[ast_ts](X, reference_specifier, _, _).
+
+-- a method of an extension reads the members of the type it extends bare, as a method written in the type does
+sw_file[code](P) :- file[ast_ts](P, _, swift).
+sw_ext_holder[graph](M, D) :- receiver[code](M, T), file_of[code](M, P), sw_file[code](P), name_of[graph](D, T), holder[graph](D).
+found[graph](N, G, this) :- sw_ext_holder[graph](M, D), look[graph](N, M), reads[graph](N, Name), not declared_in[graph](M, Name),
+                            method_of[graph](D, Name, G).
+asks_member[graph](D, Name) :- sw_ext_holder[graph](M, D), look[graph](N, M), reads[graph](N, Name), not declared_in[graph](M, Name).
+
+-- a method that returns `Self` makes a value of the type of the value it is called on (`r.validate().response { }`)
+sw_ret_self[ast_ts](D) :- ts_ret[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, "Self").
+denotes_value[graph](C, X) :- site[graph](C), callee[value](C, E), member[value](E, O, _), denotes[graph](E, G), sw_ret_self[ast_ts](G),
+                              denotes_value[graph](O, X).

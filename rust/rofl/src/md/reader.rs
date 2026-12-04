@@ -721,7 +721,7 @@ impl R {
         }
         if rx::test(r"^-?\d+$", text) { return N(js_num(text)); }
         if text.starts_with('`') {
-            if !rx::test(r"^(?:\$?[A-Za-z_]\w*|-?\d+)$", &mid(text)) { self.bad_term = Some(text.into()); }
+            if !rx::test(r"^(?:\$?[a-z_]\w*|-?\d+)$", &mid(text)) { self.bad_term = Some(text.into()); }
             return A(mid(text));
         }
         if let Some(m) = rx::exec(r"^(\$?[a-z_]\w*)\((.*)\)$", text) {
@@ -892,7 +892,7 @@ impl R {
         let f = self.fun_term(g(&m, 2), intros)?;
         let rel = if matches!(&f, F(n, _) if n.starts_with('$')) { "=" } else { "is" };
         let a = self.term(g(&m, 1), intros);
-        rule.body.push(Lit { neg, ..lit(rel, vec![a, f]) });
+        rule.body.push(if rel == "=" { compare(rel, neg, a, f) } else { Lit { neg, ..lit(rel, vec![a, f]) } });
         Some(true)
     }
 
@@ -969,13 +969,13 @@ impl R {
             let re = r#"^(it|[A-Z][A-Za-z0-9]*|`[^`]+`|"[^"]*"|-?\d+)$"#;
             if rx::test(re, g(&m, 1)) && rx::test(re, g(&m, 2)) {
                 let (a, b) = (self.term(g(&m, 1), intros), self.term(g(&m, 2), intros));
-                rule.body.push(Lit { neg, ..lit("=", vec![a, b]) });
+                rule.body.push(compare("=", neg, a, b));
                 return Some(true);
             }
         }
         if let Some(m) = rx::exec(r"^(.+?) differs from (.+)$", text) {
             let (a, b) = (self.term(g(&m, 1), intros), self.term(g(&m, 2), intros));
-            rule.body.push(Lit { neg, ..lit("!=", vec![a, b]) });
+            rule.body.push(compare("!=", neg, a, b));
             return Some(true);
         }
         if let Some(m) = cap(tm(r"^(TERM) is (a member|a subset) of (TERM)$"), text) {
@@ -985,7 +985,7 @@ impl R {
         }
         if let Some(m) = rx::exec(r"^(\S+) ([<>]=?) (\S+)$", text) {
             let (a, b) = (self.term(g(&m, 1), intros), self.term(g(&m, 3), intros));
-            rule.body.push(Lit { neg, ..lit(g(&m, 2), vec![a, b]) });
+            rule.body.push(compare(g(&m, 2), neg, a, b));
             return Some(true);
         }
         None
@@ -1368,7 +1368,7 @@ impl R {
             let whole = self.conditions(conds, &mut intros, &mut rule);
             for it in &intros { if !self.known.contains_key(&it.v) { self.known.insert(it.v.clone(), it.noun.clone()); } }
             if pass == 0 { self.ambiguous.truncate(saved_amb); self.unparsed.truncate(saved_un); continue; }
-            if let Some(b) = &self.bad_term { self.dropped.push(format!("{head_text}: a term the sentence form cannot carry, {b}")); if !self.left_out.contains(&rule.head.rel) { self.left_out.push(rule.head.rel.clone()); } continue; }
+            if let Some(b) = &self.bad_term { self.dropped.push(format!("{head_text}: a term the sentence form cannot carry, {}", bad_term_said(b))); if !self.left_out.contains(&rule.head.rel) { self.left_out.push(rule.head.rel.clone()); } continue; }
             if !whole { self.dropped.push(format!("{head_text}: a condition was not read")); if !self.left_out.contains(&rule.head.rel) { self.left_out.push(rule.head.rel.clone()); } continue; }
             let art = match rx::exec("^(An?) ", &head_text) {
                 None => None,
@@ -1677,6 +1677,7 @@ impl R {
             if name.is_empty() { continue; }
             if let Some(tw) = twin { self.refused_name.insert(t.clone(), format!("its name from its words, {name}, is also the name of \"{tw}\": give one of them an anchor, <a id=\"...\"></a>, to name it")); }
             else if let Some(h) = held { self.refused_name.insert(t.clone(), format!("its name from its words, {name}, is the relation of \"{}\": give it an anchor of its own, <a id=\"...\"></a>", h.src)); }
+            else if ["is", "in", "subset"].contains(&name.as_str()) { self.refused_name.insert(t.clone(), format!("its name from its words, {name}, is a built-in operator, so every use would read as it: say it in other words, or give it an anchor, <a id=\"...\"></a>")); }
         }
     }
 
@@ -2549,4 +2550,15 @@ fn rofl_term(x: &str) -> String {
     if !infix || args.len() != 2 { return format!("{op}({})", args.iter().map(|a| rofl_term(a)).collect::<Vec<_>>().join(", ")); }
     let side = |a: &str| { let r = rofl_term(a); if rx::test(r"^(?:[-+*\/]|mod)\(", a) { format!("({r})") } else { r } };
     format!("{} {op} {}", side(&args[0]), side(&args[1]))
+}
+
+/// A comparison, under `unless` its opposite: the engine takes no negated builtin (`not X = Y`).
+fn compare(op: &str, neg: bool, a: Term, b: Term) -> Lit {
+    let op = if !neg { op } else { match op { "=" => "!=", "!=" => "=", "<" => ">=", ">=" => "<", ">" => "<=", "<=" => ">", o => o } };
+    lit(op, vec![a, b])
+}
+
+/// A capital in backticks would be written out as a variable: the name it can be.
+fn bad_term_said(b: &str) -> String {
+    if rx::test("^`[A-Z]", b) { format!("{b} (a name starts with a small letter, `{}`; a capital is a blank)", mid(b).to_lowercase()) } else { b.to_string() }
 }

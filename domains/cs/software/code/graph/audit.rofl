@@ -1,0 +1,160 @@
+-- audit.rofl — WHAT THE DESCRIPTIONS OF @graph SAY OF EVERY KIND THEIR GRAMMARS CAN WRITE, AND OF EVERY CALL. Loaded
+-- beside the model by the checks and the measures, not by the model: a world that only asks the graph pays nothing.
+--
+-- Every kind of a described language's grammar (grammar.rofl, written by `ts_tree --kinds`) is in exactly one class:
+--
+--   kind_class(L, K, told)    the description names it: a table of ts-roles.rofl, or a rule of lang/*.rofl reads it
+--   kind_class(L, K, plain)   nothing in it for the graph, and why: kind_plain(L, K, Why)
+--   kind_class(L, K, open)    seen and not understood yet, and why: kind_open(L, K, Why)
+--
+-- and every call site the model found in exactly one class of call_class(C, Class): placed (call_to by scope, import,
+-- member, this or construct), by_name, local, outside, ambiguous, or open (its callee is an expression the model does
+-- not name). Open is the number to lower, language by language.
+
+imports(audit, graph). imports(audit, value). imports(audit, ast_ts). imports(audit, main).
+
+-- THE KINDS -----------------------------------------------------------------------------------------------------------
+
+described(L) :- ts_root(L, _).
+vocab(L, K) :- grammar_kind(L, K), described(L).
+
+told_any(K) :- premise_lit[$kernel](_, _, $lit(ts_k, _, $cons(_, $cons($var(_), $cons(K, $nil))), _)).
+told_in(L, K) :- premise_lit[$kernel](_, _, $lit(ts_k, _, $cons(_, $cons(L, $cons(K, $nil))), _)).
+told_in(L, K) :- premise_lit[$kernel](_, _, $not($lit(ts_k, _, $cons(_, $cons(L, $cons(K, $nil))), _))).
+told_in(L, K) :- premise_lit[$kernel](_, _, $lit(node, _, $cons(_, $cons(L, $cons(K, _))), _)).
+told_in(L, K) :- ts_root(L, K).
+told_in(L, K) :- ts_ident(L, K).
+told_in(L, K) :- ts_type_ident(L, K).
+told_in(L, K) :- ts_def(L, K, _, _).
+told_in(L, K) :- ts_name_via(L, K, _).
+told_in(L, K) :- ts_body(L, K, _).
+told_in(L, K) :- ts_lambda(L, K, _).
+told_in(L, K) :- ts_scope(L, K).
+told_in(L, K) :- ts_call(L, K, _).
+told_in(L, K) :- ts_call_on(L, K, _, _).
+told_in(L, K) :- ts_new(L, K, _).
+told_in(L, K) :- ts_member(L, K, _, _).
+told_in(L, K) :- ts_self(L, K, _).
+told_in(L, K) :- ts_extends(L, K, _, _).
+told_in(L, K) :- ts_list(L, K).
+told_in(L, K) :- ts_binder(L, K, _).
+told_in(L, K) :- ts_label(L, K, _).
+told_in(L, K) :- ts_typed(L, K, _, _).
+told_in(L, K) :- ts_assign(L, K, _, _).
+told_in(L, K) :- ts_return(L, K).
+told_in(L, K) :- ts_string(L, K).
+told_in(L, K) :- ts_receiver(L, K, _, _).
+told_in(L, K) :- ts_wrapper(L, K).
+told_in(L, K) :- ts_import(L, K).
+
+told(L, K) :- told_in(L, K), vocab(L, K).
+told(L, K) :- told_any(K), vocab(L, K).
+
+-- what a kind is, by the last word of its name: plain whatever else the name says
+edb(plain_head).
+plain_head("literal", "a value written out").  plain_head("string", "a value written out").
+plain_head("integer", "a value written out").  plain_head("number", "a value written out").
+plain_head("float", "a value written out").    plain_head("decimal", "a value written out").
+plain_head("boolean", "a value written out").  plain_head("true", "a value written out").
+plain_head("false", "a value written out").    plain_head("null", "a value written out").
+plain_head("nil", "a value written out").      plain_head("none", "a value written out").
+plain_head("undefined", "a value written out"). plain_head("char", "a value written out").
+plain_head("chars", "a value written out").    plain_head("character", "a value written out").
+plain_head("escape", "a value written out").   plain_head("content", "a value written out").
+plain_head("fragment", "a value written out"). plain_head("quotes", "a value written out").
+plain_head("raw", "a value written out").      plain_head("regex", "a value written out").
+plain_head("type", "type syntax: the graph reads a type only where the description says").
+plain_head("types", "type syntax: the graph reads a type only where the description says").
+plain_head("primitive", "type syntax: the graph reads a type only where the description says").
+plain_head("modifier", "says how, not what").  plain_head("modifiers", "says how, not what").
+plain_head("specifier", "says how, not what"). plain_head("qualifier", "says how, not what").
+plain_head("visibility", "says how, not what"). plain_head("keyword", "says how, not what").
+plain_head("operator", "an operator: its operands are its children").
+
+-- the last words of a container: plain unless another word of the name says it calls, names or declares
+edb(neutral_head).
+neutral_head("expression"). neutral_head("statement"). neutral_head("statements"). neutral_head("block").
+neutral_head("body"). neutral_head("clause"). neutral_head("list"). neutral_head("arguments"). neutral_head("argument").
+neutral_head("suffix"). neutral_head("prefix"). neutral_head("pattern"). neutral_head("condition").
+neutral_head("initializer"). neutral_head("element"). neutral_head("elements"). neutral_head("entry").
+neutral_head("pair"). neutral_head("sequence"). neutral_head("tuple"). neutral_head("array"). neutral_head("collection").
+neutral_head("dictionary"). neutral_head("map"). neutral_head("set"). neutral_head("range"). neutral_head("label").
+neutral_head("if"). neutral_head("else"). neutral_head("elif"). neutral_head("for"). neutral_head("while").
+neutral_head("do"). neutral_head("loop"). neutral_head("switch"). neutral_head("case"). neutral_head("when").
+neutral_head("match"). neutral_head("try"). neutral_head("catch"). neutral_head("finally"). neutral_head("throw").
+neutral_head("break"). neutral_head("continue"). neutral_head("return"). neutral_head("guard"). neutral_head("defer").
+neutral_head("interpolation"). neutral_head("operation"). neutral_head("unary"). neutral_head("binary").
+neutral_head("ternary"). neutral_head("conditional"). neutral_head("comparison"). neutral_head("assignment").
+neutral_head("spread"). neutral_head("cast"). neutral_head("await"). neutral_head("yield"). neutral_head("group").
+neutral_head("value"). neutral_head("values"). neutral_head("key"). neutral_head("index"). neutral_head("arm").
+neutral_head("branch"). neutral_head("guards"). neutral_head("rescue"). neutral_head("ensure"). neutral_head("raise").
+neutral_head("goto"). neutral_head("jump"). neutral_head("default"). neutral_head("then"). neutral_head("annotation").
+neutral_head("attribute"). neutral_head("attributes"). neutral_head("parenthesized"). neutral_head("parens").
+neutral_head("program"). neutral_head("module"). neutral_head("unit").
+
+-- a word that says the kind calls, names, binds or declares something: the graph should read it
+edb(meaning_word).
+meaning_word("call"). meaning_word("invocation"). meaning_word("invoke"). meaning_word("creation").
+meaning_word("new"). meaning_word("apply"). meaning_word("application"). meaning_word("message"). meaning_word("send").
+meaning_word("command"). meaning_word("macro"). meaning_word("import"). meaning_word("include"). meaning_word("using").
+meaning_word("require"). meaning_word("use"). meaning_word("export"). meaning_word("member").
+meaning_word("access"). meaning_word("navigation"). meaning_word("selector"). meaning_word("method").
+meaning_word("function"). meaning_word("lambda"). meaning_word("closure"). meaning_word("class").
+meaning_word("struct"). meaning_word("interface"). meaning_word("trait"). meaning_word("enum").
+meaning_word("namespace"). meaning_word("package"). meaning_word("def"). meaning_word("definition").
+meaning_word("declaration"). meaning_word("declarator"). meaning_word("binding"). meaning_word("parameter").
+meaning_word("parameters"). meaning_word("variable"). meaning_word("identifier"). meaning_word("name").
+meaning_word("decorator"). meaning_word("cascade"). meaning_word("constructor"). meaning_word("superclass").
+meaning_word("receiver"). meaning_word("self"). meaning_word("this"). meaning_word("super"). meaning_word("field").
+meaning_word("property"). meaning_word("object"). meaning_word("protocol"). meaning_word("extension").
+meaning_word("alias"). meaning_word("local"). meaning_word("global"). meaning_word("static"). meaning_word("let").
+meaning_word("val"). meaning_word("var"). meaning_word("const"). meaning_word("value_path"). meaning_word("path").
+meaning_word("qualified"). meaning_word("scoped"). meaning_word("dot"). meaning_word("subscript").
+
+means(K) :- kind_word(K, W), meaning_word(W).
+
+kind_plain(L, K, Why) :- vocab(L, K), not told(L, K), kind_head(K, H), plain_head(H, Why).
+kind_plain(L, K, "a container: its children stand in the tree, and none of its name says it means more") :-
+    vocab(L, K), not told(L, K), kind_head(K, H), neutral_head(H), not means(K).
+plain(L, K) :- kind_plain(L, K, _).
+
+kind_open(L, K, "its name says it calls, names or declares, and the description does not read it") :-
+    vocab(L, K), not told(L, K), not plain(L, K), means(K).
+kind_open(L, K, "not described") :- vocab(L, K), not told(L, K), not plain(L, K), not means(K).
+
+kind_class(L, K, told)  :- told(L, K).
+kind_class(L, K, plain) :- plain(L, K).
+kind_class(L, K, open)  :- vocab(L, K), not told(L, K), not plain(L, K).
+
+-- a kind the description names that its grammar cannot write: a typo, or a grammar that moved
+told_unknown[audit](L, K) :- told_in(L, K), described(L), not grammar_kind(L, K), not a_var(K), not family_kind(L, K).
+a_var(K) :- told_in(_, K), K = $var(_).
+-- the description of TypeScript serves JavaScript and TSX too: a kind one of them has is no typo
+family_kind(L, K) :- js_family(L), js_family(L2), grammar_kind(L2, K).
+
+-- THE CALLS -----------------------------------------------------------------------------------------------------------
+
+call_class(C, placed)    :- placed[graph](C).
+call_class(C, by_name)   :- call_to[graph](C, _, by_name), not placed[graph](C).
+call_class(C, local)     :- local_callee[graph](C), not placed[graph](C).
+call_class(C, W)         :- unresolved[graph](C, W).
+call_class(C, open)      :- site[graph](C), not classed(C).
+classed(C) :- call_to[graph](C, _, _).
+classed(C) :- local_callee[graph](C).
+classed(C) :- unresolved[graph](C, _).
+
+-- THE MEASURE ---------------------------------------------------------------------------------------------------------
+
+kind_nodes(L, K, N)  :- vocab(L, K), N is count(X : node[ast_ts](X, L, K, _)), N > 0.
+class_nodes(L, Cl, N) :- described(L), class_name(Cl), N is sum(M ; K : kind_nodes(L, K, M), kind_class(L, K, Cl)).
+edb(class_name). class_name(told). class_name(plain). class_name(open).
+calls_in(Cl, N) :- call_name(Cl), N is count(C : call_class(C, Cl)).
+edb(call_name).
+call_name(placed). call_name(by_name).
+call_name(local). call_name(outside). call_name(ambiguous). call_name(open).
+sites_n(N) :- N is count(C : site[graph](C)).
+-- a site in two classes: the classes are to be one per site
+call_two_classes[audit](C, A, B) :- call_class(C, A), call_class(C, B), A != B.
+open_kind_nodes(L, K, N) :- kind_nodes(L, K, N), kind_class(L, K, open).
+-- an open call and its callee, for a measure to read the callee's kind
+open_call(C, F) :- call_class(C, open), callee[value](C, F).

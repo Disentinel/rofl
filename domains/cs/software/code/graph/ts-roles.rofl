@@ -11,7 +11,38 @@
 -- language where a method reads the members of its type by their bare names; unit[code](P, U), the module the file of root P belongs to
 -- as other files name it (a path of `/` segments without the extension: the file, or its directory where the
 -- language shares top-level names across a directory), and receiver[code](M, TypeName), a method declared outside
--- its type (Go's `func (s *T) m()`).
+-- its type (Go's `func (s *T) m()`). And returns_type[code](F, T), the function F
+-- declares it returns the type named at the leaf T (ts_returns, or the description's own ts_ret).
+--
+-- Facts of [code] that only a description's own rules write, read by graph.rofl (each gates a mechanism, so a language without
+-- it is untouched):
+--   overloaded[code](P)              the language overloads on arguments and imports extensions by name (Kotlin)
+--   ext_member[code](G), receiver[code](G, T)   G is an extension member of the type named T
+--   ext_ns[code](G)                 the extension G, written in a holder, is seen by whoever sees its unit (C#'s static class)
+--   lit_open[code](P)                a literal is as open as a place of a type the corpus does not declare (an extension of any other such type keeps it ambiguous)
+--   partial[code](D), part_member[code](G, T)   the type D is written in parts, and G is a member of one part of the type named T
+--   literal_type[code](N, T), literal_super[code](T, R), type_var[code](T), narrowed[code](F, Name)   what a literal is, the
+--                                    supertypes an extension may be declared on, a type parameter, a place a type test narrows in F
+--   (a placement by an overload set, or by what a mismatch leaves, is a superset of the true target)
+--   call_mismatch[code](C, G)        the call C cannot be a call of the function G, by the labels or the number of its arguments
+--                                    (Swift picks among overloads by labels): G is no target of C, no rival of it, and no clash in a return type
+--   closed_names[code](P)            the language binds every name a file reads (Dart): a name nothing writes is a library's
+--   lib_supers[code](P)              a member no type of the corpus up a value's chain holds is its library supertype's (Dart, C#)
+--   named_anywhere[code](Name)       the corpus writes Name somewhere as a declared name; local_named[code](Name): as a parameter,
+--                                    local or pattern variable; scope_open[code](P): the names of P are not its imports alone
+--   field_fn[code](D)                the function D is written as a field of a table (Lua's `function t.f()`): its name is no top-level name
+--   lib_made[code](Root, Key)        the library's Key of the global Root makes a value of its own (Lua's io.open: a file), a library's value
+--   receiver_scope[code](P)          a method declared outside its type reads the members of that type by their bare names (C++)
+--   nested_private[code](P)          a function declared inside another is seen from inside it alone (Haskell's where and let)
+--   exact_spec[code](S)              the module spec S names a module by its whole path, read under no alias, package or unit (Haskell)
+--   export_read[code](N, Name)       the node N, in a module's export list, reads Name, which the module imports: what it stands for is a name of that module's top (Haskell)
+--   scope_imports[code](P)           a bare name P reads is its own, an import's or the language's: a function name nothing found is a library's (Haskell)
+--   reexport[code](M)                the module reference M is an `export`: the module lends its names to whoever imports this one
+--   imports_private[code](P)         an import binds its names in its file alone: the other files of the unit do not see them (Scala)
+--   reexport_holder[code](M)         M reads a holder (a class or object) whose members the package of the file has as its own (Scala's `export default.*`)
+--   bare_open[code](P)               a bare call may name a member a holder lends P (an import of a holder's members, an inherited one): no bare name is a library's by what the corpus declares (Scala)
+--   qual_type[code](X, T)            the type X is written as a path into a library, T the whole path (Scala's `java.io.OutputStream`)
+--   exact_file[code](P)              the module paths P reads are read from the root: each is the unit of that name where one exists, not a unit it is the tail of (Scala)
 
 cut[fixpointplan](ast_ts).
 site[fixpointplan](at, tree).
@@ -38,6 +69,7 @@ edb(ts_lambda).   -- ts_lambda(L, K, Field): a function with no name, and its bo
 edb(ts_scope).    -- ts_scope(L, K): K opens a scope of names besides functions, types and files
 edb(ts_call).     -- ts_call(L, K, Field): K calls what is at its Field
 edb(ts_call_on).  -- ts_call_on(L, K, ObjField, NameField): K calls the member NameField of ObjField, or the name alone
+edb(ts_cast).     -- ts_cast(L, K, Name): a K at the callee of a ts_call is a cast, not a call: a type (Name ""), or a template named Name
 edb(ts_new).      -- ts_new(L, K, Field): K constructs the class at its Field
 edb(ts_member).   -- ts_member(L, K, ObjField, KeyField): K reads the member KeyField of ObjField
 edb(ts_self).     -- ts_self(L, K, Text): a node of kind K, of text Text where Text is not "", is the receiver
@@ -46,6 +78,10 @@ edb(ts_list).     -- ts_list(L, K): a list the grammar wraps names in: its membe
 edb(ts_binder).   -- ts_binder(L, K, Field): the name at Field of K introduces a place (a parameter, a local)
 edb(ts_label).    -- ts_label(L, K, Field): the name at Field of K reads nothing (a keyword argument, a field key)
 edb(ts_typed).    -- ts_typed(L, K, NameField, TypeField): the place named at NameField has the type at TypeField
+edb(ts_returns). -- ts_returns(L, K, Field): a function declared as K writes the type it returns at its Field
+edb(ts_qualified). -- ts_qualified(L, K): in a type written K, a first name followed by another is a qualifier, not the type
+edb(ts_path_type). -- ts_path_type(L, K): a type written K is always a path (`a.B`): no name in it is the type
+edb(ts_tparams). -- ts_tparams(L, K): K lists the type parameters of the function around it (its first name each is a type, not a class)
 edb(ts_assign).   -- ts_assign(L, K, Left, Right): the value at Right goes into the place at Left
 edb(ts_return).   -- ts_return(L, K): K returns the value of its child
 edb(ts_string).   -- ts_string(L, K): a string literal
@@ -53,7 +89,11 @@ edb(ts_unit).     -- ts_unit(L, How): who shares top-level names: `file` alone, 
 edb(ts_receiver). -- ts_receiver(L, K, ListField, TypeField): K is a method of the type its receiver has
 edb(ts_wrapper).  -- ts_wrapper(L, K): syntax around one child that every rule sees through
 edb(ts_implicit_this). -- ts_implicit_this(L): a name a method reads may be a member of its own type (Java, C#)
+edb(ts_member_hides). -- ts_member_hides(L): a member of a method's own type hides a same-named name farther out, whatever the arguments
 edb(ts_import).   -- ts_import(L, K): K imports; the names in it are written, not read, and its rules say what they mean
+edb(ts_args).     -- ts_args(L, K, Field): the arguments of the call K are the children of the list at its Field, in order
+edb(ts_kwarg).    -- ts_kwarg(L, K, NameField, ValueField): an argument written K passes the value at ValueField by the name at NameField
+edb(ts_index).    -- ts_index(L, K, ObjField, KeyField): K reads the element of ObjField at the key KeyField computes
 
 -- what each declared What is in the roles: its book, its decl kind, and whether it holds members
 edb(ts_what).
@@ -67,7 +107,8 @@ ts_holder(module). ts_holder(type).
 
 -- syntax around one child: every rule sees through it
 ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, C), ts_k[ast_ts](C, L, K), not ts_wrapper(L, K).
-ts_c[ast_ts](P, F, I, C) :- child[ast_ts](P, F, I, X), ts_k[ast_ts](X, L, K), ts_wrapper(L, K), ts_c[ast_ts](X, _, 0, C).
+ts_c[ast_ts](P, F, I, C) :- ts_wrap_node[ast_ts](X), child[ast_ts](P, F, I, X), ts_c[ast_ts](X, _, 0, C).
+ts_wrap_node[ast_ts](X) :- ts_wrapper(L, K), ts_k[ast_ts](X, L, K).
 
 -- TREE ---------------------------------------------------------------------------------------------------------------
 
@@ -92,9 +133,32 @@ ts_owner[ast_ts](O, D) :- ts_decl[ast_ts](D), ts_up[ast_ts](O, D), ts_named[ast_
 ts_recv[ast_ts](M, P)  :- ts_receiver(L, K, F, _), ts_k[ast_ts](M, L, K), child[ast_ts](M, F, 0, PL), child[ast_ts](PL, _, 0, P).
 receiver[code](M, Name) :- ts_recv[ast_ts](M, P), ts_receiver(L, K, _, TF), ts_k[ast_ts](M, L, K), ts_c[ast_ts](P, TF, 0, T),
                            ts_leaf[ast_ts](T, TN), ts_text[ast_ts](TN, Name).
+-- the type a function declares it returns, by the leaf that names it (a description with no field of its own adds ts_ret)
+ts_ret[ast_ts](D, T0) :- ts_returns(L, K, F), ts_k[ast_ts](D, L, K), ts_named[ast_ts](D, function, _, _), ts_c[ast_ts](D, F, 0, T0).
+ts_qual_leaf[ast_ts](T) :- ts_qualified(L, K), ts_k[ast_ts](Q, L, K), child[ast_ts](Q, _, 0, T), child[ast_ts](Q, _, 1, S),
+                           ts_k[ast_ts](S, L, SK), ts_ident(L, SK).
+ts_qual_leaf[ast_ts](T) :- ts_path_type(L, K), ts_k[ast_ts](Q, L, K), ts_leaf[ast_ts](Q, T).
+ts_qual_leaf[ast_ts](T) :- ts_path_type(L, K), ts_k[ast_ts](Q, L, K), child[ast_ts](Q, _, _, T).
+-- the type parameters a function declares, found at most three nodes below it (a signature wraps the list in Dart); those of
+-- the class around it are not read, so a `T` of the class that is also a class of the corpus is read as that class (known limit)
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, X), ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, A), child[ast_ts](A, _, _, X), ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_list[ast_ts](D, X) :- ts_ret[ast_ts](D, _), child[ast_ts](D, _, _, A), child[ast_ts](A, _, _, B), child[ast_ts](B, _, _, X),
+                            ts_k[ast_ts](X, L, K), ts_tparams(L, K).
+ts_tp_name[ast_ts](D, Name) :- ts_tp_list[ast_ts](D, X), child[ast_ts](X, _, _, P), ts_k[ast_ts](P, L, K), ts_ident(L, K), ts_text[ast_ts](P, Name).
+ts_tp_name[ast_ts](D, Name) :- ts_tp_list[ast_ts](D, X), child[ast_ts](X, _, _, P), child[ast_ts](P, _, 0, N), ts_k[ast_ts](N, L, K),
+                               ts_ident(L, K), ts_text[ast_ts](N, Name).
+returns_type[code](D, T) :- ts_ret[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), not ts_qual_leaf[ast_ts](T), ts_text[ast_ts](T, Name),
+                            not ts_tp_name[ast_ts](D, Name).
 ts_owned[ast_ts](D) :- ts_owner[ast_ts](_, D).
 ts_owned[ast_ts](D) :- ts_recv[ast_ts](D, _).
 
+-- the value a file returns at its top (`return function() end`, `return M`): a function written there is the function of the
+-- file's unit, named `(unit)` (no identifier, so nothing binds to it), so a module that is a function has a symbol to be called at
+file_returns[value](P, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_root(L, RK), ts_k[ast_ts](P, L, RK), child[ast_ts](P, _, _, R),
+                             ts_c[ast_ts](R, _, 0, E).
+ts_named[ast_ts](F, function, F, N) :- file_returns[value](P, F), ts_lambda(L, K, _), ts_k[ast_ts](F, L, K), unit[code](P, U),
+                                       N is concat("(", concat(U, ")")).
 decl[value](D, Kind) :- ts_named[ast_ts](D, W, _, _), ts_what(W, value, Kind).
 decl[type](D, Kind)  :- ts_named[ast_ts](D, W, _, _), ts_what(W, type, Kind).
 mark[value](D, class) :- ts_named[ast_ts](D, class, _, _).
@@ -126,11 +190,16 @@ assign[value](A, X, V) :- ts_assign(L, K, LF, RF), ts_k[ast_ts](A, L, K), ts_c[a
 ts_place_of[ast_ts](X, N) :- ts_leaf[ast_ts](X, N).
 ts_place_of[ast_ts](X, X) :- ts_member(L, K, _, _), ts_k[ast_ts](X, L, K).
 returns[value](R, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_c[ast_ts](R, _, 0, E).
+ts_place_of[ast_ts](X, X) :- ts_index(L, K, _, _), ts_k[ast_ts](X, L, K).
 
 -- CALLS, MEMBERS, THE RECEIVER ---------------------------------------------------------------------------------------
 
-mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K).
-callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F).
+-- a call whose callee is a type (`int(x)`) or a named cast (`static_cast<T>(x)`) converts and calls nothing
+ts_cast_call[ast_ts](C) :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), ts_k[ast_ts](F, L, FK), ts_cast(L, FK, "").
+ts_cast_call[ast_ts](C) :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), ts_k[ast_ts](F, L, FK), ts_cast(L, FK, Name),
+                           Name != "", child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K), not ts_cast_call[ast_ts](C).
+callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), not ts_cast_call[ast_ts](C).
 mark[value](C, call)  :- ts_call_on(L, K, _, _), ts_k[ast_ts](C, L, K).
 callee[value](C, N)   :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
 member[value](N, O, Key) :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), ts_c[ast_ts](C, OF, 0, O),
@@ -143,6 +212,13 @@ ts_type_at[ast_ts](T, N) :- ts_leaf[ast_ts](T, N).
 ts_type_at[ast_ts](T, T) :- ts_member(L, K, _, _), ts_k[ast_ts](T, L, K).
 member[value](N, O, Key) :- ts_member(L, K, OF, KF), ts_k[ast_ts](N, L, K), ts_c[ast_ts](N, OF, 0, O), child[ast_ts](N, KF, 0, KN),
                             ts_text[ast_ts](KN, Key).
+member_expr[value](N, O, E) :- ts_index(L, K, OF, KF), ts_k[ast_ts](N, L, K), ts_c[ast_ts](N, OF, 0, O), ts_c[ast_ts](N, KF, 0, E).
+-- the arguments of a call: arg_node[code](C, I, X) the I-th by position, kw_arg[code](C, Name, X) the one passed by its name
+ts_arg[ast_ts](C, I, X) :- ts_args(L, K, F), ts_k[ast_ts](C, L, K), child[ast_ts](C, F, 0, A), ts_c[ast_ts](A, c, I, X).
+ts_kw[ast_ts](X) :- ts_arg[ast_ts](_, _, X), ts_k[ast_ts](X, L, K), ts_kwarg(L, K, _, _).
+arg_node[code](C, I, X) :- ts_arg[ast_ts](C, I, X), not ts_kw[ast_ts](X).
+kw_arg[code](C, Name, V) :- ts_arg[ast_ts](C, _, X), ts_k[ast_ts](X, L, K), ts_kwarg(L, K, NF, VF), child[ast_ts](X, NF, 0, N),
+                            ts_text[ast_ts](N, Name), ts_c[ast_ts](X, VF, 0, V).
 mark[value](N, this)  :- ts_self(L, K, ""), ts_k[ast_ts](N, L, K).
 mark[value](N, this)  :- ts_self(L, K, T), ts_k[ast_ts](N, L, K), T != "", ts_text[ast_ts](N, T).
 
@@ -193,6 +269,7 @@ unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, dir), ts_dir[ast_ts]
 unit[code](P, U) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_joined[ast_ts](P, U), not ts_dir[ast_ts](P, _, "__init__").
 unit[code](P, D) :- ts_path[ast_ts](P, _, L, _), ts_unit(L, file), ts_dir[ast_ts](P, D, "__init__").
 implicit_this[code](P) :- file[ast_ts](P, _, L), ts_implicit_this(L).
+member_hides[code](P) :- file[ast_ts](P, _, L), ts_member_hides(L).
 
 -- WHERE A NODE STANDS: the nearest scope, function and declaration around it, worked out here, one file at a time,
 -- for the nodes a model over the roles asks about (names, declarations, calls, members, modules, the receiver)
@@ -207,9 +284,12 @@ ts_wanted[ast_ts](N) :- ts_decl[ast_ts](N).
 ts_wanted[ast_ts](N) :- mark[value](N, call).
 ts_wanted[ast_ts](N) :- mark[value](N, construct).
 ts_wanted[ast_ts](N) :- mark[value](N, this).
+ts_wanted[ast_ts](N) :- mark[value](N, super).
 ts_wanted[ast_ts](N) :- member[value](N, _, _).
 ts_wanted[ast_ts](N) :- module_ref[value](N, _).
 ts_wanted[ast_ts](N) :- decl[value](N, import).
+ts_wanted[ast_ts](N) :- member_expr[value](N, _, _).
+ts_wanted[ast_ts](N) :- constructs_at[code](N, _).
 --   file_of[code](N, P)    N is written in the file of root P
 --   scope_of[code](N, S)   S is the nearest scope above N; scope_up[code](S, S2) for a scope
 --   fn_of[code](N, F)      F is the nearest named function above N

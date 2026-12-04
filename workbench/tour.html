@@ -1,0 +1,22 @@
+<title>ROFL tour</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f7f6f2; --fg: #1d1d1b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14161b; --fg: #e6e9ef; --mute: #9aa3b2; --line: #333a46; --panel: #20242c; --code-bg: #1a1d24; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px max(5vw, 16px); }
+  @media (min-width: 1200px) { main { margin: 0 560px 0 max(2vw, 16px); } } /* the panes of a step stand at the right */
+  h1 { font: 700 26px/1.15 ui-monospace, Menlo, monospace; margin: 0 0 4px; } main > p { margin: 0 0 18px; opacity: .75; }
+</style>
+<main>
+  <h1>How rofl ask answers</h1>
+  <p>A flowchart and a tour over it, both said by one notebook (examples/visual/tour-flowchart.rofl.md) and run in this page. Take the tour: each step lights its boxes and opens the code it is about.</p>
+  <div id="nb"></div>
+</main>
+<script type="module">
+  import { mount } from './lib/embed.js';
+  // the notebook gives a step as a fact so that it answers alone; here the page walks the tour
+  const text = (await fetch('tour/tour-flowchart.rofl.md').then((r) => r.text())).replace(/^at_step\(.*\n/m, '');
+  const nb = await mount(document.getElementById('nb'), text);
+  await nb.go(['ask', 1]);
+  window.tour = nb;
+</script>

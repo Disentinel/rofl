@@ -5,7 +5,17 @@
 //   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR whose extension a grammar here reads, named
 //                                                     PREFIX + its path under DIR; facts on stdout, the same bytes for
 //                                                     the same tree, files in parallel on every core
-//   ts_tree --langs                                   the languages and the extensions each reads
+//                                                     a `.h` is read as the language of most of the scanned
+//                                                     tree's C (c), C++ (cc cpp cxx hpp hh hxx) and Objective-C
+//                                                     (m mm) sources: c on a tie with either, cpp on a tie with
+//                                                     objc. `.mm` is Objective-C++, which no grammar here reads: it
+//                                                     is read as objc and counts for objc. The vote is taken before
+//                                                     `--lang`, so `--lang c` over a C++ tree drops its headers
+//   ts_tree --langs                                   the languages and the extensions each reads; `h` is listed
+//                                                     under c, its reading when C sources win the vote
+//   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
+//                                                     Kind), the words of each kind's name, as kind_word(Kind, W),
+//                                                     and the last, as kind_head(Kind, W)
 //
 //   file[ast_ts](RootId, File, Lang)               one per parsed file
 //   node[ast_ts](Id, Lang, Kind, File)             one per named node of the grammar; comments are left out
@@ -45,6 +55,13 @@ fn language(name: &str) -> Option<Language> {
         "scala" => tree_sitter_scala::LANGUAGE.into(),
         "bash" => tree_sitter_bash::LANGUAGE.into(),
         "lua" => tree_sitter_lua::LANGUAGE.into(),
+        "swift" => tree_sitter_swift::LANGUAGE.into(),
+        "dart" => tree_sitter_dart::LANGUAGE.into(),
+        "elixir" => tree_sitter_elixir::LANGUAGE.into(),
+        "haskell" => tree_sitter_haskell::LANGUAGE.into(),
+        "ocaml" => tree_sitter_ocaml::LANGUAGE_OCAML.into(),
+        "zig" => tree_sitter_zig::LANGUAGE.into(),
+        "objc" => tree_sitter_objc::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -66,6 +83,13 @@ const EXTS: &[(&str, &[&str])] = &[
     ("scala", &["scala", "sc"]),
     ("bash", &["sh", "bash"]),
     ("lua", &["lua"]),
+    ("swift", &["swift"]),
+    ("dart", &["dart"]),
+    ("elixir", &["ex", "exs"]),
+    ("haskell", &["hs"]),
+    ("ocaml", &["ml"]),
+    ("zig", &["zig"]),
+    ("objc", &["m", "mm"]),
 ];
 
 fn lang_of(path: &str) -> Option<&'static str> {
@@ -83,7 +107,7 @@ const WORDS: &[&str] = &[
     "async", "await", "static", "const", "final", "abstract", "public", "private", "protected", "internal", "export",
     "default", "yield", "new", "not", "and", "or", "in", "is", "let", "var", "mut", "ref", "override", "virtual",
     "readonly", "sealed", "open", "suspend", "go", "defer", "from", "import", "as", "global", "nonlocal", "self",
-    "this", "super", "nil", "null", "none", "true", "false", "lambda", "fn", "func", "def",
+    "this", "super", "nil", "null", "none", "true", "false", "lambda", "fn", "func", "def", "qualified", "hiding",
 ];
 
 fn fnv(parts: &[&[u8]]) -> u64 {
@@ -275,8 +299,23 @@ fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str) -> (String, Vec
     (s.out, errs)
 }
 
-fn walk(dir: &Path, rel: &str, langs: &[String], files: &mut Vec<(String, &'static str)>) {
+/// where a tree's `.h` goes: to the language of most of the tree's C, C++ and Objective-C sources (C on a tie with
+/// either, C++ on a tie with Objective-C), so one C++ file beside a C library leaves its headers C
+fn header_lang(files: &[(String, &'static str)]) -> &'static str {
+    let n = |l: &str| files.iter().filter(|(r, x)| *x == l && !r.ends_with(".h")).count();
+    let (c, p, o) = (n("c"), n("cpp"), n("objc"));
+    if c >= p && c >= o {
+        "c"
+    } else if p >= o {
+        "cpp"
+    } else {
+        "objc"
+    }
+}
+
+fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>) {
     let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
+    dirs.push(rel.to_string());
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
@@ -285,13 +324,11 @@ fn walk(dir: &Path, rel: &str, langs: &[String], files: &mut Vec<(String, &'stat
         let Ok(t) = e.file_type() else { continue };
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, langs, files);
+                walk(dir, &r, files, dirs);
             }
         } else if t.is_file() {
             if let Some(l) = lang_of(&name) {
-                if langs.is_empty() || langs.iter().any(|x| x == l) {
-                    files.push((r, l));
-                }
+                files.push((r, l));
             }
         }
     }
@@ -311,8 +348,38 @@ fn main() {
         }
         return;
     }
+    if args.first().map(|a| a.as_str()) == Some("--kinds") {
+        let mut kinds = std::collections::BTreeSet::new();
+        let mut words = std::collections::BTreeSet::new();
+        let mut heads = std::collections::BTreeSet::new();
+        for (l, _) in EXTS {
+            let g = language(l).unwrap();
+            for id in 0..g.node_kind_count() as u16 {
+                let k = g.node_kind_for_id(id).unwrap_or("");
+                if g.node_kind_is_named(id) && g.node_kind_is_visible(id) && !k.is_empty() && k != "ERROR" && !k.contains("comment") {
+                    kinds.insert((l.to_string(), kind(k)));
+                    for w in k.split('_').filter(|w| !w.is_empty()) {
+                        words.insert((kind(k), q(w)));
+                    }
+                    if let Some(h) = k.rsplit('_').find(|w| !w.is_empty()) {
+                        heads.insert((kind(k), q(h)));
+                    }
+                }
+            }
+        }
+        for (l, k) in kinds {
+            println!("grammar_kind({l}, {k}).");
+        }
+        for (k, w) in words {
+            println!("kind_word({k}, {w}).");
+        }
+        for (k, w) in heads {
+            println!("kind_head({k}, {w}).");
+        }
+        return;
+    }
     if args.is_empty() {
-        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   |   ts_tree --langs");
+        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   |   ts_tree --langs   |   ts_tree --kinds");
         std::process::exit(1);
     }
     if let Some(l) = langs.iter().find(|l| language(l).is_none()) {
@@ -321,8 +388,15 @@ fn main() {
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let mut files = Vec::new();
-    walk(dir, "", &langs, &mut files);
+    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    walk(dir, "", &mut files, &mut dirs);
+    let heads = header_lang(&files);
+    for (r, l) in files.iter_mut() {
+        if r.ends_with(".h") {
+            *l = heads;
+        }
+    }
+    files.retain(|(_, l)| langs.is_empty() || langs.iter().any(|x| x == l));
     let next = AtomicUsize::new(0);
     let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(files.len().max(1));
     let mut done: Vec<(usize, String, Vec<usize>)> = std::thread::scope(|sc| {
@@ -351,7 +425,12 @@ fn main() {
         }
     }
     eprintln!("ts_tree: {} files, {} with a part the grammar could not read", files.len(), unread);
+    // what was read, so that a kept world knows when the scan is stale: each file, and each folder for a file added
+    let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let write = |w: &mut dyn std::io::Write| {
+        for f in files.iter().map(|(r, _)| r).chain(dirs.iter()) {
+            writeln!(w, "-- reads: {}", abs.join(f).display()).unwrap();
+        }
         for (_, text, _) in &done {
             w.write_all(text.as_bytes()).unwrap();
         }

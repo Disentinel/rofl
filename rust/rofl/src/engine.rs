@@ -711,6 +711,32 @@ pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomic
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
 pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// What of `MEMORY_USED` is this process's own; the rest is other processes' under the same limit.
+pub static MEMORY_OWN: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Whose limit the wall is, said once by the watcher: a cgroup's (a container's), the machine's.
+pub static MEMORY_WHOSE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The memory wall said whole: whose limit it is, what this process and the others under it hold, and what to do.
+pub fn memory_said() -> String {
+    use std::sync::atomic::Ordering::Relaxed;
+    let whose = MEMORY_WHOSE.get().map_or("the memory this process may use", |w| w.as_str());
+    memory_sentence(whose, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
+}
+
+pub fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {
+    let gb = |b: i64| if b < 1 << 30 { format!("{} MB", b >> 20) } else { format!("{:.1} GB", b as f64 / (1u64 << 30) as f64) };
+    if may <= 0 {
+        return format!("{whose} ran out");
+    }
+    let own = own.clamp(0, used.max(0));
+    let others = used - own;
+    let todo = if others > own {
+        "other processes hold most of it: free memory there or raise the limit, and ask again; this question alone did not fill it"
+    } else {
+        "this process holds most of it: ask over fewer files, or raise the limit"
+    };
+    format!("{whose} is reached: {} in use against the wall at {} (the limit less what is kept back before the kill), {} of it this process's and {} other processes'; {todo}", gb(used), gb(may), gb(own), gb(others))
+}
 /// In a child forked from this process: the threads kept for `spread` stayed in the parent.
 pub fn forked() {
     par::forget_threads();
@@ -1954,7 +1980,9 @@ impl DemandState {
     /// or `=` from ground ones; assumed of all and withdrawn where a rule
     /// falls short, so a recursion is ground when nothing in it opens a
     /// position.
-    fn demand_closed_rels(&self, hp: &Heap, vo: &mut Vocab) -> HashSet<Sym> {
+    /// THE CLOSED ONES, and the answer positions of every one that are not ground: a call there binds nothing, so it
+    /// waits for what binds its variable (`plan_body_calling`).
+    fn demand_closed_rels(&self, hp: &Heap, vo: &mut Vocab) -> (HashSet<Sym>, HashMap<Sym, Vec<bool>>) {
         let mut ground: HashMap<Sym, Vec<bool>> = HashMap::new();
         for (rel, rs) in &self.rels {
             let n = rs[0].clause.head.args.len();
@@ -2019,7 +2047,46 @@ impl DemandState {
             }
         }
         let safe: HashSet<Sym> = self.rels.iter().filter(|(_, rs)| rs.iter().all(|r| r.safe)).map(|(rel, _)| *rel).collect();
-        ground.into_iter().filter(|(rel, g)| safe.contains(rel) && g.iter().all(|x| *x)).map(|(rel, _)| rel).collect()
+        let closed: HashSet<Sym> = ground.iter().filter(|(rel, g)| safe.contains(rel) && g.iter().all(|x| *x)).map(|(rel, _)| *rel).collect();
+        // an open position whose variable a rule only passes on is answered open; one its rule compares, negates or
+        // aggregates, or calls at such a position, must come bound
+        let mut need: HashMap<Sym, Vec<bool>> = ground.iter().filter(|(rel, _)| !closed.contains(rel)).map(|(rel, g)| (*rel, vec![false; g.len()])).collect();
+        loop {
+            let mut changed = false;
+            for (rel, rs) in &self.rels {
+                if closed.contains(rel) {
+                    continue;
+                }
+                for r in rs {
+                    let mut read = Vec::new();
+                    for b in &r.clause.body {
+                        match b {
+                            BodyElem::Pos(l) => {
+                                if let Some(n) = need.get(&l.rel).filter(|n| n.len() == l.args.len() + 1) {
+                                    for (a, _) in l.args.iter().chain([&l.persp]).zip(n).filter(|(_, x)| **x) {
+                                        hp.vars_of(*a, &mut read);
+                                    }
+                                }
+                            }
+                            _ => b.vars(hp, &mut read),
+                        }
+                    }
+                    for (j, a) in r.clause.head.args.iter().chain([&r.clause.head.persp]).enumerate() {
+                        let mut vs = Vec::new();
+                        hp.vars_of(*a, &mut vs);
+                        let n = need.get_mut(rel).unwrap();
+                        if j < n.len() && !n[j] && !ground[rel][j] && vs.iter().any(|v| read.contains(v)) {
+                            n[j] = true;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        (closed, need)
     }
 
     /// Whether a relation of the program is answered on demand, a fact made for each call.
@@ -2924,7 +2991,7 @@ impl Eval {
             self.settle_assertions();
         }
         self.demand.rels = demand.iter().map(|(rel, is)| (*rel, is.iter().map(|&i| self.rules[i].clone()).collect())).collect();
-        let closed = self.demand.demand_closed_rels(&self.h, &mut self.v);
+        let (closed, open) = self.demand.demand_closed_rels(&self.h, &mut self.v);
         self.demand.rels.clear();
         // a closed relation is read from the store: its readers fire on its news like any relation's
         if brk!("demand_closed_refires" => false; true) {
@@ -2933,6 +3000,16 @@ impl Eval {
                 r.has_demand_prem = r.pos_rels.iter().any(|x| demand_names.contains(x) && !closed.contains(x));
                 brk!("demand_closed_news_unread" => r.trigger_rels.retain(|x| !closed.contains(x)); ());
             }
+        }
+        // a rule that calls one not closed is planned again, each call after what binds its arguments
+        for r in self.rules.iter_mut() {
+            if !r.pos_rels.iter().any(|x| open.contains_key(x)) {
+                continue;
+            }
+            let r = Rc::get_mut(r).expect("a rule shared before the demand grouping");
+            let plan = plan_body_calling(&self.h, &r.clause, self.plain, &open);
+            let np = if brk!("lattice_literal_order" => false; r.lat_close.is_some()) { sink_builtins(&self.h, &self.v, plan) } else { plan };
+            r.plan = np;
         }
         let refused: HashSet<Sym> = self.lat.cell_rels().chain(demand.iter().map(|(r, _)| *r)).collect();
         self.clo.closures = find_closures(&self.rules, &refused);
@@ -4520,7 +4597,7 @@ impl Eval {
             for (_, u) in carried {
                 for r in rules.iter().filter(|r| r.safe && r.clause.head.rel == u.rel() && r.clause.head.temporal != Temporal::Next) {
                     let Some(s0) = self.unknown_binds(&r.clause.head, &u, &Subst::new()) else { continue };
-                    for sol in self.poison_solve_plan(&r.plan, &r.lattice_outer, usize::MAX, s0)? {
+                    for sol in self.poison_solve(r, usize::MAX, s0)? {
                         for b in &r.plan {
                             let (BodyElem::Pos(l) | BodyElem::Neg(l)) = b else { continue };
                             let lu = self.lit_unknown(l, &sol);
@@ -5783,12 +5860,16 @@ impl Eval {
         let outer = self.cur_rule.replace(r.id);
         let was_firing = std::mem::replace(&mut self.firing, true);
         let before = self.steps;
+        let mark = self.cost.steps_mark(self.spent_steps());
         let sols = self.solve_body(&r.plan, s0, 0, front_at, Some(r.id));
         self.firing = was_firing;
         self.cur_rule = outer;
-        let sols = self.solved(r, sols, before)?;
-        *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
-        self.conclude_all(r, sols, Front::default(), true)
+        let out = self.solved(r, sols, before).and_then(|sols| {
+            *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
+            self.conclude_all(r, sols, Front::default(), true)
+        });
+        self.cost.steps_note(r.id, mark, self.spent_steps());
+        out
     }
 
     /// Every path through E, as rows of R: a breadth-first walk from each node
@@ -6148,6 +6229,34 @@ impl Eval {
                 out.note(self.v.derived_by, dbid);
             }
         }
+    }
+
+    /// What the wall that fell last measured: the count, what it counted, the limit it passed.
+    pub fn wall_spent(&self) -> Option<(&'static str, i64, i64)> {
+        self.wall.spent.get()
+    }
+
+    /// The rules the last evaluation holed, each with why (`hole($rule(R), Reason)`): where a carry of what is not
+    /// known begins.
+    pub fn rule_holes(&self) -> Vec<(Sym, Sym)> {
+        let mut out: Vec<(Sym, Sym)> = self.store.eval_holes.iter().filter(|&&id| self.store.alive(id)).filter_map(|&id| {
+            let a = self.store.args(id);
+            let TermK::Func(i) = a.first()?.kind() else { return None };
+            (self.h.fname(i) == self.v.s_rule_hole).then(|| Some((self.h.fargs(i).first()?.as_atom()?, a.get(1)?.as_atom()?))).flatten()
+        }).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// The steps the last evaluation spent carrying what a hole left unknown to what reads it.
+    pub fn carried_steps(&self) -> i64 {
+        self.wfs.carry_steps
+    }
+
+    /// The steps both walls of steps have counted: the evaluation's, and the carry's of what is not yet known.
+    pub(super) fn spent_steps(&self) -> i64 {
+        self.steps + self.wfs.carry_steps
     }
 
     fn halted(&self) -> bool {
@@ -10841,7 +10950,10 @@ impl Eval {
     /// derivation would fault). A body aggregate is not solved: what it binds
     /// is unknown.
     fn poison_solve(&mut self, r: &ERule, skip: usize, s0: Subst) -> Result<Vec<Subst>, Halt> {
-        self.poison_solve_plan(&r.plan, &r.lattice_outer, skip, s0)
+        let mark = self.cost.steps_mark(self.spent_steps());
+        let out = self.poison_solve_plan(&r.plan, &r.lattice_outer, skip, s0);
+        self.cost.steps_note(r.id, mark, self.spent_steps());
+        out
     }
 
     /// `poison_solve` over a body, `outer` the lattices it reads from outside
@@ -14070,7 +14182,7 @@ pub fn plan_order(
     pre_bound: &[Sym],
     outside: &[Sym],
 ) -> (Vec<usize>, Option<usize>, bool, Vec<Sym>) {
-    plan_order_with(h, must_bind, body, pre_bound, outside, Hold::Nothing)
+    plan_order_with(h, must_bind, body, pre_bound, outside, Hold::Nothing, &HashMap::new())
 }
 
 /// `plan_body` as src/engine.ts `planBody` runs a program WITHOUT
@@ -14082,13 +14194,21 @@ pub fn plan_order(
 /// The aggregate evaluator (src/aggeval.ts `planOrder`) holds nothing, and
 /// neither does `plan_body`.
 pub fn plan_body_plain(h: &Heap, c: &Clause) -> Vec<BodyElem> {
+    plan_body_calling(h, c, true, &HashMap::new())
+}
+
+/// A rule's plan, held as `plain` asks, where a premise of a relation in `call` (answered on demand, unfolded at the call)
+/// waits for the positives after it, or held, that bind its free variables at the positions `call` names open (the book
+/// last): unfolded before them, a variable its rules only compare stands free and nothing comes out.
+pub fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, Vec<bool>>) -> Vec<BodyElem> {
     let mut must: Vec<Term> = c.head.args.clone();
     must.push(c.head.persp);
     let mut outside = Vec::new();
     for t in &must {
         h.vars_of(*t, &mut outside);
     }
-    let (order, _, _, _) = plan_order_with(h, &must, &c.body, &[], &outside, Hold::Cross);
+    let hold = if plain { Hold::Cross } else { Hold::Nothing };
+    let (order, _, _, _) = plan_order_with(h, &must, &c.body, &[], &outside, hold, call);
     order.into_iter().map(|i| c.body[i].clone()).collect()
 }
 
@@ -14110,14 +14230,17 @@ fn plan_order_with(
     pre_bound: &[Sym],
     outside: &[Sym],
     hold: Hold,
+    call: &HashMap<Sym, Vec<bool>>,
 ) -> (Vec<usize>, Option<usize>, bool, Vec<Sym>) {
-    let mut p = Planner::new(h, body, pre_bound, outside);
+    let mut p = Planner::new(h, body, pre_bound, outside, call);
     for i in 0..body.len() {
         p.place(i, hold);
     }
+    p.at = body.len();
     for j in std::mem::take(&mut p.held) {
         p.take_pos(j);
     }
+    p.settle();
     let head_ground = must_bind.iter().all(|a| p.ground_in(*a));
     (p.plan, p.pending.first().copied(), head_ground, p.bound)
 }
@@ -14145,10 +14268,13 @@ struct Planner<'a> {
     plan: Vec<usize>,
     pending: Vec<usize>,
     held: Vec<usize>,
+    call: &'a HashMap<Sym, Vec<bool>>,
+    waiting: Vec<usize>,
+    at: usize,
 }
 
 impl<'a> Planner<'a> {
-    fn new(h: &'a Heap, body: &'a [BodyElem], pre_bound: &[Sym], outside: &[Sym]) -> Planner<'a> {
+    fn new(h: &'a Heap, body: &'a [BodyElem], pre_bound: &[Sym], outside: &[Sym], call: &'a HashMap<Sym, Vec<bool>>) -> Planner<'a> {
         let mut seen_in: HashMap<Sym, Vec<i64>> = HashMap::new();
         let mut note = |vs: &[Sym], at: i64| {
             for v in vs {
@@ -14162,7 +14288,7 @@ impl<'a> Planner<'a> {
         for (i, b) in body.iter().enumerate() {
             note(&elem_vars(h, b), i as i64);
         }
-        Planner { h, body, seen_in, bound: pre_bound.to_vec(), plan: Vec::new(), pending: Vec::new(), held: Vec::new() }
+        Planner { h, body, seen_in, bound: pre_bound.to_vec(), plan: Vec::new(), pending: Vec::new(), held: Vec::new(), call, waiting: Vec::new(), at: 0 }
     }
 
     fn ground_in(&self, t: Term) -> bool {
@@ -14229,24 +14355,62 @@ impl<'a> Planner<'a> {
 
     /// Element `i` of the body: a positive is placed or held, a negation waits, a builtin or an aggregate is placed
     /// and binds what it computes.
+    /// A call (`call`) whose free variable at an open position a positive after it, or held, binds: it waits for that one.
+    fn waits(&self, i: usize) -> bool {
+        let BodyElem::Pos(l) = &self.body[i] else { return false };
+        let Some(open) = self.call.get(&l.rel).filter(|o| o.len() == l.args.len() + 1) else { return false };
+        let binds = |j: usize, v: &Sym| match &self.body[j] {
+            BodyElem::Pos(m) => !self.call.contains_key(&m.rel) && self.lit_vars(m).contains(v),
+            _ => false,
+        };
+        let mut vs = Vec::new();
+        for (a, _) in l.args.iter().chain([&l.persp]).zip(open).filter(|(_, o)| **o) {
+            self.h.vars_of(*a, &mut vs);
+        }
+        vs.iter()
+            .any(|v| !self.bound.contains(v) && (self.held.iter().any(|&j| binds(j, v)) || (self.at + 1..self.body.len()).any(|j| binds(j, v))))
+    }
+
+    /// The held positives something now binds, and the calls nothing left will bind more of, placed until none is.
+    fn settle(&mut self) {
+        loop {
+            if let Some(k) = self.held.iter().position(|&j| self.shares(j)) {
+                let j = self.held.remove(k);
+                self.take_pos(j);
+            } else if let Some(k) = self.waiting.iter().position(|&j| !self.waits(j)) {
+                let j = self.waiting.remove(k);
+                self.take_pos(j);
+            } else {
+                return;
+            }
+        }
+    }
+
     fn place(&mut self, i: usize, hold: Hold) {
+        self.at = i;
         let b = &self.body[i];
         if let BodyElem::Pos(_) = b {
+            if self.waits(i) {
+                self.waiting.push(i);
+                return;
+            }
             if hold != Hold::Nothing && !self.bound.is_empty() && !self.shares(i) {
                 self.held.push(i);
                 return;
             }
             self.take_pos(i);
-            while let Some(at) = self.held.iter().position(|&j| self.shares(j)) {
-                let j = self.held.remove(at);
-                self.take_pos(j);
-            }
+            self.settle();
             return;
         }
         if hold != Hold::Near || !matches!(b, BodyElem::Neg(_)) {
             for j in std::mem::take(&mut self.held) {
                 self.take_pos(j);
             }
+        }
+        let reads = elem_vars(self.h, b);
+        while let Some(k) = self.waiting.iter().position(|&j| elem_vars(self.h, &self.body[j]).iter().any(|v| reads.contains(v))) {
+            let j = self.waiting.remove(k);
+            self.take_pos(j);
         }
         match b {
             BodyElem::Neg(_) => self.pending.push(i),
@@ -14752,6 +14916,18 @@ pub fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64
     if let TermK::Int(v) = t.kind() {
         return Some(v);
     }
+    // a string builtin inside arithmetic (`str_len(F) - 1`) is its value
+    match eval_str_op(h, t, s, fail) {
+        StrOp::Value(v) => {
+            if let TermK::Int(n) = v.kind() {
+                return Some(n);
+            }
+            *fail = STR_TYPE;
+            return None;
+        }
+        StrOp::Refused => return None,
+        StrOp::NotOne => {}
+    }
     if let TermK::Func(i) = t.kind() {
         let args = h.fargs(i).to_vec();
         if args.len() == 2 {
@@ -14910,8 +15086,12 @@ pub fn eval_str_op(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> StrOp {
             let Some(l) = int_operand(h, args[2], s, fail) else {
                 return StrOp::Refused;
             };
-            if a < 0 || l < 0 || (a + l) as usize > cp.len() {
+            // past the end there is no piece of that length, and no fault: the premise fails as `<` does (owner, 2026-12-03)
+            if a < 0 || l < 0 {
                 *fail = STR_INDEX;
+                return StrOp::Refused;
+            }
+            if (a + l) as usize > cp.len() {
                 return StrOp::Refused;
             }
             let sub: String = cp[a as usize..(a + l) as usize].iter().collect();
@@ -16767,7 +16947,7 @@ impl Eval {
     /// AN OPEN QUESTION THAT HOLDS, OVER A CORPUS, IS A TABLE OF FILES: how many answers each file holds, read off
     /// the units, and the files that hold none. Why a file holds none is not walked here: a row opens when the
     /// question is asked in that file (`whynot_files`), which thaws it alone. An answer is of the file its first
-    /// node names. None for a ground question and for a world whose facts name no file.
+    /// node names. None for a ground question, for a world whose facts name no file and for answers that name none.
     fn held_by_file(&mut self, lit: &Lit, k: &str, found: &[(Subst, PremRef)]) -> Option<String> {
         if self.h.is_ground(lit.persp) && lit.args.iter().all(|a| self.h.is_ground(*a)) {
             return None;
@@ -16792,6 +16972,10 @@ impl Eval {
             if let Some(f) = volumes::first_file(&key) {
                 *held.entry(format!("n{f}")).or_default() += 1;
             }
+        }
+        // answers that name no file (a ledger's ids beside a scanned corpus) are no table of files
+        if held.is_empty() {
+            return None;
         }
         let none: Vec<&String> = files.iter().filter(|f| !held.contains_key(*f)).collect();
         let mut lines = vec![format!("{k} holds: {} answers in {} of {} files", found.len(), files.len() - none.len(), files.len())];
@@ -17336,13 +17520,18 @@ impl Eval {
     /// The text of the file a node prefix names, where this world was given its files' (`lower_texts`), or what they
     /// are cut from (`lower_sources`, read once).
     fn lower_text(&mut self, file: &str) -> Option<String> {
+        self.lower_texts()?.get(file).cloned()
+    }
+
+    /// The texts of the files by the node prefix they name: given, or cut from `lower_sources` once.
+    pub fn lower_texts(&mut self) -> Option<Rc<HashMap<String, String>>> {
         if self.lower_texts.is_none() {
             let sources = self.lower_sources.clone()?;
             let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
             let cut = volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
             self.lower_texts = Some(Rc::new(cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
         }
-        self.lower_texts.as_ref()?.get(file).cloned()
+        self.lower_texts.clone()
     }
 
     /// A FILE THAWED: a fork of this world over the core alone that reads the file's `text` again and evaluates its
@@ -17717,7 +17906,7 @@ impl Eval {
         if bound.is_empty() || brk!("whynot_far_plan" => true; false) {
             return if self.plain { plan_body_plain(&self.h, rn) } else { plan_body(&self.h, rn).0 };
         }
-        let (order, _, _, _) = plan_order_with(&self.h, &must, &rn.body, &bound, &outside, Hold::Near);
+        let (order, _, _, _) = plan_order_with(&self.h, &must, &rn.body, &bound, &outside, Hold::Near, &HashMap::new());
         order.into_iter().map(|i| rn.body[i].clone()).collect()
     }
 

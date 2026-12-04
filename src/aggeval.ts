@@ -360,7 +360,8 @@ function planVars(b: BodyElem): string[] {
  *  held back until every variable it shares with the rest is bound. Returns
  *  the order, the first negation that never became ready, whether `mustBind`
  *  is ground under the plan, and what was bound. */
-export function planOrder(mustBind: Term[], body: BodyElem[], preBound: string[], outside: string[], hold: boolean | 'near' = false):
+export function planOrder(mustBind: Term[], body: BodyElem[], preBound: string[], outside: string[], hold: boolean | 'near' = false,
+  call: ReadonlyMap<string, boolean[]> = new Map()):
   { order: number[]; stuck: number | null; ground: boolean; bound: string[] } {
   const seenIn = new Map<string, number[]>();
   const note = (vs: string[], where: number) => {
@@ -407,14 +408,41 @@ export function planOrder(mustBind: Term[], body: BodyElem[], preBound: string[]
     plan.push(i);
     flush();
   };
+  // A CALL OF A RELATION ANSWERED AT THE CALL (`call`) WAITS for the positives after it, or held, that bind its free variables
+  // at the positions `call` names open (the book last): unfolded before them, a variable its rules only compare stands free
+  // and nothing comes out
+  const waiting: number[] = [];
+  let at = 0;
+  const litVars = (i: number) => planVars(body[i]);
+  const binds = (j: number, v: string) => { const b = body[j]; return b.t === 'pos' && !call.has(b.lit.rel) && litVars(j).includes(v); };
+  const waits = (i: number) => {
+    const b = body[i];
+    const open = b.t === 'pos' ? call.get(b.lit.rel) : undefined;
+    if (b.t !== 'pos' || open === undefined || open.length !== b.lit.args.length + 1) return false;
+    return [...b.lit.args, b.lit.persp].filter((_, k) => open[k]).flatMap(tVars)
+      .some((v) => !bound.includes(v) && (held.some((j) => binds(j, v)) || body.some((_, j) => j > at && binds(j, v))));
+  };
+  const settle = () => {
+    for (;;) {
+      let k = held.findIndex(shares);
+      if (k >= 0) { takePos(held.splice(k, 1)[0]); continue; }
+      k = waiting.findIndex((j) => !waits(j));
+      if (k >= 0) { takePos(waiting.splice(k, 1)[0]); continue; }
+      return;
+    }
+  };
   body.forEach((b, i) => {
+    at = i;
     if (b.t === 'pos') {
+      if (waits(i)) { waiting.push(i); return; }
       if (hold && bound.length > 0 && !shares(i)) { held.push(i); return; }
       takePos(i);
-      for (let at = held.findIndex(shares); at >= 0; at = held.findIndex(shares)) takePos(held.splice(at, 1)[0]);
+      settle();
       return;
     }
     if (hold !== 'near' || b.t !== 'neg') while (held.length > 0) takePos(held.shift()!);
+    const reads = planVars(b);
+    for (let k; (k = waiting.findIndex((j) => litVars(j).some((v) => reads.includes(v)))) >= 0;) takePos(waiting.splice(k, 1)[0]);
     if (b.t === 'neg') pending.push(i);
     else if (b.t === 'bi') {
       if (b.op === '=') { if (groundIn(b.l)) bindAll(b.r); else if (groundIn(b.r)) bindAll(b.l); }
@@ -427,21 +455,23 @@ export function planOrder(mustBind: Term[], body: BodyElem[], preBound: string[]
     }
     flush();
   });
+  at = body.length;
   while (held.length > 0) takePos(held.shift()!);
+  settle();
   return { order: plan, stuck: pending.length > 0 ? pending[0] : null, ground: mustBind.every(groundIn), bound };
 }
 
-export function planElems(mustBind: Term[], body: BodyElem[], preBound: string[], outside: string[], hold = false):
+export function planElems(mustBind: Term[], body: BodyElem[], preBound: string[], outside: string[], hold = false, call?: ReadonlyMap<string, boolean[]>):
   { plan: BodyElem[]; stuck: number | null; ground: boolean; bound: string[] } {
-  const r = planOrder(mustBind, body, preBound, outside, hold);
+  const r = planOrder(mustBind, body, preBound, outside, hold, call);
   return { plan: r.order.map((i) => body[i]), stuck: r.stuck, ground: r.ground, bound: r.bound };
 }
 
-export function planBodyAgg(c: Clause, hold = false): { plan: BodyElem[]; stuck: number | null; ground: boolean; bound: string[] } {
+export function planBodyAgg(c: Clause, hold = false, call?: ReadonlyMap<string, boolean[]>): { plan: BodyElem[]; stuck: number | null; ground: boolean; bound: string[] } {
   const must = [...c.head.args, c.head.persp];
   const outside: string[] = [];
   for (const t of must) for (const v of varsOf(t)) if (!outside.includes(v)) outside.push(v);
-  return planElems(must, c.body, [], outside, hold);
+  return planElems(must, c.body, [], outside, hold, call);
 }
 
 /** A RULE WHOSE FAULTS A LATTICE DECIDES runs each builtin that can fail after
@@ -1261,13 +1291,16 @@ export class AggEval {
     this.widenRec = this.widenBackEdges();
     this.widenTh = this.widenThresholds();
     this.demandRels = demand.map(([rel, is]) => [rel, is.map((i) => this.rules[i])]);
-    this.demandClosed = this.demandClosedRels();
+    const { closed, open } = this.demandClosedRels();
+    this.demandClosed = closed;
     this.demandCyclic = this.demandCyclicRels();
     this.demandLinear = this.demandLinearRels();
     this.demandTabled = this.demandTabledRels();
     this.dropDone();
     // a closed relation is read from the store: its readers fire on its news like any relation's
     for (const r of kept) r.hasDemandPrem = r.posRels.some((x) => demandNames.includes(x) && !this.demandClosed.has(x));
+    // a rule that calls one not closed is planned again, each call after what binds its arguments
+    for (const r of kept) if (r.hasDemandPrem) r.plan = this.planOf(r.clause, r.latClose, open);
   }
 
   /** THE DEMAND RELATIONS WHOSE ANSWERS ARE ALL GROUND, and whose rules all fire bottom-up: a call to one, at any depth,
@@ -1275,7 +1308,7 @@ export class AggEval {
    *  premise at a ground position (any of a relation not answered on demand), or by `is` or `=` from ground ones; assumed
    *  of all and withdrawn where a rule falls short. THE BOOK IS A POSITION TOO: a head's book that is a variable is ground when
    *  a premise at a ground book binds it (`w[B](P, C) :- e[B](P, C).`), as the head's book that is an atom is. */
-  private demandClosedRels(): Set<string> {
+  private demandClosedRels(): { closed: Set<string>; open: Map<string, boolean[]> } {
     const ground = new Map<string, boolean[]>();
     for (const [rel, rs] of this.demandRels) {
       const n = rs[0].clause.head.args.length;
@@ -1309,7 +1342,29 @@ export class AggEval {
         }
       }
     }
-    return new Set(this.demandRels.filter(([rel, rs]) => rs.every((r) => r.safe) && ground.get(rel)!.every((g) => g)).map(([rel]) => rel));
+    const closed = new Set(this.demandRels.filter(([rel, rs]) => rs.every((r) => r.safe) && ground.get(rel)!.every((g) => g)).map(([rel]) => rel));
+    // an open position whose variable a rule only passes on is answered open; one its rule compares, negates or aggregates,
+    // or calls at such a position, must come bound: a call waits for what binds it there (`planOrder`)
+    const need = new Map([...ground].filter(([rel]) => !closed.has(rel)).map(([rel, g]) => [rel, g.map(() => false)]));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const [rel, rs] of this.demandRels) {
+        const n = need.get(rel);
+        if (n === undefined) continue;
+        for (const r of rs) {
+          const read = new Set<string>();
+          for (const b of r.clause.body) {
+            if (b.t !== 'pos') { for (const v of elemVars(b)) read.add(v); continue; }
+            const m = need.get(b.lit.rel);
+            if (m !== undefined && m.length === b.lit.args.length + 1) [...b.lit.args, b.lit.persp].forEach((a, k) => { if (m[k]) varsOf(a, read); });
+          }
+          [...r.clause.head.args, r.clause.head.persp].forEach((a, j) => {
+            if (j < n.length && !n[j] && !ground.get(rel)![j] && [...varsOf(a)].some((v) => read.has(v))) { n[j] = true; changed = true; }
+          });
+        }
+      }
+    }
+    return { closed, open: need };
   }
 
   /** The demand relations not closed that reach themselves through calls to demand relations not closed (a closed one is read from the store). */
@@ -1496,6 +1551,11 @@ export class AggEval {
     const kernel = [V.agg_cell, V.agg_member, V.agg_member_prem, V.agg_sealed, V.lattice_member, V.lattice_member_prem, V.dominated_by, 'shrug', IFACE.unknown, V.hole, V.derived_by];
     if (!this.pruned.has(rel) && !kernel.includes(rel)) return undefined;
     return `'${rel}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '${rel}' is not the whole world's; add asks(${rel}) or drop the asks`;
+  }
+
+  private planOf(c: Clause, latClose: string | null, call: ReadonlyMap<string, boolean[]>): BodyElem[] {
+    const { plan } = planBodyAgg(c, this.plain, call);
+    return latClose !== null ? sinkBuiltins(plan) : plan;
   }
 
   private classify(r: DRule): ERule {
@@ -8684,6 +8744,9 @@ function byteCmp(a: string, b: string): number {
 /** Arithmetic as the Rust engine computes it, with a semiring tag's ⊗. */
 function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
   const t = walk(t0, s);
+  // a string builtin inside arithmetic (`str_len(F) - 1`) is its value
+  const so = evalStrOp(t, s, fail);
+  if (so !== undefined) { if (so === null) return null; if (so.k === 'i') return so.v; fail.code = STR_TYPE; return null; }
   if (t.k === 'f' && t.args.length === 2) {
     const alg = tagFromTimesName(t.name);
     if (alg !== null) {
@@ -8700,7 +8763,7 @@ function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
         return null;
       }
     }
-    if (hasTagCall(t)) {
+    if (hasTagCall(t) || t.args.some(hasStrCall)) {
       const l = evalArithT(t.args[0], s, fail);
       if (l === null) return null;
       const r = evalArithT(t.args[1], s, fail);
@@ -8710,6 +8773,7 @@ function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
   }
   return evalArith(t, s, fail);
 }
+const hasStrCall = (t: Term): boolean => t.k === 'f' && (evalStrOp(t, new Map(), { code: 0 }) !== undefined || t.args.some(hasStrCall));
 const hasTagCall = (t: Term): boolean => t.k === 'f' && (tagFromTimesName(t.name) !== null || t.args.some(hasTagCall));
 
 

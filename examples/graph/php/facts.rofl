@@ -114,7 +114,7 @@ attr[ast_ts]("na571f22c960663e7_a9008f80809e", text, "1").
 file[ast_ts]("n545042427fdf26b4_root", "src/Server.php", php).
 node[ast_ts]("n545042427fdf26b4_root", php, program, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_root", 1).
-last[ast_ts]("n545042427fdf26b4_root", 16).
+last[ast_ts]("n545042427fdf26b4_root", 20).
 child[ast_ts]("n545042427fdf26b4_root", c, 0, "n545042427fdf26b4_f92985ddc7ac").
 node[ast_ts]("n545042427fdf26b4_f92985ddc7ac", php, php_tag, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_f92985ddc7ac", 1).
@@ -157,7 +157,7 @@ attr[ast_ts]("n545042427fdf26b4_3c554c4b0493", text, "Checker").
 child[ast_ts]("n545042427fdf26b4_root", c, 3, "n545042427fdf26b4_a25f14105850").
 node[ast_ts]("n545042427fdf26b4_a25f14105850", php, class_declaration, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_a25f14105850", 6).
-last[ast_ts]("n545042427fdf26b4_a25f14105850", 16).
+last[ast_ts]("n545042427fdf26b4_a25f14105850", 20).
 child[ast_ts]("n545042427fdf26b4_a25f14105850", name, 0, "n545042427fdf26b4_2dc135c9aac8").
 node[ast_ts]("n545042427fdf26b4_2dc135c9aac8", php, name, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_2dc135c9aac8", 6).
@@ -179,7 +179,7 @@ attr[ast_ts]("n545042427fdf26b4_4db4636a0b4c", text, "Runner").
 child[ast_ts]("n545042427fdf26b4_a25f14105850", body, 0, "n545042427fdf26b4_483477fa74a5").
 node[ast_ts]("n545042427fdf26b4_483477fa74a5", php, declaration_list, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_483477fa74a5", 6).
-last[ast_ts]("n545042427fdf26b4_483477fa74a5", 16).
+last[ast_ts]("n545042427fdf26b4_483477fa74a5", 20).
 child[ast_ts]("n545042427fdf26b4_483477fa74a5", c, 0, "n545042427fdf26b4_d92a998ceae6").
 node[ast_ts]("n545042427fdf26b4_d92a998ceae6", php, property_declaration, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_d92a998ceae6", 7).
@@ -208,7 +208,7 @@ attr[ast_ts]("n545042427fdf26b4_b7da3c2fadfd", text, "checker").
 child[ast_ts]("n545042427fdf26b4_483477fa74a5", c, 1, "n545042427fdf26b4_2135296e3df8").
 node[ast_ts]("n545042427fdf26b4_2135296e3df8", php, method_declaration, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_2135296e3df8", 8).
-last[ast_ts]("n545042427fdf26b4_2135296e3df8", 14).
+last[ast_ts]("n545042427fdf26b4_2135296e3df8", 17).
 child[ast_ts]("n545042427fdf26b4_2135296e3df8", c, 0, "n545042427fdf26b4_9b31977ebbfb").
 node[ast_ts]("n545042427fdf26b4_9b31977ebbfb", php, visibility_modifier, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_9b31977ebbfb", 8).
@@ -229,7 +229,7 @@ attr[ast_ts]("n545042427fdf26b4_55c5ceef3b1a", text, "void").
 child[ast_ts]("n545042427fdf26b4_2135296e3df8", body, 0, "n545042427fdf26b4_104c402e04b3").
 node[ast_ts]("n545042427fdf26b4_104c402e04b3", php, compound_statement, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_104c402e04b3", 8).
-last[ast_ts]("n545042427fdf26b4_104c402e04b3", 14).
+last[ast_ts]("n545042427fdf26b4_104c402e04b3", 17).
 child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 0, "n545042427fdf26b4_dbacc3e546c4").
 node[ast_ts]("n545042427fdf26b4_dbacc3e546c4", php, expression_statement, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_dbacc3e546c4", 9).
@@ -327,24 +327,44 @@ child[ast_ts]("n545042427fdf26b4_a2ff808e04a3", c, 0, "n545042427fdf26b4_861ecf4
 node[ast_ts]("n545042427fdf26b4_861ecf432f8d", php, string_content, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_861ecf432f8d", 11).
 attr[ast_ts]("n545042427fdf26b4_861ecf432f8d", text, "x").
-child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 3, "n545042427fdf26b4_3af1a0e7945b").
-node[ast_ts]("n545042427fdf26b4_3af1a0e7945b", php, expression_statement, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_3af1a0e7945b", 12).
-child[ast_ts]("n545042427fdf26b4_3af1a0e7945b", c, 0, "n545042427fdf26b4_46facf4074ca").
-node[ast_ts]("n545042427fdf26b4_46facf4074ca", php, scoped_call_expression, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_46facf4074ca", 12).
-child[ast_ts]("n545042427fdf26b4_46facf4074ca", scope, 0, "n545042427fdf26b4_fdd6ae429441").
-node[ast_ts]("n545042427fdf26b4_fdd6ae429441", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_fdd6ae429441", 12).
-attr[ast_ts]("n545042427fdf26b4_fdd6ae429441", text, "Checker").
-child[ast_ts]("n545042427fdf26b4_46facf4074ca", name, 0, "n545042427fdf26b4_5d515167f77b").
-node[ast_ts]("n545042427fdf26b4_5d515167f77b", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_5d515167f77b", 12).
-attr[ast_ts]("n545042427fdf26b4_5d515167f77b", text, "make").
-child[ast_ts]("n545042427fdf26b4_46facf4074ca", arguments, 0, "n545042427fdf26b4_df829c37b39e").
-node[ast_ts]("n545042427fdf26b4_df829c37b39e", php, arguments, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_df829c37b39e", 12).
-attr[ast_ts]("n545042427fdf26b4_df829c37b39e", text, "()").
+child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 3, "n545042427fdf26b4_0425f48ec576").
+node[ast_ts]("n545042427fdf26b4_0425f48ec576", php, expression_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_0425f48ec576", 12).
+child[ast_ts]("n545042427fdf26b4_0425f48ec576", c, 0, "n545042427fdf26b4_561a4833d9f7").
+node[ast_ts]("n545042427fdf26b4_561a4833d9f7", php, member_call_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_561a4833d9f7", 12).
+child[ast_ts]("n545042427fdf26b4_561a4833d9f7", object, 0, "n545042427fdf26b4_0a743cf52845").
+node[ast_ts]("n545042427fdf26b4_0a743cf52845", php, scoped_call_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_0a743cf52845", 12).
+child[ast_ts]("n545042427fdf26b4_0a743cf52845", scope, 0, "n545042427fdf26b4_83186d5f88d0").
+node[ast_ts]("n545042427fdf26b4_83186d5f88d0", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_83186d5f88d0", 12).
+attr[ast_ts]("n545042427fdf26b4_83186d5f88d0", text, "Checker").
+child[ast_ts]("n545042427fdf26b4_0a743cf52845", name, 0, "n545042427fdf26b4_f412910e6214").
+node[ast_ts]("n545042427fdf26b4_f412910e6214", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_f412910e6214", 12).
+attr[ast_ts]("n545042427fdf26b4_f412910e6214", text, "make").
+child[ast_ts]("n545042427fdf26b4_0a743cf52845", arguments, 0, "n545042427fdf26b4_2e049ef5deef").
+node[ast_ts]("n545042427fdf26b4_2e049ef5deef", php, arguments, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_2e049ef5deef", 12).
+attr[ast_ts]("n545042427fdf26b4_2e049ef5deef", text, "()").
+child[ast_ts]("n545042427fdf26b4_561a4833d9f7", name, 0, "n545042427fdf26b4_8ce14178c5e6").
+node[ast_ts]("n545042427fdf26b4_8ce14178c5e6", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_8ce14178c5e6", 12).
+attr[ast_ts]("n545042427fdf26b4_8ce14178c5e6", text, "check").
+child[ast_ts]("n545042427fdf26b4_561a4833d9f7", arguments, 0, "n545042427fdf26b4_097bd8af9519").
+node[ast_ts]("n545042427fdf26b4_097bd8af9519", php, arguments, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_097bd8af9519", 12).
+child[ast_ts]("n545042427fdf26b4_097bd8af9519", c, 0, "n545042427fdf26b4_9795315c792e").
+node[ast_ts]("n545042427fdf26b4_9795315c792e", php, argument, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_9795315c792e", 12).
+child[ast_ts]("n545042427fdf26b4_9795315c792e", c, 0, "n545042427fdf26b4_bba4d4119414").
+node[ast_ts]("n545042427fdf26b4_bba4d4119414", php, encapsed_string, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_bba4d4119414", 12).
+child[ast_ts]("n545042427fdf26b4_bba4d4119414", c, 0, "n545042427fdf26b4_69f67345b3f4").
+node[ast_ts]("n545042427fdf26b4_69f67345b3f4", php, string_content, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_69f67345b3f4", 12).
+attr[ast_ts]("n545042427fdf26b4_69f67345b3f4", text, "y").
 child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 4, "n545042427fdf26b4_a183a119f1ed").
 node[ast_ts]("n545042427fdf26b4_a183a119f1ed", php, expression_statement, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_a183a119f1ed", 13).
@@ -359,71 +379,175 @@ child[ast_ts]("n545042427fdf26b4_2153851d333e", arguments, 0, "n545042427fdf26b4
 node[ast_ts]("n545042427fdf26b4_0500feb06f8e", php, arguments, "src/Server.php").
 line[ast_ts]("n545042427fdf26b4_0500feb06f8e", 13).
 attr[ast_ts]("n545042427fdf26b4_0500feb06f8e", text, "()").
-child[ast_ts]("n545042427fdf26b4_483477fa74a5", c, 2, "n545042427fdf26b4_46b29a578fc3").
+child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 5, "n545042427fdf26b4_08a1253dc8b6").
+node[ast_ts]("n545042427fdf26b4_08a1253dc8b6", php, expression_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_08a1253dc8b6", 14).
+child[ast_ts]("n545042427fdf26b4_08a1253dc8b6", c, 0, "n545042427fdf26b4_dcbe399fe0f5").
+node[ast_ts]("n545042427fdf26b4_dcbe399fe0f5", php, function_call_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_dcbe399fe0f5", 14).
+child[ast_ts]("n545042427fdf26b4_dcbe399fe0f5", function, 0, "n545042427fdf26b4_e04799b10e90").
+node[ast_ts]("n545042427fdf26b4_e04799b10e90", php, qualified_name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_e04799b10e90", 14).
+attr[ast_ts]("n545042427fdf26b4_e04799b10e90", prefix, "\\").
+child[ast_ts]("n545042427fdf26b4_e04799b10e90", c, 0, "n545042427fdf26b4_e653e1c12866").
+node[ast_ts]("n545042427fdf26b4_e653e1c12866", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_e653e1c12866", 14).
+attr[ast_ts]("n545042427fdf26b4_e653e1c12866", text, "count").
+child[ast_ts]("n545042427fdf26b4_dcbe399fe0f5", arguments, 0, "n545042427fdf26b4_8519b0f2358c").
+node[ast_ts]("n545042427fdf26b4_8519b0f2358c", php, arguments, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_8519b0f2358c", 14).
+child[ast_ts]("n545042427fdf26b4_8519b0f2358c", c, 0, "n545042427fdf26b4_8dd7f46fcba3").
+node[ast_ts]("n545042427fdf26b4_8dd7f46fcba3", php, argument, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_8dd7f46fcba3", 14).
+child[ast_ts]("n545042427fdf26b4_8dd7f46fcba3", c, 0, "n545042427fdf26b4_340cb0c83c16").
+node[ast_ts]("n545042427fdf26b4_340cb0c83c16", php, array_creation_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_340cb0c83c16", 14).
+child[ast_ts]("n545042427fdf26b4_340cb0c83c16", c, 0, "n545042427fdf26b4_9c981ba223f4").
+node[ast_ts]("n545042427fdf26b4_9c981ba223f4", php, array_element_initializer, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_9c981ba223f4", 14).
+child[ast_ts]("n545042427fdf26b4_9c981ba223f4", c, 0, "n545042427fdf26b4_32d144984c87").
+node[ast_ts]("n545042427fdf26b4_32d144984c87", php, integer, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_32d144984c87", 14).
+attr[ast_ts]("n545042427fdf26b4_32d144984c87", text, "1").
+child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 6, "n545042427fdf26b4_a1bf54385930").
+node[ast_ts]("n545042427fdf26b4_a1bf54385930", php, expression_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_a1bf54385930", 15).
+child[ast_ts]("n545042427fdf26b4_a1bf54385930", c, 0, "n545042427fdf26b4_abc65ceccebd").
+node[ast_ts]("n545042427fdf26b4_abc65ceccebd", php, function_call_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_abc65ceccebd", 15).
+child[ast_ts]("n545042427fdf26b4_abc65ceccebd", function, 0, "n545042427fdf26b4_5fbd9cdea386").
+node[ast_ts]("n545042427fdf26b4_5fbd9cdea386", php, qualified_name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_5fbd9cdea386", 15).
+attr[ast_ts]("n545042427fdf26b4_5fbd9cdea386", prefix, "\\").
+child[ast_ts]("n545042427fdf26b4_5fbd9cdea386", prefix, 0, "n545042427fdf26b4_3961793c7427").
+node[ast_ts]("n545042427fdf26b4_3961793c7427", php, namespace_name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_3961793c7427", 15).
+child[ast_ts]("n545042427fdf26b4_3961793c7427", c, 0, "n545042427fdf26b4_dc602fec82b1").
+node[ast_ts]("n545042427fdf26b4_dc602fec82b1", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_dc602fec82b1", 15).
+attr[ast_ts]("n545042427fdf26b4_dc602fec82b1", text, "App").
+attr[ast_ts]("n545042427fdf26b4_5fbd9cdea386", prefix, "\\").
+child[ast_ts]("n545042427fdf26b4_5fbd9cdea386", c, 0, "n545042427fdf26b4_02f78641f2b0").
+node[ast_ts]("n545042427fdf26b4_02f78641f2b0", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_02f78641f2b0", 15).
+attr[ast_ts]("n545042427fdf26b4_02f78641f2b0", text, "helper").
+child[ast_ts]("n545042427fdf26b4_abc65ceccebd", arguments, 0, "n545042427fdf26b4_61d9ac878111").
+node[ast_ts]("n545042427fdf26b4_61d9ac878111", php, arguments, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_61d9ac878111", 15).
+attr[ast_ts]("n545042427fdf26b4_61d9ac878111", text, "()").
+child[ast_ts]("n545042427fdf26b4_104c402e04b3", c, 7, "n545042427fdf26b4_21f058421610").
+node[ast_ts]("n545042427fdf26b4_21f058421610", php, expression_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_21f058421610", 16).
+child[ast_ts]("n545042427fdf26b4_21f058421610", c, 0, "n545042427fdf26b4_05cd0f86c1aa").
+node[ast_ts]("n545042427fdf26b4_05cd0f86c1aa", php, function_call_expression, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_05cd0f86c1aa", 16).
+child[ast_ts]("n545042427fdf26b4_05cd0f86c1aa", function, 0, "n545042427fdf26b4_c4a17899aac0").
+node[ast_ts]("n545042427fdf26b4_c4a17899aac0", php, qualified_name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_c4a17899aac0", 16).
+attr[ast_ts]("n545042427fdf26b4_c4a17899aac0", prefix, "\\").
+child[ast_ts]("n545042427fdf26b4_c4a17899aac0", c, 0, "n545042427fdf26b4_93be31bf5e0c").
+node[ast_ts]("n545042427fdf26b4_93be31bf5e0c", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_93be31bf5e0c", 16).
+attr[ast_ts]("n545042427fdf26b4_93be31bf5e0c", text, "legacy_fn").
+child[ast_ts]("n545042427fdf26b4_05cd0f86c1aa", arguments, 0, "n545042427fdf26b4_a5c4e91f7f5b").
+node[ast_ts]("n545042427fdf26b4_a5c4e91f7f5b", php, arguments, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_a5c4e91f7f5b", 16).
+attr[ast_ts]("n545042427fdf26b4_a5c4e91f7f5b", text, "()").
+child[ast_ts]("n545042427fdf26b4_483477fa74a5", c, 2, "n545042427fdf26b4_af73d53918c6").
+node[ast_ts]("n545042427fdf26b4_af73d53918c6", php, method_declaration, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_af73d53918c6", 18).
+child[ast_ts]("n545042427fdf26b4_af73d53918c6", c, 0, "n545042427fdf26b4_e115baf11249").
+node[ast_ts]("n545042427fdf26b4_e115baf11249", php, visibility_modifier, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_e115baf11249", 18).
+attr[ast_ts]("n545042427fdf26b4_e115baf11249", text, "public").
+attr[ast_ts]("n545042427fdf26b4_e115baf11249", token, "public").
+child[ast_ts]("n545042427fdf26b4_af73d53918c6", name, 0, "n545042427fdf26b4_c47c5cd77fa5").
+node[ast_ts]("n545042427fdf26b4_c47c5cd77fa5", php, name, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_c47c5cd77fa5", 18).
+attr[ast_ts]("n545042427fdf26b4_c47c5cd77fa5", text, "count").
+child[ast_ts]("n545042427fdf26b4_af73d53918c6", parameters, 0, "n545042427fdf26b4_d223b473b073").
+node[ast_ts]("n545042427fdf26b4_d223b473b073", php, formal_parameters, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_d223b473b073", 18).
+attr[ast_ts]("n545042427fdf26b4_d223b473b073", text, "()").
+child[ast_ts]("n545042427fdf26b4_af73d53918c6", return_type, 0, "n545042427fdf26b4_11ea35e5de4d").
+node[ast_ts]("n545042427fdf26b4_11ea35e5de4d", php, primitive_type, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_11ea35e5de4d", 18).
+attr[ast_ts]("n545042427fdf26b4_11ea35e5de4d", text, "int").
+child[ast_ts]("n545042427fdf26b4_af73d53918c6", body, 0, "n545042427fdf26b4_335bb309fa2d").
+node[ast_ts]("n545042427fdf26b4_335bb309fa2d", php, compound_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_335bb309fa2d", 18).
+child[ast_ts]("n545042427fdf26b4_335bb309fa2d", c, 0, "n545042427fdf26b4_90d6f9219fa0").
+node[ast_ts]("n545042427fdf26b4_90d6f9219fa0", php, return_statement, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_90d6f9219fa0", 18).
+child[ast_ts]("n545042427fdf26b4_90d6f9219fa0", c, 0, "n545042427fdf26b4_8053e8e2ccae").
+node[ast_ts]("n545042427fdf26b4_8053e8e2ccae", php, integer, "src/Server.php").
+line[ast_ts]("n545042427fdf26b4_8053e8e2ccae", 18).
+attr[ast_ts]("n545042427fdf26b4_8053e8e2ccae", text, "0").
+child[ast_ts]("n545042427fdf26b4_483477fa74a5", c, 3, "n545042427fdf26b4_46b29a578fc3").
 node[ast_ts]("n545042427fdf26b4_46b29a578fc3", php, method_declaration, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_46b29a578fc3", 15).
+line[ast_ts]("n545042427fdf26b4_46b29a578fc3", 19).
 child[ast_ts]("n545042427fdf26b4_46b29a578fc3", c, 0, "n545042427fdf26b4_c96112db3176").
 node[ast_ts]("n545042427fdf26b4_c96112db3176", php, visibility_modifier, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_c96112db3176", 15).
+line[ast_ts]("n545042427fdf26b4_c96112db3176", 19).
 attr[ast_ts]("n545042427fdf26b4_c96112db3176", text, "private").
 attr[ast_ts]("n545042427fdf26b4_c96112db3176", token, "private").
 child[ast_ts]("n545042427fdf26b4_46b29a578fc3", name, 0, "n545042427fdf26b4_1d0f1a294509").
 node[ast_ts]("n545042427fdf26b4_1d0f1a294509", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_1d0f1a294509", 15).
+line[ast_ts]("n545042427fdf26b4_1d0f1a294509", 19).
 attr[ast_ts]("n545042427fdf26b4_1d0f1a294509", text, "start").
 child[ast_ts]("n545042427fdf26b4_46b29a578fc3", parameters, 0, "n545042427fdf26b4_3d3c9124d221").
 node[ast_ts]("n545042427fdf26b4_3d3c9124d221", php, formal_parameters, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_3d3c9124d221", 15).
+line[ast_ts]("n545042427fdf26b4_3d3c9124d221", 19).
 child[ast_ts]("n545042427fdf26b4_3d3c9124d221", c, 0, "n545042427fdf26b4_dfb2a9a57390").
 node[ast_ts]("n545042427fdf26b4_dfb2a9a57390", php, simple_parameter, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_dfb2a9a57390", 15).
+line[ast_ts]("n545042427fdf26b4_dfb2a9a57390", 19).
 child[ast_ts]("n545042427fdf26b4_dfb2a9a57390", type, 0, "n545042427fdf26b4_dbbbf396c3ab").
 node[ast_ts]("n545042427fdf26b4_dbbbf396c3ab", php, primitive_type, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_dbbbf396c3ab", 15).
+line[ast_ts]("n545042427fdf26b4_dbbbf396c3ab", 19).
 attr[ast_ts]("n545042427fdf26b4_dbbbf396c3ab", text, "int").
 child[ast_ts]("n545042427fdf26b4_dfb2a9a57390", name, 0, "n545042427fdf26b4_6cba9770282c").
 node[ast_ts]("n545042427fdf26b4_6cba9770282c", php, variable_name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_6cba9770282c", 15).
+line[ast_ts]("n545042427fdf26b4_6cba9770282c", 19).
 child[ast_ts]("n545042427fdf26b4_6cba9770282c", c, 0, "n545042427fdf26b4_6a6f61fb515e").
 node[ast_ts]("n545042427fdf26b4_6a6f61fb515e", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_6a6f61fb515e", 15).
+line[ast_ts]("n545042427fdf26b4_6a6f61fb515e", 19).
 attr[ast_ts]("n545042427fdf26b4_6a6f61fb515e", text, "n").
 child[ast_ts]("n545042427fdf26b4_46b29a578fc3", return_type, 0, "n545042427fdf26b4_b9adb9ec165a").
 node[ast_ts]("n545042427fdf26b4_b9adb9ec165a", php, primitive_type, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_b9adb9ec165a", 15).
+line[ast_ts]("n545042427fdf26b4_b9adb9ec165a", 19).
 attr[ast_ts]("n545042427fdf26b4_b9adb9ec165a", text, "void").
 child[ast_ts]("n545042427fdf26b4_46b29a578fc3", body, 0, "n545042427fdf26b4_0dc924e7b6f3").
 node[ast_ts]("n545042427fdf26b4_0dc924e7b6f3", php, compound_statement, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_0dc924e7b6f3", 15).
+line[ast_ts]("n545042427fdf26b4_0dc924e7b6f3", 19).
 child[ast_ts]("n545042427fdf26b4_0dc924e7b6f3", c, 0, "n545042427fdf26b4_1ca0bbef2f52").
 node[ast_ts]("n545042427fdf26b4_1ca0bbef2f52", php, expression_statement, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_1ca0bbef2f52", 15).
+line[ast_ts]("n545042427fdf26b4_1ca0bbef2f52", 19).
 child[ast_ts]("n545042427fdf26b4_1ca0bbef2f52", c, 0, "n545042427fdf26b4_f7b45cc3c3e9").
 node[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", php, member_call_expression, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", 15).
+line[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", 19).
 child[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", object, 0, "n545042427fdf26b4_d299048af748").
 node[ast_ts]("n545042427fdf26b4_d299048af748", php, variable_name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_d299048af748", 15).
+line[ast_ts]("n545042427fdf26b4_d299048af748", 19).
 child[ast_ts]("n545042427fdf26b4_d299048af748", c, 0, "n545042427fdf26b4_1923fe7710ad").
 node[ast_ts]("n545042427fdf26b4_1923fe7710ad", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_1923fe7710ad", 15).
+line[ast_ts]("n545042427fdf26b4_1923fe7710ad", 19).
 attr[ast_ts]("n545042427fdf26b4_1923fe7710ad", text, "this").
 child[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", name, 0, "n545042427fdf26b4_e96935b8ccc8").
 node[ast_ts]("n545042427fdf26b4_e96935b8ccc8", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_e96935b8ccc8", 15).
+line[ast_ts]("n545042427fdf26b4_e96935b8ccc8", 19).
 attr[ast_ts]("n545042427fdf26b4_e96935b8ccc8", text, "log").
 child[ast_ts]("n545042427fdf26b4_f7b45cc3c3e9", arguments, 0, "n545042427fdf26b4_87ff2768392b").
 node[ast_ts]("n545042427fdf26b4_87ff2768392b", php, arguments, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_87ff2768392b", 15).
+line[ast_ts]("n545042427fdf26b4_87ff2768392b", 19).
 child[ast_ts]("n545042427fdf26b4_87ff2768392b", c, 0, "n545042427fdf26b4_d69e719006c0").
 node[ast_ts]("n545042427fdf26b4_d69e719006c0", php, argument, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_d69e719006c0", 15).
+line[ast_ts]("n545042427fdf26b4_d69e719006c0", 19).
 child[ast_ts]("n545042427fdf26b4_d69e719006c0", c, 0, "n545042427fdf26b4_74ef9a0814ad").
 node[ast_ts]("n545042427fdf26b4_74ef9a0814ad", php, variable_name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_74ef9a0814ad", 15).
+line[ast_ts]("n545042427fdf26b4_74ef9a0814ad", 19).
 child[ast_ts]("n545042427fdf26b4_74ef9a0814ad", c, 0, "n545042427fdf26b4_6e1b052bdbf8").
 node[ast_ts]("n545042427fdf26b4_6e1b052bdbf8", php, name, "src/Server.php").
-line[ast_ts]("n545042427fdf26b4_6e1b052bdbf8", 15).
+line[ast_ts]("n545042427fdf26b4_6e1b052bdbf8", 19).
 attr[ast_ts]("n545042427fdf26b4_6e1b052bdbf8", text, "n").
 file[ast_ts]("n27425e15a30a7b45_root", "src/Util/Checker.php", php).
 node[ast_ts]("n27425e15a30a7b45_root", php, program, "src/Util/Checker.php").
@@ -548,3 +672,36 @@ child[ast_ts]("n27425e15a30a7b45_25b513b25796", c, 1, "n27425e15a30a7b45_8928274
 node[ast_ts]("n27425e15a30a7b45_892827405286", php, arguments, "src/Util/Checker.php").
 line[ast_ts]("n27425e15a30a7b45_892827405286", 6).
 attr[ast_ts]("n27425e15a30a7b45_892827405286", text, "()").
+file[ast_ts]("n9ddef7a5c6d47afc_root", "src/polyfill.php", php).
+node[ast_ts]("n9ddef7a5c6d47afc_root", php, program, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_root", 1).
+last[ast_ts]("n9ddef7a5c6d47afc_root", 2).
+child[ast_ts]("n9ddef7a5c6d47afc_root", c, 0, "n9ddef7a5c6d47afc_7140f9e1dba4").
+node[ast_ts]("n9ddef7a5c6d47afc_7140f9e1dba4", php, php_tag, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_7140f9e1dba4", 1).
+attr[ast_ts]("n9ddef7a5c6d47afc_7140f9e1dba4", text, "<?php").
+child[ast_ts]("n9ddef7a5c6d47afc_root", c, 1, "n9ddef7a5c6d47afc_08749cb3ee1c").
+node[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", php, function_definition, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", 2).
+child[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", name, 0, "n9ddef7a5c6d47afc_42097dead89b").
+node[ast_ts]("n9ddef7a5c6d47afc_42097dead89b", php, name, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_42097dead89b", 2).
+attr[ast_ts]("n9ddef7a5c6d47afc_42097dead89b", text, "legacy_fn").
+child[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", parameters, 0, "n9ddef7a5c6d47afc_9aa245e0abb3").
+node[ast_ts]("n9ddef7a5c6d47afc_9aa245e0abb3", php, formal_parameters, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_9aa245e0abb3", 2).
+attr[ast_ts]("n9ddef7a5c6d47afc_9aa245e0abb3", text, "()").
+child[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", return_type, 0, "n9ddef7a5c6d47afc_139a372d828d").
+node[ast_ts]("n9ddef7a5c6d47afc_139a372d828d", php, primitive_type, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_139a372d828d", 2).
+attr[ast_ts]("n9ddef7a5c6d47afc_139a372d828d", text, "int").
+child[ast_ts]("n9ddef7a5c6d47afc_08749cb3ee1c", body, 0, "n9ddef7a5c6d47afc_b6b010c34aed").
+node[ast_ts]("n9ddef7a5c6d47afc_b6b010c34aed", php, compound_statement, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_b6b010c34aed", 2).
+child[ast_ts]("n9ddef7a5c6d47afc_b6b010c34aed", c, 0, "n9ddef7a5c6d47afc_d8afdfae26e0").
+node[ast_ts]("n9ddef7a5c6d47afc_d8afdfae26e0", php, return_statement, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_d8afdfae26e0", 2).
+child[ast_ts]("n9ddef7a5c6d47afc_d8afdfae26e0", c, 0, "n9ddef7a5c6d47afc_d78d2898cf75").
+node[ast_ts]("n9ddef7a5c6d47afc_d78d2898cf75", php, integer, "src/polyfill.php").
+line[ast_ts]("n9ddef7a5c6d47afc_d78d2898cf75", 2).
+attr[ast_ts]("n9ddef7a5c6d47afc_d78d2898cf75", text, "1").

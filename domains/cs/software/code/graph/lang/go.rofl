@@ -31,6 +31,7 @@ ts_typed(go, parameter_declaration, name, type). ts_typed(go, var_spec, name, ty
 ts_assign(go, var_spec, name, value).
 ts_return(go, return_statement).
 ts_string(go, interpreted_string_literal).  ts_string(go, raw_string_literal).
+ts_args(go, call_expression, arguments).  ts_index(go, index_expression, operand, index).
 
 -- the struct and the interface: a type that holds members
 decl[type](T, struct)    :- ts_named[ast_ts](T, type, _, _), child[ast_ts](T, type, 0, S), ts_k[ast_ts](S, go, struct_type).
@@ -54,3 +55,6 @@ binds[value](S, N)         :- go_spec[ast_ts](S, _, _), child[ast_ts](S, name, 0
 binds[value](S, N)         :- go_spec[ast_ts](S, _, Path), not child[ast_ts](S, name, 0, _), C is str_segs(Path, "/"), K is C - 1,
                               N is str_seg(Path, "/", K).
 spread_props[value](S, 0, P) :- go_spec[ast_ts](S, P, _), child[ast_ts](S, name, 0, X), ts_k[ast_ts](X, go, dot).
+
+ts_returns(go, function_declaration, result).  ts_returns(go, method_declaration, result).
+ts_tparams(go, type_parameter_list).

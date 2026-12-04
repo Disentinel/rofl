@@ -31,7 +31,7 @@ rust/target/
 
 # bench crates under rust/ carry their own target dirs
 rust/*/target/
-domains/**/target/
+**/target/
 rust/tools/*/target/
 domains/cs/software/code/lang/js/scanner/oxc_scan/target/
 rust/storebench/traces/
@@ -50,3 +50,4 @@ vscode/visual/out/
 
 # answers and readings kept under the hash of what they are a function of (scripts/keep.ts)
 .cache/
+_site/

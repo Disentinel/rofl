@@ -668,6 +668,44 @@ impl Session {
         Ok(Some(Staged { rest, parts }))
     }
 
+    /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
+    /// pass, then `now` in. In a world that cut a book, a text's cut lines stand as the lemmas of the files they name:
+    /// `was`'s as the world holds them, `now`'s proved by each file's lower stage alone without them (`as_staged`).
+    /// Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
+    /// is left dirty to be evaluated whole.
+    pub fn swap_delta(&mut self, was: &str, now: &str) -> Result<Result<(usize, usize), String>, String> {
+        let mut held = self.lemmas_by_file();
+        let files = Part::of_text(was).into_iter().chain(Part::of_text(now)).map(|p| p.file);
+        let old: Vec<Part> = files.map(|file| Part { lemmas: held.remove(&file).unwrap_or_default(), file, sum: 0 }).collect();
+        let (was_rest, now_rest, given) = match self.as_staged(now, &old)? {
+            Some(st) => {
+                let books = self.cut_books();
+                let books: Vec<&str> = books.iter().map(String::as_str).collect();
+                (rofl_parse::without_books(was, &books).0, st.rest, st.parts.into_iter().flat_map(|(_, l)| l).collect::<Vec<_>>())
+            }
+            None => (was.to_string(), now.to_string(), Vec::new()),
+        };
+        let mut was_ids = self.facts_of(&was_rest)?.0;
+        was_ids.extend(old.iter().flat_map(|p| p.lemmas.iter().copied()));
+        let mut stays: HashSet<FactId> = self.facts_of(&now_rest)?.0.into_iter().collect();
+        stays.extend(self.lemma_ids(&given));
+        let out: Vec<FactId> = was_ids.into_iter().filter(|f| !stays.contains(f)).collect();
+        // (the lemmas going are those of files whose lower stage is proved again here: `refuses_retracting` lets them go)
+        self.eval.retaking = !old.is_empty();
+        let taken = self.retract_set_delta(&out);
+        self.eval.retaking = false;
+        match (taken?, self.load_delta_given(&now_rest, None, &given)) {
+            (_, Err(d)) => Err(d.join("; ")),
+            (Err(why), _) | (_, Ok((_, Addition::Full(why)))) => Ok(Err(why)),
+            (Ok(_), Ok((n, _))) => Ok(Ok((out.len(), n + given.len()))),
+        }
+    }
+
+    /// The books the world cut below its stage, by name.
+    fn cut_books(&mut self) -> Vec<String> {
+        self.eval.cut_stage().map_or_else(Vec::new, |st| st.cut.iter().map(|b| self.eval.h.name(*b).to_string()).collect())
+    }
+
     /// The facts of `lemmas` this world holds as given.
     pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
         lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
@@ -1216,6 +1254,8 @@ impl Session {
         if crate::program::sealed_rels(&mut self.eval).contains(&rel) && brk!("ask_sealed_answers" => false; true) {
             return Ok(self.sealed_answer(&args, t0));
         }
+        // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
+        self.settle()?;
         if let Some(m) = self.eval.outside_cone(rel) {
             return Err(m);
         }
@@ -1897,8 +1937,8 @@ impl Session {
     /// Every `[lemma …]` of a `why` text set in its proof: its file's lower stage evaluated again in a fork of this
     /// world, the lemma's `why` read there. A lemma whose file this world was not given the text of stays.
     fn unfold_lemmas(&mut self, text: String) -> Result<String, String> {
-        let Some(texts) = self.eval.lower_texts.clone() else { return Ok(text) };
         let Some(st) = self.eval.cut_stage() else { return Ok(text) };
+        let Some(texts) = self.eval.lower_texts() else { return Ok(text) };
         let mut lows: HashMap<String, Session> = HashMap::new();
         let mut out = String::new();
         for line in text.lines() {
@@ -1917,7 +1957,13 @@ impl Session {
             }
             let low = lows.get_mut(file).expect("put above");
             let pad = &line[..line.len() - body.len()];
-            for l in low.why_all(key)?.lines() {
+            // a lemma its file's lower stage alone does not prove (it read a fact of another file) stays a lemma
+            let Ok(proof) = low.why_all(key) else {
+                out.push_str(line);
+                out.push('\n');
+                continue;
+            };
+            for l in proof.lines() {
                 out.push_str(pad);
                 out.push_str(l);
                 out.push('\n');
@@ -2240,6 +2286,18 @@ fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, Stri
 /// ONE RUN OF A PROGRAM THE WORLD NAMES (docs/intents.md, phase 3): a scanner, the request its last argument, or an
 /// exec adapter (src/adapter.rs), its batch on its standard input. Either is answered from the storeroom while every
 /// stamp of what it said it read holds, and kept there when it said what it read.
+/// A scanner named by a bare name the PATH does not hold is taken from beside the engine, where a package lays every
+/// library's scanner (ts_tree, rs_tree); never the engine itself, which `rofl scan` names through the PATH.
+fn beside_engine(prog: &str) -> std::path::PathBuf {
+    let exe = format!("{prog}{}", std::env::consts::EXE_SUFFIX);
+    let on_path = || std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()));
+    if prog.contains(['/', '\\']) || on_path() { return prog.into(); }
+    let me = std::env::current_exe().ok().and_then(|m| m.canonicalize().ok());
+    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe))
+        .filter(|c| c.is_file() && c.canonicalize().ok() != me)
+        .unwrap_or_else(|| prog.into())
+}
+
 pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inherit: bool) -> Result<String, String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -2250,7 +2308,7 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     let previous = kept.as_deref().filter(|k| inherit && k.exists() && crate::brk!("scan_previous_ignored" => false; true));
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
-    let mut c = Command::new(prog);
+    let mut c = Command::new(beside_engine(prog));
     match previous {
         Some(p) => c.env("ROFL_SCAN_PREVIOUS", p),
         None => c.env_remove("ROFL_SCAN_PREVIOUS"),

@@ -24,7 +24,7 @@ const manifest = (tgz: string) => JSON.parse(spawnSync('tar', ['-xzOf', path.joi
 function versions(tag: string): string[] {
   const bad: string[] = [], want = tag.replace(/^rofl-nb-/, '');
   if (want !== version) bad.push(`the tag ${tag} is version ${want}, and package.json is ${version}`);
-  const names = ['@grafema/rofl', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
+  const names = ['@grafema/rofl', '@grafema/rofl-visual', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
   for (const name of names) {
     const tgz = `${name.slice(1).replace('/', '-')}-${version}.tgz`;
     if (!tarballs.includes(tgz)) { bad.push(`${tgz} is not in ${DIST}`); continue; }
@@ -115,6 +115,16 @@ const noPath = { ...user(prefix, path.join(tmp, 'home-nopath')), PATH: [tools, '
 const unstarted = run(rofl, ['ask', 'depends[code](F, G)', '@js', 'w.rofl'], work, noPath);
 said(unstarted.status === 5 && unstarted.stdout.includes('[partial: a scan failed') && unstarted.stderr.includes('a scan failed') && unstarted.stderr.includes('rofl: '),
   'FAULT the same world with no rofl on PATH: its scanner cannot start, the answer is partial (exit 5), the failure said', `exit ${unstarted.status}, ${JSON.stringify(unstarted.stdout)}, stderr ${JSON.stringify(unstarted.stderr.slice(0, 300))}`);
+
+// the code graph of any language (@cs/software/code/graph): its world file scans a Python folder with ts_tree, which the
+// platform package lays beside the engine, with no ts_tree on PATH
+const py = path.join(work, 'py');
+mkdirSync(path.join(py, 'src'), { recursive: true });
+writeFileSync(path.join(py, 'src/a.py'), 'import os\n\ndef f():\n    return os.getcwd()\n\ndef g():\n    return f()\n');
+writeFileSync(path.join(py, 'world.rofl'), 'uses("cs/software/code/graph").\nscan_root(graph, "src").\n');
+const graph = run('rofl', ['ask', 'symbol[graph](D, function, N)', 'world.rofl'], py, env);
+said(graph.status === 0 && graph.stdout.includes('N = "f"') && graph.stdout.includes('N = "g"'), 'a world of @cs/software/code/graph scans Python with the ts_tree beside the engine',
+  `exit ${graph.status}, ${JSON.stringify(graph.stdout)}${graph.stderr ? ` stderr ${JSON.stringify(graph.stderr.slice(0, 300))}` : ''}`);
 
 // what the command costs in front of the engine: one question from the kept world, ten times through it and ten times to the binary itself
 const pkgDir = path.join(prefix, 'lib/node_modules/@grafema/rofl'), engineBin = path.join(prefix, `lib/node_modules/@grafema/rofl-${own}/bin/rofl`);

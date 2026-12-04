@@ -11,13 +11,14 @@
 //! that takes more than the quarter left passes the wall. So the watcher keeps the largest rise it has seen between
 //! two looks, and when the next such rise would reach the edge while the evaluation has not stopped, it says so and
 //! ends the process itself, exit 5, before the kernel does it without a word.
-use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_USED};
+use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_OWN, MEMORY_USED, MEMORY_WHOSE};
 use std::sync::atomic::Ordering::Relaxed;
 
 const RESERVE_MIN: i64 = 256 << 20;
 
-/// Used, may-use and the edge where the system takes the memory back by killing, in bytes, as measured now.
-type Measure = Box<dyn Fn() -> Option<(i64, i64, i64)> + Send>;
+/// Used, may-use, the edge where the system takes the memory back by killing, and what of the used is this
+/// process's own, in bytes, as measured now.
+type Measure = Box<dyn Fn() -> Option<(i64, i64, i64, i64)> + Send>;
 
 fn read(p: &str) -> Option<String> {
     std::fs::read_to_string(p).ok()
@@ -60,6 +61,12 @@ fn cgroup() -> Option<(String, i64, bool)> {
     best.map(|(d, l)| (d, l, v2))
 }
 
+/// This process's anonymous and shared resident memory, what a cgroup counts of it (Linux).
+fn own() -> i64 {
+    let Some(text) = read("/proc/self/status") else { return 0 };
+    ["RssAnon:", "RssShmem:"].iter().filter_map(|k| text.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok())).sum::<i64>() << 10
+}
+
 fn meminfo(key: &str) -> Option<i64> {
     read("/proc/meminfo")?.lines().find_map(|l| l.strip_prefix(key)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok().map(|k| k << 10))
 }
@@ -94,15 +101,18 @@ fn measure() -> Option<Measure> {
         let keys: &[&str] = if v2 { &["anon", "shmem"] } else { &["total_rss", "total_shmem"] };
         stat(&dir, keys)?;
         let may = limit - (limit / 4).max(RESERVE_MIN.min(limit / 2));
-        return Some(Box::new(move || stat(&dir, keys).map(|u| (u, may, limit))));
+        let _ = MEMORY_WHOSE.set(format!("the memory limit of this container (cgroup {dir}, {}), which every process in it shares,", crate::load::gb(limit)));
+        return Some(Box::new(move || stat(&dir, keys).map(|u| (u, may, limit, own()))));
     }
     if let (Some(_), Some(total)) = (meminfo("MemAvailable:"), meminfo("MemTotal:")) {
         let reserve = (total / 4).max(RESERVE_MIN);
-        return Some(Box::new(move || meminfo("MemAvailable:").map(|a| (total - a, total - reserve, total))));
+        let _ = MEMORY_WHOSE.set(format!("the memory of this machine ({}), which every process on it shares,", crate::load::gb(total)));
+        return Some(Box::new(move || meminfo("MemAvailable:").map(|a| (total - a, total - reserve, total, own()))));
     }
     let total = machine()?;
     footprint()?;
-    Some(Box::new(move || footprint().map(|u| (u, total / 5 * 4, total))))
+    let _ = MEMORY_WHOSE.set(format!("the share of this machine's memory ({}) one process may hold", crate::load::gb(total)));
+    Some(Box::new(move || footprint().map(|u| (u, total / 5 * 4, total, u))))
 }
 
 /// Starts the watcher; without a measure there is no wall, as before. `answers`: whether stdout carries a question
@@ -112,7 +122,7 @@ pub fn watch(answers: Option<bool>) {
     std::thread::spawn(move || {
         let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
-            if let Some((used, may, edge)) = m() {
+            if let Some((used, may, edge, mine)) = m() {
                 // (what is freed is held while the process is well under what it may use, and given back near it)
                 if held != (used < may / 8 * 7) {
                     held = !held;
@@ -123,10 +133,11 @@ pub fn watch(answers: Option<bool>) {
                 MEMORY_USED.store(used, Relaxed);
                 MEMORY_LIMIT.store(may, Relaxed);
                 MEMORY_EDGE.store(edge, Relaxed);
+                MEMORY_OWN.store(mine, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
-                    eprintln!("the world reached the memory this process may use ({} of {}) and did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer; ask over fewer files", gb(used), gb(may), gb(edge), gb(leap));
+                    eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
                     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
                     match answers {
                         Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
