@@ -5,9 +5,9 @@
 -- constructor), and `Net::HTTP.new` is root Net key HTTP. The value of such a call keeps its root: `f = File.open(p);
 -- f.write(d)` is write of "File.open", `s = TCPSocket.new(h, p); s.puts(x)` is puts of "TCPSocket", a local or a field
 -- (@sock = ..) alike. A name the corpus declares anywhere (a `def puts`, a class `File`) is no longer a global root and its
--- calls have no row (named_anywhere). Not read: backticks and %x(), `$stdin.gets`, `$stderr.puts` (a global variable is
--- no ref), `ENV["K"]` (a subscript is no call), `require` (an import by a call: no module_ref).
--- An open with no mode (File.open, Kernel#open) says disk_read and disk_write: the mode is a value, not read.
+-- calls have no row (named_anywhere). Not read: backticks and %x(), `require` (an import by a call: no
+-- module_ref). `$stderr.puts` is a member of the global $stderr, `ENV["K"]` an element of ENV read (`[]`) or written (`[]=`).
+-- The mode of an open decides read or write ("r" when none is given); a mode in a variable keeps both rows.
 
 -- Kernel functions: a bare call reads as root = the method, key ""; Kernel.m reads as root Kernel
 api_effect(ruby, "puts", "", stdout).
@@ -17,7 +17,7 @@ api_effect(ruby, "pp", "", stdout).
 api_effect(ruby, "putc", "", stdout).
 api_effect(ruby, "printf", "", stdout).
 api_effect(ruby, "display", "", stdout).
-api_effect(ruby, "warn", "", stdout).
+api_effect(ruby, "warn", "", stderr).
 api_effect(ruby, "gets", "", stdin).
 api_effect(ruby, "readline", "", stdin).
 api_effect(ruby, "readlines", "", stdin).
@@ -52,7 +52,7 @@ api_effect(ruby, "Kernel", "print", stdout).
 api_effect(ruby, "Kernel", "p", stdout).
 api_effect(ruby, "Kernel", "pp", stdout).
 api_effect(ruby, "Kernel", "printf", stdout).
-api_effect(ruby, "Kernel", "warn", stdout).
+api_effect(ruby, "Kernel", "warn", stderr).
 api_effect(ruby, "Kernel", "gets", stdin).
 api_effect(ruby, "Kernel", "readline", stdin).
 api_effect(ruby, "Kernel", "readlines", stdin).
@@ -152,7 +152,6 @@ api_effect(ruby, "IO", "binwrite", disk_write).
 api_effect(ruby, "IO", "popen", proc_spawn).
 api_effect(ruby, "IO", "sysopen", disk_read).
 api_effect(ruby, "IO", "sysopen", disk_write).
-api_effect(ruby, "IO", "select", net_request).
 api_effect(ruby, "IO", "copy_stream", disk_read).
 api_effect(ruby, "IO", "copy_stream", disk_write).
 api_effect(ruby, "IO", "open", disk_read).
@@ -178,7 +177,6 @@ api_effect(ruby, "Dir", "home", env_read).
 api_effect(ruby, "Dir", "tmpdir", env_read).
 api_effect(ruby, "Dir", "mktmpdir", env_read).
 api_effect(ruby, "Dir", "mktmpdir", disk_write).
-api_effect(ruby, "Dir", "chroot", proc_spawn).
 
 -- FileUtils
 api_effect(ruby, "FileUtils", "mkdir", disk_write).
@@ -192,6 +190,8 @@ api_effect(ruby, "FileUtils", "copy", disk_read).
 api_effect(ruby, "FileUtils", "copy", disk_write).
 api_effect(ruby, "FileUtils", "cp_r", disk_read).
 api_effect(ruby, "FileUtils", "cp_r", disk_write).
+api_effect(ruby, "FileUtils", "cp_lr", disk_read).
+api_effect(ruby, "FileUtils", "cp_lr", disk_write).
 api_effect(ruby, "FileUtils", "copy_file", disk_read).
 api_effect(ruby, "FileUtils", "copy_file", disk_write).
 api_effect(ruby, "FileUtils", "copy_entry", disk_read).
@@ -205,6 +205,7 @@ api_effect(ruby, "FileUtils", "move", disk_write).
 api_effect(ruby, "FileUtils", "ln", disk_write).
 api_effect(ruby, "FileUtils", "ln_s", disk_write).
 api_effect(ruby, "FileUtils", "ln_sf", disk_write).
+api_effect(ruby, "FileUtils", "ln_sr", disk_write).
 api_effect(ruby, "FileUtils", "link", disk_write).
 api_effect(ruby, "FileUtils", "symlink", disk_write).
 api_effect(ruby, "FileUtils", "chmod", disk_write).
@@ -227,7 +228,6 @@ api_effect(ruby, "FileUtils", "compare_file", disk_read).
 api_effect(ruby, "FileUtils", "identical?", disk_read).
 api_effect(ruby, "FileUtils", "cmp", disk_read).
 api_effect(ruby, "FileUtils", "uptodate?", disk_meta).
-api_effect(ruby, "FileUtils", "ls", disk_meta).
 
 -- Pathname, Tempfile, tmpdir, find, zlib files, CSV, YAML, JSON files
 api_effect(ruby, "Pathname", "pwd", os_info).
@@ -238,6 +238,7 @@ api_effect(ruby, "Find", "find", disk_meta).
 api_effect(ruby, "YAML", "load_file", disk_read).
 api_effect(ruby, "YAML", "safe_load_file", disk_read).
 api_effect(ruby, "YAML", "unsafe_load_file", disk_read).
+api_effect(ruby, "SafeYAML", "load_file", disk_read).
 api_effect(ruby, "CSV", "read", disk_read).
 api_effect(ruby, "CSV", "foreach", disk_read).
 api_effect(ruby, "CSV", "readlines", disk_read).
@@ -267,13 +268,12 @@ api_effect(ruby, "Process", "gid", os_info).
 api_effect(ruby, "Process", "egid", os_info).
 api_effect(ruby, "Process", "getpgid", os_info).
 api_effect(ruby, "Process", "getpriority", os_info).
-api_effect(ruby, "Process", "setpriority", os_info).
-api_effect(ruby, "Process", "setsid", proc_signal).
+api_effect(ruby, "Process", "setpriority", proc_state).
 api_effect(ruby, "Process", "times", clock).
 api_effect(ruby, "Process", "clock_gettime", clock).
 api_effect(ruby, "Process", "clock_getres", clock).
 api_effect(ruby, "Process", "getrlimit", os_info).
-api_effect(ruby, "Process", "setrlimit", os_info).
+api_effect(ruby, "Process", "setrlimit", proc_state).
 api_effect(ruby, "Etc", "getlogin", os_info).
 api_effect(ruby, "Etc", "getpwnam", os_info).
 api_effect(ruby, "Etc", "getpwuid", os_info).
@@ -285,7 +285,6 @@ api_effect(ruby, "Etc", "sysconfdir", os_info).
 api_effect(ruby, "Etc", "systmpdir", os_info).
 api_effect(ruby, "Etc", "passwd", os_info).
 api_effect(ruby, "Etc", "group", os_info).
-api_effect(ruby, "RbConfig", "ruby", os_info).
 api_effect(ruby, "Open3", "capture2", proc_spawn).
 api_effect(ruby, "Open3", "capture2e", proc_spawn).
 api_effect(ruby, "Open3", "capture3", proc_spawn).
@@ -311,6 +310,8 @@ api_effect(ruby, "Benchmark", "bmbm", clock).
 api_effect(ruby, "Benchmark", "bmbm", stdout).
 api_effect(ruby, "Benchmark", "benchmark", clock).
 api_effect(ruby, "Benchmark", "benchmark", stdout).
+api_effect(ruby, "Benchmark", "ips", clock).
+api_effect(ruby, "Benchmark", "ips", stdout).
 api_effect(ruby, "Random", "rand", random).
 api_effect(ruby, "Random", "new_seed", random).
 api_effect(ruby, "Random", "urandom", random).
@@ -346,13 +347,6 @@ api_effect(ruby, "STDOUT", "write", stdout).
 api_effect(ruby, "STDOUT", "printf", stdout).
 api_effect(ruby, "STDOUT", "<<", stdout).
 api_effect(ruby, "STDOUT", "flush", stdout).
-api_effect(ruby, "STDOUT", "sync=", stdout).
-api_effect(ruby, "STDERR", "puts", stdout).
-api_effect(ruby, "STDERR", "print", stdout).
-api_effect(ruby, "STDERR", "write", stdout).
-api_effect(ruby, "STDERR", "printf", stdout).
-api_effect(ruby, "STDERR", "<<", stdout).
-api_effect(ruby, "STDERR", "flush", stdout).
 api_effect(ruby, "ARGF", "read", stdin).
 api_effect(ruby, "ARGF", "read", disk_read).
 api_effect(ruby, "ARGF", "gets", stdin).
@@ -493,7 +487,6 @@ api_effect(ruby, "Net.POP3", "start", net_request).
 api_effect(ruby, "Net.POP3", "each_mail", net_request).
 api_effect(ruby, "Net.POP3", "mails", net_request).
 api_effect(ruby, "URI", "open", net_request).
-api_effect(ruby, "URI", "get_response", net_request).
 api_effect(ruby, "OpenURI", "open_uri", net_request).
 
 -- third-party HTTP clients (class methods and the objects a call of the class makes)
@@ -504,7 +497,6 @@ api_effect(ruby, "HTTParty", "patch", net_request).
 api_effect(ruby, "HTTParty", "delete", net_request).
 api_effect(ruby, "HTTParty", "head", net_request).
 api_effect(ruby, "HTTParty", "options", net_request).
-api_effect(ruby, "HTTParty", "send", net_request).
 api_effect(ruby, "Faraday", "get", net_request).
 api_effect(ruby, "Faraday", "post", net_request).
 api_effect(ruby, "Faraday", "put", net_request).
@@ -1194,3 +1186,39 @@ api_effect(ruby, "Resolv.DNS", "getname", dns).
 api_effect(ruby, "Resolv.DNS", "getnames", dns).
 api_effect(ruby, "Resolv.DNS", "getresource", dns).
 api_effect(ruby, "Resolv.DNS", "getresources", dns).
+
+-- what effects.rofl reads besides rows: an element of ENV read or written, the global streams, the mode of File.open ("r"
+-- when none is given; Kernel#open may open a pipe or a URL, so its rows stay), a thread
+api_effect(ruby, "ENV", "[]", env_read).
+api_effect(ruby, "$stderr", "*", stderr).  api_effect(ruby, "STDERR", "*", stderr).  api_effect(ruby, "$stdout", "*", stdout).
+api_effect(ruby, "STDOUT", "*", stdout).  api_effect(ruby, "$stdin", "*", stdin).  api_effect(ruby, "STDIN", "*", stdin).
+api_mode(ruby, "File", "open", 1, "mode", "r").  api_mode(ruby, "File", "new", 1, "mode", "r").
+api_effect(ruby, "Thread", "", thread_start).  api_effect(ruby, "Thread", "start", thread_start).  api_effect(ruby, "Thread", "fork", thread_start).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(ruby, "it", "").  api_none(ruby, "assert_equal", "").  api_none(ruby, "expect", "").  api_none(ruby, "expect", "to").
+api_none(ruby, "assert", "").  api_none(ruby, "eq", "").  api_none(ruby, "describe", "").  api_none(ruby, "raise", "").
+api_none(ruby, "before", "").  api_none(ruby, "expect", "not_to").  api_none(ruby, "include", "").  api_none(ruby, "File", "basename").
+api_none(ruby, "be", "").  api_none(ruby, "RSpec", "describe").  api_none(ruby, "proc", "").
+api_none(ruby, "assert_raises", "").  api_none(ruby, "specify", "").  api_none(ruby, "assert_nil", "").  api_none(ruby, "Class", "").
+api_none(ruby, "block_given?", "").  api_none(ruby, "File", "join").  api_none(ruby, "after", "").
+api_none(ruby, "it_behaves_like", "").  api_none(ruby, "Array", "include?").  api_none(ruby, "extend", "").
+api_none(ruby, "Regexp", "last_match").  api_none(ruby, "let", "").  api_none(ruby, "fail", "").  api_none(ruby, "assert_match", "").
+api_none(ruby, "StringIO", "string").  api_none(ruby, "StringIO", "").  api_none(ruby, "File", "dirname").  api_none(ruby, "raise_error", "").
+api_none(ruby, "lambda", "").  api_none(ruby, "Object", "").  api_none(ruby, "Module", "").  api_none(ruby, "attr_reader", "").
+api_none(ruby, "attr_accessor", "").  api_none(ruby, "alias_method", "").  api_none(ruby, "subject", "").
+api_none(ruby, "method", "").  api_none(ruby, "match", "").  api_none(ruby, "Time", "at").  api_none(ruby, "StringIO", "print").
+api_none(ruby, "Array", "").  api_none(ruby, "skip", "").  api_none(ruby, "enum_for", "").  api_none(ruby, "define_method", "").
+api_none(ruby, "assert_operator", "").  api_none(ruby, "assert_instance_of", "").  api_none(ruby, "Struct", "").
+api_none(ruby, "Hash", "method_defined?").  api_none(ruby, "superclass", "").  api_none(ruby, "method_defined?", "").
+api_none(ruby, "def_delegators", "").  api_none(ruby, "change", "").  api_none(ruby, "Integer", "").
+api_none(ruby, "receive", "").  api_none(ruby, "expect", "to_not").  api_none(ruby, "dup", "").  api_none(ruby, "__method__", "").
+api_none(ruby, "Regexp.last_match", "to_i").  api_none(ruby, "Proc", "").  api_none(ruby, "Hash", "").  api_none(ruby, "throw", "").
+api_none(ruby, "be_a", "").  api_none(ruby, "OpenStruct", "").  api_none(ruby, "Gem", "Version").  api_none(ruby, "loop", "").
+api_none(ruby, "it_should_behave_like", "").  api_none(ruby, "is_expected", "to").
+api_none(ruby, "have_key", "").  api_none(ruby, "__FILE__", "").  api_none(ruby, "superclass", "respond_to?").
+api_none(ruby, "refute_operator", "").  api_none(ruby, "refute_equal", "").  api_none(ruby, "receive", "with").  api_none(ruby, "format", "").
+api_none(ruby, "change", "by").  api_none(ruby, "attr_writer", "").  api_none(ruby, "YAML", "load").
+api_none(ruby, "ruby2_keywords", "").  api_none(ruby, "refute", "").  api_none(ruby, "have_value", "").  api_none(ruby, "catch", "").
+api_none(ruby, "caller_locations", "").  api_none(ruby, "caller", "").  api_none(ruby, "URI", "parse").  api_none(ruby, "StringIO", "putc").
+api_none(ruby, "Regexp", "").  api_none(ruby, "File", "extname").  api_none(ruby, "Base64", "strict_encode64").  api_none(ruby, "Array", "each").

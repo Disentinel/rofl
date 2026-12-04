@@ -14,6 +14,8 @@
 --   call_effect[effect](C, E)          the call C has the effect E
 --   effect_of[effect](F, E)            the function F (or the file, for code at its top) has E: by a call of its own or
 --                                      through a corpus function it calls
+--   read_effect[effect](O, E)          the read O of a library value has E (`os.environ`, `ENV[k]`, `process.env.X`)
+--   decl_effect[effect](D, E)          the declaration D constructs a library value and has E (C++ `std::ifstream in(p);`)
 --   effect(E, Area)                    the vocabulary; Area is what a person asks about: net, disk, os, time, random, io
 --
 -- A row is a fact about a library, not a guess about a program: an API with no row has no effect said
@@ -24,21 +26,55 @@ imports(effect, graph). imports(effect, value). imports(effect, code). imports(e
 -- the vocabulary and the tables' declarations are effects/vocabulary.rofl, shared with the JS model
 
 -- THE ROOT A VALUE IS READ FROM ---------------------------------------------------------------------------------------
+-- the library a spec of no corpus module names, as the tables write it
+-- (a mark `H:` before it, at most two: JS `pkg:node:fs` is fs)
+lib_spec[effect](S, S) :- ext_spec[graph](S), H is str_pre(S, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R), H is str_pre(R, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R1), H is str_pre(R1, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(R1),
+                          A is LH + 1, N is LS - A, R is str_sub(R1, A, N).
+spec_once[effect](S, R) :- ext_spec[graph](S), H is str_pre(S, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(S),
+                           A is LH + 1, N is LS - A, R is str_sub(S, A, N).
 -- a place an import binds: the module itself (`import os`, `const fs = require('fs')`) or one of its names
-ext_bind[effect](B, Spec, "")  :- assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec).
-ext_bind[effect](B, Spec, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, Spec),
-                                  ext_spec[graph](Spec).
+ext_bind[effect](B, R, "")  :- assign[value](_, B, M), module_ref[value](M, S), lib_spec[effect](S, R).
+ext_bind[effect](B, R, Key) :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, S),
+                               lib_spec[effect](S, R), file_of[code](B, P), file_lang[effect](P, L), not api_whole_key(L, Key).
+ext_bind[effect](B, R, "")  :- pattern_prop[value](I, Key, B), assign[value](I, I, M), module_ref[value](M, S),
+                               lib_spec[effect](S, R), file_of[code](B, P), file_lang[effect](P, L), api_whole_key(L, Key).
 -- Zig finds a name at the declaration, the import binds the name inside it (lang/zig.rofl, zig_place)
-ext_bind[effect](D, Spec, "")  :- zig_place(D, B), assign[value](_, B, M), module_ref[value](M, Spec), ext_spec[graph](Spec).
+ext_bind[effect](D, R, "")  :- zig_place(D, B), assign[value](_, B, M), module_ref[value](M, S), lib_spec[effect](S, R).
 -- the root of a value, and the key it was taken under at the root when the import named one
-api_root[effect](O, Spec, K) :- found[graph](O, B, _), ext_bind[effect](B, Spec, K).
-api_root[effect](O, Spec, "") :- module_ref[value](O, Spec), ext_spec[graph](Spec).
--- a name no declaration and no import of the corpus binds: a global of the language or its runtime
-api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not module_ident[effect](O).
+api_root[effect](O, R, K) :- found[graph](O, B, _), ext_bind[effect](B, R, K).
+api_root[effect](O, R, "") :- module_ref[value](O, S), lib_spec[effect](S, R).
+-- a name no declaration and no import of the corpus binds: a global of the language or its runtime; a bare name a method
+-- reads that a field of its class declares is that field (field_read, below)
+api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _),
+                                  not module_ident[effect](O).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
+api_root[effect](O, R, "") :- api_param(L, Name, R), binds[value](B, Name), child[ast_ts](P, c, _, B), ts_k[ast_ts](P, L, parameters),
+                              found[graph](O, B, _).
+-- a package written out where the language names packages in lower case and types in upper: `java.util.Date()` is Date of
+-- "java/util", as after `import java.util.Date`; a name the program does not bind, the first part of a package of the table,
+-- and lower-case members after it, up to five parts
+api_root[effect](M, P, "") :- pkg_known[effect](M, P), not callee[value](_, M).
+api_root[effect](T, P, K) :- pkg_known[effect](M, P), member[value](T, M, K), C is str_sub(K, 0, 1), not api_lower(C),
+                             not callee[value](_, T).
+pkg_head[effect](L, H) :- api_dotted_pkg(L), api_effect(L, R, _, _), H is str_pre(R, "/"), H != "".
+pkg_1[effect](X, H) :- ref[value](X, H), not found[graph](X, _, _), file_of[code](X, F), file_lang[effect](F, L), pkg_head[effect](L, H).
+pkg_2[effect](M, P) :- pkg_1[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_3[effect](M, P) :- pkg_2[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_4[effect](M, P) :- pkg_3[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_5[effect](M, P) :- pkg_4[effect](X, R), member[value](M, X, K), C is str_sub(K, 0, 1), api_lower(C), P is concat(R, concat("/", K)).
+pkg_more[effect](M, P) :- pkg_2[effect](M, P).
+pkg_more[effect](M, P) :- pkg_3[effect](M, P).
+pkg_more[effect](M, P) :- pkg_4[effect](M, P).
+pkg_more[effect](M, P) :- pkg_5[effect](M, P).
+-- only a package some row of the table is under
+pkg_known[effect](M, P) :- pkg_more[effect](M, P), file_of[code](M, F), file_lang[effect](F, L), H is str_pre(P, "/"),
+                           pkg_head[effect](L, H), api_effect(L, R, _, _), N is str_len(P), S is str_sub(R, 0, N), S = P.
 -- a member of a member keeps its root: `os.path.exists` is read as exists of os
-api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
-api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
+-- unless the member between them is a value its table says something of: `System.err.println` is println of what System.err is
+api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _), not said_read[effect](O).
+api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R), not said_read[effect](O).
 
 -- a call the corpus does not place (outside, or a name an import from outside binds, which the graph calls local)
 ext_site[effect](C) :- site[graph](C), not placed[graph](C).
@@ -50,6 +86,53 @@ api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
                                api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), said_root[effect](X, T).
+
+-- A VALUE READ, NOT CALLED: a member of a library value (`os.environ`, `process.env`, `System.err`) or an element of one
+-- (`ENV["HOME"]`, written `[]`; `ENV["HOME"] = v`, written `[]=`). A read the program goes on to use (reads a member or an
+-- element of it, or of the place it is assigned to: `env = process.env; env.HOME`) has the effect of its row; a function merely
+-- named (`xs.map(fs.readFileSync)`, `clock = time.perf_counter`) has none
+root_read[effect](O, R, K) :- member[value](O, X, K), api_root[effect](X, R, ""), not callee[value](_, O).
+root_read[effect](O, T, K) :- member[value](O, X, K), api_root[effect](X, R, K0), K0 != "", T is concat(R, concat(".", K0)),
+                              not callee[value](_, O).
+root_read[effect](O, R, K) :- member_expr[value](O, X, _), api_root[effect](X, R, ""), elem_key[effect](O, K).
+root_read[effect](O, T, K) :- member_expr[value](O, X, _), member[value](X, Y, K0), api_root[effect](Y, R, ""),
+                              T is concat(R, concat(".", K0)), elem_key[effect](O, K).
+api_read[effect](O, R, K) :- root_read[effect](O, R, K).
+api_read[effect](O, R, K) :- member[value](O, X, K), api_via[effect](X, R), not callee[value](_, O).
+elem_key[effect](O, "[]")  :- member_expr[value](O, _, _), not assign[value](_, O, _), not deleted[code](O).
+elem_key[effect](O, "[]=") :- member_expr[value](O, _, _), assign[value](_, O, _).
+elem_key[effect](O, "[]=") :- member_expr[value](O, _, _), deleted[code](O).
+-- a member of a value its table says something of, written or deleted (`process.env.X = v`, `delete process.env.X`), is an
+-- element written of it, `[]=`; called (`os.environ.update(d)`), it is a method of that value (said_call, below)
+said_write[effect](O, T) :- member[value](O, X, _), assign[value](_, O, _), said_root[effect](X, T).
+said_write[effect](O, T) :- member[value](O, X, _), deleted[code](O), said_root[effect](X, T).
+said_root[effect](X, T) :- said_read[effect](X), root_read[effect](X, R, K), T is concat(R, concat(".", K)).
+api_read[effect](O, T, "[]=") :- said_write[effect](O, T).
+read_used[effect](O) :- member[value](_, O, _).
+read_used[effect](O) :- member_expr[value](N, O, _), elem_key[effect](N, "[]").
+read_used[effect](O) :- assign[value](_, B, O), found[graph](N, B, _), obj_read[effect](N).
+read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+-- a mapping its table indexes (`os.environ`, `process.env`) passed whole to a call (`dict(os.environ)`, `env=os.environ`)
+-- is read whole; a function so passed is only named
+read_used[effect](O) :- arg_node[code](_, _, O), said_map[effect](O).
+read_used[effect](O) :- kw_arg[code](_, _, O), said_map[effect](O).
+said_map[effect](O) :- said_root[effect](O, T), lang_of_read[effect](O, L), api_effect(L, T, "[]=", _).
+obj_read[effect](N) :- member[value](_, N, _).
+obj_read[effect](N) :- member_expr[value](_, N, _).
+read_used[effect](O) :- api_read[effect](O, _, K), K = "[]".
+read_used[effect](O) :- api_read[effect](O, _, K), K = "[]=".
+lang_of_read[effect](O, L) :- api_read[effect](O, _, _), file_of[code](O, P), file_lang[effect](P, L).
+said_read[effect](O) :- root_read[effect](O, R, K), file_of[code](O, P), file_lang[effect](P, L), api_effect(L, R, K, _).
+read_effect[effect](O, E) :- api_read[effect](O, R, K), read_used[effect](O), lang_of_read[effect](O, L), api_effect(L, R, K, E).
+
+-- A FIELD READ BY ITS BARE NAME in a method of its class, in a language where a method reads its fields so (implicit_this[code]:
+-- C++, Java, C#), is of the type the field is declared with (`env_->RemoveFile(p)` with `Env* env_;`): no global of that name,
+-- and a member of it is rooted at that type where the corpus does not declare it
+field_type[effect](H, Name, T) :- has[value](H, D), key[value](D, Name), target[value](D, B), declared[value](B, X),
+                                  reads[graph](X, T).
+field_read[effect](O, T) :- ref[value](O, Name), not found[graph](O, _, _), file_of[code](O, P), implicit_this[code](P),
+                            fn_of[code](O, F), contains[graph](H, F), field_type[effect](H, Name, T).
 
 -- Zig reads a member of an imported module under a second root, the namespace next to the module: `std.posix.write` is also write
 -- of "std.posix", for the rows to tell it from `std.fs.File.write`
@@ -57,6 +140,8 @@ api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[
 zig_ns[effect](O, Spec, Ns) :- member[value](O, X, Ns), found[graph](X, D, _), zig_place(D, B), assign[value](_, B, M),
                                module_ref[value](M, Spec), ext_spec[graph](Spec).
 zig_ns[effect](O, Spec, Ns) :- member[value](O, X, _), zig_ns[effect](X, Spec, Ns).
+-- and a name bound to such a chain (`const posix = std.posix;`, `const Io = std.Io;`) reads as the chain
+zig_ns[effect](O, Spec, Ns) :- found[graph](O, D, _), zig_place(D, B), assign[value](_, B, V), zig_ns[effect](V, Spec, Ns).
 -- zig_ns_at(C, T, Key): the call C of Key under the root "Spec.Ns"
 zig_ns_at[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), zig_ns[effect](X, Spec, Ns),
                                 T is concat(Spec, concat(".", Ns)).
@@ -85,24 +170,106 @@ api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
 api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T),
                                 not type_decl[graph](T), not type_var[code](T), not api_call[effect](C, _, _),
                                 not api_mcall[effect](C, _, _).
+api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), field_read[effect](O, T),
+                                not type_decl[graph](T), not type_var[code](T).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
 -- the language of a file, carried up once: [ast_ts] read by a bound file above the cut walks the tree (Zig: the wall)
 file_lang[effect](P, L) :- file[ast_ts](P, _, L).
 lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file_lang[effect](P, L).
-call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E).
-call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_effect(L, R, K, E), not decided[effect](C).
+call_effect[effect](C, E) :- api_at[effect](C, R, _), lang_of_site[effect](C, L), api_effect(L, R, "*", E), not decided[effect](C).
+call_effect[effect](C, E) :- decided_effect[effect](C, E).
 effect_of[effect](F, E) :- caller[graph](F, C), call_effect[effect](C, E).
+effect_of[effect](F, E) :- read_effect[effect](O, E), fn_of[code](O, F).
+effect_of[effect](P, E) :- read_effect[effect](O, E), not fn_of[code](O, _), file_of[code](O, P).
+effect_of[effect](F, E) :- decl_effect[effect](D, E), fn_of[code](D, F).
+
+-- AN ARGUMENT THAT DECIDES: where the table names the argument that says what the call does, a call that gives it a value the
+-- model knows has that value's effect instead of the table's: a mode (`open(p, "rb")` reads, `fopen(p, "a")` writes, `open(p)`
+-- reads by its default), a stream (`fprintf(stderr, ..)`, `print(x, file=sys.stderr)` is stderr). Any other value leaves the rows
+given_arg[effect](C, X) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_mode(L, R, K, I, _, _), arg_node[code](C, I, X).
+given_arg[effect](C, X) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_mode(L, R, K, _, Kw, _), kw_arg[code](C, Kw, X).
+mode_given[effect](C, M) :- given_arg[effect](C, X), literal[value](X, M).
+mode_given[effect](C, M) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_mode(L, R, K, _, _, M), M != "",
+                            not given_arg[effect](C, _).
+-- the letters before a `:` are the mode; after it come an encoding or a compression (`"r:gz"`, `"r:utf-8"`)
+mode_letters[effect](C, M) :- mode_given[effect](C, M), H is str_pre(M, ":"), H = "".
+mode_letters[effect](C, H) :- mode_given[effect](C, M), H is str_pre(M, ":"), H != "".
+decided_effect[effect](C, E) :- mode_letters[effect](C, M), mode_letter(Ch, E), N is str_segs(M, Ch), N > 1.
+decided_effect[effect](C, E) :- mode_letters[effect](C, M), lang_of_site[effect](C, L), api_mode_letter(L, Ch, E),
+                                N is str_segs(M, Ch), N > 1.
+stream_arg[effect](C, X) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_stream(L, R, K, I, _), arg_node[code](C, I, X).
+stream_arg[effect](C, X) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_stream(L, R, K, _, Kw), kw_arg[code](C, Kw, X).
+stream_said[effect](X, E) :- stream_arg[effect](_, X), api_read[effect](X, R, K), lang_of_read[effect](X, L), api_effect(L, R, K, E).
+stream_said[effect](X, E) :- stream_arg[effect](C, X), api_root[effect](X, R, ""), not callee[value](_, X),
+                             lang_of_site[effect](C, L), api_effect(L, R, "", E).
+decided_effect[effect](C, E) :- stream_arg[effect](C, X), stream_said[effect](X, E).
+decided[effect](C) :- decided_effect[effect](C, _).
+-- a method of a generator made with a seed repeats what it gave before: no effect
+seeded[effect](C) :- api_call[effect](C, R, K), lang_of_site[effect](C, L), api_seed(L, R, K, N), eff_argc[effect](C, N).
+seeded[effect](O) :- passes[value](O, Y), seeded[effect](Y).
+seeded[effect](O) :- found[graph](O, B, _), assign[value](_, B, V), seeded[effect](V).
+seeded[effect](O) :- found[graph](O, D, _), target[value](D, B), assign[value](_, B, V), seeded[effect](V).
+seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).
+seeded_field[effect](H, Key) :- assign[value](_, B, V), member[value](B, _, Key), seeded[effect](V), fn_of[code](B, F), contains[graph](H, F),
+                                holder[graph](H).
+decided[effect](C) :- api_mcall[effect](C, _, _), callee[value](C, F), member[value](F, X, _), seeded[effect](X).
+-- how many arguments a call gives: as the language counts them (argc[code]: labels, trailing lambdas), else by position
+eff_argc[effect](C, N) :- argc[code](C, N), api_at[effect](C, _, _).
+eff_argc[effect](C, N) :- arg_node[code](C, _, _), api_at[effect](C, _, _), not argc[code](C, _), N is count(I : arg_node[code](C, I, _)).
+eff_argc[effect](C, 0) :- api_at[effect](C, _, _), not argc[code](C, _), not arg_node[code](C, _, _), not kw_arg[code](C, _, _).
+-- where the number, a name or a literal of the arguments says what a call does, the table writes it so and no plain row
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, N, E), eff_argc[effect](C, N).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_label(L, R, K, Kw, E), kw_arg[code](C, Kw, _).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, I), arg_node[code](C, I, X),
+                             said_root[effect](X, T), api_effect(L, T, "[]=", E).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_lit(L, R, K, I, V, E), arg_node[code](C, I, X),
+                             literal[value](X, V).
+
+-- A DECLARATION THAT CONSTRUCTS (C++ `std::ifstream in(p);`, `std::thread t(f);`): a constructor call of its type, Key ""
+decl_effect[effect](D, E) :- constructs_at[code](D, X), reads[graph](X, T), not type_decl[graph](T), not type_var[code](T),
+                             file_of[code](D, P), file_lang[effect](P, L), api_ctor_decl(L), api_effect(L, T, "", E).
 -- through the calls the graph places by a proof (scope, import, member, this, construct); a call it found only by
 -- name may be another function of that name, so it carries no effect
 proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
 effect_of[effect](F, E) :- proven_call[effect](F, G), effect_of[effect](G, E).
+-- a member of a module of the corpus that the module does not declare is one the program puts there as it runs (Lua's
+-- `fs[name] = fn` over the platform modules luarocks loads): only its own modules below it can, so the call is one of their
+-- functions of that name, and has the effects each of them has
+open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _),
+                               denotes[graph](B, mod(U)), not mod_member[graph](U, Key, _), sub_mod[effect](U, V), mod_member[graph](V, Key, G),
+                               is_symbol[graph](G).
+-- the modules below a module (luarocks.fs.unix, luarocks.fs.unix.tools below luarocks.fs): the ones that can fill it
+sub_mod[effect](U, V) :- submodule[graph](U, _, V).
+sub_mod[effect](U, W) :- sub_mod[effect](U, V), submodule[graph](V, _, W).
+effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+-- WHERE THE MODEL STOPS: a call it neither places in the corpus nor finds in a table (a library API no row says, a call
+-- of a value, a name several symbols could mean, a name found only by name) may do anything, and so may every function
+-- that reaches it by a proof; `rofl why effect_open(F)` names the call. A function with no effect and none open is
+-- effect_free: every call it makes is placed, or said by a row to do nothing outside
+open_site[effect](C) :- site[graph](C), not placed[graph](C), not api_said[effect](C), not open_mod_call[effect](C, _).
+effect_open[effect](F) :- caller[graph](F, C), open_site[effect](C).
+effect_open[effect](F) :- proven_call[effect](F, G), effect_open[effect](G).
+effect_open[effect](F) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_open[effect](G).
+has_effect[effect](F) :- effect_of[effect](F, _).
+effect_free[effect](F) :- symbol[graph](F, K, _), fn_kind[effect](K), not has_effect[effect](F), not effect_open[effect](F).
+fn_kind[effect](function). fn_kind[effect](method).
 -- by name, for a person: the qualified name of the function and the effect
 effect_named[effect](Q, E) :- effect_of[effect](F, E), qname[graph](F, Q).
 
 -- the tables are checked: a row naming no effect, and the outside APIs no row covers, most called first
 api_effect_unknown[audit](L, R, K, E) :- api_effect(L, R, K, E), not effect(E, _).
+-- a call said to do nothing and also to have an effect
+api_none_clash[audit](L, R, K, E) :- api_none(L, R, K), api_effect(L, R, K, E).
 api_said[effect](C) :- call_effect[effect](C, _).
+api_said[effect](C) :- decided[effect](C).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_none(L, R, K).
+-- a call of a function a corpus module fills at load time is the corpus's (open_mod_call), not a library call unknown
+api_said[effect](C) :- open_mod_call[effect](C, _).
+-- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, _, _).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, _).
 -- a call Zig reads under a namespace is counted under it alone, not also under the module
 api_dup[effect](C, R, K) :- zig_ns_at[effect](C, _, _), api_at[effect](C, R, K), not zig_ns_at[effect](C, R, K).
 api_once[effect](C, R, K) :- api_at[effect](C, R, K), not api_dup[effect](C, R, K).

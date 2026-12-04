@@ -91,6 +91,9 @@ edb(ts_wrapper).  -- ts_wrapper(L, K): syntax around one child that every rule s
 edb(ts_implicit_this). -- ts_implicit_this(L): a name a method reads may be a member of its own type (Java, C#)
 edb(ts_member_hides). -- ts_member_hides(L): a member of a method's own type hides a same-named name farther out, whatever the arguments
 edb(ts_import).   -- ts_import(L, K): K imports; the names in it are written, not read, and its rules say what they mean
+edb(ts_args).     -- ts_args(L, K, Field): the arguments of the call K are the children of the list at its Field, in order
+edb(ts_kwarg).    -- ts_kwarg(L, K, NameField, ValueField): an argument written K passes the value at ValueField by the name at NameField
+edb(ts_index).    -- ts_index(L, K, ObjField, KeyField): K reads the element of ObjField at the key KeyField computes
 
 -- what each declared What is in the roles: its book, its decl kind, and whether it holds members
 edb(ts_what).
@@ -187,6 +190,7 @@ assign[value](A, X, V) :- ts_assign(L, K, LF, RF), ts_k[ast_ts](A, L, K), ts_c[a
 ts_place_of[ast_ts](X, N) :- ts_leaf[ast_ts](X, N).
 ts_place_of[ast_ts](X, X) :- ts_member(L, K, _, _), ts_k[ast_ts](X, L, K).
 returns[value](R, E) :- ts_return(L, K), ts_k[ast_ts](R, L, K), ts_c[ast_ts](R, _, 0, E).
+ts_place_of[ast_ts](X, X) :- ts_index(L, K, _, _), ts_k[ast_ts](X, L, K).
 
 -- CALLS, MEMBERS, THE RECEIVER ---------------------------------------------------------------------------------------
 
@@ -208,6 +212,13 @@ ts_type_at[ast_ts](T, N) :- ts_leaf[ast_ts](T, N).
 ts_type_at[ast_ts](T, T) :- ts_member(L, K, _, _), ts_k[ast_ts](T, L, K).
 member[value](N, O, Key) :- ts_member(L, K, OF, KF), ts_k[ast_ts](N, L, K), ts_c[ast_ts](N, OF, 0, O), child[ast_ts](N, KF, 0, KN),
                             ts_text[ast_ts](KN, Key).
+member_expr[value](N, O, E) :- ts_index(L, K, OF, KF), ts_k[ast_ts](N, L, K), ts_c[ast_ts](N, OF, 0, O), ts_c[ast_ts](N, KF, 0, E).
+-- the arguments of a call: arg_node[code](C, I, X) the I-th by position, kw_arg[code](C, Name, X) the one passed by its name
+ts_arg[ast_ts](C, I, X) :- ts_args(L, K, F), ts_k[ast_ts](C, L, K), child[ast_ts](C, F, 0, A), ts_c[ast_ts](A, c, I, X).
+ts_kw[ast_ts](X) :- ts_arg[ast_ts](_, _, X), ts_k[ast_ts](X, L, K), ts_kwarg(L, K, _, _).
+arg_node[code](C, I, X) :- ts_arg[ast_ts](C, I, X), not ts_kw[ast_ts](X).
+kw_arg[code](C, Name, V) :- ts_arg[ast_ts](C, _, X), ts_k[ast_ts](X, L, K), ts_kwarg(L, K, NF, VF), child[ast_ts](X, NF, 0, N),
+                            ts_text[ast_ts](N, Name), ts_c[ast_ts](X, VF, 0, V).
 mark[value](N, this)  :- ts_self(L, K, ""), ts_k[ast_ts](N, L, K).
 mark[value](N, this)  :- ts_self(L, K, T), ts_k[ast_ts](N, L, K), T != "", ts_text[ast_ts](N, T).
 
@@ -277,6 +288,8 @@ ts_wanted[ast_ts](N) :- mark[value](N, super).
 ts_wanted[ast_ts](N) :- member[value](N, _, _).
 ts_wanted[ast_ts](N) :- module_ref[value](N, _).
 ts_wanted[ast_ts](N) :- decl[value](N, import).
+ts_wanted[ast_ts](N) :- member_expr[value](N, _, _).
+ts_wanted[ast_ts](N) :- constructs_at[code](N, _).
 --   file_of[code](N, P)    N is written in the file of root P
 --   scope_of[code](N, S)   S is the nearest scope above N; scope_up[code](S, S2) for a scope
 --   fn_of[code](N, F)      F is the nearest named function above N

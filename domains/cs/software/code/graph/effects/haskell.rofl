@@ -7,8 +7,8 @@
 -- bare name; a name too common to stand alone (system, http, send, recv, bind) carries only the qualified rows. An
 -- action with no argument (`getLine`, `getArgs`, `getCurrentTime`) is a call where it is the whole of a do statement
 -- (`t <- getCurrentTime`, a bare `exitFailure`), and elsewhere (`>>= print`, `mapM_ f =<< getArgs`) a variable that
--- reaches no row. A function of a handle (hPutStrLn, hGetLine, hClose) has no row: the handle may be stdout, a file or a
--- pipe, and the model reads no value. openFile and withFile say read and write, as java and kotlin say of
+-- reaches no row. A function of a handle (hPutStrLn, hPutStr, hPrint) writes where its first argument says when that is
+-- stdout or stderr (api_stream); another handle may be a file or a pipe, and the model reads no value. openFile and withFile say read and write, as java and kotlin say of
 -- RandomAccessFile: the mode is a value, not a name.
 -- Prelude and System.IO: standard streams
 api_effect(haskell, "putStr", "", stdout).
@@ -196,8 +196,8 @@ api_effect(haskell, "removeDirectoryLink", "", disk_delete).
 api_effect(haskell, "System/Directory", "removeDirectoryLink", disk_delete).
 api_effect(haskell, "getCurrentDirectory", "", os_info).
 api_effect(haskell, "System/Directory", "getCurrentDirectory", os_info).
-api_effect(haskell, "setCurrentDirectory", "", os_info).
-api_effect(haskell, "System/Directory", "setCurrentDirectory", os_info).
+api_effect(haskell, "setCurrentDirectory", "", proc_state).
+api_effect(haskell, "System/Directory", "setCurrentDirectory", proc_state).
 api_effect(haskell, "withCurrentDirectory", "", os_info).
 api_effect(haskell, "System/Directory", "withCurrentDirectory", os_info).
 api_effect(haskell, "getHomeDirectory", "", os_info).
@@ -369,3 +369,13 @@ api_effect(haskell, "Network/HTTP/Conduit", "simpleHttp", net_request).
 api_effect(haskell, "Network/HTTP/Conduit", "http", net_request).
 api_effect(haskell, "simpleHTTP", "", net_request).
 api_effect(haskell, "Network/HTTP", "simpleHTTP", net_request).
+
+-- what effects.rofl reads besides rows: the handle a write is given, when it is a standard stream
+api_effect(haskell, "stdout", "", stdout).  api_effect(haskell, "stderr", "", stderr).
+api_effect(haskell, "System/IO", "stdout", stdout).  api_effect(haskell, "System/IO", "stderr", stderr).
+api_stream(haskell, "hPutStrLn", "", 0, "").
+api_stream(haskell, "hPutStr", "", 0, "").
+api_stream(haskell, "hPrint", "", 0, "").
+api_stream(haskell, "System/IO", "hPutStrLn", 0, "").
+api_stream(haskell, "System/IO", "hPutStr", 0, "").
+api_stream(haskell, "System/IO", "hPrint", 0, "").

@@ -37,6 +37,10 @@ ts_assign(ruby, assignment, left, right).
 ts_return(ruby, return).
 ts_wrapper(ruby, parenthesized_statements). ts_wrapper(ruby, argument_list).
 ts_string(ruby, string).
+ts_args(ruby, call, arguments).  ts_kwarg(ruby, pair, key, value).
+ts_index(ruby, element_reference, object, c).
+-- a global variable (`$stderr`) is read by its name, which no declaration of the corpus binds
+ref[value](N, Name) :- ts_k[ast_ts](N, ruby, global_variable), ts_text[ast_ts](N, Name).
 ts_implicit_this(ruby). ts_member_hides(ruby).
 
 -- CALLS: `r.m(...)` reads the member m of r, `m(...)` the name m; `C.new` constructs C

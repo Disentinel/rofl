@@ -9,15 +9,18 @@
 --   call_effect[effect](C, E)      the call C has the effect E
 --   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
 --   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
---   api_unknown[effect](R, K, N)   the outside APIs no row covers, with how often they are called
+--   api_unknown[effect](javascript, R, K, N)   the outside APIs no row says, with how often they are called
 
 imports(effect, value). imports(effect, code). imports(effect, flow). imports(effect, tree). imports(effect, main).
 imports(code, effect). imports(main, effect).
 
--- the module as the table names it: `node:fs` is fs
-lib_spec[effect](S, S) :- external_module[code](S).
-lib_spec[effect](S, R) :- external_module[code](S), H is str_pre(S, ":"), H = "node", LS is str_len(S), N is LS - 5,
-                          R is str_sub(S, 5, N).
+-- the module as the table names it, a mark `H:` before it taken off (api_spec_mark, at most two: `pkg:node:fs` is fs)
+lib_spec[effect](S, S) :- external_module[code](S), H is str_pre(S, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R), H is str_pre(R, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R1), H is str_pre(R1, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(R1),
+                          A is LH + 1, N is LS - A, R is str_sub(R1, A, N).
+spec_once[effect](S, R) :- external_module[code](S), H is str_pre(S, ":"), api_spec_mark(H), LH is str_len(H),
+                           LS is str_len(S), A is LH + 1, N is LS - A, R is str_sub(S, A, N).
 api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
 api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
                               lib_spec[effect](S, R).
@@ -50,4 +53,6 @@ effect_of[effect](F, E) :- calls[code](F, G), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 
 api_said[effect](C) :- call_effect[effect](C, _).
-api_unknown[effect](R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C), N is count(C2 : api_at[effect](C2, R, K)).
+api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
+api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C),
+                                            N is count(C2 : api_at[effect](C2, R, K)).

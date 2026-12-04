@@ -6,6 +6,8 @@
 #include <iostream>
 #include <filesystem>
 #include <random>
+#include <vector>
+#include <algorithm>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -128,4 +130,20 @@ void declared_streams(const char* path, char* buf) {
     in2.read(buf, 4);
     std::ofstream out2;
     out2.write(buf, 4);
+}
+
+class Store {
+    std::FILE* log_;
+    std::random_device rd_;
+ public:
+    void load(const char* p) {
+        std::ifstream in(p);
+        std::thread t(nap);
+        std::fprintf(stderr, "%s", p);
+    }
+};
+
+void prune(std::vector<int>& v, const char* p) {
+    v.erase(std::remove(v.begin(), v.end(), 0), v.end());
+    std::remove(p);
 }

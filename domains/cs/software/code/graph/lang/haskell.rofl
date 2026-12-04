@@ -31,6 +31,12 @@ unit[code](P, U) :- file[ast_ts](P, _, haskell), not hs_has_unit[ast_ts](P), ts_
 hs_call[ast_ts](A, F) :- ts_k[ast_ts](A, haskell, apply), ts_c[ast_ts](A, function, 0, F), not ts_k[ast_ts](F, haskell, apply).
 mark[value](A, call) :- hs_call[ast_ts](A, _).
 callee[value](A, F)  :- hs_call[ast_ts](A, F).
+-- its arguments, one application each: `f x y` is apply(apply(f, x), y), x the argument 0 and y the argument 1
+tree hs_up(A, P).
+hs_up[ast_ts](A, P) :- ts_k[ast_ts](P, haskell, apply), ts_c[ast_ts](P, function, 0, A), ts_k[ast_ts](A, haskell, apply).
+hs_arg_at[ast_ts](C, C, 0) :- hs_call[ast_ts](C, _).
+hs_arg_at[ast_ts](C, P, J) :- hs_arg_at[ast_ts](C, A, I), hs_up[ast_ts](A, P), J is I + 1.
+arg_node[code](C, I, X) :- hs_arg_at[ast_ts](C, A, I), ts_c[ast_ts](A, argument, 0, X).
 -- an action with no argument runs where it is a statement of a do block: the whole of `t <- getCurrentTime` or of a
 -- bare `exitFailure`; a name there is a call of itself
 hs_stmt[ast_ts](V) :- ts_k[ast_ts](D, haskell, do), child[ast_ts](D, statement, _, S), ts_k[ast_ts](S, haskell, exp), child[ast_ts](S, c, 0, V).

@@ -38,6 +38,7 @@ ts_assign(java, variable_declarator, name, value). ts_assign(java, assignment_ex
 ts_return(java, return_statement).
 ts_wrapper(java, parenthesized_expression). ts_wrapper(java, cast_expression).
 ts_string(java, string_literal).
+ts_args(java, method_invocation, arguments).  ts_args(java, object_creation_expression, arguments).
 
 -- IMPORTS: `import a.b.C` binds C to the member C of the package a/b; `import a.b.*` opens the package a/b whole.
 -- The package a file declares is no name it reads.

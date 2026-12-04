@@ -36,6 +36,8 @@ ts_typed(php, property_declaration, c, type).
 ts_assign(php, assignment_expression, left, right).
 ts_return(php, return_statement).
 ts_string(php, string).  ts_string(php, encapsed_string).
+ts_args(php, function_call_expression, arguments).  ts_args(php, member_call_expression, arguments).
+ts_args(php, scoped_call_expression, arguments).
 
 -- a namespace's name as a path: `A\B` is "A/B"
 tree php_next(A, B).

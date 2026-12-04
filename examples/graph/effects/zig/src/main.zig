@@ -48,3 +48,13 @@ pub fn rest() !void {
     try std.posix.kill(1, 15);
     _ = std.c.getpid();
 }
+
+const posix = std.posix;
+const Io = std.Io;
+
+pub fn stop(io: Io, path: []const u8) !void {
+    posix.exit(0);
+    try Io.Dir.deleteFileAbsolute(io, path);
+    try io.sleep(.fromMilliseconds(1), .awake);
+    std.debug.print("bye", .{});
+}

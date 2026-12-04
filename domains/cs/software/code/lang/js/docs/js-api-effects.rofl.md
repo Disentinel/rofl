@@ -17,7 +17,7 @@ default: effect
 >   call_effect[effect](C, E)      the call C has the effect E
 >   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
 >   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
->   api_unknown[effect](R, K, N)   the outside APIs no row covers, with how often they are called
+>   api_unknown[effect](javascript, R, K, N)   the outside APIs no row says, with how often they are called
 
 Reads:
 
@@ -29,6 +29,8 @@ Reads:
 - from js-modules, in the code: [spec_imported](js-modules.rofl.md#spec_imported)
 - from outside these files, in the main:
   - <a id="api_effect"></a>`api_effect`
+  - <a id="api_none"></a>`api_none`
+  - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
 - from outside these files, in the value:
   - <a id="callee"></a>`callee`
@@ -47,18 +49,38 @@ Reads:
 | `code` | `effect` |
 | `main` | `effect` |
 
-> the module as the table names it: `node:fs` is fs
+> the module as the table names it, a mark `H:` before it taken off (api_spec_mark, at most two: `pkg:node:fs` is fs)
 
 <a id="lib_spec"></a>`lib_spec`(S, E) either:
 
-1. if a module S [is an external module](js-dataflow.rofl.md#external_module) and E is S;
-2. if all of:
+1. if all of:
    - a module S [is an external module](js-dataflow.rofl.md#external_module);
    - H is the prefix of S before ":";
-   - H is "node";
-   - LS is the length of S;
-   - N is LS - 5;
-   - E is the substring of S from 5 of length N.
+   - E is S;
+   - unless [`api_spec_mark`](#api_spec_mark)(H);
+2. if all of:
+   - [`spec_once`](#spec_once)(S, E);
+   - H is the prefix of E before ":";
+   - unless [`api_spec_mark`](#api_spec_mark)(H);
+3. if all of:
+   - [`spec_once`](#spec_once)(S, R1);
+   - H is the prefix of R1 before ":";
+   - [`api_spec_mark`](#api_spec_mark)(H);
+   - LH is the length of H;
+   - LS is the length of R1;
+   - X is LH + 1;
+   - N is LS - X;
+   - E is the substring of R1 from X of length N.
+
+<a id="spec_once"></a>`spec_once`(S, R) if all of:
+  - a module S [is an external module](js-dataflow.rofl.md#external_module);
+  - H is the prefix of S before ":";
+  - [`api_spec_mark`](#api_spec_mark)(H);
+  - LH is the length of H;
+  - LS is the length of S;
+  - X is LH + 1;
+  - N is LS - X;
+  - R is the substring of S from X of length N.
 
 <a id="api_root"></a>`api_root`(O, R, N) either:
 
@@ -145,9 +167,12 @@ In the effect:
 
 <a id="area_of"></a>`area_of`(F, X) if [the effect](#effect_of) of F is an effect E and [`effect`](#effect)(E, X).
 
-<a id="api_said"></a>`api_said`(C) if [`call_effect`](#call_effect)(C, something).
+<a id="api_said"></a>`api_said`(C) either:
 
-<a id="api_unknown"></a>`api_unknown`(R, K, N) if all of:
+1. if [`call_effect`](#call_effect)(C, something);
+2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](#api_none)(`javascript`, R, K).
+
+<a id="api_unknown"></a>`api_unknown`(`javascript`, R, K, N) if all of:
   - [`api_at`](#api_at)(C, R, K);
   - N is the number of C2 such that ([`api_at`](#api_at)(C2, R, K));
   - unless [`api_said`](#api_said)(C).

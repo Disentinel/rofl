@@ -5,6 +5,7 @@ local lfs = require("lfs")
 local posix = require("posix")
 local unistd = require("posix.unistd")
 local cjson = require("cjson")
+local fsx = require("fsx")
 
 local M = {}
 
@@ -125,6 +126,20 @@ end
 
 function M.pure(a, b)
   return string.format("%s%s", a, b) .. table.concat({ a, b })
+end
+
+function M.wipe(p)
+  return fsx.remove(p)
+end
+
+local lfs_ok, plfs
+local function init()
+  lfs_ok, plfs = pcall(require, "lfs")
+end
+
+function M.size(p)
+  init()
+  return plfs.attributes(p, "size")
 end
 
 return M

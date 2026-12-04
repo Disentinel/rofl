@@ -5,6 +5,7 @@
 -- call made is rooted at "Root.Key" (`File(p).readText()` is readText of "java/io.File"); a member of a value of a library
 -- type (a parameter `f: File`) is rooted at the type name ("File"). `new`-less constructors read as root package, key Class.
 -- Values of an interface (InputStream, OutputStream, Closeable) may be anything, so they have no row.
+-- `Date()` and `Random()` are told by their arguments (api_argc): with none they read the clock, `Date(t)` and `Random(seed)` do not.
 
 -- kotlin.io and kotlin.system: the console, the process, the clock
 api_effect(kotlin, "println", "", stdout).
@@ -27,7 +28,6 @@ api_effect(kotlin, "kotlinx/datetime", "todayIn", clock).
 api_effect(kotlin, "Clock", "now", clock).
 api_effect(kotlin, "TimeSource", "markNow", clock).
 -- kotlin.random
-api_effect(kotlin, "kotlin/random", "Random", random).
 api_effect(kotlin, "kotlin/random", "nextInt", random).
 api_effect(kotlin, "kotlin/random", "nextLong", random).
 api_effect(kotlin, "kotlin/random", "nextDouble", random).
@@ -90,7 +90,6 @@ api_effect(kotlin, "java/io.File", "canRead", disk_meta).
 api_effect(kotlin, "java/io.File", "canWrite", disk_meta).
 api_effect(kotlin, "java/io.File", "canExecute", disk_meta).
 api_effect(kotlin, "java/io.File", "isHidden", disk_meta).
-api_effect(kotlin, "java/io.File", "isAbsolute", disk_meta).
 api_effect(kotlin, "java/io.File", "getCanonicalPath", disk_meta).
 api_effect(kotlin, "java/io.File", "getCanonicalFile", disk_meta).
 api_effect(kotlin, "java/io.File", "getTotalSpace", disk_meta).
@@ -119,7 +118,6 @@ api_effect(kotlin, "File", "canRead", disk_meta).
 api_effect(kotlin, "File", "canWrite", disk_meta).
 api_effect(kotlin, "File", "canExecute", disk_meta).
 api_effect(kotlin, "File", "isHidden", disk_meta).
-api_effect(kotlin, "File", "isAbsolute", disk_meta).
 api_effect(kotlin, "File", "getCanonicalPath", disk_meta).
 api_effect(kotlin, "File", "getCanonicalFile", disk_meta).
 api_effect(kotlin, "File", "getTotalSpace", disk_meta).
@@ -204,10 +202,8 @@ api_effect(kotlin, "FileInputStream", "available", disk_read).
 api_effect(kotlin, "FileInputStream", "readNBytes", disk_read).
 api_effect(kotlin, "FileInputStream", "getChannel", disk_read).
 api_effect(kotlin, "java/io.FileOutputStream", "write", disk_write).
-api_effect(kotlin, "java/io.FileOutputStream", "flush", disk_write).
 api_effect(kotlin, "java/io.FileOutputStream", "getChannel", disk_write).
 api_effect(kotlin, "FileOutputStream", "write", disk_write).
-api_effect(kotlin, "FileOutputStream", "flush", disk_write).
 api_effect(kotlin, "FileOutputStream", "getChannel", disk_write).
 api_effect(kotlin, "java/io.FileReader", "read", disk_read).
 api_effect(kotlin, "java/io.FileReader", "skip", disk_read).
@@ -253,6 +249,8 @@ api_effect(kotlin, "RandomAccessFile", "writeInt", disk_write).
 api_effect(kotlin, "RandomAccessFile", "writeLong", disk_write).
 api_effect(kotlin, "RandomAccessFile", "writeByte", disk_write).
 api_effect(kotlin, "RandomAccessFile", "setLength", disk_write).
+api_effect(kotlin, "java/nio/channels.FileChannel", "open", disk_read).
+api_effect(kotlin, "java/nio/channels.FileChannel", "open", disk_write).
 api_effect(kotlin, "java/nio/channels/FileChannel", "read", disk_read).
 api_effect(kotlin, "java/nio/channels/FileChannel", "transferTo", disk_read).
 api_effect(kotlin, "java/nio/channels/FileChannel", "size", disk_read).
@@ -545,8 +543,6 @@ api_effect(kotlin, "java/net", "MulticastSocket", net_listen).
 api_effect(kotlin, "java/net", "getByName", dns).
 api_effect(kotlin, "java/net", "getAllByName", dns).
 api_effect(kotlin, "java/net", "getLocalHost", dns).
-api_effect(kotlin, "java/net", "getByAddress", dns).
-api_effect(kotlin, "java/net", "getLoopbackAddress", dns).
 api_effect(kotlin, "java/net/InetAddress", "getByName", dns).
 api_effect(kotlin, "java/net/InetAddress", "getAllByName", dns).
 api_effect(kotlin, "java/net/InetAddress", "getLocalHost", dns).
@@ -584,7 +580,8 @@ api_effect(kotlin, "java/time/ZonedDateTime", "now", clock).
 api_effect(kotlin, "ZonedDateTime", "now", clock).
 api_effect(kotlin, "java/time/OffsetDateTime", "now", clock).
 api_effect(kotlin, "OffsetDateTime", "now", clock).
-api_effect(kotlin, "java/util", "Random", random).
+api_argc(kotlin, "java/util", "Random", 0, random).
+api_argc(kotlin, "java/util", "Date", 0, clock).
 api_effect(kotlin, "java/util", "randomUUID", random).
 api_effect(kotlin, "java/util/UUID", "randomUUID", random).
 api_effect(kotlin, "UUID", "randomUUID", random).
@@ -657,8 +654,6 @@ api_effect(kotlin, "platform/posix", "access", disk_meta).
 api_effect(kotlin, "platform/posix", "realpath", disk_meta).
 api_effect(kotlin, "platform/posix", "faccessat", disk_meta).
 api_effect(kotlin, "platform/posix", "fstatat", disk_meta).
-api_effect(kotlin, "platform/posix", "ferror", disk_meta).
-api_effect(kotlin, "platform/posix", "feof", disk_meta).
 api_effect(kotlin, "platform/posix", "ftell", disk_meta).
 api_effect(kotlin, "platform/posix", "fseek", disk_meta).
 api_effect(kotlin, "platform/posix", "lseek", disk_meta).
@@ -734,7 +729,7 @@ api_effect(kotlin, "platform/posix", "_wstat", disk_meta).
 api_effect(kotlin, "platform/posix", "_wstat64", disk_meta).
 api_effect(kotlin, "platform/posix", "_waccess", disk_meta).
 api_effect(kotlin, "platform/posix", "_wfullpath", disk_meta).
-api_effect(kotlin, "platform/posix", "_wgetcwd", disk_meta).
+api_effect(kotlin, "platform/posix", "_wgetcwd", os_info).
 api_effect(kotlin, "platform/posix", "_wgetenv", env_read).
 api_effect(kotlin, "platform/windows", "CreateFileW", disk_read).
 api_effect(kotlin, "platform/windows", "CreateFileA", disk_read).
@@ -762,7 +757,7 @@ api_effect(kotlin, "platform/windows", "GetFinalPathNameByHandleW", disk_meta).
 api_effect(kotlin, "platform/windows", "GetFileInformationByHandle", disk_meta).
 api_effect(kotlin, "platform/windows", "GetEnvironmentVariableW", env_read).
 api_effect(kotlin, "platform/windows", "GetSystemInfo", os_info).
-api_effect(kotlin, "platform/windows", "GetTickCount", os_info).
+api_effect(kotlin, "platform/windows", "GetTickCount", clock).
 api_effect(kotlin, "platform/windows", "GetComputerNameW", os_info).
 api_effect(kotlin, "platform/windows", "GetSystemTimeAsFileTime", clock).
 api_effect(kotlin, "platform/windows", "GetTickCount64", clock).
@@ -771,7 +766,6 @@ api_effect(kotlin, "platform/windows", "Sleep", sleep).
 api_effect(kotlin, "platform/windows", "ExitProcess", proc_exit).
 api_effect(kotlin, "platform/windows", "TerminateProcess", proc_exit).
 api_effect(kotlin, "platform/windows", "CreateProcessW", proc_spawn).
-api_effect(kotlin, "platform/windows", "WSAStartup", net_connect).
 api_effect(kotlin, "platform/windows", "socket", net_connect).
 api_effect(kotlin, "platform/windows", "connect", net_connect).
 api_effect(kotlin, "platform/windows", "closesocket", net_connect).
@@ -862,3 +856,28 @@ api_effect(kotlin, "java/time.ZonedDateTime", "now", clock).
 api_effect(kotlin, "java/time.OffsetDateTime", "now", clock).
 api_effect(kotlin, "java/util.UUID", "randomUUID", random).
 api_effect(kotlin, "java/sql.DriverManager", "getConnection", net_connect).
+
+-- what effects.rofl reads besides rows: System.err is a value read
+api_effect(kotlin, "System", "err", stderr).
+
+-- a package written out, `java.util.Date()`, is rooted as the import would root it (effects.rofl)
+api_dotted_pkg(kotlin).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_seed(kotlin, "java/util", "Random", 1).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(kotlin, "io/kotest/data", "row").  api_none(kotlin, "listOf", "").  api_none(kotlin, "io/kotest/data/blocking", "forAll").
+api_none(kotlin, "io/kotest/assertions/throwables", "shouldThrow").  api_none(kotlin, "emptyList", "").  api_none(kotlin, "require", "").
+api_none(kotlin, "String", "trimMargin").  api_none(kotlin, "mapOf", "").  api_none(kotlin, "emptyMap", "").  api_none(kotlin, "fail", "").
+api_none(kotlin, "setOf", "").  api_none(kotlin, "mutableListOf", "").  api_none(kotlin, "Regex", "").
+api_none(kotlin, "String", "trimIndent").  api_none(kotlin, "List", "joinToString").  api_none(kotlin, "emptySet", "").
+api_none(kotlin, "arrayOf", "").  api_none(kotlin, "String", "substring").  api_none(kotlin, "Array", "asList").
+api_none(kotlin, "List", "map").  api_none(kotlin, "buildString", "").  api_none(kotlin, "String", "isEmpty").
+api_none(kotlin, "Pair", "toMap").  api_none(kotlin, "String", "split").  api_none(kotlin, "String", "drop").
+api_none(kotlin, "List", "isNotEmpty").  api_none(kotlin, "List", "filterIsInstance").  api_none(kotlin, "Triple", "").
+api_none(kotlin, "mutableSetOf", "").  api_none(kotlin, "mutableListOf", "toList").  api_none(kotlin, "StringBuilder", "append").
+api_none(kotlin, "String", "lowercase").  api_none(kotlin, "Regex", "find").  api_none(kotlin, "Map", "isNotEmpty").
+api_none(kotlin, "generateSequence", "").  api_none(kotlin, "buildList", "").  api_none(kotlin, "kotlin/properties", "ReadOnlyProperty").
+api_none(kotlin, "java/util", "Properties").  api_none(kotlin, "ReplaceWith", "").
+api_none(kotlin, "io/kotest/assertions/throwables.shouldThrow", "let").

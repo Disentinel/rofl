@@ -3,10 +3,10 @@
 -- them: `URLSession.shared.dataTask(...)` is dataTask of "URLSession" (a member of a member keeps its root), `session.dataTask`
 -- with `session: URLSession` is the same by the declared type, and `session.dataTask(with: r).resume()` is resume of
 -- "URLSession.dataTask" (a method of a value an outside call made). A free function (print, exit, arc4random) is the root
--- with key "". A constructor is also the root with key "": `Data(contentsOf: u)` and `Data()` are the same call to the
--- table, so Data, String, FileHandle, URL and Date constructors carry no row (Date() reads the clock, Date(timeIntervalSince1970:)
--- does not); `UUID()` has one, and UUID(uuidString:) pays for it. A property read
--- (`ProcessInfo.processInfo.environment`, `FileHandle.standardOutput`) is no call and reaches no row.
+-- with key "". A constructor is also the root with key "", told by its arguments where they decide (effects.rofl, api_argc
+-- and api_label, at the end): `Date()` reads the clock and `Date(timeIntervalSince1970:)` does not, `Data(contentsOf: u)`
+-- reads a file and `Data()` nothing; `UUID()` has a plain row, and UUID(uuidString:) pays for it. A property read
+-- is a value read (effects.rofl, read_effect): `ProcessInfo.processInfo.environment[k]` reads as a call of environment.
 -- URLSession and the tasks it makes: the network
 api_effect(swift, "URLSession", "dataTask", net_request).
 api_effect(swift, "URLSession", "uploadTask", net_request).
@@ -70,8 +70,9 @@ api_effect(swift, "FileManager", "isExecutableFile", disk_meta).
 api_effect(swift, "FileManager", "isDeletableFile", disk_meta).
 api_effect(swift, "FileManager", "attributesOfItem", disk_meta).
 api_effect(swift, "FileManager", "attributesOfFileSystem", disk_meta).
-api_effect(swift, "FileManager", "contentsEqual", disk_meta).
 api_effect(swift, "FileManager", "displayName", disk_meta).
+api_effect(swift, "Bundle", "path", disk_meta).
+api_effect(swift, "FileManager", "contentsEqual", disk_read).
 api_effect(swift, "FileManager", "contentsOfDirectory", disk_read).
 api_effect(swift, "FileManager", "contents", disk_read).
 api_effect(swift, "FileManager", "contentsAtPath", disk_read).
@@ -93,15 +94,12 @@ api_effect(swift, "FileManager", "trashItem", disk_delete).
 -- Data, NSData, URL, FileHandle, streams, defaults, keychain
 api_effect(swift, "Data", "write", disk_write).
 api_effect(swift, "NSData", "write", disk_write).
-api_effect(swift, "NSData", "contentsOfFile", disk_read).
-api_effect(swift, "NSData", "contentsOf", disk_read).
 api_effect(swift, "URL", "resourceValues", disk_meta).
 api_effect(swift, "URL", "checkResourceIsReachable", disk_meta).
 api_effect(swift, "URL", "checkPromisedItemIsReachable", disk_meta).
 api_effect(swift, "FileHandle", "readToEnd", disk_read).
 api_effect(swift, "FileHandle", "readData", disk_read).
 api_effect(swift, "FileHandle", "read", disk_read).
-api_effect(swift, "FileHandle", "availableData", disk_read).
 api_effect(swift, "FileHandle", "readDataToEndOfFile", disk_read).
 api_effect(swift, "FileHandle", "write", disk_write).
 api_effect(swift, "FileHandle", "synchronize", disk_write).
@@ -171,6 +169,7 @@ api_effect(swift, "fatalError", "", proc_exit).
 api_effect(swift, "kill", "", proc_signal).
 api_effect(swift, "raise", "", proc_signal).
 api_effect(swift, "signal", "", proc_signal).
+api_effect(swift, "sigaction", "", proc_signal).
 api_effect(swift, "killpg", "", proc_signal).
 api_effect(swift, "getenv", "", env_read).
 api_effect(swift, "setenv", "", env_write).
@@ -185,7 +184,7 @@ api_effect(swift, "uname", "", os_info).
 api_effect(swift, "sysctl", "", os_info).
 api_effect(swift, "sysctlbyname", "", os_info).
 api_effect(swift, "getcwd", "", os_info).
-api_effect(swift, "chdir", "", os_info).
+api_effect(swift, "chdir", "", proc_state).
 api_effect(swift, "sysconf", "", os_info).
 -- clock and sleep
 api_effect(swift, "CACurrentMediaTime", "", clock).
@@ -197,9 +196,7 @@ api_effect(swift, "time", "", clock).
 api_effect(swift, "clock", "", clock).
 api_effect(swift, "DispatchTime", "now", clock).
 api_effect(swift, "DispatchWallTime", "now", clock).
-api_effect(swift, "ContinuousClock", "now", clock).
 api_effect(swift, "ContinuousClock", "measure", clock).
-api_effect(swift, "SuspendingClock", "now", clock).
 api_effect(swift, "SuspendingClock", "measure", clock).
 api_effect(swift, "Thread", "sleep", sleep).
 api_effect(swift, "Task", "sleep", sleep).
@@ -242,7 +239,9 @@ api_effect(swift, "puts", "", stdout).
 api_effect(swift, "printf", "", stdout).
 api_effect(swift, "fputs", "", stdout).
 api_effect(swift, "putchar", "", stdout).
-api_effect(swift, "NSLog", "", stdout).
+api_effect(swift, "fflush", "", stdout).
+api_effect(swift, "Swift", "print", stdout).
+api_effect(swift, "NSLog", "", stderr).
 api_effect(swift, "os_log", "", stdout).
 api_effect(swift, "Logger", "debug", stdout).
 api_effect(swift, "Logger", "info", stdout).
@@ -254,3 +253,43 @@ api_effect(swift, "Logger", "critical", stdout).
 api_effect(swift, "Logger", "trace", stdout).
 api_effect(swift, "Logger", "log", stdout).
 api_effect(swift, "readLine", "", stdin).
+
+-- a thread, and the environment of the process (a subscript of it reads as a call of `environment`)
+api_effect(swift, "ProcessInfo", "environment", env_read).
+api_effect(swift, "Thread", "detachNewThread", thread_start).  api_effect(swift, "Thread", "start", thread_start).
+
+-- constructors told by their arguments: none, or the label of one
+api_argc(swift, "Date", "", 0, clock).  api_argc(swift, "NSDate", "", 0, clock).
+api_label(swift, "Date", "", "timeIntervalSinceNow", clock).  api_label(swift, "NSDate", "", "timeIntervalSinceNow", clock).
+api_label(swift, "Data", "", "contentsOf", disk_read).  api_label(swift, "NSData", "", "contentsOf", disk_read).
+api_label(swift, "NSData", "", "contentsOfFile", disk_read).
+api_label(swift, "String", "", "contentsOf", disk_read).  api_label(swift, "String", "", "contentsOfFile", disk_read).
+api_label(swift, "NSString", "", "contentsOf", disk_read).  api_label(swift, "NSString", "", "contentsOfFile", disk_read).
+api_label(swift, "FileHandle", "", "forReadingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forReadingFrom", disk_read).
+api_label(swift, "FileHandle", "", "forWritingAtPath", disk_write).  api_label(swift, "FileHandle", "", "forWritingTo", disk_write).
+api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_read).  api_label(swift, "FileHandle", "", "forUpdatingAtPath", disk_write).
+api_label(swift, "FileHandle", "", "forUpdating", disk_read).  api_label(swift, "FileHandle", "", "forUpdating", disk_write).
+api_label(swift, "InputStream", "", "fileAtPath", disk_read).  api_label(swift, "OutputStream", "", "toFileAtPath", disk_write).
+api_label(swift, "InputStream", "", "url", disk_read).  api_label(swift, "OutputStream", "", "url", disk_write).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(swift, "Array", "").  api_none(swift, "Array", "append").  api_none(swift, "Array", "compactMap").
+api_none(swift, "Array", "contains").  api_none(swift, "Array", "enumerated").  api_none(swift, "Array", "index").
+api_none(swift, "Array", "joined").  api_none(swift, "Array", "map").  api_none(swift, "Array", "reduce").
+api_none(swift, "Array", "removeFirst").  api_none(swift, "Array", "sorted").  api_none(swift, "Data", "append").
+api_none(swift, "Dictionary", "removeValue").  api_none(swift, "Double", "").  api_none(swift, "HTTPURLResponse", "").
+api_none(swift, "Hasher", "combine").  api_none(swift, "Int", "").  api_none(swift, "Issue", "record").  api_none(swift, "JSONDecoder", "").
+api_none(swift, "JSONEncoder", "").  api_none(swift, "JSONSerialization", "data").  api_none(swift, "JSONSerialization", "jsonObject").
+api_none(swift, "KeyedEncodingContainer", "").  api_none(swift, "NSNull", "").  api_none(swift, "NSNumber", "").
+api_none(swift, "Notification", "Name").  api_none(swift, "ObjectIdentifier", "").  api_none(swift, "Result", "").
+api_none(swift, "Result", "mapError").  api_none(swift, "SecCertificateCreateWithData", "").
+api_none(swift, "SecPolicyCreateBasicX509", "").  api_none(swift, "SecPolicyCreateSSL", "").  api_none(swift, "SecTrustSetPolicies", "").
+api_none(swift, "Set", "").  api_none(swift, "Set", "contains").  api_none(swift, "SourceLocation", "").
+api_none(swift, "String", "consoleStylized").  api_none(swift, "String", "consoleText").  api_none(swift, "String", "index").
+api_none(swift, "String", "lowercased").  api_none(swift, "String", "replacingOccurrences").  api_none(swift, "UInt32", "").
+api_none(swift, "UInt64", "").  api_none(swift, "URL", "").  api_none(swift, "URL", "appendingPathComponent").
+api_none(swift, "URLComponents", "").  api_none(swift, "URLCredential", "").  api_none(swift, "URLError", "").
+api_none(swift, "URLQueryItem", "").  api_none(swift, "URLRequest", "").  api_none(swift, "contains", "").
+api_none(swift, "dispatchPrecondition", "").  api_none(swift, "max", "").  api_none(swift, "min", "").
+api_none(swift, "precondition", "").  api_none(swift, "unsafeBitCast", "").  api_none(swift, "withKnownIssue", "").
+api_none(swift, "zip", "").

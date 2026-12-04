@@ -1490,9 +1490,16 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-surface.rofl", ret_nod
 unit_concludes("domains/cs/software/code/lang/js/rules/js-surface.rofl", imports).
 unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", edb).
 unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", effect).
+unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", api_lower).
+unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", mode_letter).
 unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_effect).
+unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_spec_mark).
+unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_whole_key).
+unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_argc).
+unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_none).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", imports).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", lib_spec).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", spec_once).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", api_root).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", api_via).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-api-effects.rofl", ext_site).

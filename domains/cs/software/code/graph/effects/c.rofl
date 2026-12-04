@@ -2,9 +2,10 @@
 -- C has no import binding: a libc or POSIX function is a global root, Root the function's name and Key "" (`fopen(p, "r")` is fopen of "").
 -- A name the corpus declares anywhere (a function, a struct tag, a parameter) is no longer read as the library's: a program that
 -- defines its own `stat`, `send` or `write`, or has a `struct stat`, hides that call. Rows are written for c and objc (objc files call libc).
--- Not told apart, because the model reads no argument: the stream of fprintf (stderr and stdout are both stdout here; fprintf to a file
--- is said as stdout), fgets/fgetc/fscanf/fputs (a file or stdin, no row), read/write (any descriptor, said as disk), open and fopen (the mode is not read: they
--- say disk_read only: opening is a read and the write is said by the write calls; creat and mkstemp create). fflush, fclose, close, fseek, ftell, socket, setsockopt, srand and the string and memory functions have no row.
+-- The arguments that decide (api_mode, api_stream at the end): fopen's mode literal says read or write, the stream of fprintf, fputs
+-- and fwrite says stdout or stderr when it is stdout or stderr; a stream or a mode the model cannot name keeps the rows (fprintf to a
+-- file is said as stdout, fopen as disk_read). Not told apart: fgets/fgetc/fscanf (a file or stdin, no row), read/write (any
+-- descriptor, said as disk), open (its flags are not read: disk_read only; creat and mkstemp create). fflush, fclose, close, fseek, ftell, socket, setsockopt, srand and the string and memory functions have no row.
 
 -- network
 api_effect(c, "connect", "", net_connect).
@@ -52,17 +53,29 @@ api_effect(objc, "curl_multi_perform", "", net_request).
 
 -- disk: open, read, write
 api_effect(c, "fopen", "", disk_read).
+api_effect(c, "fopen", "", disk_write).
 api_effect(objc, "fopen", "", disk_read).
+api_effect(objc, "fopen", "", disk_write).
 api_effect(c, "fopen64", "", disk_read).
+api_effect(c, "fopen64", "", disk_write).
 api_effect(objc, "fopen64", "", disk_read).
+api_effect(objc, "fopen64", "", disk_write).
 api_effect(c, "freopen", "", disk_read).
+api_effect(c, "freopen", "", disk_write).
 api_effect(objc, "freopen", "", disk_read).
+api_effect(objc, "freopen", "", disk_write).
 api_effect(c, "open", "", disk_read).
+api_effect(c, "open", "", disk_write).
 api_effect(objc, "open", "", disk_read).
+api_effect(objc, "open", "", disk_write).
 api_effect(c, "open64", "", disk_read).
+api_effect(c, "open64", "", disk_write).
 api_effect(objc, "open64", "", disk_read).
+api_effect(objc, "open64", "", disk_write).
 api_effect(c, "openat", "", disk_read).
+api_effect(c, "openat", "", disk_write).
 api_effect(objc, "openat", "", disk_read).
+api_effect(objc, "openat", "", disk_write).
 api_effect(c, "creat", "", disk_write).
 api_effect(objc, "creat", "", disk_write).
 api_effect(c, "mkstemp", "", disk_write).
@@ -225,10 +238,10 @@ api_effect(c, "statfs", "", disk_meta).
 api_effect(objc, "statfs", "", disk_meta).
 api_effect(c, "getcwd", "", disk_meta).
 api_effect(objc, "getcwd", "", disk_meta).
-api_effect(c, "chdir", "", disk_meta).
-api_effect(objc, "chdir", "", disk_meta).
-api_effect(c, "fchdir", "", disk_meta).
-api_effect(objc, "fchdir", "", disk_meta).
+api_effect(c, "chdir", "", proc_state).
+api_effect(objc, "chdir", "", proc_state).
+api_effect(c, "fchdir", "", proc_state).
+api_effect(objc, "fchdir", "", proc_state).
 api_effect(c, "flock", "", disk_meta).
 api_effect(objc, "flock", "", disk_meta).
 api_effect(c, "lockf", "", disk_meta).
@@ -307,6 +320,10 @@ api_effect(c, "getlogin", "", os_info).
 api_effect(objc, "getlogin", "", os_info).
 api_effect(c, "getpwuid", "", os_info).
 api_effect(objc, "getpwuid", "", os_info).
+api_effect(c, "sysctl", "", os_info).
+api_effect(objc, "sysctl", "", os_info).
+api_effect(c, "proc_pidinfo", "", os_info).
+api_effect(objc, "proc_pidinfo", "", os_info).
 
 -- environment
 api_effect(c, "getenv", "", env_read).
@@ -368,7 +385,7 @@ api_effect(objc, "getrandom", "", random).
 api_effect(c, "getentropy", "", random).
 api_effect(objc, "getentropy", "", random).
 
--- stdin, stdout (fprintf and vfprintf are stdout: the stream is an argument the model does not read, and stderr is stdout here)
+-- stdin, stdout (fprintf and vfprintf are stdout where the stream is not one the model names: api_stream, at the end)
 api_effect(c, "printf", "", stdout).
 api_effect(objc, "printf", "", stdout).
 api_effect(c, "vprintf", "", stdout).
@@ -396,3 +413,73 @@ api_effect(objc, "getchar_unlocked", "", stdin).
 api_effect(c, "gets", "", stdin).
 api_effect(objc, "gets", "", stdin).
 
+
+-- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fprintf and fputs decides stdout or
+-- stderr (a stream the model cannot name keeps the rows above), a thread is started by pthread_create
+api_mode(c, "fopen", "", 1, "", "").  api_mode(c, "fopen64", "", 1, "", "").  api_mode(c, "freopen", "", 1, "", "").  api_mode(c, "fdopen", "", 1, "", "").
+api_stream(c, "fprintf", "", 0, "").  api_stream(c, "vfprintf", "", 0, "").  api_stream(c, "fputs", "", 1, "").  api_stream(c, "fputc", "", 1, "").
+api_stream(c, "putc", "", 1, "").  api_stream(c, "fwrite", "", 3, "").
+api_effect(c, "stderr", "", stderr).  api_effect(c, "stdout", "", stdout).
+api_effect(c, "pthread_create", "", thread_start).  api_effect(c, "thrd_create", "", thread_start).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(c, "RUN_TEST_CASE", "").  api_none(c, "RUN_TEST_GROUP", "").  api_none(c, "STRCMP_EQUAL", "").
+api_none(c, "TEST", "").  api_none(c, "TEST_ASSERT_BITS", "").  api_none(c, "TEST_ASSERT_BYTES_EQUAL", "").
+api_none(c, "TEST_ASSERT_DOUBLE_IS_DETERMINATE", "").  api_none(c, "TEST_ASSERT_DOUBLE_IS_NAN", "").
+api_none(c, "TEST_ASSERT_DOUBLE_IS_NOT_DETERMINATE", "").  api_none(c, "TEST_ASSERT_DOUBLE_WITHIN", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX16", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX32", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX8", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_INT", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_MEMORY", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_UINT16", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_UINT32", "").  api_none(c, "TEST_ASSERT_EQUAL", "").
+api_none(c, "TEST_ASSERT_EQUAL_DOUBLE", "").  api_none(c, "TEST_ASSERT_EQUAL_DOUBLE_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_FLOAT", "").  api_none(c, "TEST_ASSERT_EQUAL_FLOAT_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX", "").
+api_none(c, "TEST_ASSERT_EQUAL_HEX16", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX32", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX64", "").
+api_none(c, "TEST_ASSERT_EQUAL_HEX64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX8", "").  api_none(c, "TEST_ASSERT_EQUAL_INT", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT16", "").  api_none(c, "TEST_ASSERT_EQUAL_INT16_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT32", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT32_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT64", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT8", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT8_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT_MESSAGE", "").
+api_none(c, "TEST_ASSERT_EQUAL_MEMORY", "").  api_none(c, "TEST_ASSERT_EQUAL_MEMORY_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_PRINT_FLOATING", "").
+api_none(c, "TEST_ASSERT_EQUAL_PRINT_NUMBERS", "").  api_none(c, "TEST_ASSERT_EQUAL_PRINT_UNSIGNED_NUMBERS", "").
+api_none(c, "TEST_ASSERT_EQUAL_PTR", "").  api_none(c, "TEST_ASSERT_EQUAL_PTR_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_PTR_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_STRING", "").
+api_none(c, "TEST_ASSERT_EQUAL_STRING_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_STRING_LEN", "").
+api_none(c, "TEST_ASSERT_EQUAL_STRING_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT16", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT32", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT64", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT8", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT8_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT_ARRAY", "").  api_none(c, "TEST_ASSERT_FALSE", "").
+api_none(c, "TEST_ASSERT_FALSE_MESSAGE", "").  api_none(c, "TEST_ASSERT_FLOAT_IS_DETERMINATE", "").
+api_none(c, "TEST_ASSERT_FLOAT_IS_NOT_DETERMINATE", "").  api_none(c, "TEST_ASSERT_FLOAT_WITHIN", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_HEX16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_HEX32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_HEX8", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_INT", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_INT16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_INT32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_INT8", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_UINT", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_UINT16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_UINT32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_UINT8", "").
+api_none(c, "TEST_ASSERT_HEX16_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX16_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_HEX32_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX32_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_HEX64_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX8_WITHIN", "").
+api_none(c, "TEST_ASSERT_HEX8_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_INT16_WITHIN", "").
+api_none(c, "TEST_ASSERT_INT32_WITHIN", "").  api_none(c, "TEST_ASSERT_INT64_WITHIN", "").  api_none(c, "TEST_ASSERT_INT8_WITHIN", "").
+api_none(c, "TEST_ASSERT_INT_WITHIN", "").  api_none(c, "TEST_ASSERT_INT_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_LESS_THAN", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_HEX16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_HEX32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_HEX8", "").  api_none(c, "TEST_ASSERT_LESS_THAN_INT", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_INT16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_INT32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_INT8", "").  api_none(c, "TEST_ASSERT_LESS_THAN_UINT", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_UINT16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_UINT32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_UINT8", "").  api_none(c, "TEST_ASSERT_MEMORY_ALL_FREE_LIFO_ORDER", "").
+api_none(c, "TEST_ASSERT_NOT_EQUAL", "").  api_none(c, "TEST_ASSERT_NOT_NULL", "").  api_none(c, "TEST_ASSERT_NOT_NULL_MESSAGE", "").
+api_none(c, "TEST_ASSERT_NULL", "").  api_none(c, "TEST_ASSERT_NULL_MESSAGE", "").  api_none(c, "TEST_ASSERT_POINTERS_EQUAL", "").
+api_none(c, "TEST_ASSERT_TRUE", "").  api_none(c, "TEST_ASSERT_TRUE_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT16_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT16_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT32_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT32_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT64_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT8_WITHIN", "").  api_none(c, "TEST_ASSERT_UINT8_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_UINT_WITHIN", "").  api_none(c, "TEST_ASSERT_UINT_WITHIN_MESSAGE", "").  api_none(c, "TEST_CASE", "").
+api_none(c, "TEST_FAIL_MESSAGE", "").  api_none(c, "TEST_GROUP", "").  api_none(c, "TEST_IGNORE", "").
+api_none(c, "TEST_IGNORE_MESSAGE", "").  api_none(c, "TEST_PASS", "").  api_none(c, "TEST_PROTECT", "").
+api_none(c, "UNITY_INTERNAL_PTR", "").  api_none(c, "UNITY_SET_DETAILS", "").  api_none(c, "UNITY_TEST_FAIL", "").
+api_none(c, "UT_PTR_SET", "").  api_none(c, "calloc", "").  api_none(c, "fabs", "").  api_none(c, "free", "").  api_none(c, "isinf", "").
+api_none(c, "isnan", "").  api_none(c, "malloc", "").  api_none(c, "memcpy", "").  api_none(c, "memset", "").  api_none(c, "realloc", "").
+api_none(c, "sprintf", "").  api_none(c, "strcmp", "").  api_none(c, "strcpy", "").  api_none(c, "strlen", "").  api_none(c, "strncmp", "").
+api_none(c, "strstr", "").  api_none(c, "tolower", "").
