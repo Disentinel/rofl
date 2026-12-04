@@ -663,7 +663,7 @@ fn main() {
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
     // a declared function's rows are set against its promise as they are let go; a tree's are kept for its walk
     let keep_promises = std::env::var("MESH_KEEP_PROMISES").is_ok();
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]") || world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| (keep_promises || p.tree) && r.name.split('[').next() == Some(p.rel.as_str())))).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -695,6 +695,10 @@ fn main() {
         }
     }
     let printed = shown.clone();
+    // a promise's rows are gathered to be judged, not printed
+    for (i, r) in prog.rels.iter().enumerate() {
+        shown[i] |= world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| (keep_promises || p.tree) && r.name.split('[').next() == Some(p.rel.as_str())));
+    }
     // a fault over a lattice's value is judged at the end by its closed values
     if prog.hole.is_some() {
         for r in &prog.rels {
