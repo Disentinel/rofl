@@ -15692,3 +15692,9 @@ finding_note(f_str_sub_past_the_end_costs_a_shrug_each, "DECIDED by the owner 20
 addressed_by(f_a_kept_world_grown_to_a_wider_cone_answers_wrong, "rust/rofl/src/bin/rofl").
 finding_note(f_a_kept_world_grown_to_a_wider_cone_answers_wrong, "NOT REPRODUCED 2026-12-03 on main 6d80414 (release): examples/services/src scanned, `call_like[code](C)` then `may_be_node[flow](A, X)` from the kept world (it says it grew its cone below the cut, 1775 lemmas proved again) answers 476 rows, the same rows as a fresh world.").
 finding_note(f_asks_cone_reds_on_the_oxc_roles_worlds, "2026-12-03: not settled. cargo test --release --test asks_cone on main 6d80414, 4 cores: the small tests pass; every_derived_relation_asked..., every_world_answers... and growing_one_cone... ran past 25 minutes and were stopped, so whether they still move between runs is unverified.").
+
+finding(f_the_rust_notebook_said_no_cost, bug).
+recorded(f_the_rust_notebook_said_no_cost, "2026-12-04").
+addressed_by(f_the_rust_notebook_said_no_cost, "playground/rust.ts").
+addressed_by(f_the_rust_notebook_said_no_cost, "scripts/nb_check.ts").
+finding_note(f_the_rust_notebook_said_no_cost, "A notebook run on the Rust engine (playground/rust.ts, rofl serve) said cost 0 steps 0 rows: `rofl serve` answers evaluate with steps and peakRows, but the adapter kept only `partial` and the world it made answered spent() from a TypeScript Rofl that never evaluated. Now the world carries what its evaluate said. The same zero kept R1 of scripts/nb_check.ts red on main (it compared the whole result, cost included, and the TypeScript engine counts its own): R1 now leaves cost out of the comparison and asks instead that each engine says a cost. Side effects: TypeScript 13946 steps, Rust 7541; small: 1566 and 818. Open: a file edited in a kept notebook world (op edit with `was`, #346) answers no steps, so that run says 0.").
