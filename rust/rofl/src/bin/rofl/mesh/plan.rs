@@ -238,6 +238,8 @@ pub struct Dom {
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
     pub derived_by: Option<usize>,
+    /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
+    pub rec: Vec<bool>,
     /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
     pub dominated_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
@@ -1104,6 +1106,12 @@ impl Program {
         if p.arrs.iter().any(|a| a.store == usize::MAX) {
             return Err("a rule read by a key the first planning did not".into());
         }
+        p.rec = vec![false; p.rels.len()];
+        for r in &p.rules {
+            if r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if p.rels[a.rel].stratum == r.stratum) || matches!(b, B::Agg(ai, _) if p.rels[p.aggs[*ai].read].stratum == r.stratum)) {
+                p.rec[r.head.rel] = true;
+            }
+        }
         Ok(p)
     }
 
@@ -1781,8 +1789,9 @@ impl Program {
             if placed {
                 continue;
             }
-            // the positive premise with the most variables bound, then the most constants, the first written on a tie
-            let mut best: Option<(usize, (usize, usize))> = None;
+            // the positive premise with the most variables bound, then not a walk down a tree from an ancestor (every
+            // descendant), then the most constants, the first written on a tie
+            let mut best: Option<(usize, (usize, bool, usize))> = None;
             // an aggregate whose groups no premise binds reads its values as a relation, every group
             let pos_left = left.iter().any(|&x| matches!(body[x], B::Pos(_)));
             let as_atom = |b: &B| -> Option<Atom> {
@@ -1796,7 +1805,8 @@ impl Program {
             for (k, &j) in left.iter().enumerate() {
                 if let Some(a) = as_atom(&body[j]) {
                     let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
-                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, c);
+                    let down = self.rels[a.rel].tree.is_some() && a.args[0].bound(&bound) && !a.args[1].bound(&bound);
+                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, !down, c);
                     if best.is_none_or(|(_, bn)| n > bn) {
                         best = Some((k, n));
                     }

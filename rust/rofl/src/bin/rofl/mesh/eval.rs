@@ -280,6 +280,13 @@ pub struct Cx {
     /// The derivations a fact added under a negation broke (by the fact and the derivation), the rows this change
     /// took out, and whether the firing now is one a negated premise started.
     pub broken: crate::mesh::HashSet<u64>,
+    /// A fact that stands on nothing of its own layer goes only when every derivation of it is broken: the
+    /// derivations found broken, and how many of each fact.
+    counted: crate::mesh::HashSet<u64>,
+    nbroken: crate::mesh::HashMap<u64, u32>,
+    /// A fact of a recursion stands on one derivation whose premises stood before it, each so in turn: its first,
+    /// or the one a change held it by. It may go only when that one breaks.
+    founded: crate::mesh::HashMap<u64, u64>,
     pub gone_rows: Vec<(u32, u32)>,
     pub negseed: bool,
     /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
@@ -1247,6 +1254,9 @@ impl Cx {
             over_rows: Vec::new(),
             retracted: Default::default(),
             broken: Default::default(),
+            counted: Default::default(),
+            nbroken: Default::default(),
+            founded: Default::default(),
             gone_rows: Vec::new(),
             negseed: false,
             folded: Default::default(),
@@ -1369,6 +1379,9 @@ impl Cx {
                 return;
             }
             self.mark(f, true);
+            if prog.rec[rel] {
+                self.founded.insert(f, broken_key(f, wit));
+            }
         } else {
             if wit.len() == 1 && (wit[0] & 0xffff_ffff == AXIOM || wit[0] & 0xffff_ffff == FOLDED) {
                 self.retracted.insert(f);
@@ -1378,6 +1391,23 @@ impl Cx {
             }
             if self.over.contains(&f) {
                 return;
+            }
+            // a fact of no recursion goes when its last derivation breaks; one that may stand on itself may go
+            // at the first, and is held again if a derivation stands (DRed)
+            if prog.rec[rel] {
+                let first = self.founded.get(&f).copied().unwrap_or_else(|| broken_key(f, self.sets[rel].witnesses(i)[0]));
+                if broken_key(f, wit) != first {
+                    return;
+                }
+            } else {
+                if !self.counted.insert(broken_key(f, wit)) {
+                    return;
+                }
+                let n = self.nbroken.entry(f).or_default();
+                *n += 1;
+                if (*n as usize) < self.sets[rel].witnesses(i).len() {
+                    return;
+                }
             }
             self.over_rows.push((rel as u32, i as u32));
             self.mark(f, false);
@@ -3090,6 +3120,11 @@ impl Worker {
     fn enter_epoch(&mut self, e: u64) {
         if e > self.cx.epoch {
             self.cx.epoch = e;
+            for x in [&mut self.cx.over, &mut self.cx.held, &mut self.cx.retracted, &mut self.cx.broken, &mut self.cx.counted] {
+                x.clear();
+            }
+            self.cx.nbroken.clear();
+            self.cx.gone_rows.clear();
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
             self.cx.empty_gone.clear();
             self.cx.empty_come.clear();
@@ -3101,6 +3136,15 @@ impl Worker {
     pub fn epoch_pass(&mut self, t: u64, adds: &mut Option<Vec<(usize, Vec<Val>)>>) -> bool {
         if self.cx.epoch_at != t {
             self.cx.epoch_at = t;
+            if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
+                let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
+                let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+                top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+                for &i in top.iter().take(3) {
+                    let pl = &self.prog.plans[i];
+                    eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(300)]);
+                }
+            }
             self.seal_upto(t);
             let s = rule_layer(t) as u32;
             let prog = Arc::clone(&self.prog);
@@ -3161,11 +3205,17 @@ impl Worker {
                 }
                 HELD => {
                     // what is held: a fact of this layer that may go, with a derivation that still stands
-                    let seeds: Vec<(u32, u32, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
+                    let seeds: Vec<(u32, u32, u64, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
                         let f = at(&self.cx, r, i);
-                        (!self.cx.held.contains(&f) && self.cx.sets[r as usize].witnesses(i as usize).iter().any(|w| self.cx.supported(&prog, f, w))).then_some((r, i, f))
+                        if self.cx.held.contains(&f) {
+                            return None;
+                        }
+                        self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, w)))
                     }).collect();
-                    for (r, i, f) in seeds {
+                    for (r, i, f, k) in seeds {
+                        if prog.rec[r as usize] {
+                            self.cx.founded.insert(f, k);
+                        }
                         self.cx.mark(f, true);
                         self.cx.news.entry(next_round(t)).or_default().push((r, i));
                     }
