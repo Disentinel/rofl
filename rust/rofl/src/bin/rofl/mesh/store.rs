@@ -376,6 +376,33 @@ impl Arrangement {
         (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9)
     }
 
+    /// Its rows held, as before change `before` where it is Some.
+    pub fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
+        let w = self.w.max(1);
+        self.batches.iter().filter(move |b| before.is_none_or(|e| b.tag >> 56 != e)).flat_map(move |b| b.rows.chunks(w).enumerate().filter(move |(i, _)| !b.gone(*i, before)).map(|(_, r)| r))
+    }
+
+    /// The rows change `e` took out and brought.
+    pub fn changed(&self, e: u64) -> (Vec<&[Val]>, Vec<&[Val]>) {
+        let w = self.w.max(1);
+        let (mut out, mut add) = (Vec::new(), Vec::new());
+        for b in &self.batches {
+            if b.tag >> 56 == e {
+                add.extend(b.rows.chunks(w).enumerate().filter(|(i, _)| !b.gone(*i, None)).map(|(_, r)| r));
+            } else if b.dying_e == e {
+                for (k, &x) in b.dying.iter().enumerate().filter(|(_, x)| **x != 0) {
+                    for j in (0..64).filter(|j| x >> j & 1 == 1) {
+                        let i = k * 64 + j;
+                        if !bit(&b.dead, i) {
+                            out.push(&b.rows[i * w..(i + 1) * w]);
+                        }
+                    }
+                }
+            }
+        }
+        (out, add)
+    }
+
     /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
     /// more than twice the newer.
     pub fn seal(&mut self, tag: u64) {

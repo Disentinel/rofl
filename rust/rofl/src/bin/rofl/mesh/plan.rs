@@ -149,7 +149,7 @@ pub struct TreeDef {
     pub rel: usize,
     pub of: usize,
     pub arr: usize,
-    pub ix: std::sync::OnceLock<crate::mesh::tree::Tree>,
+    pub ix: std::sync::OnceLock<crate::mesh::tree::Shared>,
     /// The ids of the closure's rules, the edge and the step, for a why.
     pub edge: String,
     pub step: String,
@@ -1109,9 +1109,14 @@ impl Program {
 
     /// The walk of tree `t`, built on first use from every shard's edges.
     pub fn tree(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>]) -> &crate::mesh::tree::Tree {
+        self.tree_at(t, shards, None).get()
+    }
+
+    /// The walk of tree `t`, built as before change `before` where it is not yet.
+    pub fn tree_at(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>], before: Option<u64>) -> &crate::mesh::tree::Shared {
         let d = &self.trees[t];
         let st = self.arrs[d.arr].store;
-        d.ix.get_or_init(|| crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm))
+        d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))
     }
 
     /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
@@ -1581,7 +1586,7 @@ impl Program {
         for &i in &pos {
             let B::Pos(a) = &body[i] else { unreachable!() };
             // a world kept live fires a change's rows of the layers below too
-            if self.rels[a.rel].stratum == stratum || (LIVE.load(std::sync::atomic::Ordering::Relaxed) && self.rels[a.rel].tree.is_none()) {
+            if self.rels[a.rel].stratum == stratum || LIVE.load(std::sync::atomic::Ordering::Relaxed) {
                 let plan = self.plan(r, Some(i), Some(i))?;
                 self.plans.push(plan);
                 let k = self.plans.len() - 1;
@@ -1600,9 +1605,6 @@ impl Program {
             }
             for i in (0..body.len()).filter(|&i| matches!(body[i], B::Neg(_))) {
                 let B::Neg(a) = &body[i] else { unreachable!() };
-                if self.rels[a.rel].tree.is_some() {
-                    continue;
-                }
                 // every other premise read as it stood before the change
                 let plan = self.plan(r, Some(i), Some(0))?;
                 self.plans.push(plan);

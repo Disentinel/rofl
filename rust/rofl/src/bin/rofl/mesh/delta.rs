@@ -127,14 +127,16 @@ pub fn barred(prog: &Program, negs: bool) -> Vec<bool> {
         barred[t.of] = true;
         barred[t.cnt] = true;
     }
-    for t in &prog.trees {
+    // a closure a change walks again (not in an excise)
+    for t in prog.trees.iter().filter(|_| negs) {
         barred[t.of] = true;
+        barred[t.rel] = true;
     }
     for &(_, r) in &prog.dom_reads {
         barred[r] = true;
     }
     for (i, r) in prog.rels.iter().enumerate() {
-        if r.lat.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || prog.doms.contains_key(&i) {
+        if r.lat.is_some() || r.open || r.thr.is_some() || prog.doms.contains_key(&i) {
             barred[i] = true;
         }
     }
@@ -159,6 +161,7 @@ pub fn can_add(prog: &Program, rels: &[usize], negs: bool) -> bool {
                 todo.push(rule.head.rel);
             }
         }
+        todo.extend(prog.trees.iter().filter(|t| t.of == r).map(|t| t.rel));
     }
     true
 }

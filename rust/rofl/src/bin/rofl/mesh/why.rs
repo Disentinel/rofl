@@ -1582,7 +1582,7 @@ impl<'a> Why<'a> {
             return 0;
         }
         let def = &self.prog.trees[t];
-        let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else { return 0 };
+        let Some(q) = def.ix.get().and_then(|ix| ix.get().parent(d)) else { return 0 };
         let e = self.height(crate::mesh::eval::fid(def.of, &[q, d]));
         let up = if q == p { 0 } else { self.pair_height(t, p, q) };
         e.max(up).saturating_add(1)
@@ -1873,9 +1873,9 @@ impl<'a> Why<'a> {
     fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
         let name = want.split('(').next()?;
         let (t, def) = self.prog.trees.iter().enumerate().find(|(_, d)| self.prog.rels[d.rel].name == name)?;
-        let ix = def.ix.get()?;
+        let ix = def.ix.get()?.get();
         let mut hit = None;
-        ix.each(None, None, |p, d| {
+        ix.each(None, None, None, |p, d| {
             if hit.is_none() && text(self.prog, def.rel, &[p, d]) == want {
                 hit = Some((t, p, d));
             }
@@ -1890,7 +1890,7 @@ impl<'a> Why<'a> {
         if !self.seen.insert(crate::mesh::eval::fid(def.rel, &[p, d])) {
             return self.line(depth, &format!("{head} [above]"));
         }
-        let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else {
+        let Some(q) = def.ix.get().and_then(|ix| ix.get().parent(d)) else {
             return self.line(depth, &format!("{head} [no edge kept]"));
         };
         if q == p {

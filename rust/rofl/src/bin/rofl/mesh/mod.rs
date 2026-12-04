@@ -119,7 +119,29 @@ fn shapes(n: &str) -> bool {
     ["asks[", "authority[", "edb[", "semantics[", "sealed[", "explain_request[", "stratum[", "unknown[", "shrug[", "scan_request[", "want_key["].iter().any(|p| n.starts_with(p)) || n.contains("[$") || n.contains("[profile]") || n.starts_with('?')
 }
 
-fn declined(why: &str) -> ! {
+/// The N of `--hold N` or `--drop N`, or `^P` (then N is 1 and P kept).
+fn pick_arg(args: &mut impl Iterator<Item = String>, pre: &mut Option<String>) -> u64 {
+    let a = args.next().expect("N or ^P");
+    if let Some(p) = a.strip_prefix('^') {
+        *pre = Some(p.to_string());
+        return 1;
+    }
+    a.parse().expect("N or ^P")
+}
+
+/// Whether a base fact is held back or taken out: its hash divided by `n`, or a value of it begins with `pre`.
+fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
+    match pre {
+        Some(p) => row.iter().any(|&v| {
+            let mut s = String::new();
+            val::dict().show(v, &mut s);
+            s.starts_with(p.as_str())
+        }),
+        None => val::hash_row(9, row).is_multiple_of(n),
+    }
+}
+
+pub fn declined(why: &str) -> ! {
     eprintln!("then: not by delta: {why}");
     std::process::exit(3);
 }
@@ -173,6 +195,7 @@ pub fn main(args: Vec<String>) {
     let mut gone_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut hold = 0u64;
     let mut drop_n = 0u64;
+    let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
@@ -235,11 +258,12 @@ pub fn main(args: Vec<String>) {
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
             // `--hold N`: every base fact whose hash N divides is held back and given after the fixpoint
-            "--hold" => hold = args.next().and_then(|n| n.parse().ok()).expect("--hold N"),
+            // (`^P` for N: every base fact a value of which begins with P, as the nodes of one file)
+            "--hold" => hold = pick_arg(&mut args, &mut pick_pre),
             // `--drop N`: every base fact whose hash N divides is taken out after the fixpoint
-            "--drop" => drop_n = args.next().and_then(|n| n.parse().ok()).expect("--drop N"),
+            "--drop" => drop_n = pick_arg(&mut args, &mut pick_pre),
             "--drop-fresh" => {
-                drop_n = args.next().and_then(|n| n.parse().ok()).expect("--drop-fresh N");
+                drop_n = pick_arg(&mut args, &mut pick_pre);
                 drop_fresh = true;
             }
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
@@ -332,7 +356,7 @@ pub fn main(args: Vec<String>) {
             Ok(mut w) => {
                 if drop_n > 0 {
                     for (n, a, rows) in w.facts.iter().filter(|(n, a, _)| !shapes(n) && *a > 0) {
-                        let gone: Vec<&[u64]> = rows.chunks(*a).filter(|r| val::hash_row(9, r).is_multiple_of(drop_n)).collect();
+                        let gone: Vec<&[u64]> = rows.chunks(*a).filter(|r| picked(r, drop_n, &pick_pre)).collect();
                         if !gone.is_empty() {
                             gone_rows.push((n.clone(), *a, gone.concat()));
                         }
@@ -342,7 +366,7 @@ pub fn main(args: Vec<String>) {
                 }
                 if hold > 0 {
                     for (n, a, rows) in w.facts.iter_mut().filter(|(n, _, _)| !shapes(n)) {
-                        let (keep, held): (Vec<&[u64]>, Vec<&[u64]>) = rows.chunks((*a).max(1)).partition(|r| !val::hash_row(9, r).is_multiple_of(hold));
+                        let (keep, held): (Vec<&[u64]>, Vec<&[u64]>) = rows.chunks((*a).max(1)).partition(|r| !picked(r, hold, &pick_pre));
                         if !held.is_empty() && *a > 0 {
                             then_rows.push((n.clone(), *a, held.concat()));
                             *rows = keep.concat();
@@ -1591,7 +1615,7 @@ pub fn main(args: Vec<String>) {
         for (t, def) in prog.trees.iter().enumerate() {
             let ix = prog.tree(t, &sh);
             let e = &mut results[def.rel];
-            ix.each(None, None, |p, d| {
+            ix.each(None, None, None, |p, d| {
                 e.0 += 1;
                 e.1 = e.1.wrapping_add(val::hash_row(7, &[p, d]));
                 if shown[def.rel] {

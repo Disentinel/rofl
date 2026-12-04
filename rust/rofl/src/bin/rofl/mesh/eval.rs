@@ -39,6 +39,8 @@ const NEGBIT: u64 = 1 << 58;
 const UNEWS: u32 = 1 << 31;
 /// In a news entry: the row starts the plans that negate its relation.
 const NNEWS: u32 = 1 << 30;
+/// In a round's news, a pair of a tree's closure a change took out or brought, by its place in the tree's `gone` then `come`.
+const PNEWS: u32 = 1 << 29;
 
 /// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
 pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -1419,6 +1421,10 @@ impl Cx {
         let mut j = 1;
         while j < w.len() {
             if w[j] != NONE && w[j] & PAIR != 0 {
+                let t = (w[j] & 0xffff_ffff) as usize;
+                if prog.trees[t].ix.get().is_some_and(|x| x.get().went(self.epoch, w[j + 1], w[j + 2])) {
+                    return false;
+                }
                 j += 3;
                 continue;
             }
@@ -2066,9 +2072,9 @@ fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usiz
     us.look(0, &[], Ver::All, 0, |row| {
         let (pp, cc) = (row[0], row[1]);
         if pp != unk() && cc == unk() {
-            out.extend(ix.and_up(pp).into_iter().map(|a| (a, unk())));
+            out.extend(ix.and_up(pp, None).into_iter().map(|a| (a, unk())));
         } else if pp == unk() && cc != unk() {
-            out.extend(ix.and_down(cc).into_iter().map(|d| (unk(), d)));
+            out.extend(ix.and_down(cc, None).into_iter().map(|d| (unk(), d)));
         } else {
             out.push((unk(), unk()));
         }
@@ -2175,11 +2181,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         Step::Tree { tree, args, known, acts, neg, at } => {
             let ix = prog.tree(*tree, arrs);
+            let before = matches!(view(cur).0, Ver::Before).then_some(epoch_of(cur));
             let up = known[0].then(|| build(&args[0], slots));
             let down = known[1].then(|| build(&args[1], slots));
             if *neg {
                 let mut any = false;
-                ix.each(up, down, |_, _| any = true);
+                ix.each(up, down, before, |_, _| any = true);
                 if !any {
                     // a pair an unknown edge could make: undecided
                     let maybe = tree_unknowns(prog, arrs, cx, *tree, ix).iter().any(|&(pv, dv)| (pv == unk() || up.is_none_or(|u| u == pv)) && (dv == unk() || down.is_none_or(|d| d == dv))) as u32;
@@ -2192,7 +2199,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 return;
             }
             let mut nr = 0u64;
-            ix.each(up, down, |pv, dv| {
+            ix.each(up, down, before, |pv, dv| {
                 cx.stats.reads += 1;
                 nr += 1;
                 if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
@@ -2206,9 +2213,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 let opens = tree_open(prog, arrs, *tree);
                 let mut s2 = slots.to_vec();
                 let pairs: Vec<(Val, Val)> = match (up, down) {
-                    (Some(u), Some(d)) if opens.iter().any(|o| ix.and_up(*o).contains(&u)) => vec![(u, d)],
-                    (Some(u), None) if opens.iter().any(|o| ix.and_up(*o).contains(&u)) => vec![(u, any())],
-                    (None, d) => opens.iter().flat_map(|o| ix.and_up(*o)).map(|a| (a, d.unwrap_or(any()))).collect(),
+                    (Some(u), Some(d)) if opens.iter().any(|o| ix.and_up(*o, None).contains(&u)) => vec![(u, d)],
+                    (Some(u), None) if opens.iter().any(|o| ix.and_up(*o, None).contains(&u)) => vec![(u, any())],
+                    (None, d) => opens.iter().flat_map(|o| ix.and_up(*o, None)).map(|a| (a, d.unwrap_or(any()))).collect(),
                     _ => Vec::new(),
                 };
                 for (pv, dv) in pairs {
@@ -3097,6 +3104,7 @@ impl Worker {
             self.seal_upto(t);
             let s = rule_layer(t) as u32;
             let prog = Arc::clone(&self.prog);
+            self.trees_moved(s, epoch_of(t));
             let fires = |r: usize, negs: bool| (if negs { &prog.rels[r].negs } else { &prog.rels[r].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
             let at = |cx: &Cx, r: u32, i: u32| {
                 let set = &cx.sets[r as usize];
@@ -3148,6 +3156,7 @@ impl Worker {
                         news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, false)).copied());
                         news.extend(self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s && fires(r as usize, false)).copied());
                         news.extend(added(&self.cx, s - 1, true));
+                        news.extend(self.pair_news(s, false));
                     }
                 }
                 HELD => {
@@ -3184,6 +3193,7 @@ impl Worker {
                     }
                     news.extend(added(&self.cx, s, false));
                     news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
+                    news.extend(self.pair_news(s, true));
                     // the groups the change moved, folded again: their values come as new in the next round
                     if !self.cx.refold.is_empty() {
                         let keys: Vec<(usize, Vec<Val>)> = self.cx.refold.iter().cloned().collect();
@@ -3206,6 +3216,70 @@ impl Worker {
             self.cx.news.insert(t, news);
         }
         self.fire(t)
+    }
+
+    /// The trees whose edges change `e` moved below layer `s`, laid out again by the first worker to start a layer
+    /// above them: the others wait for it, and nothing reads a tree meanwhile.
+    fn trees_moved(&mut self, s: u32, e: u64) {
+        let prog = Arc::clone(&self.prog);
+        for (ti, d) in prog.trees.iter().enumerate() {
+            if prog.rels[d.of].stratum >= s {
+                continue;
+            }
+            read_all!(self.shards, g, sh);
+            let tree = prog.tree_at(ti, &sh, Some(e));
+            let mut done = tree.1.lock().unwrap();
+            if *done >= e {
+                continue;
+            }
+            *done = e;
+            let st = prog.arrs[d.arr].store;
+            let perm = &prog.stores[st].perm;
+            let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+            let (mut out, mut add) = (Vec::new(), Vec::new());
+            for a in &sh {
+                let (o, n) = a[st].changed(e);
+                out.extend(o.iter().map(|r| (r[cc], r[pc])));
+                add.extend(n.iter().map(|r| (r[cc], r[pc])));
+            }
+            if out.is_empty() && add.is_empty() {
+                continue;
+            }
+            if out.iter().chain(&add).any(|&(c, p)| c == any() || p == any()) {
+                crate::mesh::declined("an edge of a tree open at an end changed");
+            }
+            // SAFETY: every worker starts this layer only past this lock, and none reads the tree below it
+            if let Err(why) = unsafe { tree.get_mut() }.update(e, &out, &add) {
+                eprintln!("refused: the tree {} is broken: {why}", prog.rels[d.of].name);
+                std::process::exit(2);
+            }
+        }
+    }
+
+    /// The pairs of a closure a change took out and brought, this worker's share, as news of layer `s`: what read a
+    /// pair that went and what a pair that came blocks may go (`add` false); what reads a pair that came and what one
+    /// that went no longer blocks comes (`add`).
+    fn pair_news(&self, s: u32, add: bool) -> Vec<(u32, u32)> {
+        let prog = &self.prog;
+        let e = self.cx.epoch;
+        let mut news = Vec::new();
+        for (ti, d) in prog.trees.iter().enumerate() {
+            if prog.rels[d.of].stratum >= s {
+                continue;
+            }
+            let Some(tree) = prog.trees[ti].ix.get().map(|x| x.get()).filter(|t| t.ov() == e) else { continue };
+            let fires = |negs: bool| (if negs { &prog.rels[d.rel].negs } else { &prog.rels[d.rel].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
+            let g = tree.gone.len();
+            let mine = |i: &usize| i % self.cx.peers == self.cx.me;
+            let r = d.rel as u32 | PNEWS;
+            // the pairs that went, then those that came
+            for (from, to, negs) in [(0, g, add), (g, g + tree.come.len(), !add)] {
+                if fires(negs) {
+                    news.extend((from..to).filter(mine).map(|i| (r | if negs { NNEWS } else { 0 }, i as u32)));
+                }
+            }
+        }
+        news
     }
 
     fn fire_empty(&mut self, rel: usize, key: &[Val], r: u64, broken: bool) {
@@ -3260,7 +3334,7 @@ impl Worker {
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
             for (rel, _) in &news {
-                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS) as usize].name).or_default() += 1;
+                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS) as usize].name).or_default() += 1;
             }
             let mut v: Vec<_> = by.into_iter().collect();
             v.sort_by_key(|x| std::cmp::Reverse(x.1));
@@ -3293,13 +3367,22 @@ impl Worker {
             at += 1;
             let unknown = rel & UNEWS != 0;
             self.cx.negseed = rel & NNEWS != 0;
-            let rel = (rel & !UNEWS & !NNEWS) as usize;
+            let pair = rel & PNEWS != 0;
+            let rel = (rel & !UNEWS & !NNEWS & !PNEWS) as usize;
             let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
             if plans.is_empty() {
                 continue;
             }
             row.clear();
-            row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
+            if pair {
+                let t = prog.rels[rel].tree.unwrap();
+                let tree = prog.trees[t].ix.get().unwrap().get();
+                let g = tree.gone.len();
+                let (a, d) = if (i as usize) < g { tree.gone[i as usize] } else { tree.come[i as usize - g] };
+                row.extend([a, d]);
+            } else {
+                row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
+            }
             self.cx.unk = unknown as u32;
             self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
             self.cx.wdp = self.cx.wd;
@@ -3337,7 +3420,13 @@ impl Worker {
                 }
                 if ok {
                     // a negated premise is named in no derivation
-                    self.cx.prem[plan.src_at] = if self.cx.negseed { Prem::None } else { Prem::Row(row.as_ptr(), u32::MAX, rel as u32) };
+                    self.cx.prem[plan.src_at] = if self.cx.negseed {
+                        Prem::None
+                    } else if pair {
+                        Prem::Pair(prog.rels[rel].tree.unwrap() as u32, row[0], row[1])
+                    } else {
+                        Prem::Row(row.as_ptr(), u32::MAX, rel as u32)
+                    };
                     if prog.rels[rel].open && !unknown && row.contains(&any()) {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
@@ -3463,7 +3552,7 @@ impl Worker {
                     let name = &prog.rels[def.rel].name;
                     let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
                     let (edge, step) = (d.atom(&def.edge), d.atom(&def.step));
-                    ix.each(None, None, |a, x| {
+                    ix.each(None, None, None, |a, x| {
                         let list = [a, x].iter().rev().fold(d.atom("$nil"), |l, &v| d.func(d.atom("$cons"), &[v, l]));
                         out.push([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), if ix.parent(x) == Some(a) { edge } else { step }, val::int(tick())]);
                     });
