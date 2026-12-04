@@ -785,13 +785,16 @@ fn main() {
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
+            let sc = scope.clone();
             stream
-                .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, _| {
+                .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, info| {
+                    // a worker that stopped to send comes back after it read what came meanwhile
+                    let act = sc.activator_for(info.address.clone());
                     let mut wk = Worker::new(me, peers, prog, shards);
                     wk.cx.threads = threads;
                     let mut facts = Some(facts);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
-                    let mut held: BTreeMap<u64, (Capability<u64>, Vec<Vec<u64>>)> = BTreeMap::new();
+                    let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
                     // a round's inserts that came from others: held until this worker has put them in
                     let mut seal_caps: BTreeMap<u64, Capability<u64>> = BTreeMap::new();
                     // a round with new facts here: at hop 0 until put in, then at hop 1 until it starts
@@ -808,7 +811,7 @@ fn main() {
                                     wk.take_inserts(t, &m.data);
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
                                 } else {
-                                    held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Vec::new())).1.push(m.data);
+                                    held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Default::default())).1.push_back((m.data, 0));
                                 }
                             }
                         });
@@ -848,11 +851,19 @@ fn main() {
                             // messages are taken as they come: a partial solution or a fact is sent only after
                             // its round started everywhere
                             if let Some((&t, _)) = held.first_key_value() {
-                                let (c, msgs) = held.remove(&t).unwrap();
-                                for m in &msgs {
-                                    wk.take(t, m);
+                                let e = held.get_mut(&t).unwrap();
+                                let (m, at) = e.1.front_mut().unwrap();
+                                *at = wk.take(t, m, *at);
+                                let more = *at < m.len();
+                                if !more {
+                                    e.1.pop_front();
                                 }
+                                let c = if e.1.is_empty() { held.remove(&t).unwrap().0 } else { e.0.clone() };
                                 flush(&mut wk, &c, &mut news_caps, output);
+                                if more {
+                                    act.activate();
+                                    break;
+                                }
                                 continue;
                             }
                             let f = frontier.frontier().first().copied().unwrap_or(u64::MAX);
@@ -873,8 +884,13 @@ fn main() {
                             if let Some((&r1, _)) = news_caps.first_key_value() {
                                 if r1 & 0xff == 1 && f > r1 {
                                     let c = news_caps.remove(&r1).unwrap();
-                                    wk.fire(r1 - 1);
+                                    let more = wk.fire(r1 - 1);
                                     flush(&mut wk, &c, &mut news_caps, output);
+                                    if more {
+                                        news_caps.insert(r1, c);
+                                        act.activate();
+                                        break;
+                                    }
                                     continue;
                                 }
                             }
@@ -972,9 +988,16 @@ fn main() {
                                     if let Some(fs) = facts.take() {
                                         wk.load(&fs);
                                     }
-                                    wk.start(s, &shown);
+                                    if wk.cx.pass.is_none() {
+                                        wk.start(s, &shown);
+                                    }
+                                    let more = wk.pass();
                                     let c2 = c.clone();
                                     flush(&mut wk, &c2, &mut news_caps, output);
+                                    if more {
+                                        act.activate();
+                                        break;
+                                    }
                                     c.downgrade(&time(s + 1, 0, 0));
                                     continue;
                                 }

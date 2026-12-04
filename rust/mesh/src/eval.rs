@@ -19,6 +19,8 @@ pub struct Msg {
 const DER: u64 = 1 << 60;
 const INS: u64 = 2 << 60;
 const PRB: u64 = 3 << 60;
+/// The words a worker's outboxes hold before it stops firing to send them.
+const OUT_CAP: usize = 1 << 22;
 const DCT: u64 = 4 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
@@ -115,6 +117,17 @@ fn next_round(t: u64) -> u64 {
     round_of(t) + 256
 }
 
+/// Where a layer's first pass is: the plan, the row known and the row unknown it reads next, and how many rows
+/// each relation had when the layer started.
+pub struct Pass {
+    s: u64,
+    at: usize,
+    i: usize,
+    u: usize,
+    ns: Vec<usize>,
+    us: Vec<usize>,
+}
+
 #[derive(Default, Clone)]
 pub struct Stats {
     pub rounds: u64,
@@ -195,6 +208,10 @@ pub struct Cx {
     pub gone: Vec<Option<(usize, u64)>>,
     /// New facts by the round they start in.
     pub news: BTreeMap<u64, Vec<(u32, u32)>>,
+    /// The round's firing stopped to send and goes on at the next call.
+    pub resumed: bool,
+    /// A layer's first pass, where it stopped to send.
+    pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
     pub inserts: BTreeMap<u64, Vec<u64>>,
     pub out_hop: Vec<Vec<u64>>,
@@ -1067,11 +1084,16 @@ impl Cx {
     /// The worker whose arrangements answer a read of `key` owned by `o`: a key with no home is kept in every
     /// process, and read in this one.
     #[inline]
-    pub fn reader(&self, o: usize, key: &[Val]) -> usize {
-        if self.threads == self.peers || key.first().is_some_and(|v| val::home(*v).is_some()) {
+    pub fn reader(&self, o: usize, key: &[Val], st: usize) -> usize {
+        if self.threads == self.peers || (!self.repl[st] && key.first().is_some_and(|v| val::home(*v).is_some())) {
             return o;
         }
         (self.me / self.threads) * self.threads + o % self.threads
+    }
+
+    /// The words waiting in the outboxes.
+    pub fn out_words(&self) -> usize {
+        self.out_hop.iter().chain(&self.out_round).map(|b| b.len()).sum()
     }
 
     /// Whether worker `o` is of this process.
@@ -1097,6 +1119,8 @@ impl Cx {
             }).collect(),
             gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
+            resumed: false,
+            pass: None,
             inserts: BTreeMap::new(),
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
@@ -1841,7 +1865,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 kb[i] = build(t, slots);
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
-            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n]);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
             if !cx.local(o) {
                 probe(prog, cx, p, k, slots, o);
                 return;
@@ -2081,7 +2105,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 kb[i] = build(t, slots);
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
-            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n]);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
             if !cx.local(o) {
                 probe(prog, cx, p, k, slots, o);
                 return;
@@ -2793,9 +2817,13 @@ impl Worker {
     }
 
     /// Round `r` starts: every new fact of it runs the plans it starts.
-    pub fn fire(&mut self, r: u64) {
-        self.cx.stats.rounds += 1;
-        let Some(news) = self.cx.news.remove(&r) else { return };
+    /// Fires the round's news until the outboxes hold `OUT_CAP` words; true when news are left for another call.
+    pub fn fire(&mut self, r: u64) -> bool {
+        let Some(mut news) = self.cx.news.remove(&r) else { return false };
+        if !self.cx.resumed {
+            self.cx.stats.rounds += 1;
+        }
+        self.cx.resumed = false;
         let prog = Arc::clone(&self.prog);
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
@@ -2822,7 +2850,15 @@ impl Worker {
         let s = stratum_of(r) as u32;
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
-        for (rel, i) in news {
+        let mut at = 0;
+        while at < news.len() {
+            if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                self.cx.news.insert(r, news.split_off(at));
+                self.cx.resumed = true;
+                break;
+            }
+            let (rel, i) = news[at];
+            at += 1;
             let unknown = rel & UNEWS != 0;
             let rel = (rel & !UNEWS) as usize;
             if prog.rels[rel].deltas.is_empty() {
@@ -2892,6 +2928,7 @@ impl Worker {
         self.cx.uread.clear();
         self.cx.ulabs.clear();
         self.cx.unsure = 0;
+        self.cx.resumed
     }
 
     /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
@@ -2985,84 +3022,98 @@ impl Worker {
                 self.cx.emit(&prog, db, &row, t, &[AXIOM]);
             }
         }
-        read_all!(self.shards, g, sh);
-        let mut slots = vec![0u64; 64];
-        let mut row = Vec::new();
         if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
             pf.whole = true;
         }
         // a first pass reads what the layer started with: a row another first pass derives comes in as new
-        let ns: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
-        let us: Vec<usize> = self.cx.usets.iter().map(|x| x.n).collect();
-        for &p in &prog.naive[s as usize] {
+        let ns = self.cx.sets.iter().map(|x| x.n).collect();
+        let us = self.cx.usets.iter().map(|x| x.n).collect();
+        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us });
+    }
+
+    /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
+    pub fn pass(&mut self) -> bool {
+        let Some(mut c) = self.cx.pass.take() else { return false };
+        let prog = Arc::clone(&self.prog);
+        read_all!(self.shards, g, sh);
+        let mut slots = vec![0u64; 64];
+        let mut row = Vec::new();
+        let t = time(c.s, 0, 0);
+        let naive = &prog.naive[c.s as usize];
+        let mut n = 0u32;
+        while c.at < naive.len() {
+            n += 1;
+            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                self.cx.pass = Some(c);
+                return true;
+            }
+            let p = naive[c.at];
             let plan = &prog.plans[p];
             // what layer 0 starts from comes in as new in its first round
-            if s == 0 && plan.src.is_some() {
-                continue;
-            }
-            match &plan.src {
-                None => {
-                    if self.cx.me == 0 {
-                        let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
-                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                        if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                            pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                        }
+            let Some((rel, src)) = plan.src.as_ref().filter(|_| c.s != 0).map(|(r, x)| (*r, x)) else {
+                if plan.src.is_none() && self.cx.me == 0 {
+                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
                     }
                 }
-                Some((rel, src)) => {
-                    for i in 0..ns[*rel] {
-                        row.clear();
-                        row.extend_from_slice(self.cx.sets[*rel].row(i));
-                        if bind(src, &row, &mut slots) {
-                            if prog.rels[*rel].open {
-                                if let Some(it) = instance(src, &row, &slots) {
-                                    self.cx.emit(&prog, *rel, &it, t, &[AXIOM]);
-                                    continue;
-                                }
-                            }
-                            self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
-                            if prog.rels[*rel].open && row.contains(&any()) {
-                                self.cx.open_src = Some((*rel, row.clone(), open_places(src, &row)));
-                            }
-                            let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
-                            exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                            if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                                pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                            }
-                            self.cx.open_src = None;
+                c.at += 1;
+                continue;
+            };
+            if c.i < c.ns[rel] {
+                row.clear();
+                row.extend_from_slice(self.cx.sets[rel].row(c.i));
+                c.i += 1;
+                if bind(src, &row, &mut slots) {
+                    if prog.rels[rel].open {
+                        if let Some(it) = instance(src, &row, &slots) {
+                            self.cx.emit(&prog, rel, &it, t, &[AXIOM]);
+                            continue;
                         }
                     }
+                    self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
+                    if prog.rels[rel].open && row.contains(&any()) {
+                        self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
+                    }
+                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                    }
+                    self.cx.open_src = None;
+                }
+                continue;
+            }
+            if c.u < c.us[rel] {
+                row.clear();
+                row.extend_from_slice(self.cx.usets[rel].row(c.u));
+                c.u += 1;
+                if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                     self.cx.unk = 1;
-                    for i in 0..us[*rel] {
-                        row.clear();
-                        row.extend_from_slice(self.cx.usets[*rel].row(i));
-                        if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
-                            self.cx.wd = withdraws(&prog, *rel, &row);
-                            self.cx.wdp = self.cx.wd;
-                            self.cx.np = !plain(&prog, *rel, &row) as u32;
-                            self.cx.pp = 1 - self.cx.np;
-                            self.cx.ulat.clear();
-                            self.cx.uread.clear();
-                            self.cx.uread.push((*rel, row.clone()));
-                            let (sure, labs) = row_labels(&prog, *rel, &row);
-                            self.cx.ulabs = labs;
-                            self.cx.unsure = !(sure && !src_cond(src, &row)) as u32;
-                            if let Some((l, k)) = lat_of(&prog, *rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
-                                self.cx.ulat.push((l, row[..k].to_vec()));
-                            }
-                            self.cx.prem[plan.src_at] = Prem::None;
-                            if prog.edges_on {
-                                self.cx.usrc.push(crate::shrug::node(&prog, *rel, &row));
-                            }
-                            let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
-                            exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                            if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                                pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                            }
-                            self.cx.usrc.clear();
-                        }
+                    self.cx.wd = withdraws(&prog, rel, &row);
+                    self.cx.wdp = self.cx.wd;
+                    self.cx.np = !plain(&prog, rel, &row) as u32;
+                    self.cx.pp = 1 - self.cx.np;
+                    self.cx.ulat.clear();
+                    self.cx.uread.clear();
+                    self.cx.uread.push((rel, row.clone()));
+                    let (sure, labs) = row_labels(&prog, rel, &row);
+                    self.cx.ulabs = labs;
+                    self.cx.unsure = !(sure && !src_cond(src, &row)) as u32;
+                    if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
+                        self.cx.ulat.push((l, row[..k].to_vec()));
                     }
+                    self.cx.prem[plan.src_at] = Prem::None;
+                    if prog.edges_on {
+                        self.cx.usrc.push(crate::shrug::node(&prog, rel, &row));
+                    }
+                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
+                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
+                    }
+                    self.cx.usrc.clear();
                     self.cx.unk = 0;
                     self.cx.wd = 0;
                     self.cx.wdp = 0;
@@ -3073,11 +3124,16 @@ impl Worker {
                     self.cx.ulabs.clear();
                     self.cx.unsure = 0;
                 }
+                continue;
             }
+            c.at += 1;
+            c.i = 0;
+            c.u = 0;
         }
         if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
             pf.whole = false;
         }
+        false
     }
 
     /// The rows of every relation no layer from `s` on reads, but for those `keep` names: their census is kept.
@@ -3620,14 +3676,19 @@ impl Worker {
         }
     }
 
-    /// Messages that arrived for time `t`, whose round has started here.
-    pub fn take(&mut self, t: u64, data: &[u64]) {
+    /// Messages that arrived for time `t`, whose round has started here, from word `i`; returns where it stopped
+    /// when the outboxes filled, or the end.
+    pub fn take(&mut self, t: u64, data: &[u64], mut i: usize) -> usize {
         let prog = Arc::clone(&self.prog);
         let cur = round_of(t);
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
-        let mut i = 0;
+        let mut n = 0u32;
         while i < data.len() {
+            n += 1;
+            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                return i;
+            }
             let h = data[i];
             match h & KIND {
                 DER if h & UNKBIT != 0 => {
@@ -3670,6 +3731,7 @@ impl Worker {
                 _ => panic!("a record of no kind"),
             }
         }
+        i
     }
 
     /// Insert records that arrived for round `r`.
