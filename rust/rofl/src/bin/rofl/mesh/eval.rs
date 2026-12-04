@@ -24,11 +24,19 @@ const OUT_CAP: usize = 1 << 22;
 const DCT: u64 = 4 << 60;
 /// The key hashes of a row placed in another process, for a reader's presence check.
 const FAR: u64 = 5 << 60;
+/// A fact a change took out (or held after all), told to every worker: [MARK | held, its id].
+const MARK: u64 = 6 << 60;
+/// A row a change takes out of an arrangement: [KILL | store, row].
+const KIL: u64 = 7 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
 const UNKBIT: u64 = 1 << 59;
+/// A derivation a negation broke, sent to its fact's owner.
+const NEGBIT: u64 = 1 << 58;
 /// In a news entry: the row is of the relation's unknowns.
 const UNEWS: u32 = 1 << 31;
+/// In a news entry: the row starts the plans that negate its relation.
+const NNEWS: u32 = 1 << 30;
 
 /// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
 pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -118,6 +126,40 @@ pub fn stratum_of(t: u64) -> u64 {
 /// A change given after the fixpoint: its time is above every layer's.
 pub fn epoch_of(t: u64) -> u64 {
     t >> 56
+}
+/// A change goes each layer four times: what may go (OVER), what of it is held after all (HELD), what goes leaves
+/// (KILL), what comes (ADD). Before the first change every time is ADD.
+pub const OVER: u64 = 0;
+pub const HELD: u64 = 1;
+pub const KILL: u64 = 2;
+pub const ADD: u64 = 3;
+pub fn phase(t: u64) -> u64 {
+    if epoch_of(t) > 0 {
+        stratum_of(t) % 4
+    } else {
+        ADD
+    }
+}
+/// The layer of rules time `t` is in.
+pub fn rule_layer(t: u64) -> u64 {
+    if epoch_of(t) > 0 {
+        stratum_of(t) / 4
+    } else {
+        stratum_of(t)
+    }
+}
+/// A derivation of fact `f` a negation broke, by the fact and the derivation.
+fn broken_key(f: u64, w: &[u64]) -> u64 {
+    val::hash_row(11, w).rotate_left(17) ^ f
+}
+
+/// How a negation reads at `cur`: as the world stood before the change while what may go is found, else as it is.
+fn view(cur: u64) -> (Ver, u64) {
+    if phase(cur) < ADD {
+        (Ver::Before, cur & !((1 << 56) - 1))
+    } else {
+        (Ver::All, 0)
+    }
 }
 /// What a premise read as old reads at `cur`: in a change's round 0 everything before the change, else its round.
 fn old_at(cur: u64) -> u64 {
@@ -225,6 +267,17 @@ pub struct Cx {
     pub epoch_n: Vec<usize>,
     pub epoch_at: u64,
     pub epoch: u64,
+    /// In a change that takes facts out: every fact a derivation of which reads one taken out, the ones of them held
+    /// by another derivation (by id, as every worker is told), this worker's of them, and the given ones taken out.
+    pub over: crate::mesh::HashSet<u64>,
+    pub held: crate::mesh::HashSet<u64>,
+    pub over_rows: Vec<(u32, u32)>,
+    pub retracted: crate::mesh::HashSet<u64>,
+    /// The derivations a fact added under a negation broke (by the fact and the derivation), the rows this change
+    /// took out, and whether the firing now is one a negated premise started.
+    pub broken: crate::mesh::HashSet<u64>,
+    pub gone_rows: Vec<(u32, u32)>,
+    pub negseed: bool,
     /// A layer's first pass, where it stopped to send.
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
@@ -301,7 +354,7 @@ fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usiz
     cx.stats.probes += 1;
     let rule = &prog.rules[prog.plans[p].rule];
     let mut out = std::mem::take(&mut cx.out_hop[o]);
-    out.push(PRB | (p as u64) << 16 | k as u64);
+    out.push(PRB | if cx.negseed { NEGBIT } else { 0 } | (p as u64) << 16 | k as u64);
     out.extend_from_slice(&slots[..rule.nvars]);
     if prog.wit {
         let mut row = [0u64; 32];
@@ -1157,6 +1210,13 @@ impl Cx {
             epoch_n: Vec::new(),
             epoch_at: 0,
             epoch: 0,
+            over: Default::default(),
+            held: Default::default(),
+            over_rows: Vec::new(),
+            retracted: Default::default(),
+            broken: Default::default(),
+            gone_rows: Vec::new(),
+            negseed: false,
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
@@ -1262,8 +1322,100 @@ impl Cx {
         out[0] |= ((out.len() - 1) as u64) << 32;
     }
 
+    /// A derivation found in a change, as the world stood before it. Found from what the change takes out (or, under a
+    /// negation, adds), its fact may go; found from a fact held after all, the fact is held when it may go and each
+    /// premise of the derivation is held.
+    fn derive_gone(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        let Some(i) = self.sets[rel].find(row) else { return };
+        let f = fid(rel, row);
+        if phase(cur) == HELD {
+            if !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
+                return;
+            }
+            self.mark(f, true);
+        } else {
+            if wit.len() == 1 && wit[0] & 0xffff_ffff == AXIOM {
+                self.retracted.insert(f);
+            }
+            if self.negseed {
+                self.broken.insert(broken_key(f, wit));
+            }
+            if self.over.contains(&f) {
+                return;
+            }
+            self.over_rows.push((rel as u32, i as u32));
+            self.mark(f, false);
+        }
+        self.news.entry(next_round(cur)).or_default().push((rel as u32, i as u32));
+    }
+
+    /// Fact `f` may go (or is held after all): every worker is told.
+    fn mark(&mut self, f: u64, held: bool) {
+        if held { &mut self.held } else { &mut self.over }.insert(f);
+        for o in (0..self.peers).filter(|&o| o != self.me) {
+            self.out_hop[o].extend_from_slice(&[MARK | held as u64, f]);
+        }
+    }
+
+    /// Whether derivation `w` of fact `f` still stands: given and not taken out, or no premise of it gone.
+    fn supported(&self, prog: &Program, f: u64, w: &[u64]) -> bool {
+        let r = w[0] & 0xffff_ffff;
+        if r == AXIOM || r as usize >= prog.rules.len() {
+            return !self.retracted.contains(&f);
+        }
+        if !self.broken.is_empty() && self.broken.contains(&broken_key(f, w)) {
+            return false;
+        }
+        let mut j = 1;
+        while j < w.len() {
+            if w[j] != NONE && w[j] & PAIR != 0 {
+                j += 3;
+                continue;
+            }
+            if w[j] != NONE && self.over.contains(&w[j]) && !self.held.contains(&w[j]) {
+                return false;
+            }
+            j += 1;
+        }
+        true
+    }
+
+    /// What of layer `s` may go and is not held goes, from its set and (sealed in the next round) its arrangements.
+    pub fn kill_gone(&mut self, prog: &Program, s: u32, cur: u64) {
+        let r = next_round(cur);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.over_rows).into_iter().partition(|&(rel, _)| prog.rels[rel as usize].stratum == s);
+        self.over_rows = later;
+        for (rel, i) in now {
+            let (rel, i) = (rel as usize, i as usize);
+            let row = if self.sets[rel].w == 0 { Vec::new() } else { self.sets[rel].row(i).to_vec() };
+            if self.held.contains(&fid(rel, &row)) {
+                continue;
+            }
+            self.sets[rel].kill(i);
+            self.gone_rows.push((rel as u32, i as u32));
+            for &st in &prog.rels[rel].stores {
+                self.row.clear();
+                self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
+                let o = owner_key(prog, st, &self.row, self.peers);
+                let owners: Vec<usize> = if self.threads < self.peers && (self.repl[st] || prog.stores[st].ks[0] == 0 || self.row.first().is_none_or(|v| val::home(*v).is_none())) {
+                    (0..self.peers / self.threads).map(|p| p * self.threads + o % self.threads).collect()
+                } else {
+                    vec![o]
+                };
+                for o in owners {
+                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    buf.push(KIL | st as u64);
+                    buf.extend_from_slice(&self.row);
+                }
+            }
+        }
+    }
+
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
+        if phase(cur) < ADD {
+            return self.derive_gone(prog, rel, row, cur, wit);
+        }
         // the budget counts steps: past it a firing derives nothing
         if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
             use std::sync::atomic::Ordering::Relaxed;
@@ -1745,7 +1897,7 @@ impl Cx {
             self.derive(prog, rel, row, cur, wit, false);
         } else {
             self.stats.sent += 1;
-            self.out_hop[o].push(DER | rel as u64);
+            self.out_hop[o].push(DER | if self.negseed { NEGBIT } else { 0 } | rel as u64);
             self.out_hop[o].extend_from_slice(row);
             if prog.wit {
                 self.out_hop[o].extend_from_slice(wit);
@@ -1946,7 +2098,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let ver = *ver;
             let mut nr = 0u64;
-            a.look(ki, &kb[..n], ver, if matches!(ver, Ver::Old) { old_at(cur) } else { cur }, |row| {
+            // (what may go is found in the world as it stood before the change)
+            let (ver, vc) = if phase(cur) < ADD { (Ver::Before, cur & !((1 << 56) - 1)) } else if matches!(ver, Ver::Old) { (ver, old_at(cur)) } else { (ver, cur) };
+            a.look(ki, &kb[..n], ver, vc, |row| {
                 cx.stats.reads += 1;
                 nr += 1;
                 if open && row.contains(&any()) {
@@ -2421,6 +2575,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
     let open = prog.rels[rel as usize].open;
     let open_key = |row: &[Val]| row.contains(&any()) && (0..n).all(|i| row[i] == any() || row[i] == kb[i]);
     if *neg {
+        let (vv, vc) = view(cur);
         let mut held = false;
         if open {
             for shard in arrs.iter() {
@@ -2431,14 +2586,14 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             // the rows of the key, each matched where a column is partly bound
             let mut buf = [0u64; 64];
             let s2 = &mut buf[..slots.len()];
-            a.look(ki, &kb[..n], Ver::All, 0, |row| {
+            a.look(ki, &kb[..n], vv, vc, |row| {
                 if !held {
                     s2.copy_from_slice(slots);
                     held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], s2));
                 }
             });
         }
-        if !held && (!acts.is_empty() || !a.any(ki, &kb[..n])) {
+        if !held && (!acts.is_empty() || !a.any_at(ki, &kb[..n], vv, vc)) {
             // a negation that an unknown could match is undecided: what it gives is unknown
             let mut maybe = false;
             let mut from = Vec::new();
@@ -2876,19 +3031,69 @@ impl Worker {
 
     /// Layer `t` of a change starts: every row the change brought to the layers below, and given to this one, runs
     /// the plans of this layer it starts; true when it is not done.
-    pub fn epoch_pass(&mut self, t: u64) -> bool {
+    pub fn epoch_pass(&mut self, t: u64, adds: &mut Option<Vec<(usize, Vec<Val>)>>) -> bool {
         if self.cx.epoch_at != t {
             self.cx.epoch_at = t;
             self.seal_upto(t);
-            let s = stratum_of(t) as u32;
+            let s = rule_layer(t) as u32;
             let prog = Arc::clone(&self.prog);
-            let mut news = Vec::new();
-            if s > 0 {
+            let fires = |r: usize, negs: bool| (if negs { &prog.rels[r].negs } else { &prog.rels[r].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
+            let at = |cx: &Cx, r: u32, i: u32| {
+                let set = &cx.sets[r as usize];
+                fid(r as usize, if set.w == 0 { &[] } else { set.row(i as usize) })
+            };
+            // the rows this change added below this layer (or given to it)
+            let added = |cx: &Cx, upto: u32, negs: bool| -> Vec<(u32, u32)> {
+                let mut out = Vec::new();
                 for (r, rel) in prog.rels.iter().enumerate() {
-                    if rel.stratum > s || !rel.deltas.iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s) {
+                    if rel.stratum > upto || !fires(r, negs) {
                         continue;
                     }
-                    news.extend((self.cx.epoch_n.get(r).copied().unwrap_or(0)..self.cx.sets[r].n).map(|i| (r as u32, i as u32)));
+                    out.extend((cx.epoch_n.get(r).copied().unwrap_or(0)..cx.sets[r].n).filter(|&i| !cx.sets[r].superseded(i)).map(|i| (r as u32 | if negs { NNEWS } else { 0 }, i as u32)));
+                }
+                out
+            };
+            let mut news = Vec::new();
+            match phase(t) {
+                OVER => {
+                    // what may go: read from what went below and the given facts of this layer taken out, and blocked
+                    // by what came below under a negation
+                    if s > 0 {
+                        news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, false)).copied());
+                        news.extend(self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s && fires(r as usize, false)).copied());
+                        news.extend(added(&self.cx, s - 1, true));
+                    }
+                }
+                HELD => {
+                    // what is held: a fact of this layer that may go, with a derivation that still stands
+                    let seeds: Vec<(u32, u32, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
+                        let f = at(&self.cx, r, i);
+                        (!self.cx.held.contains(&f) && self.cx.sets[r as usize].witnesses(i as usize).iter().any(|w| self.cx.supported(&prog, f, w))).then_some((r, i, f))
+                    }).collect();
+                    for (r, i, f) in seeds {
+                        self.cx.mark(f, true);
+                        self.cx.news.entry(next_round(t)).or_default().push((r, i));
+                    }
+                    return false;
+                }
+                KILL => {
+                    self.cx.kill_gone(&prog, s, t);
+                    return false;
+                }
+                _ => {
+                    // what comes: the facts given, then what came below, and what a negation no longer blocks
+                    if s == 0 {
+                        if let Some(fs) = adds.take() {
+                            for (rel, rows) in &fs {
+                                for row in rows.chunks(prog.rels[*rel].arity.max(1)) {
+                                    self.cx.emit(&prog, *rel, if prog.rels[*rel].arity == 0 { &[] } else { row }, t, &[AXIOM]);
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                    news.extend(added(&self.cx, s, false));
+                    news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
                 }
             }
             if news.is_empty() {
@@ -2917,11 +3122,12 @@ impl Worker {
                     continue;
                 }
                 let w = mine[a].w;
+                let to = if recs[i] & KIND == KIL { &mut mine[a].kills } else { &mut mine[a].pending };
                 if w == 0 {
                     // a fact of no columns: one mark that it holds
-                    mine[a].pending.push(0);
+                    to.push(0);
                 } else {
-                    mine[a].pending.extend_from_slice(&recs[i + 1..i + 1 + w]);
+                    to.extend_from_slice(&recs[i + 1..i + 1 + w]);
                 }
                 i += 1 + w;
             }
@@ -2964,7 +3170,7 @@ impl Worker {
             }
         }
         read_all!(self.shards, g, sh);
-        let s = stratum_of(r) as u32;
+        let s = rule_layer(r) as u32;
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
         let mut at = 0;
@@ -2977,8 +3183,10 @@ impl Worker {
             let (rel, i) = news[at];
             at += 1;
             let unknown = rel & UNEWS != 0;
-            let rel = (rel & !UNEWS) as usize;
-            if prog.rels[rel].deltas.is_empty() {
+            self.cx.negseed = rel & NNEWS != 0;
+            let rel = (rel & !UNEWS & !NNEWS) as usize;
+            let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
+            if plans.is_empty() {
                 continue;
             }
             row.clear();
@@ -2998,7 +3206,7 @@ impl Worker {
             if let Some((l, k)) = unknown.then(|| lat_of(&prog, rel)).flatten().filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
                 self.cx.ulat.push((l, row[..k].to_vec()));
             }
-            for &p in &prog.rels[rel].deltas {
+            for &p in plans {
                 let plan = &prog.plans[p];
                 if prog.rules[plan.rule].stratum != s {
                     continue;
@@ -3019,7 +3227,8 @@ impl Worker {
                     }
                 }
                 if ok {
-                    self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
+                    // a negated premise is named in no derivation
+                    self.cx.prem[plan.src_at] = if self.cx.negseed { Prem::None } else { Prem::Row(row.as_ptr(), u32::MAX, rel as u32) };
                     if prog.rels[rel].open && !unknown && row.contains(&any()) {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
@@ -3041,6 +3250,7 @@ impl Worker {
         self.cx.uread.clear();
         self.cx.ulabs.clear();
         self.cx.unsure = 0;
+        self.cx.negseed = false;
         self.cx.resumed
     }
 
@@ -3819,7 +4029,8 @@ impl Worker {
                     i += 1 + w;
                 }
                 DER => {
-                    let rel = (h & !KIND) as usize;
+                    let rel = (h & !KIND & !NEGBIT) as usize;
+                    self.cx.negseed = h & NEGBIT != 0;
                     let w = prog.rels[rel].arity;
                     let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
                     if !prog.doms.is_empty() && prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
@@ -3828,10 +4039,16 @@ impl Worker {
                     } else {
                         self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw], false);
                     }
+                    self.cx.negseed = false;
                     i += 1 + w + nw;
                 }
+                MARK => {
+                    if h & 1 == 1 { &mut self.cx.held } else { &mut self.cx.over }.insert(data[i + 1]);
+                    i += 2;
+                }
                 PRB => {
-                    let p = ((h & !KIND) >> 16) as usize;
+                    self.cx.negseed = h & NEGBIT != 0;
+                    let p = ((h & !KIND & !NEGBIT) >> 16) as usize;
                     let k = (h & 0xffff) as usize;
                     let nv = prog.rules[prog.plans[p].rule].nvars;
                     slots[..nv].copy_from_slice(&data[i + 1..i + 1 + nv]);
@@ -3848,6 +4065,7 @@ impl Worker {
                         }
                     }
                     exec(&prog, &sh, &mut self.cx, p, k, &mut slots[..nv], cur);
+                    self.cx.negseed = false;
                 }
                 _ => panic!("a record of no kind"),
             }
@@ -3886,7 +4104,7 @@ impl Worker {
     }
 
     pub fn is_inserts(data: &[u64]) -> bool {
-        data.first().is_some_and(|h| h & KIND == INS || h & KIND == FAR)
+        data.first().is_some_and(|h| h & KIND == INS || h & KIND == FAR || h & KIND == KIL)
     }
 }
 

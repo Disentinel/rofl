@@ -10,7 +10,7 @@ use super::store::Set;
 
 /// The facts gone when `out` (relation, row) leave the base, as (relation, row); None where the delta declines.
 pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> Option<Vec<(usize, Vec<u64>)>> {
-    let barred = barred(prog);
+    let barred = barred(prog, true);
     // every fact by its id
     let mut ix: crate::mesh::HashMap<u64, u32> = Default::default();
     let mut facts: Vec<(usize, usize, usize)> = Vec::new();
@@ -106,9 +106,9 @@ pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> 
 
 /// The relations a change must not reach: read by a negation, an aggregate, a threshold, a dominance or a tree, or
 /// one of those itself.
-pub fn barred(prog: &Program) -> Vec<bool> {
+pub fn barred(prog: &Program, negs: bool) -> Vec<bool> {
     let mut barred = vec![false; prog.rels.len()];
-    for r in &prog.rules {
+    for r in prog.rules.iter().filter(|_| negs) {
         for b in &r.body {
             if let B::Neg(a) = b {
                 barred[a.rel] = true;
@@ -136,9 +136,10 @@ pub fn barred(prog: &Program) -> Vec<bool> {
     barred
 }
 
-/// Whether facts of `rels` given after the fixpoint can be fired by delta: nothing they reach is barred.
-pub fn can_add(prog: &Program, rels: &[usize]) -> bool {
-    let barred = barred(prog);
+/// Whether facts of `rels` given or taken out after the fixpoint can be evaluated by delta: nothing they reach is
+/// barred (a negation is not, unless `negs`: a change goes through it both ways).
+pub fn can_add(prog: &Program, rels: &[usize], negs: bool) -> bool {
+    let barred = barred(prog, negs);
     let mut seen = vec![false; prog.rels.len()];
     let mut todo = rels.to_vec();
     while let Some(r) = todo.pop() {
@@ -149,7 +150,7 @@ pub fn can_add(prog: &Program, rels: &[usize]) -> bool {
             return false;
         }
         for rule in &prog.rules {
-            if rule.body.iter().any(|b| matches!(b, B::Pos(a) if a.rel == r)) {
+            if rule.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == r)) {
                 todo.push(rule.head.rel);
             }
         }

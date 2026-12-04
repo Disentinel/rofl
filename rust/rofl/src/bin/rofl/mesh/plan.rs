@@ -53,6 +53,8 @@ pub enum Ver {
     Old,
     New,
     All,
+    /// As the world stood before the change now evaluated: rows it added are not read, rows it took out are.
+    Before,
 }
 
 /// What one column of a row read does: a variable bound or compared, a constant compared, a compound term matched.
@@ -122,6 +124,9 @@ pub struct Rel {
     pub stores: Vec<usize>,
     /// The plans a new fact of this relation starts.
     pub deltas: Vec<usize>,
+    /// In a world kept live, the plans started at a premise that negates this relation: a row a change takes out may
+    /// let a firing through, one it adds may block one.
+    pub negs: Vec<usize>,
     /// The tree whose closure this relation is: no rows, walked.
     pub tree: Option<usize>,
     /// The last layer that reads it: after it, its rows are let go.
@@ -682,7 +687,7 @@ impl Program {
         if let Some(&i) = self.rel_ix.get(&k) {
             return i;
         }
-        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None, open: false });
+        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), negs: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None, open: false });
         self.rel_ix.insert(k, self.rels.len() - 1);
         self.rels.len() - 1
     }
@@ -1088,7 +1093,10 @@ impl Program {
         p.make_stores();
         p.plans.clear();
         p.naive.iter_mut().for_each(Vec::clear);
-        p.rels.iter_mut().for_each(|r| r.deltas.clear());
+        p.rels.iter_mut().for_each(|r| {
+            r.deltas.clear();
+            r.negs.clear();
+        });
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
         }
@@ -1579,6 +1587,19 @@ impl Program {
                 self.rels[a.rel].deltas.push(k);
             }
         }
+        if LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+            for i in (0..body.len()).filter(|&i| matches!(body[i], B::Neg(_))) {
+                let B::Neg(a) = &body[i] else { unreachable!() };
+                if self.rels[a.rel].tree.is_some() {
+                    continue;
+                }
+                // every other premise read as it stood before the change
+                let plan = self.plan(r, Some(i), Some(0))?;
+                self.plans.push(plan);
+                let k = self.plans.len() - 1;
+                self.rels[a.rel].negs.push(k);
+            }
+        }
         Ok(())
     }
 
@@ -1629,12 +1650,18 @@ impl Program {
             count[v as usize] += 1;
         }
         let mut bound = vec![false; nvars];
-        let mut left: Vec<usize> = (0..body.len()).filter(|i| Some(*i) != src).collect();
+        // (a plan started at a negated premise checks it again: a row of it like the one taken out may still be there)
+        let mut left: Vec<usize> = (0..body.len()).filter(|i| Some(*i) != src || matches!(body[*i], B::Neg(_))).collect();
         let mut steps = Vec::new();
         let src_acts = src.map(|i| {
-            let B::Pos(a) = &body[i] else { unreachable!() };
+            let (B::Pos(a) | B::Neg(a)) = &body[i] else { unreachable!() };
             let cols: Vec<usize> = (0..a.args.len()).collect();
-            (a.rel, Self::matches(&a.args, &cols, &mut bound))
+            let acts = Self::matches(&a.args, &cols, &mut bound);
+            // a place only the negation names is any value when it is checked again
+            if matches!(body[i], B::Neg(_)) {
+                (0..nvars).filter(|&v| count[v] == 1).for_each(|v| bound[v] = false);
+            }
+            (a.rel, acts)
         });
         let ver = |j: usize| match delta {
             None => Ver::All,

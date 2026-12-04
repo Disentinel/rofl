@@ -36,6 +36,9 @@ pub struct Set {
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
+    /// The rows a change took out, by their place: a bit each.
+    dead: Vec<u64>,
+    pub dead_n: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -87,8 +90,11 @@ impl Set {
         self.table.find(crate::mesh::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some()
     }
 
-    /// Whether row `i` is a lattice value since improved on.
+    /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.
     pub fn superseded(&self, i: usize) -> bool {
+        if bit(&self.dead, i) {
+            return true;
+        }
         let Some(_) = self.lat else { return false };
         let w = self.w;
         let key = &self.rows[i * w..i * w + w - 1];
@@ -139,6 +145,33 @@ impl Set {
 
     pub fn row(&self, i: usize) -> &[Val] {
         &self.rows[i * self.w..(i + 1) * self.w]
+    }
+
+    /// The place of `row`, where it is held.
+    pub fn find(&self, row: &[Val]) -> Option<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        self.table.find(crate::mesh::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).map(|&i| i as usize)
+    }
+
+    /// Row `i` taken out: no longer found, its derivations dropped; the same row given again is a new one.
+    pub fn kill(&mut self, i: usize) {
+        let w = self.w;
+        let rows = &self.rows;
+        let h = crate::mesh::val::hash_row(0, &rows[i * w..(i + 1) * w]);
+        if let Ok(e) = self.table.find_entry(h, |&j| j as usize == i) {
+            e.remove();
+        }
+        if let Some(x) = self.heads.get_mut(i) {
+            *x = 0;
+        }
+        set_bit(&mut self.dead, i);
+        self.dead_n += 1;
+    }
+
+    /// The rows held, in the order they came.
+    pub fn held(&self) -> impl Iterator<Item = &[Val]> {
+        (0..self.n).filter(|&i| !bit(&self.dead, i)).map(|i| if self.w == 0 { &[][..] } else { self.row(i) })
     }
 
     pub fn insert(&mut self, row: &[Val]) -> Ins {
@@ -232,6 +265,11 @@ impl Set {
 pub struct Batch {
     pub tag: u64,
     pub rows: Vec<Val>,
+    /// The rows a change took out, a bit each: before the change now evaluated, and in it (`dying_e`), which what
+    /// it reads as before it still sees.
+    dead: Vec<u64>,
+    dying: Vec<u64>,
+    dying_e: u64,
     /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key.
     index: Vec<HashTable<u32>>,
 }
@@ -239,7 +277,38 @@ pub struct Batch {
 impl Batch {
     fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
         let index = ks.iter().map(|&k| Self::index(&rows, w, k)).collect();
-        Batch { tag, rows, index }
+        Batch { tag, rows, index, dead: Vec::new(), dying: Vec::new(), dying_e: 0 }
+    }
+
+    /// Its rows not taken out.
+    fn held(self, w: usize) -> Vec<Val> {
+        if self.dead.is_empty() && self.dying.is_empty() {
+            return self.rows;
+        }
+        if w == 0 {
+            return vec![0; (0..self.rows.len()).filter(|&i| !self.gone(i, None)).count()];
+        }
+        self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).flat_map(|(_, r)| r.iter().copied()).collect()
+    }
+
+    /// Whether row `i` was taken out, as read before change `before` (None: as it is now).
+    #[inline]
+    fn gone(&self, i: usize, before: Option<u64>) -> bool {
+        bit(&self.dead, i) || bit(&self.dying, i) && before != Some(self.dying_e)
+    }
+
+    fn kill(&mut self, i: usize, e: u64) {
+        if self.dying_e != e {
+            let d = std::mem::take(&mut self.dying);
+            for (k, x) in d.into_iter().enumerate().filter(|(_, x)| *x != 0) {
+                if self.dead.len() <= k {
+                    self.dead.resize(k + 1, 0);
+                }
+                self.dead[k] |= x;
+            }
+            self.dying_e = e;
+        }
+        set_bit(&mut self.dying, i);
     }
 
     fn index(rows: &[Val], w: usize, k: usize) -> HashTable<u32> {
@@ -269,13 +338,15 @@ pub struct Arrangement {
     pub ks: Vec<usize>,
     pub batches: Vec<Batch>,
     pub pending: Vec<Val>,
+    /// The rows a change takes out, as they are sealed.
+    pub kills: Vec<Val>,
     /// The keys of its rows another process holds, by each key length: a key not here has no row there.
     pub far: std::collections::HashSet<u64, BuildHasherDefault<Same>>,
 }
 
 impl Arrangement {
     pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
-        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), far: Default::default() }
+        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), kills: Vec::new(), far: Default::default() }
     }
 
     /// Bytes held: (rows, indexes).
@@ -287,24 +358,50 @@ impl Arrangement {
     /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
     /// more than twice the newer.
     pub fn seal(&mut self, tag: u64) {
+        let w = self.w;
+        for k in std::mem::take(&mut self.kills).chunks(w.max(1)) {
+            for b in &mut self.batches {
+                let n = b.rows.len().checked_div(w).unwrap_or(b.rows.len());
+                if w == 0 {
+                    (0..n).for_each(|i| b.kill(i, tag >> 56));
+                    continue;
+                }
+                let (mut lo, mut hi) = (0, n);
+                while lo < hi {
+                    let m = (lo + hi) / 2;
+                    if &b.rows[m * w..(m + 1) * w] < k {
+                        lo = m + 1;
+                    } else {
+                        hi = m;
+                    }
+                }
+                let mut i = lo;
+                while i < n && &b.rows[i * w..(i + 1) * w] == k {
+                    b.kill(i, tag >> 56);
+                    i += 1;
+                }
+            }
+        }
         if self.pending.is_empty() {
             return;
         }
-        let w = self.w;
         let rows = std::mem::take(&mut self.pending);
         let rows = if w == 0 { rows } else { sort_rows(rows, w) };
         // merge what is older than the batch being added
         while self.batches.len() >= 2 {
             let n = self.batches.len();
             // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
+            // (nor is a batch merged whose rows the change took out: read as before it, they are still there)
             let now = |b: &Batch| b.tag >> 56 == tag >> 56;
-            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() || now(&self.batches[n - 2]) != now(&self.batches[n - 1]) {
+            let dying = |b: &Batch| b.dying_e == tag >> 56 && !b.dying.is_empty();
+            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() || now(&self.batches[n - 2]) != now(&self.batches[n - 1]) || dying(&self.batches[n - 2]) || dying(&self.batches[n - 1]) {
                 break;
             }
             let b = self.batches.pop().unwrap();
             let a = self.batches.pop().unwrap();
             let tag = a.tag.max(b.tag);
-            let rows = if w == 0 { [a.rows, b.rows].concat() } else { merge(&a.rows, &b.rows, w) };
+            let (ar, br) = (a.held(w), b.held(w));
+            let rows = if w == 0 { [ar, br].concat() } else { merge(&ar, &br, w) };
             self.batches.push(Batch::new(tag, rows, w, &self.ks));
         }
         self.batches.push(Batch::new(tag, rows, w, &self.ks));
@@ -314,9 +411,10 @@ impl Arrangement {
     /// The rows whose first `key.len()` columns are `key`; `ki` is the place of that length in `ks`.
     pub fn look(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, mut f: impl FnMut(&[Val])) {
         let w = self.w;
+        let before = matches!(ver, Ver::Before).then_some(cur >> 56);
         if w == 0 {
             for b in &self.batches {
-                if ok(b.tag, ver, cur) && !b.rows.is_empty() {
+                if ok(b.tag, ver, cur) && (0..b.rows.len()).any(|i| !b.gone(i, before)) {
                     f(&[]);
                 }
             }
@@ -326,8 +424,10 @@ impl Arrangement {
         if k == 0 {
             for b in &self.batches {
                 if ok(b.tag, ver, cur) {
-                    for row in b.rows.chunks_exact(w) {
-                        f(row);
+                    for (i, row) in b.rows.chunks_exact(w).enumerate() {
+                        if !b.gone(i, before) {
+                            f(row);
+                        }
                     }
                 }
             }
@@ -343,15 +443,17 @@ impl Arrangement {
             let n = rows.len() / w;
             let mut i = start as usize;
             while i < n && &rows[i * w..i * w + k] == key {
-                f(&rows[i * w..(i + 1) * w]);
+                if !b.gone(i, before) {
+                    f(&rows[i * w..(i + 1) * w]);
+                }
                 i += 1;
             }
         }
     }
 
-    pub fn any(&self, ki: usize, key: &[Val]) -> bool {
+    pub fn any_at(&self, ki: usize, key: &[Val], ver: Ver, cur: u64) -> bool {
         let mut found = false;
-        self.look(ki, key, Ver::All, 0, |_| found = true);
+        self.look(ki, key, ver, cur, |_| found = true);
         found
     }
 }
@@ -360,7 +462,7 @@ impl Arrangement {
 fn ok(tag: u64, ver: Ver, cur: u64) -> bool {
     match ver {
         Ver::All => true,
-        Ver::Old => tag < cur,
+        Ver::Old | Ver::Before => tag < cur,
         Ver::New => tag <= cur,
     }
 }
@@ -396,4 +498,16 @@ fn merge(a: &[Val], b: &[Val], w: usize) -> Vec<Val> {
 fn merge_factor() -> usize {
     static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *F.get_or_init(|| std::env::var("DIST_MERGE").ok().and_then(|v| v.parse().ok()).unwrap_or(2))
+}
+
+#[inline]
+fn bit(bits: &[u64], i: usize) -> bool {
+    bits.get(i / 64).is_some_and(|b| b >> (i % 64) & 1 == 1)
+}
+
+fn set_bit(bits: &mut Vec<u64>, i: usize) {
+    if bits.len() <= i / 64 {
+        bits.resize(i / 64 + 1, 0);
+    }
+    bits[i / 64] |= 1 << (i % 64);
 }

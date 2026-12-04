@@ -2,7 +2,9 @@
 // by mesh whole and again with every base fact whose hash N divides held back and given after its fixpoint
 // (`rofl mesh --hold N`, fired by delta). The state printed must be the same; a world mesh cannot yet change by delta
 // says so (exit 3, `then: not by delta`) and is counted declined.
-//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--jobs N] [--only W...]
+// With `--drop`, every base fact whose hash N divides is taken out after the fixpoint instead (`rofl mesh --drop N`),
+// against the world evaluated without them (`--drop-fresh N`).
+//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop] [--jobs N] [--only W...]
 import { spawn } from 'node:child_process';
 import * as path from 'node:path';
 import { worlds, declared, placed, parse, expectedRefusal, type World } from './goldens.ts';
@@ -13,6 +15,7 @@ const opt = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) +
 const BIN = path.resolve(opt('--bin', path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl')));
 const N = opt('--hold', '3');
 const jobs = Number(opt('--jobs', '3'));
+const drop = args.includes('--drop');
 const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
 const golden = parse();
 const seen = new Set<string>();
@@ -34,9 +37,9 @@ let bad = 0;
 async function one(w: World) {
   if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
   const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files.filter((f) => !expectedRefusal(f))];
-  const [c0, o0] = await run(['mesh', '-w', '2', '--world', '--state', ...files]);
+  const [c0, o0] = await run(['mesh', '-w', '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
   if (c0 !== 0) { counts.refused = (counts.refused || 0) + 1; return; }
-  const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', '--hold', N, ...files]);
+  const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : '--hold', N, ...files]);
   let v: string;
   if (c1 === 3 && /then: not by delta/.test(e1)) v = 'declined';
   else if (c1 === 0 && o0 === o1) v = 'same';
