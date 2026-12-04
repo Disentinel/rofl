@@ -2,6 +2,25 @@
 
 use super::plan::Program;
 use super::val;
+
+/// A relation as a question reads it: its name with its book, its arity, whether its rows are its answer as they
+/// stand (no lattice, closure, open answer or kernel book, inside the cone), how many it holds, and its rows.
+pub struct Rows<'a> {
+    pub name: &'a str,
+    pub arity: usize,
+    pub plain: bool,
+    pub n: usize,
+    pub rows: &'a [u64],
+}
+
+/// The relations of a world mesh evaluated, as a question reads them.
+pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
+    prog.rels.iter().enumerate().map(|(i, r)| {
+        let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
+        let plain = r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
+        Rows { name: &r.name, arity: r.arity, plain, n, rows }
+    }).collect()
+}
 use rofl::rofl_parse::{self, Book};
 use rofl::session::Answer;
 use rofl::term::{Heap, TermK};
@@ -9,9 +28,9 @@ use rofl::term::{Heap, TermK};
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
 /// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs or cut by its wall, a set in
 /// the question, a question that does not parse as one literal (the session says why).
-pub fn answer(prog: &Program, results: &[(usize, u64, Vec<u64>)], cut: bool, q: &str) -> Option<Answer> {
+pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if cut || q.contains('{') || shrugs(prog, results) {
+    if cut || q.contains('{') || rels.iter().any(|r| r.name.starts_with("shrug[") && r.n > 0) {
         return None;
     }
     let mut h = Heap::default();
@@ -45,13 +64,11 @@ pub fn answer(prog: &Program, results: &[(usize, u64, Vec<u64>)], cut: bool, q: 
             _ => bound.push((i, h.canon(*a))),
         }
     }
-    let rels: Vec<usize> = (0..prog.rels.len())
-        .filter(|&i| prog.rels[i].arity == arity && prog.rels[i].name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k))))
+    let asked: Vec<&Rows> = rels.iter()
+        .filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k))))
         .collect();
-    if rels.is_empty() || rels.iter().any(|&i| {
-        let r = &prog.rels[i];
-        r.lat.is_some() || r.tree.is_some() || r.open || r.thr.is_some() || r.name.contains('$') || r.name.contains('@')
-    }) {
+    // (a relation the world does not know holds nothing, but under a cone it may be one the cone left out)
+    if (asked.is_empty() && coned) || asked.iter().any(|r| !r.plain) {
         return None;
     }
     let d = val::dict();
@@ -61,9 +78,8 @@ pub fn answer(prog: &Program, results: &[(usize, u64, Vec<u64>)], cut: bool, q: 
         s
     };
     let (mut rows, mut keys, mut scanned) = (Vec::new(), Vec::new(), 0);
-    for &i in &rels {
-        let r = &prog.rels[i];
-        let (n, _, ref vals) = results[r.fin.unwrap_or(i)];
+    for r in asked {
+        let (n, vals) = (r.n, r.rows);
         if arity == 0 {
             scanned += n.min(1);
             if n > 0 {
@@ -84,14 +100,9 @@ pub fn answer(prog: &Program, results: &[(usize, u64, Vec<u64>)], cut: bool, q: 
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
 }
 
-/// Whether the world holds a shrug: an answer may then be one, as the session says it.
-fn shrugs(prog: &Program, results: &[(usize, u64, Vec<u64>)]) -> bool {
-    prog.rels.iter().enumerate().any(|(i, r)| r.name.starts_with("shrug[") && results[i].0 > 0)
-}
-
 /// Where the world's `site[fixpointplan]` places each value of the answer: its file and line, as the session's
 /// `places` says them.
-pub fn places(prog: &Program, results: &[(usize, u64, Vec<u64>)], a: &Answer) -> Vec<(String, Vec<String>)> {
+pub fn places(rels: &[Rows], a: &Answer) -> Vec<(String, Vec<String>)> {
     let d = val::dict();
     let text = |v: u64| match d.get(v) {
         Some(val::Entry::Str(s)) => s,
@@ -101,7 +112,7 @@ pub fn places(prog: &Program, results: &[(usize, u64, Vec<u64>)], a: &Answer) ->
             s
         }
     };
-    let rows = |name: &str, arity: usize| prog.rel_ix.get(&(name.to_string(), arity)).map(|&i| &results[prog.rels[i].fin.unwrap_or(i)].2);
+    let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();
     for s in &sites {

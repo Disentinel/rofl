@@ -245,6 +245,8 @@ pub struct Program {
     pub rels: Vec<Rel>,
     /// Relations by name and arity: one name may stand for several.
     pub rel_ix: HashMap<(String, usize), usize>,
+    /// Under a cone, the relations it holds: a question of another is the session's to refuse.
+    pub coned: Option<Vec<bool>>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -989,6 +991,7 @@ impl Program {
             i += 1;
             need[r.head.rel] || extra.contains(&(i - 1))
         });
+        self.coned = Some(need);
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.

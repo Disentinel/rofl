@@ -770,7 +770,7 @@ golden_cost("notebook_scoped", 156, 647).
 golden_cost("notebook_self", 360, 1390).
 golden_cost("notebook_settles", 165, 677).
 golden_cost("notebook_small", 148, 645).
-golden_cost("notebook_spat", 23230, 24423).
+golden_cost("notebook_spat", 23230, 24436).
 golden_cost("notebook_typed", 165, 677).
 golden_cost("notebook_xdir", 148, 655).
 golden_cost("npc", 469, 2207).
@@ -1048,7 +1048,7 @@ golden_cost("agg_label_sound", 339, 1234).
 golden_cost("agg_lattice_budget", 347, 869).
 golden_cost("agg_lattice_carry_cut", 27145, 714).
 golden_cost("agg_lattice_cut_fallback", 216125, 646).
-golden_cost("agg_lattice_eval", 1076, 3806).
+golden_cost("agg_lattice_eval", 1076, 3805).
 golden_cost("agg_lattice_holes", 177, 777).
 golden_cost("agg_lattice_phrase", 271, 1310).
 golden_cost("agg_lattice_plain_budget", 144, 594).
@@ -1146,8 +1146,8 @@ golden_cost("agg_sum_ticks", 373, 1558).
 golden_cost("agg_sum_wfs", 176, 743).
 golden_cost("agg_sum_why", 286, 1117).
 golden_cost("agg_sum_witness", 341, 1260).
-golden_cost("agg_tag_bounded", 698, 1381).
-golden_cost("agg_tag_budget", 511, 1064).
+golden_cost("agg_tag_bounded", 684, 1371).
+golden_cost("agg_tag_budget", 509, 1064).
 golden_cost("agg_tag_demo", 465, 1174).
 golden_cost("agg_tag_eval", 389, 1153).
 golden_cost("agg_tag_holes", 250, 907).

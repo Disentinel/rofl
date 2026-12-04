@@ -1,7 +1,8 @@
 //! `rofl-mesh [-w N] [--print REL]... FILE...`: the world of the files, evaluated by N workers.
 
-mod ask;
+pub mod ask;
 mod eval;
+pub mod image;
 mod join;
 mod dscycle;
 mod label;
@@ -42,6 +43,8 @@ pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<Strin
 /// values are placed.
 pub type Told = (String, rofl::session::Answer, Vec<(String, Vec<String>)>);
 pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::new());
+/// The rows of the world handed, for the caller to keep (image.rs).
+pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
@@ -1552,9 +1555,9 @@ pub fn main(args: Vec<String>) {
     let mut code = 0;
     let cut = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
     if hand {
-        let results = &*results;
-        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&prog, results, cut, q).map(|a| {
-            let at = ask::places(&prog, results, &a);
+        let rels = ask::rows(&prog, &results);
+        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
+            let at = ask::places(&rels, &a);
             (q.clone(), a, at)
         })).collect();
         fill |= told.len() < questions.len();
@@ -1611,6 +1614,9 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::new(&prog, &sets, session.as_mut()).ask(f, *all))).collect();
             *HANDED_WHY.lock().unwrap() = told;
+        }
+        if !cut {
+            *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
         }
         *HANDED.lock().unwrap() = session.take();
         return;
