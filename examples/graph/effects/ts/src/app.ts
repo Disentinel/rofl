@@ -72,3 +72,7 @@ export function main(): void {
   serve();
   download('http://x');
 }
+export function setEnv() {
+  process.env.MODE = 'x';
+  delete process.env.OLD;
+}

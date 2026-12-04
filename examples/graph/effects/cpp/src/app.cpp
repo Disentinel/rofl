@@ -6,6 +6,8 @@
 #include <iostream>
 #include <filesystem>
 #include <random>
+#include <vector>
+#include <algorithm>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -140,3 +142,8 @@ class Store {
         std::fprintf(stderr, "%s", p);
     }
 };
+
+void prune(std::vector<int>& v, const char* p) {
+    v.erase(std::remove(v.begin(), v.end(), 0), v.end());
+    std::remove(p);
+}

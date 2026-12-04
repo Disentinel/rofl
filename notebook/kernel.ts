@@ -44,6 +44,8 @@ export class Kernel {
     this.host = new Host(opts.engine); this.whole = !!opts.whole; if (opts.all) this.host.rows = Infinity; this.wall = opts.wall;
   }
   get engine(): EngineName { return this.host.engine.name; }
+  /** The worlds the engine holds for this kernel let go. */
+  close(): void { this.host.engine.close?.(); }
 
   /** The proof of a ground literal over the last run, as a person reads it: what a picture's mark asks. Short, as `brief` (above it the
    *  value's chain), or `full`, the whole proof. */

@@ -168,7 +168,6 @@ api_effect(dart, "Stopwatch", "start", clock).
 api_effect(dart, "Future", "delayed", sleep).
 api_effect(dart, "Timer", "", sleep).
 api_effect(dart, "Timer", "periodic", sleep).
-api_effect(dart, "Random", "", random).
 api_effect(dart, "Random", "secure", random).
 api_effect(dart, "Random", "nextInt", random).
 api_effect(dart, "Random", "nextDouble", random).
@@ -184,12 +183,12 @@ api_effect(dart, "stdout", "writeAll", stdout).
 api_effect(dart, "stdout", "writeCharCode", stdout).
 api_effect(dart, "stdout", "add", stdout).
 api_effect(dart, "stdout", "addStream", stdout).
-api_effect(dart, "stderr", "write", stdout).
-api_effect(dart, "stderr", "writeln", stdout).
-api_effect(dart, "stderr", "writeAll", stdout).
-api_effect(dart, "stderr", "writeCharCode", stdout).
-api_effect(dart, "stderr", "add", stdout).
-api_effect(dart, "stderr", "addStream", stdout).
+api_effect(dart, "stderr", "write", stderr).
+api_effect(dart, "stderr", "writeln", stderr).
+api_effect(dart, "stderr", "writeAll", stderr).
+api_effect(dart, "stderr", "writeCharCode", stderr).
+api_effect(dart, "stderr", "add", stderr).
+api_effect(dart, "stderr", "addStream", stderr).
 api_effect(dart, "stdin", "readLineSync", stdin).
 api_effect(dart, "stdin", "readByteSync", stdin).
 api_effect(dart, "stdin", "listen", stdin).
@@ -214,7 +213,7 @@ api_effect(dart, "http/lib/http.Client", "read", net_request).
 api_effect(dart, "http/lib/http.Client", "readBytes", net_request).
 api_effect(dart, "http/lib/http.Client", "send", net_request).
 api_effect(dart, "stdout", "flush", stdout).
-api_effect(dart, "stderr", "flush", stdout).
+api_effect(dart, "stderr", "flush", stderr).
 
 -- A PLACE TYPED BY A TYPE OF AN IMPORT TAKEN WITH A PREFIX (`final http.Client client;`, `void f(http.Client c)`): the grammar
 -- writes the prefix and the name as two type identifiers side by side, so the place is a value of the name at the prefix's
@@ -229,3 +228,6 @@ dart_pplace[ast_ts](N, X, K) :- ts_k[ast_ts](P, dart, formal_parameter), child[a
 dart_lib_place[effect](N, R, K) :- dart_pplace[ast_ts](N, X, K), api_root[effect](X, R, "").
 api_obj[effect](O, R, K) :- found[graph](O, B, _), dart_lib_place[effect](B, R, K).
 api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), dart_lib_place[effect](B, R, K).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(dart, "Random", "", 0, random).  api_seed(dart, "Random", "", 1).
