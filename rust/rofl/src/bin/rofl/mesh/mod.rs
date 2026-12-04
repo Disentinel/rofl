@@ -109,8 +109,9 @@ fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>
         let w = (*a).max(1);
         let held: crate::mesh::HashSet<&[u64]> = was.iter().flat_map(|r| r.chunks(w)).collect();
         let mut seen: crate::mesh::HashSet<&[u64]> = Default::default();
+        // a fact of no argument is the relation's entry itself
         let new: Vec<u64> = if *a == 0 {
-            if !rows.is_empty() && was.iter().all(|r| r.is_empty()) { vec![] } else { continue }
+            if was.is_empty() { vec![] } else { continue }
         } else {
             rows.chunks(w).filter(|r| !held.contains(r) && seen.insert(r)).flatten().copied().collect()
         };
@@ -1130,6 +1131,13 @@ pub fn main(args: Vec<String>) {
         declined("a live world on several processes is not built yet");
     }
     let res = live::Resident::new(workers);
+    // each file read alone beside the first evaluation, so that an edit reads only its own
+    let vols = if resident && retract.is_empty() {
+        let files = files.clone();
+        live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
+    } else {
+        live::Reading::No("a fact retracted is no file's".into())
+    };
     if resident {
         // a worker that dies leaves the others waiting for it: the live world ends with it
         let said = std::panic::take_hook();
@@ -1484,7 +1492,7 @@ pub fn main(args: Vec<String>) {
     if resident {
         res.wait(1);
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone() };
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols };
         live.serve();
         std::process::exit(0);
     }

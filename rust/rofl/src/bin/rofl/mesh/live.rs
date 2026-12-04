@@ -3,6 +3,7 @@
 //! over. Requests come one JSON line each on stdin, answers one line each on stdout:
 //!   {"op":"edit","path":F,"rofl":TEXT}  file F now reads TEXT: what it gives and takes is a change -> {"ok",out,added,ms}
 //!   {"op":"rows","rel":"name[book]"}    every row the relation holds, each as `rofl load` prints it
+//!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
 
 use super::eval::any;
@@ -14,6 +15,63 @@ use std::sync::{Arc, Condvar, Mutex};
 
 /// What a change takes out and gives, this worker's share: (relation, rows).
 pub type Change = [Vec<(usize, Vec<u64>)>; 2];
+
+type Facts = Vec<(String, usize, Vec<u64>)>;
+
+/// Each file read alone, and how many files state each fact: an edit is read in proportion to its file, and a fact
+/// it drops goes only where no other file states it.
+pub struct Vols {
+    by_file: Vec<(Facts, String)>,
+    count: crate::mesh::HashMap<u64, u32>,
+}
+
+fn key(n: &str, a: usize, row: &[u64]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::hash::DefaultHasher::new();
+    (n, a, row).hash(&mut h);
+    h.finish()
+}
+
+fn rows(fs: &Facts) -> impl Iterator<Item = (&str, usize, &[u64])> {
+    fs.iter().flat_map(|(n, a, rows)| {
+        let rs: Vec<&[u64]> = if *a == 0 { vec![&rows[..0]] } else { rows.chunks(*a).collect() };
+        rs.into_iter().map(move |r| (n.as_str(), *a, r))
+    })
+}
+
+/// A file read alone: its facts, and what besides facts it says (rules, trees, lattices), which an edit must leave.
+fn alone(f: &str) -> Result<(Facts, String), String> {
+    let w = world::load(&[f.to_string()], &[], None)?;
+    let says = format!("{:?}{:?}{:?}{:?}{}{}", w.rules.iter().map(|r| &r.text).collect::<Vec<_>>(), w.trees, w.lattices, w.widens, w.doms.len(), w.wfs.is_some());
+    Ok((w.facts, says))
+}
+
+impl Vols {
+    /// Every file read alone.
+    pub fn read(files: &[String]) -> Result<Vols, String> {
+        let by_file = files.iter().map(|f| alone(f)).collect::<Result<Vec<_>, _>>()?;
+        let mut count: crate::mesh::HashMap<u64, u32> = Default::default();
+        for (fs, _) in &by_file {
+            for (n, a, r) in rows(fs) {
+                *count.entry(key(n, a, r)).or_default() += 1;
+            }
+        }
+        Ok(Vols { by_file, count })
+    }
+
+    /// Whether the files read alone state together what the world's base facts are.
+    fn holds(&self, base: &Facts) -> bool {
+        let held: crate::mesh::HashSet<u64> = rows(base).map(|(n, a, r)| key(n, a, r)).collect();
+        held.len() == self.count.len() && held.iter().all(|k| self.count.contains_key(k))
+    }
+}
+
+/// The volumes, read beside the first evaluation.
+pub enum Reading {
+    Now(std::thread::JoinHandle<Result<Vols, String>>),
+    Done(Vols),
+    No(String),
+}
 
 pub struct Resident {
     pub inbox: Vec<Mutex<VecDeque<Change>>>,
@@ -67,6 +125,7 @@ pub struct Live {
     pub evals: u64,
     /// the relations a lower stage lets go: their census is of the facts given, as `rofl mesh` prints it
     pub let_go: std::collections::BTreeSet<String>,
+    pub vols: Reading,
 }
 
 impl Live {
@@ -91,7 +150,8 @@ impl Live {
                 Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), &mut temps),
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
-                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, rows and census" }),
+                Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
+                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, ask, rows and census" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();
@@ -114,15 +174,48 @@ impl Live {
         temps.push(tmp.clone());
         let mut files = self.paths.clone();
         files[at] = tmp.to_string_lossy().into_owned();
-        let after = match world::load(&files, &self.retract, None) {
-            Ok(w) => w,
-            Err(e) => return serde_json::json!({ "ok": false, "error": e.to_string() }),
-        };
-        if !after.rules.iter().map(|r| &r.text).eq(self.rules.iter()) {
-            return serde_json::json!({ "ok": false, "error": "the edit changes the rules: not by delta" });
+        if let Reading::Now(_) = self.vols {
+            let Reading::Now(h) = std::mem::replace(&mut self.vols, Reading::No(String::new())) else { unreachable!() };
+            self.vols = match h.join() {
+                Ok(Ok(v)) if v.holds(&self.base) => Reading::Done(v),
+                Ok(Ok(_)) => Reading::No("the files read alone are not the world".into()),
+                Ok(Err(e)) => Reading::No(e),
+                Err(_) => Reading::No("the files could not be read alone".into()),
+            };
+            if let Reading::No(e) = &self.vols {
+                eprintln!("live: {e}; an edit reads the whole world again");
+            }
         }
-        let out = super::added(&after.facts, &self.base);
-        let add = super::added(&self.base, &after.facts);
+        // by the edited file alone, where it says no more than facts the edit changes
+        let mut by_vol: Option<(Facts, String)> = None;
+        let (out, add) = match (&self.vols, alone(&files[at])) {
+            (Reading::Done(v), Ok(new)) if new.1 == v.by_file[at].1 => {
+                let was = &v.by_file[at].0;
+                let only = |fs: Facts, n: u32| -> Facts {
+                    let mut kept: Facts = Vec::new();
+                    for (name, a, r) in rows(&fs).filter(|(name, a, r)| v.count.get(&key(name, *a, r)).copied().unwrap_or(0) == n) {
+                        match kept.iter_mut().find(|l| l.0 == name && l.1 == a) {
+                            Some(l) => l.2.extend_from_slice(r),
+                            None => kept.push((name.to_string(), a, r.to_vec())),
+                        }
+                    }
+                    kept
+                };
+                let (out, add) = (only(super::added(&new.0, was), 1), only(super::added(was, &new.0), 0));
+                by_vol = Some(new);
+                (out, add)
+            }
+            _ => {
+                let after = match world::load(&files, &self.retract, None) {
+                    Ok(w) => w,
+                    Err(e) => return serde_json::json!({ "ok": false, "error": e.to_string() }),
+                };
+                if !after.rules.iter().map(|r| &r.text).eq(self.rules.iter()) {
+                    return serde_json::json!({ "ok": false, "error": "the edit changes the rules: not by delta" });
+                }
+                (super::added(&after.facts, &self.base), super::added(&self.base, &after.facts))
+            }
+        };
         let mut rels = Vec::new();
         for (n, a, _) in out.iter().chain(&add) {
             match self.prog.rel_ix.get(&(n.clone(), *a)) {
@@ -153,7 +246,27 @@ impl Live {
         self.evals += 1;
         self.res.wait(self.evals);
         self.paths[at] = files[at].clone();
-        self.base = after.facts;
+        for (n, a, rows) in &out {
+            let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
+            for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
+                e.2 = e.2.chunks(*a).filter(|r| !gone.contains(r)).flatten().copied().collect();
+            }
+            self.base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
+        }
+        self.base.extend(add.iter().cloned());
+        match (&mut self.vols, by_vol) {
+            (Reading::Done(v), Some(new)) => {
+                for (n, a, r) in rows(&v.by_file[at].0) {
+                    *v.count.entry(key(n, a, r)).or_default() -= 1;
+                }
+                for (n, a, r) in rows(&new.0) {
+                    *v.count.entry(key(n, a, r)).or_default() += 1;
+                }
+                v.count.retain(|_, c| *c > 0);
+                v.by_file[at] = new;
+            }
+            (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
+        }
         let count = |rs: &[(String, usize, Vec<u64>)]| rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
         serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms })
     }
@@ -169,6 +282,24 @@ impl Live {
         }
         let rel = &self.prog.rels[r];
         sets.iter().flat_map(|sh| sh[r].held()).filter(|row| rel.open || !row.contains(&any())).map(|r| r.to_vec()).collect()
+    }
+
+    /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
+    fn ask(&self, q: &str) -> serde_json::Value {
+        let rel = q.split('(').next().unwrap_or("").trim();
+        let sets = self.sets.lock().unwrap();
+        let results: Vec<(usize, u64, Vec<u64>)> = (0..self.prog.rels.len()).map(|i| {
+            let r = &self.prog.rels[i];
+            if r.name != rel && r.name.split('[').next() != Some(rel) {
+                return (0, 0, Vec::new());
+            }
+            let rows = self.held(&sets, i);
+            (rows.len(), 0, rows.concat())
+        }).collect();
+        match super::ask::answer(&super::ask::rows(&self.prog, &results), self.prog.coned.is_some(), false, q) {
+            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys }),
+            None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
+        }
     }
 
     fn rows(&self, name: &str) -> Vec<String> {

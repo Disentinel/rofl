@@ -1225,14 +1225,19 @@ line on stdin, one answer a line on stdout.
 
     {"op":"edit","path":F,"rofl":TEXT}   file F of the world now reads TEXT  -> {"ok":true,"out":N,"added":M,"ms":T,"read_ms":R}
     {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
+    {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
 
 An edit is evaluated by delta: what the file no longer gives is taken out by its grounds, what it gives anew is added,
 and the census after it is the census of the world evaluated afresh with the new text (checked over vs_common with the
 JS model: an edited source file and the edit undone, 4 workers). An edit that changes the rules, a relation that shapes
 the program, or what a delta cannot change yet (a negation, an aggregate, a lattice over it) answers `"ok":false` and
-the world stays as it was. `read_ms` is reading the world's files again to find what changed, still in proportion to
-the world (1.6 s at vs_common, the delta itself 0.1 s); a world on several processes is refused.
+the world stays as it was. Beside the first evaluation each file is read alone and the facts each states are counted:
+an edit then reads only its file, takes out what no other file still states and adds what none stated yet (vs_common,
+a source file added, changed or removed: 0.1 to 0.3 s against 7 s afresh). Where the files read alone are not the
+world (a retraction, a file whose facts depend on another's declarations) or the edit changes what its file says beside
+facts, the edit reads the whole world again, in proportion to it (1.6 s at vs_common). A world on several processes is
+refused.
 
 ## `rofl serve`, the protocol
 
