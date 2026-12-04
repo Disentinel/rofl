@@ -633,11 +633,11 @@ export function evalStrOp(t: Term, s: Subst, fail?: ArithFail): Term | null | un
     if (i === null) return null;
     const len = intOperand(t.args[2], s, fail);
     if (len === null) return null;
-    // A LENGTH RUNNING PAST THE END IS AN INDEX ERROR, not a short answer.
-    // Truncating silently is how a tokenizer ends up with a name that is right
-    // for every input the author tried; the repair is a premise, exactly as it
-    // is for `str_char`.
-    if (i < 0 || len < 0 || i + len > cp.length) { if (fail) fail.code = STR_INDEX; return null; }
+    // A LENGTH RUNNING PAST THE END HAS NO VALUE, and no short one: a string
+    // without N characters has no piece of N, so the premise fails as `<`
+    // does (owner, 2026-12-03). A negative index or length is an error.
+    if (i < 0 || len < 0) { if (fail) fail.code = STR_INDEX; return null; }
+    if (i + len > cp.length) { if (fail) fail.code = ARITH_UNBOUND; return null; }
     return mks(cp.slice(i, i + len).join(''));
   }
   if (t.name === 'atom_of') {

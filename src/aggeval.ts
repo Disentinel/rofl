@@ -8684,6 +8684,9 @@ function byteCmp(a: string, b: string): number {
 /** Arithmetic as the Rust engine computes it, with a semiring tag's ⊗. */
 function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
   const t = walk(t0, s);
+  // a string builtin inside arithmetic (`str_len(F) - 1`) is its value
+  const so = evalStrOp(t, s, fail);
+  if (so !== undefined) { if (so === null) return null; if (so.k === 'i') return so.v; fail.code = STR_TYPE; return null; }
   if (t.k === 'f' && t.args.length === 2) {
     const alg = tagFromTimesName(t.name);
     if (alg !== null) {
@@ -8700,7 +8703,7 @@ function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
         return null;
       }
     }
-    if (hasTagCall(t)) {
+    if (hasTagCall(t) || t.args.some(hasStrCall)) {
       const l = evalArithT(t.args[0], s, fail);
       if (l === null) return null;
       const r = evalArithT(t.args[1], s, fail);
@@ -8710,6 +8713,7 @@ function evalArithT(t0: Term, s: Subst, fail: ArithFail): Int | null {
   }
   return evalArith(t, s, fail);
 }
+const hasStrCall = (t: Term): boolean => t.k === 'f' && (evalStrOp(t, new Map(), { code: 0 }) !== undefined || t.args.some(hasStrCall));
 const hasTagCall = (t: Term): boolean => t.k === 'f' && (tagFromTimesName(t.name) !== null || t.args.some(hasTagCall));
 
 
