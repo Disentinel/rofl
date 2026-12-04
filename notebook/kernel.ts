@@ -28,7 +28,7 @@ export type NbCellOut = { index: number; kind: CellKind; line: number; errors: s
  *  `cut`: the wall stopped the run, so what it found is a part and a never that found nothing is not known. */
 export type Status = 'ok' | 'blind' | 'fails' | 'unread' | 'cut';
 /** `unresolved`, only when there is one: the relative imports and requires that name no file of the code, which every never is blind to. */
-export type NbResult = { status: Status; /** a run cut short: what cut it and the setting that raises it, in a sentence */ cut?: string; front: Front; cells: NbCellOut[]; errors: string[]; unresolved?: string[]; ms: { load: number; run: number; phases?: Record<string, number>; loaded?: boolean; model?: 'evaluated' | 'kept' }; /** what the run's evaluations spent, counted by the engine */ cost?: { steps: number; peakRows: number } };
+export type NbResult = { status: Status; /** a run cut short: what cut it and the setting that raises it, in a sentence */ cut?: string; front: Front; cells: NbCellOut[]; errors: string[]; unresolved?: string[]; ms: { load: number; run: number; phases?: Record<string, number>; loaded?: boolean; model?: 'evaluated' | 'kept' | 'edited' }; /** what the run's evaluations spent, counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 export class Kernel {
   private host: Host;
