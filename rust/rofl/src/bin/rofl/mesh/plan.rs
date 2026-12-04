@@ -5,7 +5,7 @@
 //! A relation is a name in a book: `calls[code]`. A body aggregate becomes two relations below its rule: the
 //! members of each group, and the group's value, which the rule reads.
 
-use crate::val::{self, Val};
+use crate::mesh::val::{self, Val};
 use rofl::rofl_parse::{Book, Clause, Elem, Tense};
 use rofl::term::{Heap, TermK};
 use std::collections::{BTreeMap, HashMap};
@@ -137,7 +137,7 @@ pub struct TreeDef {
     pub rel: usize,
     pub of: usize,
     pub arr: usize,
-    pub ix: std::sync::OnceLock<crate::tree::Tree>,
+    pub ix: std::sync::OnceLock<crate::mesh::tree::Tree>,
     /// The ids of the closure's rules, the edge and the step, for a why.
     pub edge: String,
     pub step: String,
@@ -336,7 +336,7 @@ fn rb_rels(b: &[RB], out: &mut Vec<String>) {
 /// The id a rule's text begins with; an aggregate's members are their rule's.
 pub fn rule_id(text: &str) -> Val {
     let t = text.split_once(" of ").filter(|_| text.starts_with('$')).map_or(text, |x| x.1);
-    crate::val::dict().atom(t.split(' ').next().unwrap_or(""))
+    crate::mesh::val::dict().atom(t.split(' ').next().unwrap_or(""))
 }
 
 /// A rule as a front end gives it: relations by name.
@@ -450,7 +450,7 @@ pub fn term(h: &Heap, t: rofl::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, V
             if args.iter().all(|a| matches!(a, T::Const(_))) {
                 let vs: Vec<Val> = args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }).collect();
                 // a ground set has one spelling wherever it is written
-                T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::join::set(vs) } else { d.func(name, &vs) })
+                T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::mesh::join::set(vs) } else { d.func(name, &vs) })
             } else {
                 T::Func(name, args)
             }
@@ -900,9 +900,9 @@ impl Program {
                     // a counting tag's cell is keyed by the book too, as the engine's rule of the tag reads it
                     if let (Some(c), Some((_, b))) = (&cell, r.head.rel.split_once('[')) {
                         if r.text.split(' ').next().is_some_and(|id| id.ends_with("@count")) {
-                            let d = crate::val::dict();
+                            let d = crate::mesh::val::dict();
                             let tail = d.func(d.atom("$cons"), &[d.atom(b.trim_end_matches(']')), d.atom("$nil")]);
-                            crate::eval::CELL_TAILS.lock().unwrap().insert(c.0, tail);
+                            crate::mesh::eval::CELL_TAILS.lock().unwrap().insert(c.0, tail);
                         }
                     }
                     let pct = (a.op == "quantile").then(|| a.vals[0].clone());
@@ -955,7 +955,7 @@ impl Program {
             let base = self.rels[r].name.split('[').next().unwrap_or("").to_string();
             for (i, rule) in self.rules.iter().enumerate() {
                 let is_unknown = self.rels[rule.head.rel].name.starts_with("unknown[");
-                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
+                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::mesh::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
                     for b in &rule.body {
                         if let B::Pos(a) | B::Neg(a) = b {
                             todo.push(a.rel);
@@ -1024,7 +1024,7 @@ impl Program {
             }
         }
         for r in rules {
-            if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::eval::any())) {
+            if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::mesh::eval::any())) {
                 let i = p.rel(&r.head.rel, r.head.args.len());
                 p.rels[i].open = true;
             }
@@ -1087,10 +1087,10 @@ impl Program {
     }
 
     /// The walk of tree `t`, built on first use from every shard's edges.
-    pub fn tree(&self, t: usize, shards: &[&Vec<crate::store::Arrangement>]) -> &crate::tree::Tree {
+    pub fn tree(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>]) -> &crate::mesh::tree::Tree {
         let d = &self.trees[t];
         let st = self.arrs[d.arr].store;
-        d.ix.get_or_init(|| crate::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm))
+        d.ix.get_or_init(|| crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm))
     }
 
     /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
@@ -1473,7 +1473,7 @@ impl Program {
                 let head = base(r.head.rel);
                 for inner in reads_of(a.into).keys().map(|y| base(*y)) {
                     if cyc(&head, &inner) {
-                        let rid = crate::val::dict().text(r.rid).unwrap_or_default();
+                        let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
                         return format!(
                             "program rejected: {} in rule {rid} reads {inner}, which depends on the rule's own conclusion {head}: an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",
                             a.op
@@ -1495,7 +1495,7 @@ impl Program {
                 let B::Neg(a) = b else { continue };
                 let lat = if self.rels[a.rel].lat.is_some() { Some(a.rel) } else { self.rels.iter().position(|x| x.fin == Some(a.rel)) };
                 if lat.is_some_and(|l| cyc(&base(r.head.rel), &base(l))) {
-                    let rid = crate::val::dict().text(r.rid).unwrap_or_default();
+                    let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
                     return format!("program rejected: rule {rid}: it negates a lattice relation inside that relation's recursion: a non-monotone read comes only from a higher stratum");
                 }
             }

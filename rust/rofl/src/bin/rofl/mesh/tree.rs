@@ -1,8 +1,8 @@
 //! A declared tree with its closure (`tree parent(P, C) closure inside.`): the closure keeps no rows. It is read off
 //! the tree's edges: up from a node by its one parent, down from a node as one range of the nodes in pre-order.
 
-use crate::store::Arrangement;
-use crate::val::{self, Val};
+use crate::mesh::store::Arrangement;
+use crate::mesh::val::{self, Val};
 use std::hash::{BuildHasherDefault, Hasher};
 
 /// Values are hashes already: a key is spread once more and taken as its own hash.
@@ -41,7 +41,7 @@ fn refuse(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize]
             }
         }
     }
-    match crate::world::broken(&[(name, 2, &rows)]) {
+    match crate::mesh::world::broken(&[(name, 2, &rows)]) {
         Some(e) => eprintln!("refused: {e}"),
         None => eprintln!("refused: the tree {name} is broken: {how}"),
     }
@@ -59,7 +59,7 @@ impl Tree {
                 for e in b.rows.chunks(2) {
                     let (c, p) = (e[cc], e[pc]);
                     // an edge open at an end is read beside the tree (`eval::tree_open`)
-                    if c == crate::eval::any() || p == crate::eval::any() {
+                    if c == crate::mesh::eval::any() || p == crate::mesh::eval::any() {
                         continue;
                     }
                     if let Some(&q) = up.get(&c) {

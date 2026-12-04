@@ -2,8 +2,8 @@
 //! handed to the plans. A literal whose book is a variable reads every book of its name, so its rule is written
 //! once per book.
 
-use crate::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
-use crate::val::{self, Val};
+use crate::mesh::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
+use crate::mesh::val::{self, Val};
 use rofl::reflect::{BodyElem, Lit, Temporal};
 use rofl::term::{Heap, TermK};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -24,7 +24,7 @@ pub struct World {
     /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
     pub wfs: Option<Wfs>,
     /// The dominance rules of the subsumptive relations.
-    pub doms: Vec<crate::plan::Dom>,
+    pub doms: Vec<crate::mesh::plan::Dom>,
     /// The hulls declared `widen N`: relation, N.
     pub widens: Vec<(String, u64)>,
 }
@@ -483,7 +483,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             let body = cv.body(&dr.body);
             match (lo, hi, body) {
                 (Ok(lo), Ok(hi), Ok(body)) if body.iter().all(|x| !matches!(x, RB::Agg(..))) => {
-                    doms.push(crate::plan::Dom { id: h.name(dr.id).to_string(), rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
+                    doms.push(crate::mesh::plan::Dom { id: h.name(dr.id).to_string(), rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
                 }
                 _ => refused.push(format!("not built yet, a dominance whose body aggregates: {}", dr.canon)),
             }
@@ -613,7 +613,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                     }
                     vs.sort();
                     vs.dedup();
-                    x.body.extend(vs.into_iter().map(|v| RB::Op("!=".into(), T::Var(v), T::Const(crate::eval::any()))));
+                    x.body.extend(vs.into_iter().map(|v| RB::Op("!=".into(), T::Var(v), T::Const(crate::mesh::eval::any()))));
                     rules.push(x);
                 }
                 Ok(x) if !safe => unsafe_rules.push(x),
@@ -693,7 +693,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
 /// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
 /// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
 fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
-    use crate::plan::pos_binds;
+    use crate::mesh::plan::pos_binds;
     if unsafe_rules.is_empty() {
         return 0;
     }
@@ -807,7 +807,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                 continue;
             }
             for v in open {
-                answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::eval::any())));
+                answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::mesh::eval::any())));
             }
             answered_rule.body.extend(eqs.into_iter().map(|(a, b)| RB::Op("=".into(), a, b)));
             todo.extend(calls_of(u, &bound, Some(call)));
@@ -837,7 +837,7 @@ fn bound_by(body: &[RB], mut all: Vec<u16>) -> Vec<u16> {
         let n = all.len();
         for b in body {
             match b {
-                RB::Pos(_) | RB::Agg(_) => crate::plan::pos_binds(b, &mut all),
+                RB::Pos(_) | RB::Agg(_) => crate::mesh::plan::pos_binds(b, &mut all),
                 RB::Op(op, l, r) if (op == "is" || op == "in") && known(r, &all) => l.vars(&mut all),
                 RB::Op(op, l, r) if op == "=" && known(r, &all) => l.vars(&mut all),
                 RB::Op(op, l, r) if op == "=" && known(l, &all) => r.vars(&mut all),
@@ -865,7 +865,7 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
                 return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
             }
             if matches!(a.as_str(), "tropical" | "viterbi" | "trust") {
-                crate::why::TAGS.lock().unwrap().insert(rel.clone(), a.clone());
+                crate::mesh::why::TAGS.lock().unwrap().insert(rel.clone(), a.clone());
             }
             match a.as_str() {
                 "tropical" => lattices.push((rel, ar, "min".into())),

@@ -2,8 +2,8 @@
 //! evaluation (shrug.rofl declares the reasons): each hole target with its cause's reason; each tuple a hole left
 //! out, `inherited` from the holes it rests on; each atom the alternating fixpoint left undefined, a `paradox` over
 //! the relations of its negative cycle; an `unknown` row a book wrote itself, `given`.
-use crate::plan::{Program, RRule, RB};
-use crate::val::{self, Val};
+use crate::mesh::plan::{Program, RRule, RB};
+use crate::mesh::val::{self, Val};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 fn shown(v: Val) -> String {
@@ -152,12 +152,12 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let Some(reason) = rofl::shrug::reason_of(c) else { continue };
         let meta = match reason {
             "inherited" => from_of(*t),
-            "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::label::LABEL_REGIONS)]),
+            "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::mesh::label::LABEL_REGIONS)]),
             "budget" => d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
             "conflict" => d.func(d.atom("parties"), &[list(&sorted(prog.conflicts.lock().unwrap().get(t).cloned().unwrap_or_default()))]),
             // a widened cell: the value it closed on
-            "widened" => match prog.frozen.iter().find(|((r, k), _)| crate::eval::lattice_term(&prog.rels[*r].name, k) == *t) {
+            "widened" => match prog.frozen.iter().find(|((r, k), _)| crate::mesh::eval::lattice_term(&prog.rels[*r].name, k) == *t) {
                 Some((_, v)) => d.func(d.atom("within"), &[*v]),
                 None => d.atom(c),
             },
@@ -212,7 +212,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     for (rel, rows) in unk {
         let r = &prog.rels[*rel];
         if let (Some(_), Some(k), true) = (&r.lat, r.own, r.arity > 0) {
-            cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::eval::unk())).map(|row| (crate::eval::lattice_term(&r.name, &row[..k]), target(&r.name, row))).filter(|c| !held.contains(&c.0)));
+            cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (crate::mesh::eval::lattice_term(&r.name, &row[..k]), target(&r.name, row))).filter(|c| !held.contains(&c.0)));
         }
     }
     for (c, t) in cells {
@@ -226,7 +226,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
 }
 
-fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::plan::T>>) {
+fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::mesh::plan::T>>) {
     match b {
         RB::Pos(l) if l.rel.starts_with(rel) && !under => out.push(l.args.clone()),
         RB::Pos(l) if l.rel.starts_with(rel) => out.push(l.args.clone()),
@@ -236,8 +236,8 @@ fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::plan::T>>) {
     }
 }
 
-fn fits(t: &crate::plan::T, v: Val) -> bool {
-    use crate::plan::T;
+fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
+    use crate::mesh::plan::T;
     let d = val::dict();
     match t {
         T::Var(_) => true,
@@ -278,7 +278,7 @@ pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         for row in rows.chunks(r.arity) {
             let a = d.func(d.atom(name), row);
             if strict.iter().any(|s| s.len() == 1 && fits(&s[0], a)) {
-                late_meta.push(crate::why::text(prog, *rel, row));
+                late_meta.push(crate::mesh::why::text(prog, *rel, row));
             }
         }
     }

@@ -26,13 +26,25 @@ use timely::dataflow::channels::pact::Exchange;
 use timely::dataflow::operators::generic::operator::Operator;
 use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static ARGV: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// the arguments `rofl mesh` was given, which a round run in a child is given again
+fn argv() -> std::vec::IntoIter<String> {
+    ARGV.get().cloned().unwrap_or_default().into_iter()
+}
+
+/// this binary as `rofl mesh`, for a round run in a child
+fn me() -> std::process::Command {
+    let mut c = std::process::Command::new(std::env::current_exe().unwrap());
+    c.arg("mesh");
+    c
+}
 
 const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
-fn main() {
+pub fn main(args: Vec<String>) {
+    let _ = ARGV.set(args);
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;
@@ -81,7 +93,7 @@ fn main() {
     let mut wfs: Option<world::Wfs> = None;
     let mut session: Option<rofl::session::Session> = None;
     let mut files = Vec::new();
-    let mut args = std::env::args().skip(1);
+    let mut args = argv();
     while let Some(a) = args.next() {
         match a.as_str() {
             "-w" => workers = args.next().and_then(|n| n.parse().ok()).expect("-w N"),
@@ -306,13 +318,12 @@ fn main() {
     let reads_profile = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if prof::asked(&l.rel))));
     if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
         let out = std::env::temp_dir().join(format!("mesh-profile-{}.rofl", std::process::id()));
-        let me = std::env::current_exe().unwrap();
-        let st = std::process::Command::new(&me).args(std::env::args().skip(1)).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
+        let st = me().args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
         if !st.as_ref().is_ok_and(|s| s.success()) {
             eprintln!("refused: the evaluation to be profiled failed ({st:?})");
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
-        let st = std::process::Command::new(&me).args(std::env::args().skip(1)).arg(&out).status();
+        let st = me().args(argv()).arg(&out).status();
         let _ = std::fs::remove_file(&out);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
@@ -469,14 +480,14 @@ fn main() {
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
         // the current engine, unfolding each call, has not: such readers are evaluated on what the calls answered
         Err(e) if e.contains("can be settled first") && std::env::var("MESH_DEMAND_PLAIN").is_err() => {
-            let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_DEMAND_PLAIN", "1").status();
+            let st = me().args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         Err(e) => {
             // the stock evaluator judges the program by its table before it orders anything
             let mut e = e;
             if strata && e.contains("can be settled first") && std::env::var("MESH_CUT_NEG").is_err() {
-                let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_CUT_NEG", "1").status();
+                let st = me().args(argv()).env("MESH_CUT_NEG", "1").status();
                 std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
             }
             if let (true, Some(s)) = (strata, session.as_mut()) {
@@ -1158,7 +1169,7 @@ fn main() {
             let f = std::env::temp_dir().join(format!("mesh-holed-{}", std::process::id()));
             wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
             let mut args: Vec<String> = Vec::new();
-            let mut it = std::env::args().skip(1);
+            let mut it = argv();
             while let Some(a) = it.next() {
                 if a == "--holed" {
                     it.next();
@@ -1167,7 +1178,7 @@ fn main() {
                 }
             }
             drop(results);
-            let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
+            let st = me().args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
             let _ = std::fs::remove_file(&f);
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
@@ -1201,7 +1212,7 @@ fn main() {
     }
     // a declared function or tree that the evaluation broke refuses the world
     if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && std::env::var("MESH_KEEP_PROMISES").is_err() {
-        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).env("MESH_KEEP_PROMISES", "1").status();
+        let st = me().args(argv()).env("MESH_KEEP_PROMISES", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
@@ -1334,7 +1345,7 @@ fn main() {
                         eprintln!("answers of round {round}:\n{text}");
                     }
                     std::fs::write(&f, text).expect("answers written");
-                    let st = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1)).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
+                    let st = me().args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
                     let _ = std::fs::remove_file(&f);
                     std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
                 }
@@ -1475,7 +1486,7 @@ fn main() {
         let f = std::env::temp_dir().join(format!("mesh-staged-{}-{ticks}.rofl", std::process::id()));
         std::fs::write(&f, out).unwrap();
         let mut args: Vec<String> = Vec::new();
-        let mut it = std::env::args().skip(1);
+        let mut it = argv();
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--ticks" | "--staged" | "--tick-at" | "--carried" | "--holed" => {
@@ -1533,7 +1544,7 @@ fn main() {
                 .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
                 .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
-        let st = std::process::Command::new(std::env::current_exe().unwrap())
+        let st = me()
             .args(&args)
             .arg("--ticks")
             .arg((ticks - 1).to_string())
@@ -1578,13 +1589,13 @@ fn main() {
         // the world again, with the answers as facts its rules read
         let f = std::env::temp_dir().join(format!("mesh-explained-{}", std::process::id()));
         std::fs::write(&f, out).unwrap();
-        let mut args: Vec<String> = std::env::args().skip(1).filter(|a| a != "--explain").collect();
+        let mut args: Vec<String> = argv().filter(|a| a != "--explain").collect();
         for r in requests.chunks(2) {
             let mut q = String::new();
             d.show(r[1], &mut q);
             args.extend(["--asked".to_string(), q.split('(').next().unwrap_or("").trim().to_string()]);
         }
-        let st = std::process::Command::new(std::env::current_exe().unwrap()).args(&args).arg("--explained").arg(&f).status();
+        let st = me().args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }

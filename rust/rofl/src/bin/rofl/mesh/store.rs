@@ -1,8 +1,8 @@
 //! A worker's share of the world. Per relation the facts it owns by their hash, each once; per arrangement the
 //! facts whose key hashes to it, as batches sorted by the key and merged as they grow.
 
-use crate::plan::Ver;
-use crate::val::Val;
+use crate::mesh::plan::Ver;
+use crate::mesh::val::Val;
 use hashbrown::HashTable;
 use std::hash::{BuildHasherDefault, Hasher};
 
@@ -45,7 +45,7 @@ pub enum Order {
     /// A boolean whose better value is this one: `true` for or, `false` for and.
     Bool(Val),
     /// A join: a contribution makes the cell the least value above both.
-    Join(crate::join::Join),
+    Join(crate::mesh::join::Join),
 }
 
 impl Order {
@@ -54,7 +54,7 @@ impl Order {
             Order::Bool(top) => a == top && b != top,
             Order::Join(_) => false,
             Order::Min | Order::Max => {
-                let (x, y) = match (crate::val::as_int(a), crate::val::as_int(b)) {
+                let (x, y) = match (crate::mesh::val::as_int(a), crate::mesh::val::as_int(b)) {
                     (Some(x), Some(y)) => (x as i128, y as i128),
                     _ => (a as i128, b as i128),
                 };
@@ -84,7 +84,7 @@ impl Set {
     pub fn contains(&self, row: &[Val]) -> bool {
         let w = self.w;
         let rows = &self.rows;
-        self.table.find(crate::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some()
+        self.table.find(crate::mesh::val::hash_row(0, row), |&i| &rows[i as usize * w..(i as usize + 1) * w] == row).is_some()
     }
 
     /// Whether row `i` is a lattice value since improved on.
@@ -93,7 +93,7 @@ impl Set {
         let w = self.w;
         let key = &self.rows[i * w..i * w + w - 1];
         let rows = &self.rows;
-        self.cells.find(crate::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).is_some_and(|&j| j as usize != i)
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).is_some_and(|&j| j as usize != i)
     }
 
     /// Bytes held: (rows, table).
@@ -134,7 +134,7 @@ impl Set {
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).map(|&j| rows[j as usize * w + w - 1])
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| &rows[j as usize * w..j as usize * w + w - 1] == key).map(|&j| rows[j as usize * w + w - 1])
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
@@ -146,7 +146,7 @@ impl Set {
             return self.contribute(j, row);
         }
         let w = self.w;
-        let h = crate::val::hash_row(0, row);
+        let h = crate::mesh::val::hash_row(0, row);
         let rows = &self.rows;
         if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
@@ -154,7 +154,7 @@ impl Set {
         let mut cell = None;
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
-            let hk = crate::val::hash_row(2, key);
+            let hk = crate::mesh::val::hash_row(2, key);
             if let Some(&j) = self.cells.find(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
                 if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
                     return Ins::Worse;
@@ -166,13 +166,13 @@ impl Set {
         self.rows.extend_from_slice(row);
         self.n += 1;
         let rows = &self.rows;
-        self.table.insert_unique(h, i as u32, |&j| crate::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         if let Some(hk) = cell {
             let key = &rows[i * w..i * w + w - 1];
             match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
                 Some(j) => *j = i as u32,
                 None => {
-                    self.cells.insert_unique(hk, i as u32, |&j| crate::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                    self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
                 }
             }
         }
@@ -183,21 +183,21 @@ impl Set {
 impl Set {
     /// A join's contribution: the cell's value joined with it, a new row when that is above the value held. A
     /// contribution off the carrier is held as it is, for the close to hole its cell.
-    fn contribute(&mut self, j: crate::join::Join, row: &[Val]) -> Ins {
+    fn contribute(&mut self, j: crate::mesh::join::Join, row: &[Val]) -> Ins {
         let w = self.w;
         let key = &row[..w - 1];
-        let hk = crate::val::hash_row(2, key);
+        let hk = crate::mesh::val::hash_row(2, key);
         let rows = &self.rows;
         let at = self.cells.find(hk, |&i| &rows[i as usize * w..i as usize * w + w - 1] == key).copied();
         let old = at.map(|i| rows[i as usize * w + w - 1]);
         let v = match old {
-            None => crate::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
-            Some(o) => match crate::join::join(j, o, row[w - 1]) {
+            None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
+            Some(o) => match crate::mesh::join::join(j, o, row[w - 1]) {
                 // below the value: held by it, a contribution of its own
                 Some(v) if v == o => return Ins::Held(at.unwrap() as usize),
                 Some(v) => v,
                 // off the carrier: held as it is, whichever came first, for the close to hole its cell
-                None if crate::join::value(j, row[w - 1]).is_none() => row[w - 1],
+                None if crate::mesh::join::value(j, row[w - 1]).is_none() => row[w - 1],
                 None => return Ins::Worse,
             },
         };
@@ -208,7 +208,7 @@ impl Set {
 
     fn insert_cell(&mut self, row: &[Val], hk: u64) -> Ins {
         let w = self.w;
-        let h = crate::val::hash_row(0, row);
+        let h = crate::mesh::val::hash_row(0, row);
         let rows = &self.rows;
         if let Some(&i) = self.table.find(h, |&i| &rows[i as usize * w..(i as usize + 1) * w] == row) {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
@@ -217,12 +217,12 @@ impl Set {
         self.rows.extend_from_slice(row);
         self.n += 1;
         let rows = &self.rows;
-        self.table.insert_unique(h, i as u32, |&j| crate::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         let key = &rows[i * w..i * w + w - 1];
         match self.cells.find_mut(hk, |&j| &rows[j as usize * w..j as usize * w + w - 1] == key) {
             Some(j) => *j = i as u32,
             None => {
-                self.cells.insert_unique(hk, i as u32, |&j| crate::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
             }
         }
         Ins::New(i)
@@ -251,7 +251,7 @@ impl Batch {
         let mut i = 0;
         while i < n {
             let key = &rows[i * w..i * w + k];
-            index.insert_unique(crate::val::hash_row(1, key), i as u32, |&j| crate::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
+            index.insert_unique(crate::mesh::val::hash_row(1, key), i as u32, |&j| crate::mesh::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
             let mut j = i + 1;
             while j < n && &rows[j * w..j * w + k] == key {
                 j += 1;
@@ -331,7 +331,7 @@ impl Arrangement {
             }
             return;
         }
-        let h = crate::val::hash_row(1, key);
+        let h = crate::mesh::val::hash_row(1, key);
         for b in &self.batches {
             if !ok(b.tag, ver, cur) {
                 continue;

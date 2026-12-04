@@ -3,9 +3,9 @@
 //! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
-use crate::plan::{AggDef, Program, Step, Ver, M, T};
-use crate::store::{Arrangement, Ins, Order, Set};
-use crate::val::{self, Val};
+use crate::mesh::plan::{AggDef, Program, Step, Ver, M, T};
+use crate::mesh::store::{Arrangement, Ins, Order, Set};
+use crate::mesh::val::{self, Val};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
@@ -51,7 +51,7 @@ pub fn any() -> Val {
 
 fn has_unk(t: &T, slots: &[Val]) -> bool {
     match t {
-        T::Var(v) => crate::label::wild(slots[*v as usize]),
+        T::Var(v) => crate::mesh::label::wild(slots[*v as usize]),
         T::Const(c) => *c == unk(),
         T::Func(_, a) => a.iter().any(|x| has_unk(x, slots)),
     }
@@ -60,7 +60,7 @@ fn has_unk(t: &T, slots: &[Val]) -> bool {
 /// Whether an unknown row's value `r` could be what a premise asks, `k`: equal, or either not known, a labeled one
 /// unless it is known not to be the other.
 fn meets(r: Val, k: Val) -> bool {
-    r == k || r == unk() || k == unk() || crate::label::is_label(k) || crate::label::is_label(r) && crate::label::admits(r, k)
+    r == k || r == unk() || k == unk() || crate::mesh::label::is_label(k) || crate::mesh::label::is_label(r) && crate::mesh::label::admits(r, k)
 }
 
 /// A row of unknowns against what a premise asks: its unknown value matches anything, and binds unknown.
@@ -74,7 +74,7 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
         M::Eq(s) => meets(v, slots[*s as usize]),
         M::Is(c) => meets(v, *c),
         M::Pat(t, fresh) => {
-            if crate::label::wild(v) {
+            if crate::mesh::label::wild(v) {
                 for f in fresh {
                     slots[*f as usize] = u;
                 }
@@ -335,18 +335,18 @@ fn folded(prog: &Program, rel: usize) -> bool {
 
 /// Whether the unknown `row` of `rel` exists in every completion, and the labeled unknowns it rests on.
 fn row_labels(prog: &Program, rel: usize, row: &[Val]) -> (bool, Vec<Val>) {
-    if !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+    if !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
         return (false, Vec::new());
     }
     match prog.row_labels.lock().unwrap().get(&fid(rel, row)) {
         Some((labs, sure)) => (*sure, labs.clone()),
-        None => (crate::label::sure_row(row), crate::label::unks_in(row)),
+        None => (crate::mesh::label::sure_row(row), crate::mesh::label::unks_in(row)),
     }
 }
 
 /// Whether a premise asks a value a labeled one of the unknown `row` meets: the solution holds only where it is.
 fn src_cond(src: &[M], row: &[Val]) -> bool {
-    src.iter().zip(row).any(|(m, v)| matches!(m, M::Is(c) if c != v && crate::label::is_label(*v)))
+    src.iter().zip(row).any(|(m, v)| matches!(m, M::Is(c) if c != v && crate::mesh::label::is_label(*v)))
 }
 
 /// Whether the unknown `row` of `rel` only faults reached.
@@ -512,7 +512,7 @@ fn typed_unk(t: &T, slots: &[Val]) -> bool {
         return false;
     }
     args.iter().any(|a| match a {
-        T::Var(v) => !crate::label::wild(slots[*v as usize]) && val::as_int(slots[*v as usize]).is_none(),
+        T::Var(v) => !crate::mesh::label::wild(slots[*v as usize]) && val::as_int(slots[*v as usize]).is_none(),
         T::Const(c) => val::as_int(*c).is_none(),
         f => typed_unk(f, slots),
     })
@@ -715,7 +715,7 @@ fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
     if let Some(alg) = n.strip_prefix('$').filter(|a| matches!(*a, "tropical" | "viterbi" | "trust" | "counting")) {
         return Some(tag_times(alg, a, b).map(Some));
     }
-    crate::join::iv_fn(&n, a, b)
+    crate::mesh::join::iv_fn(&n, a, b)
 }
 
 /// A tag's ⊗, checking both operands are of its carrier.
@@ -762,12 +762,12 @@ thread_local! {
 }
 
 /// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
-pub fn dominated(doms: &[crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
+pub fn dominated(doms: &[crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
     dominator(doms, rows, x, y).is_some()
 }
 
 /// The dominance rule by which `y` dominates `x`.
-pub fn dominator<'a>(doms: &'a [crate::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
+pub fn dominator<'a>(doms: &'a [crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
     'rule: for d in doms {
         let mut slots = vec![0u64; d.nvars.max(1)];
         let mut bound = vec![false; d.nvars.max(1)];
@@ -800,8 +800,8 @@ pub fn dominator<'a>(doms: &'a [crate::plan::Dom], rows: &DomRows, x: &[Val], y:
 }
 
 /// Whether a dominance body holds under the slots bound: left to right, a premise read binding what it may.
-fn dom_body(body: &[crate::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, bound: &mut Vec<bool>) -> bool {
-    use crate::plan::RB;
+fn dom_body(body: &[crate::mesh::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, bound: &mut Vec<bool>) -> bool {
+    use crate::mesh::plan::RB;
     let Some((b, rest)) = body.split_first() else { return true };
     let free = |t: &T, bound: &[bool]| matches!(t, T::Var(i) if !bound[*i as usize]);
     match b {
@@ -937,7 +937,7 @@ fn by_projection(op: &str) -> bool {
 /// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
 /// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
 fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
-    if rows.iter().any(|r| r[g..].iter().any(|v| crate::label::holds(*v)) || away(r)) {
+    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r)) {
         return true;
     }
     if !ag.desc.is_empty() {
@@ -991,12 +991,12 @@ fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(
 
 /// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
 fn member(e: Val, s: Val) -> Option<bool> {
-    use crate::join::Join;
-    let (j, s) = crate::join::read(s)?;
+    use crate::mesh::join::Join;
+    let (j, s) = crate::mesh::join::read(s)?;
     Some(match j {
-        Join::Union => crate::join::members(s)?.contains(&e),
+        Join::Union => crate::mesh::join::members(s)?.contains(&e),
         Join::Hull => {
-            let (lo, hi) = crate::join::interval(s)?;
+            let (lo, hi) = crate::mesh::join::interval(s)?;
             val::as_int(e).is_some_and(|n| lo <= n as i128 && n as i128 <= hi)
         }
         Join::Bitor => {
@@ -1009,10 +1009,10 @@ fn member(e: Val, s: Val) -> Option<bool> {
 /// What `E in S` enumerates: a set's elements in their order, an interval's integers from its low end (none for an
 /// infinite end), a bitset's bits from 0.
 pub fn elements(s: Val) -> Option<Vec<Val>> {
-    if let Some(xs) = crate::join::members(s) {
+    if let Some(xs) = crate::mesh::join::members(s) {
         return Some(xs);
     }
-    if let Some((lo, hi)) = crate::join::interval(s) {
+    if let Some((lo, hi)) = crate::mesh::join::interval(s) {
         if lo == i128::MIN || hi == i128::MAX {
             return Some(Vec::new());
         }
@@ -1028,7 +1028,7 @@ pub fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
         "!=" => build(l, slots) != build(r, slots),
         "is" => is_value(r, slots) == Some(build(l, slots)),
         "in" => member(build(l, slots), build(r, slots)) == Some(true),
-        "subset" => crate::join::below(build(l, slots), build(r, slots)) == Some(true),
+        "subset" => crate::mesh::join::below(build(l, slots), build(r, slots)) == Some(true),
         _ => match (int_of(l, slots), int_of(r, slots)) {
             (Some(x), Some(y)) => match op {
                 "<" => x < y,
@@ -1109,7 +1109,7 @@ impl Cx {
             return false;
         }
         let (u, an) = (unk(), any());
-        if key.iter().any(|&v| v == u || v == an || crate::label::is_label(v)) {
+        if key.iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v)) {
             return false;
         }
         let here = (self.me / self.threads) * self.threads + o % self.threads;
@@ -1134,7 +1134,7 @@ impl Cx {
                 Some("min") => Set::lattice(r.arity, Order::Min),
                 Some("max") => Set::lattice(r.arity, Order::Max),
                 Some("dom") => Set::new(r.arity),
-                Some(op) if crate::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::join::Join::of(op).unwrap())),
+                Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
                 Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
             }).collect(),
             gone: vec![None; prog.rels.len()],
@@ -1190,7 +1190,7 @@ impl Cx {
     fn lattice_reads(&self, prog: &Program, rule: usize) -> Vec<(usize, Vec<Val>)> {
         let mut out = Vec::new();
         for (i, b) in prog.rules[rule].body.iter().enumerate().take(self.fault_at) {
-            if !matches!(b, crate::plan::B::Pos(_)) {
+            if !matches!(b, crate::mesh::plan::B::Pos(_)) {
                 continue;
             }
             if let Prem::Row(p, st, rel) = self.prem[i] {
@@ -1218,7 +1218,7 @@ impl Cx {
         out.push(rule as u64);
         let mut row = [0u64; 32];
         for (i, b) in prog.rules[rule].body.iter().enumerate() {
-            if !matches!(b, crate::plan::B::Pos(_) | crate::plan::B::Agg(..)) {
+            if !matches!(b, crate::mesh::plan::B::Pos(_) | crate::mesh::plan::B::Agg(..)) {
                 continue;
             }
             match self.prem[i] {
@@ -1262,9 +1262,9 @@ impl Cx {
             return self.derive_unknown(prog, rel, row, cur);
         }
         // a value off a min or max lattice's carrier, the numbers, holes its cell
-        if let (Some(crate::store::Order::Min | crate::store::Order::Max), Some(k)) = (self.sets[rel].lat, prog.rels[rel].own) {
+        if let (Some(crate::mesh::store::Order::Min | crate::mesh::store::Order::Max), Some(k)) = (self.sets[rel].lat, prog.rels[rel].own) {
             let v = row[row.len() - 1];
-            if k + 1 == row.len() && val::as_int(v).is_none() && v != unk() && !crate::why::TAGS.lock().unwrap().contains_key(&prog.rels[rel].name) {
+            if k + 1 == row.len() && val::as_int(v).is_none() && v != unk() && !crate::mesh::why::TAGS.lock().unwrap().contains_key(&prog.rels[rel].name) {
                 self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
                 let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
                 self.derive_unknown(prog, rel, &cell, cur);
@@ -1272,9 +1272,9 @@ impl Cx {
             }
         }
         // and off a join lattice's carrier likewise
-        if let (Some(j), Some(k)) = (prog.rels[rel].lat.as_deref().and_then(crate::join::Join::of), prog.rels[rel].own) {
+        if let (Some(j), Some(k)) = (prog.rels[rel].lat.as_deref().and_then(crate::mesh::join::Join::of), prog.rels[rel].own) {
             let v = row[row.len() - 1];
-            if k + 1 == row.len() && v != unk() && crate::join::value(j, v).is_none() {
+            if k + 1 == row.len() && v != unk() && crate::mesh::join::value(j, v).is_none() {
                 self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
                 let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
                 self.derive_unknown(prog, rel, &cell, cur);
@@ -1452,7 +1452,7 @@ impl Cx {
     /// A contribution to a widened hull: None when its cell is held, the widened row once the cell improved N times
     /// along its recursion and an end moved, else as it is.
     fn widen(&mut self, prog: &Program, rel: usize, row: &[Val], wit: &[u64], (n, th): &(u64, Vec<i64>)) -> Option<Option<Vec<Val>>> {
-        use crate::join::{interval, iv, join, widen_iv, Join};
+        use crate::mesh::join::{interval, iv, join, widen_iv, Join};
         let w = row.len();
         let rid = wit.first().map(|&x| x & 0xffff_ffff).unwrap_or(AXIOM);
         let ck = (rel, row[..w - 1].to_vec());
@@ -1518,8 +1518,8 @@ impl Cx {
             let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
             self.emit_unknown(prog, *u, &[a], cur);
             if prog.edges_on {
-                let t = crate::shrug::node(prog, rel, row);
-                prog.edges.lock().unwrap().push((crate::shrug::node(prog, *u, &[a]), t));
+                let t = crate::mesh::shrug::node(prog, rel, row);
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(prog, *u, &[a]), t));
             }
         }
         // a member that may be there: its group's count may be one more
@@ -1587,7 +1587,7 @@ impl Cx {
         cells.sort();
         for ((rel, key), mut seen) in cells {
             let Some(doms) = prog.doms.get(&rel) else { continue };
-            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::why::text(prog, rel, y), y.clone())).collect();
+            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
             front.sort();
             seen.sort();
             seen.dedup();
@@ -1653,7 +1653,7 @@ impl Cx {
             if parties.is_empty() {
                 // each value not on the front is witnessed by the first member, in canonical order, that dominates it
                 if prog.wit && !held {
-                    let mut front: Vec<(String, Vec<Val>)> = self.fronts[&(rel, key.clone())].iter().map(|y| (crate::why::text(prog, rel, y), y.clone())).collect();
+                    let mut front: Vec<(String, Vec<Val>)> = self.fronts[&(rel, key.clone())].iter().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
                     front.sort();
                     let mut beaten = Vec::new();
                     for v in all.iter().filter(|v| !front.iter().any(|(_, y)| y == *v)) {
@@ -1685,7 +1685,7 @@ impl Cx {
             let w = prog.rels[rel].arity;
             let ucell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), w - key.len())).collect();
             if prog.edges_on {
-                prog.edges.lock().unwrap().push((crate::shrug::node(prog, rel, &ucell), cell));
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(prog, rel, &ucell), cell));
             }
             self.derive_unknown(prog, rel, &ucell, cur);
         }
@@ -1737,7 +1737,7 @@ static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
 /// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
 pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
-    let Some(p) = crate::world::PROMISES.get().and_then(|ps| ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str()))) else { return };
+    let Some(p) = crate::mesh::world::PROMISES.get().and_then(|ps| ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str()))) else { return };
     let mut g = PROMISE_SEEN.lock().unwrap();
     let all = g.get_or_insert_with(Default::default);
     let (n, by) = all.entry(rel).or_default();
@@ -1827,7 +1827,7 @@ fn tree_open(prog: &Program, arrs: &[&Vec<Arrangement>], tree: usize) -> Vec<Val
 }
 
 /// The pairs of a walked closure an edge with an unknown end makes, the unknown end `unk()`.
-fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::tree::Tree) -> Vec<(Val, Val)> {
+fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::mesh::tree::Tree) -> Vec<(Val, Val)> {
     let of = prog.trees[tree].of;
     let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
     let mut out = Vec::new();
@@ -1867,8 +1867,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let n = rule.head.args.len();
         for (i, a) in rule.head.args.iter().enumerate() {
             row[i] = match a {
-                _ if cx.unk == 0 && !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) => build(a, slots),
-                T::Var(v) if crate::label::is_label(slots[*v as usize]) => slots[*v as usize],
+                _ if cx.unk == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) => build(a, slots),
+                T::Var(v) if crate::mesh::label::is_label(slots[*v as usize]) => slots[*v as usize],
                 _ if has_unk(a, slots) => unk(),
                 _ => build(a, slots),
             };
@@ -1910,7 +1910,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let open = prog.rels[rel].open;
             let side = *neg || open || {
                 let (u, an) = (unk(), any());
-                kb[..n].iter().any(|&v| v == u || v == an || crate::label::is_label(v))
+                kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
             } || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
                 let us = ustore(prog, rel);
                 !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches.is_empty()
@@ -1998,7 +1998,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
         }
         // an equality over values all known: passes or fails, never a fault
-        Step::Test { op, l, r, .. } if cx.unk == 0 && !crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) && matches!(op.as_str(), "=" | "!=") && !has_unk(l, slots) && !has_unk(r, slots) => {
+        Step::Test { op, l, r, .. } if cx.unk == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) && matches!(op.as_str(), "=" | "!=") && !has_unk(l, slots) && !has_unk(r, slots) => {
             if (build(l, slots) == build(r, slots)) == (op == "=") {
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             }
@@ -2044,7 +2044,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if false {
                 }
             } else if op == "in" && member(build(l, slots), build(r, slots)).is_none()
-                || op == "subset" && crate::join::below(build(l, slots), build(r, slots)).is_none()
+                || op == "subset" && crate::mesh::join::below(build(l, slots), build(r, slots)).is_none()
             {
                 hole(prog, arrs, cx, p, k, slots, cur, "set_type_error");
             } else if !matches!(op.as_str(), "=" | "!=" | "in" | "subset") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
@@ -2056,7 +2056,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             // what the body binds after a fault, in the order it is written, the fault left unknown
             if cx.fault.is_some() && *at > cx.fault_at && matches!(l, M::Bind(_) | M::Pat(..)) {
                 if let M::Bind(v) = l {
-                    if crate::label::is_label(slots[*v as usize]) {
+                    if crate::mesh::label::is_label(slots[*v as usize]) {
                         cx.unk += 1;
                         exec(prog, arrs, cx, p, k + 1, slots, cur);
                         cx.unk -= 1;
@@ -2089,7 +2089,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             if op == "in" {
                 // each element of the set, bound in turn; an interval without an end has more than any rule reads
                 let s = build(e, slots);
-                if crate::join::interval(s).is_some_and(|(lo, hi)| lo == i128::MIN || hi == i128::MAX) {
+                if crate::mesh::join::interval(s).is_some_and(|(lo, hi)| lo == i128::MIN || hi == i128::MAX) {
                     return hole(prog, arrs, cx, p, k, slots, cur, "unbounded_members");
                 }
                 let Some(xs) = elements(s) else { return hole(prog, arrs, cx, p, k, slots, cur, "set_type_error") };
@@ -2156,7 +2156,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut np = 0;
             let mut member: Option<Vec<Val>> = None;
             us.look(0, &[], Ver::All, 0, |row| {
-                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::label::wild(row[perm[i]]) && crate::label::admits(row[perm[i]], kb[i])) {
+                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i])) {
                     return;
                 }
                 // a member both unknown and known is known
@@ -2373,7 +2373,7 @@ fn label_fault(prog: &Program, p: usize, k: usize, before: &[bool], slots: &[Val
     let name = prog.rels[rule.head.rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
     for pos in open {
         if let T::Var(v) = &rule.head.args[pos] {
-            s2[*v as usize] = crate::label::born(name, &args, pos, rule.rid, binds.clone(), sure);
+            s2[*v as usize] = crate::mesh::label::born(name, &args, pos, rule.rid, binds.clone(), sure);
         }
     }
 }
@@ -2428,7 +2428,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                         first = Some(r);
                     }
                     if prog.edges_on {
-                        from.push(crate::shrug::node(prog, rel as usize, row));
+                        from.push(crate::mesh::shrug::node(prog, rel as usize, row));
                     }
                 }
             });
@@ -2468,11 +2468,11 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             cx.np += np;
             cx.pp += 1 - np;
             if prog.edges_on {
-                cx.usrc.push(crate::shrug::node(prog, rel as usize, row));
+                cx.usrc.push(crate::mesh::shrug::node(prog, rel as usize, row));
             }
             // a value asked met by a labeled one holds only where the label is that value
-            let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::label::is_label(row[perm[i]]) || crate::label::is_label(kb[i])))
-                || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::label::is_label(row[perm[n + i]])));
+            let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::mesh::label::is_label(row[perm[i]]) || crate::mesh::label::is_label(kb[i])))
+                || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::mesh::label::is_label(row[perm[n + i]])));
             let (sure, labs) = row_labels(prog, rel as usize, row);
             let sure = sure && !cond;
             let depth = cx.ulabs.len();
@@ -2551,10 +2551,10 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
     }
     // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's; a label
     // a known row holds is a value told, as `shrug` tells it, and is read as itself
-    if !*neg && cx.unk > 0 && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::label::is_label(*v)) {
+    if !*neg && cx.unk > 0 && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::mesh::label::is_label(*v)) {
         for shard in arrs.iter() {
             shard[st].look(0, &[], ver, cur, |row| {
-                if !(0..n).all(|i| row[i] == kb[i] || crate::label::is_label(kb[i]) && crate::label::admits(kb[i], row[i])) {
+                if !(0..n).all(|i| row[i] == kb[i] || crate::mesh::label::is_label(kb[i]) && crate::mesh::label::admits(kb[i], row[i])) {
                     return;
                 }
                 let mut s2 = slots.to_vec();
@@ -2640,19 +2640,19 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
 fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
     let plan = &prog.plans[p];
     let rule = &prog.rules[plan.rule];
-    if cx.unk > 0 && crate::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+    if cx.unk > 0 && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
         // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
         if cx.unsure > 0 {
             for v in row[..n].iter_mut() {
-                *v = crate::label::desure(*v);
+                *v = crate::mesh::label::desure(*v);
             }
         }
-        let mut labs = crate::label::unks_in(&row[..n]);
+        let mut labs = crate::mesh::label::unks_in(&row[..n]);
         labs.extend(cx.ulabs.iter().copied());
         if !labs.is_empty() {
             labs.sort_unstable();
             labs.dedup();
-            let sure = cx.unsure == 0 && (crate::label::unks_in(&row[..n]).is_empty() || crate::label::sure_row(&row[..n]));
+            let sure = cx.unsure == 0 && (crate::mesh::label::unks_in(&row[..n]).is_empty() || crate::mesh::label::sure_row(&row[..n]));
             prog.row_labels.lock().unwrap().insert(fid(rule.head.rel, &row[..n]), (labs, sure));
         }
     }
@@ -2696,7 +2696,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
             }
         }
     }
-    let head = prog.edges_on.then(|| crate::shrug::node(prog, rule.head.rel, &row[..n]));
+    let head = prog.edges_on.then(|| crate::mesh::shrug::node(prog, rule.head.rel, &row[..n]));
     let mut edges: Vec<(Val, Val)> = Vec::new();
     if let Some(h) = head {
         edges.extend(cx.usrc.iter().map(|s| (h, *s)));
@@ -2945,7 +2945,7 @@ impl Worker {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
                     if unknown && prog.edges_on {
-                        self.cx.usrc.push(crate::shrug::node(&prog, rel, &row));
+                        self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
                     }
                     let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
@@ -3008,8 +3008,8 @@ impl Worker {
             let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), &row) };
             self.cx.emit_unknown(&prog, u, &[a], t);
             if prog.edges_on {
-                let n = crate::shrug::node(&prog, rel, &row);
-                prog.edges.lock().unwrap().push((crate::shrug::node(&prog, u, &[a]), n));
+                let n = crate::mesh::shrug::node(&prog, rel, &row);
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(&prog, u, &[a]), n));
             }
         }
     }
@@ -3144,7 +3144,7 @@ impl Worker {
                     }
                     self.cx.prem[plan.src_at] = Prem::None;
                     if prog.edges_on {
-                        self.cx.usrc.push(crate::shrug::node(&prog, rel, &row));
+                        self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
                     }
                     let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
@@ -3285,7 +3285,7 @@ impl Worker {
                     at[c] = i;
                 }
                 let boolean = ag.op == "or" || ag.op == "and";
-                let join = crate::join::Join::of(&ag.op);
+                let join = crate::mesh::join::Join::of(&ag.op);
                 let mut joins: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
                 let mut fronts: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
                 let d = val::dict();
@@ -3312,8 +3312,8 @@ impl Worker {
                         }
                         if let Some(j) = join {
                             let v = match joins.get(&key) {
-                                None => crate::join::value(j, row[g]),
-                                Some(o) => crate::join::join(j, *o, row[g]),
+                                None => crate::mesh::join::value(j, row[g]),
+                                Some(o) => crate::mesh::join::join(j, *o, row[g]),
                             };
                             match v {
                                 Some(v) => {
@@ -3375,10 +3375,10 @@ impl Worker {
                 let uo = owner_key(&prog, ustore(&prog, ag.of), &[], self.cx.peers);
                 let sti = prog.arrs[ag.arr].store;
                 // the groups a member of a known group could be in: its own, and a group of an unknown key
-                let unk_keys: Vec<&Vec<Val>> = acc.keys().filter(|k| k.iter().any(|v| crate::label::wild(*v) || *v == unk())).collect();
+                let unk_keys: Vec<&Vec<Val>> = acc.keys().filter(|k| k.iter().any(|v| crate::mesh::label::wild(*v) || *v == unk())).collect();
                 sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
                     // a member both unknown and known is known
-                    if (ag.exact || by_projection(&ag.op)) && !row.iter().any(|v| crate::label::wild(*v)) {
+                    if (ag.exact || by_projection(&ag.op)) && !row.iter().any(|v| crate::mesh::label::wild(*v)) {
                         let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
                         let k0 = store.ks[0];
                         let mut known = false;
@@ -3388,7 +3388,7 @@ impl Worker {
                         }
                     }
                     let uk = &row[..g];
-                    let open = uk.iter().any(|v| crate::label::wild(*v));
+                    let open = uk.iter().any(|v| crate::mesh::label::wild(*v));
                     // a member whose group is known is the group's owner's to judge
                     if !open {
                         let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
@@ -3396,7 +3396,7 @@ impl Worker {
                             return;
                         }
                     }
-                    let fits = |k: &Vec<Val>| crate::label::fits(uk, k);
+                    let fits = |k: &Vec<Val>| crate::mesh::label::fits(uk, k);
                     let np = !plain(&prog, ag.of, row);
                     let mut any = false;
                     let cands: Vec<&Vec<Val>> = if open {
@@ -3412,7 +3412,7 @@ impl Worker {
                         }
                         any = true;
                         // a projection the group holds already adds nothing, whatever the member's group is
-                        if by_projection(&ag.op) && open && !row[g..].iter().any(|v| crate::label::holds(*v)) {
+                        if by_projection(&ag.op) && open && !row[g..].iter().any(|v| crate::mesh::label::holds(*v)) {
                             let full: Vec<Val> = k.iter().chain(&row[g..]).copied().collect();
                             let srow: Vec<Val> = store.perm.iter().map(|&c| full[c]).collect();
                             let mut known = false;
@@ -3426,14 +3426,14 @@ impl Worker {
                     // a group only unknowns could make: a rank there only where one is its subject, a correlated sum
                     // only where one is not 0
                     let makes = match ag.op.as_str() {
-                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::label::holds(*v)),
+                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::mesh::label::holds(*v)),
                         "sum" if ag.empty.is_some() => row[g] != val::int(0),
                         _ => true,
                     };
                     // a member whose group is open at one labeled place makes a group no sealed group names, said
                     // with the keys of every sealed group it is known not to be
-                    let at: Vec<usize> = (0..g).filter(|&i| crate::label::wild(uk[i])).collect();
-                    if at.len() == 1 && crate::label::unk_parts(uk[at[0]]).is_some() {
+                    let at: Vec<usize> = (0..g).filter(|&i| crate::mesh::label::wild(uk[i])).collect();
+                    if at.len() == 1 && crate::mesh::label::unk_parts(uk[at[0]]).is_some() {
                         if self.cx.me == 0 {
                             newg.push(row.to_vec());
                         }
@@ -3449,7 +3449,7 @@ impl Worker {
                             np_keys.insert((ai, uk.to_vec()));
                         }
                         if prog.edges_on {
-                            srcs.entry((ai, uk.to_vec())).or_default().push(crate::shrug::node(&prog, ag.of, row));
+                            srcs.entry((ai, uk.to_vec())).or_default().push(crate::mesh::shrug::node(&prog, ag.of, row));
                         }
                     }
                 });
@@ -3460,27 +3460,27 @@ impl Worker {
                 for (k, rows) in only.drain() {
                     let p0 = g + ag.params;
                     if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
-                        let ps: Vec<crate::label::Poss> = rows.iter().map(|r| crate::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
-                        let mine: Vec<&crate::label::Poss> = ps.iter().collect();
+                        let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
-                        match crate::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
-                            crate::label::Regions::Decided(v) => {
+                        match crate::mesh::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
+                            crate::mesh::label::Regions::Decided(v) => {
                                 let mut row = k;
                                 row.push(v);
                                 out.push((ag.into, row));
                                 continue;
                             }
-                            crate::label::Regions::Cond(v) => {
+                            crate::mesh::label::Regions::Cond(v) => {
                                 hole_val.insert((ai, k.clone()), v);
                             }
-                            crate::label::Regions::Capped(n) => {
+                            crate::mesh::label::Regions::Capped(n) => {
                                 if let Some(c) = &ag.cell {
                                     prog.regions_capped.lock().unwrap().insert(cell_term(c, &k), n);
                                 }
                                 holes.push((ai, k, "regions_capped"));
                                 continue;
                             }
-                            crate::label::Regions::No => {}
+                            crate::mesh::label::Regions::No => {}
                         }
                     }
                     holes.push((ai, k, "support_withdrawn"));
@@ -3526,7 +3526,7 @@ impl Worker {
                     // members that exist in every completion and rest on labels alone: decided by the regions
                     let p0 = g + ag.params;
                     if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
-                        let ps: Vec<crate::label::Poss> = rows.iter().map(|r| crate::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
                         let mut known: Vec<Vec<Val>> = Vec::new();
                         let srow: Vec<Val> = store.perm.iter().filter(|&&c| c < g).map(|&c| k[c]).collect();
                         a.look(0, &srow[..store.ks[0].min(srow.len())], Ver::All, 0, |r| {
@@ -3538,19 +3538,19 @@ impl Worker {
                         let projs: Vec<&[Val]> = known.iter().map(|r| &r[p0..]).collect();
                         let vals: Vec<Val> = known.iter().map(|r| r[p0]).collect();
                         let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
-                        let mine: Vec<&crate::label::Poss> = ps.iter().collect();
-                        match crate::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
-                            crate::label::Regions::Decided(v) => {
+                        let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
+                        match crate::mesh::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
+                            crate::mesh::label::Regions::Decided(v) => {
                                 decided.insert(k.clone(), v);
                                 continue;
                             }
-                            crate::label::Regions::Cond(v) => {
+                            crate::mesh::label::Regions::Cond(v) => {
                                 hole_val.insert((ai, k.clone()), v);
                             }
-                            crate::label::Regions::Capped(n) => {
+                            crate::mesh::label::Regions::Capped(n) => {
                                 capped.push((ai, k.clone(), n));
                             }
-                            crate::label::Regions::No => {}
+                            crate::mesh::label::Regions::No => {}
                         }
                     }
                     if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
@@ -3560,7 +3560,7 @@ impl Worker {
                                 np_keys.insert((ai, k.clone()));
                             }
                             if prog.edges_on {
-                                srcs.entry((ai, k.clone())).or_default().push(crate::shrug::node(&prog, ag.of, row));
+                                srcs.entry((ai, k.clone())).or_default().push(crate::mesh::shrug::node(&prog, ag.of, row));
                             }
                         }
                         let capped_at = capped.iter().find(|c| c.0 == ai && &c.1 == k).map(|c| c.2);
@@ -3584,26 +3584,26 @@ impl Worker {
                         }
                     }
                     let p0 = g + ag.params;
-                    let ps: Vec<(crate::label::Poss, bool)> = newg.iter().map(|r| {
+                    let ps: Vec<(crate::mesh::label::Poss, bool)> = newg.iter().map(|r| {
                         let (sure, labs) = row_labels(&prog, ag.of, r);
-                        (crate::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r))
+                        (crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r))
                     }).collect();
                     let mut made: Vec<Vec<Val>> = Vec::new();
                     for (r, (p, _)) in newg.iter().zip(&ps) {
                         let at = (0..g).find(|&i| p.pat[i].is_none()).unwrap();
-                        let Some((l, ex, sure)) = crate::label::unk_parts(r[at]) else { continue };
+                        let Some((l, ex, sure)) = crate::mesh::label::unk_parts(r[at]) else { continue };
                         let mut ex = ex;
                         ex.extend(sealed.iter().filter(|s| (0..g).all(|i| i == at || p.pat[i] == Some(s[i]))).map(|s| s[at]));
                         let mut key = r[..g].to_vec();
-                        key[at] = crate::label::mk_unk(l, &ex, sure);
-                        let same: Vec<(&crate::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
-                        let v = crate::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
+                        key[at] = crate::mesh::label::mk_unk(l, &ex, sure);
+                        let same: Vec<(&crate::mesh::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
+                        let v = crate::mesh::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
                         key.push(v);
                         if made.contains(&key) {
                             continue;
                         }
                         made.push(key.clone());
-                        newrows.push((ai, key, crate::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r)));
+                        newrows.push((ai, key, crate::mesh::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r)));
                     }
                 }
                 for (key, (n, m)) in acc {
@@ -3693,7 +3693,7 @@ impl Worker {
             };
             row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
             if prog.edges_on {
-                let n = crate::shrug::node(&prog, ag.into, &row);
+                let n = crate::mesh::shrug::node(&prog, ag.into, &row);
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
             }
             if !np {
@@ -3704,7 +3704,7 @@ impl Worker {
         for (ai, row, src, plain_src) in newrows {
             let into = prog.aggs[ai].into;
             if prog.edges_on {
-                let n = crate::shrug::node(&prog, into, &row);
+                let n = crate::mesh::shrug::node(&prog, into, &row);
                 prog.edges.lock().unwrap().push((n, src));
             }
             if plain_src {

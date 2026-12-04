@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["rofl", "mesh"]
+members = ["rofl"]
 
 [profile.release]
 opt-level = 3

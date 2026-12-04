@@ -1,10 +1,10 @@
 //! `--why FACT` and `--why-all FACT`: how a fact was derived, in the text of the current engine's `rofl why`.
 
-use crate::eval::{AXIOM, FOLDED, NONE, PAIR};
-use crate::plan::{B, T};
-use crate::plan::Program;
-use crate::store::Set;
-use crate::val;
+use crate::mesh::eval::{AXIOM, FOLDED, NONE, PAIR};
+use crate::mesh::plan::{B, T};
+use crate::mesh::plan::Program;
+use crate::mesh::store::Set;
+use crate::mesh::val;
 use std::collections::{HashMap, HashSet};
 
 pub struct Why<'a> {
@@ -53,16 +53,16 @@ fn is_join(prog: &Program, rel: usize) -> bool {
 
 /// What a cover counts of contribution `c` to a cell holding `v`: a set's elements, a bitset's bits, and the ends
 /// of `v` an interval reaches (0 the low, 1 the high).
-fn cover_atoms(op: crate::join::Join, c: val::Val, v: val::Val) -> Vec<val::Val> {
-    use crate::join::Join;
+fn cover_atoms(op: crate::mesh::join::Join, c: val::Val, v: val::Val) -> Vec<val::Val> {
+    use crate::mesh::join::Join;
     match op {
-        Join::Union => crate::join::members(c).unwrap_or_default(),
+        Join::Union => crate::mesh::join::members(c).unwrap_or_default(),
         Join::Bitor => {
             let n = val::as_int(c).unwrap_or(0);
             (0..60).filter(|b| n >> b & 1 == 1).map(val::int).collect()
         }
         Join::Hull => {
-            let ((l1, h1), (l2, h2)) = (crate::join::interval(c).unwrap_or((1, 0)), crate::join::interval(v).unwrap_or((0, 0)));
+            let ((l1, h1), (l2, h2)) = (crate::mesh::join::interval(c).unwrap_or((1, 0)), crate::mesh::join::interval(v).unwrap_or((0, 0)));
             let mut out = Vec::new();
             if l1 == l2 {
                 out.push(val::int(0));
@@ -178,7 +178,7 @@ impl<'a> Why<'a> {
             for (rel, set) in sh.iter().enumerate() {
                 for i in 0..set.n {
                     let row = if set.w == 0 { &[][..] } else { set.row(i) };
-                    let f = crate::eval::fid(rel, row);
+                    let f = crate::mesh::eval::fid(rel, row);
                     // a value held live somewhere stands for its superseded copies
                     if set.superseded(i) && at.contains_key(&f) {
                         continue;
@@ -287,7 +287,7 @@ impl<'a> Why<'a> {
 
     /// The widened witness of a cell's hole: the declared N, each widening it took and each narrowing.
     fn widened_lines(&self, target: val::Val, pad: &str) -> String {
-        let Some(((r, k), (steps, narrowed))) = self.prog.wmarks.iter().find(|((r, k), _)| crate::eval::lattice_term(&self.prog.rels[*r].name, k) == target) else { return String::new() };
+        let Some(((r, k), (steps, narrowed))) = self.prog.wmarks.iter().find(|((r, k), _)| crate::mesh::eval::lattice_term(&self.prog.rels[*r].name, k) == target) else { return String::new() };
         let Some(v) = self.prog.frozen.get(&(*r, k.clone())) else { return String::new() };
         let n = self.prog.widen.get(r).map_or(0, |w| w.0);
         let mut out = format!(
@@ -332,7 +332,7 @@ impl<'a> Why<'a> {
             self.out.push_str("  ");
         }
         // a firing of this tick is said at it
-        let t = crate::eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
+        let t = crate::mesh::eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
         if t > 0 && s.contains(" @tick 0") && !s.contains("[past tick]") {
             self.out.push_str(&s.replacen(" @tick 0", &format!(" @tick {t}"), 1));
             self.out.push('\n');
@@ -362,7 +362,7 @@ impl<'a> Why<'a> {
                         val::dict().canon(*x, &mut s);
                     }
                     s.push(')');
-                    members.push((s, crate::eval::fid(ag.of, row)));
+                    members.push((s, crate::mesh::eval::fid(ag.of, row)));
                 }
             }
         }
@@ -430,7 +430,7 @@ impl<'a> Why<'a> {
         let what = if n == 0 { "empty group".to_string() } else { format!("{n} member{}", if n == 1 { "" } else { "s" }) };
         let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
         let text = self.agg_text.take().unwrap_or_else(|| ag.text.clone());
-        let id = crate::eval::fid(rel, &key);
+        let id = crate::mesh::eval::fid(rel, &key);
         let told = self.headers.entry(format!("{text} = {vs}")).or_default();
         let at = told.iter().position(|x| *x == id).unwrap_or_else(|| {
             told.push(id);
@@ -475,7 +475,7 @@ impl<'a> Why<'a> {
         let mut out: [Vec<val::Val>; 4] = Default::default();
         for (ai, ag) in prog.aggs.iter().enumerate() {
             let Some(cell) = &ag.cell else { continue };
-            let reader = |r: &&crate::plan::Rule| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai));
+            let reader = |r: &&crate::mesh::plan::Rule| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai));
             if prog.rules.iter().filter(reader).any(|r| prog.rels[r.head.rel].name.contains("@next[")) != next {
                 continue;
             }
@@ -484,7 +484,7 @@ impl<'a> Why<'a> {
                 let set = &sh[ag.of];
                 for j in 0..set.n {
                     let row = if set.w == 0 { &[][..] } else { set.row(j) };
-                    members.push((row.to_vec(), crate::eval::fid(ag.of, row)));
+                    members.push((row.to_vec(), crate::mesh::eval::fid(ag.of, row)));
                 }
             }
             // a group whose value is a hole is a cell with no value, its members and seals said all the same
@@ -495,7 +495,7 @@ impl<'a> Why<'a> {
                 for i in 0..set.n {
                     let key = set.row(i);
                     if seen.insert(key[..ag.group].to_vec()) {
-                        groups.push((key[..ag.group].to_vec(), Some(key[ag.group]).filter(|&v| v != crate::eval::unk())));
+                        groups.push((key[..ag.group].to_vec(), Some(key[ag.group]).filter(|&v| v != crate::mesh::eval::unk())));
                     }
                 }
             }
@@ -532,7 +532,7 @@ impl<'a> Why<'a> {
             {
                 for (g, v) in &groups {
                     let g = &g[..];
-                    let c = crate::eval::cell_term(cell, g);
+                    let c = crate::mesh::eval::cell_term(cell, g);
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
                         let mut s = String::from("(");
@@ -627,8 +627,8 @@ impl<'a> Why<'a> {
                             for wit in set.witnesses(i) {
                                 if (wit[0] & 0xffff_ffff) as usize == zi {
                                     let slots = slots_of(prog, &*self, wit);
-                                    let mut row: Vec<val::Val> = def.by.iter().map(|t| crate::eval::build(t, &slots)).collect();
-                                    row.push(crate::eval::build(&def.need, &slots));
+                                    let mut row: Vec<val::Val> = def.by.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
+                                    row.push(crate::mesh::eval::build(&def.need, &slots));
                                     if seen.insert(row.clone()) {
                                         zero.push(row);
                                     }
@@ -655,7 +655,7 @@ impl<'a> Why<'a> {
                     let (g, n) = (&row[..def.group], val::as_int(row[def.group]).unwrap_or(0).max(0) as usize);
                     let mut key = def.cell.2.clone();
                     key.push(def.group);
-                    let c = crate::eval::cell_term(&(def.cell.0, def.cell.1, key), &row);
+                    let c = crate::mesh::eval::cell_term(&(def.cell.0, def.cell.1, key), &row);
                     let ms: Vec<_> = self.thr_members(t, g).into_iter().take(n).collect();
                     let h = ms.last().map(|m| m.0).unwrap_or(0);
                     out[0].extend([c, d.atom("true"), val::int(h as i64)]);
@@ -712,7 +712,7 @@ impl<'a> Why<'a> {
                         let mut ps: Vec<val::Val> = Vec::new();
                         let mut h = 0u32;
                         // the value's cover, where it has one: its contributions, each a fact of its own
-                        let me = crate::eval::fid(rel, &row);
+                        let me = crate::mesh::eval::fid(rel, &row);
                         let cover: Vec<(u32, Vec<val::Val>)> = self.joins.as_ref().and_then(|j| j.cover.get(&me).map(|cs| cs.iter().filter_map(|c| j.contribs.get(c).map(|x| (self.heights.get(c).copied().unwrap_or(0), x.1.clone()))).collect())).unwrap_or_default();
                         for (hc, c) in &cover {
                             h = h.max(*hc);
@@ -726,7 +726,7 @@ impl<'a> Why<'a> {
                             h = h.max(self.wit_height(wt));
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
                             for slots in in_bound(prog, &*self, wt) {
-                                let args: Vec<val::Val> = head.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                                let args: Vec<val::Val> = head.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                 let mut c = row[..key].to_vec();
                                 c.extend_from_slice(&args[key..]);
                                 let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
@@ -744,7 +744,7 @@ impl<'a> Why<'a> {
                         continue;
                     }
                     // a derivation that reads the fact itself gives it nothing
-                    let me = crate::eval::fid(rel, &row);
+                    let me = crate::mesh::eval::fid(rel, &row);
                     let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
                     // nor one that read a value the lattice has since improved on, unless the value was reached only
                     // through the cell's own earlier values
@@ -852,7 +852,7 @@ impl<'a> Why<'a> {
                     }
                 }
                 B::Neg(a) if bi >= skip => {
-                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                     out.push(d.func(d.atom("$neg"), &[d.str(&text(prog, a.rel, &row))]));
                 }
                 B::Neg(_) => {}
@@ -860,7 +860,7 @@ impl<'a> Why<'a> {
                     if op == "is" || op == "=" {
                         if let T::Var(v) = l {
                             if !bound[*v as usize] {
-                                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
                                 if let Some(x) = x {
                                     slots[*v as usize] = x;
                                     bound[*v as usize] = true;
@@ -915,7 +915,7 @@ impl<'a> Why<'a> {
                         i += 1;
                     }
                     B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                        let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                        let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
                         if let Some(x) = x {
                             slots[*v as usize] = x;
                             bound[*v as usize] = true;
@@ -974,7 +974,7 @@ impl<'a> Why<'a> {
                     }
                 }
                 B::Neg(a) => {
-                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &slots)).collect();
+                    let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                     let fact = text(prog, a.rel, &row);
                     self.line(depth, &format!("not {fact} [finite failure]"));
                     if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
@@ -988,7 +988,7 @@ impl<'a> Why<'a> {
                     if op == "is" || op == "=" {
                         if let T::Var(v) = l {
                             if !bound[*v as usize] {
-                                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
                                 if let Some(x) = x {
                                     slots[*v as usize] = x;
                                     bound[*v as usize] = true;
@@ -1017,7 +1017,7 @@ impl<'a> Why<'a> {
             for j in 0..set.n {
                 let row = set.row(j);
                 if &row[..n] == g {
-                    ms.push((0, row[n..].to_vec(), crate::eval::fid(of, row)));
+                    ms.push((0, row[n..].to_vec(), crate::mesh::eval::fid(of, row)));
                 }
             }
         }
@@ -1137,7 +1137,7 @@ impl<'a> Why<'a> {
                     for j in 0..s.n {
                         let r = if s.w == 0 { &[][..] } else { s.row(j) };
                         if r[..g.len()] == *g {
-                            ms.push(crate::eval::fid(of, r));
+                            ms.push(crate::mesh::eval::fid(of, r));
                         }
                     }
                 }
@@ -1235,27 +1235,27 @@ impl<'a> Why<'a> {
         for rel in (0..prog.rels.len()).filter(|&r| is_join(prog, r)) {
             for sh in sets {
                 let set = &sh[rel];
-                let Some(crate::store::Order::Join(op)) = set.lat else { continue };
+                let Some(crate::mesh::store::Order::Join(op)) = set.lat else { continue };
                 let mut last: HashMap<Vec<val::Val>, u64> = HashMap::new();
                 let mut keys: HashMap<Vec<val::Val>, Vec<u64>> = HashMap::new();
                 for i in 0..set.n {
                     let row = set.row(i).to_vec();
                     let (key, v) = (row[..row.len() - 1].to_vec(), row[row.len() - 1]);
-                    let f = crate::eval::fid(rel, &row);
+                    let f = crate::mesh::eval::fid(rel, &row);
                     for (k, wt) in set.witnesses(i).into_iter().enumerate() {
                         let cvs: Vec<val::Val> = if (wt[0] & 0xffff_ffff) >= FOLDED {
                             vec![v]
                         } else {
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
                             in_bound(prog, &*self, wt).iter().map(|slots| {
-                                let x = crate::eval::build(head.args.last().unwrap(), slots);
-                                crate::join::value(op, x).unwrap_or(x)
+                                let x = crate::mesh::eval::build(head.args.last().unwrap(), slots);
+                                crate::mesh::join::value(op, x).unwrap_or(x)
                             }).collect()
                         };
                         for cv in cvs {
                         let mut c = key.clone();
                         c.push(cv);
-                        let cid = crate::eval::fid(rel + JOINC, &c);
+                        let cid = crate::mesh::eval::fid(rel + JOINC, &c);
                         let e = j.contribs.entry(cid).or_insert_with(|| (rel, c, Vec::new()));
                         if !e.2.iter().any(|x| x[..] == *wt) {
                             e.2.push(wt.to_vec());
@@ -1289,7 +1289,7 @@ impl<'a> Why<'a> {
             let Some(&hf) = h1.get(&f) else { continue };
             let Some(&(w, rel, i)) = self.at.get(&f) else { continue };
             let set = &self.sets[w as usize][rel as usize];
-            let Some(crate::store::Order::Join(op)) = set.lat else { continue };
+            let Some(crate::mesh::store::Order::Join(op)) = set.lat else { continue };
             let v = *set.row(i as usize).last().unwrap();
             let mut order: Vec<(u32, String, u64)> = cids.iter().filter_map(|c| {
                 let hc = *h1.get(c)?;
@@ -1351,7 +1351,7 @@ impl<'a> Why<'a> {
             let g = self.sets[w as usize][rel as usize].row(i as usize)[..ag.group].to_vec();
             let fs: Vec<u64> = self.sets.iter().flat_map(|sh| {
                 let set = &sh[ag.of];
-                (0..set.n).map(move |j| if set.w == 0 { &[][..] } else { set.row(j) }).filter(|r| r[..ag.group] == g[..]).map(|r| crate::eval::fid(ag.of, r)).collect::<Vec<_>>()
+                (0..set.n).map(move |j| if set.w == 0 { &[][..] } else { set.row(j) }).filter(|r| r[..ag.group] == g[..]).map(|r| crate::mesh::eval::fid(ag.of, r)).collect::<Vec<_>>()
             }).collect();
             let h = fs.into_iter().map(|f| self.height(f)).max().unwrap_or(0);
             self.heights.insert(f, h);
@@ -1391,7 +1391,7 @@ impl<'a> Why<'a> {
         }
         let def = &self.prog.trees[t];
         let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else { return 0 };
-        let e = self.height(crate::eval::fid(def.of, &[q, d]));
+        let e = self.height(crate::mesh::eval::fid(def.of, &[q, d]));
         let up = if q == p { 0 } else { self.pair_height(t, p, q) };
         e.max(up).saturating_add(1)
     }
@@ -1552,7 +1552,7 @@ impl<'a> Why<'a> {
                 let r = set.row(j);
                 if r.len() > g.len() && r[..g.len()] == *g {
                     // the member is the fact of `p@count` its projection was read from
-                    let m = crate::eval::fid(ag.of, r);
+                    let m = crate::mesh::eval::fid(ag.of, r);
                     let m = set.witnesses(j).first().and_then(|w| Self::prems(w).first().copied()).unwrap_or(m);
                     ms.push((0, r[g.len()..].iter().map(|x| term_key(*x)).collect(), m));
                 }
@@ -1695,7 +1695,7 @@ impl<'a> Why<'a> {
     fn pair(&mut self, t: usize, p: val::Val, d: val::Val, depth: usize, all: bool) {
         let def = &self.prog.trees[t];
         let head = text(self.prog, def.rel, &[p, d]);
-        if !self.seen.insert(crate::eval::fid(def.rel, &[p, d])) {
+        if !self.seen.insert(crate::mesh::eval::fid(def.rel, &[p, d])) {
             return self.line(depth, &format!("{head} [above]"));
         }
         let Some(q) = def.ix.get().and_then(|ix| ix.parent(d)) else {
@@ -1707,7 +1707,7 @@ impl<'a> Why<'a> {
             self.line(depth, &format!("{head}  <= {} @tick 0", def.step));
             self.pair(t, p, q, depth + 1, all);
         }
-        self.tell(crate::eval::fid(def.of, &[q, d]), depth + 1, all);
+        self.tell(crate::mesh::eval::fid(def.of, &[q, d]), depth + 1, all);
     }
 
     fn tell(&mut self, f: u64, depth: usize, all: bool) {
@@ -1731,11 +1731,11 @@ impl<'a> Why<'a> {
         // a lattice's closed value is its cell
         if let Some(l) = self.prog.rels.iter().position(|r| r.fin == Some(rel as usize)) {
             let row = self.row(f).unwrap_or_default();
-            return self.tell(crate::eval::fid(l, &row), depth, all);
+            return self.tell(crate::mesh::eval::fid(l, &row), depth, all);
         }
         // a cell the data stratified is read as given; it is the aggregate's own
         if let Some(&(into, _)) = self.prog.ds.iter().find(|x| x.1 == rel as usize) {
-            let into = crate::eval::fid(into, &self.row(f).unwrap_or_default());
+            let into = crate::mesh::eval::fid(into, &self.row(f).unwrap_or_default());
             if self.at.contains_key(&into) {
                 return self.tell(into, depth, all);
             }
@@ -2025,7 +2025,7 @@ fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<va
                 let &p = ps.get(i)?;
                 if p == NONE {
                     if matches!(b, B::Agg(n, _) if *n == ai) {
-                        return Some(args[..prog.aggs[ai].group].iter().map(|t| crate::eval::build(t, &slots)).collect());
+                        return Some(args[..prog.aggs[ai].group].iter().map(|t| crate::mesh::eval::build(t, &slots)).collect());
                     }
                     i += 1;
                 } else if p & PAIR != 0 {
@@ -2039,7 +2039,7 @@ fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<va
                 }
             }
             B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
                 if let Some(x) = x {
                     slots[*v as usize] = x;
                     bound[*v as usize] = true;
@@ -2085,17 +2085,17 @@ fn in_bound(prog: &Program, w: &Why, wit: &[u64]) -> Vec<Vec<val::Val>> {
                 next.push(slots);
                 continue;
             }
-            let Some(es) = crate::eval::elements(crate::eval::build(r, &slots)) else { continue };
+            let Some(es) = crate::mesh::eval::elements(crate::mesh::eval::build(r, &slots)) else { continue };
             for e in es {
                 let mut s2 = slots.clone();
                 s2[*v as usize] = e;
                 // the rest of the body after it holds under the element
                 let holds = rule.body[k + 1..].iter().all(|x| match x {
                     B::Neg(a) => {
-                        let row: Vec<val::Val> = a.args.iter().map(|t| crate::eval::build(t, &s2)).collect();
-                        !w.at.contains_key(&crate::eval::fid(a.rel, &row))
+                        let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &s2)).collect();
+                        !w.at.contains_key(&crate::mesh::eval::fid(a.rel, &row))
                     }
-                    B::Op(o, l, rr) if o != "is" && o != "in" => crate::eval::test(o, l, rr, &s2),
+                    B::Op(o, l, rr) if o != "is" && o != "in" => crate::mesh::eval::test(o, l, rr, &s2),
                     _ => true,
                 });
                 if holds {
@@ -2134,7 +2134,7 @@ fn slots_of(prog: &Program, w: &Why, wit: &[u64]) -> Vec<val::Val> {
                 }
             }
             B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::eval::is_value(r, &slots) } else { Some(crate::eval::build(r, &slots)) };
+                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
                 if let Some(x) = x {
                     slots[*v as usize] = x;
                     bound[*v as usize] = true;

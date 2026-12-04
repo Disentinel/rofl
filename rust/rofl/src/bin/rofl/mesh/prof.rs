@@ -1,8 +1,8 @@
 //! The profile of an evaluation as facts of the book `profile` (docs/cli.md, *The profile of an evaluation*), in
 //! this engine's own counts: what each rule and premise cost here, and the census of what the world holds.
-use crate::eval::Prof;
-use crate::plan::{Program, Step, B, T};
-use crate::val::{self, Val};
+use crate::mesh::eval::Prof;
+use crate::mesh::plan::{Program, Step, B, T};
+use crate::mesh::val::{self, Val};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write;
 

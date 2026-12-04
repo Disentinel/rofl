@@ -3,8 +3,8 @@
 //! decided by what each value the names could be gives it (a REGION: every label a constant the terms mention, or
 //! a class of the rest), its value a table over them (`$by`) where the regions disagree.
 
-use crate::eval::unk;
-use crate::val::{self, Val};
+use crate::mesh::eval::unk;
+use crate::mesh::val::{self, Val};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Whether any label was born: until then nothing is one, and no value is looked up.

@@ -1,7 +1,7 @@
 //! The join lattices: `union` of sets `set(E, ...)`, `hull` of intervals `iv(Lo, Hi)`, `bitor` of bitsets. A value
 //! has one spelling: a set's elements in the order of their text, once each.
 
-use crate::val::{self, Entry, Val};
+use crate::mesh::val::{self, Entry, Val};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Join {

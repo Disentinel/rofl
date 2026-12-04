@@ -1,4 +1,4 @@
-// The new engine (rust/mesh, `rofl-mesh --world`) over every world `npm test` checks, against the golden census:
+// The new engine (`rofl mesh --world`, rust/rofl/src/bin/rofl/mesh) over every world `npm test` checks, against the golden census:
 // rows per relation as facts/goldens.rofl pins them. The engine's own bookkeeping ([$kernel], witnesses, cells) is
 // not the new engine's and is left out. Writes a table to stdout: world, verdict, seconds, what moved.
 //   node --experimental-strip-types scripts/mesh_goldens.ts [--jobs N] [--bin PATH] [--only W...]
@@ -9,7 +9,7 @@ import { belowFiles } from './agg_select.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
-const BIN = args.includes('--bin') ? path.resolve(args[args.indexOf('--bin') + 1]) : path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl-mesh');
+const BIN = args.includes('--bin') ? path.resolve(args[args.indexOf('--bin') + 1]) : path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl');
 const jobs = Number(args.includes('--jobs') ? args[args.indexOf('--jobs') + 1] : 3);
 const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
 const golden = parse();
@@ -23,7 +23,7 @@ const ours = (rel: string): boolean => /^[a-z_]+\[[a-z$]+\]$/.test(rel) && !/\[(
 // a fixture written to be refused is offered alone, as the golden harness offers it, and left out of the world when refused
 function alone(f: string, retract: string[], want: string, ticks?: number, strata?: boolean): Promise<string> {
   return new Promise((done) => {
-    const p = spawn(BIN, ['-w', '1', '--world', ...(strata ? ['--strata'] : []), ...(ticks ? ['--ticks', String(ticks)] : []), ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
+    const p = spawn(BIN, ['mesh', '-w', '1', '--world', ...(strata ? ['--strata'] : []), ...(ticks ? ['--ticks', String(ticks)] : []), ...retract.flatMap((x) => ['--retract', x]), ...belowFiles([f]).flatMap((b) => ['--below', b]), path.join(ROOT, 'boot.rofl'), f], { cwd: ROOT });
     let err = '';
     p.stdout.on('data', () => {});
     p.stderr.on('data', (d) => (err += d));
@@ -55,7 +55,7 @@ async function run(w: World): Promise<string> {
   return new Promise((done) => {
     const t0 = Date.now();
     const files = [path.join(ROOT, 'boot.rofl'), ...kept];
-    const p = spawn(BIN, ['-w', '2', '--world', ...(w.strata ? ['--strata'] : []), ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.space ? ['--space', String(w.space)] : []), ...(w.explain ? ['--explain'] : []), ...(w.ticks ? ['--ticks', String(w.ticks)] : []), ...(w.retract ?? []).flatMap((f) => ['--retract', f]), ...belowFiles(kept).flatMap((f) => ['--below', f]), ...files], { cwd: ROOT });
+    const p = spawn(BIN, ['mesh', '-w', '2', '--world', ...(w.strata ? ['--strata'] : []), ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.space ? ['--space', String(w.space)] : []), ...(w.explain ? ['--explain'] : []), ...(w.ticks ? ['--ticks', String(w.ticks)] : []), ...(w.retract ?? []).flatMap((f) => ['--retract', f]), ...belowFiles(kept).flatMap((f) => ['--below', f]), ...files], { cwd: ROOT });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));

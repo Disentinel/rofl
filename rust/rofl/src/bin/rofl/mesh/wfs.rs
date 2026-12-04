@@ -4,8 +4,8 @@
 //! What the two disagree about is undefined, written as `unknown(Atom)`; the rules that read `unknown` are a level
 //! above, run again once the rest has settled with those rows fixed.
 
-use crate::val::{self, Val};
-use crate::world::{wfs_name, Wfs};
+use crate::mesh::val::{self, Val};
+use crate::mesh::world::{wfs_name, Wfs};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -136,9 +136,9 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
     let dir = std::env::temp_dir();
     let (a, o) = (dir.join(format!("mesh{flag}-{}-{n}-in", std::process::id())), dir.join(format!("mesh{flag}-{}-{n}-out", std::process::id())));
     std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
-    let mut cmd = std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
+    let mut cmd = super::me();
     // a world below is fed with the rest of what a round is given, not evaluated again
-    let mut args = std::env::args().skip(1);
+    let mut args = super::argv();
     while let Some(x) = args.next() {
         match x.as_str() {
             "--below" => {
@@ -287,14 +287,14 @@ pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize
 
 /// A world below: boot and `f` evaluated by this binary, and what its own rules conclude (not the rules this world
 /// holds too) and what it leaves undefined, as base facts of this one.
-pub fn below(files: &[String], f: &str, ours: &[crate::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let dir = std::env::temp_dir();
     let (r, o) = (dir.join(format!("mesh-below-{}-rules", std::process::id())), dir.join(format!("mesh-below-{}-out", std::process::id())));
     let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
     std::fs::write(&r, texts.join("\n")).map_err(|e| e.to_string())?;
     let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
-    let mut cmd = std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
-    let mut args = std::env::args().skip(1);
+    let mut cmd = super::me();
+    let mut args = super::argv();
     while let Some(a) = args.next() {
         if a == "-w" {
             cmd.arg("-w").arg(args.next().unwrap_or_default());
@@ -403,7 +403,7 @@ fn key_of(v: Val) -> Vec<Val> {
 
 /// What a widening round writes: the cells it widened, with their values and the ends raised, and in a descent the
 /// join of what the rules gave each held cell.
-pub fn widen_write(out: &str, prog: &crate::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val], steps: &[(usize, Vec<Val>, Vec<[Val; 4]>)]) {
+pub fn widen_write(out: &str, prog: &crate::mesh::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val], steps: &[(usize, Vec<Val>, Vec<[Val; 4]>)]) {
     let d = val::dict();
     let w: Vec<Val> = widened.iter().flat_map(|(r, k, v, f)| [d.atom(&prog.rels[*r].name), key_val(k), *v, val::int(*f as i64)]).collect();
     let f: Vec<Val> = fresh.iter().flat_map(|(r, k, v, _)| [d.atom(&prog.rels[*r].name), key_val(k), *v]).collect();
@@ -428,7 +428,7 @@ pub type Marks = Vec<(String, Vec<Val>, (Vec<[Val; 4]>, Vec<[Val; 3]>))>;
 pub type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>, Marks);
 
 pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String> {
-    use crate::join::{interval, iv, narrow_iv};
+    use crate::mesh::join::{interval, iv, narrow_iv};
     let d = val::dict();
     let below = rows_from(fed);
     let out = round_by("--widen-round", false, &below, 0)?;

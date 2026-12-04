@@ -882,17 +882,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rofl-mesh"
-version = "0.1.0"
-dependencies = [
- "hashbrown 0.17.1",
- "mimalloc",
- "rofl",
- "serde",
- "timely",
-]
-
-[[package]]
 name = "rusqlite"
 version = "0.32.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,10 +1,10 @@
 //! `--whynot FACT`: why a fact does not hold, by the current engine's own walk over its rules, with every fact
 //! this evaluation derived put into its store.
 
-use crate::plan::Program;
+use crate::mesh::plan::Program;
 use std::collections::HashMap;
-use crate::store::Set;
-use crate::val::{self, Entry, Val};
+use crate::mesh::store::Set;
+use crate::mesh::val::{self, Entry, Val};
 use rofl::session::Session;
 use rofl::term::Term;
 
@@ -58,7 +58,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
                     for j in 0..c.n {
                         let cr = c.row(j);
                         if cr[..def.group] == row[..def.group] {
-                            members.entry(crate::eval::fid(cnt, cr)).or_default().push(id);
+                            members.entry(crate::mesh::eval::fid(cnt, cr)).or_default().push(id);
                         }
                     }
                 }
@@ -94,12 +94,12 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
                     continue;
                 }
                 let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
-                if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::eval::fid(rel, &row))) {
+                if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::mesh::eval::fid(rel, &row))) {
                     continue;
                 }
                 // a value off a join's carrier is its cell's hole, not a value
-                if let Some(crate::store::Order::Join(j)) = set.lat {
-                    if crate::join::value(j, row[row.len() - 1]).is_none() {
+                if let Some(crate::mesh::store::Order::Join(j)) = set.lat {
+                    if crate::mesh::join::value(j, row[row.len() - 1]).is_none() {
                         continue;
                     }
                 }
@@ -107,7 +107,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
                 let h = std::mem::take(&mut s.eval.h);
                 let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
                 s.eval.h = h;
-                ids.insert(crate::eval::fid(rel, &row), id);
+                ids.insert(crate::mesh::eval::fid(rel, &row), id);
                 if carried_in.is_some_and(|v| v.chunks(r.arity.max(1)).any(|x| x == row.as_slice())) {
                     carried.push((id, r.name.clone(), row.clone()));
                 }
@@ -129,7 +129,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
     }
     for (rel, beaten) in &order {
         let (by, rule) = &last[&(*rel, beaten.clone())];
-        let Some(&by) = ids.get(&crate::eval::fid(*rel, by)) else { continue };
+        let Some(&by) = ids.get(&crate::mesh::eval::fid(*rel, by)) else { continue };
         let Some((name, book)) = prog.rels[*rel].name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
         let (rs, ps, rule) = (s.eval.h.intern(name), s.eval.h.intern(book), s.eval.h.intern(rule));
         let args: Vec<Term> = beaten.iter().map(|v| term(s, *v)).collect();
@@ -146,7 +146,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         let mut k = 1;
         let mut n = 0;
         while k < w.len() {
-            if w[k] != crate::eval::NONE && w[k] & crate::eval::PAIR != 0 {
+            if w[k] != crate::mesh::eval::NONE && w[k] & crate::mesh::eval::PAIR != 0 {
                 k += 3;
                 n += 1;
                 continue;
@@ -168,7 +168,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
 pub fn marks(s: &mut Session, prog: &Program) {
     for ((r, k), (steps, narrowed)) in &prog.wmarks {
         let Some(v) = prog.frozen.get(&(*r, k.clone())) else { continue };
-        let m = term(s, crate::eval::lattice_term(&prog.rels[*r].name, k));
+        let m = term(s, crate::mesh::eval::lattice_term(&prog.rels[*r].name, k));
         let v = term(s, *v);
         let steps = steps.iter().map(|x| x.map(|y| term(s, y))).collect();
         let narrowed = narrowed.iter().map(|x| x.map(|y| term(s, y))).collect();
@@ -214,7 +214,7 @@ pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
     for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
         let r = &prog.rels[i & !(3 << 40)];
         let rel = i & !(3 << 40);
-        let folded = prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::plan::B::Agg(..))));
+        let folded = prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..))));
         if r.arity == 0 || r.name.starts_with('$') || r.name.contains("[$") {
             continue;
         }
@@ -286,7 +286,7 @@ pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
     let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();
 
     // an unknown of a lattice with no key known reaches each cell its key meets that held a value
-    let unk = crate::eval::unk();
+    let unk = crate::mesh::eval::unk();
     let mut cells: Vec<(U, (U, Val))> = Vec::new();
     for (to, via) in all.iter().filter(|(t, _)| !t.0) {
         let Some(k) = prog.rels[to.1].own.filter(|&k| prog.rels[to.1].lat.is_some() && k <= to.2.len() && to.2[..k].contains(&unk)) else { continue };

@@ -3,8 +3,8 @@
 //! correlations the owners' rules make, walked through the patterns of the component, each premise outside it read
 //! from the data.
 
-use crate::plan::{Program, B, T};
-use crate::val::{self, Val};
+use crate::mesh::plan::{Program, B, T};
+use crate::mesh::val::{self, Val};
 use std::collections::{HashMap, VecDeque};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -175,12 +175,12 @@ impl Walk<'_> {
                 let slots = ground(&s);
                 let mut s2 = s.clone();
                 let holds = match op.as_str() {
-                    "is" | "=" => match (resolve(l, &s), if op == "=" { resolve(r, &s) } else { crate::eval::is_value(r, &slots) }) {
+                    "is" | "=" => match (resolve(l, &s), if op == "=" { resolve(r, &s) } else { crate::mesh::eval::is_value(r, &slots) }) {
                         (_, None) => false,
                         (Some(x), Some(v)) => x == v,
                         (None, Some(v)) => unify(l, v, &mut s2),
                     },
-                    _ => crate::eval::test(op, l, r, &slots),
+                    _ => crate::mesh::eval::test(op, l, r, &slots),
                 };
                 if holds {
                     self.walk(ri, rest, s2, out);

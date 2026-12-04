@@ -25,6 +25,7 @@ mod explain;
 mod kept;
 mod load;
 mod memory;
+mod mesh;
 mod progress;
 mod nb;
 mod place;
@@ -109,6 +110,7 @@ fn run(args: Vec<String>) {
             load::verb(args)
         }
         "explain" => explain::main(args),
+        "mesh" => mesh::main(args),
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),
