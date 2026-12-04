@@ -351,7 +351,8 @@ pub struct RRule {
     pub nvars: usize,
     /// The variables' names, for a why; empty where the front end keeps none.
     pub names: Vec<String>,
-    /// The premises a rule answered on demand was given beyond its own: its call, first, and equalities, last.
+    /// The premises a rule was given after its own: the equalities of a call it answers on demand, the open
+    /// answers it is not to read.
     pub added: usize,
 }
 

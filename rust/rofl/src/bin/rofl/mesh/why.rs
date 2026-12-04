@@ -937,10 +937,11 @@ impl<'a> Why<'a> {
         let plain = self.session.as_deref().is_none_or(|s| s.eval.plain);
         let before = std::mem::take(&mut self.out);
         let mut parts: Vec<(String, u64, Option<String>)> = Vec::new();
+        let mut opens: Vec<crate::mesh::plan::Atom> = Vec::new();
         for (bi, b) in rule.body.iter().enumerate() {
             // the premises an aggregate's members share with the rule before it are the rule's, not the member's;
             // a call and the equalities a rule answered on demand was given are not its own
-            let given = rule.added > 0 && (bi == 0 || bi > rule.body.len() - rule.added);
+            let given = bi >= rule.body.len() - rule.added || bi == 0 && matches!(b, B::Pos(a) if prog.rels[a.rel].name.starts_with("$call"));
             if bi < skip || given {
                 match b {
                     B::Pos(a) => {
@@ -1002,7 +1003,11 @@ impl<'a> Why<'a> {
                         if let Some(row) = self.row(p) {
                             unify(args, &row, &mut slots, &mut bound);
                         }
-                        if plain {
+                        // an open answer is said open, not walked, with the values the rest of the body gives it
+                        if let (true, B::Pos(a)) = (self.row(p).is_some_and(|r| r.contains(&crate::mesh::eval::any())), b) {
+                            self.line(depth, &format!("\u{0}{}\u{0}", opens.len()));
+                            opens.push(a.clone());
+                        } else if plain {
                             parts.push((std::mem::take(&mut self.out), p, at));
                         } else {
                             self.agg_text = at.or(self.agg_text.take());
@@ -1047,7 +1052,13 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        let tail = std::mem::replace(&mut self.out, before);
+        let mut tail = std::mem::replace(&mut self.out, before);
+        for (k, a) in opens.iter().enumerate() {
+            let said = format!("open {} [builtin]", neg_text(prog, a.rel, &a.args, &slots, &bound));
+            let mark = format!("\u{0}{k}\u{0}");
+            parts.iter_mut().for_each(|p| p.0 = p.0.replace(&mark, &said));
+            tail = tail.replace(&mark, &said);
+        }
         for (text, p, at) in parts {
             self.out.push_str(&text);
             if at.is_some() {
@@ -1409,7 +1420,7 @@ impl<'a> Why<'a> {
             self.heights.insert(f, h);
             return h;
         }
-        let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        let wits = self.wits(f);
         let h = wits.iter().map(|wt| self.wit_height(wt)).min().unwrap_or(0);
         self.heights.insert(f, h);
         h
@@ -1424,6 +1435,35 @@ impl<'a> Why<'a> {
         if self.cyclic && self.joins.is_none() {
             self.settle_heights();
         }
+    }
+
+    /// Whether a premise is the call a rule answered on demand: no premise of the rule as written.
+    fn call(&self, p: u64) -> bool {
+        self.at.get(&p).is_some_and(|&(_, rel, _)| self.prog.rels[rel as usize].name.starts_with("$call"))
+    }
+
+    /// A fact's derivations. An instance of an open answer, taken where a reader bound its open places, holds by
+    /// the answer's derivations.
+    fn wits(&self, f: u64) -> Vec<Vec<u64>> {
+        let Some(&(w, rel, i)) = self.at.get(&f) else { return Vec::new() };
+        let mut wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        if self.prog.rels[rel as usize].open && wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) {
+            let row = self.row(f).unwrap_or_default();
+            let any = crate::mesh::eval::any();
+            let general: Vec<Vec<u64>> = self
+                .sets
+                .iter()
+                .flat_map(|sh| {
+                    let set = &sh[rel as usize];
+                    (0..set.n).filter(|&j| set.row(j).contains(&any) && set.row(j).iter().zip(&row).all(|(a, b)| *a == any || a == b)).flat_map(|j| set.witnesses(j).into_iter().map(|x| x.to_vec())).collect::<Vec<_>>()
+                })
+                .collect();
+            if !general.is_empty() {
+                wits.retain(|wt| wt[0] & 0xffff_ffff != AXIOM);
+                wits.extend(general);
+            }
+        }
+        wits
     }
 
     fn wit_height(&mut self, wt: &[u64]) -> u32 {
@@ -1447,7 +1487,9 @@ impl<'a> Why<'a> {
                 h = h.max(self.pair_height((p & !PAIR) as usize, wt[i + 1], wt[i + 2]));
                 i += 3;
             } else {
-                h = h.max(self.height(p));
+                if !self.call(p) {
+                    h = h.max(self.height(p));
+                }
                 i += 1;
             }
         }
@@ -1811,7 +1853,7 @@ impl<'a> Why<'a> {
             }
         }
         let head = self.show(f);
-        let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        let wits = self.wits(f);
         if let Some(op) = self.prog.rels[rel as usize].lat.clone() {
             if !self.seen.insert(f) {
                 return self.line(depth, &format!("{head} [above]"));
@@ -1866,14 +1908,23 @@ impl<'a> Why<'a> {
             return;
         }
         let mut wits = wits;
-        // one derivation found again (by another worker, or in another round) is one derivation
+        // one derivation found again (by another worker, in another round, by a rule's variant) is one derivation
         let mut once = HashSet::default();
-        wits.retain(|wt| once.insert(wt.clone()));
+        let sigs: Vec<(String, Vec<Vec<val::Val>>)> = wits.iter().map(|wt| (self.rule_id(wt).to_string(), Self::prems(wt).into_iter().filter(|&p| !self.call(p)).map(|p| self.row(p).unwrap_or_default()).collect())).collect();
+        // a derivation through an open answer is the one through its instance, where both were found
+        let any = crate::mesh::eval::any();
+        let general = |a: &[val::Val], b: &[val::Val]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y || *x == any);
+        let dominated: Vec<bool> = sigs.iter().map(|a| sigs.iter().any(|b| a != b && a.0 == b.0 && a.1.len() == b.1.len() && a.1.iter().zip(&b.1).all(|(x, y)| general(x, y)))).collect();
+        let mut k = 0;
+        wits.retain(|_| {
+            k += 1;
+            !dominated[k - 1] && once.insert(sigs[k - 1].clone())
+        });
         if wits.len() > 1 {
             self.true_heights(&wits);
             let mut ranked: Vec<(u32, String, Vec<u64>)> = wits.into_iter().map(|wt| {
                 let mut sig = self.rule_id(&wt).to_string();
-                for p in Self::prems(&wt) {
+                for p in Self::prems(&wt).into_iter().filter(|&p| !self.call(p)) {
                     sig.push('|');
                     sig.push_str(&self.show(p));
                 }
@@ -1960,6 +2011,8 @@ impl<'a> Why<'a> {
 fn unify(args: &[T], row: &[val::Val], slots: &mut [val::Val], bound: &mut [bool]) {
     for (t, &v) in args.iter().zip(row) {
         match t {
+            // an open place binds nothing: what the body reads after says its value
+            T::Var(_) if v == crate::mesh::eval::any() => {}
             T::Var(x) => {
                 slots[*x as usize] = v;
                 bound[*x as usize] = true;

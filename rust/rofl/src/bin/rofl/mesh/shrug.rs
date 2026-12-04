@@ -204,7 +204,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         if r.arity == 0 {
             tuples.push(target(&r.name, &[]));
         } else {
-            tuples.extend(rows.chunks(r.arity).map(|row| target(&r.name, row)));
+            // an open answer left unknown is unknown at its open places
+            let (any, unk) = (crate::mesh::eval::any(), crate::mesh::eval::unk());
+            tuples.extend(rows.chunks(r.arity).map(|row| target(&r.name, &row.iter().map(|&v| if v == any { unk } else { v }).collect::<Vec<_>>())));
         }
     }
     // a lattice's cell left unknown is withdrawn

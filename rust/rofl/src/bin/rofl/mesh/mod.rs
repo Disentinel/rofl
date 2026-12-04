@@ -326,10 +326,14 @@ pub fn main(args: Vec<String>) {
     // and for a why, which says a shrug's
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
     let hand = HAND.load(std::sync::atomic::Ordering::Relaxed);
-    let reads_shrug = asks_why || state || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    let rules_read_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    let reads_shrug = asks_why || state || rules_read_shrug;
+    let first = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none();
+    // what no rule reads is written from this evaluation itself, after it: no evaluation before it is needed
+    let shrug_after = reads_shrug && first && !rules_read_shrug && !facts.iter().any(|f| f.0 == "shrug[$kernel]" && !f.2.is_empty());
     if reads_shrug {
         facts.retain(|f| f.0 != "shrug[$kernel]");
-        if shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none() {
+        if first && !shrug_after {
             match wfs::shrug_round() {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
@@ -728,7 +732,7 @@ pub fn main(args: Vec<String>) {
     }
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= fed.contains(&r.name) || (below_of.is_some() && r.name.starts_with("unknown["));
-        shown[i] |= (shrug_child.is_some() || judge_shrug) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
+        shown[i] |= (shrug_child.is_some() || judge_shrug || shrug_after) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
         shown[i] |= widen_child.is_some() && prog.hole == Some(i);
     }
     if profile_child.is_some() {
@@ -793,7 +797,7 @@ pub fn main(args: Vec<String>) {
     let next_holes2 = Arc::clone(&next_holes);
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
-    let shrug_writes = shrug_child.is_some() || judge_shrug;
+    let shrug_writes = shrug_child.is_some() || judge_shrug || shrug_after;
     let keep_sets = hand || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
@@ -1189,6 +1193,26 @@ pub fn main(args: Vec<String>) {
                 e.0 += 1;
                 e.1 = e.1.wrapping_add(val::hash_row(7, row));
                 e.2.extend_from_slice(row);
+            }
+        }
+    }
+    if shrug_after {
+        let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
+        let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
+        if let (Some(&r), false) = (prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)), rows.is_empty()) {
+            let mut sets = kept_sets.lock().unwrap();
+            let e = &mut results[r];
+            for row in rows.chunks(3) {
+                if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(r)).filter(|set| !set.contains(row)) {
+                    set.insert(row);
+                    let i = set.n - 1;
+                    set.witness(i, &[eval::AXIOM]);
+                }
+                if !e.2.chunks(3).any(|x| x == row) {
+                    e.0 += 1;
+                    e.1 = e.1.wrapping_add(val::hash_row(7, row));
+                    e.2.extend_from_slice(row);
+                }
             }
         }
     }

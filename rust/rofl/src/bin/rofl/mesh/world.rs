@@ -622,6 +622,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                     }
                     vs.sort();
                     vs.dedup();
+                    x.added = vs.len();
                     x.body.extend(vs.into_iter().map(|v| RB::Op("!=".into(), T::Var(v), T::Const(crate::mesh::eval::any()))));
                     rules.push(x);
                 }
@@ -819,7 +820,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                 answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::mesh::eval::any())));
             }
             answered_rule.body.extend(eqs.into_iter().map(|(a, b)| RB::Op("=".into(), a, b)));
-            answered_rule.added = answered_rule.body.len() - u.body.len();
+            answered_rule.added = answered_rule.body.len() - u.body.len() - 1;
             todo.extend(calls_of(u, &bound, Some(call)));
             rules.push(answered_rule);
         }

@@ -94,6 +94,10 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
                     continue;
                 }
                 let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
+                // an open answer is no fact: the session asks a demand relation itself
+                if r.open && row.contains(&crate::mesh::eval::any()) {
+                    continue;
+                }
                 if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::mesh::eval::fid(rel, &row))) {
                     continue;
                 }
