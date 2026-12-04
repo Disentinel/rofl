@@ -819,6 +819,7 @@ pub fn main(args: Vec<String>) {
         eprintln!("refused: a why of a world on several processes is not built yet");
         std::process::exit(3);
     }
+    let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
     if hold > 0 {
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut then_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_none_or(|&r| !delta::can_add(&prog, &[r])));
@@ -862,7 +863,7 @@ pub fn main(args: Vec<String>) {
         if prog.rels.iter().any(|r| r.name.contains("[profile]")) {
             declined("the world reads its own profile");
         }
-        if prog.hole.is_some() || !prog.ds.is_empty() || prog.edges_on || prog.rels.iter().any(|r| r.name.starts_with("shrug[") || r.name.starts_with("hole[")) {
+        if unknowns_given || !prog.ds.is_empty() {
             declined("the world says what it does not know");
         }
         let mut rels = Vec::new();
@@ -1143,6 +1144,10 @@ pub fn main(args: Vec<String>) {
                                 let s = stratum_of(*c.time());
                                 if f >= *c.time() {
                                     // a change given after the fixpoint: fired in its layer 0 as a world's first facts are
+                                    // (a world that holds unknowns, which a delta does not yet say again)
+                                    if live && s == wk.prog.strata as u64 && wk.cx.usets.iter().any(|u| u.n > 0) {
+                                        declined("the world holds unknowns");
+                                    }
                                     if s == wk.prog.strata as u64 {
                                         if let Some(fs) = then_facts.take() {
                                             let e = epoch_of(*c.time()) + 1;
