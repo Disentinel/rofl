@@ -1301,6 +1301,14 @@ pub fn main(args: Vec<String>) {
         let st = stats.lock().unwrap();
         let sum = |f: fn(&eval::Stats) -> u64| st.iter().map(f).sum::<u64>();
         eprintln!("engine {i}: firings {}, facts {}, reads {}, probes {}, sent {}", sum(|s| s.firings), sum(|s| s.derived), sum(|s| s.reads), sum(|s| s.probes), sum(|s| s.sent));
+        if std::env::var("MESH_SHARE_RELS").is_ok() {
+            let res = results.lock().unwrap();
+            let mut by: Vec<(usize, &str)> = res.iter().enumerate().map(|(r, e)| (e.0, prog.rels[r].name.as_str())).filter(|x| x.0 > 0).collect();
+            by.sort_unstable_by(|a, b| b.cmp(a));
+            for (n, name) in by.iter().take(25) {
+                eprintln!("engine {i} rel {name}: {n}");
+            }
+        }
     }
     if let Some((i, addresses)) = &node {
         gather(*i, addresses, &prog, &results, &stats);
