@@ -3739,19 +3739,19 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
 <a id="sx_wsum"></a>`sx_wsum`(G, S, Key, N, X) either:
 
 1. if all of:
-   - [`mwrite_at`](#mwrite_at)(Obj, Key, V);
+   - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
    - [`own_node`](#own_node)(V, X);
    - N is `node`;
 2. if all of:
-   - [`mwrite_at`](#mwrite_at)(Obj, Key, V);
+   - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, X);
    - N is `lit`;
 3. if all of:
-   - [`mwrite_at`](#mwrite_at)(Obj, Key, V);
+   - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
@@ -3759,13 +3759,215 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
    - unless [`input_of`](#input_of)(X, G).
 
 <a id="sx_wsum_in"></a>`sx_wsum_in`(G, S, Key, X) if all of:
-  - [`mwrite_at`](#mwrite_at)(Obj, Key, V);
+  - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+  - [`input_of`](#input_of)(S, G);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
+  - [`input_of`](#input_of)(X, G).
+
+> A KEY THE CODE COMPUTES is kept as the key, not as each literal it may be. A parameter (`target[key] =
+> clone(source[key])`) is the caller's to say: the summary keeps it (`sx_wk`), a value read off an input at the same
+> key stays paired with it (`sx_wkp`), and each call writes the keys it hands, each the value under that key. Any other
+> (`source[keys[k]]`) is `kx(P)`, read as one value, `pfield(S, kx(P))`, which says what the input holds at any key P
+> may be. Read as every literal, each key took every value: Chart.js's clone and _merger wrote 125 x 125 per target.
+
+In the code:
+
+<a id="key_by_param"></a>`key_by_param`(N, P, KV) if all of:
+  - [`computed_key`](#computed_key)(N, P);
+  - F [uses](#param_use) Name at a node P;
+  - F [takes](#param_of) Name at an index I;
+  - [`input_param`](#input_param)(KV, F, I).
+
+In the flow:
+
+<a id="key_param"></a>`key_param`(N, KV) if [`key_by_param`](#key_by_param)(N, something, KV).
+
+> any other key the code computes is any key it may be (`kx(P)`), one value for the read and not one for each key
+
+`key_param`(N, kx(P)) if all of:
+  - [`computed_key`](#computed_key)(N, P);
+  - unless [`literal`](#literal)(P, something);
+  - unless [`key_by_param`](#key_by_param)(N, P, something).
+
+<a id="keylit"></a>`keylit`(KV, K) if [`key_by_param`](#key_by_param)(something, something, KV) and [`input_lit`](#input_lit)(KV, K).
+
+<a id="kxlit"></a>`kxlit`(P, K) if all of:
+  - [`computed_key`](#computed_key)(something, P);
+  - [`lit_of`](#lit_of)(P, K);
+  - unless [`literal`](#literal)(P, something).
+
+<a id="kxkey"></a>`kxkey`(kx(P), K) if [`kxlit`](#kxlit)(P, K).
+
+`keylit`(KT, K) if [`kxkey`](#kxkey)(KT, K).
+
+<a id="sel_sum"></a>`sel_sum`(N, Key) either:
+
+1. if N [selects](#selects) Key, unless [`key_param`](#key_param)(N, something);
+2. if all of:
+   - [`key_by_param`](#key_by_param)(N, P, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(P, `lit`, Key);
+   - N [selects](#selects) Key.
+
+<a id="mwrite_sum"></a>`mwrite_sum`(Obj, Key, V) either:
+
+1. if all of:
+   - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+   - [`sel_sum`](#sel_sum)(L, Key);
+   - [`assign`](#assign)(X, L, V);
+   - X [is plain](#plain_assign);
+   - unless [`store_sym`](js-surface.rofl.md#store_sym)(X);
+2. if all of:
+   - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+   - [`sel_sum`](#sel_sum)(L, Key);
+   - [`open_write`](js-structure.rofl.md#open_write)(V, L).
+
+<a id="mwrite_k"></a>`mwrite_k`(Obj, KV, V) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+  - [`key_param`](#key_param)(L, KV);
+  - [`assign`](#assign)(X, L, V);
+  - X [is plain](#plain_assign);
+  - unless [`store_sym`](js-surface.rofl.md#store_sym)(X).
+
+> the value read off a parameter at the key parameter: what `sx_wkp` keeps paired with the key
+
+<a id="pf_keyed"></a>`pf_keyed`(pfield(S, KV)) if all of:
+  - [`key_param`](#key_param)(N, KV);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - F [uses](#param_use) Name at a node O;
+  - F [takes](#param_of) Name at an index I;
+  - [`input_param`](#input_param)(S, F, I).
+
+<a id="sx_wk"></a>`sx_wk`(G, S, KV, N, X) either:
+
+1. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`own_node`](#own_node)(V, X);
+   - N is `node`;
+2. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, X);
+   - N is `lit`.
+
+> the value written, an input of another function: a parameter, a `this`, a field, a hop; or what an input holds at
+> a key, but not an input read at this key, whose literal reads it already stands for
+
+`sx_wk`(G, S, KV, N, E) either:
+
+1. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, param(F, I));
+   - N is `input`;
+   - E is param(F, I);
+   - unless [`input_of`](#input_of)(param(F, I), G);
+2. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, this(M));
+   - N is `input`;
+   - E is this(M);
+   - unless [`input_of`](#input_of)(this(M), G);
+3. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, field(M, K));
+   - N is `input`;
+   - E is field(M, K);
+   - unless [`input_of`](#input_of)(field(M, K), G);
+4. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, hop(A, B, D));
+   - N is `input`;
+   - E is hop(A, B, D);
+5. if all of:
+   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+   - [`input_of`](#input_of)(S, G);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, pfield(Src, K));
+   - N is `input`;
+   - E is pfield(Src, K);
+   - unless [`kread_src`](#kread_src)(Src, KV).
+
+<a id="kread_src"></a>`kread_src`(Src, KV) if [`pf_keyed`](#pf_keyed)(pfield(Src, KV)).
+
+<a id="sx_wkp"></a>`sx_wkp`(G, S, KV, Src) if all of:
+  - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+  - [`input_of`](#input_of)(S, G);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, pfield(Src, KV)).
+
+<a id="sx_wk_in"></a>`sx_wk_in`(G, S, KV, X) if all of:
+  - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
   - [`input_of`](#input_of)(S, G);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
   - [`input_of`](#input_of)(X, G).
 
 <a id="winput"></a>`winput`(G, S) either:
+
+1. if [`sx_wk`](#sx_wk)(G, S, something, something, something);
+2. if [`sx_wk`](#sx_wk)(G, something, S, something, something) and [`input_param`](#input_param)(S, something, something);
+3. if [`sx_wkp`](#sx_wkp)(G, S, something, something);
+4. if [`sx_wkp`](#sx_wkp)(G, something, S, something) and [`input_param`](#input_param)(S, something, something);
+5. if [`sx_wk_in`](#sx_wk_in)(G, S, something, something);
+6. if [`sx_wk_in`](#sx_wk_in)(G, something, S, something) and [`input_param`](#input_param)(S, something, something);
+7. if [`sx_wk_in`](#sx_wk_in)(G, something, something, S).
+
+> the key at the call: a literal the argument holds, or, where the argument is the caller's input, each literal it may be
+
+<a id="key_at"></a>`key_at`(C, KV, K) either:
+
+1. if [`at_call`](#at_call)(C, KV, `lit`, K);
+2. if [`at_call`](#at_call)(C, KV, `input`, T) and [`input_lit`](#input_lit)(T, K).
+
+> a key of the function's own making, or a parameter of a function inside it (`methods.forEach((m) => { this[m] =
+> ... })`), is each literal it may be, whatever the call
+
+<a id="key_own"></a>`key_own`(G, KV) either:
+
+1. if [`sx_wk`](#sx_wk)(G, something, KV, something, something), unless [`input_param`](#input_param)(KV, G, something);
+2. if [`sx_wkp`](#sx_wkp)(G, something, KV, something), unless [`input_param`](#input_param)(KV, G, something);
+3. if [`sx_wk_in`](#sx_wk_in)(G, something, KV, something), unless [`input_param`](#input_param)(KV, G, something).
+
+`key_at`(C, KV, K) if [`applies`](#applies)(C, G), [`key_own`](#key_own)(G, KV), and [`keylit`](#keylit)(KV, K).
+
+<a id="wput"></a>`wput`(C, S, K, VK, X) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wk`](#sx_wk)(G, S, KV, VK, X);
+  - [`key_at`](#key_at)(C, KV, K).
+
+<a id="wkp_at"></a>`wkp_at`(C, S, Src, K) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wkp`](#sx_wkp)(G, S, KV, Src);
+  - [`key_at`](#key_at)(C, KV, K).
+
+`wput`(C, S, K, `input`, pfield(Src, K)) if [`wkp_at`](#wkp_at)(C, S, Src, K).
+
+<a id="pkey"></a>`pkey`(Src, K) if [`wkp_at`](#wkp_at)(something, something, Src, K).
+
+`wput`(C, S, K, VK, X) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wk_in`](#sx_wk_in)(G, S, KV, Y);
+  - [`key_at`](#key_at)(C, KV, K);
+  - [`at_call`](#at_call)(C, Y, VK, X).
+
+<a id="sx_wkey"></a>`sx_wkey`(G, S, K) either:
+
+1. if [`sx_wk`](#sx_wk)(G, S, KV, something, something) and [`keylit`](#keylit)(KV, K);
+2. if [`sx_wkp`](#sx_wkp)(G, S, KV, something) and [`keylit`](#keylit)(KV, K);
+3. if [`sx_wk_in`](#sx_wk_in)(G, S, KV, something) and [`keylit`](#keylit)(KV, K).
+
+`winput`(G, S) either:
 
 1. if [`sx_wsum`](#sx_wsum)(G, S, something, something, something);
 2. if [`sx_wsum_in`](#sx_wsum_in)(G, S, something, something);
@@ -3780,7 +3982,7 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
 
 <a id="sx_wthis"></a>`sx_wthis`(G, S) if [`winput`](#winput)(G, S) and [`input_this`](#input_this)(S, G).
 
-<a id="sx_wkey"></a>`sx_wkey`(G, S, Key) either:
+`sx_wkey`(G, S, Key) either:
 
 1. if [`sx_wsum`](#sx_wsum)(G, S, Key, something, something);
 2. if [`sx_wsum_in`](#sx_wsum_in)(G, S, Key, something);
@@ -3862,7 +4064,7 @@ In the flow:
 
 > a summary at the call, in the caller's terms; `wputc` holds only for an instance of class CD
 
-<a id="wput"></a>`wput`(C, S, Key, N, X) either:
+`wput`(C, S, Key, N, X) either:
 
 1. if [`applies`](#applies)(C, G), [`sx_wsum`](#sx_wsum)(G, S, Key, `input`, X), and N is `input`;
 2. if all of:
@@ -4510,16 +4712,34 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
   - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
   - [`input_param`](#input_param)(S, something, something);
-  - N [selects](#selects) Key;
+  - [`sel_sum`](#sel_sum)(N, Key);
   - unless [`this_reads`](#this_reads)(N).
+
+> read at a key that is a parameter: `pfield(S, KV)`, what the input holds at any key KV may be, where a rule asks
+
+<a id="preadk"></a>`preadk`(a [member access](#member_node_v) N, S, KV) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
+  - [`input_param`](#input_param)(S, something, something);
+  - [`key_param`](#key_param)(N, KV);
+  - unless [`this_reads`](#this_reads)(N).
+
+`may_be`(N, `input`, pfield(S, KV)) if [`preadk`](#preadk)(N, S, KV).
+
+`pkey`(S, K) if [`preadk`](#preadk)(something, S, KV) and [`keylit`](#keylit)(KV, K).
+
+<a id="pval"></a>`pval`(S, KV, VK, X) if all of:
+  - [`preadk`](#preadk)(something, S, KV);
+  - [`keylit`](#keylit)(KV, K);
+  - [`pval`](#pval)(S, K, VK, X).
 
 `may_be`(N, `input`, pfield(S, Key)) if [`pread`](#pread)(N, S, Key).
 
-<a id="pkey"></a>`pkey`(S, Key) if [`pread`](#pread)(something, S, Key).
+`pkey`(S, Key) if [`pread`](#pread)(something, S, Key).
 
 <a id="pobj"></a>`pobj`(S, Key, I) if [`pkey`](#pkey)(S, Key) and [`input_node`](#input_node)(S, I).
 
-<a id="pval"></a>`pval`(S, Key, VK, X) either:
+`pval`(S, Key, VK, X) either:
 
 1. if all of:
    - [`pobj`](#pobj)(S, Key, I);
@@ -4681,15 +4901,36 @@ In the flow:
   - [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, Key);
   - C [passes](#arg_at) a node X at an index I.
 
+`may_be`(C, VK, X) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, Key);
+  - C [passes](#arg_at) a node Y at an index I;
+  - [`key_on`](#key_on)(Y, Key, VK, X).
+
+> `get(o, key)` returning `o[key]`: the key this call hands
+
+<a id="ret_key_at"></a>`ret_key_at`(C, I, X, K) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, KV);
+  - [`input_param`](#input_param)(KV, F, J);
+  - C [passes](#arg_at) a node B at an index J;
+  - [`lit_of`](#lit_of)(B, K);
+  - C [passes](#arg_at) a node X at an index I.
+
+<a id="ret_kx"></a>`ret_kx`(F, I, K) if [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, KT) and [`kxkey`](#kxkey)(KT, K).
+
+`ret_key_at`(C, I, X, K) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`ret_kx`](#ret_kx)(F, I, K);
+  - C [passes](#arg_at) a node X at an index I.
+
+`key_wanted`(X, K) if [`ret_key_at`](#ret_key_at)(something, something, X, K).
+
 `may_be`(C, VK, X) either:
 
-1. if all of:
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, Key);
-   - C [passes](#arg_at) a node Y at an index I;
-   - [`key_on`](#key_on)(Y, Key, VK, X);
+1. if [`ret_key_at`](#ret_key_at)(C, something, Y, K) and [`key_on`](#key_on)(Y, K, VK, X);
 2. if all of:
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+   - C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
    - [`recv_of`](#recv_of)(C, R);
    - [`key_on`](#key_on)(R, Key, VK, X).
@@ -6568,14 +6809,23 @@ In the flow:
   - [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V);
   - VK differs from `node`.
 
-> an object exported as default is open where it is imported: carried as a node, Chart.js's took their members to every
-> importer and the run went from 8 s to over 115 s; a function or a class is carried (exports_default), as a named export is
+> an object exported as default, a literal or an instance (`export default new Registry()`), is read at its members where
+> it is imported (`utils.isFunction(x)` calls the function the object holds); handed on whole it is open. Read so, the
+> registry's calls reached `merge`, which took Chart.js from 8 s to 49 s until a read at a computed key became one value
+> (`key_param`); a function or a class is carried whole (exports_default) (f_a_default_object_is_read_at_its_members)
 
-`may_be`(E, `open`, `open`) if all of:
+<a id="default_object"></a>`default_object`(E, D) if all of:
   - [`default_import`](#default_import)(E, X);
-  - [`node_of`](#node_of)(X, N);
-  - unless N is a [function](js-callgraph.rofl.md#fn_node);
-  - unless [`class_or_namespace`](#class_or_namespace)(N).
+  - [`node_of`](#node_of)(X, D);
+  - unless D is a [function](js-callgraph.rofl.md#fn_node);
+  - unless [`class_or_namespace`](#class_or_namespace)(D).
+
+`member_cp`(a [member access](#member_node_v) N, D, Key) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(N, E);
+  - [`default_object`](#default_object)(E, D);
+  - N [selects](#selects) Key.
+
+`may_be`(E, `open`, `open`) if [`default_object`](#default_object)(E, something).
 
 <a id="default_import"></a>`default_import`(E, X) if all of:
   - Local [imports the default](#imports_default) at a site D in File;
