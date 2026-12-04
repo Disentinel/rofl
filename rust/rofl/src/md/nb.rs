@@ -865,7 +865,7 @@ fn cut_reason(f: &mut Session) -> Option<String> {
     let holes = query(f, "hole[$kernel](H, R)");
     let k = holes.vars.iter().position(|v| v == "R");
     let has = |w: &str| k.is_some_and(|k| holes.rows.iter().any(|r| r[k] == w));
-    if has("memory_exhausted") { Some("the memory this process may use ran out, and the notebook stopped there; ROFL_NB_MEMORY bounds it".to_string()) }
+    if has("memory_exhausted") { Some(format!("the notebook stopped at the memory wall: {}", crate::engine::memory_said())) }
     else if has("budget_exhausted") { Some("the step budget of 4,000,000,000 was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it".to_string()) }
     else { None }
 }

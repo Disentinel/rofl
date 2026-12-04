@@ -256,7 +256,7 @@ impl Server {
         }
         let op = str_of(r, "op", "`op` is required")?;
         if op != "close" && rofl::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(format!("{op} refused: the process is at the memory it may use; close a session or give it more memory"));
+            return Err(format!("{op} refused: {}; closing a session frees what it holds", rofl::engine::memory_said()));
         }
         // what came back to the post since the last request is loaded before this one is answered
         if op != "close" && op != "inbox" {
