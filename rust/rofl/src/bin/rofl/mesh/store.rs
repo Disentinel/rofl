@@ -272,12 +272,15 @@ pub struct Batch {
     dying_e: u64,
     /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key.
     index: Vec<HashTable<u32>>,
+    /// For the columns (V, U) a seek reads: the longest U - V of its rows, None unless every V and U is an integer
+    /// and every V at least 0.
+    span: std::sync::OnceLock<((usize, usize), Option<i64>)>,
 }
 
 impl Batch {
     fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
         let index = ks.iter().map(|&k| Self::index(&rows, w, k)).collect();
-        Batch { tag, rows, index, dead: Vec::new(), dying: Vec::new(), dying_e: 0 }
+        Batch { tag, rows, index, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
     }
 
     /// Its rows not taken out.
@@ -295,6 +298,24 @@ impl Batch {
     #[inline]
     fn gone(&self, i: usize, before: Option<u64>) -> bool {
         bit(&self.dead, i) || bit(&self.dying, i) && before != Some(self.dying_e)
+    }
+
+    fn longest(&self, w: usize, cols: (usize, usize)) -> Option<i64> {
+        let of = || {
+            let mut m = 0i64;
+            for r in self.rows.chunks_exact(w) {
+                let (v, u) = (crate::mesh::val::as_int(r[cols.0])?, crate::mesh::val::as_int(r[cols.1])?);
+                if v < 0 {
+                    return None;
+                }
+                m = m.max(u - v);
+            }
+            Some(m)
+        };
+        match self.span.get_or_init(|| (cols, of())) {
+            (c, m) if *c == cols => *m,
+            _ => of(),
+        }
     }
 
     fn kill(&mut self, i: usize, e: u64) {
@@ -451,11 +472,61 @@ impl Arrangement {
         }
     }
 
+    /// As `look`, the rows whose interval of columns (V, U) holds `t` and V is column `key.len()`; a batch whose
+    /// V and U are not all integers, V at least 0, is read whole.
+    pub fn seek(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, (pv, pu, t): (usize, usize, i64), mut f: impl FnMut(&[Val])) {
+        let (w, k) = (self.w, key.len());
+        let before = matches!(ver, Ver::Before).then_some(cur >> 56);
+        let h = crate::mesh::val::hash_row(1, key);
+        let vint = |r: &[Val]| crate::mesh::val::as_int(r[pv]).unwrap_or(i64::MAX);
+        for b in &self.batches {
+            if !ok(b.tag, ver, cur) {
+                continue;
+            }
+            let rows = &b.rows;
+            let start = if k == 0 { 0 } else {
+                let Some(&start) = b.index[ki].find(h, |&i| &rows[i as usize * w..i as usize * w + k] == key) else { continue };
+                start
+            };
+            let row = |i: usize| &rows[i * w..(i + 1) * w];
+            let (mut lo, mut hi) = (start as usize, rows.len() / w);
+            if let Some(m) = b.longest(w, (pv, pu)) {
+                if t < 0 {
+                    continue;
+                }
+                let end = lo + bound(hi - lo, |i| &row(lo + i)[..k] == key);
+                hi = lo + bound(end - lo, |i| vint(row(lo + i)) <= t);
+                lo += bound(hi - lo, |i| vint(row(lo + i)) <= t - m);
+            }
+            let mut i = lo;
+            while i < hi && &row(i)[..k] == key {
+                if !b.gone(i, before) {
+                    f(row(i));
+                }
+                i += 1;
+            }
+        }
+    }
+
     pub fn any_at(&self, ki: usize, key: &[Val], ver: Ver, cur: u64) -> bool {
         let mut found = false;
         self.look(ki, key, ver, cur, |_| found = true);
         found
     }
+}
+
+/// The number of leading places of `n` where `p` holds, `p` true then false.
+fn bound(n: usize, p: impl Fn(usize) -> bool) -> usize {
+    let (mut a, mut b) = (0, n);
+    while a < b {
+        let m = (a + b) / 2;
+        if p(m) {
+            a = m + 1;
+        } else {
+            b = m;
+        }
+    }
+    a
 }
 
 #[inline]

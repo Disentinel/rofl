@@ -69,8 +69,9 @@ pub enum M {
 
 #[derive(Clone, Debug)]
 pub enum Step {
-    /// `at`: the premise of the rule's body it reads, for the witness.
-    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize },
+    /// `at`: the premise of the rule's body it reads, for the witness. `seek`: the columns (V, U) of a row whose
+    /// interval the rule's tests hold to contain a known T, `V <= T, T < U`: only rows with V near T are read.
+    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize, seek: Option<(usize, usize, T)> },
     /// The value of an aggregate's group, or its empty value where the group has none.
     Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize, agg: usize },
     Test { op: String, l: T, r: T, at: usize },
@@ -1625,6 +1626,44 @@ impl Program {
             .collect()
     }
 
+    /// Two free columns V and U of a premise whose interval the body's tests hold to contain a bound T.
+    fn seek(args: &[T], body: &[B], bound: &[bool], count: &[usize]) -> Option<(usize, usize, T)> {
+        let free = |t: &T| match t {
+            T::Var(v) if !bound[*v as usize] && args.iter().filter(|a| matches!(a, T::Var(x) if x == v)).count() == 1 => args.iter().position(|a| a == t),
+            _ => None,
+        };
+        let known = |t: &T| match t {
+            T::Var(v) => bound[*v as usize] && count[*v as usize] > 0,
+            T::Const(c) => crate::mesh::val::as_int(*c).is_some(),
+            T::Func(..) => false,
+        };
+        // each test as (low, high, strict): low < high or low <= high
+        let tests: Vec<(&T, &T, bool)> = body
+            .iter()
+            .filter_map(|b| match b {
+                B::Op(op, l, r) => match op.as_str() {
+                    "<=" | "=<" => Some((l, r, false)),
+                    "<" => Some((l, r, true)),
+                    ">=" => Some((r, l, false)),
+                    ">" => Some((r, l, true)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        for &(v, t, s) in &tests {
+            let (Some(cv), false, true) = (free(v), s, known(t)) else { continue };
+            for &(t2, u, s2) in &tests {
+                if s2 && t2 == t {
+                    if let Some(cu) = free(u).filter(|&cu| cu != cv) {
+                        return Some((cv, cu, t.clone()));
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// The plan starting at premise `src`; `delta` is the premise whose new facts it starts from, None for all.
     fn plan(&mut self, r: usize, src: Option<usize>, delta: Option<usize>) -> Result<Plan, String> {
         let rule = &self.rules[r];
@@ -1692,7 +1731,7 @@ impl Program {
                         // a column partly bound is matched in the rows its key finds
                         let rest: Vec<usize> = perm[nk..].to_vec();
                         let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
-                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j });
+                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None });
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
@@ -1761,8 +1800,9 @@ impl Program {
             let nk = self.arrs[arr].key.len();
             let perm = self.perm(arr);
             let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
+            let seek = Self::seek(&a.args, &body, &bound, &count);
             let acts = Self::matches(&a.args, &perm[nk..], &mut bound);
-            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j });
+            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j, seek });
         }
         if !head.args.iter().all(|t| t.bound(&bound)) {
             return Err(format!("a variable of the head is never bound: {text}"));

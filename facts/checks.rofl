@@ -4431,3 +4431,6 @@ mesh_owes("demand_cycle_cut", "a demand cycle is evaluated whole where the old e
 mesh_owes("ds_function_wall", "walls move: the budget cuts the world before the second value breaks the function").
 mesh_owes("agg_lattice_carry_cut", "walls move: the budget cuts the lattice elsewhere than the old engine").
 mesh_owes("agg_holistic_eval", "space: mesh counts rows it never gives back, the harness's space wall cuts it").
+
+check_world("asof_seek").
+check_file("asof_seek", "examples/checks/asof-seek.rofl").

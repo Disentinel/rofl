@@ -2065,7 +2065,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         return;
     }
     match &plan.steps[k] {
-        Step::Look { arr, key, acts, ver, neg, at } => {
+        Step::Look { arr, key, acts, ver, neg, at, seek } => {
             let mut kb = [0u64; 32];
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
@@ -2100,7 +2100,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut nr = 0u64;
             // (what may go is found in the world as it stood before the change)
             let (ver, vc) = if phase(cur) < ADD { (Ver::Before, cur & !((1 << 56) - 1)) } else if matches!(ver, Ver::Old) { (ver, old_at(cur)) } else { (ver, cur) };
-            a.look(ki, &kb[..n], ver, vc, |row| {
+            let perm = &prog.stores[st].perm;
+            let sk = seek.as_ref().and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
+            let mut each = |row: &[Val]| {
                 cx.stats.reads += 1;
                 nr += 1;
                 if open && row.contains(&any()) {
@@ -2113,7 +2115,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel as u32);
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
-            });
+            };
+            match sk {
+                Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
+                _ => a.look(ki, &kb[..n], ver, vc, &mut each),
+            }
             cx.note_read(p, k, nr);
         }
         Step::Tree { tree, args, known, acts, neg, at } => {

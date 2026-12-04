@@ -869,6 +869,7 @@ check[checks]("facts/goldens.rofl", "asks_reads_everything", world).
 check[checks]("facts/goldens.rofl", "asks_reads_provenance", world).
 check[checks]("facts/goldens.rofl", "asks_refused", world).
 check[checks]("facts/goldens.rofl", "asks_retracted", world).
+check[checks]("facts/goldens.rofl", "asof_seek", world).
 check[checks]("facts/goldens.rofl", "ast_within_readers", world).
 check[checks]("facts/goldens.rofl", "async_refused", world).
 check[checks]("facts/goldens.rofl", "budget_wall", world).
