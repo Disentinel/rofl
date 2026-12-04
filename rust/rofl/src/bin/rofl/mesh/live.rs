@@ -126,15 +126,71 @@ pub struct Live {
     /// the relations a lower stage lets go: their census is of the facts given, as `rofl mesh` prints it
     pub let_go: std::collections::BTreeSet<String>,
     pub vols: Reading,
+    /// a hash of the text each file holds in the world
+    pub texts: Vec<u64>,
+    /// an edit the world could not take: it no longer follows its files
+    pub broken: bool,
+}
+
+fn text_hash(t: &[u8]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::hash::DefaultHasher::new();
+    t.hash(&mut h);
+    h.finish()
 }
 
 impl Live {
-    pub fn serve(mut self) {
-        use std::io::{BufRead, Write};
-        let stdin = std::io::stdin();
-        let mut out = std::io::stdout();
+    /// Requests on stdin, or with `socket` on a Unix socket, one connection after another, until none comes for
+    /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
+    pub fn serve(mut self, socket: Option<&str>, idle: u64) {
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
-        for line in stdin.lock().lines() {
+        self.texts = self.files.iter().map(|f| std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0)).collect();
+        match socket {
+            None => {
+                self.session(std::io::stdin().lock(), std::io::stdout(), &mut temps);
+            }
+            #[cfg(unix)]
+            Some(p) => self.listen(p, idle, &mut temps),
+            #[cfg(not(unix))]
+            Some(_) => {
+                eprintln!("live: a socket is a Unix one");
+                std::process::exit(2);
+            }
+        }
+        for t in temps {
+            let _ = std::fs::remove_file(t);
+        }
+    }
+
+    #[cfg(unix)]
+    fn listen(&mut self, p: &str, idle: u64, temps: &mut Vec<std::path::PathBuf>) {
+        let _ = std::fs::remove_file(p);
+        let l = match std::os::unix::net::UnixListener::bind(p) {
+            Ok(l) => l,
+            Err(e) => {
+                eprintln!("live: {p}: {e}");
+                std::process::exit(2);
+            }
+        };
+        let _ = l.set_nonblocking(true);
+        let mut last = std::time::Instant::now();
+        while !self.broken && last.elapsed().as_secs() < idle {
+            match l.accept() {
+                Ok((c, _)) => {
+                    let _ = c.set_nonblocking(false);
+                    if let Ok(r) = c.try_clone() {
+                        self.session(std::io::BufReader::new(r), c, temps);
+                    }
+                    last = std::time::Instant::now();
+                }
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
+            }
+        }
+        let _ = std::fs::remove_file(p);
+    }
+
+    fn session(&mut self, input: impl std::io::BufRead, mut out: impl std::io::Write, temps: &mut Vec<std::path::PathBuf>) {
+        for line in input.lines() {
             let Ok(line) = line else { break };
             if line.trim().is_empty() {
                 continue;
@@ -147,18 +203,42 @@ impl Live {
                 }
             };
             let answer = match r["op"].as_str() {
-                Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), &mut temps),
+                Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), temps),
+                Some("sync") => self.sync(temps),
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
-                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, ask, rows and census" }),
+                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, ask, rows and census" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();
+            if self.broken {
+                break;
+            }
         }
-        for t in temps {
-            let _ = std::fs::remove_file(t);
+    }
+
+    /// Every file of the world whose text on disk is not the one the world holds, taken as an edit.
+    fn sync(&mut self, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
+        let t0 = std::time::Instant::now();
+        let mut edited = Vec::new();
+        for i in 0..self.files.len() {
+            let f = self.files[i].clone();
+            let Ok(text) = std::fs::read_to_string(&f) else {
+                self.broken = true;
+                return serde_json::json!({ "ok": false, "error": format!("{f} can not be read") });
+            };
+            if text_hash(text.as_bytes()) == self.texts[i] {
+                continue;
+            }
+            let a = self.edit(&f, &text, temps);
+            if a["ok"] != true {
+                self.broken = true;
+                return a;
+            }
+            edited.push(f);
         }
+        serde_json::json!({ "ok": true, "edited": edited, "ms": t0.elapsed().as_millis() as u64 })
     }
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
@@ -167,7 +247,8 @@ impl Live {
         let Some(at) = self.files.iter().position(|f| f == path || real(f).is_some_and(|r| Some(r) == real(path))) else {
             return serde_json::json!({ "ok": false, "error": format!("{path} is no file of the world") });
         };
-        let tmp = std::env::temp_dir().join(format!("mesh-live-{}-{}.rofl", std::process::id(), temps.len()));
+        let ext = if path.ends_with(".rofl.md") { "rofl.md" } else { "rofl" };
+        let tmp = std::env::temp_dir().join(format!("mesh-live-{}-{}.{ext}", std::process::id(), temps.len()));
         if let Err(e) = std::fs::write(&tmp, text) {
             return serde_json::json!({ "ok": false, "error": e.to_string() });
         }
@@ -246,6 +327,7 @@ impl Live {
         self.evals += 1;
         self.res.wait(self.evals);
         self.paths[at] = files[at].clone();
+        self.texts[at] = text_hash(text.as_bytes());
         for (n, a, rows) in &out {
             let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
             for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
@@ -288,16 +370,28 @@ impl Live {
     fn ask(&self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
         let sets = self.sets.lock().unwrap();
-        let results: Vec<(usize, u64, Vec<u64>)> = (0..self.prog.rels.len()).map(|i| {
-            let r = &self.prog.rels[i];
-            if r.name != rel && r.name.split('[').next() != Some(rel) {
-                return (0, 0, Vec::new());
+        let fill = |results: &mut Vec<(usize, u64, Vec<u64>)>, pick: &dyn Fn(&str) -> bool| {
+            for (i, r) in self.prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
+                let rows = self.held(&sets, i);
+                results[r.fin.unwrap_or(i)] = (rows.len(), 0, rows.concat());
             }
-            let rows = self.held(&sets, i);
-            (rows.len(), 0, rows.concat())
-        }).collect();
-        match super::ask::answer(&super::ask::rows(&self.prog, &results), self.prog.coned.is_some(), false, q) {
-            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys }),
+        };
+        let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
+        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]");
+        // where the world places a value: the relations its sites name
+        let d = val::dict();
+        let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| r.name == "site[fixpointplan]" && r.arity == 2).flat_map(|(i, _)| results[i].2.chunks(2).map(|r| {
+            let mut s = String::new();
+            d.canon(r[0], &mut s);
+            s.push('[');
+            d.canon(r[1], &mut s);
+            s.push(']');
+            s
+        }).collect::<Vec<_>>()).collect();
+        fill(&mut results, &|n| sites.iter().any(|s| s == n));
+        let rels = super::ask::rows(&self.prog, &results);
+        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q) {
+            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a) }),
             None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
         }
     }

@@ -220,6 +220,9 @@ pub fn main(args: Vec<String>) {
     let mut churned: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = Vec::new();
     // `--live`: the world stays after the fixpoint and takes edits of its files on stdin (live.rs)
     let mut resident = false;
+    // `--socket P --idle N`: the live world answers on a Unix socket until none comes for N seconds (`rofl ask`)
+    let mut socket: Option<String> = None;
+    let mut idle: u64 = 600;
     let mut live_base: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut live_rules: Vec<String> = Vec::new();
     let mut pick_pre: Option<String> = None;
@@ -288,6 +291,8 @@ pub fn main(args: Vec<String>) {
                 resident = true;
                 use_world = true;
             }
+            "--socket" => socket = Some(args.next().expect("--socket P")),
+            "--idle" => idle = args.next().and_then(|n| n.parse().ok()).expect("--idle N"),
             // `--churn N`: four changes after the fixpoint, every base fact whose hash N divides taken out and given
             // back, then so by another hash; the world must end as it began
             "--churn" => churn = args.next().and_then(|n| n.parse().ok()).expect("--churn N"),
@@ -1492,8 +1497,8 @@ pub fn main(args: Vec<String>) {
     if resident {
         res.wait(1);
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols };
-        live.serve();
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
+        live.serve(socket.as_deref(), idle);
         std::process::exit(0);
     }
     drop(guards);

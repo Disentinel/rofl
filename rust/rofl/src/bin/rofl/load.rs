@@ -397,7 +397,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         }
     }
     if let (true, Some(p)) = (mesh_keeps(&o, &slot) && o.qs.iter().all(|q| matches!(q, Q::Ask(_))), &slot) {
-        if from_image(&o, p) {
+        if from_live(&o, p, false) || from_image(&o, p) || from_live(&o, p, true) {
             let (refused, partial) = answers(&mut Session::fresh(o.budget), &o, false, None);
             if refused { std::process::exit(QUESTION_REFUSED); }
             if partial { std::process::exit(PARTIAL); }
@@ -907,6 +907,82 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
 static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// Every fact of the world mesh evaluated, where an excise was asked.
 static KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+
+/// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
+/// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
+/// since by delta. False where it can not answer them: the world is then evaluated as it would be.
+#[cfg(unix)]
+fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
+    use std::io::{BufRead, Write};
+    use std::os::unix::process::CommandExt;
+    let img = image_path(slot);
+    let sock = format!("{img}.live");
+    let conn = match std::os::unix::net::UnixStream::connect(&sock) {
+        Ok(c) => c,
+        Err(_) if start && crate::mesh::image::note(&img).is_ok() => {
+            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
+            if o.strata { args.push("--strata".into()); }
+            if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+            if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            args.extend(o.files.iter().cloned());
+            let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
+            let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).process_group(0).spawn() {
+                Ok(c) => c,
+                Err(_) => return false,
+            };
+            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta");
+            loop {
+                if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
+                    break c;
+                }
+                if !matches!(child.try_wait(), Ok(None)) {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
+        Err(_) => return false,
+    };
+    let Ok(r) = conn.try_clone() else { return false };
+    let (mut r, mut w) = (std::io::BufReader::new(r), conn);
+    let mut talk = |q: serde_json::Value| -> Option<serde_json::Value> {
+        writeln!(w, "{q}").ok()?;
+        let mut line = String::new();
+        r.read_line(&mut line).ok()?;
+        serde_json::from_str::<serde_json::Value>(&line).ok().filter(|a| a["ok"] == true)
+    };
+    let Some(synced) = talk(serde_json::json!({ "op": "sync" })) else {
+        eprintln!("the live world {sock} could not take the files as they are: computed anew");
+        return false;
+    };
+    if synced["edited"].as_array().is_some_and(|e| !e.is_empty()) {
+        eprintln!("the live world took {} by delta in {} ms", synced["edited"], synced["ms"]);
+    }
+    let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
+    let mut told = Vec::new();
+    for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
+        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l })) else { return false };
+        let answer = rofl::session::Answer {
+            vars: strs(&a["vars"]),
+            rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),
+            keys: strs(&a["keys"]),
+            scanned: 0,
+            probed: false,
+            micros: 0,
+            shrugs: Vec::new(),
+            partial: false,
+        };
+        let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
+        told.push((l.to_string(), answer, at));
+    }
+    *crate::mesh::HANDED_ASK.lock().unwrap() = told;
+    true
+}
+
+#[cfg(not(unix))]
+fn from_live(_: &Opts, _: &str, _: bool) -> bool {
+    false
+}
 
 /// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
 /// and gave.

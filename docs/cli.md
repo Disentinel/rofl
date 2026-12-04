@@ -1239,6 +1239,15 @@ world (a retraction, a file whose facts depend on another's declarations) or the
 facts, the edit reads the whole world again, in proportion to it (1.6 s at vs_common). A world on several processes is
 refused.
 
+**`rofl ask` keeps its world live by itself.** Where the world a question verb kept (`~/.cache/rofl/worlds/H.mesh`) is
+stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live` in the background (its stderr
+in `H.mesh.live.err`), waits for its first evaluation and asks it; the next `rofl ask` over the same files finds it
+running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
+as an edit) and asks it. It stays until no question came for 10 minutes, or an edit it cannot take by delta, after
+which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
+evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
+edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s).
+
 ## `rofl serve`, the protocol
 
 `rofl serve` reads one JSON request a line and answers one a line. The list of
