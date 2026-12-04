@@ -70,6 +70,12 @@ jobs:
       # names it, in the breaks job, which a pull request does not run. Seconds; the release library above is reused.
       - name: serve tests (rust)
         run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch
+      # ONE WORLD ON SEVERAL PROCESSES: a world run as 2 and as 3 processes on localhost answers as one process does.
+      # Every run is killed past its limit, so a hang between processes (the lock-order deadlock of 65d93761) fails
+      # the step in seconds instead of holding the job.
+      - name: mesh on several processes (rust)
+        timeout-minutes: 5
+        run: cd rust && cargo test --release -p rofl --test mesh_cluster
       # the scanner `rofl scan` and the JS worlds run (domains/cs/software/code/lang/js/scanner/cli.ts)
       - run: cd domains/cs/software/code/lang/js/scanner/oxc_scan && cargo build --release
       # THE KEEP, AND WHERE IT IS NOT TRUSTED. `npm test` reads back a world's answer kept under the hash of everything
