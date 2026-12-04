@@ -9,8 +9,13 @@ import type { CellRec, FactRec, PremRef, Store, Witness } from '../src/store.ts'
 import { canonTerm, termFromJson } from '../src/unify.ts';
 
 /** The engine a name asks for; the Rust one only where its binary is, so `rust`, the default, is the TypeScript engine on a machine without it. */
+let saidNoBinary = false;
 export function engineOf(name: EngineName = 'rust'): Engine {
   const bin = name === 'rust' ? rustBin() : undefined;
+  if (name === 'rust' && !bin && !saidNoBinary) {
+    saidNoBinary = true;
+    process.stderr.write('rofl: no Rust engine found (bin/, the platform package, rust/target); running on the TypeScript engine, whose timings decide nothing\n');
+  }
   return bin ? new RustEngine(bin) : typescript;
 }
 
@@ -89,6 +94,12 @@ export class RustEngine implements Engine {
     world.store = rustStore(ask, partial);
     this.sessions.set(world, session);
     return world;
+  }
+
+  close(): void {
+    for (const s of [this.worlds.base, this.worlds.cells, ...this.forks.splice(0), this.core?.session]) if (s) this.call({ op: 'close', session: s });
+    this.worlds = {};
+    this.core = undefined;
   }
 
   loaded(model: string, walls: Walls): boolean {

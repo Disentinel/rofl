@@ -32,3 +32,7 @@ func pure(_ a: Int) -> Int { return a + 1 }
 
 func retryAll(_ api: Api, _ u: URL) { api.fetch(u); pause() }
 func ownCalls() -> Bool { return readConfig("x") }
+func stamp() -> Date { return Date() }
+func epoch() -> Date { return Date(timeIntervalSince1970: 0) }
+func load(_ u: URL) throws -> Data { return try Data(contentsOf: u) }
+func empty() -> Data { return Data() }

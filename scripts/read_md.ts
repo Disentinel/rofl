@@ -63,6 +63,7 @@ export function theVariable(s: string, reads: (s: string) => boolean): string | 
     if (reads(s.slice(0, m.index) + a + s.slice(m.index + m[0].length))) return `"${m[0]}" is not read as a variable: a variable takes "a" or "an" before its noun, never "the"; write "${a}"`;
   }
 }
+const BUILTIN_NAMES = new Set(['is', 'in', 'subset']);
 const IRREGULAR = new Map([['person', 'people'], ['child', 'children'], ['index', 'indices'], ['axis', 'axes']]);
 const QUANTIFIER = /^(Nothing|Nobody|None|No|Every|Each)\b/;
 /** `a/b`: the sentence reads as two, once with each side. */
@@ -144,12 +145,14 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
     if (/^[A-Z]/.test(text)) return { v: text };
     if (/^"/.test(text)) return { s: text.slice(1, -1).replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t', r: '\r' } as Record<string, string>)[c] ?? c) };
     if (/^-?\d+$/.test(text)) return { n: Number(text) };
-    if (/^\`/.test(text)) { if (!/^(?:\$?[A-Za-z_]\w*|-?\d+)$/.test(text.slice(1, -1))) badTerm = text; return { a: text.slice(1, -1) }; }
+    if (/^\`/.test(text)) { if (!/^(?:\$?[a-z_]\w*|-?\d+)$/.test(text.slice(1, -1))) badTerm = text; return { a: text.slice(1, -1) }; }
     if ((m = /^(\$?[a-z_]\w*)\((.*)\)$/.exec(text))) return { f: m[1], args: splitTop(m[2]).map((a) => term(a, intros)) };
     if (/[()?]/.test(text)) badTerm = text;
     return { a: text };
   }
   let badTerm: string | null = null;
+  // a capital in backticks would be written out as a variable: say the name it can be
+  const badTermSaid = (b: string) => /^`[A-Z]/.test(b) ? `${b} (a name starts with a small letter, \`${b.slice(1, -1).toLowerCase()}\`; a capital is a blank)` : b;
   const dropped: string[] = [], leftOut: string[] = [];
   const promised: [string, string][] = [];   // said as E13 once the English reader below is defined
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -203,6 +206,9 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
   type Agg = { op: string; res: Term; vals: Term[]; keys: Term[]; subs: Rule[]; copy?: boolean; alone?: string; every?: boolean };
   /** `keep`: a comparison the sugar lowers to, never folded into the head. */
   type Lit = { rel: string; args: Term[]; neg?: boolean; book?: string; tense?: string; agg?: Agg; keep?: boolean };
+  /** A comparison, under `unless` its opposite: the engine takes no negated builtin (`not X = Y`). */
+  const OPPOSITE: Record<string, string> = { '=': '!=', '!=': '=', '<': '>=', '>=': '<', '>': '<=', '<=': '>' };
+  const compare = (rel: string, neg: boolean, a: Term, b: Term): Lit => ({ rel: neg ? OPPOSITE[rel] ?? rel : rel, args: [a, b] });
   let ambiguous: string[] = [];
   let known = new Map<string, string>();   // variable -> noun, from intros and typed positions in this rule
   function matchLit(text: string, intros: Intro[], asHead = false): Lit | null {
@@ -277,7 +283,7 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
     }
     if ((m = new RegExp(`^(${TERM}) is (.+)$`).exec(text))) {
       const fn = funTerm(m[2], intros);
-      if (fn) { rule.body.push({ rel: fn.f.startsWith('$') ? '=' : 'is', args: [term(m[1], intros), fn], neg }); return true; }
+      if (fn) { rule.body.push(fn.f.startsWith('$') ? compare('=', neg, term(m[1], intros), fn) : { rel: 'is', args: [term(m[1], intros), fn], neg }); return true; }
     }
     if ((m = /^((?:[Aa]n? [a-z][\w-]*(?: [a-z][\w-]*){0,2} )?[A-Z][A-Za-z0-9]*|it) is in file (.+)$/.exec(text))) {
       const t = term(m[1], intros) as { v: string };
@@ -304,11 +310,11 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
     const lit = positional(text, intros) ?? matchLit(text, intros);
     if (lit) { if (!positional(text, [])) trace(text, lit); lit.neg = neg; rule.body.push(lit); return true; }
     // `X is Y` between two terms is equality; a bare word is not a term, so `T is huge` is unparsed rather than `T = huge`
-    if ((m = /^(.+?) is (.+)$/.exec(text)) && [m[1], m[2]].every((x) => /^(it|[A-Z][A-Za-z0-9]*|`[^`]+`|"[^"]*"|-?\d+)$/.test(x))) { rule.body.push({ rel: '=', args: [term(m[1], intros), term(m[2], intros)], neg }); return true; }
-    if ((m = /^(.+?) differs from (.+)$/.exec(text))) { rule.body.push({ rel: '!=', args: [term(m[1], intros), term(m[2], intros)], neg }); return true; }
+    if ((m = /^(.+?) is (.+)$/.exec(text)) && [m[1], m[2]].every((x) => /^(it|[A-Z][A-Za-z0-9]*|`[^`]+`|"[^"]*"|-?\d+)$/.test(x))) { rule.body.push(compare('=', neg, term(m[1], intros), term(m[2], intros))); return true; }
+    if ((m = /^(.+?) differs from (.+)$/.exec(text))) { rule.body.push(compare('!=', neg, term(m[1], intros), term(m[2], intros))); return true; }
     // the reads of a join (docs/aggregates.md, "The join lattice, as built")
     if ((m = new RegExp(`^(${TERM}) is (a member|a subset) of (${TERM})$`).exec(text))) { rule.body.push({ rel: m[2] === 'a member' ? 'in' : 'subset', args: [term(m[1], intros), term(m[3], intros)], neg }); return true; }
-    if ((m = /^(\S+) ([<>]=?) (\S+)$/.exec(text))) { rule.body.push({ rel: m[2], args: [term(m[1], intros), term(m[3], intros)], neg }); return true; }
+    if ((m = /^(\S+) ([<>]=?) (\S+)$/.exec(text))) { rule.body.push(compare(m[2], neg, term(m[1], intros), term(m[3], intros))); return true; }
     if ((m = /^(.*?) ([Aa]n? [a-z][\w-]*(?: [a-z][\w-]*){0,2}) that (.+)$/.exec(text))) {
       const fresh = `Rel${freshN++}`;
       const l1 = matchLit(`${m[1]} ${m[2]} ${fresh}`, intros);
@@ -577,7 +583,7 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
       for (const c of conds) whole = condition(c, intros, rule) && whole;
       for (const it of intros) if (!known.has(it.v)) known.set(it.v, it.noun);
       if (pass === 0) { ambiguous.length = savedAmb; unparsed.length = savedUn; continue; }
-      if (badTerm) { dropped.push(`${headText}: a term the sentence form cannot carry, ${badTerm}`); leftOut.push(head.rel); continue; }
+      if (badTerm) { dropped.push(`${headText}: a term the sentence form cannot carry, ${badTermSaid(badTerm)}`); leftOut.push(head.rel); continue; }
       // a rule missing a condition it could not read would answer more than the sentence says: it is not loaded, and the condition is reported
       if (!whole) { dropped.push(`${headText}: a condition was not read`); leftOut.push(head.rel); continue; }
       // the opening `A`/`An` was read as an article, so a variable of that name in the conditions lost its place in the head
@@ -821,6 +827,7 @@ export function readMd(rawMd: string, opts: ReadOptions): ReadResult {
       if (!name) continue;
       if (twin) refusedName.set(t, `its name from its words, ${name}, is also the name of "${twin}": give one of them an anchor, <a id="..."></a>, to name it`);
       else if (held) refusedName.set(t, `its name from its words, ${name}, is the relation of "${held.src}": give it an anchor of its own, <a id="..."></a>`);
+      else if (BUILTIN_NAMES.has(name)) refusedName.set(t, `its name from its words, ${name}, is a built-in operator, so every use would read as it: say it in other words, or give it an anchor, <a id="..."></a>`);
     }
     for (const t of decls) if (!refusedName.has(t) && slug(t)) learn(slug(t), t, at.get(t));
     // two declared sentences whose words are one, their nouns aside: a row leaves the nouns out, so it would be a row of either

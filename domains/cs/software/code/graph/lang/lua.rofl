@@ -17,14 +17,33 @@ ts_label(lua, field, name).
 ts_return(lua, return_statement).
 ts_wrapper(lua, parenthesized_expression).  ts_wrapper(lua, expression_list).
 ts_string(lua, string).
+ts_args(lua, function_call, arguments).
 
 -- `a, b = x, y`: each name takes the value at its place
 assign[value](A, N, V) :- ts_k[ast_ts](A, lua, assignment_statement), child[ast_ts](A, c, _, VL), ts_k[ast_ts](VL, lua, variable_list),
                           child[ast_ts](VL, name, I, X), ts_leaf[ast_ts](X, N), child[ast_ts](A, c, _, EL),
-                          ts_k[ast_ts](EL, lua, expression_list), child[ast_ts](EL, value, I, V).
+                          ts_k[ast_ts](EL, lua, expression_list), child[ast_ts](EL, value, I, V), not lua_pcall_req[ast_ts](V).
+-- `local lfs` with no value, and `lfs = x` later in a function inside its scope: the local takes x
+lua_plain[ast_ts](A) :- ts_k[ast_ts](A, lua, assignment_statement), not lua_declares[ast_ts](A).
+lua_declares[ast_ts](A) :- ts_k[ast_ts](D, lua, variable_declaration), child[ast_ts](D, c, _, A), ts_k[ast_ts](A, lua, assignment_statement).
+lua_bare_local[ast_ts](B, Name) :- ts_k[ast_ts](D, lua, variable_declaration), child[ast_ts](D, c, _, L), ts_k[ast_ts](L, lua, variable_list),
+                                   child[ast_ts](L, name, _, X), ts_leaf[ast_ts](X, B), binds[value](B, Name).
+lua_late[ast_ts](N, Name, V) :- assign[value](A, N, V), lua_plain[ast_ts](A), binds[value](N, Name).
+lua_up[ast_ts](N, S) :- lua_late[ast_ts](N, _, _), scope_of[code](N, S).
+lua_up[ast_ts](N, S2) :- lua_up[ast_ts](N, S), scope_up[code](S, S2).
+assign[value](N, B, V) :- lua_late[ast_ts](N, Name, V), lua_up[ast_ts](N, S), lua_bare_local[ast_ts](B, Name), scope_of[code](B, S).
 -- `require("a.b")` is the module a/b
 lua_req[ast_ts](C, T) :- ts_k[ast_ts](C, lua, function_call), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "require"),
                          child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, S), child[ast_ts](S, content, 0, X), ts_text[ast_ts](X, T).
+-- `pcall(require, "a.b")` is that require, made safe: its second value is the module (`local ok, lfs = pcall(require, "lfs")`)
+lua_req[ast_ts](C, T) :- ts_k[ast_ts](C, lua, function_call), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "pcall"),
+                         child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, R), ts_k[ast_ts](R, lua, identifier), ts_text[ast_ts](R, "require"),
+                         child[ast_ts](A, c, 1, S), child[ast_ts](S, content, 0, X), ts_text[ast_ts](X, T).
+lua_pcall_req[ast_ts](C) :- lua_req[ast_ts](C, _), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "pcall").
+assign[value](A, N, C) :- ts_k[ast_ts](A, lua, assignment_statement), child[ast_ts](A, c, _, VL), ts_k[ast_ts](VL, lua, variable_list),
+                          child[ast_ts](VL, name, 1, X), ts_leaf[ast_ts](X, N), child[ast_ts](A, c, _, EL),
+                          ts_k[ast_ts](EL, lua, expression_list), child[ast_ts](EL, value, 0, C), lua_pcall_req[ast_ts](C),
+                          not child[ast_ts](EL, value, 1, _).
 -- the spec `a.b` names the unit whose path ends in a/b, found by the last segment and then by the others; no unit ends so: the
 -- spec as written (a module of the world outside), more than one: none (the call stays open)
 lua_spec[ast_ts](T) :- lua_req[ast_ts](_, T).
