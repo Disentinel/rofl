@@ -5,6 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 88 | 42 | 38 | 0 | 1 | 91 | 5 | 2 | 12 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 36 | 16 | 1 | 14 | 0 | 45 | 7 | 1 | 8 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 539 | 189 | 90 | 91 | 29 | 735 | 77 | 7 | 65 | 0 |
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
@@ -22,7 +23,7 @@
 | [js-surface](js-surface.rofl.md) | 101 | 58 | 1 | 56 | 3 | 186 | 14 | 1 | 12 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-642 heads without a phrase across these files.
+655 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -941,5 +942,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 
 - `field_init` in the flow and in the code
 - `new_of` in the code and in the flow
+- `effect_of` in the effect and in the flow
 - `arg_at` in the flow and in the main
 
