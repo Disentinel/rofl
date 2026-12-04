@@ -572,7 +572,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     if let Some(rels) = question_rels(o) {
         if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
     }
-    match mesh_world(o) {
+    match mesh_world(o, slot) {
         Some(m) => *s = m,
         None => evaluate_world(o, s),
     }
@@ -776,7 +776,7 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
 /// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
 /// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
-fn mesh_world(o: &Opts) -> Option<Session> {
+fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.ticks != 0 || !o.retracts.is_empty() || o.explain || !o.below.is_empty() || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some() {
         return None;
     }
@@ -791,8 +791,13 @@ fn mesh_world(o: &Opts) -> Option<Session> {
     args.extend(o.files.iter().cloned());
     *MESH_ARGS.lock().unwrap() = Some(args.clone());
     let mut asked = args.clone();
+    // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
+    if o.qs.is_empty() || o.state || o.kept.is_some() || slot.is_some() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_))) {
+        asked.push("--fill".into());
+    }
     for q in &o.qs {
         match q {
+            Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
             Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
             Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
             _ => {}
@@ -1007,12 +1012,15 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
-        Q::Ask(l) => match s.ask(l) {
-            Ok(a) => {
+        Q::Ask(l) => match told_ask(l).map_or_else(|| s.ask(l).map(|a| (a, None)), |(a, at)| Ok((a, Some(at)))) {
+            Ok((a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
-                let places = sources().places(s, &a);
+                let places = match at {
+                    Some(at) => sources().placed(at),
+                    None => sources().places(s, &a),
+                };
                 let text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places);
                 (text, serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() }))
             }
@@ -1044,6 +1052,14 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
         },
     };
     (text, js, refused, partial)
+}
+
+/// An answer mesh gave of the world it evaluated in this run, and where its values are placed.
+fn told_ask(l: &str) -> Option<(rofl::session::Answer, Vec<(String, Vec<String>)>)> {
+    let mut w = crate::mesh::HANDED_ASK.lock().unwrap();
+    let i = w.iter().position(|(q, _, _)| q == l)?;
+    let (_, a, at) = w.remove(i);
+    Some((a, at))
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.

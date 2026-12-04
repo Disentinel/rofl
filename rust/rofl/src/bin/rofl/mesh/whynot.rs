@@ -24,13 +24,69 @@ pub fn term(s: &mut Session, v: Val) -> Term {
     }
 }
 
+/// Each value's place among all a world holds, in the order of its text as the current engine's keys spell it: in
+/// a key's last place before `)`, elsewhere before `,`, so that keys compare place by place as their texts do.
+struct TextOrder {
+    mid: crate::mesh::HashMap<Val, u32>,
+    last: crate::mesh::HashMap<Val, u32>,
+}
+
+impl TextOrder {
+    fn new(prog: &Program, sets: &[Vec<Set>]) -> TextOrder {
+        let mut vals: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
+        for sh in sets {
+            for (rel, set) in sh.iter().enumerate() {
+                if set.w > 0 && !prog.rels[rel].name.starts_with('$') {
+                    for i in 0..set.n {
+                        vals.extend(set.row(i).iter().copied());
+                    }
+                }
+            }
+        }
+        let d = val::dict();
+        let texts: Vec<(String, Val)> = vals.into_iter().map(|v| {
+            let mut t = String::new();
+            d.canon(v, &mut t);
+            (t, v)
+        }).collect();
+        let rank = |sep: u8| -> crate::mesh::HashMap<Val, u32> {
+            let mut ix: Vec<usize> = (0..texts.len()).collect();
+            ix.sort_unstable_by(|&a, &b| {
+                let (x, y) = (texts[a].0.as_bytes(), texts[b].0.as_bytes());
+                let l = x.iter().zip(y).take_while(|(p, q)| p == q).count();
+                x.get(l).copied().unwrap_or(sep).cmp(&y.get(l).copied().unwrap_or(sep))
+            });
+            let mut out = crate::mesh::HashMap::default();
+            let mut r = 0u32;
+            for (n, &j) in ix.iter().enumerate() {
+                if n > 0 && texts[ix[n - 1]].0 != texts[j].0 {
+                    r += 1;
+                }
+                out.insert(texts[j].1, r);
+            }
+            out
+        };
+        TextOrder { mid: rank(b','), last: rank(b')') }
+    }
+
+    fn rank(&self, v: Val, last: bool) -> u32 {
+        if last { self.last[&v] } else { self.mid[&v] }
+    }
+}
+
 /// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
 /// with the firings that derived it: a premise the store holds, by its fact.
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
 /// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
 pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
     let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
-    let mut firings: Vec<(u32, Vec<u64>)> = Vec::new();
+    // a value's term, once: the same values recur across a world's facts
+    let mut terms: crate::mesh::HashMap<Val, Term> = crate::mesh::HashMap::default();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
+    ids.reserve(rows);
+    let order = TextOrder::new(prog, sets);
+    let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
     // a value of a subsumptive relation the front dominated is no fact
@@ -86,44 +142,63 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
             }
             continue;
         }
-        let carried_in = staged.get(&r.name);
+        let carried_in: Option<crate::mesh::HashSet<&[u64]>> = staged.get(&r.name).map(|v| v.chunks(r.arity.max(1)).collect());
         // in the order of their keys, as the current engine's store walks a relation
-        let mut walk: Vec<(String, usize, usize)> = Vec::new();
+        let mut walk: Vec<(usize, usize)> = Vec::new();
+        let mut keys: Vec<u32> = Vec::new();
         for (k, sh) in sets.iter().enumerate() {
             let set = &sh[rel];
-            walk.extend((0..set.n).filter(|&i| !set.superseded(i)).map(|i| (if set.w == 0 { String::new() } else { crate::mesh::why::text(prog, rel, set.row(i)) }, k, i)));
+            for i in (0..set.n).filter(|&i| !set.superseded(i)) {
+                walk.push((k, i));
+                if set.w > 0 {
+                    let row = set.row(i);
+                    keys.extend(row.iter().enumerate().map(|(c, v)| order.rank(*v, c + 1 == row.len())));
+                }
+            }
         }
-        walk.sort_unstable();
-        for (_, k, i) in walk {
+        if r.arity > 0 {
+            let w = r.arity;
+            let mut ix: Vec<usize> = (0..walk.len()).collect();
+            ix.sort_unstable_by(|&a, &b| keys[a * w..(a + 1) * w].cmp(&keys[b * w..(b + 1) * w]));
+            walk = ix.into_iter().map(|j| walk[j]).collect();
+        }
+        // the relation's facts put at once, each its book and then its arguments
+        let mut heads: Vec<Term> = Vec::new();
+        let mut kept: Vec<(usize, usize, Vec<Val>)> = Vec::new();
+        for (k, i) in walk {
             let set = &sets[k][rel];
-            {
-                let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
-                // an open answer is no fact: the session asks a demand relation itself
-                if r.open && row.contains(&crate::mesh::eval::any()) {
+            let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
+            // an open answer is no fact: the session asks a demand relation itself
+            if r.open && row.contains(&crate::mesh::eval::any()) {
+                continue;
+            }
+            if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::mesh::eval::fid(rel, &row))) {
+                continue;
+            }
+            // a value off a join's carrier is its cell's hole, not a value
+            if let Some(crate::mesh::store::Order::Join(j)) = set.lat {
+                if crate::mesh::join::value(j, row[row.len() - 1]).is_none() {
                     continue;
                 }
-                if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::mesh::eval::fid(rel, &row))) {
-                    continue;
-                }
-                // a value off a join's carrier is its cell's hole, not a value
-                if let Some(crate::mesh::store::Order::Join(j)) = set.lat {
-                    if crate::mesh::join::value(j, row[row.len() - 1]).is_none() {
-                        continue;
-                    }
-                }
-                let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
-                let h = std::mem::take(&mut s.eval.h);
-                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
-                s.eval.h = h;
-                ids.insert(crate::mesh::eval::fid(rel, &row), id);
-                if carried_in.is_some_and(|v| v.chunks(r.arity.max(1)).any(|x| x == row.as_slice())) {
-                    carried.push((id, r.name.clone(), row.clone()));
-                }
-                for w in set.witnesses(i) {
-                    if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() {
-                        firings.push((id, w.to_vec()));
-                    }
-                }
+            }
+            heads.push(Term::atom(ps));
+            heads.extend(row.iter().map(|v| *terms.entry(*v).or_insert_with(|| term(s, *v))));
+            kept.push((k, i, row));
+        }
+        if kept.is_empty() {
+            continue;
+        }
+        let h = std::mem::take(&mut s.eval.h);
+        let put = s.eval.store.put_many(&h, threads, rs, &heads, r.arity, 0);
+        s.eval.h = h;
+        for ((k, i, row), (id, _)) in kept.into_iter().zip(put) {
+            let set = &sets[k][rel];
+            ids.insert(crate::mesh::eval::fid(rel, &row), id);
+            if carried_in.as_ref().is_some_and(|v| v.contains(row.as_slice())) {
+                carried.push((id, r.name.clone(), row));
+            }
+            if !set.witnesses(i).is_empty() {
+                firings.push((id, k, rel, i));
             }
         }
     }
@@ -148,8 +223,12 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         let rule = s.eval.h.intern(&format!("{}@next", rel.split('[').next().unwrap_or(&rel)));
         s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems: vec![rofl::store::PremRef::Fact(p)] });
     }
-    for (id, skip, w) in member_firings.into_iter().chain(firings.into_iter().map(|(i, w)| (i, 0, w))) {
-        let rule = s.eval.h.intern(prog.rules[(w[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?"));
+    let rule_syms: Vec<rofl::term::Sym> = prog.rules.iter().map(|r| s.eval.h.intern(r.text.split_whitespace().next().unwrap_or("?"))).collect();
+    let support = |s: &mut Session, id: u32, skip: usize, w: &[u64]| {
+        if ((w[0] & 0xffff_ffff) as usize) >= prog.rules.len() {
+            return;
+        }
+        let rule = rule_syms[(w[0] & 0xffff_ffff) as usize];
         let mut prems = Vec::new();
         let mut k = 1;
         let mut n = 0;
@@ -169,6 +248,14 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
             n += 1;
         }
         s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems });
+    };
+    for (id, skip, w) in member_firings {
+        support(s, id, skip, &w);
+    }
+    for (id, k, rel, i) in firings {
+        for w in sets[k][rel].witnesses(i) {
+            support(s, id, 0, w);
+        }
     }
 }
 

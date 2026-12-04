@@ -1155,7 +1155,7 @@ golden_cost("agg_tag_phrase", 268, 1282).
 golden_cost("agg_tag_reflect", 609, 1528).
 golden_cost("agg_tag_safety", 170, 771).
 golden_cost("agg_tag_shrug", 178, 805).
-golden_cost("agg_tag_shrug_wall", 511, 1064).
+golden_cost("agg_tag_shrug_wall", 509, 1064).
 golden_cost("agg_tag_strata", 1236, 2070).
 golden_cost("agg_tag_syntax", 2820, 5523).
 golden_cost("agg_tag_ticks", 206, 904).

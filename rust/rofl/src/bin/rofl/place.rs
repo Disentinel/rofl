@@ -45,7 +45,12 @@ impl Sources {
     }
 
     pub fn places(&mut self, s: &mut rofl::session::Session, a: &rofl::session::Answer) -> HashMap<String, Place> {
-        s.places(a).into_iter().map(|(v, at)| {
+        self.placed(s.places(a))
+    }
+
+    /// Each value at its place, with the line of the file there.
+    pub fn placed(&mut self, at: Vec<(String, Vec<String>)>) -> HashMap<String, Place> {
+        at.into_iter().map(|(v, at)| {
             let text = match &at[..] {
                 [f, l] => l.parse().ok().and_then(|l| self.text(f, l)),
                 _ => None,

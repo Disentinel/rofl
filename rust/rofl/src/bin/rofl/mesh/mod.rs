@@ -1,5 +1,6 @@
 //! `rofl-mesh [-w N] [--print REL]... FILE...`: the world of the files, evaluated by N workers.
 
+mod ask;
 mod eval;
 mod join;
 mod dscycle;
@@ -27,8 +28,8 @@ use timely::dataflow::operators::generic::operator::Operator;
 use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 
 /// Maps and sets that iterate in one order on every run, so that an evaluation on one thread is the same each time.
-pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
-pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
+pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<rofl::store::Fx>>;
+pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<rofl::store::Fx>>;
 
 /// The world handed to the caller in place of printed: `evaluate` sets it, and takes the session it leaves.
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -37,6 +38,10 @@ static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mut
 pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> = std::sync::Mutex::new(Vec::new());
 /// Under `--keys`, every fact of the world handed, as `--state` prints it: what an excise compares.
 pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+/// The questions asked of a world handed that mesh answered from its rows: the question, its answer and where its
+/// values are placed.
+pub type Told = (String, rofl::session::Answer, Vec<(String, Vec<String>)>);
+pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::new());
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
@@ -73,6 +78,8 @@ pub fn main(args: Vec<String>) {
     let mut keys = false;
     let mut ask: Vec<String> = Vec::new();
     // the relations the requests of an explained world name: in its cone beside what it asks
+    let mut questions: Vec<String> = Vec::new();
+    let mut fill = false;
     let mut asked_also: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
@@ -129,6 +136,9 @@ pub fn main(args: Vec<String>) {
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
             }
             "--ask" => ask.push(args.next().expect("--ask REL")),
+            "--question" => questions.push(args.next().expect("--question L")),
+            // the session handed is to hold every fact: a question mesh does not answer yet reads it
+            "--fill" => fill = true,
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
             "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
@@ -1540,7 +1550,17 @@ pub fn main(args: Vec<String>) {
         }
     }
     let mut code = 0;
-    if hand || !whys.is_empty() || !whynots.is_empty() || explain {
+    let cut = prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget;
+    if hand {
+        let results = &*results;
+        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&prog, results, cut, q).map(|a| {
+            let at = ask::places(&prog, results, &a);
+            (q.clone(), a, at)
+        })).collect();
+        fill |= told.len() < questions.len();
+        *HANDED_ASK.lock().unwrap() = told;
+    }
+    if (hand && fill) || !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
