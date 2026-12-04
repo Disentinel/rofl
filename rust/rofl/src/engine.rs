@@ -711,6 +711,32 @@ pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomic
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
 pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// What of `MEMORY_USED` is this process's own; the rest is other processes' under the same limit.
+pub static MEMORY_OWN: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Whose limit the wall is, said once by the watcher: a cgroup's (a container's), the machine's.
+pub static MEMORY_WHOSE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The memory wall said whole: whose limit it is, what this process and the others under it hold, and what to do.
+pub fn memory_said() -> String {
+    use std::sync::atomic::Ordering::Relaxed;
+    let whose = MEMORY_WHOSE.get().map_or("the memory this process may use", |w| w.as_str());
+    memory_sentence(whose, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
+}
+
+pub fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {
+    let gb = |b: i64| if b < 1 << 30 { format!("{} MB", b >> 20) } else { format!("{:.1} GB", b as f64 / (1u64 << 30) as f64) };
+    if may <= 0 {
+        return format!("{whose} ran out");
+    }
+    let own = own.clamp(0, used.max(0));
+    let others = used - own;
+    let todo = if others > own {
+        "other processes hold most of it: free memory there or raise the limit, and ask again; this question alone did not fill it"
+    } else {
+        "this process holds most of it: ask over fewer files, or raise the limit"
+    };
+    format!("{whose} is reached: {} in use against the wall at {} (the limit less what is kept back before the kill), {} of it this process's and {} other processes'; {todo}", gb(used), gb(may), gb(own), gb(others))
+}
 /// In a child forked from this process: the threads kept for `spread` stayed in the parent.
 pub fn forked() {
     par::forget_threads();

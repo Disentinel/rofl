@@ -47,3 +47,18 @@ fn a_world_at_the_memory_wall_goes_on_cooled() {
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "nothing left on disk");
     let _ = std::fs::remove_dir(&dir);
 }
+
+/// THE WALL SAYS WHOSE IT IS (owner, 2026-12-04: an agent under a container's 16 GiB, 10 GB of it other processes',
+/// read "the process is at the memory it may use" as its own rule's fault). The sentence names the limit, what this
+/// process and the others hold, and what to do in each case.
+#[test]
+fn the_wall_says_whose_limit_and_who_holds_it() {
+    const G: i64 = 1 << 30;
+    let whose = "the memory limit of this container (cgroup /sys/fs/cgroup/x, 16.0 GB), which every process in it shares,";
+    let others = rofl::engine::memory_sentence(whose, 12 * G, 12 * G, 2 * G);
+    for w in ["container", "16.0 GB", "12.0 GB in use against the wall at 12.0 GB", "2.0 GB of it this process's", "10.0 GB other processes'", "free memory there or raise the limit, and ask again"] {
+        assert!(others.contains(w), "the wall full of others' memory does not say {w:?}: {others}");
+    }
+    let own = rofl::engine::memory_sentence(whose, 12 * G, 12 * G, 11 * G);
+    assert!(own.contains("this process holds most of it: ask over fewer files"), "the wall full of its own memory: {own}");
+}

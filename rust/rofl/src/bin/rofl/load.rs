@@ -93,8 +93,7 @@ pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of 
 /// Why the world's answers may be short: the wall it stopped at, and the flag that sets it where one does.
 fn cut_why(s: &Session) -> String {
     if s.eval.memory_cut() {
-        let may = rofl::engine::MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed);
-        format!("the memory this process may use, {}, ran out, and the world stopped there; ask over fewer files", gb(may))
+        format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
     } else if s.eval.space_cut() {
@@ -851,7 +850,7 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
         let n = s.keep_volume_noted(k, &note).unwrap_or_else(|e| fail(o.json, USAGE, &format!("{k}: {e}")));
         eprintln!("kept {k}: {n} bytes");
     } else if s.eval.memory_cut() {
-        eprintln!("the world reached the memory this process may use and stopped there: its answers are partial, and it is not kept");
+        eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", rofl::engine::memory_said());
     } else if let Some(p) = slot {
         // keeping is a convenience of the question: a world that cannot be kept is answered all the same
         let cut = disk.filter(|_| s.eval.disk_cut());

@@ -235,8 +235,8 @@ the machine against the process's physical footprint, what the system counts
 against it, about twice the engine's live heap (src/bin/rofl/memory.rs). Past
 it, an evaluation stops at its next step or premise, as at a step wall, with
 `hole($adhoc, memory_exhausted)`: a question verb answers partial (exit 5), says
-on stderr `the world reached the memory this process may use and stopped there:
-its answers are partial, and it is not kept`, and keeps nothing; `rofl serve`
+on stderr `the world stopped at the memory wall, its answers partial and not kept:
+...`, and keeps nothing; `rofl serve`
 answers the request with `"stopped":"heap"`, as under a caller's `limit.bytes`,
 and refuses every later request but `close` while the memory stays spent, so a
 host is told instead of finding the engine killed. **The edge**: a phase that takes no
@@ -247,6 +247,16 @@ process, exit 5, before the kernel kills it without a word. Measured on the JS
 model over 493 vscode files in a cgroup of 6 GB (2026-11-18): before, killed by
 the kernel at 6.1 GB with no line; now stopped at 5.2 to 5.4 GB with the line,
 whole. Nothing to turn on or off.
+
+**The wall says whose it is.** Every place that meets the memory wall (a partial answer, the stderr line, the
+edge, a `rofl serve` request refused while the memory stays spent, a notebook cut short) says one sentence: whose
+limit it is (the container's cgroup with its path and size, which every process in it shares; the machine's; the
+share of a Mac one process may hold), how much is in use against what this process may use, how much of it is this
+process's and how much other processes', and what to do: `other processes hold most of it: free memory there or
+raise the limit, and ask again; this question alone did not fill it`, or `this process holds most of it: ask over
+fewer files, or raise the limit` (`rofl::engine::memory_said`; tests/memory_wall.rs). A notebook's own heap budget,
+`ROFL_NB_MEMORY`, is another wall and says so: `the heap passed this run's own budget of N GB, not a limit of the
+machine or the container`.
 
 **Memory freed is held for the next round.** Under seven eighths of the memory it may use, a process keeps what it
 frees and uses it again, instead of giving it back to the system and faulting it in anew a round later (a page fault
@@ -302,8 +312,8 @@ now takes that much, not a flag (f_the_js_model_since_1117_takes_three_times_the
 
 **A partial answer reads as one.** Its first line is `[partial answer: the rows
 below may be short of the whole answer]` and its last says why and which flag
-moves it: `[partial: the memory this process may use, 10.0 GB, ran out, and the
-world stopped there; ask over fewer files]`, `[partial: the step budget of N
+moves it: `[partial: the world stopped at the memory wall: ...]` (the wall's
+sentence, below), `[partial: the step budget of N
 steps was spent; --budget sets it, a larger one goes further]`, `[partial: the
 row wall of N rows that --space set was met; ...]`, the disk cap, or a scan that
 failed; `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
