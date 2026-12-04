@@ -175,6 +175,8 @@ h2 { font: 600 clamp(26px, 3.4vw, 40px)/1.1 var(--display); color: var(--fg-0); 
 .nb.bare .pbar, .nb .as, .nb.bare .detail { display: none; }
 .nb .rofl-embed, .nb .rofl-pic { border: 0; margin: 0; background: transparent; }
 .nb .rofl-pic .scene3d { height: 720px; }
+.panel:has(.rofl-pic.full) { clip-path: none; } .nb:has(.rofl-pic.full) { overflow: visible; }
+.nb .rofl-pic.full { background: var(--bg-0); } .nb .rofl-pic.full .scene3d { height: calc(100vh - 60px); }
 .nb .sch .elab { stroke-width: 7px; fill: var(--fg-1); }
 .run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; }
 .run .wide { grid-column: 1 / -1; }

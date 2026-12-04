@@ -466,9 +466,15 @@ await import(${JSON.stringify('file://' + path.join(out, 'use.mjs'))}); console.
   engines: async (): Promise<Out> => {
     const rust = engineOf('rust');
     if (rust.name !== 'rust') return { code: 1, out: 'no Rust engine: cargo build --release --bin rofl in rust/', stdout: '' };
-    const on = (f: string, k: Kernel) => JSON.stringify(runFile(f, k), (key, v) => key === 'ms' ? undefined : v);
+    // what a run spent is each engine's own count, and the Rust engine spends less: it is said, not compared
+    const unspent: string[] = [], on = (f: string, k: Kernel) => {
+      const r = runFile(f, k);
+      if (!r.cost?.steps) unspent.push(`${path.basename(f)} on ${k.engine}`);
+      return JSON.stringify(r, (key, v) => key === 'ms' || key === 'cost' ? undefined : v);
+    };
     const differ = [SIDES, path.join(NB, 'small.rofl.md'), path.join(NB, 'spat.rofl.md')].filter((f) => on(f, new Kernel()) !== on(f, new Kernel({ engine: engineOf('rust') })));
-    return { code: differ.length, out: differ.length ? `not the same on the two engines: ${differ.join(', ')}` : 'the same on both engines', stdout: '' };
+    const out = [differ.length ? `not the same on the two engines: ${differ.join(', ')}` : 'the same on both engines', ...unspent.length ? [`no cost said: ${unspent.join(', ')}`] : []].join('; ');
+    return { code: differ.length + unspent.length, out, stdout: '' };
   },
 };
 let engines!: Out, review!: Out, small!: Out, orderNb!: Out, self!: Out, reviewJson!: Out, fails!: Out, notRead!: Out, rewrite!: Out, extended!: Out, collided!: Out, recurse!: Out, red!: Out, blind!: Out, unpop!: Out, early!: Out, nat!: Out, trOk!: Out, trBad!: Out, trGone!: Out, unparsedOut!: Out, fr!: Out, badRead!: Out, chained!: Out, lone!: Out, trSlow!: Out, spat!: Out, ex!: Out, wo!: Out, hol!: Out, xdir!: Out, xdirFails!: Out, cjs!: Out, cjsBlind!: Out, external!: Out, decorated!: Out, scoped!: Out, scopedV8!: Out, assign!: Out, guard!: Out, passes!: Out, destructure!: Out, destructureV8!: Out, rest!: Out, restV8!: Out, assigned!: Out, assignedV8!: Out, runs!: Out, runsV8!: Out, handed!: Out, handedV8!: Out, returns!: Out, returnsV8!: Out, puts!: Out, putsV8!: Out, opened!: Out, openedV8!: Out, reached!: Out, reachedV8!: Out, exported!: Out, exportedNode!: Out, settles!: Out, settlesV8!: Out, typed!: Out, typedV8!: Out, orderV8!: Out, missing!: Out, missingV8!: Out, imports!: Out, importsNode!: Out, declared!: Out, declaredTsc!: Out, climb!: Out, heavy!: Out, nmWorld!: Out, out!: Out, three!: Out, part!: Out, nothing!: Out, sides!: Out, sidesAll!: Out, sidesJson!: Out;
@@ -584,7 +590,7 @@ test('W1 a why of a value says first the steps the value took, one line each, wh
       mini/node/server.ts:6      port             the parameter port
       mini/node/server.ts:6      server.listen()  argument 0 at the answer`)
   && (sides.stdout?.match(/\(the whole proof: --all\)/g) ?? []).length === 3, () => sides);
-test('R1 the Rust engine and the TypeScript one say the same, answers, whys and pictures: side effects, small, the excises of spat', ['engines'], () => engines.code === 0, () => engines);
+test('R1 the Rust engine and the TypeScript one say the same, answers, whys and pictures: side effects, small, the excises of spat; each says what its run spent', ['engines'], () => engines.code === 0, () => engines);
 test('W2 the proof under a chain counts its side conditions instead of writing them and names a node by its code and place', ['sidesJson'], () => (() => {
   const ws = whys(sidesJson);
   return ws.length === 3 && ws.every((l) => l.chain!.length >= 3 && l.brief!.split('\n').length < l.why!.split('\n').length && /side conditions? holds?/.test(l.brief!)

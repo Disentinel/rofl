@@ -2262,6 +2262,18 @@ fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, Stri
 /// ONE RUN OF A PROGRAM THE WORLD NAMES (docs/intents.md, phase 3): a scanner, the request its last argument, or an
 /// exec adapter (src/adapter.rs), its batch on its standard input. Either is answered from the storeroom while every
 /// stamp of what it said it read holds, and kept there when it said what it read.
+/// A scanner named by a bare name the PATH does not hold is taken from beside the engine, where a package lays every
+/// library's scanner (ts_tree, rs_tree); never the engine itself, which `rofl scan` names through the PATH.
+fn beside_engine(prog: &str) -> std::path::PathBuf {
+    let exe = format!("{prog}{}", std::env::consts::EXE_SUFFIX);
+    let on_path = || std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()));
+    if prog.contains(['/', '\\']) || on_path() { return prog.into(); }
+    let me = std::env::current_exe().ok().and_then(|m| m.canonicalize().ok());
+    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe))
+        .filter(|c| c.is_file() && c.canonicalize().ok() != me)
+        .unwrap_or_else(|| prog.into())
+}
+
 pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inherit: bool) -> Result<String, String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -2272,7 +2284,7 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     let previous = kept.as_deref().filter(|k| inherit && k.exists() && crate::brk!("scan_previous_ignored" => false; true));
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
-    let mut c = Command::new(prog);
+    let mut c = Command::new(beside_engine(prog));
     match previous {
         Some(p) => c.env("ROFL_SCAN_PREVIOUS", p),
         None => c.env_remove("ROFL_SCAN_PREVIOUS"),
