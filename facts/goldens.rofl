@@ -390,7 +390,7 @@ golden_state("agg_minmax_witness", "078baf8a3cced726", 2131).
 golden_state("agg_narrow_eval", "7b338bd4858a3967", 1595).
 golden_state("agg_narrow_why", "38bf85382f1a010f", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
-golden_state("agg_precise_oracle", "a5c24930b08e5e4b", 85880).
+golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
 golden_state("agg_proofs", "a3477f6317de63bc", 40172).
 golden_state("agg_prose", "ddaa6b9dfec3f454", 1148).
@@ -431,7 +431,7 @@ golden_state("agg_sub_witness", "b4b9281232f00758", 3542).
 golden_state("agg_sugar_eval", "4e8e508ba4530186", 2369).
 golden_state("agg_sugar_holes", "c6a430db229df1d0", 2209).
 golden_state("agg_sugar_phrase", "d9b36567b1a23768", 3830).
-golden_state("agg_sugar_safety", "c0acba7959f87e5d", 1333).
+golden_state("agg_sugar_safety", "c5269ddd86ef7ace", 1333).
 golden_state("agg_sugar_shrug", "f5603fa9bad007db", 2614).
 golden_state("agg_sugar_why", "f502d729035371f1", 2050).
 golden_state("agg_sum_budget", "3a00fb0f824ee2bc", 888).
@@ -1089,7 +1089,7 @@ golden_cost("agg_minmax_witness", 483, 1792).
 golden_cost("agg_narrow_eval", 286, 1389).
 golden_cost("agg_narrow_why", 279, 1340).
 golden_cost("agg_precise_holes", 814, 2178).
-golden_cost("agg_precise_oracle", 380096, 310349).
+golden_cost("agg_precise_oracle", 380096, 310348).
 golden_cost("agg_precise_scale", 2145, 1475).
 golden_cost("agg_proofs", 6457, 21054).
 golden_cost("agg_prose", 261, 883).
@@ -1201,7 +1201,7 @@ golden_cost("agg_widen_eval", 286, 1310).
 golden_cost("agg_widen_holes", 416, 1443).
 golden_cost("agg_widen_phrase", 229, 1141).
 golden_cost("agg_widen_reflect", 247, 1087).
-golden_cost("agg_widen_safety", 171, 824).
+golden_cost("agg_widen_safety", 171, 826).
 golden_cost("agg_widen_shrug", 240, 1109).
 golden_cost("agg_widen_strata", 1150, 2115).
 golden_cost("agg_widen_syntax", 2731, 5478).
@@ -19483,7 +19483,7 @@ golden_rel("agg_precise_oracle", "reserved[main]", 37).
 golden_rel("agg_precise_oracle", "rule[$kernel]", 142).
 golden_rel("agg_precise_oracle", "rule_known[main]", 142).
 golden_rel("agg_precise_oracle", "sees[main]", 6).
-golden_rel("agg_precise_oracle", "shrug[$kernel]", 210).
+golden_rel("agg_precise_oracle", "shrug[$kernel]", 209).
 golden_rel("agg_precise_oracle", "stratum[main]", 10).
 golden_rel("agg_precise_oracle", "tag_decl[$kernel]", 1).
 golden_rel("agg_precise_oracle", "uses_builtin[$kernel]", 22).

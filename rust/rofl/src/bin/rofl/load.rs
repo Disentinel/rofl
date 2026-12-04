@@ -819,6 +819,11 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     if let Err(e) = s.excisable(l) {
         return Some(Err(e));
     }
+    // what the kernel gives, it gives again
+    let k: String = l.chars().filter(|c| !c.is_whitespace()).collect();
+    if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
+        return Some(Ok((Vec::new(), Vec::new())));
+    }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
     crate::mesh::evaluate(args);

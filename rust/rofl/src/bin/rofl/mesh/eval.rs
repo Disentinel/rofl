@@ -2586,14 +2586,23 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                 if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
                     return;
                 }
+                let mut s2 = [0u64; 64];
+                let s2 = &mut s2[..slots.len()];
+                s2.copy_from_slice(slots);
+                // the unknown is, here, the value of the row it reads
+                for (i, t) in key.iter().enumerate() {
+                    if let (T::Var(v), true) = (t, kb[i] == unk()) {
+                        s2[*v as usize] = row[i];
+                    }
+                }
                 for (i, m) in acts.iter().enumerate() {
-                    if !matches_unk(m, row[n + i], slots) {
+                    if !matches_unk(m, row[n + i], s2) {
                         return;
                     }
                 }
                 cx.prem[*at] = Prem::None;
                 cx.unk += 1;
-                exec(prog, arrs, cx, p, k + 1, slots, cur);
+                exec(prog, arrs, cx, p, k + 1, s2, cur);
                 cx.unk -= 1;
             });
         }

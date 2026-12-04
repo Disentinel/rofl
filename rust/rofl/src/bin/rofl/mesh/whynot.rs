@@ -87,12 +87,16 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
             continue;
         }
         let carried_in = staged.get(&r.name);
-        for sh in sets {
+        // in the order of their keys, as the current engine's store walks a relation
+        let mut walk: Vec<(String, usize, usize)> = Vec::new();
+        for (k, sh) in sets.iter().enumerate() {
             let set = &sh[rel];
-            for i in 0..set.n {
-                if set.superseded(i) {
-                    continue;
-                }
+            walk.extend((0..set.n).filter(|&i| !set.superseded(i)).map(|i| (if set.w == 0 { String::new() } else { crate::mesh::why::text(prog, rel, set.row(i)) }, k, i)));
+        }
+        walk.sort_unstable();
+        for (_, k, i) in walk {
+            let set = &sets[k][rel];
+            {
                 let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
                 // an open answer is no fact: the session asks a demand relation itself
                 if r.open && row.contains(&crate::mesh::eval::any()) {

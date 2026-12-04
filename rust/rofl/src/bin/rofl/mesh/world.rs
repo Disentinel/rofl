@@ -686,6 +686,8 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
         if !ent.chunks(1).any(|r| r == row.as_slice()) {
             ent.extend(row);
+            // a fact the kernel gives, as the current engine holds it
+            let _ = s.assert("edb(unknown).");
         }
     }
     if reads_shrug {
@@ -693,6 +695,8 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
         if !ent.chunks(1).any(|r| r == row.as_slice()) {
             ent.extend(row);
+            // a fact the kernel gives, as the current engine holds it
+            let _ = s.assert("edb(shrug).");
         }
     }
     Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms, widens })

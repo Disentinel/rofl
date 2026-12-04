@@ -327,7 +327,7 @@ pub fn main(args: Vec<String>) {
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
     let hand = HAND.load(std::sync::atomic::Ordering::Relaxed);
     let rules_read_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
-    let reads_shrug = asks_why || state || rules_read_shrug;
+    let reads_shrug = asks_why || state || hand || keys || rules_read_shrug;
     let first = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none();
     // what no rule reads is written from this evaluation itself, after it: no evaluation before it is needed
     let shrug_after = reads_shrug && first && !rules_read_shrug && !facts.iter().any(|f| f.0 == "shrug[$kernel]" && !f.2.is_empty());
@@ -1194,6 +1194,23 @@ pub fn main(args: Vec<String>) {
                 e.1 = e.1.wrapping_add(val::hash_row(7, row));
                 e.2.extend_from_slice(row);
             }
+        }
+    }
+    // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
+    if let (true, Some(h)) = (hand && prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget, prog.hole) {
+        let d = val::dict();
+        let row = [d.atom("$adhoc"), d.atom(prog.wall)];
+        let mut sets = kept_sets.lock().unwrap();
+        if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(&row)) {
+            set.insert(&row);
+            let i = set.n - 1;
+            set.witness(i, &[eval::AXIOM]);
+        }
+        let e = &mut results[h];
+        if !e.2.chunks(2).any(|x| x == row) {
+            e.0 += 1;
+            e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+            e.2.extend_from_slice(&row);
         }
     }
     if shrug_after {

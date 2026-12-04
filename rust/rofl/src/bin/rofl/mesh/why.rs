@@ -29,6 +29,10 @@ pub struct Why<'a> {
     joins: Option<Joins>,
     /// The cells told under each header, in the order told: a second is told apart by `(cell 2)`.
     headers: HashMap<String, Vec<u64>>,
+    /// Each rule's premises, as written, by their place in the current engine's plan of it.
+    places: HashMap<usize, Option<Vec<usize>>>,
+    /// The fact the next body told concludes: what its head binds.
+    head: Option<u64>,
 }
 
 /// The join lattices' histories: each contribution a fact of its own (`L@join`) with its firings, each value taken
@@ -86,16 +90,14 @@ fn canon_text(v: val::Val) -> String {
 pub fn text(prog: &Program, rel: usize, row: &[val::Val]) -> String {
     let r = &prog.rels[rel];
     let mut s = r.name.clone();
-    if r.arity > 0 {
-        s.push('(');
-        for (i, v) in row.iter().enumerate() {
-            if i > 0 {
-                s.push(',');
-            }
-            val::dict().canon(*v, &mut s);
+    s.push('(');
+    for (i, v) in row.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
         }
-        s.push(')');
+        val::dict().canon(*v, &mut s);
     }
+    s.push(')');
     s
 }
 
@@ -184,10 +186,11 @@ fn normal(ask: &str) -> String {
         .collect();
     let s = s.trim_end_matches('.').to_string();
     let name_end = s.find('(').unwrap_or(s.len());
+    let args = if name_end == s.len() { "()" } else { &s[name_end..] };
     if s[..name_end].contains('[') {
-        s
+        format!("{}{args}", &s[..name_end])
     } else {
-        format!("{}[main]{}", &s[..name_end], &s[name_end..])
+        format!("{}[main]{args}", &s[..name_end])
     }
 }
 
@@ -207,7 +210,7 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -938,6 +941,39 @@ impl<'a> Why<'a> {
         let before = std::mem::take(&mut self.out);
         let mut parts: Vec<(String, u64, Option<String>)> = Vec::new();
         let mut opens: Vec<crate::mesh::plan::Atom> = Vec::new();
+        // where each premise's lines start: said in the order the current engine's firing keeps them
+        let mut segs: Vec<(usize, usize)> = Vec::new();
+        // what the whole firing binds: a builtin is said with the values the premises after it give
+        let (mut fin, mut fb) = (slots.clone(), bound.clone());
+        if let Some(row) = self.head.take().and_then(|f| self.row(f)) {
+            unify(&rule.head.args, &row, &mut fin, &mut fb);
+        }
+        let mut j = 0;
+        for b in &rule.body {
+            match b {
+                B::Pos(a) => {
+                    match ps.get(j) {
+                        Some(&p) if p != NONE && p & PAIR != 0 => j += 2,
+                        Some(&p) => {
+                            if let Some(row) = self.row(p) {
+                                unify(&a.args, &row, &mut fin, &mut fb);
+                            }
+                        }
+                        None => {}
+                    }
+                    j += 1;
+                }
+                B::Agg(..) => j += if ps.get(j).is_some_and(|&p| p != NONE && p & PAIR != 0) { 3 } else { 1 },
+                B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !fb[*v as usize] => {
+                    let x = if op == "is" { crate::mesh::eval::is_value(r, &fin) } else { Some(crate::mesh::eval::build(r, &fin)) };
+                    if let Some(x) = x {
+                        fin[*v as usize] = x;
+                        fb[*v as usize] = true;
+                    }
+                }
+                _ => {}
+            }
+        }
         for (bi, b) in rule.body.iter().enumerate() {
             // the premises an aggregate's members share with the rule before it are the rule's, not the member's;
             // a call and the equalities a rule answered on demand was given are not its own
@@ -961,6 +997,7 @@ impl<'a> Why<'a> {
                 }
                 continue;
             }
+            segs.push((bi, self.out.len()));
             match b {
                 B::Pos(a) if prog.thrs.iter().any(|t| t.cnt == a.rel) => {
                     let Some(&p) = ps.get(i) else { continue };
@@ -1043,6 +1080,11 @@ impl<'a> Why<'a> {
                             unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
                         }
                     }
+                    for v in 0..slots.len() {
+                        if !bound[v] && fb[v] {
+                            slots[v] = fin[v];
+                        }
+                    }
                     let mut s = String::new();
                     render(l, &slots, &mut s);
                     s.push_str(&format!(" {op} "));
@@ -1053,6 +1095,28 @@ impl<'a> Why<'a> {
             }
         }
         let mut tail = std::mem::replace(&mut self.out, before);
+        if !plain && segs.len() > 1 {
+            let r = (wit[0] & 0xffff_ffff) as usize;
+            let places = match self.places.get(&r) {
+                Some(p) => p.clone(),
+                None => {
+                    let id = rule.text.split_whitespace().next().unwrap_or("");
+                    let p = self.session.as_deref().and_then(|s| s.eval.plan_places(id)).filter(|p| p.len() + rule.added == rule.body.len());
+                    self.places.insert(r, p.clone());
+                    p
+                }
+            };
+            if let Some(places) = places {
+                let mut cut: Vec<(usize, &str)> = segs.iter().enumerate().map(|(k, &(bi, at))| (places[bi], &tail[at..segs.get(k + 1).map_or(tail.len(), |x| x.1)])).collect();
+                cut.sort_by_key(|x| x.0);
+                tail = tail[..segs[0].1].to_string() + &cut.into_iter().map(|x| x.1).collect::<String>();
+            }
+        }
+        for v in 0..slots.len() {
+            if !bound[v] && fb[v] {
+                (slots[v], bound[v]) = (fin[v], true);
+            }
+        }
         for (k, a) in opens.iter().enumerate() {
             let said = format!("open {} [builtin]", neg_text(prog, a.rel, &a.args, &slots, &bound));
             let mark = format!("\u{0}{k}\u{0}");
@@ -1437,6 +1501,21 @@ impl<'a> Why<'a> {
         }
     }
 
+    /// Whether fact `p` is derived, through any of its derivations, from fact `f`.
+    fn derived_from(&self, p: u64, f: u64) -> bool {
+        let mut seen: HashSet<u64> = HashSet::default();
+        let mut todo = vec![p];
+        while let Some(x) = todo.pop() {
+            if x == f {
+                return true;
+            }
+            if seen.insert(x) {
+                todo.extend(self.wits(x).iter().filter(|wt| ((wt[0] & 0xffff_ffff) as usize) < self.prog.rules.len()).flat_map(|wt| Self::prems(wt)));
+            }
+        }
+        false
+    }
+
     /// Whether a premise is the call a rule answered on demand: no premise of the rule as written.
     fn call(&self, p: u64) -> bool {
         self.at.get(&p).is_some_and(|&(_, rel, _)| self.prog.rels[rel as usize].name.starts_with("$call"))
@@ -1487,7 +1566,8 @@ impl<'a> Why<'a> {
                 h = h.max(self.pair_height((p & !PAIR) as usize, wt[i + 1], wt[i + 2]));
                 i += 3;
             } else {
-                if !self.call(p) {
+                // an open answer read is said as a builtin, at no height
+                if !self.call(p) && !self.row(p).is_some_and(|r| r.contains(&crate::mesh::eval::any())) {
                     h = h.max(self.height(p));
                 }
                 i += 1;
@@ -1853,7 +1933,13 @@ impl<'a> Why<'a> {
             }
         }
         let head = self.show(f);
-        let wits = self.wits(f);
+        let mut wits = self.wits(f);
+        // a fact given and derived is told by a derivation that does not rest on itself, as the current engine's
+        // firings are
+        let rule = |wt: &Vec<u64>| ((wt[0] & 0xffff_ffff) as usize) < self.prog.rules.len();
+        if wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) && wits.iter().filter(|wt| rule(wt)).any(|wt| !Self::prems(wt).into_iter().any(|p| self.derived_from(p, f))) {
+            wits.retain(|wt| wt[0] & 0xffff_ffff != AXIOM);
+        }
         if let Some(op) = self.prog.rels[rel as usize].lat.clone() {
             if !self.seen.insert(f) {
                 return self.line(depth, &format!("{head} [above]"));
@@ -1907,18 +1993,13 @@ impl<'a> Why<'a> {
             }
             return;
         }
-        let mut wits = wits;
         // one derivation found again (by another worker, in another round, by a rule's variant) is one derivation
         let mut once = HashSet::default();
         let sigs: Vec<(String, Vec<Vec<val::Val>>)> = wits.iter().map(|wt| (self.rule_id(wt).to_string(), Self::prems(wt).into_iter().filter(|&p| !self.call(p)).map(|p| self.row(p).unwrap_or_default()).collect())).collect();
-        // a derivation through an open answer is the one through its instance, where both were found
-        let any = crate::mesh::eval::any();
-        let general = |a: &[val::Val], b: &[val::Val]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y || *x == any);
-        let dominated: Vec<bool> = sigs.iter().map(|a| sigs.iter().any(|b| a != b && a.0 == b.0 && a.1.len() == b.1.len() && a.1.iter().zip(&b.1).all(|(x, y)| general(x, y)))).collect();
         let mut k = 0;
         wits.retain(|_| {
             k += 1;
-            !dominated[k - 1] && once.insert(sigs[k - 1].clone())
+            once.insert(sigs[k - 1].clone())
         });
         if wits.len() > 1 {
             self.true_heights(&wits);
@@ -1975,6 +2056,8 @@ impl<'a> Why<'a> {
             }
         }
         match first[0] & 0xffff_ffff {
+            // what the engine wrote between its rounds, the current engine's past ticks
+            AXIOM if matches!(self.prog.rels[rel as usize].name.as_str(), "agg_cell[$kernel]" | "dominated_by[$kernel]") => self.line(depth, &format!("{head} [past tick]")),
             AXIOM => self.line(depth, &format!("{head} [axiom]")),
             FOLDED => return self.aggregate(w, rel as usize, i as usize, depth, all),
             _ => {
@@ -1984,6 +2067,7 @@ impl<'a> Why<'a> {
                 let id = self.rule_id(first).to_string();
                 self.line(depth, &format!("{head}  <= {id} @tick 0"));
                 self.path.insert(f);
+                self.head = Some(f);
                 self.body(0, first, depth + 1, all);
             }
         }
@@ -1996,6 +2080,7 @@ impl<'a> Why<'a> {
                         _ => self.rule_id(wit).to_string(),
                     };
                     self.line(depth + 1, &format!("#{} <= {id} @tick 0 [another derivation]", k + 1));
+                    self.head = Some(f);
                     self.body(0, wit, depth + 2, all);
                 }
             } else {

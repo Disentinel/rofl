@@ -16463,6 +16463,26 @@ impl Eval {
         std::mem::replace(&mut self.rename_counter, n)
     }
 
+    /// For each premise of rule `id` as written, its place in the order the rule's firings keep their premises.
+    pub fn plan_places(&self, id: &str) -> Option<Vec<usize>> {
+        let r = self.rules.iter().find(|r| self.h.name(r.id) == id)?;
+        let key = |b: &BodyElem| -> Vec<u64> {
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => [matches!(b, BodyElem::Neg(_)) as u64, l.rel as u64, l.persp.bits()].into_iter().chain(l.args.iter().map(|a| a.bits())).collect(),
+                BodyElem::Bi { op, l, r } => vec![2, *op as u64, l.bits(), r.bits()],
+                BodyElem::Agg(a) => vec![3, a.result.bits(), a.at as u64],
+            }
+        };
+        let ks: Vec<Vec<u64>> = r.plan.iter().map(key).collect();
+        let mut used = vec![false; ks.len()];
+        r.clause.body.iter().map(|b| {
+            let k = key(b);
+            let j = (0..ks.len()).find(|&j| !used[j] && ks[j] == k)?;
+            used[j] = true;
+            Some(j)
+        }).collect()
+    }
+
     /// The single-step whynot a why inlines under a negation that held, its variables numbered on from the why's.
     pub fn neg_demo_text(&mut self, key: &str) -> Option<String> {
         self.neg_demo(key)

@@ -122,6 +122,50 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let onto_cell = |t: Val, c: &str| is(t, "$rule") && by.get(&t).is_some_and(|n| n.iter().any(|x| (is(*x, "$lattice") || is(*x, "$cell")) && cause.contains(&(*x, c))));
     let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
     let from_all = d.func(d.atom("from"), &[list(&roots)]);
+    let internal = |x: Val| -> Option<String> {
+        let Some(val::Entry::Func(n, _)) = d.get(x) else { return None };
+        let t = d.text(n)?;
+        (t.contains('$') && !t.starts_with("$rule") && !t.starts_with("$cell") && !t.starts_with("$lattice") && !t.starts_with("$sealed")).then_some(t)
+    };
+    // the roots that are faults of the rules a relation rests on, through every rule that concludes it
+    let rests_on = |name: &str| -> Vec<Val> {
+        use crate::mesh::plan::B;
+        let of = |name: &str| -> HashSet<usize> { prog.rels.iter().enumerate().filter(|(_, r)| r.name.split('[').next() == Some(name)).map(|(i, _)| i).collect() };
+        // a relation a child evaluation made (`p$wfs`) rests on what its own relation does
+        let mut seen = of(name);
+        if seen.is_empty() {
+            seen = of(name.split('$').next().unwrap_or(name));
+        }
+        let mut todo: Vec<usize> = seen.iter().copied().collect();
+        // the nearest faults: layer by layer back from the relation, the first layer that meets one
+        while !todo.is_empty() {
+            let mut ids: HashSet<String> = HashSet::default();
+            let mut next = Vec::new();
+            for r in std::mem::take(&mut todo) {
+                next.extend(prog.thrs.iter().filter(|t| t.cnt == r).map(|t| t.of));
+                for rule in prog.rules.iter().filter(|x| x.head.rel == r) {
+                    let mut words = rule.text.split_whitespace();
+                    ids.extend(words.next().map(str::to_string));
+                    if words.next() == Some("of") {
+                        ids.extend(words.next().map(str::to_string));
+                    }
+                    for b in &rule.body {
+                        match b {
+                            B::Pos(a) | B::Neg(a) => next.push(a.rel),
+                            B::Agg(n, _) => next.push(prog.aggs[*n].of),
+                            B::Op(..) => {}
+                        }
+                    }
+                }
+            }
+            let met: Vec<Val> = roots.iter().copied().filter(|t| matches!(d.get(*t), Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$rule") && a.len() == 1 && d.text(a[0]).is_some_and(|id| ids.contains(&id)))).collect();
+            if !met.is_empty() {
+                return met;
+            }
+            todo = next.into_iter().filter(|x| seen.insert(*x)).collect();
+        }
+        Vec::new()
+    };
     // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
         if !by.contains_key(&n) {
@@ -144,8 +188,14 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
                         }
                     }
                 }
+                // a row of a relation the engine made for itself is no root of its own: the faults of the rules
+                // it rests on are
+                None if internal(x).is_some() => sinks.extend(rests_on(&internal(x).unwrap())),
                 None => sinks.push(x),
             }
+        }
+        if sinks.is_empty() {
+            return from_all;
         }
         d.func(d.atom("from"), &[list(&sorted(sinks))])
     };
