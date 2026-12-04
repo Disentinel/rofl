@@ -4,7 +4,8 @@
 //! the relations of its negative cycle; an `unknown` row a book wrote itself, `given`.
 use crate::mesh::plan::{Program, RRule, RB};
 use crate::mesh::val::{self, Val};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::mesh::HashSet;
 
 fn shown(v: Val) -> String {
     let mut s = String::new();
@@ -111,7 +112,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // a rule's fault into a lattice is its cell's: the cell is the root
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
-    let mut by: std::collections::HashMap<Val, Vec<Val>> = Default::default();
+    let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
     for (a, b) in prog.edges.lock().unwrap().iter() {
         if a != b {
             by.entry(*a).or_default().push(*b);
@@ -126,7 +127,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         if !by.contains_key(&n) {
             return from_all;
         }
-        let mut seen = HashSet::from([n]);
+        let mut seen = HashSet::from_iter([n]);
         let mut todo = vec![n];
         let mut sinks = Vec::new();
         while let Some(x) = todo.pop() {
@@ -171,7 +172,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         out.push([*t, d.atom(reason), meta]);
     }
     // the undefined atoms, and the unknowns a book wrote itself
-    let mut decided: HashSet<Val> = HashSet::new();
+    let mut decided: HashSet<Val> = HashSet::default();
     let cycles = negative_cycles(rules);
     let mut unknown_rows: Vec<[Val; 3]> = Vec::new();
     for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("unknown[") && r.arity == 1) {
@@ -222,7 +223,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         out.push([t, inherited, from_of(t)]);
     }
     out.extend(unknown_rows);
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
 }
 

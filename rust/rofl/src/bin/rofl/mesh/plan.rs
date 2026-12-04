@@ -8,7 +8,8 @@
 use crate::mesh::val::{self, Val};
 use rofl::rofl_parse::{Book, Clause, Elem, Tense};
 use rofl::term::{Heap, TermK};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use crate::mesh::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum T {
@@ -270,18 +271,18 @@ pub struct Program {
     /// The hulls declared `widen N`: N, and the integers written in the rules of each one's recursion, ascending.
     pub widen: HashMap<usize, (u64, Vec<i64>)>,
     /// The rules whose contributions to a widened hull count: they read its recursion.
-    pub widen_rec: std::collections::HashSet<usize>,
+    pub widen_rec: crate::mesh::HashSet<usize>,
     /// The widened cells, each held at its value: taking no contribution while the descent gathers what the rules
     /// contribute from it (`narrowing`), or withdrawn, unknown, once it closed.
     pub frozen: HashMap<(usize, Vec<Val>), Val>,
     pub narrowing: bool,
     /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
     /// engine withdraws a holed cell's value from every reader.
-    pub held_holes: std::collections::HashSet<(usize, Vec<Val>)>,
+    pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
     pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
     /// The relations a rule with an aggregate concludes: a cell's value.
-    pub agg_heads: std::collections::HashSet<usize>,
+    pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
     pub conflicts: std::sync::Mutex<HashMap<Val, Vec<Val>>>,
     /// An aggregate's cell holes, said only where its rule asks the cell, as the current engine folds a cell when asked.
@@ -291,17 +292,17 @@ pub struct Program {
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
     /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
-    pub plain: std::sync::Mutex<std::collections::HashSet<u64>>,
+    pub plain: std::sync::Mutex<crate::mesh::HashSet<u64>>,
     /// The unknowns concluded with their support withdrawn (by `fid`): what reads one is withdrawn too.
     /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
     pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
-    pub wd_rows: std::sync::Mutex<std::collections::HashSet<u64>>,
+    pub wd_rows: std::sync::Mutex<crate::mesh::HashSet<u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
     /// fault on a value since improved on leaves no hole.
     pub lat_faults: std::sync::Mutex<Vec<(Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>))>>,
     /// The lattice cells whose overflows an evaluation before found over values since improved on: such a firing
     /// fails here.
-    pub moot: std::collections::HashSet<(usize, Vec<Val>)>,
+    pub moot: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each lattice cell an unknown cell's contribution withdrew: (cell's relation, key, the cell it read, its key, rule).
     pub reached: std::sync::Mutex<Vec<(usize, Vec<Val>, usize, Vec<Val>, Val)>>,
     /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
@@ -312,7 +313,7 @@ pub struct Program {
     /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
     pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
     /// The facts that rested only on values a front dominated: withdrawn with them.
-    pub withdrawn: std::sync::Mutex<std::collections::HashSet<u64>>,
+    pub withdrawn: std::sync::Mutex<crate::mesh::HashSet<u64>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -933,7 +934,7 @@ impl Program {
             return;
         }
         let mut need = vec![false; self.rels.len()];
-        let mut extra: std::collections::HashSet<usize> = Default::default();
+        let mut extra: crate::mesh::HashSet<usize> = Default::default();
         let mut todo: Vec<usize> = ask.to_vec();
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
@@ -1427,7 +1428,7 @@ impl Program {
         let reads_of = |x: usize| -> BTreeMap<usize, u8> {
             let mut out: BTreeMap<usize, u8> = BTreeMap::new();
             let mut stack = vec![(x, 0u8)];
-            let mut seen = std::collections::HashSet::new();
+            let mut seen = crate::mesh::HashSet::default();
             while let Some((y, k)) = stack.pop() {
                 for &(h, b, d) in edges.iter().filter(|e| e.0 == y) {
                     let k2 = k.max(d);

@@ -12,7 +12,7 @@ use std::fmt::Write;
 type Rows = BTreeMap<String, (usize, BTreeSet<Vec<Val>>)>;
 
 /// A value's dictionary entry, its parts first, so that the process reading it can name and match it.
-fn entry(v: Val, seen: &mut std::collections::HashSet<Val>, out: &mut String) {
+fn entry(v: Val, seen: &mut crate::mesh::HashSet<Val>, out: &mut String) {
     if val::as_int(v).is_some() || !seen.insert(v) {
         return;
     }
@@ -49,7 +49,7 @@ const MAX_DS_ROUNDS: usize = 1_000;
 /// What a round concluded, every relation `rels` names, for the driver to read.
 pub fn write<'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &'a Vec<Val>)>) {
     let mut s = String::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::mesh::HashSet::default();
     for (n, a, count, rows) in rels {
         if a == 0 {
             if count > 0 {
@@ -102,7 +102,7 @@ fn rows_of(text: &str) -> Rows {
 
 fn text_of(rows: &Rows) -> String {
     let mut s = String::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::mesh::HashSet::default();
     for (n, (a, rs)) in rows {
         for row in rs {
             for v in row {
@@ -453,7 +453,7 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
         given.insert("$frozen".into(), (3, cells.iter().map(|(n, k, x, _)| vec![d.atom(n), key_val(k), iv(x.0, x.1)]).collect()));
         given.insert("$narrowing".into(), (1, BTreeSet::from([vec![val::int(1)]])));
         let out = round_by("--widen-round", false, &given, pass)?;
-        let fresh: std::collections::HashMap<(String, Vec<Val>), (i128, i128)> =
+        let fresh: crate::mesh::HashMap<(String, Vec<Val>), (i128, i128)> =
             out.get("$fresh").into_iter().flat_map(|x| x.1.iter()).filter_map(|r| Some(((d.text(r[0])?, key_of(r[1])), interval(r[2])?))).collect();
         let mut moved = false;
         for (n, k, x, raised) in cells.iter_mut() {

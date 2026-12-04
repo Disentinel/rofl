@@ -156,10 +156,8 @@ pub struct Prof {
     pub conc: Vec<u64>,
     pub fresh: Vec<u64>,
     pub again: Vec<u64>,
-    pub fired: std::collections::HashSet<(usize, u64, bool)>,
+    pub fired: crate::mesh::HashSet<(usize, u64, bool)>,
     pub whole: bool,
-    /// Per rule, the nanoseconds its plans ran, what they concluded here included.
-    pub spent: Vec<u64>,
 }
 
 pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -171,7 +169,6 @@ impl Prof {
             conc: vec![0; prog.plans.len()],
             fresh: vec![0; prog.rules.len()],
             again: vec![0; prog.rules.len()],
-            spent: vec![0; prog.rules.len()],
             ..Prof::default()
         }
     }
@@ -190,19 +187,19 @@ pub struct Cx {
     open_src: Option<(usize, Vec<Val>, Vec<(u16, usize)>)>,
     /// Per widened hull's cell: the improvements its recursion made, the ends the widening raised, and in a
     /// descent the join of what the rules contribute to it from its held value.
-    pub wsteps: std::collections::HashMap<(usize, Vec<Val>), u64>,
-    pub widened: std::collections::HashMap<(usize, Vec<Val>), (bool, bool)>,
+    pub wsteps: crate::mesh::HashMap<(usize, Vec<Val>), u64>,
+    pub widened: crate::mesh::HashMap<(usize, Vec<Val>), (bool, bool)>,
     /// Each widening a cell took: the value before, the contribution, their join and what it was widened to.
-    pub wlog: std::collections::HashMap<(usize, Vec<Val>), Vec<[Val; 4]>>,
-    pub fresh: std::collections::HashMap<(usize, Vec<Val>), Val>,
+    pub wlog: crate::mesh::HashMap<(usize, Vec<Val>), Vec<[Val; 4]>>,
+    pub fresh: crate::mesh::HashMap<(usize, Vec<Val>), Val>,
     /// In a descent, the relations whose rules faulted: what they would have given is unknown.
-    pub faulted: std::collections::HashSet<usize>,
+    pub faulted: crate::mesh::HashSet<usize>,
     /// The conclusions for the next tick a hole left unknown, and whether a fault did.
     pub next_holes: Vec<(usize, Vec<Val>, bool)>,
     /// Where in the rule's body, as written, the fault at hand was met.
     pub fault_at: usize,
     /// The groups each aggregate was asked for, found or not, where the cells are reflected.
-    pub asked: std::collections::HashSet<(usize, Vec<Val>, bool)>,
+    pub asked: crate::mesh::HashSet<(usize, Vec<Val>, bool)>,
     pub me: usize,
     pub peers: usize,
     pub sets: Vec<Set>,
@@ -248,26 +245,26 @@ pub struct Cx {
     ulabs: Vec<Val>,
     unsure: u32,
     /// Each threshold group's members so far.
-    counts: std::collections::HashMap<(usize, Vec<Val>), i64>,
+    counts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
     /// Each threshold group's members not known to be there.
-    ucounts: std::collections::HashMap<(usize, Vec<Val>), i64>,
+    ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
-    fronts: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    fronts: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The values each cell's front dominated, as they came.
-    dom_seen: std::collections::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    dom_seen: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The rows a dominance body reads, by relation name, taken whole once the layers below are done.
     dom_rows: DomRows,
     /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
     /// done and it does not.
     pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
     /// The subsumptive relations whose dominance bodies' rows are read; a value that comes before is held for then.
-    dom_ready: std::collections::HashSet<usize>,
+    dom_ready: crate::mesh::HashSet<usize>,
     /// The `unknown(A)` notes held until A's layer is done.
     pending_meta: Vec<(usize, Vec<Val>, usize)>,
     dom_wait: Vec<(usize, Vec<Val>, u64, Vec<u64>)>,
 }
 
-pub type DomRows = std::collections::HashMap<String, std::collections::HashSet<Vec<Val>>>;
+pub type DomRows = crate::mesh::HashMap<String, crate::mesh::HashSet<Vec<Val>>>;
 
 /// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
 /// of tree `t`'s closure.
@@ -1164,11 +1161,11 @@ impl Cx {
             usrc: Vec::new(),
             ulabs: Vec::new(),
             unsure: 0,
-            counts: std::collections::HashMap::new(),
-            ucounts: std::collections::HashMap::new(),
-            fronts: std::collections::HashMap::new(),
-            dom_seen: std::collections::HashMap::new(),
-            dom_rows: DomRows::new(),
+            counts: crate::mesh::HashMap::default(),
+            ucounts: crate::mesh::HashMap::default(),
+            fronts: crate::mesh::HashMap::default(),
+            dom_seen: crate::mesh::HashMap::default(),
+            dom_rows: DomRows::default(),
             pending_wd: Vec::new(),
             dom_ready: Default::default(),
             pending_meta: Vec::new(),
@@ -1731,7 +1728,7 @@ impl Cx {
 /// A declared function's key with two values among the rows the workers let go: the world is then evaluated again
 /// with every such row kept, for the refusal to name them.
 pub static PROMISE_BROKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-type Seen = std::collections::HashMap<usize, (usize, std::collections::HashMap<u64, u64>)>;
+type Seen = crate::mesh::HashMap<usize, (usize, crate::mesh::HashMap<u64, u64>)>;
 static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None);
 
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
@@ -2288,7 +2285,7 @@ pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
 }
 
 /// The end of a cell's key past its group, by rule: a counting tag's book.
-pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
+pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
 
 pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
@@ -2947,11 +2944,7 @@ impl Worker {
                     if unknown && prog.edges_on {
                         self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
                     }
-                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
-                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                    }
                     self.cx.usrc.clear();
                     self.cx.open_src = None;
                 }
@@ -3090,11 +3083,7 @@ impl Worker {
             // what layer 0 starts from comes in as new in its first round
             let Some((rel, src)) = plan.src.as_ref().filter(|_| c.s != 0).map(|(r, x)| (*r, x)) else {
                 if plan.src.is_none() && self.cx.me == 0 {
-                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                    }
                 }
                 c.at += 1;
                 continue;
@@ -3114,11 +3103,7 @@ impl Worker {
                     if prog.rels[rel].open && row.contains(&any()) {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
-                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                    }
                     self.cx.open_src = None;
                 }
                 continue;
@@ -3146,11 +3131,7 @@ impl Worker {
                     if prog.edges_on {
                         self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
                     }
-                    let t0 = self.cx.stats.prof.is_some().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    if let (Some(t0), Some(pf)) = (t0, self.cx.stats.prof.as_deref_mut()) {
-                        pf.spent[prog.plans[p].rule] += t0.elapsed().as_nanos() as u64;
-                    }
                     self.cx.usrc.clear();
                     self.cx.unk = 0;
                     self.cx.wd = 0;
@@ -3223,7 +3204,7 @@ impl Worker {
             }
             // and what a hole left unknown in it, natural order
             let us = ustore(&prog, b);
-            let mut unknown = std::collections::HashSet::new();
+            let mut unknown = crate::mesh::HashSet::default();
             for sh in &sh_d {
                 sh[us].look(0, &[], Ver::All, 0, |row| {
                     unknown.insert(row.to_vec());
@@ -3233,7 +3214,7 @@ impl Worker {
                 self.cx.dom_rows.entry(format!("?{}", prog.rels[b].name)).or_default().extend(unknown);
             }
         }
-        for (&l, _) in prog.doms.iter() {
+        for &l in prog.doms.keys() {
             if prog.rels[l].stratum as u64 <= s {
                 self.cx.dom_ready.insert(l);
             }
@@ -3249,12 +3230,12 @@ impl Worker {
         let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
         let mut holes: Vec<(usize, Vec<Val>, &str)> = Vec::new();
         // the groups an unknown not plain holed
-        let mut np_keys: std::collections::HashSet<(usize, Vec<Val>)> = std::collections::HashSet::new();
+        let mut np_keys: crate::mesh::HashSet<(usize, Vec<Val>)> = crate::mesh::HashSet::default();
         // per hole, the unknown members it rests on
-        let mut srcs: std::collections::HashMap<(usize, Vec<Val>), Vec<Val>> = std::collections::HashMap::new();
-        let mut named: std::collections::HashSet<Val> = std::collections::HashSet::new();
+        let mut srcs: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>> = crate::mesh::HashMap::default();
+        let mut named: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
         // a group's value as a table over labels, a group whose regions were too many, a group a member makes
-        let mut hole_val: std::collections::HashMap<(usize, Vec<Val>), Val> = std::collections::HashMap::new();
+        let mut hole_val: crate::mesh::HashMap<(usize, Vec<Val>), Val> = crate::mesh::HashMap::default();
         let mut capped: Vec<(usize, Vec<Val>, i64)> = Vec::new();
         let mut newrows: Vec<(usize, Vec<Val>, Val, bool)> = Vec::new();
         {
@@ -3286,21 +3267,21 @@ impl Worker {
                 }
                 let boolean = ag.op == "or" || ag.op == "and";
                 let join = crate::mesh::join::Join::of(&ag.op);
-                let mut joins: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
-                let mut fronts: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
+                let mut joins: crate::mesh::HashMap<Vec<Val>, Val> = crate::mesh::HashMap::default();
+                let mut fronts: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
                 let d = val::dict();
                 let tru = d.atom("true");
-                let mut acc: std::collections::HashMap<Vec<Val>, (i128, Option<i64>)> = std::collections::HashMap::new();
-                let mut bad: std::collections::HashMap<Vec<Val>, &str> = std::collections::HashMap::new();
+                let mut acc: crate::mesh::HashMap<Vec<Val>, (i128, Option<i64>)> = crate::mesh::HashMap::default();
+                let mut bad: crate::mesh::HashMap<Vec<Val>, &str> = crate::mesh::HashMap::default();
                 // the holistic ones: a group's parameter and its members' values
-                let mut xs: std::collections::HashMap<Vec<Val>, (i64, Vec<i64>)> = std::collections::HashMap::new();
-                let mut tups: std::collections::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = std::collections::HashMap::new();
+                let mut xs: crate::mesh::HashMap<Vec<Val>, (i64, Vec<i64>)> = crate::mesh::HashMap::default();
+                let mut tups: crate::mesh::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = crate::mesh::HashMap::default();
                 // per group, the members a hole left unknown that could be in it
-                let mut poss: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
+                let mut poss: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
                 // the members whose group is open at a labeled place, and the groups the regions decided
                 let mut newg: Vec<Vec<Val>> = Vec::new();
-                let mut only: std::collections::HashMap<Vec<Val>, Vec<Vec<Val>>> = std::collections::HashMap::new();
-                let mut decided: std::collections::HashMap<Vec<Val>, Val> = std::collections::HashMap::new();
+                let mut only: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
+                let mut decided: crate::mesh::HashMap<Vec<Val>, Val> = crate::mesh::HashMap::default();
                 for b in &a.batches {
                     for row in b.rows.chunks_exact(w.max(1)) {
                         let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| row[i]).collect() };
@@ -3649,7 +3630,7 @@ impl Worker {
                             })
                         }
                         "count" | "sum" => {
-                            if n < -(1i128 << 60) || n >= (1i128 << 60) {
+                            if !(-(1i128 << 60)..(1i128 << 60)).contains(&n) {
                                 holes.push((ai, key, "agg_overflow"));
                                 continue;
                             }

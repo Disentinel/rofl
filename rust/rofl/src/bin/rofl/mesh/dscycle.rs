@@ -5,7 +5,8 @@
 
 use crate::mesh::plan::{Program, B, T};
 use crate::mesh::val::{self, Val};
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
+use crate::mesh::HashMap;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Node {
@@ -242,7 +243,7 @@ impl Walk<'_> {
 pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) -> (usize, &'a [Val])) -> Option<String> {
     let w = Walk { prog, comp, rows };
     let mut nodes: Vec<Node> = Vec::new();
-    let mut ids: HashMap<Node, usize> = HashMap::new();
+    let mut ids: HashMap<Node, usize> = HashMap::default();
     let mut succ: Vec<Vec<usize>> = Vec::new();
     let mut todo: Vec<usize> = Vec::new();
     let mut id = |n: Node, nodes: &mut Vec<Node>, succ: &mut Vec<Vec<usize>>, todo: &mut Vec<usize>| -> usize {
@@ -267,7 +268,7 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
             Node::Pat(rel, args) => {
                 for (ri, r) in prog.rules.iter().enumerate().filter(|(_, r)| r.head.rel == rel && !prog.rels[rel].name.starts_with('$')) {
                     let mut s = vec![None; r.nvars];
-                    if r.head.args.iter().zip(&args).all(|(t, a)| a.map_or(true, |v| unify(t, v, &mut s))) {
+                    if r.head.args.iter().zip(&args).all(|(t, a)| a.is_none_or(|v| unify(t, v, &mut s))) {
                         w.walk(ri, r.body.iter().collect(), s, &mut out);
                     }
                 }
@@ -276,7 +277,7 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
                 let ag = &prog.aggs[ai];
                 for (mi, m) in prog.rules.iter().enumerate().filter(|(_, m)| m.head.rel == ag.of) {
                     let mut s = vec![None; m.nvars];
-                    if m.head.args[..ag.group].iter().zip(&key).all(|(t, a)| a.map_or(true, |v| unify(t, v, &mut s))) {
+                    if m.head.args[..ag.group].iter().zip(&key).all(|(t, a)| a.is_none_or(|v| unify(t, v, &mut s))) {
                         w.walk(mi, m.body[ag.skip..].iter().collect(), s, &mut out);
                     }
                 }
@@ -293,7 +294,7 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
         succ[i] = next;
     }
     let comp_of = tarjan(&succ);
-    let mut size: HashMap<usize, usize> = HashMap::new();
+    let mut size: HashMap<usize, usize> = HashMap::default();
     for c in &comp_of {
         *size.entry(*c).or_default() += 1;
     }
@@ -301,7 +302,7 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
     let mut bad: Vec<usize> = (0..nodes.len()).filter(|&i| matches!(nodes[i], Node::Agg(..)) && (size[&comp_of[i]] > 1 || succ[i].contains(&i))).collect();
     bad.sort_by(|a, b| texts[*a].cmp(&texts[*b]));
     let at = *bad.first()?;
-    let mut prev: HashMap<usize, usize> = HashMap::new();
+    let mut prev: HashMap<usize, usize> = HashMap::default();
     let mut queue = VecDeque::from([at]);
     let mut last = at;
     'bfs: while let Some(x) = queue.pop_front() {

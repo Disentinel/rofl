@@ -1,7 +1,7 @@
 //! A value is named by what it is: an integer by itself, a name, a string or a compound term by the hash of its
 //! content. No counter is shared, so any thread or node names the same value the same way.
 
-use std::collections::HashMap;
+use crate::mesh::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 pub type Val = u64;
@@ -86,7 +86,7 @@ pub struct Dict(Vec<Mutex<HashMap<Val, Entry>>>);
 
 pub fn dict() -> &'static Dict {
     static D: OnceLock<Dict> = OnceLock::new();
-    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(HashMap::new())).collect()))
+    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(HashMap::default())).collect()))
 }
 
 impl Dict {

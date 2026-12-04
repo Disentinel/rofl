@@ -6,7 +6,8 @@ use crate::mesh::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
 use crate::mesh::val::{self, Val};
 use rofl::reflect::{BodyElem, Lit, Temporal};
 use rofl::term::{Heap, TermK};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::mesh::HashMap;
 
 pub struct World {
     pub rules: Vec<RRule>,
@@ -59,13 +60,13 @@ pub static PROMISES: std::sync::OnceLock<Vec<Promise>> = std::sync::OnceLock::ne
 /// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
 /// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
 fn tree_holds(rows: &[&[Val]]) -> bool {
-    let mut up: HashMap<Val, Val> = HashMap::with_capacity(rows.len());
+    let mut up: HashMap<Val, Val> = HashMap::with_capacity_and_hasher(rows.len(), Default::default());
     for r in rows {
         if *up.entry(r[1]).or_insert(r[0]) != r[0] {
             return false;
         }
     }
-    let mut mark: HashMap<Val, usize> = HashMap::with_capacity(up.len());
+    let mut mark: HashMap<Val, usize> = HashMap::with_capacity_and_hasher(up.len(), Default::default());
     for (stamp, &n) in up.keys().enumerate() {
         let mut x = Some(n);
         while let Some(y) = x {
@@ -104,7 +105,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
             let rows: Vec<&[Val]> = rows.chunks(ar.max(1)).collect();
             let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
             if !p.tree {
-                let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::new();
+                let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::default();
                 let pick = |r: &[Val], at: &[usize]| at.iter().map(|&i| r[i]).collect::<Vec<Val>>();
                 if rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
                     continue;

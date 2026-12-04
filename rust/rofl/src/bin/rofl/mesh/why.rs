@@ -5,7 +5,7 @@ use crate::mesh::plan::{B, T};
 use crate::mesh::plan::Program;
 use crate::mesh::store::Set;
 use crate::mesh::val;
-use std::collections::{HashMap, HashSet};
+use crate::mesh::{HashMap, HashSet};
 
 pub struct Why<'a> {
     prog: &'a Program,
@@ -20,7 +20,7 @@ pub struct Why<'a> {
     session: Option<&'a mut rofl::session::Session>,
     /// The aggregate about to be told, as its rule reads it here.
     agg_text: Option<String>,
-    rounds: Option<HashMap<String, u32>>,
+    rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
     /// A why of a past tick says a negation without its whynot.
@@ -173,7 +173,7 @@ fn normal(ask: &str) -> String {
 
 impl<'a> Why<'a> {
     pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
-        let mut at = HashMap::new();
+        let mut at = HashMap::default();
         for (w, sh) in sets.iter().enumerate() {
             for (rel, set) in sh.iter().enumerate() {
                 for i in 0..set.n {
@@ -187,7 +187,7 @@ impl<'a> Why<'a> {
                 }
             }
         }
-        Why { prog, sets, at, seen: HashSet::new(), path: HashSet::new(), out: String::new(), heights: HashMap::new(), session, agg_text: None, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::new() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -367,7 +367,7 @@ impl<'a> Why<'a> {
             }
         }
         // an extreme's members are the derivations that reach its value, each its own
-        let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::new();
+        let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::default();
         let mut members: Vec<(u32, String, u64, usize)> = if extreme_of(&ag.op) {
             let mut out = Vec::new();
             for (m, f) in members {
@@ -390,7 +390,7 @@ impl<'a> Why<'a> {
             members.into_iter().map(|(m, f)| (self.height(f), m, f, 0)).collect()
         };
         // a member's derivations, the least signature first: it is the member's, the rest are another
-        let mut alts: HashMap<u64, Vec<usize>> = HashMap::new();
+        let mut alts: HashMap<u64, Vec<usize>> = HashMap::default();
         if !extreme_of(&ag.op) {
             for x in members.iter_mut() {
                 let Some(&(mw, mr, mi)) = self.at.get(&x.2) else { continue };
@@ -489,7 +489,7 @@ impl<'a> Why<'a> {
             }
             // a group whose value is a hole is a cell with no value, its members and seals said all the same
             let mut groups: Vec<(Vec<val::Val>, Option<val::Val>)> = Vec::new();
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             for sh in self.sets {
                 let set = &sh[ag.into];
                 for i in 0..set.n {
@@ -549,7 +549,7 @@ impl<'a> Why<'a> {
                         m.0 = self.height(m.3);
                     }
                     // an extreme's members are the derivations that reach its value, each its own
-                    let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::new();
+                    let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::default();
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
@@ -612,7 +612,7 @@ impl<'a> Why<'a> {
         }
         // a threshold's cell is each quorum a rule read: the first N members, its height the N-th's
         for (t, def) in prog.thrs.iter().enumerate() {
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             for (ri, r) in prog.rules.iter().enumerate().filter(|(_, r)| r.body.iter().any(|b| matches!(b, B::Pos(a) if a.rel == def.cnt))) {
                 if prog.rels[r.head.rel].name.contains("@next[") != next {
                     continue;
@@ -750,12 +750,12 @@ impl<'a> Why<'a> {
                     // through the cell's own earlier values
                     let key = &row[..r.own.unwrap_or(row.len())];
                     let own_past = |s: &Self, p: u64| s.at.get(&p).is_some_and(|&(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
-                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::new()))).cloned().collect();
+                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::default()))).cloned().collect();
                     let wits: Vec<Vec<u64>> = if fresh.is_empty() {
-                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::new()) })).cloned().collect();
+                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::default()) })).cloned().collect();
                         // a value reached only through another lattice's earlier value keeps that history
                         if past.is_empty() {
-                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.rests_on(p, me, &mut HashSet::new()))).collect()
+                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.rests_on(p, me, &mut HashSet::default()))).collect()
                         } else {
                             past
                         }
@@ -1091,7 +1091,7 @@ impl<'a> Why<'a> {
         let prog = self.prog;
         // each derivation: the fact it derives, how it folds its premises, and how many are still open
         let mut ders: Vec<(u64, K, usize, u32)> = Vec::new();
-        let mut by_prem: HashMap<u64, Vec<usize>> = HashMap::new();
+        let mut by_prem: HashMap<u64, Vec<usize>> = HashMap::default();
         let mut heap = BinaryHeap::new();
         let mut add = |f: u64, k: K, ps: Vec<u64>, base: u32, heap: &mut BinaryHeap<Reverse<(u32, u64)>>| {
             let mut ps = ps;
@@ -1198,7 +1198,7 @@ impl<'a> Why<'a> {
             }
         }
         self.joins = Some(joins);
-        let mut done: HashMap<u64, u32> = HashMap::new();
+        let mut done: HashMap<u64, u32> = HashMap::default();
         while let Some(Reverse((h, f))) = heap.pop() {
             if done.contains_key(&f) {
                 continue;
@@ -1236,8 +1236,8 @@ impl<'a> Why<'a> {
             for sh in sets {
                 let set = &sh[rel];
                 let Some(crate::mesh::store::Order::Join(op)) = set.lat else { continue };
-                let mut last: HashMap<Vec<val::Val>, u64> = HashMap::new();
-                let mut keys: HashMap<Vec<val::Val>, Vec<u64>> = HashMap::new();
+                let mut last: HashMap<Vec<val::Val>, u64> = HashMap::default();
+                let mut keys: HashMap<Vec<val::Val>, Vec<u64>> = HashMap::default();
                 for i in 0..set.n {
                     let row = set.row(i).to_vec();
                     let (key, v) = (row[..row.len() - 1].to_vec(), row[row.len() - 1]);
@@ -1284,7 +1284,7 @@ impl<'a> Why<'a> {
     /// something the ones before it did not, then none that the rest count in full.
     fn covers(&self, h1: &HashMap<u64, u32>) -> HashMap<u64, Vec<u64>> {
         let j = self.joins.as_ref().unwrap();
-        let mut out = HashMap::new();
+        let mut out = HashMap::default();
         for (&f, cids) in &j.of_live {
             let Some(&hf) = h1.get(&f) else { continue };
             let Some(&(w, rel, i)) = self.at.get(&f) else { continue };
@@ -1297,7 +1297,7 @@ impl<'a> Why<'a> {
             }).collect();
             order.sort();
             let want = cover_atoms(op, v, v);
-            let mut count: HashMap<val::Val, usize> = HashMap::new();
+            let mut count: HashMap<val::Val, usize> = HashMap::default();
             let mut chosen: Vec<(u64, Vec<val::Val>)> = Vec::new();
             if want.is_empty() {
                 chosen.extend(order.first().map(|x| (x.2, Vec::new())));
@@ -1441,7 +1441,7 @@ impl<'a> Why<'a> {
         if p == f {
             return false;
         }
-        let mut seen: HashMap<u64, Vec<Vec<u64>>> = HashMap::new();
+        let mut seen: HashMap<u64, Vec<Vec<u64>>> = HashMap::default();
         let mut todo = vec![p];
         while let Some(x) = todo.pop() {
             if x == f || seen.contains_key(&x) {
@@ -1454,7 +1454,7 @@ impl<'a> Why<'a> {
             }
             seen.insert(x, ws);
         }
-        let mut ok: HashSet<u64> = HashSet::new();
+        let mut ok: HashSet<u64> = HashSet::default();
         loop {
             let before = ok.len();
             for (x, ws) in &seen {
@@ -1610,7 +1610,7 @@ impl<'a> Why<'a> {
     /// The values a subsumptive fact dominated, each with the rule that says so; five, the rest a digest.
     fn dominates(&mut self, rel: usize, f: u64) {
         let row = self.row(f).unwrap_or_default();
-        let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::new();
+        let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::default();
         for b in self.prog.beaten.lock().unwrap().iter().filter(|b| b.0 == rel) {
             // the last word on a value is its witness at the close
             first.insert(b.1.clone(), (b.2.clone(), b.3.clone()));

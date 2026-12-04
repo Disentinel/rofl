@@ -2,7 +2,7 @@
 //! this evaluation derived put into its store.
 
 use crate::mesh::plan::Program;
-use std::collections::HashMap;
+use crate::mesh::HashMap;
 use crate::mesh::store::Set;
 use crate::mesh::val::{self, Entry, Val};
 use rofl::session::Session;
@@ -29,21 +29,21 @@ pub fn term(s: &mut Session, v: Val) -> Term {
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
 /// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
 pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
-    let mut ids: std::collections::HashMap<u64, u32> = std::collections::HashMap::new();
+    let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
     let mut firings: Vec<(u32, Vec<u64>)> = Vec::new();
-    let mut nexts: std::collections::HashMap<(String, Vec<Val>), u32> = std::collections::HashMap::new();
+    let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
     // a value of a subsumptive relation the front dominated is no fact
-    let beaten: std::collections::HashSet<(usize, Vec<Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
+    let beaten: crate::mesh::HashSet<(usize, Vec<Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
     // a threshold's members, each a fact of its own its count stands on, as the current engine's cell holds them
-    let mut members: std::collections::HashMap<u64, Vec<u32>> = std::collections::HashMap::new();
+    let mut members: crate::mesh::HashMap<u64, Vec<u32>> = crate::mesh::HashMap::default();
     let mut member_firings: Vec<(u32, usize, Vec<u64>)> = Vec::new();
-    let mut thr_rels = std::collections::HashSet::new();
+    let mut thr_rels = crate::mesh::HashSet::default();
     for def in &prog.thrs {
         if !thr_rels.insert(def.of) {
             continue;
         }
-        let (rs, ps) = (s.eval.h.intern(&format!("{}", prog.rels[def.of].name)), s.eval.h.intern("$kernel"));
+        let (rs, ps) = (s.eval.h.intern(&prog.rels[def.of].name.to_string()), s.eval.h.intern("$kernel"));
         for sh in sets {
             let set = &sh[def.of];
             for i in 0..set.n {
@@ -120,7 +120,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         }
     }
     // the values of a subsumptive relation a value of its front dominated, and by which rule
-    let mut last: std::collections::HashMap<(usize, Vec<Val>), (Vec<Val>, String)> = Default::default();
+    let mut last: crate::mesh::HashMap<(usize, Vec<Val>), (Vec<Val>, String)> = Default::default();
     let mut order = Vec::new();
     for (rel, beaten, by, rule) in prog.beaten.lock().unwrap().iter() {
         if last.insert((*rel, beaten.clone()), (by.clone(), rule.clone())).is_none() {
@@ -140,7 +140,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         let rule = s.eval.h.intern(&format!("{}@next", rel.split('[').next().unwrap_or(&rel)));
         s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems: vec![rofl::store::PremRef::Fact(p)] });
     }
-    for (id, skip, w) in member_firings.into_iter().map(|(i, k, w)| (i, k, w)).chain(firings.into_iter().map(|(i, w)| (i, 0, w))) {
+    for (id, skip, w) in member_firings.into_iter().chain(firings.into_iter().map(|(i, w)| (i, 0, w))) {
         let rule = s.eval.h.intern(prog.rules[(w[0] & 0xffff_ffff) as usize].text.split_whitespace().next().unwrap_or("?"));
         let mut prems = Vec::new();
         let mut k = 1;
@@ -199,9 +199,7 @@ pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) 
         Ok(l) => l,
         Err(e) => return (format!("refused: {e}\n"), false),
     };
-    let mut b = rofl::engine::WhynotBounds::default();
-    b.all = all;
-    b.max_depth = depth;
+    let b = rofl::engine::WhynotBounds { all, max_depth: depth, ..Default::default() };
     match s.eval.whynot_text(&lit, &b, Some(q.trim())) {
         Ok((holds, text)) => (format!("{text}\n\n"), holds),
         Err(h) => (format!("{h:?}\n\n"), false),
@@ -239,7 +237,7 @@ fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
     let all: HashMap<U, Vec<(U, u64)>> = prog.unk_via.lock().unwrap().clone();
     let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
     let reaches = |from: &U, to: &U| {
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = crate::mesh::HashSet::default();
         let mut todo = vec![from.clone()];
         while let Some(u) = todo.pop() {
             if u == *to {
@@ -251,13 +249,13 @@ fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
         }
         false
     };
-    let mut chosen: HashMap<U, (U, u64)> = HashMap::new();
+    let mut chosen: HashMap<U, (U, u64)> = HashMap::default();
     for (to, ways) in &all {
         if let Some(w) = ways.iter().find(|w| !reaches(&w.0, to)).or(ways.first()) {
             chosen.insert(to.clone(), w.clone());
         }
     }
-    let mut out = HashMap::new();
+    let mut out = HashMap::default();
     for (to, (mut from, rule)) in chosen.iter().filter(|(to, _)| !inner(to)).map(|(t, f)| (t.clone(), f.clone())) {
         let mut hops = 0;
         while inner(&from) && hops < 16 {

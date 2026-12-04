@@ -26,6 +26,10 @@ use timely::dataflow::channels::pact::Exchange;
 use timely::dataflow::operators::generic::operator::Operator;
 use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 
+/// Maps and sets that iterate in one order on every run, so that an evaluation on one thread is the same each time.
+pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
+pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<std::collections::hash_map::DefaultHasher>>;
+
 static ARGV: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
 
 /// the arguments `rofl mesh` was given, which a round run in a child is given again
@@ -164,7 +168,7 @@ pub fn main(args: Vec<String>) {
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
             if let Some(f) = &staged {
-                let st = world::load(&[f.clone()], &[], Some(true))?;
+                let st = world::load(std::slice::from_ref(f), &[], Some(true))?;
                 let d = val::dict();
                 let firing = (d.atom(&STAGED_FIRING[..STAGED_FIRING.len() - 1]), d.atom("$firing"));
                 let facts = st.facts.into_iter().map(|(n, a, rows)| match n.split_once(STAGED_COUNT) {
@@ -265,7 +269,7 @@ pub fn main(args: Vec<String>) {
         }
         None => Default::default(),
     };
-    let mut wfs_undefined: std::collections::HashSet<(String, u64)> = Default::default();
+    let mut wfs_undefined: crate::mesh::HashSet<(String, u64)> = Default::default();
     let mut declared: Vec<(String, usize)> = Vec::new();
     if let Some(w) = &wfs {
         // a nullary relation is its presence: declared, not given
@@ -369,7 +373,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     let given_shrugs: Vec<u64> = facts.iter().filter(|f| f.0 == "shrug[$kernel]").flat_map(|f| f.2.iter().copied()).collect();
-    let stated: std::collections::HashSet<(String, u64)> = facts.iter().filter(|x| x.0.starts_with("unknown[") && x.1 == 1).flat_map(|x| x.2.iter().map(|v| (x.0.clone(), *v))).collect();
+    let stated: crate::mesh::HashSet<(String, u64)> = facts.iter().filter(|x| x.0.starts_with("unknown[") && x.1 == 1).flat_map(|x| x.2.iter().map(|v| (x.0.clone(), *v))).collect();
     if let Some(f) = &explained {
         let d = val::dict();
         let mut rows = Vec::new();
@@ -649,9 +653,9 @@ pub fn main(args: Vec<String>) {
     }
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
-    let mut given_census: std::collections::HashMap<String, (usize, u64)> = Default::default();
+    let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
     for (n, a, rows) in facts.iter().filter(|(n, _, _)| n.split('[').next().is_some_and(|x| let_go.contains(x))) {
-        let mut seen: std::collections::HashSet<&[u64]> = Default::default();
+        let mut seen: crate::mesh::HashSet<&[u64]> = Default::default();
         let e = given_census.entry(n.clone()).or_default();
         for row in rows.chunks((*a).max(1)).filter(|r| seen.insert(*r)) {
             e.0 += 1;
@@ -665,7 +669,7 @@ pub fn main(args: Vec<String>) {
             None => prog.rel_ix.get(&(name.clone(), ar)).copied(),
         };
         let Some(rel) = rel else { continue };
-        let n = if ar == 0 { 1 } else { rows.len() / ar };
+        let n = rows.len().checked_div(ar).unwrap_or(1);
         let per = n.div_ceil(workers).max(1);
         for (i, w) in by_worker.iter_mut().enumerate() {
             let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
@@ -748,14 +752,14 @@ pub fn main(args: Vec<String>) {
     // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
     type Cells = Vec<(usize, Vec<u64>, u64, u64)>;
     type Steps = Vec<(usize, Vec<u64>, Vec<[u64; 4]>)>;
-    let wide: Arc<Mutex<(Cells, Cells, std::collections::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
+    let wide: Arc<Mutex<(Cells, Cells, crate::mesh::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
     let in_wfs_round = wfs_child.is_some();
     let late_holes: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
     let late_holes2 = Arc::clone(&late_holes);
     let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Vec::new()));
     let next_holes2 = Arc::clone(&next_holes);
-    let asked: Arc<Mutex<std::collections::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
+    let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug;
     let keep_sets = !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
@@ -813,7 +817,7 @@ pub fn main(args: Vec<String>) {
         let debug = Arc::clone(&debug2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
-            let sc = scope.clone();
+            let sc = scope;
             stream
                 .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, info| {
                     // a worker that stopped to send comes back after it read what came meanwhile
@@ -992,7 +996,7 @@ pub fn main(args: Vec<String>) {
                                                 w.3.push((*r, k.clone(), s.clone()));
                                             }
                                             // a cell whose recursion faulted in a descent is left as it was
-                                            let held: std::collections::HashSet<usize> = wk.prog.frozen.keys().map(|x| x.0).collect();
+                                            let held: crate::mesh::HashSet<usize> = wk.prog.frozen.keys().map(|x| x.0).collect();
                                             for &p in &held {
                                                 if wk.cx.faulted.iter().any(|&c| c == p || wk.prog.reaches(p, c)) {
                                                     w.2.insert(p);
@@ -1172,7 +1176,7 @@ pub fn main(args: Vec<String>) {
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
         let cells = lattice_holes(&prog, &results);
         let round: u32 = std::env::var("MESH_HOLED_ROUND").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
-        let cells: std::collections::HashSet<(usize, Vec<u64>)> = cells.into_iter().filter(|c| !moot.contains(c)).collect();
+        let cells: crate::mesh::HashSet<(usize, Vec<u64>)> = cells.into_iter().filter(|c| !moot.contains(c)).collect();
         if round < 4 && prog.widen.is_empty() && (cells.iter().any(|c| !prog.held_holes.contains(c)) || moot.iter().any(|c| !prog.moot.contains(c))) {
             let mut all: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
             for (r, k) in cells.iter().chain(prog.held_holes.iter()).collect::<std::collections::BTreeSet<_>>() {
@@ -1287,7 +1291,7 @@ pub fn main(args: Vec<String>) {
         // the faults of the rules met on the way to the widened values, which the world then reads unknown
         let d = val::dict();
         // only a rule of a widened hull's recursion reads its cell before it closes
-        let inside: std::collections::HashSet<u64> = prog
+        let inside: crate::mesh::HashSet<u64> = prog
             .rules
             .iter()
             .filter(|r| prog.widen.keys().any(|&w| r.head.rel == w || (prog.reaches(w, r.head.rel) && prog.reaches(r.head.rel, w))))
@@ -1323,7 +1327,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     if let Some((_, out)) = &ds_child {
-        let into: std::collections::HashSet<usize> = prog.ds.iter().map(|d| d.0).collect();
+        let into: crate::mesh::HashSet<usize> = prog.ds.iter().map(|d| d.0).collect();
         let unk = unk_rows.lock().unwrap();
         let unk: Vec<(String, usize, Vec<u64>)> = prog.ds.iter().map(|&(i, _)| (format!("?{}", prog.rels[i].name), prog.rels[i].arity, unk.iter().filter(|x| x.0 == i).flat_map(|x| x.1.iter().copied()).collect())).collect();
         let rows = |i: usize| (results[i].0, &results[i].2[..]);
@@ -1559,7 +1563,7 @@ pub fn main(args: Vec<String>) {
         }
         // and the holes of this tick stay in the ticks after it
         let past: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = crate::mesh::HashSet::default();
         let holes: Vec<u64> = holes.chunks(2).filter(|x| seen.insert(x[0])).flatten().copied().collect();
         // a why asked of a staged fact in the next tick is said as this tick derived it
         let mut whys_past: Vec<u64> = Vec::new();
@@ -1662,10 +1666,10 @@ fn rss_mb() -> u64 {
 }
 
 /// The relations only the kernel's own rules (boot.rofl) conclude: the space is the world's rows, not the kernel's.
-static KERNEL_HEADS: std::sync::OnceLock<std::collections::HashSet<String>> = std::sync::OnceLock::new();
+static KERNEL_HEADS: std::sync::OnceLock<crate::mesh::HashSet<String>> = std::sync::OnceLock::new();
 
 /// The heads of boot.rofl's rules that no rule of the world's own concludes.
-fn kernel_heads(f: &str, rules: &[plan::RRule]) -> std::collections::HashSet<String> {
+fn kernel_heads(f: &str, rules: &[plan::RRule]) -> crate::mesh::HashSet<String> {
     let base = |r: &str| r.split('[').next().unwrap_or_default().to_string();
     let text = std::fs::read_to_string(f).unwrap_or_default();
     let mut boot = Vec::new();
@@ -1677,8 +1681,8 @@ fn kernel_heads(f: &str, rules: &[plan::RRule]) -> std::collections::HashSet<Str
         }
         boot.extend(piece.rules);
     }
-    let theirs: std::collections::HashSet<&str> = boot.iter().map(|r| r.text.as_str()).collect();
-    let world: std::collections::HashSet<String> = rules.iter().filter(|r| !theirs.contains(r.text.as_str())).map(|r| base(&r.head.rel)).collect();
+    let theirs: crate::mesh::HashSet<&str> = boot.iter().map(|r| r.text.as_str()).collect();
+    let world: crate::mesh::HashSet<String> = rules.iter().filter(|r| !theirs.contains(r.text.as_str())).map(|r| base(&r.head.rel)).collect();
     boot.iter().map(|r| base(&r.head.rel)).filter(|h| !world.contains(h)).collect()
 }
 
@@ -1736,9 +1740,9 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
 /// THE CONSEQUENCES OF A DOMINATED VALUE ARE WITHDRAWN: a fact that a value since dominated reached stands only by a
 /// derivation that does not rest on one; what stands none is taken out of the answer, as the current engine leaves it.
 fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usize, u64, Vec<u64>)], shown: &[bool]) -> Option<String> {
-    use std::collections::{HashMap, HashSet};
-    let mut at: HashMap<u64, (usize, usize, usize)> = HashMap::new();
-    let mut users: HashMap<u64, Vec<u64>> = HashMap::new();
+    use crate::mesh::{HashMap, HashSet};
+    let mut at: HashMap<u64, (usize, usize, usize)> = HashMap::default();
+    let mut users: HashMap<u64, Vec<u64>> = HashMap::default();
     for (w, sh) in sets.iter().enumerate() {
         for (r, set) in sh.iter().enumerate() {
             if set.w == 0 {
@@ -1756,7 +1760,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         }
     }
     let seeds: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| eval::fid(b.0, &b.1)).collect();
-    let mut reach: HashSet<u64> = HashSet::new();
+    let mut reach: HashSet<u64> = HashSet::default();
     let mut todo: Vec<u64> = seeds.iter().copied().collect();
     while let Some(f) = todo.pop() {
         for &u in users.get(&f).into_iter().flatten() {
@@ -1766,14 +1770,14 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         }
     }
     // the values that dominated each dominated one: what beat it, what beat that, and so on
-    let mut by: HashMap<u64, Vec<u64>> = HashMap::new();
+    let mut by: HashMap<u64, Vec<u64>> = HashMap::default();
     for b in prog.beaten.lock().unwrap().iter() {
         by.entry(eval::fid(b.0, &b.1)).or_default().push(eval::fid(b.0, &b.2));
     }
     let ups: HashMap<u64, HashSet<u64>> = seeds
         .iter()
         .map(|&g| {
-            let mut out = HashSet::new();
+            let mut out = HashSet::default();
             let mut todo = vec![g];
             while let Some(x) = todo.pop() {
                 for &y in by.get(&x).into_iter().flatten() {
@@ -1787,7 +1791,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         .collect();
     // a value of a front stands by any derivation, a dominated value it was reached through its history; any other
     // fact by one that rests on no dominated value
-    let mut stands: HashSet<u64> = HashSet::new();
+    let mut stands: HashSet<u64> = HashSet::default();
     loop {
         let before = stands.len();
         for &f in &reach {
@@ -1934,7 +1938,7 @@ fn one_reason(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) {
         }
     };
     let is_cell = |c: u64| matches!(d.get(c), Some(val::Entry::Func(f, a)) if a.len() == 4 && d.text(f).as_deref() == Some("$lattice"));
-    let mut best: std::collections::HashMap<u64, u8> = Default::default();
+    let mut best: crate::mesh::HashMap<u64, u8> = Default::default();
     for r in results[h].2.chunks(2).filter(|r| is_cell(r[0])) {
         let b = best.entry(r[0]).or_insert(3);
         *b = (*b).min(rank(r[1]));
@@ -1948,8 +1952,8 @@ fn one_reason(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) {
     }
 }
 
-fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> std::collections::HashSet<(usize, Vec<u64>)> {
-    let mut out = std::collections::HashSet::new();
+fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> crate::mesh::HashSet<(usize, Vec<u64>)> {
+    let mut out = crate::mesh::HashSet::default();
     let Some(h) = prog.hole else { return out };
     let d = val::dict();
     for row in results[h].2.chunks(2) {
