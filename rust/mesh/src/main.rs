@@ -1025,6 +1025,11 @@ fn main() {
     if let Some(kept) = stdout_kept {
         unsafe { dup2(kept, 1) };
     }
+    if let Some((i, _)) = &node {
+        let st = stats.lock().unwrap();
+        let sum = |f: fn(&eval::Stats) -> u64| st.iter().map(f).sum::<u64>();
+        eprintln!("engine {i}: firings {}, facts {}, reads {}, probes {}, sent {}", sum(|s| s.firings), sum(|s| s.derived), sum(|s| s.reads), sum(|s| s.probes), sum(|s| s.sent));
+    }
     if let Some((i, addresses)) = &node {
         gather(*i, addresses, &prog, &results, &stats);
     }
