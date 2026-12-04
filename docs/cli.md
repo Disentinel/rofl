@@ -760,9 +760,16 @@ A world over two languages asks for both in one line, e.g. the JS client of a
 Rust server (examples/parity/polyglot):
 `rofl ask 'pg_edge(A, B)' @web_js @web_rust rs-facts.rofl js-facts.rofl net.rofl check.rofl`.
 
-The scanner is a program of its own, never built into the engine:
-`oxc_scan` ships beside `rofl` in each platform package, and a world names it
-as its scanner (*A world that asks for its own input*). A library's rule worlds
+The scanner is a program of its own, never built into the engine. The npm
+package @grafema/rofl carries every library of `domains/` whole (owner,
+2026-12-04: what a default install need not hold is to be kept elsewhere), and
+each platform package lays every library's scanner (`domains/**/scanner/<name>`:
+`oxc_scan`, `ts_tree`, `rs_tree`) beside `rofl`; a world names it as its scanner
+(*A world that asks for its own input*), and a scanner named by a bare name the
+`PATH` does not hold is run from beside the engine. So from the package
+`uses("cs/software/code/graph"). scan_root(graph, "src").` in a `world.rofl`
+scans a folder of any tree-sitter language with no build (`scripts/npm_check.ts`
+holds it). A library's rule worlds
 are checked by `npm test` as `rules_<lib>_<file>` (`rules_net_net-http`), the
 JS model's under the names they always had (`rules_js-dataflow`).
 
@@ -807,6 +814,11 @@ Zig and Objective-C (`ts_tree --langs`) into tree-sitter's tree, book
 description in `lang/` says (a table of which kinds of its grammar declare,
 call, read a member, inherit, import, and a rule or two where a language does
 more), and `graph.rofl` reads the roles:
+
+From the npm package a `world.rofl` of `uses("cs/software/code/graph").` and
+`scan_root(graph, "src").` scans `src/` itself and is kept: `ts_tree` names each
+file and folder it read (`-- reads:`), so an edited or added file is scanned
+again. From the tree:
 
 ```sh
 cargo build --release --manifest-path domains/cs/software/code/graph/scanner/ts_tree/Cargo.toml

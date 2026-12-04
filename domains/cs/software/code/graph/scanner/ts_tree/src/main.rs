@@ -313,8 +313,9 @@ fn header_lang(files: &[(String, &'static str)]) -> &'static str {
     }
 }
 
-fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>) {
+fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>) {
     let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
+    dirs.push(rel.to_string());
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
@@ -323,7 +324,7 @@ fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>) {
         let Ok(t) = e.file_type() else { continue };
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, files);
+                walk(dir, &r, files, dirs);
             }
         } else if t.is_file() {
             if let Some(l) = lang_of(&name) {
@@ -387,8 +388,8 @@ fn main() {
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let mut files = Vec::new();
-    walk(dir, "", &mut files);
+    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    walk(dir, "", &mut files, &mut dirs);
     let heads = header_lang(&files);
     for (r, l) in files.iter_mut() {
         if r.ends_with(".h") {
@@ -424,7 +425,12 @@ fn main() {
         }
     }
     eprintln!("ts_tree: {} files, {} with a part the grammar could not read", files.len(), unread);
+    // what was read, so that a kept world knows when the scan is stale: each file, and each folder for a file added
+    let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let write = |w: &mut dyn std::io::Write| {
+        for f in files.iter().map(|(r, _)| r).chain(dirs.iter()) {
+            writeln!(w, "-- reads: {}", abs.join(f).display()).unwrap();
+        }
         for (_, text, _) in &done {
             w.write_all(text.as_bytes()).unwrap();
         }
