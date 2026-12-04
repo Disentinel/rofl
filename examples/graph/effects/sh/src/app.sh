@@ -17,3 +17,5 @@ ask() { read -r x; mapfile -t y; }
 say() { echo hi; printf '%s\n' hi; tput clear; }
 lookup() { command -v git; builtin cd /; }
 cleanup() { say; }
+curl() { echo "not the curl of the system"; }
+fetch_raw() { command curl -s http://x; }

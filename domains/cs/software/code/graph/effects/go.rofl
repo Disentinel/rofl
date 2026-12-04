@@ -107,7 +107,7 @@ api_effect(go, "os", "RemoveAll", disk_delete).
 api_effect(go, "os", "Stat", disk_meta).
 api_effect(go, "os", "Lstat", disk_meta).
 api_effect(go, "os", "Getwd", disk_meta).
-api_effect(go, "os", "Chdir", disk_meta).
+api_effect(go, "os", "Chdir", proc_state).
 api_effect(go, "io/ioutil", "ReadFile", disk_read).
 api_effect(go, "io/ioutil", "ReadDir", disk_read).
 api_effect(go, "io/ioutil", "WriteFile", disk_write).
@@ -267,40 +267,40 @@ api_effect(go, "fmt", "Println", stdout).
 api_effect(go, "fmt", "Scan", stdin).
 api_effect(go, "fmt", "Scanf", stdin).
 api_effect(go, "fmt", "Scanln", stdin).
-api_effect(go, "log", "Print", stdout).
-api_effect(go, "log", "Printf", stdout).
-api_effect(go, "log", "Println", stdout).
-api_effect(go, "log", "Fatal", stdout).
-api_effect(go, "log", "Fatalf", stdout).
-api_effect(go, "log", "Fatalln", stdout).
-api_effect(go, "log", "Panic", stdout).
-api_effect(go, "log", "Panicf", stdout).
-api_effect(go, "log", "Panicln", stdout).
+api_effect(go, "log", "Print", stderr).
+api_effect(go, "log", "Printf", stderr).
+api_effect(go, "log", "Println", stderr).
+api_effect(go, "log", "Fatal", stderr).
+api_effect(go, "log", "Fatalf", stderr).
+api_effect(go, "log", "Fatalln", stderr).
+api_effect(go, "log", "Panic", stderr).
+api_effect(go, "log", "Panicf", stderr).
+api_effect(go, "log", "Panicln", stderr).
 api_effect(go, "log", "Fatal", proc_exit).
 api_effect(go, "log", "Fatalf", proc_exit).
 api_effect(go, "log", "Fatalln", proc_exit).
-api_effect(go, "log/slog", "Debug", stdout).
-api_effect(go, "log/slog", "Info", stdout).
-api_effect(go, "log/slog", "Warn", stdout).
-api_effect(go, "log/slog", "Error", stdout).
-api_effect(go, "log/slog", "DebugContext", stdout).
-api_effect(go, "log/slog", "InfoContext", stdout).
-api_effect(go, "log/slog", "WarnContext", stdout).
-api_effect(go, "log/slog", "ErrorContext", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Print", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Printf", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Println", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Info", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Infof", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Infoln", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Warn", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Warnf", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Error", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Errorf", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Debug", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Debugf", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Fatal", stdout).
-api_effect(go, "github.com/sirupsen/logrus", "Fatalf", stdout).
+api_effect(go, "log/slog", "Debug", stderr).
+api_effect(go, "log/slog", "Info", stderr).
+api_effect(go, "log/slog", "Warn", stderr).
+api_effect(go, "log/slog", "Error", stderr).
+api_effect(go, "log/slog", "DebugContext", stderr).
+api_effect(go, "log/slog", "InfoContext", stderr).
+api_effect(go, "log/slog", "WarnContext", stderr).
+api_effect(go, "log/slog", "ErrorContext", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Print", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Printf", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Println", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Info", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Infof", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Infoln", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Warn", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Warnf", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Error", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Errorf", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Debug", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Debugf", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Fatal", stderr).
+api_effect(go, "github.com/sirupsen/logrus", "Fatalf", stderr).
 api_effect(go, "github.com/sirupsen/logrus", "Fatal", proc_exit).
 api_effect(go, "github.com/sirupsen/logrus", "Fatalf", proc_exit).
 
@@ -405,3 +405,43 @@ api_effect(go, "time.NewTimer", "Reset", sleep).
 api_effect(go, "os", "Stderr", stderr).  api_effect(go, "os", "Stdout", stdout).  api_effect(go, "os", "Stdin", stdin).
 api_effect(go, "os", "Args", os_info).
 api_stream(go, "fmt", "Fprintf", 0, "").  api_stream(go, "fmt", "Fprintln", 0, "").  api_stream(go, "fmt", "Fprint", 0, "").
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(go, "github.com/stretchr/testify/assert", "Equal").  api_none(go, "github.com/stretchr/testify/require", "NoError").
+api_none(go, "net/http/httptest", "NewRecorder").  api_none(go, "len", "").  api_none(go, "github.com/stretchr/testify/assert", "Contains").
+api_none(go, "net/http", "NewRequest").  api_none(go, "github.com/stretchr/testify/require", "Error").
+api_none(go, "net/http/httptest.NewRecorder", "Header").
+api_none(go, "github.com/stretchr/testify/assert", "Empty").  api_none(go, "make", "").  api_none(go, "string", "").
+api_none(go, "github.com/stretchr/testify/assert", "True").  api_none(go, "github.com/stretchr/testify/assert", "Len").
+api_none(go, "github.com/stretchr/testify/assert", "False").  api_none(go, "errors", "New").  api_none(go, "new", "").
+api_none(go, "panic", "").  api_none(go, "github.com/stretchr/testify/assert", "Nil").  api_none(go, "net/http/httptest", "NewRequest").
+api_none(go, "int64", "").  api_none(go, "strings", "NewReader").
+api_none(go, "append", "").  api_none(go, "fmt", "Sprintf").
+api_none(go, "github.com/stretchr/testify/assert", "JSONEq").  api_none(go, "reflect", "ValueOf").  api_none(go, "html/template", "New").
+api_none(go, "html/template", "Must").  api_none(go, "github.com/stretchr/testify/assert", "NotNil").
+api_none(go, "github.com/stretchr/testify/assert", "EqualValues").
+api_none(go, "mime/multipart", "NewWriter").  api_none(go, "github.com/stretchr/testify/assert", "NoError").
+api_none(go, "bytes", "NewBufferString").  api_none(go, "strconv", "Itoa").  api_none(go, "strings", "Split").  api_none(go, "int32", "").
+api_none(go, "html/template.New", "Parse").
+api_none(go, "fmt", "Errorf").  api_none(go, "sync/atomic", "AddInt64").  api_none(go, "strings", "ReplaceAll").
+api_none(go, "github.com/stretchr/testify/assert", "NotEmpty").  api_none(go, "github.com/stretchr/testify/assert", "NotContains").
+api_none(go, "github.com/stretchr/testify/assert", "InDelta").  api_none(go, "int", "").  api_none(go, "strings", "Contains").
+api_none(go, "mime/multipart.NewWriter", "FormDataContentType").  api_none(go, "int8", "").
+api_none(go, "github.com/stretchr/testify/assert", "Regexp").  api_none(go, "copy", "").  api_none(go, "uint64", "").
+api_none(go, "strings", "Repeat").  api_none(go, "reflect.ValueOf", "Kind").  api_none(go, "html/template.New", "Delims").
+api_none(go, "github.com/stretchr/testify/require", "ErrorIs").  api_none(go, "uint", "").  api_none(go, "sync/atomic", "LoadInt32").
+api_none(go, "net", "ParseIP").  api_none(go, "mime/multipart.NewWriter", "SetBoundary").
+api_none(go, "google.golang.org/protobuf/proto", "Marshal").  api_none(go, "float64", "").  api_none(go, "float32", "").
+api_none(go, "errors", "Is").  api_none(go, "uint16", "").  api_none(go, "sync/atomic", "LoadInt64").  api_none(go, "strings", "TrimSpace").
+api_none(go, "strconv", "ParseInt").  api_none(go, "reflect.ValueOf", "Pointer").  api_none(go, "reflect", "TypeOf").
+api_none(go, "github.com/stretchr/testify/assert", "NotEqual").
+api_none(go, "github.com/stretchr/testify/assert", "Exactly").  api_none(go, "bytes", "NewReader").
+api_none(go, "unicode/utf8", "EncodeRune").  api_none(go, "uint8", "").  api_none(go, "time.Time", "Equal").  api_none(go, "time", "Date").
+api_none(go, "strings", "ToLower").  api_none(go, "strings", "IndexByte").  api_none(go, "strings", "HasSuffix").
+api_none(go, "strings", "HasPrefix").  api_none(go, "strings", "Count").  api_none(go, "reflect.ValueOf", "Elem").
+api_none(go, "reflect", "New").  api_none(go, "path/filepath", "Join").  api_none(go, "min", "").
+api_none(go, "go.mongodb.org/mongo-driver/v2/bson", "Marshal").  api_none(go, "errors.New", "Error").
+api_none(go, "encoding/base64", "EncodeToString").  api_none(go, "context", "Background").  api_none(go, "time", "Unix").
+api_none(go, "time", "ParseInLocation").  api_none(go, "sync/atomic", "StoreInt32").  api_none(go, "strings", "Join").
+api_none(go, "strings", "EqualFold").  api_none(go, "strings", "Cut").  api_none(go, "strconv", "ParseUint").
+api_none(go, "strconv", "FormatInt").  api_none(go, "reflect.New", "Elem").  api_none(go, "recover", "").
+api_none(go, "net/url", "QueryUnescape").  api_none(go, "net/url", "QueryEscape").  api_none(go, "net/http", "HandlerFunc").

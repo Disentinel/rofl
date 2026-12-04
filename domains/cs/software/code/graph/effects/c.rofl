@@ -238,10 +238,10 @@ api_effect(c, "statfs", "", disk_meta).
 api_effect(objc, "statfs", "", disk_meta).
 api_effect(c, "getcwd", "", disk_meta).
 api_effect(objc, "getcwd", "", disk_meta).
-api_effect(c, "chdir", "", disk_meta).
-api_effect(objc, "chdir", "", disk_meta).
-api_effect(c, "fchdir", "", disk_meta).
-api_effect(objc, "fchdir", "", disk_meta).
+api_effect(c, "chdir", "", proc_state).
+api_effect(objc, "chdir", "", proc_state).
+api_effect(c, "fchdir", "", proc_state).
+api_effect(objc, "fchdir", "", proc_state).
 api_effect(c, "flock", "", disk_meta).
 api_effect(objc, "flock", "", disk_meta).
 api_effect(c, "lockf", "", disk_meta).
@@ -385,7 +385,7 @@ api_effect(objc, "getrandom", "", random).
 api_effect(c, "getentropy", "", random).
 api_effect(objc, "getentropy", "", random).
 
--- stdin, stdout (fprintf and vfprintf are stdout: the stream is an argument the model does not read, and stderr is stdout here)
+-- stdin, stdout (fprintf and vfprintf are stdout where the stream is not one the model names: api_stream, at the end)
 api_effect(c, "printf", "", stdout).
 api_effect(objc, "printf", "", stdout).
 api_effect(c, "vprintf", "", stdout).
@@ -421,3 +421,65 @@ api_stream(c, "fprintf", "", 0, "").  api_stream(c, "vfprintf", "", 0, "").  api
 api_stream(c, "putc", "", 1, "").  api_stream(c, "fwrite", "", 3, "").
 api_effect(c, "stderr", "", stderr).  api_effect(c, "stdout", "", stdout).
 api_effect(c, "pthread_create", "", thread_start).  api_effect(c, "thrd_create", "", thread_start).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(c, "RUN_TEST_CASE", "").  api_none(c, "RUN_TEST_GROUP", "").  api_none(c, "STRCMP_EQUAL", "").
+api_none(c, "TEST", "").  api_none(c, "TEST_ASSERT_BITS", "").  api_none(c, "TEST_ASSERT_BYTES_EQUAL", "").
+api_none(c, "TEST_ASSERT_DOUBLE_IS_DETERMINATE", "").  api_none(c, "TEST_ASSERT_DOUBLE_IS_NAN", "").
+api_none(c, "TEST_ASSERT_DOUBLE_IS_NOT_DETERMINATE", "").  api_none(c, "TEST_ASSERT_DOUBLE_WITHIN", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX16", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX32", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_HEX8", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_INT", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_MEMORY", "").
+api_none(c, "TEST_ASSERT_EACH_EQUAL_UINT16", "").  api_none(c, "TEST_ASSERT_EACH_EQUAL_UINT32", "").  api_none(c, "TEST_ASSERT_EQUAL", "").
+api_none(c, "TEST_ASSERT_EQUAL_DOUBLE", "").  api_none(c, "TEST_ASSERT_EQUAL_DOUBLE_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_FLOAT", "").  api_none(c, "TEST_ASSERT_EQUAL_FLOAT_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX", "").
+api_none(c, "TEST_ASSERT_EQUAL_HEX16", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX32", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX64", "").
+api_none(c, "TEST_ASSERT_EQUAL_HEX64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_HEX8", "").  api_none(c, "TEST_ASSERT_EQUAL_INT", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT16", "").  api_none(c, "TEST_ASSERT_EQUAL_INT16_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT32", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT32_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT64", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT8", "").
+api_none(c, "TEST_ASSERT_EQUAL_INT8_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_INT_MESSAGE", "").
+api_none(c, "TEST_ASSERT_EQUAL_MEMORY", "").  api_none(c, "TEST_ASSERT_EQUAL_MEMORY_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_PRINT_FLOATING", "").
+api_none(c, "TEST_ASSERT_EQUAL_PRINT_NUMBERS", "").  api_none(c, "TEST_ASSERT_EQUAL_PRINT_UNSIGNED_NUMBERS", "").
+api_none(c, "TEST_ASSERT_EQUAL_PTR", "").  api_none(c, "TEST_ASSERT_EQUAL_PTR_ARRAY", "").
+api_none(c, "TEST_ASSERT_EQUAL_PTR_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_STRING", "").
+api_none(c, "TEST_ASSERT_EQUAL_STRING_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_STRING_LEN", "").
+api_none(c, "TEST_ASSERT_EQUAL_STRING_MESSAGE", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT16", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT32", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT64", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT64_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT8", "").
+api_none(c, "TEST_ASSERT_EQUAL_UINT8_ARRAY", "").  api_none(c, "TEST_ASSERT_EQUAL_UINT_ARRAY", "").  api_none(c, "TEST_ASSERT_FALSE", "").
+api_none(c, "TEST_ASSERT_FALSE_MESSAGE", "").  api_none(c, "TEST_ASSERT_FLOAT_IS_DETERMINATE", "").
+api_none(c, "TEST_ASSERT_FLOAT_IS_NOT_DETERMINATE", "").  api_none(c, "TEST_ASSERT_FLOAT_WITHIN", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_HEX16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_HEX32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_HEX8", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_INT", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_INT16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_INT32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_INT8", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_UINT", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_UINT16", "").
+api_none(c, "TEST_ASSERT_GREATER_THAN_UINT32", "").  api_none(c, "TEST_ASSERT_GREATER_THAN_UINT8", "").
+api_none(c, "TEST_ASSERT_HEX16_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX16_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_HEX32_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX32_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_HEX64_WITHIN", "").  api_none(c, "TEST_ASSERT_HEX8_WITHIN", "").
+api_none(c, "TEST_ASSERT_HEX8_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_INT16_WITHIN", "").
+api_none(c, "TEST_ASSERT_INT32_WITHIN", "").  api_none(c, "TEST_ASSERT_INT64_WITHIN", "").  api_none(c, "TEST_ASSERT_INT8_WITHIN", "").
+api_none(c, "TEST_ASSERT_INT_WITHIN", "").  api_none(c, "TEST_ASSERT_INT_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_LESS_THAN", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_HEX16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_HEX32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_HEX8", "").  api_none(c, "TEST_ASSERT_LESS_THAN_INT", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_INT16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_INT32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_INT8", "").  api_none(c, "TEST_ASSERT_LESS_THAN_UINT", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_UINT16", "").  api_none(c, "TEST_ASSERT_LESS_THAN_UINT32", "").
+api_none(c, "TEST_ASSERT_LESS_THAN_UINT8", "").  api_none(c, "TEST_ASSERT_MEMORY_ALL_FREE_LIFO_ORDER", "").
+api_none(c, "TEST_ASSERT_NOT_EQUAL", "").  api_none(c, "TEST_ASSERT_NOT_NULL", "").  api_none(c, "TEST_ASSERT_NOT_NULL_MESSAGE", "").
+api_none(c, "TEST_ASSERT_NULL", "").  api_none(c, "TEST_ASSERT_NULL_MESSAGE", "").  api_none(c, "TEST_ASSERT_POINTERS_EQUAL", "").
+api_none(c, "TEST_ASSERT_TRUE", "").  api_none(c, "TEST_ASSERT_TRUE_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT16_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT16_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT32_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT32_WITHIN_MESSAGE", "").  api_none(c, "TEST_ASSERT_UINT64_WITHIN", "").
+api_none(c, "TEST_ASSERT_UINT8_WITHIN", "").  api_none(c, "TEST_ASSERT_UINT8_WITHIN_MESSAGE", "").
+api_none(c, "TEST_ASSERT_UINT_WITHIN", "").  api_none(c, "TEST_ASSERT_UINT_WITHIN_MESSAGE", "").  api_none(c, "TEST_CASE", "").
+api_none(c, "TEST_FAIL_MESSAGE", "").  api_none(c, "TEST_GROUP", "").  api_none(c, "TEST_IGNORE", "").
+api_none(c, "TEST_IGNORE_MESSAGE", "").  api_none(c, "TEST_PASS", "").  api_none(c, "TEST_PROTECT", "").
+api_none(c, "UNITY_INTERNAL_PTR", "").  api_none(c, "UNITY_SET_DETAILS", "").  api_none(c, "UNITY_TEST_FAIL", "").
+api_none(c, "UT_PTR_SET", "").  api_none(c, "calloc", "").  api_none(c, "fabs", "").  api_none(c, "free", "").  api_none(c, "isinf", "").
+api_none(c, "isnan", "").  api_none(c, "malloc", "").  api_none(c, "memcpy", "").  api_none(c, "memset", "").  api_none(c, "realloc", "").
+api_none(c, "sprintf", "").  api_none(c, "strcmp", "").  api_none(c, "strcpy", "").  api_none(c, "strlen", "").  api_none(c, "strncmp", "").
+api_none(c, "strstr", "").  api_none(c, "tolower", "").

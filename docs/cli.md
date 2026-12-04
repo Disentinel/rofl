@@ -867,14 +867,43 @@ rofl ask 'effect_named[effect](Fn, E)' @cs/software/code/graph $G/effects.rofl $
 
 `effect_named[effect](Fn, E)` is each function (or file, for code at its top)
 by its qualified name and an effect of the vocabulary `effect(E, Area)`
-(net, disk, os, time, random, io; stderr apart from stdout, thread_start):
+(net, disk, os, time, random, io; stderr apart from stdout, thread_start, proc_state: the process changes its own directory, umask, user or limits):
 by a library call it makes (`call_effect[effect](C, E)`), a library value it
 reads and uses (`read_effect[effect](O, E)`: `os.environ[k]`, `ENV["K"]`,
 `process.env.X`, `System.err`), a C++ declaration that constructs
 (`decl_effect[effect](D, E)`: `std::ifstream in(p);`), or a corpus function
 it calls by a proof. Where a table names the argument that decides, its
-value decides: the mode of `open`/`fopen` (`api_mode`), the stream of
-`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`).
+value decides: the mode of `open`/`fopen` (`api_mode`, a language's own
+letters by `api_mode_letter`: PHP's `c`), the stream of
+`fprintf`/`print(file=)`/`fmt.Fprintln` (`api_stream`), the number of
+arguments (`api_argc`: Swift and Kotlin `Date()` read the clock and `Date(t)`
+does not, C++ `std::remove(p)` deletes and `std::remove(b, e, v)` is the
+algorithm, Elixir `IO.puts(x)` is stdout), an argument's label (`api_label`:
+Swift `Data(contentsOf: u)`), or a literal argument (`api_arg_lit`: Elixir
+`IO.puts(:stderr, x)`; a device the model cannot name says nothing). A member
+of a value read is written when assigned or deleted (`process.env.X = v`,
+`delete process.env.X`, `del os.environ[k]` are env_write), and a method
+called on it is that value's (`os.environ.update(d)`). A member a corpus
+module does not declare, called (Lua's `fs.delete` of a table luarocks fills
+at load time), is one of the corpus functions of that name and has the
+effects each of them has (`open_mod_call[effect]`). Zig reads a name bound to
+a std chain as the chain (`const posix = std.posix;`) and has the rows of
+0.16's `std.Io`. A mapping a table indexes passed whole to a call is read
+whole (`dict(os.environ)`, `env=os.environ`); Lua's `io.open` reads its mode,
+and `ok, m = pcall(require, "x")` binds `m` as `require` would, also into a
+local declared before; a package written out (`java.util.Date()` in Kotlin,
+Java, Scala) roots as its import would; Haskell's `hPutStrLn stderr` writes
+where its handle says. A generator made with a seed (`Random(42)`, `api_seed`)
+and its methods say nothing. pytest's `monkeypatch` parameter is a MonkeyPatch
+(`api_param`): `setenv` is env_write, `setitem(os.environ, k, v)` writes the
+mapping its argument is (`api_arg_map`).
+Where the model stops is said too: `effect_open[effect](F)` holds when F, or
+a function it reaches by a proof, makes a call the model neither places nor
+finds in a table (a library API no row says, a call of a value, a name several
+symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+`effect_free[effect](F)` is a function with no effect and none open: every
+call it makes is placed, or said by an `api_none` row to do nothing outside
+(`len`, `sprintf`, `tostring`, test assertions).
 `api_unknown[effect](L, Root, Key, N)` lists the library calls no row says,
 most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.
