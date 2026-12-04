@@ -399,9 +399,11 @@ export class Host {
       const shown = { ...q, line: q.rules ? `${q.line}, where ${q.rules.join(' ')}` : q.line };
       return [{ ...a, kind: q.kind, lit: owned(q.lit), q: shown }, ...(q.also ?? []).map((x) => ({ ...a, kind: q.kind, lit: owned(x.lit), q: { ...shown, ...x } }))];
     }));
-    // the cells alone over the code's evaluated model, when they write nothing the model reads and read nothing but its conclusions: an edit to a cell then costs the cells
+    // the cells alone over the code's evaluated model, when they write nothing the model reads and read nothing but its conclusions: an edit to a cell then
+    // costs the cells. Only where the host's own world is the engine's: a fork of the Rust engine's evaluated world costs that world twice over (freezing
+    // it, then clearing what it derived), so there the cells go in with the code (f_nb_cells_over_a_fork_cost_the_world)
     const over = [...reads].filter((r) => !heads.has(r));
-    const layered = !!this.shell && Object.keys(files).length > 0
+    const layered = !this.engine.loaded && !!this.shell && Object.keys(files).length > 0
       && ![...heads].some((r) => this.modelRels.has(r) || sc.rels.has(r))
       && !over.some((r) => this.kernelRels.has(r))
       && asks.every((as, i) => refused.has(i) || as.every((a) => a.kind !== 'excise' && !this.kernelRels.has(relOf(a.lit))));
@@ -433,19 +435,13 @@ export class Host {
     lap('model');
     // not layered: the engine evaluates the code and the cells together
     const all = texts.filter((x) => x.trim()).join('\n');
-    let f: Rofl, forked: ReturnType<NonNullable<Engine['over']>> | undefined;
+    let f: Rofl;
     if (!base) {
       try {
         const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop });
         r.errors.forEach((e, i) => outs[i].errors.push(...e));
         f = r.world; partial ||= f.store.partialEval;
       } catch (e) { return done((e as Error).message); }
-      lap('fork'); lap('load');
-    } else if (this.engine.over && remote(base)) {
-      // the cells in a fork of the engine's own world, which keeps the model's conclusions where they were derived
-      try { forked = this.engine.over(base, texts, [...heads], { budget: BUDGET, stop }); } catch (e) { return done((e as Error).message); }
-      forked!.errors.forEach((e, i) => outs[i].errors.push(...e));
-      f = forked!.world; partial ||= f.store.partialEval;
       lap('fork'); lap('load');
     } else {
       f = this.shell!.fork();
@@ -459,11 +455,9 @@ export class Host {
       try { partial ||= f.evaluate(BUDGET).partial; } catch (e) { return done((e as Error).message); }
     }
     evaluatedWorld = f;
-    // the model's rows are read in its own world, unless the cells' world holds them too
-    const lower = forked ? null : base;
     lap('evaluate');
     // a proof reads the cells' facts in their world and the model's in the kept one, so a why walks down into the model without evaluating it again
-    const w = base && !forked ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
+    const w = base ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
     // a whynot over more than one file is also a table of the files: a file is the key prefix of its nodes
     const vols = [...new Map(Object.entries(nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file]))];
     const byFile = (lit: string): FileRow[] | undefined => {
@@ -472,7 +466,7 @@ export class Host {
       try { rows = w.whynotFiles(lit, vols, { all: this.rows === Infinity }).filter((r) => r.found || r.stops.length); } catch { return; }
       return rows.length < 2 ? undefined : rows.map((r) => ({ file: r.file, found: r.found, stops: r.stops.map((x) => plain(vocab.sayAll(x))), why: plain(vocab.sayAll(r.text)) }));
     };
-    unresolved = (lower ?? f).query('unresolved_relative[code](F, L, S)').rows.map((r) => `${unquote(r.bindings.F)}:${r.bindings.L} ${r.bindings.S}`).sort();
+    unresolved = (base ?? f).query('unresolved_relative[code](F, L, S)').rows.map((r) => `${unquote(r.bindings.F)}:${r.bindings.L} ${r.bindings.S}`).sort();
     this.last = w;
     // a relation the cells read and nothing defines, a cell's left-out rule the usual cause: what rests on it is empty for no reason in the code
     /** A rule's positive conditions, each with the constants its equalities give its variables (`T = platfrom`, `F is "src/a.ts"`), and
@@ -534,7 +528,7 @@ export class Host {
         if (i === ordered.length) return true;
         const l = ordered[i];
         if (l.persp.k !== 'a' || l.args.some((t) => t.k === 'f')) return undefined;
-        const store = (lower && !heads.has(l.rel) ? lower : f).store, val = (t: Term) => t.k === 'v' ? b.get(t.name) : canonTerm(t);
+        const store = (base && !heads.has(l.rel) ? base : f).store, val = (t: Term) => t.k === 'v' ? b.get(t.name) : canonTerm(t);
         const pos = l.args.flatMap((t, k) => val(t) === undefined ? [] : [k]);
         const rows = (pos.length && store.indexed(l.rel, l.persp.name) ? store.argMatches(l.rel, l.persp.name, l.args.length, pos, pos.map((k) => val(l.args[k])!)) : null) ?? store.relPersp(l.rel, l.persp.name);
         let gaveUp = false;
@@ -559,7 +553,7 @@ export class Host {
       const out = new Set<string>();
       columns.set(key, out);
       let steps = VACUITY_STEPS;
-      for (const r of (lower && !heads.has(l.rel) ? lower : f).store.relPersp(l.rel, (l.persp as { name: string }).name)) { if (--steps < 0) break; if (r.args.length === l.args.length) out.add(canonTerm(r.args[k])); }
+      for (const r of (base && !heads.has(l.rel) ? base : f).store.relPersp(l.rel, (l.persp as { name: string }).name)) { if (--steps < 0) break; if (r.args.length === l.args.length) out.add(canonTerm(r.args[k])); }
       return out;
     };
     const plainOf = (c: string) => c.replace(/^["'`]|["'`]$/g, '');
@@ -657,7 +651,7 @@ export class Host {
           if (a.kind === 'excise' || a.kind === 'draw') continue;
           const english = a.q && { line: a.q.line, note: a.q.note };
           if (a.q?.blank) {
-            const b = a.q.blank, over = lower && !heads.has(relOf(a.lit)) ? lower : f, q = over.query(owned(b.lit));
+            const b = a.q.blank, over = base && !heads.has(relOf(a.lit)) ? base : f, q = over.query(owned(b.lit));
             outs[i].errors.push(`${a.text}: ${b.say([...new Set(q.rows.map((r) => r.bindings[b.v]).filter(Boolean).map((x) => x.startsWith('"') ? unquote(x) : x))])}`); continue;
           }
           try {
@@ -666,7 +660,7 @@ export class Host {
           } catch (e) { outs[i].errors.push(`${a.text}: ${(e as Error).message}`); continue; }
           if (conjunction(a.lit)) { outs[i].errors.push(`${a.text}: a question is one literal; write a rule that joins these and ask its head`); continue; }
           if (this.foreign.has(relOf(a.lit)) && !/^\w+\[/.test(a.lit)) { outs[i].lines.push({ unasked: NOT_OURS(relOf(a.lit), home), kind: a.kind, text: a.text, lit: a.lit, rows: [], total: 0, ok: false }); continue; }
-          const q = (lower && !heads.has(relOf(a.lit)) ? lower : f).query(a.lit);
+          const q = (base && !heads.has(relOf(a.lit)) ? base : f).query(a.lit);
           if (q.error) { outs[i].errors.push(`${a.text}: ${q.error}`); continue; }
           const rows = q.rows.slice(0, this.rows).map((r) => { const literal = ground(a.lit, r.bindings); return { literal: plain(literal), sentence: plain(vocab.say(literal) ?? literal) }; });
           if (a.kind === 'never' || a.kind === 'unsure') seen[a.kind === 'never' ? 'failing' : 'blind'].push(...q.rows.map((r) => Object.values(r.bindings)));
@@ -722,7 +716,7 @@ export class Host {
     // a picture's word the model names too is read where the notebook wrote it, as the picture's
     const pic = (lit: string) => this.pictures.includes(relOf(lit)) ? PIC + lit : lit;
     const world = (r: Rofl, proofsOf: Rofl): World => ({
-      rows: (lit) => { lit = pic(lit); const q = (lower && r === f && !heads.has(relOf(lit)) ? lower : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
+      rows: (lit) => { lit = pic(lit); const q = (base && r === f && !heads.has(relOf(lit)) ? base : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
       from: (lit) => {
         const wit = proofsOf.store.witnessOf(keyOf(pic(lit))); if (!wit) return null;
         const keys = wit.prems.flatMap((p) => p.t === 'fact' ? [p.key] : []);

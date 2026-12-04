@@ -67,14 +67,6 @@ export class RustEngine implements Engine {
     return this.world(session, walls, ev);
   }
 
-  over(world: Rofl, texts: string[], rels: string[], walls: Walls): { world: Rofl; errors: string[][] } | undefined {
-    const from = this.sessions.get(world);
-    if (from === undefined) return undefined;
-    const session = this.slot('cells', from);
-    if (rels.length) this.limited({ op: 'assert', session, rofl: asksOf(rels) }, walls.stop);
-    return this.cells(session, texts, walls);
-  }
-
   /** A fresh fork of `from` in `slot`, the world the slot held and the excised ones closed. */
   private slot(slot: 'base' | 'cells', from: number): number {
     if (this.worlds[slot]) this.call({ op: 'close', session: this.worlds[slot] });
