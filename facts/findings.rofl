@@ -15007,6 +15007,9 @@ finding_note(f_a_code_graph_of_any_language_by_tree_sitter,
 
 finding(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, defect).
 recorded(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, "2026-12-02").
+addressed_by(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads, "rust/rofl/src/bin/rofl/mesh/image.rs").
+finding_note(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads,
+  "2026-12-04: the world of `rofl ask` is now kept as mesh's rows (mesh/image.rs), and a file gone or edited makes it evaluated anew, not taken by delta: the repro (symbol[graph](S, K, N) over examples/graph/py then go) answers 9 then 8 rows, as a fresh world does (8). The delta of the old store is no longer on this path; mesh's own deltas will be checked against this repro.").
 finding_note(f_a_kept_world_keeps_the_rows_of_a_file_it_no_longer_reads,
   "OPEN. `rofl ask Q MODEL py.rofl` then `rofl ask Q MODEL go.rofl` with the same model files (the @graph model, whose ts-roles.rofl declares cut[fixpointplan](ast_ts)): the second run takes the kept world by delta, says py.rofl gone and '0 facts out', and answers symbol[graph] with the Python symbols beside the Go ones; an edited file likewise keeps its old rows (helper renamed helper2: both). Without the kept world (rm -rf ~/.cache/rofl/worlds, or rofl load --ask) the answers are right. Suspect: the rows of a file whose facts live in the lower stage ([ast_ts] cut) are not retracted when the file leaves. Repro: the three commands above over examples/graph/py/facts.rofl and examples/graph/go/facts.rofl.").
 
@@ -15014,3 +15017,8 @@ finding(f_a_builtin_inside_arithmetic_shrugs, defect).
 recorded(f_a_builtin_inside_arithmetic_shrugs, "2026-12-02").
 finding_note(f_a_builtin_inside_arithmetic_shrugs,
   "OPEN. `Len is str_len(F) - str_len(L) - 1` gives no row and no word on stderr; `LF is str_len(F), LL is str_len(L), Len is LF - LL - 1` gives the row. A builtin nested in arithmetic should be evaluated or refused, not silently empty. Met writing ts-roles.rofl's ts_dir and graph.rofl's tail.").
+
+finding(f_an_edit_takes_out_a_third_of_a_percent_by_its_witnesses, measure).
+recorded(f_an_edit_takes_out_a_third_of_a_percent_by_its_witnesses, "2026-12-04").
+finding_note(f_an_edit_takes_out_a_third_of_a_percent_by_its_witnesses,
+  "THE FORECAST FOR EDITS BY DELTA IN MESH (owner, 2026-12-04: cluster first, deltas before whynot). Over vs_common (@js, 7 988 687 facts, 9 863 358 witnesses, 992 041 base, 155 files) the base facts of each file (by the file prefix of their first node) were taken out on paper through mesh's witnesses, two ways. EVERY FACT ONE OF WHOSE DERIVATIONS READS THE FILE (what an over-delete walks, DRed): median 390 025 facts, 4.9% of the world; 9 files of 10 at most 6.4%; the widest 10.5% (eff_reaches, may_be_node, may_be lead). WHAT GOES, BY SUPPORT (a fact goes when each of its witnesses names a premise gone; cycles ignored, a lower bound): median 25 050 facts (0.31%), 40 561 witnesses touched; 9 of 10 at most 140 769 (1.8%); the widest 493 962 (6.2%). So an edit is priced by the witnesses, not by an over-delete: the median edit touches about 1/300 of the world where evaluating it whole touches all of it. Picture /mnt/project-files/mesh/delta-forecast.png. Not yet priced: what a negation or an aggregate the edit reaches gives back (they need a join, not a witness), and the cycles (a recursive fact kept only by a cycle through what went). The probe was a temporary mesh/cone.rs, not kept.").
