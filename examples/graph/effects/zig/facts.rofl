@@ -1,7 +1,7 @@
 file[ast_ts]("n73acf5ad3926ba29_root", "main.zig", zig).
 node[ast_ts]("n73acf5ad3926ba29_root", zig, source_file, "main.zig").
 line[ast_ts]("n73acf5ad3926ba29_root", 1).
-last[ast_ts]("n73acf5ad3926ba29_root", 50).
+last[ast_ts]("n73acf5ad3926ba29_root", 60).
 child[ast_ts]("n73acf5ad3926ba29_root", c, 0, "n73acf5ad3926ba29_7915ff215f66").
 node[ast_ts]("n73acf5ad3926ba29_7915ff215f66", zig, variable_declaration, "main.zig").
 line[ast_ts]("n73acf5ad3926ba29_7915ff215f66", 1).
@@ -1577,3 +1577,228 @@ child[ast_ts]("n73acf5ad3926ba29_9412034b752d", member, 0, "n73acf5ad3926ba29_ae
 node[ast_ts]("n73acf5ad3926ba29_aeec841b827f", zig, identifier, "main.zig").
 line[ast_ts]("n73acf5ad3926ba29_aeec841b827f", 49).
 attr[ast_ts]("n73acf5ad3926ba29_aeec841b827f", text, "getpid").
+child[ast_ts]("n73acf5ad3926ba29_root", c, 4, "n73acf5ad3926ba29_984810077c1e").
+node[ast_ts]("n73acf5ad3926ba29_984810077c1e", zig, variable_declaration, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_984810077c1e", 52).
+attr[ast_ts]("n73acf5ad3926ba29_984810077c1e", token, "const").
+child[ast_ts]("n73acf5ad3926ba29_984810077c1e", c, 0, "n73acf5ad3926ba29_e19cf773a3fb").
+node[ast_ts]("n73acf5ad3926ba29_e19cf773a3fb", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_e19cf773a3fb", 52).
+attr[ast_ts]("n73acf5ad3926ba29_e19cf773a3fb", text, "posix").
+attr[ast_ts]("n73acf5ad3926ba29_984810077c1e", token, "=").
+child[ast_ts]("n73acf5ad3926ba29_984810077c1e", c, 1, "n73acf5ad3926ba29_874dcf7e9d59").
+node[ast_ts]("n73acf5ad3926ba29_874dcf7e9d59", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_874dcf7e9d59", 52).
+child[ast_ts]("n73acf5ad3926ba29_874dcf7e9d59", object, 0, "n73acf5ad3926ba29_63adbb208a62").
+node[ast_ts]("n73acf5ad3926ba29_63adbb208a62", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_63adbb208a62", 52).
+attr[ast_ts]("n73acf5ad3926ba29_63adbb208a62", text, "std").
+child[ast_ts]("n73acf5ad3926ba29_874dcf7e9d59", member, 0, "n73acf5ad3926ba29_12681beffa66").
+node[ast_ts]("n73acf5ad3926ba29_12681beffa66", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_12681beffa66", 52).
+attr[ast_ts]("n73acf5ad3926ba29_12681beffa66", text, "posix").
+child[ast_ts]("n73acf5ad3926ba29_root", c, 5, "n73acf5ad3926ba29_92d5a1984b01").
+node[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", zig, variable_declaration, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", 53).
+attr[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", token, "const").
+child[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", c, 0, "n73acf5ad3926ba29_9801acffbc26").
+node[ast_ts]("n73acf5ad3926ba29_9801acffbc26", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_9801acffbc26", 53).
+attr[ast_ts]("n73acf5ad3926ba29_9801acffbc26", text, "Io").
+attr[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", token, "=").
+child[ast_ts]("n73acf5ad3926ba29_92d5a1984b01", c, 1, "n73acf5ad3926ba29_539283dc07df").
+node[ast_ts]("n73acf5ad3926ba29_539283dc07df", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_539283dc07df", 53).
+child[ast_ts]("n73acf5ad3926ba29_539283dc07df", object, 0, "n73acf5ad3926ba29_97dba54b579d").
+node[ast_ts]("n73acf5ad3926ba29_97dba54b579d", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_97dba54b579d", 53).
+attr[ast_ts]("n73acf5ad3926ba29_97dba54b579d", text, "std").
+child[ast_ts]("n73acf5ad3926ba29_539283dc07df", member, 0, "n73acf5ad3926ba29_14ae83c64667").
+node[ast_ts]("n73acf5ad3926ba29_14ae83c64667", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_14ae83c64667", 53).
+attr[ast_ts]("n73acf5ad3926ba29_14ae83c64667", text, "Io").
+child[ast_ts]("n73acf5ad3926ba29_root", c, 6, "n73acf5ad3926ba29_622509575d0a").
+node[ast_ts]("n73acf5ad3926ba29_622509575d0a", zig, function_declaration, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_622509575d0a", 55).
+last[ast_ts]("n73acf5ad3926ba29_622509575d0a", 60).
+attr[ast_ts]("n73acf5ad3926ba29_622509575d0a", token, "fn").
+child[ast_ts]("n73acf5ad3926ba29_622509575d0a", name, 0, "n73acf5ad3926ba29_49d2ed6c9c5a").
+node[ast_ts]("n73acf5ad3926ba29_49d2ed6c9c5a", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_49d2ed6c9c5a", 55).
+attr[ast_ts]("n73acf5ad3926ba29_49d2ed6c9c5a", text, "stop").
+child[ast_ts]("n73acf5ad3926ba29_622509575d0a", c, 0, "n73acf5ad3926ba29_9d1a9c31e406").
+node[ast_ts]("n73acf5ad3926ba29_9d1a9c31e406", zig, parameters, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_9d1a9c31e406", 55).
+child[ast_ts]("n73acf5ad3926ba29_9d1a9c31e406", c, 0, "n73acf5ad3926ba29_bd2485f812ec").
+node[ast_ts]("n73acf5ad3926ba29_bd2485f812ec", zig, parameter, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_bd2485f812ec", 55).
+child[ast_ts]("n73acf5ad3926ba29_bd2485f812ec", name, 0, "n73acf5ad3926ba29_e2749ccdfc2f").
+node[ast_ts]("n73acf5ad3926ba29_e2749ccdfc2f", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_e2749ccdfc2f", 55).
+attr[ast_ts]("n73acf5ad3926ba29_e2749ccdfc2f", text, "io").
+child[ast_ts]("n73acf5ad3926ba29_bd2485f812ec", type, 0, "n73acf5ad3926ba29_eeda0aab331b").
+node[ast_ts]("n73acf5ad3926ba29_eeda0aab331b", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_eeda0aab331b", 55).
+attr[ast_ts]("n73acf5ad3926ba29_eeda0aab331b", text, "Io").
+child[ast_ts]("n73acf5ad3926ba29_9d1a9c31e406", c, 1, "n73acf5ad3926ba29_19333b6e3089").
+node[ast_ts]("n73acf5ad3926ba29_19333b6e3089", zig, parameter, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_19333b6e3089", 55).
+child[ast_ts]("n73acf5ad3926ba29_19333b6e3089", name, 0, "n73acf5ad3926ba29_e30fea2b6f6d").
+node[ast_ts]("n73acf5ad3926ba29_e30fea2b6f6d", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_e30fea2b6f6d", 55).
+attr[ast_ts]("n73acf5ad3926ba29_e30fea2b6f6d", text, "path").
+child[ast_ts]("n73acf5ad3926ba29_19333b6e3089", type, 0, "n73acf5ad3926ba29_37e1c0741d94").
+node[ast_ts]("n73acf5ad3926ba29_37e1c0741d94", zig, slice_type, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_37e1c0741d94", 55).
+attr[ast_ts]("n73acf5ad3926ba29_37e1c0741d94", token, "const").
+child[ast_ts]("n73acf5ad3926ba29_37e1c0741d94", c, 0, "n73acf5ad3926ba29_20d2c1f306b4").
+node[ast_ts]("n73acf5ad3926ba29_20d2c1f306b4", zig, builtin_type, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_20d2c1f306b4", 55).
+attr[ast_ts]("n73acf5ad3926ba29_20d2c1f306b4", text, "u8").
+child[ast_ts]("n73acf5ad3926ba29_622509575d0a", type, 0, "n73acf5ad3926ba29_665af77799a8").
+node[ast_ts]("n73acf5ad3926ba29_665af77799a8", zig, error_union_type, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_665af77799a8", 55).
+attr[ast_ts]("n73acf5ad3926ba29_665af77799a8", token, "!").
+child[ast_ts]("n73acf5ad3926ba29_665af77799a8", ok, 0, "n73acf5ad3926ba29_3b07d93ea7b2").
+node[ast_ts]("n73acf5ad3926ba29_3b07d93ea7b2", zig, builtin_type, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_3b07d93ea7b2", 55).
+attr[ast_ts]("n73acf5ad3926ba29_3b07d93ea7b2", text, "void").
+child[ast_ts]("n73acf5ad3926ba29_622509575d0a", body, 0, "n73acf5ad3926ba29_0dc14ba5f616").
+node[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", zig, block, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", 55).
+last[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", 60).
+child[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", c, 0, "n73acf5ad3926ba29_e59bb5a3d5e3").
+node[ast_ts]("n73acf5ad3926ba29_e59bb5a3d5e3", zig, expression_statement, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_e59bb5a3d5e3", 56).
+child[ast_ts]("n73acf5ad3926ba29_e59bb5a3d5e3", c, 0, "n73acf5ad3926ba29_5dd09c897f25").
+node[ast_ts]("n73acf5ad3926ba29_5dd09c897f25", zig, call_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_5dd09c897f25", 56).
+child[ast_ts]("n73acf5ad3926ba29_5dd09c897f25", function, 0, "n73acf5ad3926ba29_5e4d00759a49").
+node[ast_ts]("n73acf5ad3926ba29_5e4d00759a49", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_5e4d00759a49", 56).
+child[ast_ts]("n73acf5ad3926ba29_5e4d00759a49", object, 0, "n73acf5ad3926ba29_3a4151d99657").
+node[ast_ts]("n73acf5ad3926ba29_3a4151d99657", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_3a4151d99657", 56).
+attr[ast_ts]("n73acf5ad3926ba29_3a4151d99657", text, "posix").
+child[ast_ts]("n73acf5ad3926ba29_5e4d00759a49", member, 0, "n73acf5ad3926ba29_84174f042f69").
+node[ast_ts]("n73acf5ad3926ba29_84174f042f69", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_84174f042f69", 56).
+attr[ast_ts]("n73acf5ad3926ba29_84174f042f69", text, "exit").
+child[ast_ts]("n73acf5ad3926ba29_5dd09c897f25", c, 0, "n73acf5ad3926ba29_9d388378a058").
+node[ast_ts]("n73acf5ad3926ba29_9d388378a058", zig, integer, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_9d388378a058", 56).
+attr[ast_ts]("n73acf5ad3926ba29_9d388378a058", text, "0").
+child[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", c, 1, "n73acf5ad3926ba29_1b7db7f235eb").
+node[ast_ts]("n73acf5ad3926ba29_1b7db7f235eb", zig, expression_statement, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_1b7db7f235eb", 57).
+child[ast_ts]("n73acf5ad3926ba29_1b7db7f235eb", c, 0, "n73acf5ad3926ba29_5520bdf1b698").
+node[ast_ts]("n73acf5ad3926ba29_5520bdf1b698", zig, try_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_5520bdf1b698", 57).
+child[ast_ts]("n73acf5ad3926ba29_5520bdf1b698", c, 0, "n73acf5ad3926ba29_ced4918a5126").
+node[ast_ts]("n73acf5ad3926ba29_ced4918a5126", zig, call_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_ced4918a5126", 57).
+child[ast_ts]("n73acf5ad3926ba29_ced4918a5126", function, 0, "n73acf5ad3926ba29_aa5379ba2c6c").
+node[ast_ts]("n73acf5ad3926ba29_aa5379ba2c6c", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_aa5379ba2c6c", 57).
+child[ast_ts]("n73acf5ad3926ba29_aa5379ba2c6c", object, 0, "n73acf5ad3926ba29_6d71257f42ae").
+node[ast_ts]("n73acf5ad3926ba29_6d71257f42ae", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_6d71257f42ae", 57).
+child[ast_ts]("n73acf5ad3926ba29_6d71257f42ae", object, 0, "n73acf5ad3926ba29_cb351e3b0bf2").
+node[ast_ts]("n73acf5ad3926ba29_cb351e3b0bf2", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_cb351e3b0bf2", 57).
+attr[ast_ts]("n73acf5ad3926ba29_cb351e3b0bf2", text, "Io").
+child[ast_ts]("n73acf5ad3926ba29_6d71257f42ae", member, 0, "n73acf5ad3926ba29_727280f467bf").
+node[ast_ts]("n73acf5ad3926ba29_727280f467bf", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_727280f467bf", 57).
+attr[ast_ts]("n73acf5ad3926ba29_727280f467bf", text, "Dir").
+child[ast_ts]("n73acf5ad3926ba29_aa5379ba2c6c", member, 0, "n73acf5ad3926ba29_c935070a3e56").
+node[ast_ts]("n73acf5ad3926ba29_c935070a3e56", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_c935070a3e56", 57).
+attr[ast_ts]("n73acf5ad3926ba29_c935070a3e56", text, "deleteFileAbsolute").
+child[ast_ts]("n73acf5ad3926ba29_ced4918a5126", c, 0, "n73acf5ad3926ba29_feb1531a501c").
+node[ast_ts]("n73acf5ad3926ba29_feb1531a501c", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_feb1531a501c", 57).
+attr[ast_ts]("n73acf5ad3926ba29_feb1531a501c", text, "io").
+child[ast_ts]("n73acf5ad3926ba29_ced4918a5126", c, 1, "n73acf5ad3926ba29_26f7b646d528").
+node[ast_ts]("n73acf5ad3926ba29_26f7b646d528", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_26f7b646d528", 57).
+attr[ast_ts]("n73acf5ad3926ba29_26f7b646d528", text, "path").
+child[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", c, 2, "n73acf5ad3926ba29_15554cfea934").
+node[ast_ts]("n73acf5ad3926ba29_15554cfea934", zig, expression_statement, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_15554cfea934", 58).
+child[ast_ts]("n73acf5ad3926ba29_15554cfea934", c, 0, "n73acf5ad3926ba29_64037eafc8d1").
+node[ast_ts]("n73acf5ad3926ba29_64037eafc8d1", zig, try_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_64037eafc8d1", 58).
+child[ast_ts]("n73acf5ad3926ba29_64037eafc8d1", c, 0, "n73acf5ad3926ba29_605511e55e5f").
+node[ast_ts]("n73acf5ad3926ba29_605511e55e5f", zig, call_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_605511e55e5f", 58).
+child[ast_ts]("n73acf5ad3926ba29_605511e55e5f", function, 0, "n73acf5ad3926ba29_c4f846b16bb7").
+node[ast_ts]("n73acf5ad3926ba29_c4f846b16bb7", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_c4f846b16bb7", 58).
+child[ast_ts]("n73acf5ad3926ba29_c4f846b16bb7", object, 0, "n73acf5ad3926ba29_0834e1de51fc").
+node[ast_ts]("n73acf5ad3926ba29_0834e1de51fc", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_0834e1de51fc", 58).
+attr[ast_ts]("n73acf5ad3926ba29_0834e1de51fc", text, "io").
+child[ast_ts]("n73acf5ad3926ba29_c4f846b16bb7", member, 0, "n73acf5ad3926ba29_0fa7d3ff286d").
+node[ast_ts]("n73acf5ad3926ba29_0fa7d3ff286d", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_0fa7d3ff286d", 58).
+attr[ast_ts]("n73acf5ad3926ba29_0fa7d3ff286d", text, "sleep").
+child[ast_ts]("n73acf5ad3926ba29_605511e55e5f", c, 0, "n73acf5ad3926ba29_55ee85dd1612").
+node[ast_ts]("n73acf5ad3926ba29_55ee85dd1612", zig, call_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_55ee85dd1612", 58).
+child[ast_ts]("n73acf5ad3926ba29_55ee85dd1612", function, 0, "n73acf5ad3926ba29_43366a668313").
+node[ast_ts]("n73acf5ad3926ba29_43366a668313", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_43366a668313", 58).
+child[ast_ts]("n73acf5ad3926ba29_43366a668313", member, 0, "n73acf5ad3926ba29_6b6f8d9b2818").
+node[ast_ts]("n73acf5ad3926ba29_6b6f8d9b2818", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_6b6f8d9b2818", 58).
+attr[ast_ts]("n73acf5ad3926ba29_6b6f8d9b2818", text, "fromMilliseconds").
+child[ast_ts]("n73acf5ad3926ba29_55ee85dd1612", c, 0, "n73acf5ad3926ba29_e603264cedad").
+node[ast_ts]("n73acf5ad3926ba29_e603264cedad", zig, integer, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_e603264cedad", 58).
+attr[ast_ts]("n73acf5ad3926ba29_e603264cedad", text, "1").
+child[ast_ts]("n73acf5ad3926ba29_605511e55e5f", c, 1, "n73acf5ad3926ba29_59fe6c5e7d10").
+node[ast_ts]("n73acf5ad3926ba29_59fe6c5e7d10", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_59fe6c5e7d10", 58).
+child[ast_ts]("n73acf5ad3926ba29_59fe6c5e7d10", member, 0, "n73acf5ad3926ba29_9329ac3b8902").
+node[ast_ts]("n73acf5ad3926ba29_9329ac3b8902", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_9329ac3b8902", 58).
+attr[ast_ts]("n73acf5ad3926ba29_9329ac3b8902", text, "awake").
+child[ast_ts]("n73acf5ad3926ba29_0dc14ba5f616", c, 3, "n73acf5ad3926ba29_71af0753ffda").
+node[ast_ts]("n73acf5ad3926ba29_71af0753ffda", zig, expression_statement, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_71af0753ffda", 59).
+child[ast_ts]("n73acf5ad3926ba29_71af0753ffda", c, 0, "n73acf5ad3926ba29_03449438dfa5").
+node[ast_ts]("n73acf5ad3926ba29_03449438dfa5", zig, call_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_03449438dfa5", 59).
+child[ast_ts]("n73acf5ad3926ba29_03449438dfa5", function, 0, "n73acf5ad3926ba29_89b160f8620e").
+node[ast_ts]("n73acf5ad3926ba29_89b160f8620e", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_89b160f8620e", 59).
+child[ast_ts]("n73acf5ad3926ba29_89b160f8620e", object, 0, "n73acf5ad3926ba29_d43d4c8bfab6").
+node[ast_ts]("n73acf5ad3926ba29_d43d4c8bfab6", zig, field_expression, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_d43d4c8bfab6", 59).
+child[ast_ts]("n73acf5ad3926ba29_d43d4c8bfab6", object, 0, "n73acf5ad3926ba29_7fc0f2e94420").
+node[ast_ts]("n73acf5ad3926ba29_7fc0f2e94420", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_7fc0f2e94420", 59).
+attr[ast_ts]("n73acf5ad3926ba29_7fc0f2e94420", text, "std").
+child[ast_ts]("n73acf5ad3926ba29_d43d4c8bfab6", member, 0, "n73acf5ad3926ba29_d7bd240ceb8b").
+node[ast_ts]("n73acf5ad3926ba29_d7bd240ceb8b", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_d7bd240ceb8b", 59).
+attr[ast_ts]("n73acf5ad3926ba29_d7bd240ceb8b", text, "debug").
+child[ast_ts]("n73acf5ad3926ba29_89b160f8620e", member, 0, "n73acf5ad3926ba29_b22a9c2abbd3").
+node[ast_ts]("n73acf5ad3926ba29_b22a9c2abbd3", zig, identifier, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_b22a9c2abbd3", 59).
+attr[ast_ts]("n73acf5ad3926ba29_b22a9c2abbd3", text, "print").
+child[ast_ts]("n73acf5ad3926ba29_03449438dfa5", c, 0, "n73acf5ad3926ba29_4497b7132533").
+node[ast_ts]("n73acf5ad3926ba29_4497b7132533", zig, string, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_4497b7132533", 59).
+child[ast_ts]("n73acf5ad3926ba29_4497b7132533", c, 0, "n73acf5ad3926ba29_f5b5afd28d74").
+node[ast_ts]("n73acf5ad3926ba29_f5b5afd28d74", zig, string_content, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_f5b5afd28d74", 59).
+attr[ast_ts]("n73acf5ad3926ba29_f5b5afd28d74", text, "bye").
+child[ast_ts]("n73acf5ad3926ba29_03449438dfa5", c, 1, "n73acf5ad3926ba29_735e070b4a8c").
+node[ast_ts]("n73acf5ad3926ba29_735e070b4a8c", zig, anonymous_struct_initializer, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_735e070b4a8c", 59).
+child[ast_ts]("n73acf5ad3926ba29_735e070b4a8c", c, 0, "n73acf5ad3926ba29_d9945f0b1c51").
+node[ast_ts]("n73acf5ad3926ba29_d9945f0b1c51", zig, initializer_list, "main.zig").
+line[ast_ts]("n73acf5ad3926ba29_d9945f0b1c51", 59).
+attr[ast_ts]("n73acf5ad3926ba29_d9945f0b1c51", text, "{}").
