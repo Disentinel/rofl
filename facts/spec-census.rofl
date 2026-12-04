@@ -587,6 +587,7 @@ check[checks]("facts/goldens.rofl", "rules_net_net-http", world).
 check[checks]("facts/goldens.rofl", "rules_net_net-proto", world).
 check[checks]("facts/goldens.rofl", "rules_net_net-tls", world).
 check[checks]("facts/goldens.rofl", "rules_js-ambient", world).
+check[checks]("facts/goldens.rofl", "rules_js-api-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-attrs", world).
 check[checks]("facts/goldens.rofl", "rules_js-callgraph", world).
 check[checks]("facts/goldens.rofl", "rules_js-concat", world).
@@ -1049,6 +1050,7 @@ check[checks]("facts/goldens.rofl", "intents_screen", world).
 check[checks]("facts/goldens.rofl", "intents_sql", world).
 check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
+check[checks]("facts/goldens.rofl", "js_api_effects", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
