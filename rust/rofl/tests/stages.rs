@@ -14,9 +14,9 @@ fn root() -> PathBuf {
 }
 
 fn texts(cut: bool) -> Vec<String> {
-    let rules = root().join("domains/cs/software/code/lang/js");
-    let list = std::fs::read_to_string(rules.join("js.files")).unwrap();
-    let mut files: Vec<PathBuf> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| rules.join(l)).collect();
+    // the JS model as `@js` resolves it: its library and those it reads (the roles)
+    let libs = rofl::md::libs::resolve(&[rofl::md::libs::parse_ask("js").unwrap()], &[root()], rofl::md::engine_version()).unwrap();
+    let mut files: Vec<PathBuf> = rofl::md::libs::files_of(&libs).unwrap();
     files.push(root().join("examples/checks/vscode-split-facts.rofl"));
     let ts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()))).collect();
     assert!(ts.iter().any(|t| t.contains(CUT)), "the JS model cuts its raw tree");
