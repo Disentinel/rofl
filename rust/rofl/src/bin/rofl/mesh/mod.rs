@@ -1036,6 +1036,7 @@ pub fn main(args: Vec<String>) {
     val::LOGGING.store(node.is_some(), std::sync::atomic::Ordering::Relaxed);
     eval::PROCS.store(workers / threads, std::sync::atomic::Ordering::Relaxed);
     // the communication says on stdout that it awaits the others: kept off the answer
+    #[cfg(unix)]
     let stdout_kept = node.is_some().then(|| unsafe {
         let f = std::fs::File::open("/dev/null").expect("/dev/null");
         let kept = dup(1);
@@ -1349,6 +1350,7 @@ pub fn main(args: Vec<String>) {
         });
     })
     .unwrap();
+    #[cfg(unix)]
     if let Some(kept) = stdout_kept {
         unsafe { dup2(kept, 1) };
     }
@@ -2476,6 +2478,7 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
     }
 }
 
+#[cfg(unix)]
 extern "C" {
     fn dup(fd: i32) -> i32;
     fn dup2(fd: i32, to: i32) -> i32;
