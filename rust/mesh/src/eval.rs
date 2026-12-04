@@ -22,6 +22,8 @@ const PRB: u64 = 3 << 60;
 /// The words a worker's outboxes hold before it stops firing to send them.
 const OUT_CAP: usize = 1 << 22;
 const DCT: u64 = 4 << 60;
+/// The key hashes of a row placed in another process, for a reader's presence check.
+const FAR: u64 = 5 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
 const UNKBIT: u64 = 1 << 59;
@@ -404,6 +406,10 @@ fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
     }
     let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
     placed(val::hash_row(store as u64 + 1, &key[..k]), key.first().filter(|_| k > 0).copied(), peers)
+}
+
+fn far_key(st: usize, key: &[Val]) -> u64 {
+    val::hash_row((st as u64 + 1) << 32, key)
 }
 
 /// The processes of the world: a value with a home is placed in its home's process.
@@ -1096,6 +1102,20 @@ impl Cx {
         self.out_hop.iter().chain(&self.out_round).map(|b| b.len()).sum()
     }
 
+    /// Whether the key surely has no row at worker `o` of another process: no process told this one of it, and
+    /// nothing unknown or open may stand for it.
+    fn far_none(&self, prog: &Program, arrs: &[&Vec<Arrangement>], o: usize, st: usize, rel: usize, key: &[Val]) -> bool {
+        if prog.rels[rel].open || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) {
+            return false;
+        }
+        let (u, an) = (unk(), any());
+        if key.iter().any(|&v| v == u || v == an || crate::label::is_label(v)) {
+            return false;
+        }
+        let here = (self.me / self.threads) * self.threads + o % self.threads;
+        !arrs[here][st].far.contains(&far_key(st, key))
+    }
+
     /// Whether worker `o` is of this process.
     #[inline]
     pub fn local(&self, o: usize) -> bool {
@@ -1402,6 +1422,15 @@ impl Cx {
             let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
             buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
+            // every other process learns that its keys have a row, so that it asks only where one may be
+            if self.threads < self.peers {
+                for p in (0..self.peers / self.threads).filter(|&p| p != o / self.threads) {
+                    let to = p * self.threads + o % self.threads;
+                    let buf = if to == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[to] };
+                    buf.push(FAR | st as u64);
+                    buf.extend(prog.stores[st].ks.iter().map(|&l| far_key(st, &self.row[..l])));
+                }
+            }
         }
         // a threshold's member raises its group's count
         if let Some(c) = prog.rels[rel].thr {
@@ -1867,6 +1896,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
             let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
             if !cx.local(o) {
+                if !*neg && cx.far_none(prog, arrs, o, st, prog.arrs[*arr].rel, &kb[..n]) {
+                    return;
+                }
                 probe(prog, cx, p, k, slots, o);
                 return;
             }
@@ -2799,6 +2831,12 @@ impl Worker {
             let mut i = 0;
             while i < recs.len() {
                 let a = (recs[i] & !KIND) as usize;
+                if recs[i] & KIND == FAR {
+                    let n = mine[a].ks.len();
+                    mine[a].far.extend(&recs[i + 1..i + 1 + n]);
+                    i += 1 + n;
+                    continue;
+                }
                 let w = mine[a].w;
                 if w == 0 {
                     // a fact of no columns: one mark that it holds
@@ -3765,7 +3803,7 @@ impl Worker {
     }
 
     pub fn is_inserts(data: &[u64]) -> bool {
-        data.first().is_some_and(|h| h & KIND == INS)
+        data.first().is_some_and(|h| h & KIND == INS || h & KIND == FAR)
     }
 }
 

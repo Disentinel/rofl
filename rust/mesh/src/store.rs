@@ -4,6 +4,24 @@
 use crate::plan::Ver;
 use crate::val::Val;
 use hashbrown::HashTable;
+use std::hash::{BuildHasherDefault, Hasher};
+
+/// A hash taken as it is: the keys are hashes already.
+#[derive(Default)]
+pub struct Same(u64);
+
+impl Hasher for Same {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, _: &[u8]) {
+        unreachable!()
+    }
+    fn write_u64(&mut self, x: u64) {
+        self.0 = x;
+    }
+}
+
 
 #[derive(Default)]
 pub struct Set {
@@ -251,17 +269,19 @@ pub struct Arrangement {
     pub ks: Vec<usize>,
     pub batches: Vec<Batch>,
     pub pending: Vec<Val>,
+    /// The keys of its rows another process holds, by each key length: a key not here has no row there.
+    pub far: std::collections::HashSet<u64, BuildHasherDefault<Same>>,
 }
 
 impl Arrangement {
     pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
-        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new() }
+        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), far: Default::default() }
     }
 
     /// Bytes held: (rows, indexes).
     pub fn bytes(&self) -> (usize, usize) {
         let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
-        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum())
+        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9)
     }
 
     /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
