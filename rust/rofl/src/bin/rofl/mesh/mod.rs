@@ -826,6 +826,16 @@ pub fn main(args: Vec<String>) {
         then_rows = later;
         facts.extend(now);
     }
+    // the homes are dealt to the processes by what the world gives of each, the same in every process
+    let deal = node.as_ref().map(|n| {
+        let mut weight = vec![0u64; 1 << 16];
+        for v in facts.iter().flat_map(|(_, _, rows)| rows.iter()) {
+            if let Some(m) = val::home(*v) {
+                weight[m as usize] += 1;
+            }
+        }
+        eval::place_homes(&weight, n.1.len())
+    });
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
@@ -1311,7 +1321,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     if let Some((i, addresses)) = &node {
-        gather(*i, addresses, &prog, &results, &stats);
+        gather(*i, addresses, deal.unwrap_or(0), &prog, &results, &stats);
     }
     let wall = t1.elapsed().as_secs_f64();
     let stats = stats.lock().unwrap();
@@ -2369,7 +2379,7 @@ fn node() -> Option<(usize, Vec<String>)> {
 
 /// What each process concluded, given to the first: by relation the rows, their hash and those printed, and the
 /// counts of the evaluation. Every process but the first leaves once it gave them.
-fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<Vec<(usize, u64, Vec<u64>)>>, stats: &Mutex<Vec<eval::Stats>>) {
+fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, results: &Mutex<Vec<(usize, u64, Vec<u64>)>>, stats: &Mutex<Vec<eval::Stats>>) {
     use std::io::{Read, Write};
     let port = |a: &str| -> String {
         let (h, p) = a.rsplit_once(':').expect("ROFL_STORE HOST:PORT");
@@ -2377,7 +2387,7 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
     };
     let unknown = prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) as u64;
     if i > 0 {
-        let mut out: Vec<u64> = vec![unknown];
+        let mut out: Vec<u64> = vec![unknown, deal];
         for (n, h, rows) in results.lock().unwrap().iter() {
             out.extend([*n as u64, *h, rows.len() as u64]);
             out.extend_from_slice(rows);
@@ -2405,7 +2415,12 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
         let v: Vec<u64> = buf.chunks(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
         let mut k = 1;
         unknown |= v[k];
-        k += 1;
+        // a process that dealt the homes otherwise read another world: its rows are not this one's
+        if v[k + 1] != deal {
+            eprintln!("refused: process {} dealt the homes otherwise than this one: it read another world", v[0]);
+            std::process::exit(3);
+        }
+        k += 2;
         let mut res = results.lock().unwrap();
         for (r, e) in res.iter_mut().enumerate() {
             let (n, h, len) = (v[k], v[k + 1], v[k + 2] as usize);

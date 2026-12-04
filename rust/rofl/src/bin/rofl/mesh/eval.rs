@@ -430,6 +430,32 @@ fn far_key(st: usize, key: &[Val]) -> u64 {
 /// The processes of the world: a value with a home is placed in its home's process.
 pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
+/// The process of each home, as `place_homes` dealt them: read on every placement, written once before a run.
+static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::atomic::AtomicU16::new(0) }; 1 << 16];
+
+/// Deals the homes to `procs` processes by what the world gives of each, `weight[m]` the values of home `m` in
+/// the given facts: the heaviest first, each to the process holding least so far. A home is a file, and files
+/// are of very unequal size: dealt by its hash alone, the few largest fall where they fall, and one process holds
+/// half again what another does (vs/platform on 3: 1.95 M nodes against 1.37 M). Every process reads the same
+/// world, so every process deals the same; a home the world does not give is dealt by its hash. Returns a
+/// fingerprint of the deal, for the processes to see they agree.
+pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
+    use std::sync::atomic::Ordering::Relaxed;
+    let procs = procs.max(1);
+    for (m, p) in HOME_PROC.iter().enumerate() {
+        p.store((m % procs) as u16, Relaxed);
+    }
+    let mut homes: Vec<usize> = (0..HOME_PROC.len()).filter(|&m| weight.get(m).is_some_and(|&w| w > 0)).collect();
+    homes.sort_unstable_by(|&a, &b| weight[b].cmp(&weight[a]).then(a.cmp(&b)));
+    let mut load = vec![0u64; procs];
+    for m in homes {
+        let p = (0..procs).min_by_key(|&p| (load[p], p)).unwrap();
+        load[p] += weight[m];
+        HOME_PROC[m].store(p as u16, Relaxed);
+    }
+    val::hash_row(procs as u64, &HOME_PROC.iter().map(|p| p.load(Relaxed) as u64).collect::<Vec<_>>())
+}
+
 /// The worker of hash `h`, its process the home of `first` where it has one.
 #[inline]
 fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
@@ -437,7 +463,7 @@ fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
     match first.and_then(val::home) {
         Some(m) if procs > 1 => {
             let threads = peers / procs;
-            (m as usize % procs) * threads + (h % threads as u64) as usize
+            HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) as usize * threads + (h % threads as u64) as usize
         }
         _ => (h % peers as u64) as usize,
     }
