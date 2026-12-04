@@ -4,8 +4,9 @@
 -- root ":gen_tcp" with its colon (lang/elixir.rofl), key connect. A bare call (`inspect x`) has no row, the Kernel macros
 -- are no effect of their own. A module the corpus declares is placed in the corpus and has no row. Where a function has a
 -- `!` form, both are written. Logger writes to the console backend, which is stdout by default. Path and the string, list and
--- map modules are pure and have no row. IO and :io have none either: stdout or stdin only for the default device, which the
--- key does not say. Application and Mix.env read the configuration the program holds, not the environment. `Repo.x` is the
+-- map modules are pure and have no row. IO and :io are told by their arguments (effects.rofl, api_argc and api_arg_lit, at the
+-- end): with no device given the default one, stdout or stdin, with a device written as an atom that device (`IO.puts(:stderr,
+-- x)`), and with any other device (a file opened) nothing said. Application and Mix.env read the configuration the program holds, not the environment. `Repo.x` is the
 -- Ecto repository by its usual alias: a database, net_request.
 api_effect(elixir, ":calendar", "local_time", clock).
 api_effect(elixir, ":calendar", "now_to_local_time", clock).
@@ -258,8 +259,8 @@ api_effect(elixir, "Enum", "shuffle", random).
 api_effect(elixir, "Enum", "take_random", random).
 api_effect(elixir, "ExAws", "request", net_request).
 api_effect(elixir, "ExAws", "request!", net_request).
-api_effect(elixir, "File", "cd", disk_meta).
-api_effect(elixir, "File", "cd!", disk_meta).
+api_effect(elixir, "File", "cd", proc_state).
+api_effect(elixir, "File", "cd!", proc_state).
 api_effect(elixir, "File", "chgrp", disk_write).
 api_effect(elixir, "File", "chgrp!", disk_write).
 api_effect(elixir, "File", "chmod", disk_write).
@@ -552,3 +553,91 @@ api_effect(elixir, "Time", "utc_now", clock).
 api_effect(elixir, "WebSockex", "send_frame", net_request).
 api_effect(elixir, "WebSockex", "start", net_connect).
 api_effect(elixir, "WebSockex", "start_link", net_connect).
+
+-- IO and :io: the default device when none is given, else the device an atom names
+api_argc(elixir, "IO", "puts", 1, stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "write", 1, stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "binwrite", 1, stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "inspect", 1, stdout).  api_argc(elixir, "IO", "inspect", 2, stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_error", stderr).
+api_effect(elixir, "IO", "warn", stderr).
+api_argc(elixir, "IO", "read", 1, stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "binread", 1, stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "gets", 1, stdin).  api_argc(elixir, "IO", "gets", 1, stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdout).
+api_argc(elixir, "IO", "getn", 1, stdin).  api_argc(elixir, "IO", "getn", 1, stdout).
+api_argc(elixir, "IO", "getn", 2, stdin).  api_argc(elixir, "IO", "getn", 2, stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdout).
+api_argc(elixir, ":io", "format", 1, stdout).  api_argc(elixir, ":io", "format", 2, stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "fwrite", 1, stdout).  api_argc(elixir, ":io", "fwrite", 2, stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "put_chars", 1, stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "nl", 0, stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "get_line", 1, stdin).  api_argc(elixir, ":io", "get_line", 1, stdout).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdin).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdout).
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(elixir, "assert", "").  api_none(elixir, "test", "").  api_none(elixir, "doc", "").  api_none(elixir, "assert_raise", "").
+api_none(elixir, "inspect", "").  api_none(elixir, "spec", "").  api_none(elixir, "refute", "").  api_none(elixir, "is_binary", "").
+api_none(elixir, "byte_size", "").  api_none(elixir, "moduledoc", "").  api_none(elixir, "plug", "").  api_none(elixir, "Keyword", "get").
+api_none(elixir, "impl", "").  api_none(elixir, "Map", "put").  api_none(elixir, "type", "").  api_none(elixir, "is_list", "").
+api_none(elixir, "String", "t").  api_none(elixir, "is_atom", "").  api_none(elixir, "assert_received", "").
+api_none(elixir, "callback", "").  api_none(elixir, "behaviour", "").  api_none(elixir, "String", "duplicate").
+api_none(elixir, "Enum", "map").  api_none(elixir, "Enum", "reduce").  api_none(elixir, "length", "").  api_none(elixir, "describe", "").
+api_none(elixir, "deprecated", "").  api_none(elixir, "Keyword", "t").  api_none(elixir, "flunk", "").
+api_none(elixir, "binary_part", "").  api_none(elixir, "IO", "iodata_to_binary").
+api_none(elixir, "to_string", "").  api_none(elixir, "optional", "").  api_none(elixir, "Keyword", "pop").  api_none(elixir, "Map", "get").
+api_none(elixir, "Map", "merge").  api_none(elixir, "List", "keyfind").  api_none(elixir, ":binary", "split").
+api_none(elixir, "put_in", "").  api_none(elixir, "Integer", "to_string").  api_none(elixir, "update_in", "").
+api_none(elixir, "match?", "").  api_none(elixir, "Map", "new").  api_none(elixir, "Map", "fetch!").
+api_none(elixir, "List", "keymember?").  api_none(elixir, "Keyword", "fetch!").  api_none(elixir, "Enum", "any?").
+api_none(elixir, "refute_received", "").  api_none(elixir, "is_nil", "").  api_none(elixir, "R", "split").
+api_none(elixir, "List", "keystore").  api_none(elixir, ":erlang", "raise").  api_none(elixir, "term", "").
+api_none(elixir, "is_map", "").  api_none(elixir, "is_function", "").  api_none(elixir, "binary", "").
+api_none(elixir, "String", "upcase").  api_none(elixir, "String", "to_atom").  api_none(elixir, "Macro", "escape").
+api_none(elixir, "Keyword", "put_new").  api_none(elixir, "Keyword", "put").  api_none(elixir, "Enum", "join").
+api_none(elixir, "Atom", "to_string").  api_none(elixir, "map_size", "").  api_none(elixir, "is_integer", "").
+api_none(elixir, "doctest", "").  api_none(elixir, "Module", "get_attribute").  api_none(elixir, "Map", "delete").
+api_none(elixir, "Keyword", "merge").  api_none(elixir, "Enum", "reverse").  api_none(elixir, "Enum", "into").
+api_none(elixir, "var!", "").  api_none(elixir, "typedoc", "").  api_none(elixir, "elem", "").  api_none(elixir, "defoverridable", "").
+api_none(elixir, "String", "split").  api_none(elixir, "String", "replace").  api_none(elixir, "List", "keydelete").
+api_none(elixir, "Integer", "parse").  api_none(elixir, "Base", "url_encode64").  api_none(elixir, ":binary", "match").
+api_none(elixir, "throw", "").  api_none(elixir, "size", "").  api_none(elixir, "get_in", "").  api_none(elixir, "function_exported?", "").
+api_none(elixir, "before_compile", "").  api_none(elixir, "atom", "").  api_none(elixir, "URI", "parse").
+api_none(elixir, "URI", "decode").  api_none(elixir, "String", "starts_with?").  api_none(elixir, "Path", "join").
+api_none(elixir, "Map", "has_key?").  api_none(elixir, "Macro", "var").  api_none(elixir, "Exception", "format_stacktrace").
+api_none(elixir, "Enumerable", "t").  api_none(elixir, "Enum", "find_value").  api_none(elixir, "Base", "encode64").
+api_none(elixir, ":inet", "port_number").  api_none(elixir, ":binary", "compile_pattern").  api_none(elixir, "unquote_splicing", "").
+api_none(elixir, "round", "").  api_none(elixir, "rem", "").
