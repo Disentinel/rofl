@@ -28,6 +28,7 @@ Declared as facts:
 - <a id="frame"></a>A mark M is in the frame F
 - <a id="shape"></a>A mark M is drawn as the shape S
 - <a id="node_height"></a>A node M is H high
+- <a id="stands_at"></a>A node M stands at the rank R
 - <a id="odd_shape"></a>A mark M has a shape the scene cannot draw
 - <a id="over_itself"></a>A layer L lies above itself
 - <a id="off_layers"></a>A node M is on no layer
@@ -40,7 +41,9 @@ Declared as facts:
 > that comes back to its start could not stand, and `never L lies above
 > itself` says where; `never M is on no layer` names a node the picture
 > could not place. A cycle of links inside a layer is drawn, its links
-> that close it left out of the ranks.
+> that close it left out of the ranks. `stands_at(M, R)` puts a node at
+> least R along the flow, whatever its links: a way to stand the nodes of
+> a layer in columns by what they belong to.
 >
 > A node is a box unless `shape` says it is a `cylinder` (a store), a
 > `sphere`, a `cone`, a `pyramid` or a `torus` (a queue, a ring), and one
@@ -69,6 +72,7 @@ flows_to(M, N) :- flows(M, K), flows_to(K, N).
 lattice node_rank(M, max R).
 node_rank(M, 0) :- placed_node(M).
 node_rank(N, R) :- flows(M, N), node_rank(M, R0), R is R0 + 1, not flows_to(N, M).
+node_rank(M, R) :- stands_at(M, R), placed_node(M).
 scene_node(M, L, R) :- on_layer(M, L), node_rank(M, R), placed_node(M).
 scene_shape(box). scene_shape(cylinder). scene_shape(sphere). scene_shape(cone). scene_shape(pyramid). scene_shape(torus).
 odd_shape(M) :- shape(M, S), not scene_shape(S).

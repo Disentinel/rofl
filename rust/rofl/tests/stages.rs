@@ -95,3 +95,41 @@ fn a_fact_read_only_above_the_cut_is_retracted_as_fresh() {
     let more: Vec<_> = a.difference(&b).take(5).collect();
     assert!(lost.is_empty() && more.is_empty(), "lost {lost:?}, more {more:?}");
 }
+
+/// A FILE EDITED IN A STAGED WORLD (`Session::swap_delta`, rofl serve `edit` with `was`): its old text swapped for the
+/// new by delta, the lemmas of its lower stage proved again, is the world evaluated whole from the new text; and back.
+#[test]
+fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
+    let ts = texts(true);
+    let facts = ts.last().unwrap().clone();
+    let parts = rofl::engine::volumes::cut(&[facts.as_str()]);
+    let (_, file) = parts.files.into_iter().max_by_key(|(_, t)| t.text().len()).expect("a file");
+    let was = file.into_text();
+    let line = was.lines().find(|l| l.starts_with("node[ast_oxc](") && l.contains("call_expression")).expect("a call").to_string();
+    let now = was.replacen(&format!("{line}\n"), "", 1);
+    let fresh = |text: &str| {
+        let mut ts = texts(true);
+        *ts.last_mut().unwrap() = text.to_string();
+        let refs: Vec<&str> = ts.iter().map(String::as_str).collect();
+        let mut s = Session::fresh(BUDGET);
+        s.load_all(&refs, None).unwrap();
+        s.evaluate().unwrap();
+        s
+    };
+    let mut w = world(true);
+    assert!(w.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged");
+    assert!(!w.lemmas_by_file().is_empty(), "the world holds lemmas by file");
+    let (before, after) = (keys(&w), keys(&fresh(&facts.replacen(&format!("{line}\n"), "", 1))));
+    assert!(before != after, "taking a call out moves the world");
+    let (out, _) = w.swap_delta(&was, &now).unwrap().expect("by delta");
+    assert!(out > 0, "the file's facts and lemmas went");
+    let got = keys(&w);
+    let lost: Vec<_> = after.difference(&got).take(5).collect();
+    let more: Vec<_> = got.difference(&after).take(5).collect();
+    assert!(lost.is_empty() && more.is_empty(), "edited: lost {lost:?}, more {more:?}");
+    w.swap_delta(&now, &was).unwrap().expect("by delta");
+    let got = keys(&w);
+    let lost: Vec<_> = before.difference(&got).take(5).collect();
+    let more: Vec<_> = got.difference(&before).take(5).collect();
+    assert!(lost.is_empty() && more.is_empty(), "back: lost {lost:?}, more {more:?}");
+}
