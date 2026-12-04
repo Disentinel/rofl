@@ -661,6 +661,44 @@ impl Session {
         Ok(Some(Staged { rest, parts }))
     }
 
+    /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
+    /// pass, then `now` in. In a world that cut a book, a text's cut lines stand as the lemmas of the files they name:
+    /// `was`'s as the world holds them, `now`'s proved by each file's lower stage alone without them (`as_staged`).
+    /// Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
+    /// is left dirty to be evaluated whole.
+    pub fn swap_delta(&mut self, was: &str, now: &str) -> Result<Result<(usize, usize), String>, String> {
+        let mut held = self.lemmas_by_file();
+        let files = Part::of_text(was).into_iter().chain(Part::of_text(now)).map(|p| p.file);
+        let old: Vec<Part> = files.map(|file| Part { lemmas: held.remove(&file).unwrap_or_default(), file, sum: 0 }).collect();
+        let (was_rest, now_rest, given) = match self.as_staged(now, &old)? {
+            Some(st) => {
+                let books = self.cut_books();
+                let books: Vec<&str> = books.iter().map(String::as_str).collect();
+                (rofl_parse::without_books(was, &books).0, st.rest, st.parts.into_iter().flat_map(|(_, l)| l).collect::<Vec<_>>())
+            }
+            None => (was.to_string(), now.to_string(), Vec::new()),
+        };
+        let mut was_ids = self.facts_of(&was_rest)?.0;
+        was_ids.extend(old.iter().flat_map(|p| p.lemmas.iter().copied()));
+        let mut stays: HashSet<FactId> = self.facts_of(&now_rest)?.0.into_iter().collect();
+        stays.extend(self.lemma_ids(&given));
+        let out: Vec<FactId> = was_ids.into_iter().filter(|f| !stays.contains(f)).collect();
+        // (the lemmas going are those of files whose lower stage is proved again here: `refuses_retracting` lets them go)
+        self.eval.retaking = !old.is_empty();
+        let taken = self.retract_set_delta(&out);
+        self.eval.retaking = false;
+        match (taken?, self.load_delta_given(&now_rest, None, &given)) {
+            (_, Err(d)) => Err(d.join("; ")),
+            (Err(why), _) | (_, Ok((_, Addition::Full(why)))) => Ok(Err(why)),
+            (Ok(_), Ok((n, _))) => Ok(Ok((out.len(), n + given.len()))),
+        }
+    }
+
+    /// The books the world cut below its stage, by name.
+    fn cut_books(&mut self) -> Vec<String> {
+        self.eval.cut_stage().map_or_else(Vec::new, |st| st.cut.iter().map(|b| self.eval.h.name(*b).to_string()).collect())
+    }
+
     /// The facts of `lemmas` this world holds as given.
     pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
         lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
