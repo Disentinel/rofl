@@ -116,6 +116,11 @@ sw_alabel[ast_ts](C, L) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, N), t
 sw_alabel[ast_ts](C, L) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, B), ts_k[ast_ts](B, swift, value_argument_label),
                            child[ast_ts](B, c, 0, N), ts_text[ast_ts](N, L).
 sw_unl[ast_ts](C, X) :- sw_arg[ast_ts](C, X), ts_k[ast_ts](X, swift, value_argument), not child[ast_ts](X, name, _, _).
+-- an argument by its label (kw_arg[code]: `Data(contentsOf: u)`)
+kw_arg[code](C, L, V) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, B), ts_k[ast_ts](B, swift, value_argument_label),
+                         child[ast_ts](B, c, 0, N), ts_text[ast_ts](N, L), child[ast_ts](X, value, 0, V).
+kw_arg[code](C, L, V) :- sw_arg[ast_ts](C, X), child[ast_ts](X, name, 0, N), ts_k[ast_ts](N, swift, simple_identifier),
+                         ts_text[ast_ts](N, L), child[ast_ts](X, value, 0, V).
 sw_nunl[ast_ts](C, N) :- sw_unl[ast_ts](C, _), N is count(X : sw_unl[ast_ts](C, X)).
 -- the label a parameter is called by: the one written before its name, else its name; `_` for none
 sw_plabel[ast_ts](D, L) :- sw_p[ast_ts](D, P), child[ast_ts](P, external_name, 0, N), ts_text[ast_ts](N, L).

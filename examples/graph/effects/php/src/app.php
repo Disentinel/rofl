@@ -98,6 +98,11 @@ class App
         return $this->readFile($p);
     }
 
+    public function lockFile(string $p)
+    {
+        return fopen($p, 'c');
+    }
+
     public function pure(array $a): int
     {
         return count($a) + strlen('x');

@@ -31,6 +31,14 @@ function walk(root: string, dir: string, out: string[]): void {
   }
 }
 
+/** The scanner's own code: the file and every module it imports by a relative path, as far as they go. */
+function sources(entry: string, seen = new Set<string>()): string[] {
+  if (seen.has(entry) || !fs.existsSync(entry)) return [...seen];
+  seen.add(entry);
+  for (const m of fs.readFileSync(entry, 'utf8').matchAll(/(?:\bfrom|\bimport\(?)\s*['"](\.{1,2}\/[^'"]+)['"]/g)) sources(path.resolve(path.dirname(entry), m[1]), seen);
+  return [...seen];
+}
+
 function scanner(): string {
   const b = oxcScan();
   if (typeof b === 'string') return b;
@@ -51,7 +59,7 @@ const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.wr
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 if (process.env.ROFL_SCAN_PREVIOUS === undefined) await put(`${COLUMNS}\n`);
-await put([bin, fileURLToPath(import.meta.url), fileURLToPath(new URL(`oxc_inherit${path.extname(fileURLToPath(import.meta.url))}`, import.meta.url)), fileURLToPath(new URL('../../../../../../../playground/host.ts', import.meta.url))].map((f) => `-- reads: ${f}\n`).join(''));
+await put([bin, ...sources(fileURLToPath(import.meta.url))].map((f) => `-- reads: ${f}\n`).join(''));
 
 const prev = process.env.ROFL_SCAN_PREVIOUS;
 const kept = prev && fs.existsSync(prev) ? fs.readFileSync(prev, 'utf8') : undefined;
