@@ -299,6 +299,7 @@ check[checks]("rust/rofl/tests/sql.rs", "a_template_a_rule_builds_is_refused", t
 check[checks]("rust/rofl/tests/sql.rs", "a_database_that_is_not_there_fails_its_wants", test).
 check[checks]("rust/rofl/tests/stages.rs", "a_cut_world_holds_what_the_whole_world_holds_outside_the_cut", test).
 check[checks]("rust/rofl/tests/stages.rs", "a_fact_read_only_above_the_cut_is_retracted_as_fresh", test).
+check[checks]("rust/rofl/tests/stages.rs", "a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it", test).
 check[checks]("rust/rofl/tests/structure.rs", "a_declaration_changes_no_fact", test).
 check[checks]("rust/rofl/tests/structure.rs", "a_broken_promise_is_refused_naming_the_key_and_both_values", test).
 check[checks]("rust/rofl/tests/structure.rs", "the_promise_is_judged_at_every_tick", test).
