@@ -16,6 +16,7 @@ api_effect(lua, "print", "", stdout).
 api_effect(lua, "dofile", "", disk_read).
 api_effect(lua, "loadfile", "", disk_read).
 api_effect(lua, "io", "write", stdout).
+api_effect(lua, "io", "stderr", stderr).
 api_effect(lua, "io", "read", stdin).
 api_effect(lua, "io", "open", disk_read).
 api_effect(lua, "io", "open", disk_write).
@@ -180,7 +181,7 @@ api_effect(lua, "lfs", "symlinkattributes", disk_meta).
 api_effect(lua, "lfs", "dir", disk_meta).
 api_effect(lua, "lfs", "mkdir", disk_write).
 api_effect(lua, "lfs", "rmdir", disk_delete).
-api_effect(lua, "lfs", "chdir", os_info).
+api_effect(lua, "lfs", "chdir", proc_state).
 api_effect(lua, "lfs", "currentdir", os_info).
 api_effect(lua, "lfs", "link", disk_write).
 api_effect(lua, "lfs", "touch", disk_write).
@@ -213,10 +214,10 @@ api_effect(lua, "posix", "getgid", os_info).
 api_effect(lua, "posix", "getegid", os_info).
 api_effect(lua, "posix", "getpgrp", os_info).
 api_effect(lua, "posix", "setpid", os_info).
-api_effect(lua, "posix", "setuid", os_info).
-api_effect(lua, "posix", "setgid", os_info).
+api_effect(lua, "posix", "setuid", proc_state).
+api_effect(lua, "posix", "setgid", proc_state).
 api_effect(lua, "posix", "getcwd", os_info).
-api_effect(lua, "posix", "chdir", os_info).
+api_effect(lua, "posix", "chdir", proc_state).
 api_effect(lua, "posix", "uname", os_info).
 api_effect(lua, "posix", "sysconf", os_info).
 api_effect(lua, "posix", "pathconf", os_info).
@@ -249,7 +250,6 @@ api_effect(lua, "posix", "chmod", disk_write).
 api_effect(lua, "posix", "chown", disk_write).
 api_effect(lua, "posix", "utime", disk_write).
 api_effect(lua, "posix", "truncate", disk_write).
-api_effect(lua, "posix", "umask", os_info).
 api_effect(lua, "posix", "rmdir", disk_delete).
 api_effect(lua, "posix", "unlink", disk_delete).
 api_effect(lua, "posix", "remove", disk_delete).
@@ -285,11 +285,11 @@ api_effect(lua, "posix", "recvfrom", net_request).
 api_effect(lua, "posix", "getaddrinfo", dns).
 api_effect(lua, "posix", "getnameinfo", dns).
 api_effect(lua, "posix", "syslog", stdout).
-api_effect(lua, "posix", "setpgid", os_info).
-api_effect(lua, "posix", "setsid", os_info).
-api_effect(lua, "posix", "nice", os_info).
+api_effect(lua, "posix", "setpgid", proc_state).
+api_effect(lua, "posix", "setsid", proc_state).
+api_effect(lua, "posix", "nice", proc_state).
 api_effect(lua, "posix", "getrlimit", os_info).
-api_effect(lua, "posix", "setrlimit", os_info).
+api_effect(lua, "posix", "setrlimit", proc_state).
 api_effect(lua, "posix", "tcgetattr", os_info).
 api_effect(lua, "posix", "tcsetattr", os_info).
 api_effect(lua, "posix", "poll", os_info).
@@ -313,10 +313,10 @@ api_effect(lua, "posix.unistd", "getgid", os_info).
 api_effect(lua, "posix.unistd", "getegid", os_info).
 api_effect(lua, "posix.unistd", "getpgrp", os_info).
 api_effect(lua, "posix.unistd", "setpid", os_info).
-api_effect(lua, "posix.unistd", "setuid", os_info).
-api_effect(lua, "posix.unistd", "setgid", os_info).
+api_effect(lua, "posix.unistd", "setuid", proc_state).
+api_effect(lua, "posix.unistd", "setgid", proc_state).
 api_effect(lua, "posix.unistd", "getcwd", os_info).
-api_effect(lua, "posix.unistd", "chdir", os_info).
+api_effect(lua, "posix.unistd", "chdir", proc_state).
 api_effect(lua, "posix.unistd", "sysconf", os_info).
 api_effect(lua, "posix.unistd", "pathconf", os_info).
 api_effect(lua, "posix.unistd", "getlogin", os_info).
@@ -339,9 +339,9 @@ api_effect(lua, "posix.unistd", "pipe", os_info).
 api_effect(lua, "posix.unistd", "dup", os_info).
 api_effect(lua, "posix.unistd", "dup2", os_info).
 api_effect(lua, "posix.unistd", "sleep", sleep).
-api_effect(lua, "posix.unistd", "setpgid", os_info).
-api_effect(lua, "posix.unistd", "setsid", os_info).
-api_effect(lua, "posix.unistd", "nice", os_info).
+api_effect(lua, "posix.unistd", "setpgid", proc_state).
+api_effect(lua, "posix.unistd", "setsid", proc_state).
+api_effect(lua, "posix.unistd", "nice", proc_state).
 api_effect(lua, "posix.stdlib", "getenv", env_read).
 api_effect(lua, "posix.stdlib", "setenv", env_write).
 api_effect(lua, "posix.stdlib", "unsetenv", env_write).
@@ -359,7 +359,6 @@ api_effect(lua, "posix.sys.stat", "fstat", disk_meta).
 api_effect(lua, "posix.sys.stat", "mkdir", disk_write).
 api_effect(lua, "posix.sys.stat", "mkfifo", disk_write).
 api_effect(lua, "posix.sys.stat", "chmod", disk_write).
-api_effect(lua, "posix.sys.stat", "umask", os_info).
 api_effect(lua, "posix.fcntl", "open", disk_read).
 api_effect(lua, "posix.fcntl", "open", disk_write).
 api_effect(lua, "posix.fcntl", "fcntl", os_info).
@@ -392,7 +391,7 @@ api_effect(lua, "posix.grp", "getgrnam", os_info).
 api_effect(lua, "posix.grp", "getgrgid", os_info).
 api_effect(lua, "posix.sys.utsname", "uname", os_info).
 api_effect(lua, "posix.sys.resource", "getrlimit", os_info).
-api_effect(lua, "posix.sys.resource", "setrlimit", os_info).
+api_effect(lua, "posix.sys.resource", "setrlimit", proc_state).
 api_effect(lua, "posix.termios", "tcgetattr", os_info).
 api_effect(lua, "posix.termios", "tcsetattr", os_info).
 api_effect(lua, "posix.poll", "rpoll", os_info).
@@ -429,7 +428,7 @@ api_effect(lua, "luv", "kill", proc_signal).
 api_effect(lua, "luv", "process_kill", proc_signal).
 api_effect(lua, "luv", "exepath", os_info).
 api_effect(lua, "luv", "cwd", os_info).
-api_effect(lua, "luv", "chdir", os_info).
+api_effect(lua, "luv", "chdir", proc_state).
 api_effect(lua, "luv", "os_getenv", env_read).
 api_effect(lua, "luv", "os_setenv", env_write).
 api_effect(lua, "luv", "os_unsetenv", env_write).
@@ -610,3 +609,23 @@ api_effect(lua, "luasql.sqlite3.sqlite3", "connect", disk_read).
 api_effect(lua, "luasql.sqlite3.sqlite3", "connect", disk_write).
 api_effect(lua, "luasql.mysql.mysql", "connect", net_connect).
 api_effect(lua, "luasql.postgres.postgres", "connect", net_connect).
+
+-- what effects.rofl reads besides rows: the mode of io.open decides read or write ("r" when none is given)
+api_mode(lua, "io", "open", 1, "", "r").
+-- posix umask() reads the mask, umask(m) sets it
+api_argc(lua, "posix", "umask", 0, os_info).  api_argc(lua, "posix", "umask", 1, proc_state).  api_argc(lua, "posix.sys.stat", "umask", 0, os_info).  api_argc(lua, "posix.sys.stat", "umask", 1, proc_state).
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(lua, "it", "").  api_none(lua, "assert", "equal").  api_none(lua, "assert", "same").  api_none(lua, "describe", "").
+api_none(lua, "assert", "truthy").  api_none(lua, "assert", "").  api_none(lua, "assert", "is_true").  api_none(lua, "table", "insert").
+api_none(lua, "assert", "falsy").  api_none(lua, "type", "").  api_none(lua, "assert", "is_false").  api_none(lua, "tostring", "").
+api_none(lua, "ipairs", "").  api_none(lua, "tonumber", "").  api_none(lua, "assert", "match").  api_none(lua, "before_each", "").
+api_none(lua, "table", "concat").  api_none(lua, "error", "").  api_none(lua, "assert", "is_nil").  api_none(lua, "after_each", "").
+api_none(lua, "setmetatable", "").  api_none(lua, "pairs", "").  api_none(lua, "getmetatable", "").  api_none(lua, "finally", "").
+api_none(lua, "next", "").  api_none(lua, "assert", "matches").  api_none(lua, "lazy_setup", "").  api_none(lua, "select", "").
+api_none(lua, "rawget", "").  api_none(lua, "string", "char").  api_none(lua, "lazy_teardown", "").
+api_none(lua, "string", "rep").  api_none(lua, "pending", "").  api_none(lua, "rawset", "").  api_none(lua, "table", "remove").
+api_none(lua, "lpeg", "Cc").  api_none(lua, "assert", "is_not_nil").  api_none(lua, "setup", "").
+api_none(lua, "assert", "equals").  api_none(lua, "lpeg", "Carg").
+api_none(lua, "debug", "getinfo").  api_none(lua, "assert", "is_truthy").  api_none(lua, "_G", "newproxy").
+api_none(lua, "string", "format").  api_none(lua, "coroutine", "create").  api_none(lua, "assert", "not_equal").
+api_none(lua, "teardown", "").  api_none(lua, "table", "sort").  api_none(lua, "string", "gsub").

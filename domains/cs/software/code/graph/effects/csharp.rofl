@@ -165,7 +165,6 @@ api_effect(csharp, "TimeProvider", "GetLocalNow", clock).
 api_effect(csharp, "TimeProvider", "GetTimestamp", clock).
 api_effect(csharp, "TimeProvider", "CreateTimer", sleep).
 -- randomness: `new Random(seed)` is seeded and still the generator; Random.Shared.Next is Next of Random
-api_effect(csharp, "Random", "", random).
 api_effect(csharp, "Random", "Next", random).
 api_effect(csharp, "Random", "NextDouble", random).
 api_effect(csharp, "Random", "NextBytes", random).
@@ -184,7 +183,7 @@ api_effect(csharp, "RandomNumberGenerator", "GetItems", random).
 api_effect(csharp, "RandomNumberGenerator", "Shuffle", random).
 api_effect(csharp, "Guid", "NewGuid", random).
 api_effect(csharp, "Guid", "CreateVersion7", random).
--- the console: Console.Error.WriteLine is WriteLine of Console (a member of a member keeps its root)
+-- the console: Console.Error is a value read (stderr), so Console.Error.WriteLine is stderr; Console.Out.WriteLine is WriteLine of Console
 api_effect(csharp, "Console", "Write", stdout).
 api_effect(csharp, "Console", "WriteLine", stdout).
 api_effect(csharp, "Console", "Read", stdin).
@@ -192,7 +191,8 @@ api_effect(csharp, "Console", "ReadLine", stdin).
 api_effect(csharp, "Console", "ReadKey", stdin).
 api_effect(csharp, "Console", "OpenStandardInput", stdin).
 api_effect(csharp, "Console", "OpenStandardOutput", stdout).
-api_effect(csharp, "Console", "OpenStandardError", stdout).
+api_effect(csharp, "Console", "OpenStandardError", stderr).
+api_effect(csharp, "Console", "Error", stderr).
 -- System.Net.Http.HttpClient (and the System.Net.Http.Json extensions on it): constructing one connects nothing
 api_effect(csharp, "HttpClient", "GetAsync", net_request).
 api_effect(csharp, "HttpClient", "PostAsync", net_request).
@@ -306,3 +306,6 @@ api_effect(csharp, "Dns", "GetHostByAddress", dns).
 api_effect(csharp, "Dns", "GetHostName", os_info).
 api_effect(csharp, "NetworkInterface", "GetAllNetworkInterfaces", os_info).
 api_effect(csharp, "NetworkInterface", "GetIsNetworkAvailable", os_info).
+
+-- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
+api_argc(csharp, "Random", "", 0, random).  api_seed(csharp, "Random", "", 1).

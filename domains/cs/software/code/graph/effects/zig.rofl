@@ -1,5 +1,5 @@
 -- effects/zig.rofl — what Zig's standard library (std) does outside the program (effects.rofl); every row names a function
--- that exists in lib/std of Zig 0.13, 0.14 or 0.15 (checked against those tags).
+-- that exists in lib/std of Zig 0.13, 0.14, 0.15 or 0.16 (checked against those tags; the 0.16 block, std.Io, is at the end).
 -- How the model reads a Zig call: `const std = @import("std")` makes `std` a module root. `std.fs.cwd().openFile(p, .{})`
 -- is a call of the value `std.fs.cwd()` and reads as openFile of "std.cwd" (the root joined with the key of the call that
 -- made the value). A call of a member of std is read twice, as the last member of the root (`std.posix.write` is write of
@@ -11,7 +11,7 @@
 -- value it makes: `client.fetch` is fetch of "std.http.Client", `addr.listen` is listen of "std.net.parseIp", `child.spawn()`
 -- is spawn of "std.process.init"; `std.fs.cwd()` held in a variable is root "std.fs.cwd". Not read: the methods of a value an
 -- outside method made (`dir.openFile` after `cwd().openDir(..)`, `file.read`, `writer.print`), a value read from a field
--- (`std.crypto.random` kept in a name), `std.debug.print` and `std.log` (they write stderr, which has no effect).
+-- (`std.crypto.random` kept in a name), the generic Writer and Reader (`stream.writer(io, &buf)`, `w.interface.writeAll`, `flush`).
 -- No row for what depends on an argument: `std.posix.read` and `write` take any descriptor (file, socket, pipe, stdout).
 -- An open whose mode is a value (`std.posix.open`, `openFile`) says disk_read and disk_write, as Python's os.open and
 -- Ruby's File.open do; `createFile` says disk_write, `openDir` disk_read.
@@ -19,6 +19,7 @@ api_effect(zig, "std.posix", "connect", net_connect).
 api_effect(zig, "std.posix", "bind", net_listen).
 api_effect(zig, "std.posix", "listen", net_listen).
 api_effect(zig, "std.posix", "accept", net_listen).
+api_effect(zig, "std.posix", "accept4", net_listen).
 api_effect(zig, "std.posix", "send", net_request).
 api_effect(zig, "std.posix", "sendto", net_request).
 api_effect(zig, "std.posix", "sendmsg", net_request).
@@ -52,8 +53,8 @@ api_effect(zig, "std.posix", "realpath", disk_meta).
 api_effect(zig, "std.posix", "readlink", disk_meta).
 api_effect(zig, "std.posix", "readlinkat", disk_meta).
 api_effect(zig, "std.posix", "getcwd", disk_meta).
-api_effect(zig, "std.posix", "chdir", disk_meta).
-api_effect(zig, "std.posix", "fchdir", disk_meta).
+api_effect(zig, "std.posix", "chdir", proc_state).
+api_effect(zig, "std.posix", "fchdir", proc_state).
 api_effect(zig, "std.posix", "fork", proc_spawn).
 api_effect(zig, "std.posix", "execveZ", proc_spawn).
 api_effect(zig, "std.posix", "execvpeZ", proc_spawn).
@@ -116,8 +117,8 @@ api_effect(zig, "std.c", "realpath", disk_meta).
 api_effect(zig, "std.c", "readlink", disk_meta).
 api_effect(zig, "std.c", "readlinkat", disk_meta).
 api_effect(zig, "std.c", "getcwd", disk_meta).
-api_effect(zig, "std.c", "chdir", disk_meta).
-api_effect(zig, "std.c", "fchdir", disk_meta).
+api_effect(zig, "std.c", "chdir", proc_state).
+api_effect(zig, "std.c", "fchdir", proc_state).
 api_effect(zig, "std.c", "fork", proc_spawn).
 api_effect(zig, "std.c", "execve", proc_spawn).
 api_effect(zig, "std.c", "posix_spawn", proc_spawn).
@@ -302,3 +303,315 @@ api_effect(zig, "std.crypto", "intRangeAtMost", random).
 api_effect(zig, "std.crypto", "intRangeLessThan", random).
 api_effect(zig, "std.crypto", "float", random).
 api_effect(zig, "std.crypto", "shuffle", random).
+
+-- Zig 0.16: std.Io. Every function takes the interface value `io: Io`. A call by the namespace (`Io.Dir.deleteFileAbsolute(io, p)`) is root "std.Io",
+-- a method of a value typed `Io`, `Io.Dir`, `Io.File`, `Io.net.IpAddress`, ... (`io.sleep(..)`, `dir.openFile(io, ..)`) is root "Io"; a key is written only where
+-- every function of that name under Io says the same (close, lock, wait, next, read, reader, writer, deinit say nothing or differ: no row).
+-- Io/Dir.zig, Io/File.zig: files and directories
+api_effect(zig, "std.Io", "openDir", disk_read).
+api_effect(zig, "std.Io", "readFile", disk_read).
+api_effect(zig, "std.Io", "readFileAlloc", disk_read).
+api_effect(zig, "std.Io", "readFileAllocOptions", disk_read).
+api_effect(zig, "std.Io", "iterate", disk_read).
+api_effect(zig, "std.Io", "iterateAssumeFirstIteration", disk_read).
+api_effect(zig, "std.Io", "walk", disk_read).
+api_effect(zig, "std.Io", "walkSelectively", disk_read).
+api_effect(zig, "std.Io", "readPositional", disk_read).
+api_effect(zig, "std.Io", "readPositionalAll", disk_read).
+api_effect(zig, "std.Io", "createFile", disk_write).
+api_effect(zig, "std.Io", "writeFile", disk_write).
+api_effect(zig, "std.Io", "updateFile", disk_write).
+api_effect(zig, "std.Io", "createDir", disk_write).
+api_effect(zig, "std.Io", "createDirPath", disk_write).
+api_effect(zig, "std.Io", "createDirPathStatus", disk_write).
+api_effect(zig, "std.Io", "createDirPathOpen", disk_write).
+api_effect(zig, "std.Io", "rename", disk_write).
+api_effect(zig, "std.Io", "renamePreserve", disk_write).
+api_effect(zig, "std.Io", "hardLink", disk_write).
+api_effect(zig, "std.Io", "symLink", disk_write).
+api_effect(zig, "std.Io", "symLinkAtomic", disk_write).
+api_effect(zig, "std.Io", "copyFile", disk_write).
+api_effect(zig, "std.Io", "createFileAtomic", disk_write).
+api_effect(zig, "std.Io", "setPermissions", disk_write).
+api_effect(zig, "std.Io", "setFilePermissions", disk_write).
+api_effect(zig, "std.Io", "setOwner", disk_write).
+api_effect(zig, "std.Io", "setFileOwner", disk_write).
+api_effect(zig, "std.Io", "setTimestamps", disk_write).
+api_effect(zig, "std.Io", "setTimestampsNow", disk_write).
+api_effect(zig, "std.Io", "sync", disk_write).
+api_effect(zig, "std.Io", "setLength", disk_write).
+api_effect(zig, "std.Io", "writePositional", disk_write).
+api_effect(zig, "std.Io", "writePositionalAll", disk_write).
+api_effect(zig, "std.Io", "deleteFile", disk_delete).
+api_effect(zig, "std.Io", "deleteDir", disk_delete).
+api_effect(zig, "std.Io", "deleteTree", disk_delete).
+api_effect(zig, "std.Io", "deleteTreeMinStackSize", disk_delete).
+api_effect(zig, "std.Io", "access", disk_meta).
+api_effect(zig, "std.Io", "stat", disk_meta).
+api_effect(zig, "std.Io", "statFile", disk_meta).
+api_effect(zig, "std.Io", "realPath", disk_meta).
+api_effect(zig, "std.Io", "realPathFile", disk_meta).
+api_effect(zig, "std.Io", "realPathFileAlloc", disk_meta).
+api_effect(zig, "std.Io", "readLink", disk_meta).
+api_effect(zig, "std.Io", "length", disk_meta).
+api_effect(zig, "std.Io", "openFile", disk_read).
+api_effect(zig, "std.Io", "openFile", disk_write).
+api_effect(zig, "std.Io", "openDirAbsolute", disk_read).
+api_effect(zig, "std.Io", "createFileAbsolute", disk_write).
+api_effect(zig, "std.Io", "createDirAbsolute", disk_write).
+api_effect(zig, "std.Io", "renameAbsolute", disk_write).
+api_effect(zig, "std.Io", "symLinkAbsolute", disk_write).
+api_effect(zig, "std.Io", "copyFileAbsolute", disk_write).
+api_effect(zig, "std.Io", "deleteFileAbsolute", disk_delete).
+api_effect(zig, "std.Io", "deleteDirAbsolute", disk_delete).
+api_effect(zig, "std.Io", "accessAbsolute", disk_meta).
+api_effect(zig, "std.Io", "realPathFileAbsolute", disk_meta).
+api_effect(zig, "std.Io", "realPathFileAbsoluteAlloc", disk_meta).
+api_effect(zig, "std.Io", "readLinkAbsolute", disk_meta).
+api_effect(zig, "std.Io", "openFileAbsolute", disk_read).
+api_effect(zig, "std.Io", "openFileAbsolute", disk_write).
+
+api_effect(zig, "Io", "openDir", disk_read).
+api_effect(zig, "Io", "readFile", disk_read).
+api_effect(zig, "Io", "readFileAlloc", disk_read).
+api_effect(zig, "Io", "readFileAllocOptions", disk_read).
+api_effect(zig, "Io", "iterate", disk_read).
+api_effect(zig, "Io", "iterateAssumeFirstIteration", disk_read).
+api_effect(zig, "Io", "walk", disk_read).
+api_effect(zig, "Io", "walkSelectively", disk_read).
+api_effect(zig, "Io", "readPositional", disk_read).
+api_effect(zig, "Io", "readPositionalAll", disk_read).
+api_effect(zig, "Io", "createFile", disk_write).
+api_effect(zig, "Io", "writeFile", disk_write).
+api_effect(zig, "Io", "updateFile", disk_write).
+api_effect(zig, "Io", "createDir", disk_write).
+api_effect(zig, "Io", "createDirPath", disk_write).
+api_effect(zig, "Io", "createDirPathStatus", disk_write).
+api_effect(zig, "Io", "createDirPathOpen", disk_write).
+api_effect(zig, "Io", "rename", disk_write).
+api_effect(zig, "Io", "renamePreserve", disk_write).
+api_effect(zig, "Io", "hardLink", disk_write).
+api_effect(zig, "Io", "symLink", disk_write).
+api_effect(zig, "Io", "symLinkAtomic", disk_write).
+api_effect(zig, "Io", "copyFile", disk_write).
+api_effect(zig, "Io", "createFileAtomic", disk_write).
+api_effect(zig, "Io", "setPermissions", disk_write).
+api_effect(zig, "Io", "setFilePermissions", disk_write).
+api_effect(zig, "Io", "setOwner", disk_write).
+api_effect(zig, "Io", "setFileOwner", disk_write).
+api_effect(zig, "Io", "setTimestamps", disk_write).
+api_effect(zig, "Io", "setTimestampsNow", disk_write).
+api_effect(zig, "Io", "sync", disk_write).
+api_effect(zig, "Io", "setLength", disk_write).
+api_effect(zig, "Io", "writePositional", disk_write).
+api_effect(zig, "Io", "writePositionalAll", disk_write).
+api_effect(zig, "Io", "deleteFile", disk_delete).
+api_effect(zig, "Io", "deleteDir", disk_delete).
+api_effect(zig, "Io", "deleteTree", disk_delete).
+api_effect(zig, "Io", "deleteTreeMinStackSize", disk_delete).
+api_effect(zig, "Io", "access", disk_meta).
+api_effect(zig, "Io", "stat", disk_meta).
+api_effect(zig, "Io", "statFile", disk_meta).
+api_effect(zig, "Io", "realPath", disk_meta).
+api_effect(zig, "Io", "realPathFile", disk_meta).
+api_effect(zig, "Io", "realPathFileAlloc", disk_meta).
+api_effect(zig, "Io", "readLink", disk_meta).
+api_effect(zig, "Io", "length", disk_meta).
+api_effect(zig, "Io", "openFile", disk_read).
+api_effect(zig, "Io", "openFile", disk_write).
+
+-- a Dir made by `Io.Dir.cwd()` or `Io.Dir.openDirAbsolute(..)` held in a name: root "std.Io.cwd", "std.Io.openDirAbsolute"
+api_effect(zig, "std.Io.cwd", "openDir", disk_read).
+api_effect(zig, "std.Io.cwd", "readFile", disk_read).
+api_effect(zig, "std.Io.cwd", "readFileAlloc", disk_read).
+api_effect(zig, "std.Io.cwd", "readFileAllocOptions", disk_read).
+api_effect(zig, "std.Io.cwd", "iterate", disk_read).
+api_effect(zig, "std.Io.cwd", "iterateAssumeFirstIteration", disk_read).
+api_effect(zig, "std.Io.cwd", "walk", disk_read).
+api_effect(zig, "std.Io.cwd", "walkSelectively", disk_read).
+api_effect(zig, "std.Io.cwd", "readPositional", disk_read).
+api_effect(zig, "std.Io.cwd", "readPositionalAll", disk_read).
+api_effect(zig, "std.Io.cwd", "createFile", disk_write).
+api_effect(zig, "std.Io.cwd", "writeFile", disk_write).
+api_effect(zig, "std.Io.cwd", "updateFile", disk_write).
+api_effect(zig, "std.Io.cwd", "createDir", disk_write).
+api_effect(zig, "std.Io.cwd", "createDirPath", disk_write).
+api_effect(zig, "std.Io.cwd", "createDirPathStatus", disk_write).
+api_effect(zig, "std.Io.cwd", "createDirPathOpen", disk_write).
+api_effect(zig, "std.Io.cwd", "rename", disk_write).
+api_effect(zig, "std.Io.cwd", "renamePreserve", disk_write).
+api_effect(zig, "std.Io.cwd", "hardLink", disk_write).
+api_effect(zig, "std.Io.cwd", "symLink", disk_write).
+api_effect(zig, "std.Io.cwd", "symLinkAtomic", disk_write).
+api_effect(zig, "std.Io.cwd", "copyFile", disk_write).
+api_effect(zig, "std.Io.cwd", "createFileAtomic", disk_write).
+api_effect(zig, "std.Io.cwd", "setPermissions", disk_write).
+api_effect(zig, "std.Io.cwd", "setFilePermissions", disk_write).
+api_effect(zig, "std.Io.cwd", "setOwner", disk_write).
+api_effect(zig, "std.Io.cwd", "setFileOwner", disk_write).
+api_effect(zig, "std.Io.cwd", "setTimestamps", disk_write).
+api_effect(zig, "std.Io.cwd", "setTimestampsNow", disk_write).
+api_effect(zig, "std.Io.cwd", "sync", disk_write).
+api_effect(zig, "std.Io.cwd", "setLength", disk_write).
+api_effect(zig, "std.Io.cwd", "writePositional", disk_write).
+api_effect(zig, "std.Io.cwd", "writePositionalAll", disk_write).
+api_effect(zig, "std.Io.cwd", "deleteFile", disk_delete).
+api_effect(zig, "std.Io.cwd", "deleteDir", disk_delete).
+api_effect(zig, "std.Io.cwd", "deleteTree", disk_delete).
+api_effect(zig, "std.Io.cwd", "deleteTreeMinStackSize", disk_delete).
+api_effect(zig, "std.Io.cwd", "access", disk_meta).
+api_effect(zig, "std.Io.cwd", "stat", disk_meta).
+api_effect(zig, "std.Io.cwd", "statFile", disk_meta).
+api_effect(zig, "std.Io.cwd", "realPath", disk_meta).
+api_effect(zig, "std.Io.cwd", "realPathFile", disk_meta).
+api_effect(zig, "std.Io.cwd", "realPathFileAlloc", disk_meta).
+api_effect(zig, "std.Io.cwd", "readLink", disk_meta).
+api_effect(zig, "std.Io.cwd", "length", disk_meta).
+api_effect(zig, "std.Io.cwd", "openFile", disk_read).
+api_effect(zig, "std.Io.cwd", "openFile", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "openDir", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "readFile", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "readFileAlloc", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "readFileAllocOptions", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "iterate", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "iterateAssumeFirstIteration", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "walk", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "walkSelectively", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "readPositional", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "readPositionalAll", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "createFile", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "writeFile", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "updateFile", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "createDir", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "createDirPath", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "createDirPathStatus", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "createDirPathOpen", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "rename", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "renamePreserve", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "hardLink", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "symLink", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "symLinkAtomic", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "copyFile", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "createFileAtomic", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setPermissions", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setFilePermissions", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setOwner", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setFileOwner", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setTimestamps", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setTimestampsNow", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "sync", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "setLength", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "writePositional", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "writePositionalAll", disk_write).
+api_effect(zig, "std.Io.openDirAbsolute", "deleteFile", disk_delete).
+api_effect(zig, "std.Io.openDirAbsolute", "deleteDir", disk_delete).
+api_effect(zig, "std.Io.openDirAbsolute", "deleteTree", disk_delete).
+api_effect(zig, "std.Io.openDirAbsolute", "deleteTreeMinStackSize", disk_delete).
+api_effect(zig, "std.Io.openDirAbsolute", "access", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "stat", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "statFile", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "realPath", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "realPathFile", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "realPathFileAlloc", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "readLink", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "length", disk_meta).
+api_effect(zig, "std.Io.openDirAbsolute", "openFile", disk_read).
+api_effect(zig, "std.Io.openDirAbsolute", "openFile", disk_write).
+
+-- Io/File.zig stdout, stderr, stdin; Io.zig lockStderr
+api_effect(zig, "std.Io", "stdout", stdout).
+api_effect(zig, "std.Io", "stderr", stderr).
+api_effect(zig, "std.Io", "stdin", stdin).
+api_effect(zig, "std.Io", "lockStderr", stderr).
+api_effect(zig, "std.Io", "tryLockStderr", stderr).
+api_effect(zig, "Io", "lockStderr", stderr).
+api_effect(zig, "Io", "tryLockStderr", stderr).
+
+-- Io/net.zig, Io/net/HostName.zig
+api_effect(zig, "std.Io", "listen", net_listen).
+api_effect(zig, "std.Io", "bind", net_listen).
+api_effect(zig, "std.Io", "accept", net_listen).
+api_effect(zig, "std.Io", "connect", net_connect).
+api_effect(zig, "std.Io", "connectMany", net_connect).
+api_effect(zig, "std.Io", "connectMany", dns).
+api_effect(zig, "std.Io", "lookup", dns).
+api_effect(zig, "std.Io", "send", net_request).
+api_effect(zig, "std.Io", "sendMany", net_request).
+api_effect(zig, "std.Io", "receive", net_request).
+api_effect(zig, "std.Io", "receiveTimeout", net_request).
+api_effect(zig, "std.Io", "receiveManyTimeout", net_request).
+api_effect(zig, "Io", "listen", net_listen).
+api_effect(zig, "Io", "bind", net_listen).
+api_effect(zig, "Io", "accept", net_listen).
+api_effect(zig, "Io", "connect", net_connect).
+api_effect(zig, "Io", "connectMany", net_connect).
+api_effect(zig, "Io", "connectMany", dns).
+api_effect(zig, "Io", "lookup", dns).
+api_effect(zig, "Io", "send", net_request).
+api_effect(zig, "Io", "sendMany", net_request).
+api_effect(zig, "Io", "receive", net_request).
+api_effect(zig, "Io", "receiveTimeout", net_request).
+api_effect(zig, "Io", "receiveManyTimeout", net_request).
+
+-- Io.zig: clock, sleep, random, concurrency
+api_effect(zig, "std.Io", "now", clock).
+api_effect(zig, "std.Io", "untilNow", clock).
+api_effect(zig, "std.Io", "sleep", sleep).
+api_effect(zig, "std.Io", "random", random).
+api_effect(zig, "std.Io", "randomSecure", random).
+api_effect(zig, "std.Io", "concurrent", thread_start).
+api_effect(zig, "Io", "now", clock).
+api_effect(zig, "Io", "untilNow", clock).
+api_effect(zig, "Io", "sleep", sleep).
+api_effect(zig, "Io", "random", random).
+api_effect(zig, "Io", "randomSecure", random).
+api_effect(zig, "Io", "concurrent", thread_start).
+
+-- process.zig (0.16: every function takes `io`), Thread.zig
+api_effect(zig, "std.process", "spawn", proc_spawn).
+api_effect(zig, "std.process", "spawnPath", proc_spawn).
+api_effect(zig, "std.process", "replace", proc_spawn).
+api_effect(zig, "std.process", "replacePath", proc_spawn).
+api_effect(zig, "std.process", "posixGetUserInfo", os_info).
+api_effect(zig, "std.process", "currentPath", disk_meta).
+api_effect(zig, "std.process", "currentPathAlloc", disk_meta).
+api_effect(zig, "std.process", "executablePath", disk_meta).
+api_effect(zig, "std.process", "executablePathAlloc", disk_meta).
+api_effect(zig, "std.process", "executableDirPath", disk_meta).
+api_effect(zig, "std.process", "executableDirPathAlloc", disk_meta).
+api_effect(zig, "std.process", "openExecutable", disk_read).
+api_effect(zig, "std.process", "setCurrentDir", disk_meta).
+api_effect(zig, "std.process", "setCurrentPath", disk_meta).
+api_effect(zig, "std.process.spawn", "kill", proc_signal).
+api_effect(zig, "std.process.spawnPath", "kill", proc_signal).
+api_effect(zig, "std.Thread", "spawn", thread_start).
+
+-- stderr, in every version: std.debug.print, std.log (the default logFn) and the dumps write it
+api_effect(zig, "std.debug", "print", stderr).
+api_effect(zig, "std.debug", "lockStderr", stderr).
+api_effect(zig, "std.debug", "dumpHex", stderr).
+api_effect(zig, "std.debug", "dumpStackTrace", stderr).
+api_effect(zig, "std.debug", "dumpCurrentStackTrace", stderr).
+api_effect(zig, "std.log", "err", stderr).
+api_effect(zig, "std.log", "warn", stderr).
+api_effect(zig, "std.log", "info", stderr).
+api_effect(zig, "std.log", "debug", stderr).
+api_effect(zig, "std.log.scoped", "err", stderr).
+api_effect(zig, "std.log.scoped", "warn", stderr).
+api_effect(zig, "std.log.scoped", "info", stderr).
+api_effect(zig, "std.log.scoped", "debug", stderr).
+api_effect(zig, "std.Io.now", "untilNow", clock).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(zig, "Allocator", "alloc").  api_none(zig, "Allocator", "create").  api_none(zig, "Allocator", "destroy").
+api_none(zig, "Allocator", "free").  api_none(zig, "ArrayList", "append").  api_none(zig, "std", "ArrayList").
+api_none(zig, "std", "StringHashMap").  api_none(zig, "std.StringHashMap", "init").  api_none(zig, "std.ascii", "eqlIgnoreCase").
+api_none(zig, "std.ascii", "startsWithIgnoreCase").  api_none(zig, "std.atomic", "Value").  api_none(zig, "std.debug", "assert").
+api_none(zig, "std.fmt", "allocPrint").  api_none(zig, "std.fmt", "comptimePrint").  api_none(zig, "std.fmt", "format").
+api_none(zig, "std.fmt", "parseInt").  api_none(zig, "std.heap", "MemoryPool").  api_none(zig, "std.json", "fmt").
+api_none(zig, "std.json", "parseFromSliceLeaky").  api_none(zig, "std.json.fmt", "format").  api_none(zig, "std.math", "cast").
+api_none(zig, "std.math", "maxInt").  api_none(zig, "std.mem", "asBytes").  api_none(zig, "std.mem", "endsWith").
+api_none(zig, "std.mem", "eql").  api_none(zig, "std.mem", "indexOf").  api_none(zig, "std.mem", "indexOfScalar").
+api_none(zig, "std.mem", "indexOfScalarPos").  api_none(zig, "std.mem", "splitScalar").  api_none(zig, "std.mem", "toBytes").
+api_none(zig, "std.mem.splitScalar", "next").  api_none(zig, "std.mem.splitSequence", "next").  api_none(zig, "std.meta", "hasFn").
+api_none(zig, "std.posix", "errno").  api_none(zig, "std.splitScalar", "next").  api_none(zig, "std.splitSequence", "next").
