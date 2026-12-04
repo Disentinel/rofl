@@ -833,7 +833,7 @@ fn order(h: &Heap, r: &ERule, first: Option<usize>, ahead: bool) -> Vec<Step> {
     let mut steps = Vec::with_capacity(r.plan.len());
     let mut vs = Vec::new();
     // (a premise sharing no variable with what is bound is held until something binds one, as the plain planner holds it)
-    let mut seq = plan_order_with(h, &[], &r.plan, &[], &[], Hold::Cross).0;
+    let mut seq = plan_order_with(h, &[], &r.plan, &[], &[], Hold::Cross, &HashMap::new()).0;
     if seq.len() != r.plan.len() {
         seq = (0..r.plan.len()).collect();
     }

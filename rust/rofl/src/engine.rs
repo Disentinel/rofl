@@ -1980,7 +1980,9 @@ impl DemandState {
     /// or `=` from ground ones; assumed of all and withdrawn where a rule
     /// falls short, so a recursion is ground when nothing in it opens a
     /// position.
-    fn demand_closed_rels(&self, hp: &Heap, vo: &mut Vocab) -> HashSet<Sym> {
+    /// THE CLOSED ONES, and the answer positions of every one that are not ground: a call there binds nothing, so it
+    /// waits for what binds its variable (`plan_body_calling`).
+    fn demand_closed_rels(&self, hp: &Heap, vo: &mut Vocab) -> (HashSet<Sym>, HashMap<Sym, Vec<bool>>) {
         let mut ground: HashMap<Sym, Vec<bool>> = HashMap::new();
         for (rel, rs) in &self.rels {
             let n = rs[0].clause.head.args.len();
@@ -2045,7 +2047,46 @@ impl DemandState {
             }
         }
         let safe: HashSet<Sym> = self.rels.iter().filter(|(_, rs)| rs.iter().all(|r| r.safe)).map(|(rel, _)| *rel).collect();
-        ground.into_iter().filter(|(rel, g)| safe.contains(rel) && g.iter().all(|x| *x)).map(|(rel, _)| rel).collect()
+        let closed: HashSet<Sym> = ground.iter().filter(|(rel, g)| safe.contains(rel) && g.iter().all(|x| *x)).map(|(rel, _)| *rel).collect();
+        // an open position whose variable a rule only passes on is answered open; one its rule compares, negates or
+        // aggregates, or calls at such a position, must come bound
+        let mut need: HashMap<Sym, Vec<bool>> = ground.iter().filter(|(rel, _)| !closed.contains(rel)).map(|(rel, g)| (*rel, vec![false; g.len()])).collect();
+        loop {
+            let mut changed = false;
+            for (rel, rs) in &self.rels {
+                if closed.contains(rel) {
+                    continue;
+                }
+                for r in rs {
+                    let mut read = Vec::new();
+                    for b in &r.clause.body {
+                        match b {
+                            BodyElem::Pos(l) => {
+                                if let Some(n) = need.get(&l.rel).filter(|n| n.len() == l.args.len() + 1) {
+                                    for (a, _) in l.args.iter().chain([&l.persp]).zip(n).filter(|(_, x)| **x) {
+                                        hp.vars_of(*a, &mut read);
+                                    }
+                                }
+                            }
+                            _ => b.vars(hp, &mut read),
+                        }
+                    }
+                    for (j, a) in r.clause.head.args.iter().chain([&r.clause.head.persp]).enumerate() {
+                        let mut vs = Vec::new();
+                        hp.vars_of(*a, &mut vs);
+                        let n = need.get_mut(rel).unwrap();
+                        if j < n.len() && !n[j] && !ground[rel][j] && vs.iter().any(|v| read.contains(v)) {
+                            n[j] = true;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        (closed, need)
     }
 
     /// Whether a relation of the program is answered on demand, a fact made for each call.
@@ -2869,7 +2910,7 @@ impl Eval {
             self.settle_assertions();
         }
         self.demand.rels = demand.iter().map(|(rel, is)| (*rel, is.iter().map(|&i| self.rules[i].clone()).collect())).collect();
-        let closed = self.demand.demand_closed_rels(&self.h, &mut self.v);
+        let (closed, open) = self.demand.demand_closed_rels(&self.h, &mut self.v);
         self.demand.rels.clear();
         // a closed relation is read from the store: its readers fire on its news like any relation's
         if brk!("demand_closed_refires" => false; true) {
@@ -2878,6 +2919,16 @@ impl Eval {
                 r.has_demand_prem = r.pos_rels.iter().any(|x| demand_names.contains(x) && !closed.contains(x));
                 brk!("demand_closed_news_unread" => r.trigger_rels.retain(|x| !closed.contains(x)); ());
             }
+        }
+        // a rule that calls one not closed is planned again, each call after what binds its arguments
+        for r in self.rules.iter_mut() {
+            if !r.pos_rels.iter().any(|x| open.contains_key(x)) {
+                continue;
+            }
+            let r = Rc::get_mut(r).expect("a rule shared before the demand grouping");
+            let plan = plan_body_calling(&self.h, &r.clause, self.plain, &open);
+            let np = if brk!("lattice_literal_order" => false; r.lat_close.is_some()) { sink_builtins(&self.h, &self.v, plan) } else { plan };
+            r.plan = np;
         }
         let refused: HashSet<Sym> = self.lat.cell_rels().chain(demand.iter().map(|(r, _)| *r)).collect();
         self.clo.closures = find_closures(&self.rules, &refused);
@@ -14034,7 +14085,7 @@ pub fn plan_order(
     pre_bound: &[Sym],
     outside: &[Sym],
 ) -> (Vec<usize>, Option<usize>, bool, Vec<Sym>) {
-    plan_order_with(h, must_bind, body, pre_bound, outside, Hold::Nothing)
+    plan_order_with(h, must_bind, body, pre_bound, outside, Hold::Nothing, &HashMap::new())
 }
 
 /// `plan_body` as src/engine.ts `planBody` runs a program WITHOUT
@@ -14046,13 +14097,21 @@ pub fn plan_order(
 /// The aggregate evaluator (src/aggeval.ts `planOrder`) holds nothing, and
 /// neither does `plan_body`.
 pub fn plan_body_plain(h: &Heap, c: &Clause) -> Vec<BodyElem> {
+    plan_body_calling(h, c, true, &HashMap::new())
+}
+
+/// A rule's plan, held as `plain` asks, where a premise of a relation in `call` (answered on demand, unfolded at the call)
+/// waits for the positives after it, or held, that bind its free variables at the positions `call` names open (the book
+/// last): unfolded before them, a variable its rules only compare stands free and nothing comes out.
+pub fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, Vec<bool>>) -> Vec<BodyElem> {
     let mut must: Vec<Term> = c.head.args.clone();
     must.push(c.head.persp);
     let mut outside = Vec::new();
     for t in &must {
         h.vars_of(*t, &mut outside);
     }
-    let (order, _, _, _) = plan_order_with(h, &must, &c.body, &[], &outside, Hold::Cross);
+    let hold = if plain { Hold::Cross } else { Hold::Nothing };
+    let (order, _, _, _) = plan_order_with(h, &must, &c.body, &[], &outside, hold, call);
     order.into_iter().map(|i| c.body[i].clone()).collect()
 }
 
@@ -14074,14 +14133,17 @@ fn plan_order_with(
     pre_bound: &[Sym],
     outside: &[Sym],
     hold: Hold,
+    call: &HashMap<Sym, Vec<bool>>,
 ) -> (Vec<usize>, Option<usize>, bool, Vec<Sym>) {
-    let mut p = Planner::new(h, body, pre_bound, outside);
+    let mut p = Planner::new(h, body, pre_bound, outside, call);
     for i in 0..body.len() {
         p.place(i, hold);
     }
+    p.at = body.len();
     for j in std::mem::take(&mut p.held) {
         p.take_pos(j);
     }
+    p.settle();
     let head_ground = must_bind.iter().all(|a| p.ground_in(*a));
     (p.plan, p.pending.first().copied(), head_ground, p.bound)
 }
@@ -14109,10 +14171,13 @@ struct Planner<'a> {
     plan: Vec<usize>,
     pending: Vec<usize>,
     held: Vec<usize>,
+    call: &'a HashMap<Sym, Vec<bool>>,
+    waiting: Vec<usize>,
+    at: usize,
 }
 
 impl<'a> Planner<'a> {
-    fn new(h: &'a Heap, body: &'a [BodyElem], pre_bound: &[Sym], outside: &[Sym]) -> Planner<'a> {
+    fn new(h: &'a Heap, body: &'a [BodyElem], pre_bound: &[Sym], outside: &[Sym], call: &'a HashMap<Sym, Vec<bool>>) -> Planner<'a> {
         let mut seen_in: HashMap<Sym, Vec<i64>> = HashMap::new();
         let mut note = |vs: &[Sym], at: i64| {
             for v in vs {
@@ -14126,7 +14191,7 @@ impl<'a> Planner<'a> {
         for (i, b) in body.iter().enumerate() {
             note(&elem_vars(h, b), i as i64);
         }
-        Planner { h, body, seen_in, bound: pre_bound.to_vec(), plan: Vec::new(), pending: Vec::new(), held: Vec::new() }
+        Planner { h, body, seen_in, bound: pre_bound.to_vec(), plan: Vec::new(), pending: Vec::new(), held: Vec::new(), call, waiting: Vec::new(), at: 0 }
     }
 
     fn ground_in(&self, t: Term) -> bool {
@@ -14193,24 +14258,62 @@ impl<'a> Planner<'a> {
 
     /// Element `i` of the body: a positive is placed or held, a negation waits, a builtin or an aggregate is placed
     /// and binds what it computes.
+    /// A call (`call`) whose free variable at an open position a positive after it, or held, binds: it waits for that one.
+    fn waits(&self, i: usize) -> bool {
+        let BodyElem::Pos(l) = &self.body[i] else { return false };
+        let Some(open) = self.call.get(&l.rel).filter(|o| o.len() == l.args.len() + 1) else { return false };
+        let binds = |j: usize, v: &Sym| match &self.body[j] {
+            BodyElem::Pos(m) => !self.call.contains_key(&m.rel) && self.lit_vars(m).contains(v),
+            _ => false,
+        };
+        let mut vs = Vec::new();
+        for (a, _) in l.args.iter().chain([&l.persp]).zip(open).filter(|(_, o)| **o) {
+            self.h.vars_of(*a, &mut vs);
+        }
+        vs.iter()
+            .any(|v| !self.bound.contains(v) && (self.held.iter().any(|&j| binds(j, v)) || (self.at + 1..self.body.len()).any(|j| binds(j, v))))
+    }
+
+    /// The held positives something now binds, and the calls nothing left will bind more of, placed until none is.
+    fn settle(&mut self) {
+        loop {
+            if let Some(k) = self.held.iter().position(|&j| self.shares(j)) {
+                let j = self.held.remove(k);
+                self.take_pos(j);
+            } else if let Some(k) = self.waiting.iter().position(|&j| !self.waits(j)) {
+                let j = self.waiting.remove(k);
+                self.take_pos(j);
+            } else {
+                return;
+            }
+        }
+    }
+
     fn place(&mut self, i: usize, hold: Hold) {
+        self.at = i;
         let b = &self.body[i];
         if let BodyElem::Pos(_) = b {
+            if self.waits(i) {
+                self.waiting.push(i);
+                return;
+            }
             if hold != Hold::Nothing && !self.bound.is_empty() && !self.shares(i) {
                 self.held.push(i);
                 return;
             }
             self.take_pos(i);
-            while let Some(at) = self.held.iter().position(|&j| self.shares(j)) {
-                let j = self.held.remove(at);
-                self.take_pos(j);
-            }
+            self.settle();
             return;
         }
         if hold != Hold::Near || !matches!(b, BodyElem::Neg(_)) {
             for j in std::mem::take(&mut self.held) {
                 self.take_pos(j);
             }
+        }
+        let reads = elem_vars(self.h, b);
+        while let Some(k) = self.waiting.iter().position(|&j| elem_vars(self.h, &self.body[j]).iter().any(|v| reads.contains(v))) {
+            let j = self.waiting.remove(k);
+            self.take_pos(j);
         }
         match b {
             BodyElem::Neg(_) => self.pending.push(i),
@@ -17665,7 +17768,7 @@ impl Eval {
         if bound.is_empty() || brk!("whynot_far_plan" => true; false) {
             return if self.plain { plan_body_plain(&self.h, rn) } else { plan_body(&self.h, rn).0 };
         }
-        let (order, _, _, _) = plan_order_with(&self.h, &must, &rn.body, &bound, &outside, Hold::Near);
+        let (order, _, _, _) = plan_order_with(&self.h, &must, &rn.body, &bound, &outside, Hold::Near, &HashMap::new());
         order.into_iter().map(|i| rn.body[i].clone()).collect()
     }
 
