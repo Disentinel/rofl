@@ -15637,3 +15637,11 @@ finding_note(f_a_capitalised_name_stops_a_notebook_only_once_it_has_rows, "FIXED
 addressed_by(f_a_sentence_saying_is_in_reads_as_set_membership, "scripts/read_md.ts").
 addressed_by(f_a_sentence_saying_is_in_reads_as_set_membership, "rust/rofl/src/md/reader.rs").
 finding_note(f_a_sentence_saying_is_in_reads_as_set_membership, "FIXED 2026-12-03: a declaration whose name from its words is a built-in operator (is, in, subset) is refused at the declaration, naming it and the way out (other words, or an anchor). `A function F is in the file S` was named `in` and answered 0 rows silently.").
+-- Recorded 2026-12-03 by the ledger triage thread: a string builtin inside arithmetic, and the scanner's own code in its reads.
+
+addressed_by(f_a_builtin_inside_arithmetic_shrugs, "rust/rofl/src/engine.rs").
+addressed_by(f_a_builtin_inside_arithmetic_shrugs, "src/aggeval.ts").
+finding_note(f_a_builtin_inside_arithmetic_shrugs, "FIXED 2026-12-03, both engines: a string builtin inside arithmetic is its value (eval_arith asks eval_str_op first; evalArithT likewise, and splits a sum whose terms hold one). `Len is str_len(F) - str_len(L) - 1` gives 3, `str_len(F) > str_len(L) + 3` holds; a string where a number goes is str_type.").
+addressed_by(f_a_kept_scan_outlives_its_scanner, "domains/cs/software/code/lang/js/scanner/cli.ts").
+addressed_by(f_a_kept_scan_misses_what_the_scanner_imports, "domains/cs/software/code/lang/js/scanner/cli.ts").
+finding_note(f_a_kept_scan_misses_what_the_scanner_imports, "FIXED 2026-12-03: the scanner names among its reads its own file and every module it imports by a relative path, followed to the end (9 files today: cli, host_facts, oxc_bin, oxc_inherit, columns, npm/platform, src/parser, src/unify, src/tokens), not a hand list; the hand list had named playground/host.ts, which it no longer imports, and missed the rest.").
