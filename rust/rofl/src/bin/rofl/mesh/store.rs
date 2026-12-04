@@ -33,6 +33,8 @@ pub struct Set {
     heads: Vec<u64>,
     /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
     wits: Vec<u64>,
+    /// How many derivations `wits` holds.
+    wit_n: usize,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
@@ -111,9 +113,15 @@ impl Set {
         (self.heads.capacity() + self.wits.capacity()) * 8
     }
 
+    /// How many derivations are kept.
+    pub fn wit_n(&self) -> usize {
+        self.wit_n
+    }
+
     /// Row `i` was derived so (`w`: the rule and premise ids). Each derivation is found once: a layer's first
     /// pass reads only what no round of it brings as new.
     pub fn witness(&mut self, i: usize, w: &[u64]) {
+        self.wit_n += 1;
         if self.heads.len() <= i {
             self.heads.resize(i + 1, 0);
         }
