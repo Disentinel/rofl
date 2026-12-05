@@ -3335,6 +3335,9 @@ impl Worker {
             self.cx.sub_check(&prog, s, t);
         }
         self.let_go(s, keep);
+        if trace() && self.cx.me == 0 {
+            self.census(s);
+        }
         if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
             let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
             let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
@@ -3473,6 +3476,33 @@ impl Worker {
     }
 
     /// The rows of every relation no layer from `s` on reads, but for those `keep` names: their census is kept.
+    /// Under MESH_TRACE, as layer `s` starts: what this worker's share holds, the widest relations first.
+    fn census(&self, s: u64) {
+        let prog = &self.prog;
+        let mut by: Vec<(usize, usize, usize)> = (0..prog.rels.len()).map(|r| (0, 0, r)).collect();
+        for (r, set) in self.cx.sets.iter().enumerate() {
+            let (a, b) = set.bytes();
+            by[r].0 += a + b;
+        }
+        {
+            let sh = self.shards[self.cx.me].read().unwrap();
+            for (i, a) in sh.iter().enumerate() {
+                if let Some(st) = prog.stores.get(i) {
+                    let (x, y) = a.bytes();
+                    by[st.rel].1 += x + y;
+                }
+            }
+        }
+        let tot: usize = by.iter().map(|b| b.0 + b.1).sum();
+        let rss = std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10;
+        by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
+        eprintln!("{:?} census layer {s}: rss {rss} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
+        for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
+            let set = &self.cx.sets[b.2];
+            eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
+        }
+    }
+
     fn let_go(&mut self, s: u64, keep: &[bool]) {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
