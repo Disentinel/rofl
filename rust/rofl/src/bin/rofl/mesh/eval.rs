@@ -3163,8 +3163,11 @@ impl Worker {
             v.sort_by_key(|x| std::cmp::Reverse(x.1));
             v.truncate(4);
             eprintln!("{:?} layer {} round {}: {} news {:?} firings {} reads {}", trace_start().elapsed(), stratum_of(r), (r >> 8) & 0xffffffff, news.len(), v, self.cx.stats.firings, self.cx.stats.reads);
-            // a long layer: what it holds every eighth round
-            if self.cx.stats.rounds % 8 == 0 {
+            // a long layer: what it holds, once a minute at most
+            static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let now = trace_start().elapsed().as_secs();
+            if now >= LAST.load(std::sync::atomic::Ordering::Relaxed) + 60 {
+                LAST.store(now, std::sync::atomic::Ordering::Relaxed);
                 self.census(stratum_of(r));
             }
             if std::env::var("MESH_UNK").is_ok() {
