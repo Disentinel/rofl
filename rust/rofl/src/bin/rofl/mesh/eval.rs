@@ -453,6 +453,60 @@ pub struct Worker {
     pub prog: Arc<Program>,
     pub shards: Shards,
     pub cx: Cx,
+    /// Per relation, as new and as negated: the plans its new rows start in the layer last fired.
+    starts: Vec<Option<(u32, Starts)>>,
+}
+
+/// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
+/// also by that constant, so that a known row is set against only the plans whose constant it has.
+struct Starts {
+    all: Vec<usize>,
+    col: usize,
+    by: crate::mesh::HashMap<Val, Vec<usize>>,
+    rest: Vec<usize>,
+}
+
+impl Starts {
+    fn new(prog: &Program, plans: &[usize], s: u32) -> Starts {
+        let all: Vec<usize> = plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
+        let src = |p: usize| &prog.plans[p].src.as_ref().unwrap().1;
+        let width = all.iter().map(|&p| src(p).len()).max().unwrap_or(0);
+        let is_at = |p: usize, c: usize| match src(p).get(c) {
+            Some(M::Is(v)) => Some(*v),
+            _ => None,
+        };
+        let col = (0..width).max_by_key(|&c| all.iter().filter(|&&p| is_at(p, c).is_some()).count()).filter(|&c| all.iter().filter(|&&p| is_at(p, c).is_some()).count() > 1).unwrap_or(usize::MAX);
+        let (mut by, mut rest) = (crate::mesh::HashMap::<Val, Vec<usize>>::default(), Vec::new());
+        if col != usize::MAX {
+            for &p in &all {
+                match is_at(p, col) {
+                    Some(v) => by.entry(v).or_default().push(p),
+                    None => rest.push(p),
+                }
+            }
+        }
+        Starts { all, col, by, rest }
+    }
+
+    /// The plans a row starts, in their order: of a known row only those whose constant at `col` it has.
+    fn of(&self, row: &[Val], known: bool, out: &mut Vec<usize>) {
+        out.clear();
+        if !known || self.col == usize::MAX || self.col >= row.len() {
+            out.extend_from_slice(&self.all);
+            return;
+        }
+        let (a, b) = (self.by.get(&row[self.col]).map_or(&[][..], |v| &v[..]), &self.rest[..]);
+        let (mut i, mut j) = (0, 0);
+        while i < a.len() || j < b.len() {
+            if j == b.len() || i < a.len() && a[i] < b[j] {
+                out.push(a[i]);
+                i += 1;
+            } else {
+                out.push(b[j]);
+                j += 1;
+            }
+        }
+    }
 }
 
 pub fn shards(prog: &Program, peers: usize) -> Shards {
@@ -2997,7 +3051,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { prog, shards, cx }
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx }
     }
 
     /// The facts of the texts this worker read.
@@ -3193,6 +3247,7 @@ impl Worker {
         let s = rule_layer(r) as u32;
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
+        let mut cand = Vec::new();
         let mut at = 0;
         while at < news.len() {
             if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
@@ -3208,6 +3263,10 @@ impl Worker {
             let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
             if plans.is_empty() {
                 continue;
+            }
+            let si = rel * 2 + self.cx.negseed as usize;
+            if self.starts[si].as_ref().is_none_or(|(at, _)| *at != s) {
+                self.starts[si] = Some((s, Starts::new(&prog, plans, s)));
             }
             row.clear();
             row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
@@ -3226,11 +3285,10 @@ impl Worker {
             if let Some((l, k)) = unknown.then(|| lat_of(&prog, rel)).flatten().filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
                 self.cx.ulat.push((l, row[..k].to_vec()));
             }
-            for &p in plans {
+            // a constant a known row does not have at the column its plans are told by: no plan of it matches
+            self.starts[si].as_ref().unwrap().1.of(&row, !unknown && !prog.rels[rel].open, &mut cand);
+            for &p in &cand {
                 let plan = &prog.plans[p];
-                if prog.rules[plan.rule].stratum != s {
-                    continue;
-                }
                 let (_, src) = plan.src.as_ref().unwrap();
                 let ok = if unknown {
                     src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots))
