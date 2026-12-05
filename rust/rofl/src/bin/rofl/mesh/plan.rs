@@ -263,6 +263,11 @@ pub struct Program {
     pub plans: Vec<Plan>,
     /// Per layer, the plans that start it from every fact.
     pub naive: Vec<Vec<usize>>,
+    /// Per plan, the plans that read its premises in another order (`add_alts`); the evaluation runs the one its
+    /// arrangements' rows make cheapest (`eval::Worker::replan`).
+    pub alts: Vec<Vec<usize>>,
+    /// Per layer, the plans that have another order.
+    pub alt_layer: Vec<Vec<usize>>,
     pub aggs: Vec<AggDef>,
     pub trees: Vec<TreeDef>,
     pub thrs: Vec<ThrDef>,
@@ -1104,6 +1109,7 @@ impl Program {
         if p.arrs.iter().any(|a| a.store == usize::MAX) {
             return Err("a rule read by a key the first planning did not".into());
         }
+        p.add_alts();
         Ok(p)
     }
 
@@ -1604,6 +1610,125 @@ impl Program {
         Ok(())
     }
 
+    /// The other orders of each plan's premises. Only a run of positive premises read one after another is
+    /// reordered: a test, a negation, an aggregate or a tree between them is a wall that stays where it is, so it
+    /// is evaluated on the same bindings in every order and faults alike. A premise is read in another order by
+    /// an arrangement already made for some plan: its key that of the columns then bound, else the longest key
+    /// among them, the rest of its bound columns compared in the rows found. No arrangement is made for an order.
+    fn add_alts(&mut self) {
+        let n0 = self.plans.len();
+        self.alts = vec![Vec::new(); n0];
+        self.alt_layer = vec![Vec::new(); self.naive.len().max(self.strata as usize + 1)];
+        if std::env::var_os("MESH_NO_REPLAN").is_some() {
+            return;
+        }
+        for p in 0..n0 {
+            let plan = self.plans[p].clone();
+            let rule = &self.rules[plan.rule];
+            // (a plan started at a negation reads its premises as they stood before a change: kept as it is)
+            if plan.src.is_some() && matches!(rule.body[plan.src_at], B::Neg(_)) {
+                continue;
+            }
+            let (body, nvars, stratum) = (rule.body.clone(), rule.nvars, rule.stratum as usize);
+            let free = |s: &Step| matches!(s, Step::Look { neg: false, seek: None, at, .. } if matches!(body[*at], B::Pos(_)));
+            let mut segs: Vec<(usize, usize)> = Vec::new();
+            let mut i = 0;
+            while i < plan.steps.len() {
+                let s = i;
+                while i < plan.steps.len() && free(&plan.steps[i]) {
+                    i += 1;
+                }
+                if i - s >= 2 {
+                    segs.push((s, i));
+                }
+                i = i.max(s + 1);
+            }
+            if segs.is_empty() {
+                continue;
+            }
+            let mut per: Vec<Vec<Vec<usize>>> = segs.iter().map(|&(s, e)| if e - s <= 4 { perms(e - s) } else { firsts(e - s) }).collect();
+            while per.iter().map(Vec::len).product::<usize>() > MAX_ALTS {
+                let bi = (0..per.len()).max_by_key(|&b| per[b].len()).unwrap();
+                let n = segs[bi].1 - segs[bi].0;
+                per[bi] = if per[bi].len() > n { firsts(n) } else { vec![(0..n).collect()] };
+            }
+            let mut idx = vec![0usize; per.len()];
+            'combo: loop {
+                // the next combination of orders, the written one (all first) left out
+                let mut c = 0;
+                loop {
+                    if c == idx.len() {
+                        break 'combo;
+                    }
+                    idx[c] += 1;
+                    if idx[c] < per[c].len() {
+                        break;
+                    }
+                    idx[c] = 0;
+                    c += 1;
+                }
+                let mut bound = vec![false; nvars];
+                if let Some((_, acts)) = &plan.src {
+                    acts.iter().for_each(|m| m_bind(m, &mut bound));
+                }
+                let mut steps = Vec::with_capacity(plan.steps.len());
+                let mut k = 0;
+                while k < plan.steps.len() {
+                    if let Some(si) = segs.iter().position(|&(s, _)| s == k) {
+                        let (s, e) = segs[si];
+                        for &o in &per[si][idx[si]] {
+                            let Step::Look { at, ver, .. } = &plan.steps[s + o] else { unreachable!() };
+                            let B::Pos(a) = &body[*at] else { unreachable!() };
+                            match self.alt_look(a, *at, *ver, &mut bound) {
+                                Some(st) => steps.push(st),
+                                None => continue 'combo,
+                            }
+                        }
+                        k = e;
+                        continue;
+                    }
+                    let st = plan.steps[k].clone();
+                    match &st {
+                        Step::Look { acts, neg: false, .. } | Step::Tree { acts, neg: false, .. } => acts.iter().for_each(|m| m_bind(m, &mut bound)),
+                        Step::Look { .. } | Step::Tree { .. } => {}
+                        Step::Agg { result, .. } => m_bind(result, &mut bound),
+                        Step::Let { l, .. } => m_bind(l, &mut bound),
+                        Step::Test { .. } => {}
+                    }
+                    steps.push(st);
+                    k += 1;
+                }
+                self.plans.push(Plan { rule: plan.rule, src: plan.src.clone(), src_at: plan.src_at, steps });
+                let q = self.plans.len() - 1;
+                self.alts[p].push(q);
+            }
+            if !self.alts[p].is_empty() {
+                self.alt_layer[stratum].push(p);
+            }
+        }
+        self.alts.resize(self.plans.len(), Vec::new());
+    }
+
+    /// A positive premise read where `bound` is bound, by an arrangement already made; binds what it reads.
+    fn alt_look(&self, a: &Atom, at: usize, ver: Ver, bound: &mut [bool]) -> Option<Step> {
+        if self.rels[a.rel].tree.is_some() {
+            return None;
+        }
+        let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(bound)).collect();
+        let arr = match self.arr_ix.get(&(a.rel, keycols.clone())) {
+            Some(&x) => x,
+            None => self.rels[a.rel].arrs.iter().copied().filter(|&x| !self.arrs[x].key.is_empty() && self.arrs[x].key.iter().all(|c| keycols.contains(c))).max_by_key(|&x| (self.arrs[x].key.len(), std::cmp::Reverse(x)))?,
+        };
+        if self.arrs[arr].store == usize::MAX {
+            return None;
+        }
+        let nk = self.arrs[arr].key.len();
+        let perm = self.perm(arr);
+        let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
+        let acts = Self::matches(&a.args, &perm[nk..], bound);
+        Some(Step::Look { arr, key, acts, ver, neg: false, at, seek: None })
+    }
+
     /// How each column of a row read matches, given what is bound; binds what it matches.
     fn matches(args: &[T], cols: &[usize], bound: &mut [bool]) -> Vec<M> {
         cols.iter()
@@ -1809,6 +1934,39 @@ impl Program {
         }
         Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), steps })
     }
+}
+
+/// The most orders a plan is given besides its own.
+const MAX_ALTS: usize = 24;
+
+/// What a column's match binds.
+fn m_bind(m: &M, bound: &mut [bool]) {
+    match m {
+        M::Bind(v) => bound[*v as usize] = true,
+        M::Pat(_, fresh) => fresh.iter().for_each(|v| bound[*v as usize] = true),
+        M::Eq(_) | M::Is(_) => {}
+    }
+}
+
+/// Every order of `n` places, the written one first.
+fn perms(n: usize) -> Vec<Vec<usize>> {
+    if n == 0 {
+        return vec![Vec::new()];
+    }
+    let mut out = Vec::new();
+    for f in 0..n {
+        for rest in perms(n - 1) {
+            let mut o = vec![f];
+            o.extend(rest.into_iter().map(|x| if x >= f { x + 1 } else { x }));
+            out.push(o);
+        }
+    }
+    out
+}
+
+/// Each of `n` places first, the rest as written; the written order first.
+fn firsts(n: usize) -> Vec<Vec<usize>> {
+    (0..n).map(|f| std::iter::once(f).chain((0..n).filter(|&x| x != f)).collect()).collect()
 }
 
 /// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.

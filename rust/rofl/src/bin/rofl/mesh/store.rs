@@ -278,6 +278,11 @@ pub struct Batch {
 }
 
 impl Batch {
+    /// Its distinct keys of the key length at `ki`.
+    pub fn keys(&self, ki: usize) -> usize {
+        self.index.get(ki).map_or(0, |x| x.len())
+    }
+
     fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
         let index = ks.iter().map(|&k| Self::index(&rows, w, k)).collect();
         Batch { tag, rows, index, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }

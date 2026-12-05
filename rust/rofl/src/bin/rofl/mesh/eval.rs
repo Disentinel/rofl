@@ -22,6 +22,8 @@ const PRB: u64 = 3 << 60;
 /// The words a worker's outboxes hold before it stops firing to send them.
 const OUT_CAP: usize = 1 << 22;
 const DCT: u64 = 4 << 60;
+/// Another order of a plan's premises is taken where it is estimated to read less than this part of its own.
+const REPLAN_MARGIN: f64 = 0.5;
 /// The key hashes of a row placed in another process, for a reader's presence check.
 const FAR: u64 = 5 << 60;
 /// A fact a change took out (or held after all), told to every worker: [MARK | held, its id].
@@ -457,6 +459,17 @@ pub struct Worker {
     starts: Vec<Option<(u32, Starts)>>,
     /// Per layer, its first pass: the plans no row starts, and of each relation read the plans its rows start.
     naive: Vec<Option<Vec<Naive>>>,
+    re: Replan,
+}
+
+/// The order each plan is run in.
+struct Replan {
+    /// Per plan, the order it is run in (`Program::alts`): itself or one of its others.
+    pick: Vec<u32>,
+    /// Per plan with other orders, the sizes its choice was made at.
+    picked_at: Vec<u64>,
+    /// The rows per key of an arrangement read with constants in its key, and the rows it held when counted.
+    cstat: crate::mesh::HashMap<(usize, Vec<Val>), (usize, f64)>,
 }
 
 /// A step of a layer's first pass: a plan that reads no row first, or every row of a relation set against the
@@ -3063,7 +3076,9 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), naive: (0..prog.naive.len()).map(|_| None).collect(), prog, shards, cx }
+        let pick = (0..prog.plans.len() as u32).collect();
+        let picked_at = vec![u64::MAX; prog.plans.len()];
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), naive: (0..prog.naive.len()).map(|_| None).collect(), re: Replan { pick, picked_at, cstat: Default::default() }, prog, shards, cx }
     }
 
     /// The facts of the texts this worker read.
@@ -3270,6 +3285,7 @@ impl Worker {
         }
         read_all!(self.shards, g, sh);
         let s = rule_layer(r) as u32;
+        self.re.replan(&prog, &sh, self.cx.me, s as usize);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
         let mut cand = Vec::new();
@@ -3338,7 +3354,7 @@ impl Worker {
                     if unknown && prog.edges_on {
                         self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
                     }
-                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    exec(&prog, &sh, &mut self.cx, self.re.pick[p] as usize, 0, &mut slots, r);
                     self.cx.usrc.clear();
                     self.cx.open_src = None;
                 }
@@ -3486,6 +3502,7 @@ impl Worker {
         let mut ps = Vec::new();
         let t = time(c.s, 0, 0);
         let s = c.s as usize;
+        self.re.replan(&prog, &sh, self.cx.me, s);
         if self.naive[s].is_none() {
             // what layer 0 starts from comes in as new in its first round
             let mut steps: Vec<Naive> = Vec::new();
@@ -3527,7 +3544,7 @@ impl Worker {
             let (rel, starts) = match &steps[c.at] {
                 Naive::Bare(p) => {
                     if self.cx.me == 0 {
-                        exec(&prog, &sh, &mut self.cx, *p, 0, &mut slots, t);
+                        exec(&prog, &sh, &mut self.cx, self.re.pick[*p] as usize, 0, &mut slots, t);
                     }
                     c.at += 1;
                     continue;
@@ -3555,7 +3572,7 @@ impl Worker {
                     if prog.rels[rel].open && row.contains(&any()) {
                         self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
                     }
-                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    exec(&prog, &sh, &mut self.cx, self.re.pick[p] as usize, 0, &mut slots, t);
                     self.cx.open_src = None;
                 }
                 continue;
@@ -4256,6 +4273,110 @@ impl Worker {
 }
 
 /// The premises a derivation names, by their facts.
+impl Replan {
+    /// Of each plan of layer `s` with other orders, the order its arrangements' rows make cheapest, chosen again
+    /// once a relation it reads has grown or shrunk by half since. The rows are this worker's (a key's rows are all
+    /// at one worker, so rows per key here are those everywhere); the choice is this worker's alone, which is
+    /// enough: every order derives the same facts, and a partial row sent on carries the plan it is of.
+    fn replan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, s: usize) {
+        let Some(ps) = prog.alt_layer.get(s) else { return };
+        if ps.is_empty() {
+            return;
+        }
+        let me = me.min(sh.len() - 1);
+        let rows = |st: usize| -> usize {
+            let a = &sh[me][st];
+            a.batches.iter().map(|b| b.rows.len()).sum::<usize>() / a.w.max(1)
+        };
+        for &p in ps {
+            // the sizes the orders read, each by its power of two
+            let mut sig = 0u64;
+            for &q in std::iter::once(&p).chain(&prog.alts[p]) {
+                for st in &prog.plans[q].steps {
+                    if let Step::Look { arr, neg: false, .. } = st {
+                        let n = rows(prog.arrs[*arr].store);
+                        sig = sig.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add(if n == 0 { 0 } else { 64 - n.leading_zeros() as u64 });
+                    }
+                }
+            }
+            if self.picked_at[p] == sig {
+                continue;
+            }
+            self.picked_at[p] = sig;
+            let own = self.cost(prog, sh, me, p);
+            let mut best = (p, own * REPLAN_MARGIN);
+            for &q in &prog.alts[p] {
+                let c = self.cost(prog, sh, me, q);
+                if c < best.1 {
+                    best = (q, c);
+                }
+            }
+            if trace() && self.pick[p] as usize != best.0 {
+                eprintln!("  replan {p} -> {} at layer {s}: {own:.1} -> {:.1}", best.0, best.1);
+            }
+            self.pick[p] = best.0 as u32;
+        }
+    }
+
+    /// What plan `q` is estimated to read per row it starts from: each premise read once per partial row, and the
+    /// rows it finds per key; a test, negation or aggregate read once per partial row and assumed to keep it.
+    fn cost(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, q: usize) -> f64 {
+        let (mut c, mut cost) = (1.0f64, 0.0f64);
+        for st in &prog.plans[q].steps {
+            match st {
+                Step::Look { arr, key, neg: false, .. } => {
+                    let f = self.fan(prog, sh, me, *arr, key);
+                    cost += c * (1.0 + f);
+                    c *= f;
+                }
+                _ => cost += c,
+            }
+        }
+        cost
+    }
+
+    /// The rows arrangement `arr` finds per key read: its rows over its keys, of those with the key's constants
+    /// where it has some (counted over the rows, again once their number has doubled or halved).
+    fn fan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, arr: usize, key: &[T]) -> f64 {
+        let (st, ki) = (prog.arrs[arr].store, prog.arrs[arr].ki);
+        let a = &sh[me][st];
+        let w = a.w.max(1);
+        let n = a.batches.iter().map(|b| b.rows.len()).sum::<usize>() / w;
+        let nk = key.len();
+        if nk == 0 || a.w == 0 {
+            return n as f64;
+        }
+        let consts: Vec<(usize, Val)> = key.iter().enumerate().filter_map(|(i, t)| if let T::Const(v) = t { Some((i, *v)) } else { None }).collect();
+        if consts.is_empty() {
+            let keys: usize = a.batches.iter().map(|b| b.keys(ki)).sum();
+            return if keys == 0 { 0.0 } else { n as f64 / keys as f64 };
+        }
+        let ck = (arr, consts.iter().map(|x| x.1).collect::<Vec<_>>());
+        if let Some(&(at, f)) = self.cstat.get(&ck) {
+            if (at == 0) == (n == 0) && n <= at * 2 && n * 2 >= at {
+                return f;
+            }
+        }
+        let (mut hit, mut keys) = (0usize, 0usize);
+        for b in &a.batches {
+            let mut last: Option<usize> = None;
+            for (i, row) in b.rows.chunks_exact(w).enumerate() {
+                if consts.iter().all(|&(c, v)| row[c] == v) {
+                    hit += 1;
+                    if last.is_none_or(|l| !crate::mesh::store::same(&b.rows[l * w..l * w + nk], &row[..nk])) {
+                        keys += 1;
+                    }
+                    last = Some(i);
+                }
+            }
+        }
+        let f = if keys == 0 { 0.0 } else { hit as f64 / keys as f64 };
+        self.cstat.insert(ck, (n, f));
+        f
+    }
+
+}
+
 pub fn prems(wt: &[u64]) -> Vec<u64> {
     let mut out = Vec::new();
     if wt.is_empty() || (wt[0] & 0xffff_ffff) >= FOLDED {
