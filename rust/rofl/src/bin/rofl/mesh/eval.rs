@@ -3504,6 +3504,24 @@ impl Worker {
         for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
             let set = &self.cx.sets[b.2];
             eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
+            // a wide one: per column, how many values and the commonest
+            if set.w > 0 && set.rows.len() / set.w >= 1 << 20 && std::env::var_os("MESH_CENSUS_COLS").is_some() {
+                for c in 0..set.w {
+                    let mut n: crate::mesh::HashMap<Val, u32> = Default::default();
+                    for row in set.rows.chunks(set.w) {
+                        *n.entry(row[c]).or_default() += 1;
+                    }
+                    let mut top: Vec<(u32, Val)> = n.iter().map(|(v, k)| (*k, *v)).collect();
+                    top.sort_by_key(|x| std::cmp::Reverse(x.0));
+                    let mut t = String::new();
+                    for (k, v) in top.iter().take(4) {
+                        let mut s = String::new();
+                        val::dict().show(*v, &mut s);
+                        t.push_str(&format!(" {k}x {}", &s[..s.len().min(60)]));
+                    }
+                    eprintln!("      col {c}: {} values;{t}", n.len());
+                }
+            }
         }
     }
 
