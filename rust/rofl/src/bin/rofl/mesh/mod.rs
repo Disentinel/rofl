@@ -1071,7 +1071,7 @@ pub fn main(args: Vec<String>) {
                             let Some(&t) = cap.least() else { return };
                             for m in data.drain(..) {
                                 if Worker::is_told(&m.data) {
-                                    val::dict().define(&m.data[1..]);
+                                    val::dict().define_from(&m.data[1..], Worker::told_by(&m.data));
                                     continue;
                                 }
                                 if Worker::is_inserts(&m.data) {

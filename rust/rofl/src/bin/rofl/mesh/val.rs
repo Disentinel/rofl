@@ -75,11 +75,16 @@ pub enum Entry {
 
 const SHARDS: usize = 64;
 
-/// While on, each value made is noted, for the processes of the world that did not make it.
+/// While on, each value this process comes to know is noted, for the processes of the world that may not know it:
+/// with the process it came from, or `OWN` for one made here.
 pub static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub static LOG: Mutex<Vec<Val>> = Mutex::new(Vec::new());
+pub static LOG: Mutex<Vec<(Val, u32)>> = Mutex::new(Vec::new());
+/// A value made here, as the log has it.
+pub const OWN: u32 = u32::MAX;
+/// A value defined that no process is to be told of: what a process gathers at the end, an image read.
+const SILENT: u32 = u32::MAX - 1;
 thread_local! {
-    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FROM: std::cell::Cell<u32> = const { std::cell::Cell::new(OWN) };
 }
 
 pub struct Dict(Vec<Mutex<HashMap<Val, Entry>>>);
@@ -97,10 +102,13 @@ impl Dict {
             Some(_) => {}
             None => {
                 m.insert(v, e);
-                drop(m);
-                // noted once the shard is let go: a process telling its values reads the log, then the shards
-                if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && !QUIET.with(|q| q.get()) {
-                    LOG.lock().unwrap().push(v);
+                // noted before the shard is let go: a value another thread finds here is in the log already, so the
+                // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
+                // naming it to a process that was never told). The order is the shard, then the log: a process
+                // telling its values copies the log and lets it go before it reads the shards.
+                let from = FROM.with(|q| q.get());
+                if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && from != SILENT {
+                    LOG.lock().unwrap().push((v, from));
                 }
             }
         }
@@ -129,9 +137,15 @@ impl Dict {
         }
     }
 
-    /// The values another process made, as `encode` wrote them.
+    /// The values another process made, as `encode` wrote them; no process is told of them from here.
     pub fn define(&self, words: &[u64]) {
-        QUIET.with(|q| q.set(true));
+        self.define_from(words, SILENT)
+    }
+
+    /// The values process `from` told this one of, as `encode` wrote them. Those new here are noted as from it: a
+    /// row naming one may go on to a third process, which `from` never told, and this process tells it then.
+    pub fn define_from(&self, words: &[u64], from: u32) {
+        FROM.with(|q| q.set(from));
         let mut i = 0;
         while i + 1 < words.len() {
             let (v, h) = (words[i], words[i + 1]);
@@ -153,7 +167,7 @@ impl Dict {
             };
             assert_eq!(made, v, "a value another process made names another value here");
         }
-        QUIET.with(|q| q.set(false));
+        FROM.with(|q| q.set(OWN));
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {

@@ -3918,16 +3918,18 @@ impl Worker {
         if self.cx.local(o) {
             return None;
         }
+        // a value process `o` told this one of is not told back
+        let theirs = (o / self.cx.threads) as u32;
         let new: Vec<Val> = {
             let log = val::LOG.lock().unwrap();
             let from = std::mem::replace(&mut self.cx.told[o], log.len());
-            log[from..].to_vec()
+            log[from..].iter().filter(|e| e.1 != theirs).map(|e| e.0).collect()
         };
         if new.is_empty() {
             return None;
         }
         let d = val::dict();
-        let mut out = vec![DCT];
+        let mut out = vec![DCT | (self.cx.me / self.cx.threads) as u64];
         for &v in &new {
             d.encode(v, &mut out);
         }
@@ -3936,6 +3938,11 @@ impl Worker {
 
     pub fn is_told(data: &[u64]) -> bool {
         data.first().is_some_and(|h| h & KIND == DCT)
+    }
+
+    /// The process a message of values came from.
+    pub fn told_by(data: &[u64]) -> u32 {
+        (data[0] & !KIND) as u32
     }
 
     pub fn is_inserts(data: &[u64]) -> bool {
