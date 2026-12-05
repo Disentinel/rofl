@@ -746,7 +746,19 @@ pub fn main(args: Vec<String>) {
             // a why asked of a sealed world is answered all the same, as the current engine derives it again
             let sealed = facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
             why::SEALED.store(sealed, std::sync::atomic::Ordering::Relaxed);
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || !sealed);
+            // a derivation is kept only where this run reads one: a why, a whynot, a cell's members, a change taken
+            // by delta, an excise, rules that read derivations as facts, a dominance's refusals. Kept for no reader
+            // they cost more than the rows (vs_platform -w16: 18.2 GB against 7.7 GB)
+            let reads_wit = !whynots.is_empty()
+                || cells_child.is_some()
+                || then.is_some()
+                || hold > 0
+                || drop_n > 0
+                || !excises.is_empty()
+                || !p.doms.is_empty()
+                || p.derived_by.is_some()
+                || p.dominated_by.is_some();
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -1092,6 +1104,8 @@ pub fn main(args: Vec<String>) {
     let sets_bytes2 = Arc::clone(&sets_bytes);
     let wit_bytes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let wit_bytes2 = Arc::clone(&wit_bytes);
+    let wit_n = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let wit_n2 = Arc::clone(&wit_n);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     let kept_sets2 = Arc::clone(&kept_sets);
     // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
@@ -1173,6 +1187,7 @@ pub fn main(args: Vec<String>) {
         let shown = Arc::clone(&shown2);
         let sets_bytes = Arc::clone(&sets_bytes2);
         let wit_bytes = Arc::clone(&wit_bytes2);
+        let wit_n = Arc::clone(&wit_n2);
         let kept_sets = Arc::clone(&kept_sets2);
         let stats = Arc::clone(&stats2);
         let unk_rows = Arc::clone(&unk_rows2);
@@ -1446,6 +1461,7 @@ pub fn main(args: Vec<String>) {
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
+                                        wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                         }
@@ -1584,7 +1600,7 @@ pub fn main(args: Vec<String>) {
             b.2 = i;
         }
         by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
-        eprintln!("bytes: witnesses {} MB of the sets", wit_bytes.load(std::sync::atomic::Ordering::Relaxed) >> 20);
+        eprintln!("bytes: witnesses {} MB of the sets, {} derivations kept", wit_bytes.load(std::sync::atomic::Ordering::Relaxed) >> 20, wit_n.load(std::sync::atomic::Ordering::Relaxed));
         eprintln!("bytes: sets rows {} MB table {} MB; arrangements rows {} MB index {} MB", sr >> 20, si >> 20, ar >> 20, ai >> 20);
         for b in by.iter().take(12) {
             eprintln!("    {} MB set {} MB arrangements {} ({} of them): {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, prog.rels[b.2].stores.len(), prog.rels[b.2].name);
