@@ -455,6 +455,15 @@ pub struct Worker {
     pub cx: Cx,
     /// Per relation, as new and as negated: the plans its new rows start in the layer last fired.
     starts: Vec<Option<(u32, Starts)>>,
+    /// Per layer, its first pass: the plans no row starts, and of each relation read the plans its rows start.
+    naive: Vec<Option<Vec<Naive>>>,
+}
+
+/// A step of a layer's first pass: a plan that reads no row first, or every row of a relation set against the
+/// plans it starts, each row read once.
+enum Naive {
+    Bare(usize),
+    Rel(usize, Starts),
 }
 
 /// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
@@ -468,7 +477,10 @@ struct Starts {
 
 impl Starts {
     fn new(prog: &Program, plans: &[usize], s: u32) -> Starts {
-        let all: Vec<usize> = plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
+        Self::of_plans(prog, plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect())
+    }
+
+    fn of_plans(prog: &Program, all: Vec<usize>) -> Starts {
         let src = |p: usize| &prog.plans[p].src.as_ref().unwrap().1;
         let width = all.iter().map(|&p| src(p).len()).max().unwrap_or(0);
         let is_at = |p: usize, c: usize| match src(p).get(c) {
@@ -3051,7 +3063,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx }
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), naive: (0..prog.naive.len()).map(|_| None).collect(), prog, shards, cx }
     }
 
     /// The facts of the texts this worker read.
@@ -3471,30 +3483,65 @@ impl Worker {
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
+        let mut ps = Vec::new();
         let t = time(c.s, 0, 0);
-        let naive = &prog.naive[c.s as usize];
+        let s = c.s as usize;
+        if self.naive[s].is_none() {
+            // what layer 0 starts from comes in as new in its first round
+            let mut steps: Vec<Naive> = Vec::new();
+            let mut by: Vec<Vec<usize>> = Vec::new();
+            let mut at: crate::mesh::HashMap<usize, usize> = Default::default();
+            for &p in &prog.naive[s] {
+                match prog.plans[p].src.as_ref() {
+                    None => steps.push(Naive::Bare(p)),
+                    Some(_) if s == 0 => {}
+                    Some((rel, _)) => {
+                        let i = *at.entry(*rel).or_insert_with(|| {
+                            steps.push(Naive::Rel(*rel, Starts::of_plans(&prog, Vec::new())));
+                            by.push(Vec::new());
+                            steps.len() - 1
+                        });
+                        by[i].push(p);
+                    }
+                }
+            }
+            for (i, st) in steps.iter_mut().enumerate() {
+                if let Naive::Rel(_, x) = st {
+                    *x = Starts::of_plans(&prog, std::mem::take(&mut by[i]));
+                }
+            }
+            self.naive[s] = Some(steps);
+        }
+        let steps = self.naive[s].take().unwrap();
         let mut n = 0u32;
-        while c.at < naive.len() {
+        while c.at < steps.len() {
             n += 1;
             if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                self.naive[s] = Some(steps);
                 self.cx.pass = Some(c);
                 return true;
             }
-            let p = naive[c.at];
-            let plan = &prog.plans[p];
-            // what layer 0 starts from comes in as new in its first round
-            let Some((rel, src)) = plan.src.as_ref().filter(|_| c.s != 0).map(|(r, x)| (*r, x)) else {
-                if plan.src.is_none() && self.cx.me == 0 {
-                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+            let (rel, starts) = match &steps[c.at] {
+                Naive::Bare(p) => {
+                    if self.cx.me == 0 {
+                        exec(&prog, &sh, &mut self.cx, *p, 0, &mut slots, t);
+                    }
+                    c.at += 1;
+                    continue;
                 }
-                c.at += 1;
-                continue;
+                Naive::Rel(rel, starts) => (*rel, starts),
             };
             if c.i < c.ns[rel] {
                 row.clear();
                 row.extend_from_slice(self.cx.sets[rel].row(c.i));
                 c.i += 1;
-                if bind(src, &row, &mut slots) {
+                starts.of(&row, !prog.rels[rel].open, &mut ps);
+                for &p in &ps {
+                    let plan = &prog.plans[p];
+                    let src = &plan.src.as_ref().unwrap().1;
+                    if !bind(src, &row, &mut slots) {
+                        continue;
+                    }
                     if prog.rels[rel].open {
                         if let Some(it) = instance(src, &row, &slots) {
                             self.cx.emit(&prog, rel, &it, t, &[AXIOM]);
@@ -3514,7 +3561,12 @@ impl Worker {
                 row.clear();
                 row.extend_from_slice(self.cx.usets[rel].row(c.u));
                 c.u += 1;
-                if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
+                for &p in &starts.all {
+                    let plan = &prog.plans[p];
+                    let src = &plan.src.as_ref().unwrap().1;
+                    if !src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
+                        continue;
+                    }
                     self.cx.unk = 1;
                     self.cx.wd = withdraws(&prog, rel, &row);
                     self.cx.wdp = self.cx.wd;
@@ -3551,6 +3603,7 @@ impl Worker {
             c.i = 0;
             c.u = 0;
         }
+        self.naive[s] = Some(steps);
         if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
             pf.whole = false;
         }
