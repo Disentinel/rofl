@@ -2449,6 +2449,10 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
                 d.encode(v, &mut out);
             }
             out[2] = out.len() as u64 - 3;
+            if std::env::var("MESH_DBG_DICT").is_ok() {
+                let miss = seen.iter().filter(|&&v| d.get(v).is_none()).count();
+                eprintln!("DBG proc {i}: values {} unknown-here {miss}", seen.len());
+            }
         }
         for (n, h, rows) in results.lock().unwrap().iter() {
             out.extend([*n as u64, *h, rows.len() as u64]);
@@ -2472,6 +2476,16 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
     let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
     l.set_nonblocking(true).expect("the first process's port + 1");
     let mut unknown = unknown;
+    let dbg_unknown = |tag: &str| if std::env::var("MESH_DBG_DICT").is_ok() {
+        let d = val::dict();
+        let mut miss = crate::mesh::HashSet::<u64>::default();
+        for (r, e) in results.lock().unwrap().iter().enumerate() {
+            let w = prog.rels[r].arity.max(1);
+            for row in e.2.chunks(w) { for &v in row { if val::as_int(v).is_none() && d.get(v).is_none() { miss.insert(v); } } }
+        }
+        eprintln!("DBG proc 0 {tag}: unknown values {}", miss.len());
+    };
+    dbg_unknown("own");
     let deadline = Instant::now() + node_wait();
     for got in 1..addresses.len() {
         let mut c = loop {
@@ -2519,6 +2533,7 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
             k += 7;
         }
     }
+    dbg_unknown("all");
     if unknown != 0 {
         eprintln!("refused: unknowns of a world on several processes are not built yet");
         std::process::exit(3);
