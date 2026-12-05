@@ -38,7 +38,7 @@ const RELS: Record<Family, [string, number][]> = {
   time: [['lane', 2], ['during', 3], ['happens', 2], ['message', 4], ['in_state', 2], ['tagged', 2], ['labelled', 2], ['frame', 2], ['lane_group', 2], ['collapsed', 1]],
   table: [['value', 3], ['draws', 1], ['shows', 3], ['tagged', 2], ['frame', 2], ['tag_colour', 2]],
   notation: [['named', 2], ['born', 2], ['partner', 2], ['child', 2], ['frame', 2], ['collapsed', 1]],
-  lesson: [['lesson_node', 4], ['lesson_link', 3], ['link_says', 3], ['badge', 2], ['meter', 2], ['changed', 3], ['appeared', 1], ['meter_unit', 2], ['meter_order', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  lesson: [['lesson_node', 4], ['lesson_link', 3], ['link_says', 3], ['badge', 2], ['meter', 2], ['changed', 3], ['appeared', 1], ['doing', 2], ['meter_unit', 2], ['meter_order', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   stage: [['piece_text', 2], ['stage_view', 1], ['view_kind', 2], ['view_gap', 2], ['piece_at', 4], ['cell_at', 4], ['stands_for', 2], ['block_at', 3], ['arrow', 3], ['boxed', 1], ['says', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['motion_of', 3], ['motion_order', 2]],
   scene: [['scene_node', 3], ['scene_layer', 3], ['shape', 2], ['node_height', 2], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   terrain: [['terrain_land', 2], ['terrain_height', 3], ['terrain_river', 3], ['terrain_lake', 3], ['terrain_site', 4], ['terrain_summit', 4], ['terrain_leg', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
