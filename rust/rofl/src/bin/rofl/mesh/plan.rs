@@ -78,6 +78,15 @@ pub enum Step {
     Let { op: String, l: M, e: T, at: usize },
 }
 
+impl Step {
+    /// The premise of the rule's body the step reads.
+    pub fn at(&self) -> usize {
+        match self {
+            Step::Look { at, .. } | Step::Agg { at, .. } | Step::Test { at, .. } | Step::Tree { at, .. } | Step::Let { at, .. } => *at,
+        }
+    }
+}
+
 /// The world is kept live: a change given after its fixpoint is evaluated by delta.
 pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

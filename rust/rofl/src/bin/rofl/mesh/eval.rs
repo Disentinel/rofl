@@ -305,8 +305,12 @@ fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usiz
     out.extend_from_slice(&slots[..rule.nvars]);
     if prog.wit {
         let mut row = [0u64; 32];
+        // only the premises this solution has read: the others hold what an earlier solution read, and a row of
+        // one may be gone (a pointer into a store grown since, or into a row made for that solution alone)
+        let plan = &prog.plans[p];
+        let read = |i: usize| (plan.src.is_some() && plan.src_at == i) || plan.steps[..k].iter().any(|s| s.at() == i);
         for i in 0..rule.body.len() {
-            match cx.prem[i] {
+            match if read(i) { cx.prem[i] } else { Prem::None } {
                 Prem::None => out.extend([0, 0, 0]),
                 Prem::Fid(f) => out.extend([1, f, 0]),
                 Prem::Row(ptr, st, rel) => {
