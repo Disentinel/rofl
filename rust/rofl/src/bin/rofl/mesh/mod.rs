@@ -757,7 +757,10 @@ pub fn main(args: Vec<String>) {
                 || !excises.is_empty()
                 || !p.doms.is_empty()
                 || p.derived_by.is_some()
-                || p.dominated_by.is_some();
+                || p.dominated_by.is_some()
+                // a world whose rules read the shrug rows is judged for a shrug read too early (shrug::late) on the
+                // facts it let go, which only a witnessed run keeps (agg-shrug-late-withdrawn.rofl)
+                || shrug::judged(&rules);
             p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
