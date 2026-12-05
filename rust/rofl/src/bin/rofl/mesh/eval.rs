@@ -3285,7 +3285,7 @@ impl Worker {
         }
         read_all!(self.shards, g, sh);
         let s = rule_layer(r) as u32;
-        self.re.replan(&prog, &sh, self.cx.me, s as usize);
+        self.re.replan(&prog, &sh, s as usize);
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
         let mut cand = Vec::new();
@@ -3502,7 +3502,7 @@ impl Worker {
         let mut ps = Vec::new();
         let t = time(c.s, 0, 0);
         let s = c.s as usize;
-        self.re.replan(&prog, &sh, self.cx.me, s);
+        self.re.replan(&prog, &sh, s);
         if self.naive[s].is_none() {
             // what layer 0 starts from comes in as new in its first round
             let mut steps: Vec<Naive> = Vec::new();
@@ -4272,22 +4272,18 @@ impl Worker {
     }
 }
 
-/// The premises a derivation names, by their facts.
 impl Replan {
     /// Of each plan of layer `s` with other orders, the order its arrangements' rows make cheapest, chosen again
-    /// once a relation it reads has grown or shrunk by half since. The rows are this worker's (a key's rows are all
-    /// at one worker, so rows per key here are those everywhere); the choice is this worker's alone, which is
-    /// enough: every order derives the same facts, and a partial row sent on carries the plan it is of.
-    fn replan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, s: usize) {
+    /// once a relation it reads has grown or shrunk by half since. The rows counted are every shard this process
+    /// holds: a key's rows are all at the worker it hashes to, so one shard alone can hold all of a constant's
+    /// rows or none. Each worker chooses for itself, which is enough: every order derives the same facts, and a
+    /// partial row sent on carries the plan it is of.
+    fn replan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], s: usize) {
         let Some(ps) = prog.alt_layer.get(s) else { return };
         if ps.is_empty() {
             return;
         }
-        let me = me.min(sh.len() - 1);
-        let rows = |st: usize| -> usize {
-            let a = &sh[me][st];
-            a.batches.iter().map(|b| b.rows.len()).sum::<usize>() / a.w.max(1)
-        };
+        let rows = |st: usize| -> usize { sh.iter().map(|x| &x[st]).map(|a| a.batches.iter().map(|b| b.rows.len()).sum::<usize>() / a.w.max(1)).sum() };
         for &p in ps {
             // the sizes the orders read, each by its power of two
             let mut sig = 0u64;
@@ -4303,10 +4299,10 @@ impl Replan {
                 continue;
             }
             self.picked_at[p] = sig;
-            let own = self.cost(prog, sh, me, p);
+            let own = self.cost(prog, sh, p);
             let mut best = (p, own * REPLAN_MARGIN);
             for &q in &prog.alts[p] {
-                let c = self.cost(prog, sh, me, q);
+                let c = self.cost(prog, sh, q);
                 if c < best.1 {
                     best = (q, c);
                 }
@@ -4320,12 +4316,12 @@ impl Replan {
 
     /// What plan `q` is estimated to read per row it starts from: each premise read once per partial row, and the
     /// rows it finds per key; a test, negation or aggregate read once per partial row and assumed to keep it.
-    fn cost(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, q: usize) -> f64 {
+    fn cost(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], q: usize) -> f64 {
         let (mut c, mut cost) = (1.0f64, 0.0f64);
         for st in &prog.plans[q].steps {
             match st {
                 Step::Look { arr, key, neg: false, .. } => {
-                    let f = self.fan(prog, sh, me, *arr, key);
+                    let f = self.fan(prog, sh, *arr, key);
                     cost += c * (1.0 + f);
                     c *= f;
                 }
@@ -4337,18 +4333,17 @@ impl Replan {
 
     /// The rows arrangement `arr` finds per key read: its rows over its keys, of those with the key's constants
     /// where it has some (counted over the rows, again once their number has doubled or halved).
-    fn fan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], me: usize, arr: usize, key: &[T]) -> f64 {
+    fn fan(&mut self, prog: &Program, sh: &[&Vec<Arrangement>], arr: usize, key: &[T]) -> f64 {
         let (st, ki) = (prog.arrs[arr].store, prog.arrs[arr].ki);
-        let a = &sh[me][st];
-        let w = a.w.max(1);
-        let n = a.batches.iter().map(|b| b.rows.len()).sum::<usize>() / w;
+        let w = prog.rels[prog.arrs[arr].rel].arity;
+        let n: usize = sh.iter().map(|x| x[st].batches.iter().map(|b| b.rows.len()).sum::<usize>() / w.max(1)).sum();
         let nk = key.len();
-        if nk == 0 || a.w == 0 {
+        if nk == 0 || w == 0 {
             return n as f64;
         }
         let consts: Vec<(usize, Val)> = key.iter().enumerate().filter_map(|(i, t)| if let T::Const(v) = t { Some((i, *v)) } else { None }).collect();
         if consts.is_empty() {
-            let keys: usize = a.batches.iter().map(|b| b.keys(ki)).sum();
+            let keys: usize = sh.iter().flat_map(|x| &x[st].batches).map(|b| b.keys(ki)).sum();
             return if keys == 0 { 0.0 } else { n as f64 / keys as f64 };
         }
         let ck = (arr, consts.iter().map(|x| x.1).collect::<Vec<_>>());
@@ -4358,7 +4353,7 @@ impl Replan {
             }
         }
         let (mut hit, mut keys) = (0usize, 0usize);
-        for b in &a.batches {
+        for b in sh.iter().flat_map(|x| &x[st].batches) {
             let mut last: Option<usize> = None;
             for (i, row) in b.rows.chunks_exact(w).enumerate() {
                 if consts.iter().all(|&(c, v)| row[c] == v) {
@@ -4377,6 +4372,7 @@ impl Replan {
 
 }
 
+/// The premises a derivation names, by their facts.
 pub fn prems(wt: &[u64]) -> Vec<u64> {
     let mut out = Vec::new();
     if wt.is_empty() || (wt[0] & 0xffff_ffff) >= FOLDED {
