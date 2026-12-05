@@ -3163,6 +3163,10 @@ impl Worker {
             v.sort_by_key(|x| std::cmp::Reverse(x.1));
             v.truncate(4);
             eprintln!("{:?} layer {} round {}: {} news {:?} firings {} reads {}", trace_start().elapsed(), stratum_of(r), (r >> 8) & 0xffffffff, news.len(), v, self.cx.stats.firings, self.cx.stats.reads);
+            // a long layer: what it holds every eighth round
+            if self.cx.stats.rounds % 8 == 0 {
+                self.census(stratum_of(r));
+            }
             if std::env::var("MESH_UNK").is_ok() {
                 for (rel, i) in news.iter().filter(|x| x.0 & UNEWS != 0).take(3) {
                     let rel = (rel & !UNEWS) as usize;
