@@ -3218,6 +3218,19 @@ impl Worker {
     pub fn fire(&mut self, r: u64) -> bool {
         let Some(mut news) = self.cx.news.remove(&r) else { return false };
         if !self.cx.resumed {
+            // the rows of a relation fired together, by their first value: the plans' reads of alike keys follow
+            // each other while what they read is still at hand
+            let first = |&(rel, i): &(u32, u32)| {
+                let r = (rel & !UNEWS & !NNEWS) as usize;
+                let set = if rel & UNEWS != 0 { &self.cx.usets[r] } else { &self.cx.sets[r] };
+                if set.w == 0 { 0 } else { set.row(i as usize)[0] }
+            };
+            let mut keyed: Vec<(u32, u64, u32)> = news.iter().map(|x| (x.0, first(x), x.1)).collect();
+            keyed.sort_unstable();
+            news.clear();
+            news.extend(keyed.into_iter().map(|(rel, _, i)| (rel, i)));
+        }
+        if !self.cx.resumed {
             self.cx.stats.rounds += 1;
         }
         self.cx.resumed = false;
