@@ -65,6 +65,8 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
         rules.entry(id.clone()).or_default();
     }
     let naive: HashSet<usize> = prog.naive.iter().flatten().copied().collect();
+    // a plan's other orders (`Program::alts`) count for its premises, but the orders said are the plans' own
+    let alt: HashSet<usize> = prog.alts.iter().flatten().copied().collect();
     for (p, plan) in prog.plans.iter().enumerate() {
         let e = rules.get_mut(&show(prog.rules[plan.rule].rid)).unwrap();
         let sum = |f: &dyn Fn(&Prof) -> u64| profs.iter().map(|pf| f(pf)).sum::<u64>();
@@ -94,7 +96,7 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
             c[2] += reached(k + 1);
             c[3] = c[3].max(profs.iter().map(|pf| pf.steps[p][k][2]).max().unwrap_or(0));
         }
-        if order.len() > 1 {
+        if order.len() > 1 && !alt.contains(&p) {
             let at = if naive.contains(&p) { 0 } else { plan.src_at + 1 };
             e.orders.insert((at, order));
         }
