@@ -26,6 +26,8 @@ Declared as facts:
 - <a id="flows"></a>Requests of the kind K flow from a mark M to a mark N
 - <a id="link_says"></a>The link from a mark M to a mark N says S
 - <a id="badge"></a>A mark M wears the badge S
+- <a id="does"></a>A mark M does A
+- <a id="does_at"></a>A mark M does A at the step S
 - <a id="tagged"></a>A mark M is tagged a tag K
 - <a id="labelled"></a>A mark M is labelled S
 - <a id="tag_colour"></a>A tag K is coloured C
@@ -39,13 +41,20 @@ Declared as facts:
 - <a id="meter"></a>The meter K reads V now
 - <a id="changed"></a>The meter K changed from A to B
 - <a id="appeared"></a>A mark M appeared at this step
+- <a id="doing"></a>A mark M is doing A now
 - <a id="unplaced"></a>A mark M is not placed
 
 > Bodies the renderer draws: `laptop`, `phone`, `server`, `dns`,
 > `balancer`, `database`, `cache`, `queue`, `crowd`, `file`, `rules`,
-> `fact`, `derived`; any other is a plain
-> box. A kind of flow is `request`, `response`, `handshake` or any word
-> (a dot of the default colour). `never M is not placed` names a part the
+> `fact`, `derived`, `person`, `agent`, `board`, `doc`, `branch`, `test`;
+> any other is a plain box. A kind of flow is `request`, `response`,
+> `handshake`, a word carried as its sign (`edit` ✎, `question` ?,
+> `finding` !, `commit` ●, `answer` ✓) or any word (a dot of the default
+> colour). What a part does moves it by its sense: `writes` (a pen at work
+> over it), `reads` (a beam sweeping it), `checks` (a lens circling it),
+> `thinks` (dots rising), `alarms` (it shakes and glows), `waits` (it
+> breathes); a part does a thing at every step (`does`) or at one step
+> (`does_at`). `never M is not placed` names a part the
 > picture could not put down.
 
 ```datalog
@@ -64,6 +73,8 @@ flowing(M, N) :- flows(M, N, _).
 lesson_link(M, N, K) :- link_shown(M, N), flows(M, N, K).
 lesson_link(M, N, still) :- link_shown(M, N), not flowing(M, N).
 appeared(M) :- shown(M), appears_at(M, S), now(S), S > 1.
+doing(M, A) :- shown(M), does(M, A).
+doing(M, A) :- shown(M), does_at(M, A, S), now(S).
 overset(K, S0) :- now(S), meter_from(K, S0, _), meter_from(K, S1, _), S0 < S1, S1 <= S.
 set_at(K, S0) :- now(S), meter_from(K, S0, _), S0 <= S, not overset(K, S0).
 given_meter(K, V) :- set_at(K, S0), meter_from(K, S0, V).
