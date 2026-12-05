@@ -1019,6 +1019,18 @@ pub fn main(args: Vec<String>) {
     // the processes of a world wait for each other a bounded time: one that never came is said, not waited on
     if let Some((i, addresses)) = &node {
         let (i, n, wait) = (*i, addresses.len(), node_wait());
+        // a process of the world that goes away mid-run breaks its connections, and the threads of this one panic
+        // on them, then again in each other's cleanup, which aborts: said once, and the process leaves at once as a defect
+        let told = std::sync::atomic::AtomicBool::new(false);
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if !told.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                hook(info);
+                eprintln!("process {i} of {n} stopped on a panic: where another process of the world went away, its connection broke");
+            }
+            // a panic is the engine's own fault, never a refusal, as `main` has it
+            std::process::exit(crate::load::DEFECT);
+        }));
         std::thread::spawn(move || {
             std::thread::sleep(wait);
             if !CONNECTED.load(std::sync::atomic::Ordering::Relaxed) {
