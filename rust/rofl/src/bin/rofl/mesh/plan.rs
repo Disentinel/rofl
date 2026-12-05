@@ -1762,8 +1762,9 @@ impl Program {
             if placed {
                 continue;
             }
-            // the positive premise with the most variables bound, then the most constants, the first written on a tie
-            let mut best: Option<(usize, (usize, usize))> = None;
+            // the positive premise with the most variables bound, then one read by its first place (a relation's
+            // first place is what it is about: few rows each), then the most constants, the first written on a tie
+            let mut best: Option<(usize, (usize, bool, usize))> = None;
             // an aggregate whose groups no premise binds reads its values as a relation, every group
             let pos_left = left.iter().any(|&x| matches!(body[x], B::Pos(_)));
             let as_atom = |b: &B| -> Option<Atom> {
@@ -1777,7 +1778,8 @@ impl Program {
             for (k, &j) in left.iter().enumerate() {
                 if let Some(a) = as_atom(&body[j]) {
                     let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
-                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, c);
+                    let head = matches!(a.args.first(), Some(T::Var(v)) if bound[*v as usize]);
+                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, head, c);
                     if best.is_none_or(|(_, bn)| n > bn) {
                         best = Some((k, n));
                     }
