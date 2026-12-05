@@ -956,6 +956,16 @@ pub fn main(args: Vec<String>) {
             side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| delta::can_add(&prog, &[r], false)));
         }
     }
+    // the homes are dealt to the processes by what the world gives of each, the same in every process
+    let deal = node.as_ref().map(|n| {
+        let mut weight = vec![0u64; 1 << 16];
+        for v in facts.iter().flat_map(|(_, _, rows)| rows.iter()) {
+            if let Some(m) = val::home(*v) {
+                weight[m as usize] += 1;
+            }
+        }
+        eval::place_homes(&weight, n.1.len())
+    });
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
     // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
     let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
@@ -1175,7 +1185,31 @@ pub fn main(args: Vec<String>) {
         dup2(std::os::fd::AsRawFd::as_raw_fd(&f), 1);
         kept
     });
+    // the processes of a world wait for each other a bounded time: one that never came is said, not waited on
+    if let Some((i, addresses)) = &node {
+        let (i, n, wait) = (*i, addresses.len(), node_wait());
+        // a process of the world that goes away mid-run breaks its connections, and the threads of this one panic
+        // on them, then again in each other's cleanup, which aborts: said once, and the process leaves at once as a defect
+        let told = std::sync::atomic::AtomicBool::new(false);
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if !told.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                hook(info);
+                eprintln!("process {i} of {n} stopped on a panic: where another process of the world went away, its connection broke");
+            }
+            // a panic is the engine's own fault, never a refusal, as `main` has it
+            std::process::exit(crate::load::DEFECT);
+        }));
+        std::thread::spawn(move || {
+            std::thread::sleep(wait);
+            if !CONNECTED.load(std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
+                std::process::exit(3);
+            }
+        });
+    }
     let guards = timely::execute(config, move |w| {
+        CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
@@ -1229,7 +1263,7 @@ pub fn main(args: Vec<String>) {
                             let Some(&t) = cap.least() else { return };
                             for m in data.drain(..) {
                                 if Worker::is_told(&m.data) {
-                                    val::dict().define(&m.data[1..]);
+                                    val::dict().define_from(&m.data[1..], Worker::told_by(&m.data));
                                     continue;
                                 }
                                 if Worker::is_inserts(&m.data) {
@@ -1372,6 +1406,17 @@ pub fn main(args: Vec<String>) {
                                         }
                                         late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
+                                        if std::env::var("MESH_SHARE_HOMES").is_ok() {
+                                            let mut hs = SHARE_HOMES.lock().unwrap();
+                                            hs.resize(1 << 16, 0);
+                                            for set in wk.cx.sets.iter().filter(|s| s.w > 0) {
+                                                for row in set.rows[..set.n * set.w].chunks(set.w) {
+                                                    if let Some(m) = val::home(row[0]) {
+                                                        hs[m as usize] += 1;
+                                                    }
+                                                }
+                                            }
+                                        }
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
                                             if wk.cx.gone[r].is_none() && !shown[r] {
@@ -1526,9 +1571,26 @@ pub fn main(args: Vec<String>) {
         let st = stats.lock().unwrap();
         let sum = |f: fn(&eval::Stats) -> u64| st.iter().map(f).sum::<u64>();
         eprintln!("engine {i}: firings {}, facts {}, reads {}, probes {}, sent {}", sum(|s| s.firings), sum(|s| s.derived), sum(|s| s.reads), sum(|s| s.probes), sum(|s| s.sent));
+        if std::env::var("MESH_SHARE_HOMES").is_ok() {
+            let hs = SHARE_HOMES.lock().unwrap();
+            let mut by: Vec<(u64, usize)> = hs.iter().enumerate().map(|(m, n)| (*n, m)).filter(|x| x.0 > 0).collect();
+            by.sort_unstable_by(|a, b| b.cmp(a));
+            eprintln!("engine {i} homes {} rows {}", by.len(), by.iter().map(|x| x.0).sum::<u64>());
+            for (n, m) in by.iter().take(15) {
+                eprintln!("engine {i} home {m}: {n}");
+            }
+        }
+        if std::env::var("MESH_SHARE_RELS").is_ok() {
+            let res = results.lock().unwrap();
+            let mut by: Vec<(usize, &str)> = res.iter().enumerate().map(|(r, e)| (e.0, prog.rels[r].name.as_str())).filter(|x| x.0 > 0).collect();
+            by.sort_unstable_by(|a, b| b.cmp(a));
+            for (n, name) in by.iter().take(25) {
+                eprintln!("engine {i} rel {name}: {n}");
+            }
+        }
     }
     if let Some((i, addresses)) = &node {
-        gather(*i, addresses, &prog, &results, &stats);
+        gather(*i, addresses, deal.unwrap_or(0), &prog, &results, &stats);
     }
     let wall = t1.elapsed().as_secs_f64();
     let stats = stats.lock().unwrap();
@@ -2575,6 +2637,18 @@ fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> cr
     out
 }
 
+/// Whether the processes of the world reached each other: the communication gave this one its workers.
+static CONNECTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// How long a process of a world waits for the others: to be reached at the start, and for what they concluded at
+/// the end, once all of them are done. ROFL_NODE_WAIT seconds, 60 by default.
+fn node_wait() -> std::time::Duration {
+    std::time::Duration::from_secs(std::env::var("ROFL_NODE_WAIT").ok().and_then(|v| v.parse().ok()).unwrap_or(60))
+}
+
+/// MESH_SHARE_HOMES: the rows this process concluded, by the home of their first value.
+static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
 /// `tcp://HOST:PORT,...`.
 fn node() -> Option<(usize, Vec<String>)> {
@@ -2593,7 +2667,7 @@ fn node() -> Option<(usize, Vec<String>)> {
 
 /// What each process concluded, given to the first: by relation the rows, their hash and those printed, and the
 /// counts of the evaluation. Every process but the first leaves once it gave them.
-fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<Vec<(usize, u64, Vec<u64>)>>, stats: &Mutex<Vec<eval::Stats>>) {
+fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, results: &Mutex<Vec<(usize, u64, Vec<u64>)>>, stats: &Mutex<Vec<eval::Stats>>) {
     use std::io::{Read, Write};
     let port = |a: &str| -> String {
         let (h, p) = a.rsplit_once(':').expect("ROFL_STORE HOST:PORT");
@@ -2601,7 +2675,25 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
     };
     let unknown = prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) as u64;
     if i > 0 {
-        let mut out: Vec<u64> = vec![unknown];
+        let mut out: Vec<u64> = vec![unknown, deal, 0];
+        // the values of the rows it gives, and of their arguments: a term made here and sent nowhere is known only
+        // here, and the first process prints it
+        {
+            let d = val::dict();
+            let mut seen: crate::mesh::HashSet<u64> = Default::default();
+            let mut todo: Vec<u64> = results.lock().unwrap().iter().flat_map(|e| e.2.iter().copied()).collect();
+            while let Some(v) = todo.pop() {
+                if val::as_int(v).is_some() || !seen.insert(v) {
+                    continue;
+                }
+                if let Some(val::Entry::Func(name, args)) = d.get(v) {
+                    todo.push(name);
+                    todo.extend(args);
+                }
+                d.encode(v, &mut out);
+            }
+            out[2] = out.len() as u64 - 3;
+        }
         for (n, h, rows) in results.lock().unwrap().iter() {
             out.extend([*n as u64, *h, rows.len() as u64]);
             out.extend_from_slice(rows);
@@ -2610,7 +2702,8 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
             out.extend([s.rounds, s.firings, s.derived, s.sent, s.probes, s.reads, s.seal_ns]);
         }
         let bytes: Vec<u8> = out.iter().flat_map(|x| x.to_le_bytes()).collect();
-        for _ in 0..600 {
+        let t0 = Instant::now();
+        while t0.elapsed() < node_wait() {
             if let Ok(mut c) = std::net::TcpStream::connect(port(&addresses[0])) {
                 c.write_all(&(i as u64).to_le_bytes()).and_then(|_| c.write_all(&bytes)).expect("the first process went away");
                 std::process::exit(0);
@@ -2621,15 +2714,38 @@ fn gather(i: usize, addresses: &[String], prog: &plan::Program, results: &Mutex<
         std::process::exit(3);
     }
     let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
+    l.set_nonblocking(true).expect("the first process's port + 1");
     let mut unknown = unknown;
-    for _ in 1..addresses.len() {
-        let (mut c, _) = l.accept().expect("a process's results");
+    let deadline = Instant::now() + node_wait();
+    for got in 1..addresses.len() {
+        let mut c = loop {
+            match l.accept() {
+                Ok((c, _)) => break c,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
+                Err(e) => {
+                    eprintln!("refused: {} of {} processes gave what they concluded ({e})", got - 1, addresses.len() - 1);
+                    std::process::exit(3);
+                }
+            }
+        };
         let mut buf = Vec::new();
-        c.read_to_end(&mut buf).expect("a process's results");
+        let read = c.set_nonblocking(false).and_then(|_| c.set_read_timeout(Some(node_wait()))).and_then(|_| c.read_to_end(&mut buf));
+        if let Err(e) = read {
+            eprintln!("refused: a process's results were cut short ({e})");
+            std::process::exit(3);
+        }
         let v: Vec<u64> = buf.chunks(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
         let mut k = 1;
         unknown |= v[k];
-        k += 1;
+        // a process that dealt the homes otherwise read another world: its rows are not this one's
+        if v[k + 1] != deal {
+            eprintln!("refused: process {} dealt the homes otherwise than this one: it read another world", v[0]);
+            std::process::exit(3);
+        }
+        k += 2;
+        let nd = v[k] as usize;
+        val::dict().define(&v[k + 1..k + 1 + nd]);
+        k += 1 + nd;
         let mut res = results.lock().unwrap();
         for (r, e) in res.iter_mut().enumerate() {
             let (n, h, len) = (v[k], v[k + 1], v[k + 2] as usize);

@@ -395,8 +395,12 @@ fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usiz
     out.extend_from_slice(&slots[..rule.nvars]);
     if prog.wit {
         let mut row = [0u64; 32];
+        // only the premises this solution has read: the others hold what an earlier solution read, and a row of
+        // one may be gone (a pointer into a store grown since, or into a row made for that solution alone)
+        let plan = &prog.plans[p];
+        let read = |i: usize| (plan.src.is_some() && plan.src_at == i) || plan.steps[..k].iter().any(|s| s.at() == i);
         for i in 0..rule.body.len() {
-            match cx.prem[i] {
+            match if read(i) { cx.prem[i] } else { Prem::None } {
                 Prem::None => out.extend([0, 0, 0]),
                 Prem::Fid(f) => out.extend([1, f, 0]),
                 Prem::Row(ptr, st, rel) => {
@@ -540,15 +544,64 @@ fn far_key(st: usize, key: &[Val]) -> u64 {
 /// The processes of the world: a value with a home is placed in its home's process.
 pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
+/// The process of each home, as `place_homes` dealt them: read on every placement, written once before a run.
+static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::atomic::AtomicU16::new(0) }; 1 << 16];
+
+/// Deals the homes to `procs` processes by what the world gives of each, `weight[m]` the values of home `m` in
+/// the given facts: the heaviest first, each to the process holding least so far. A home is a file, and files
+/// are of very unequal size: dealt by its hash alone, the few largest fall where they fall, and one process holds
+/// half again what another does (vs/platform on 3: 1.95 M nodes against 1.37 M). Every process reads the same
+/// world, so every process deals the same; a home the world does not give is dealt by its hash. Returns a
+/// fingerprint of the deal, for the processes to see they agree.
+pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
+    use std::sync::atomic::Ordering::Relaxed;
+    let procs = procs.max(1);
+    for (m, p) in HOME_PROC.iter().enumerate() {
+        p.store((m % procs) as u16, Relaxed);
+    }
+    let mut homes: Vec<usize> = (0..HOME_PROC.len()).filter(|&m| weight.get(m).is_some_and(|&w| w > 0)).collect();
+    homes.sort_unstable_by(|&a, &b| weight[b].cmp(&weight[a]).then(a.cmp(&b)));
+    // a home too large to be dealt whole is spread over every process by its keys' hashes: what is derived of a
+    // file grows faster than the file, so a deal of whole files even in what is given is not even in what is
+    // derived (vs/platform on 3, every file whole: nodes 1.57 M in each process, may_be[flow] 3.78 M in the one
+    // holding the largest file against 1.63 M and 1.66 M)
+    let total: u64 = homes.iter().map(|&m| weight[m]).sum();
+    let limit = total / (procs as u64 * home_split());
+    let mut load = vec![0u64; procs];
+    for m in homes {
+        if procs > 1 && weight[m] > limit {
+            HOME_PROC[m].store(SPREAD, Relaxed);
+            continue;
+        }
+        let p = (0..procs).min_by_key(|&p| (load[p], p)).unwrap();
+        load[p] += weight[m];
+        HOME_PROC[m].store(p as u16, Relaxed);
+    }
+    val::hash_row(procs as u64, &HOME_PROC.iter().map(|p| p.load(Relaxed) as u64).collect::<Vec<_>>())
+}
+
+/// A home dealt to no one process: its keys are placed by their hashes alone.
+const SPREAD: u16 = u16::MAX;
+
+/// How many whole homes of the largest size a process's share holds at least: a home of more than 1/k of a share
+/// is spread. ROFL_HOME_SPLIT, 8 by default: with every home dealt whole under an eighth of a share, the deal of
+/// the given facts is within an eighth of even, and what is derived has room to grow unevenly within that.
+fn home_split() -> u64 {
+    std::env::var("ROFL_HOME_SPLIT").ok().and_then(|v| v.parse().ok()).filter(|&k| k > 0).unwrap_or(8)
+}
+
 /// The worker of hash `h`, its process the home of `first` where it has one.
 #[inline]
 fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
     let procs = PROCS.load(std::sync::atomic::Ordering::Relaxed);
     match first.and_then(val::home) {
-        Some(m) if procs > 1 => {
-            let threads = peers / procs;
-            (m as usize % procs) * threads + (h % threads as u64) as usize
-        }
+        Some(m) if procs > 1 => match HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) {
+            SPREAD => (h % peers as u64) as usize,
+            p => {
+                let threads = peers / procs;
+                p as usize * threads + (h % threads as u64) as usize
+            }
+        },
         _ => (h % peers as u64) as usize,
     }
 }
@@ -4450,16 +4503,18 @@ impl Worker {
         if self.cx.local(o) {
             return None;
         }
+        // a value process `o` told this one of is not told back
+        let theirs = (o / self.cx.threads) as u32;
         let new: Vec<Val> = {
             let log = val::LOG.lock().unwrap();
             let from = std::mem::replace(&mut self.cx.told[o], log.len());
-            log[from..].to_vec()
+            log[from..].iter().filter(|e| e.1 != theirs).map(|e| e.0).collect()
         };
         if new.is_empty() {
             return None;
         }
         let d = val::dict();
-        let mut out = vec![DCT];
+        let mut out = vec![DCT | (self.cx.me / self.cx.threads) as u64];
         for &v in &new {
             d.encode(v, &mut out);
         }
@@ -4468,6 +4523,11 @@ impl Worker {
 
     pub fn is_told(data: &[u64]) -> bool {
         data.first().is_some_and(|h| h & KIND == DCT)
+    }
+
+    /// The process a message of values came from.
+    pub fn told_by(data: &[u64]) -> u32 {
+        (data[0] & !KIND) as u32
     }
 
     pub fn is_inserts(data: &[u64]) -> bool {
