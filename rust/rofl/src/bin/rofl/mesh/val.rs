@@ -89,8 +89,31 @@ pub fn dict() -> &'static Dict {
     D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(HashMap::default())).collect()))
 }
 
+/// A filter of the terms named `$unk` or `$by`, the labels' names: a term not in it is surely no label, found
+/// without the dictionary's lock.
+static LABELS: [std::sync::atomic::AtomicU64; 1024] = [const { std::sync::atomic::AtomicU64::new(0) }; 1024];
+
+fn label_names() -> &'static [Val; 2] {
+    static N: OnceLock<[Val; 2]> = OnceLock::new();
+    // as `atom` names them: neither name is a scanner's node, so neither has a home
+    N.get_or_init(|| ["$unk", "$by"].map(|s| (homed(hash_bytes(ATOM, s), None) << 3) | ATOM))
+}
+
+/// Whether `v` may be a term named as a label is: false surely means not.
+#[inline]
+pub fn maybe_label(v: Val) -> bool {
+    let b = (fin(v) >> 20) as usize & 0xffff;
+    LABELS[b / 64].load(std::sync::atomic::Ordering::Relaxed) >> (b % 64) & 1 == 1
+}
+
 impl Dict {
     fn put(&self, v: Val, e: Entry) -> Val {
+        if let Entry::Func(n, _) = &e {
+            if label_names().contains(n) {
+                let b = (fin(v) >> 20) as usize & 0xffff;
+                LABELS[b / 64].fetch_or(1 << (b % 64), std::sync::atomic::Ordering::Relaxed);
+            }
+        }
         let mut m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
         match m.get(&v) {
             Some(old) if *old != e => panic!("two values share the hash {v:#x}: {old:?} and {e:?}"),
@@ -180,6 +203,14 @@ impl Dict {
             _ => {}
         }
         self.put(v, Entry::Func(name, args.to_vec()))
+    }
+
+    /// The name of term `v`, None if it is no term held.
+    pub fn name_of(&self, v: Val) -> Option<Val> {
+        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v)? {
+            Entry::Func(n, _) => Some(*n),
+            _ => None,
+        }
     }
 
     /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if

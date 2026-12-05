@@ -50,7 +50,7 @@ pub fn unlist(mut v: Val) -> Vec<Val> {
 
 /// A labeled value: an occurrence of a label, or a value that depends on one.
 pub fn is_label(v: Val) -> bool {
-    ON.load(Ordering::Relaxed) && val::is_func(v) && func(v).is_some_and(|(n, _)| n == atoms()[0] || n == atoms()[1])
+    ON.load(Ordering::Relaxed) && val::is_func(v) && val::maybe_label(v) && val::dict().name_of(v).is_some_and(|n| n == atoms()[0] || n == atoms()[1])
 }
 
 /// A value not known: the anonymous unknown or a labeled one.
