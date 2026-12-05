@@ -3493,7 +3493,10 @@ impl Worker {
             let mut at: crate::mesh::HashMap<usize, usize> = Default::default();
             for &p in &prog.naive[s] {
                 match prog.plans[p].src.as_ref() {
-                    None => steps.push(Naive::Bare(p)),
+                    None => {
+                        steps.push(Naive::Bare(p));
+                        by.push(Vec::new());
+                    }
                     Some(_) if s == 0 => {}
                     Some((rel, _)) => {
                         let i = *at.entry(*rel).or_insert_with(|| {
