@@ -438,7 +438,7 @@ impl<F: Facts> Walk<'_, F> {
             return Ok((h.is_ground(lt) && h.is_ground(rt) && lt != rt).then(|| s.clone()).into_iter().collect());
         }
         if op == v.op_in || op == v.op_subset {
-            return Err(Beyond("a set's members".into()));
+            return set_builtin(h, &v, op == v.op_in, l, r, s);
         }
         let mut fail = 0u8;
         if op == v.op_is {
@@ -630,4 +630,51 @@ fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
     if items.len() > 8 {
         lines.push(format!("    [{} more {what}]", items.len() - 8));
     }
+}
+
+/// `E in S` and `A subset S` as the evaluator reads them: a set's elements, an interval's integers, a bitset's bits;
+/// E not ground walks the members. A value that is no set, interval or bitset fails it (a fault the walk does not say).
+fn set_builtin(h: &mut Heap, v: &Vocab, member: bool, l: Term, r: Term, s: &Subst) -> Result<Vec<Subst>, Beyond> {
+    let (lt, rt) = (resolve(h, l, s), resolve(h, r, s));
+    if !h.is_ground(rt) {
+        return Ok(Vec::new());
+    }
+    let mut keys = Default::default();
+    let read = |h: &mut Heap, keys: &mut crate::cell::KeyCache, t: Term| -> Option<(AggOp, Term)> {
+        let op = AggOp::join_carrier_of(h, v, t)?;
+        Some((op, op.join_canon(h, v, keys, t).ok()?))
+    };
+    let Some((op, sv)) = read(h, &mut keys, rt) else { return Ok(Vec::new()) };
+    if !member {
+        if !h.is_ground(lt) {
+            return Ok(Vec::new());
+        }
+        let Some((aop, av)) = read(h, &mut keys, lt) else { return Ok(Vec::new()) };
+        return Ok((aop == op && op.join_leq(h, v, av, sv).unwrap_or(false)).then(|| s.clone()).into_iter().collect());
+    }
+    let mut out = Vec::new();
+    match op {
+        AggOp::Union => {
+            let xs = crate::cell::set_elems(h, v, sv).map(|x| x.to_vec()).unwrap_or_default();
+            if h.is_ground(lt) {
+                return Ok(crate::cell::set_contains(h, &mut keys, &xs, lt).then(|| s.clone()).into_iter().collect());
+            }
+            out.extend(xs.into_iter().filter_map(|x| unify(h, lt, x, s)));
+        }
+        AggOp::Hull => {
+            let Some((lo, hi)) = crate::cell::iv_bounds(h, v, sv) else { return Ok(out) };
+            if h.is_ground(lt) {
+                return Ok(lt.as_int().is_some_and(|n| lo <= n && n <= hi).then(|| s.clone()).into_iter().collect());
+            }
+            if lo == crate::cell::NINF || hi == crate::cell::PINF || hi - lo > 1 << 20 {
+                return Err(Beyond("an interval walked member by member".into()));
+            }
+            out.extend((lo..=hi).filter_map(|n| unify(h, lt, Term::int(n), s)));
+        }
+        _ => {
+            let Some(bits) = sv.as_int() else { return Ok(out) };
+            out.extend((0..60).filter(|b| bits >> b & 1 == 1).filter_map(|b| unify(h, lt, Term::int(b), s)));
+        }
+    }
+    Ok(out)
 }
