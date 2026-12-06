@@ -4416,3 +4416,5 @@ work_state(w_mesh20_release, open).
 work_needs(w_mesh20_release, w_mesh20_front_end).
 work_needs(w_mesh20_release, w_mesh20_verbs).
 work_needs(w_mesh20_release, w_mesh20_spill).
+-- Owner, 2026-12-06 16:40Z (card): vs_all is answered by the spill, not by a model change or a cone; checking it whole
+-- needs a VM with a disk past 100 GB, asked again before it runs.

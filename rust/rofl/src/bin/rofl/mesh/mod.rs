@@ -1266,6 +1266,7 @@ pub fn main(args: Vec<String>) {
                     let mut wk = Worker::new(me, peers, prog, shards);
                     wk.cx.threads = threads;
                     let mut facts = Some(facts);
+                    let mut fed = (0, 0);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
                     let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
                     // a round's inserts that came from others: held until this worker has put them in
@@ -1539,7 +1540,7 @@ pub fn main(args: Vec<String>) {
                                         break;
                                     }
                                     if let Some(fs) = facts.as_mut() {
-                                        if wk.load_some(fs) {
+                                        if wk.load_some(fs, &mut fed) {
                                             let c2 = c.clone();
                                             flush(&mut wk, &c2, &mut news_caps, output);
                                             act.activate();

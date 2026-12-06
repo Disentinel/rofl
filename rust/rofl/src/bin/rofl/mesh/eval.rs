@@ -3233,21 +3233,24 @@ impl Worker {
     }
 
     /// The facts of the texts this worker read.
-    /// The world's facts given, a piece at a time: each relation's rows let go as they are sent, and the outboxes
-    /// sent whenever they hold `OUT_CAP` words, so the facts are never held twice over; true while some are left.
-    pub fn load_some(&mut self, facts: &mut Vec<(usize, Vec<Val>)>) -> bool {
-        while let Some((rel, mut rows)) = facts.pop() {
-            let w = if rel & UNKNOWN_FACT != 0 { usize::MAX } else { self.prog.rels[rel].arity };
-            if w == 0 || w == usize::MAX || rows.len() <= OUT_CAP {
-                self.load(&[(rel, rows)]);
+    /// The world's facts given in their order, a piece at a time: each relation's rows let go once sent, and the
+    /// outboxes sent whenever they hold `OUT_CAP` words, so the facts are never held twice over; `at` is where the
+    /// next piece starts (a relation, a word of its rows). True while some are left.
+    pub fn load_some(&mut self, facts: &mut [(usize, Vec<Val>)], at: &mut (usize, usize)) -> bool {
+        while let Some((rel, rows)) = facts.get_mut(at.0) {
+            let rel = *rel;
+            let w = if rel & UNKNOWN_FACT != 0 { 0 } else { self.prog.rels[rel].arity };
+            if w == 0 || rows.len() - at.1 <= OUT_CAP {
+                let rows = std::mem::take(rows);
+                self.load(&[(rel, if at.1 == 0 { rows } else { rows[at.1..].to_vec() })]);
+                *at = (at.0 + 1, 0);
             } else {
-                let at = rows.len() - OUT_CAP / w * w;
-                self.load(&[(rel, rows.split_off(at))]);
-                rows.shrink_to_fit();
-                facts.push((rel, rows));
+                let end = at.1 + OUT_CAP / w * w;
+                self.load(&[(rel, rows[at.1..end].to_vec())]);
+                at.1 = end;
             }
             if self.cx.out_words() > OUT_CAP {
-                return !facts.is_empty();
+                return at.0 < facts.len();
             }
         }
         false
