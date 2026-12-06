@@ -885,7 +885,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     *MESH_ARGS.lock().unwrap() = Some(args.clone());
     let mut asked = args.clone();
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
-    if o.qs.is_empty() || o.state || o.kept.is_some() || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| !matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_))) {
+    if o.qs.is_empty() || o.state || o.kept.is_some() || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| !matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_)) && !(matches!(q, Q::Whynot(_) | Q::WhynotAll(_)) && walked(o))) {
         asked.push("--fill".into());
     }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
@@ -895,6 +895,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             Q::Excise(l) => asked.extend(["--excise".to_string(), l.clone()]),
             Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
             Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
+            Q::Whynot(l) if walked(o) => asked.extend(["--whynot".to_string(), l.clone()]),
+            Q::WhynotAll(l) if walked(o) => asked.extend(["--whynot-all".to_string(), l.clone()]),
             _ => {}
         }
     }
@@ -903,6 +905,12 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         *KEYS.lock().unwrap() = crate::mesh::HANDED_KEYS.lock().unwrap().take();
     }
     s
+}
+
+/// A whynot mesh walks over its own rows: one asked with the reference's bounds, not in one file.
+fn walked(o: &Opts) -> bool {
+    let (b, d) = (WhynotBounds::clamped(o.depth, o.nodes), WhynotBounds::default());
+    o.within.is_none() && b.max_depth == d.max_depth && b.max_nodes == d.max_nodes
 }
 
 /// The arguments mesh evaluated this run's world with, its questions left out: an excise evaluates it again without
@@ -1212,7 +1220,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
                 Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
             }
         }
-        Q::Whynot(l) | Q::WhynotAll(l) => match s.whynot(l, &WhynotBounds { all: matches!(q, Q::WhynotAll(_)), ..*bounds }) {
+        Q::Whynot(l) | Q::WhynotAll(l) => match told_whynot(l, matches!(q, Q::WhynotAll(_))).map(Ok).unwrap_or_else(|| s.whynot(l, &WhynotBounds { all: matches!(q, Q::WhynotAll(_)), ..*bounds })) {
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
@@ -1235,6 +1243,13 @@ fn told_ask(l: &str) -> Option<(rofl::session::Answer, Vec<(String, Vec<String>)
     let i = w.iter().position(|(q, _, _)| q == l)?;
     let (_, a, at) = w.remove(i);
     Some((a, at))
+}
+
+/// A whynot mesh walked over the world it evaluated in this run: whether the fact holds, and the text.
+fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
+    let w = crate::mesh::HANDED_WHYNOT.lock().unwrap();
+    let (text, holds) = w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1.clone()?;
+    Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.

@@ -19,6 +19,7 @@ use crate::store::{
     NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
+use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
 
 mod datastrat;
 mod pages;
@@ -13018,6 +13019,21 @@ impl Eval {
     }
 
     /// The rule as written (an alias is explained from its source), renamed apart, with its head unified with `lit`.
+    /// The rules that conclude `rel`, an alias's readers among them (whynot's walk, `crate::wn`).
+    pub fn rules_of(&self, rel: Sym) -> Vec<Rc<ERule>> {
+        self.rules.iter().chain(&self.alias_rules).filter(|r| r.clause.head.rel == rel).cloned().collect()
+    }
+
+    /// A rule as written, where it reads an alias.
+    pub fn written(&self, id: Sym) -> Option<Clause> {
+        self.alias_orig.get(&id).cloned()
+    }
+
+    /// Whether a literal of `rel` is not read off stored facts alone: an alias, a closure, a call answered on demand.
+    pub fn read_beyond_store(&mut self, l: &Lit) -> bool {
+        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.demand.rules(l.rel).is_some()
+    }
+
     fn unify_written_head(&mut self, r: &ERule, lit: &Lit) -> (Clause, Option<Subst>) {
         let written = self.alias_orig.get(&r.id).cloned();
         let rn = self.rename_clause(written.as_ref().unwrap_or(&r.clause));
@@ -13881,12 +13897,12 @@ fn rename_term(h: &mut Heap, t: Term, n: u64) -> Term {
     }
 }
 
-fn rename_lit(h: &mut Heap, l: &mut Lit, n: u64) {
+pub(crate) fn rename_lit(h: &mut Heap, l: &mut Lit, n: u64) {
     l.persp = rename_term(h, l.persp, n);
     l.args = l.args.iter().map(|a| rename_term(h, *a, n)).collect();
 }
 
-fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
+pub(crate) fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
     for b in body.iter_mut() {
         match b {
             BodyElem::Pos(l) | BodyElem::Neg(l) => rename_lit(h, l, n),
@@ -14302,13 +14318,13 @@ pub fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, 
 /// aggregate comes (`plan_body_plain`); or such a positive past a negation
 /// too, which waits until what it reads is bound (`whynot_plan`).
 #[derive(Clone, Copy, PartialEq)]
-enum Hold {
+pub(crate) enum Hold {
     Nothing,
     Cross,
     Near,
 }
 
-fn plan_order_with(
+pub(crate) fn plan_order_with(
     h: &Heap,
     must_bind: &[Term],
     body: &[BodyElem],
@@ -15715,81 +15731,6 @@ enum WnTask {
     Unpath(String),
 }
 
-/// What a line of `whynot`'s walk is, at which level, and for a failed
-/// premise how many premises follow it (src/aggeval.ts `WnMark`).
-#[derive(Clone, Copy, PartialEq)]
-enum WnKind { Rule, NoHead, Info, Premise, NoFail, Leaf, Cut }
-type WnMark = (WnKind, usize, usize);
-type WnLine = (String, Option<WnMark>);
-
-/// A chain the walk cut short, or a rule it found no failure of: farther than
-/// every chain that ends.
-const WN_FAR: usize = 1_000_000;
-
-/// The lines a whynot prints: every one under `all`, else the nearest failure.
-fn wn_shown(lines: Vec<WnLine>, all: bool) -> Vec<String> {
-    let kept = if all { None } else { Some(wn_nearest(&lines)).filter(|k| k.len() < lines.len()) };
-    match kept {
-        Some(kept) => kept.into_iter().map(|i| lines[i].0.clone()).chain(["  (every failure: --all)".to_string()]).collect(),
-        None => lines.into_iter().map(|l| l.0).collect(),
-    }
-}
-
-/// THE NEAREST FAILURE of a whynot's walk: the lines kept. A chain costs the
-/// premises it leaves unmet: at each rule those after the one it failed at,
-/// and one at its end, a premise nothing supports, a negation blocked or a
-/// builtin false. The rule and the failure of least cost are kept, the first
-/// of equal ones, with the matches that rule did not follow. The walk is
-/// written in preorder, so a line's parts come after it: they are costed from
-/// the last line up, with no frame per level (src/aggeval.ts `wnNearest`).
-fn wn_nearest(ls: &[WnLine]) -> Vec<usize> {
-    let n = ls.len();
-    let mut parent: Vec<Option<usize>> = vec![None; n];
-    let (mut premise_at, mut rule_at): (HashMap<usize, usize>, HashMap<usize, usize>) = (HashMap::new(), HashMap::new());
-    for (i, (_, m)) in ls.iter().enumerate() {
-        let Some((k, level, _)) = *m else { continue };
-        parent[i] = match k {
-            WnKind::Rule | WnKind::NoHead | WnKind::Leaf | WnKind::Cut if level > 1 => premise_at.get(&(level - 1)).copied(),
-            WnKind::Rule | WnKind::NoHead | WnKind::Leaf | WnKind::Cut => Some(n),
-            _ => rule_at.get(&level).copied(),
-        };
-        match k {
-            WnKind::Rule => { rule_at.insert(level, i); }
-            WnKind::Premise => { premise_at.insert(level, i); }
-            _ => {}
-        }
-    }
-    let mut best: Vec<Option<usize>> = vec![None; n + 1];
-    let mut cost: Vec<usize> = vec![usize::MAX; n + 1];
-    for i in (0..n).rev() {
-        let (Some((k, _, left)), Some(p)) = (ls[i].1, parent[i]) else { continue };
-        let c = match k {
-            WnKind::Info => continue,
-            WnKind::Leaf => 1,
-            WnKind::Rule => best[i].map_or(WN_FAR, |_| cost[i]),
-            WnKind::Premise => left + best[i].map_or(1, |_| cost[i]),
-            _ => WN_FAR,
-        };
-        if c <= cost[p] {
-            cost[p] = c;
-            best[p] = Some(i);
-        }
-    }
-    let mut kept = Vec::new();
-    let mut at = best[n];
-    while let Some(i) = at {
-        kept.push(i);
-        if matches!(ls[i].1, Some((WnKind::Rule, _, _))) {
-            let mut j = i + 1;
-            while matches!(ls.get(j), Some((_, Some((WnKind::Info, _, _))))) {
-                kept.push(j);
-                j += 1;
-            }
-        }
-        at = best[i];
-    }
-    kept
-}
 
 /// A by-file walk (`whynot_files`): the files by key prefix, each file's
 /// failures, and the premise the walk first parted at.

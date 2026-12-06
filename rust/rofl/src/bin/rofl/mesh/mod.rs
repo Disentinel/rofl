@@ -19,6 +19,7 @@ mod val;
 mod wfs;
 mod why;
 mod whynot;
+mod wn;
 mod world;
 
 use eval::{epoch_of, round_of, stratum_of, time, Msg, Worker};
@@ -45,6 +46,9 @@ static WHY_AT: std::sync::Mutex<Option<std::sync::Arc<why::At>>> = std::sync::Mu
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
 /// The whys asked of a world handed, told from what mesh derived: (the fact, all) to its text and whether it holds.
+/// The whynots walked over the rows in this run, by question: the text and whether the fact holds; none where the walk
+/// could not read the world.
+pub static HANDED_WHYNOT: std::sync::Mutex<Vec<((String, bool), Option<(String, bool)>)>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> = std::sync::Mutex::new(Vec::new());
 /// Under `--keys`, every fact of the world handed, as `--state` prints it: what an excise compares.
 pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
@@ -2077,7 +2081,27 @@ pub fn main(args: Vec<String>) {
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
     }
-    if (hand && fill) || !whys.is_empty() || !whynots.is_empty() || explain {
+    // a whynot is walked over the rows; one the walk cannot read is asked of the current engine's store, filled
+    let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
+    if !whynots.is_empty() && !explain {
+        if let Some(s) = session.as_mut() {
+            let lits: Vec<Option<rofl::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
+            let sets = kept_sets.lock().unwrap();
+            let shrugs = prog.rels.iter().enumerate().any(|(i, r)| r.name.starts_with("shrug[") && sets.iter().any(|sh| sh[i].n > 0));
+            let open = shrugs || !unk_rows.lock().unwrap().is_empty() || !prog.wmarks.is_empty() || !prog.conflicts.lock().unwrap().is_empty();
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open);
+            for (i, (f, all)) in whynots.iter().enumerate() {
+                let Some(lit) = &lits[i] else { continue };
+                let b = rofl::engine::WhynotBounds { all: *all, ..Default::default() };
+                let r = rofl::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
+                if let Ok((holds, text)) = r {
+                    native[i] = Some((format!("{text}\n\n"), holds));
+                }
+            }
+        }
+    }
+    let whynot_fill = native.iter().any(Option::is_none);
+    if (hand && fill) || !whys.is_empty() || whynot_fill || explain {
         if let Some(s) = session.as_mut() {
             // a why alone walks no more than its negations read: the session holds those relations and what they read
             let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
@@ -2155,6 +2179,7 @@ pub fn main(args: Vec<String>) {
             let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &sets, at.clone(), session.as_mut()).ask(f, *all))).collect();
             *HANDED_WHY.lock().unwrap() = told;
         }
+        *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
         if !cut {
             *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
         }
@@ -2194,8 +2219,8 @@ pub fn main(args: Vec<String>) {
             eprintln!("refused: a whynot needs --world");
             std::process::exit(4);
         };
-        for (f, all) in &whynots {
-            let (text, holds) = whynot::ask(s, f, *all, rofl::engine::WhynotBounds::default().max_depth);
+        for (i, (f, all)) in whynots.iter().enumerate() {
+            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, rofl::engine::WhynotBounds::default().max_depth));
             print!("{text}");
             if holds {
                 code = 4;

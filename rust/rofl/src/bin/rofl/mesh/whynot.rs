@@ -6,21 +6,25 @@ use crate::mesh::HashMap;
 use crate::mesh::store::Set;
 use crate::mesh::val::{self, Entry, Val};
 use rofl::session::Session;
-use rofl::term::Term;
+use rofl::term::{Heap, Term};
 
 pub fn term(s: &mut Session, v: Val) -> Term {
+    term_in(&mut s.eval.h, v)
+}
+
+pub fn term_in(h: &mut Heap, v: Val) -> Term {
     if let Some(i) = val::as_int(v) {
         return Term::int(i);
     }
     match val::dict().get(v) {
-        Some(Entry::Atom(a)) => Term::atom(s.eval.h.intern(&a)),
-        Some(Entry::Str(a)) => Term::str(s.eval.h.intern(&a)),
+        Some(Entry::Atom(a)) => Term::atom(h.intern(&a)),
+        Some(Entry::Str(a)) => Term::str(h.intern(&a)),
         Some(Entry::Func(n, args)) => {
-            let name = s.eval.h.intern(&val::dict().text(n).unwrap_or_default());
-            let args: Vec<Term> = args.iter().map(|a| term(s, *a)).collect();
-            s.eval.h.mkf(name, &args)
+            let name = h.intern(&val::dict().text(n).unwrap_or_default());
+            let args: Vec<Term> = args.iter().map(|a| term_in(h, *a)).collect();
+            h.mkf(name, &args)
         }
-        None => Term::atom(s.eval.h.intern("?")),
+        None => Term::atom(h.intern("?")),
     }
 }
 

@@ -4379,8 +4379,8 @@ work(w_mesh20_branches,
   "claude/mesh-perf (4dc707da) is in the mesh branch already. Left: the mesh branch to a pull request into main; PR #354 (interval seek) stacked on it lands with it.").
 work_state(w_mesh20_branches, open).
 work(w_mesh20_whynot_native,
-  "whynot still walks the old engine's session (mesh/whynot.rs fills it). Port it to mesh's rows (about 1 500 lines): then why and whynot of a live world.").
-work_state(w_mesh20_whynot_native, open).
+  "whynot still walks the old engine's session (mesh/whynot.rs fills it). Port it to mesh's rows (about 1 500 lines): then why and whynot of a live world. PROGRESS 2026-12-06 stage 1 (f_whynot_walks_the_rows): the walk moved to rofl::wn behind Facts, mesh/wn.rs reads the rows; rofl load / rofl whynot walk natively unless the world holds unknowns or shrugs, the literal is a lattice's, a premise is an aggregate, a set member, a call on demand, a closure or an alias. LEFT: those, explain's whynot, --in, other bounds.").
+work_state(w_mesh20_whynot_native, taken).
 work(w_mesh20_front_end,
   "mesh/world.rs reads the world through the old engine's Session::load_each. Until it reads it alone, engine.rs (18 000 lines) cannot be deleted.").
 work_state(w_mesh20_front_end, open).
@@ -4402,8 +4402,8 @@ work(w_mesh20_golden_platform,
   "The vs_platform golden (old engine, 2026-12-04) holds 112 838 rows of calls[code]; mesh now answers 112 904. Say which change moved the 66 rows, then the golden is mesh's own.").
 work_state(w_mesh20_golden_platform, done).
 work(w_mesh20_cargo_test,
-  "cargo test: 5 tests fail, the same as on the base. Fix them or say why.").
-work_state(w_mesh20_cargo_test, open).
+  "cargo test: 5 tests fail, the same as on the base. Fix them or say why. PROGRESS 2026-12-06: 4 of the 5 were engine::tests reading facts/port-corpus/, which a fresh tree does not hold (node --experimental-strip-types scripts/port_corpus.ts makes it; they pass then); the fifth, agg_worlds rofl_serve_opens_a_snapshot_under_the_walls_it_is_given, wanted the space wall 500000 that #307 took away: it now wants none.").
+work_state(w_mesh20_cargo_test, done).
 work(w_mesh20_delta_declines,
   "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew.").
 work_state(w_mesh20_delta_declines, open).

@@ -705,7 +705,7 @@ fn rofl_serve_opens_a_snapshot_under_the_walls_it_is_given() {
     let _ = std::fs::remove_file(&path);
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), reqs.len(), "{out}");
-    assert!(lines[1].contains(r#""partial":false"#) && lines[1].contains(r#""space":500000"#), "unwalled: {}", lines[1]);
+    assert!(lines[1].contains(r#""partial":false"#) && lines[1].contains(r#""space":null"#), "unwalled: {}", lines[1]);
     assert!(lines[3].contains(r#""partial":true"#) && lines[3].contains(r#""space":100"#), "walled: {}", lines[3]);
     assert!(lines[5].contains(r#""space":7"#), "a fresh world takes its walls: {}", lines[5]);
     assert!(lines[6].contains(r#""ok":false"#) && lines[6].contains("mode"), "{}", lines[6]);
