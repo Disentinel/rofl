@@ -565,7 +565,17 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or over Timely's channels with
 `ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
 their pages and words to one another instead of polling a store, and a run waits until every engine has connected
-(src/bin/rofl/wire.rs). Every engine is given the same files
+(src/bin/rofl/wire.rs). **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
+src/bin/rofl/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
+(Ed25519, made at the first run and kept in `~/.config/rofl/node.key`) listens at a free port, signed, and answers
+each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
+screen off) still hears the others. `ROFL_NODE=*/n/run` numbers the n nodes by their keys, `i/n/run` as given (said
+on all or none); the run's name keeps two runs on one network apart. Once a node has heard the n of its run it says
+on stderr `lan: node i of n:` and the list, and goes on as with `tcp://`. Another n for the same run, or two keys for
+one number, is refused. On Windows a WSL2 node is seen in the network only with `networkingMode=mirrored` in
+`.wslconfig`; a firewall must let `rofl` take UDP 21066 and TCP in. models/process/mesh-lan.rofl says, of a set of
+machines, whether they find each other and, where not, what stands in the way. Not yet: nodes outside one network
+(a rendezvous at enox.dev, w_mesh_rendezvous). Every engine is given the same files
 and the same question. **Each loads the core alike and only its own files** (2026-11-30): the files' texts are cut
 as a volume's are (a fact of one file's nodes is that file's, the rest is the core), the files go to the engines
 largest first by bytes, each to the one with the fewest so far, and an engine loads the core, then its files; it
