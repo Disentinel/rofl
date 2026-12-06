@@ -11,13 +11,15 @@ pub struct Why<'a> {
     prog: &'a Program,
     sets: &'a [Vec<Set>],
     /// Each fact by its id: worker, relation, row.
-    at: HashMap<u64, (u32, u32, u32)>,
+    at: std::sync::Arc<At>,
     seen: HashSet<u64>,
     path: HashSet<u64>,
     out: String,
     heights: HashMap<u64, u32>,
     /// The current engine's world with what was derived, which says why a negated fact does not hold.
     session: Option<&'a mut rofl::session::Session>,
+    /// Where only asked which relations its negations name: those, and no negation's text.
+    negs: Option<std::rc::Rc<std::cell::RefCell<Vec<usize>>>>,
     /// The aggregate about to be told, as its rule reads it here.
     agg_text: Option<String>,
     cyclic: bool,
@@ -196,27 +198,26 @@ fn normal(ask: &str) -> String {
 
 impl<'a> Why<'a> {
     pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
-        let mut at = HashMap::default();
-        for (w, sh) in sets.iter().enumerate() {
-            for (rel, set) in sh.iter().enumerate() {
-                for i in 0..set.n {
-                    let row = if set.w == 0 { &[][..] } else { set.row(i) };
-                    let f = crate::mesh::eval::fid(rel, row);
-                    // a value held live somewhere stands for its superseded copies
-                    if set.superseded(i) && at.contains_key(&f) {
-                        continue;
-                    }
-                    at.insert(f, (w as u32, rel as u32, i as u32));
-                }
-            }
-        }
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None }
+        Why::with(prog, sets, At::of(sets), session)
+    }
+
+    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None }
     }
 
     /// The same, for a fact of a tick gone by.
     pub fn past(mut self) -> Self {
         self.past = true;
         self
+    }
+
+    /// The relations the negations of the answer name, whose texts the session must hold the facts to say.
+    pub fn negated(mut self, ask: &str, all: bool) -> Vec<usize> {
+        let negs = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        self.negs = Some(negs.clone());
+        self.past = true;
+        let _ = self.ask(ask, all);
+        negs.take()
     }
 
     /// The answer, and whether the fact holds.
@@ -227,7 +228,7 @@ impl<'a> Why<'a> {
             s.eval.renames_from(0);
         }
         let name = want.split('(').next().unwrap();
-        let found = self.at.iter().map(|(&f, &(w, rel, i))| (f, w, rel, i)).find(|&(f, w, rel, i)| {
+        let found = self.at.iter().find(|&(f, w, rel, i)| {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
         }).map(|(f, _, rel, _)| (f, rel));
         match found {
@@ -328,7 +329,7 @@ impl<'a> Why<'a> {
     }
 
     fn show(&self, f: u64) -> String {
-        let (w, rel, i) = self.at[&f];
+        let (w, rel, i) = self.at.get(f).unwrap();
         let set = &self.sets[w as usize][rel as usize];
         text(self.prog, rel as usize, if set.w == 0 { &[] } else { set.row(i as usize) })
     }
@@ -337,7 +338,7 @@ impl<'a> Why<'a> {
     /// current engine made their premises.
     fn prem_rules(&self, wt: &[u64]) -> Vec<String> {
         Self::prems(wt).into_iter().map(|p| {
-            let Some(&(pw, pr, pi)) = self.at.get(&p) else { return String::new() };
+            let Some((pw, pr, pi)) = self.at.get(p) else { return String::new() };
             self.sets[pw as usize][pr as usize].witnesses(pi as usize).first().map(|x| self.rule_id(x).to_string()).unwrap_or_default()
         }).collect()
     }
@@ -398,7 +399,7 @@ impl<'a> Why<'a> {
                 if row.get(ag.group + ag.params) != Some(&v) {
                     continue;
                 }
-                let &(mw, mr, mi) = self.at.get(&f).unwrap();
+                let (mw, mr, mi) = self.at.get(f).unwrap();
                 let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                 for (wi, wt) in wits.iter().enumerate() {
                     if wits[..wi].contains(wt) {
@@ -413,7 +414,7 @@ impl<'a> Why<'a> {
             members
                 .into_iter()
                 .map(|(m, f)| {
-                    let &(mw, mr, mi) = self.at.get(&f).unwrap();
+                    let (mw, mr, mi) = self.at.get(f).unwrap();
                     let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                     let h = wits.iter().map(|wt| self.member_height(wt, ag.skip)).min().unwrap_or(0);
                     (h, m, f, 0)
@@ -424,7 +425,7 @@ impl<'a> Why<'a> {
         let mut alts: HashMap<u64, Vec<usize>> = HashMap::default();
         if !extreme_of(&ag.op) {
             for x in members.iter_mut() {
-                let Some(&(mw, mr, mi)) = self.at.get(&x.2) else { continue };
+                let Some((mw, mr, mi)) = self.at.get(x.2) else { continue };
                 let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                 let mut ranked: Vec<(u32, Vec<String>, usize)> = Vec::new();
                 for (wi, wt) in wits.iter().enumerate() {
@@ -479,7 +480,7 @@ impl<'a> Why<'a> {
                 break;
             }
             self.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
-            let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
             let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
             if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                 self.body(ag.skip, &wit, depth + 2, all);
@@ -584,7 +585,7 @@ impl<'a> Why<'a> {
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
-                            let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                             let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                             for (wi, wt) in wits.iter().enumerate() {
                                 // the same derivation found twice is one
@@ -619,7 +620,7 @@ impl<'a> Why<'a> {
                         let n = val::int(k as i64 + 1);
                         let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
                         out[2].extend([c, n, list, val::int(h as i64)]);
-                        let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                        let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                         // one derivation of a member stands for it: the one reached, or the least by its premises' keys
                         let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
@@ -694,7 +695,7 @@ impl<'a> Why<'a> {
                         let k = val::int(k as i64 + 1);
                         let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
                         out[2].extend([c, k, list, val::int(h as i64)]);
-                        let Some(&(mw, mr, mi)) = self.at.get(&f) else { continue };
+                        let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
                         if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                             for p in self.prem_terms(def.skip, &wit) {
@@ -780,7 +781,7 @@ impl<'a> Why<'a> {
                     // nor one that read a value the lattice has since improved on, unless the value was reached only
                     // through the cell's own earlier values
                     let key = &row[..r.own.unwrap_or(row.len())];
-                    let own_past = |s: &Self, p: u64| s.at.get(&p).is_some_and(|&(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
+                    let own_past = |s: &Self, p: u64| s.at.get(p).is_some_and(|(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
                     let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::default()))).cloned().collect();
                     let wits: Vec<Vec<u64>> = if fresh.is_empty() {
                         let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::default()) })).cloned().collect();
@@ -820,7 +821,7 @@ impl<'a> Why<'a> {
 
     /// A fact a better value of its lattice took the place of.
     fn stale(&self, f: u64) -> bool {
-        self.at.get(&f).is_some_and(|&(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// Whether fact `f`, by its lowest derivation and theirs down to the given facts, rests on fact `on`.
@@ -831,7 +832,7 @@ impl<'a> Why<'a> {
         if !seen.insert(f) {
             return false;
         }
-        let Some(&(w, rel, i)) = self.at.get(&f) else { return false };
+        let Some((w, rel, i)) = self.at.get(f) else { return false };
         let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
         // it rests on `on` only where every lowest derivation of it does
         let hs: Vec<u32> = wits.iter().map(|wt| self.wit_height(wt)).collect();
@@ -873,7 +874,7 @@ impl<'a> Why<'a> {
                     let Some(row) = self.row(p) else { continue };
                     unify(args, &row, &mut slots, &mut bound);
                     if bi >= skip {
-                        let &(_, rel, _) = self.at.get(&p).unwrap();
+                        let (_, rel, _) = self.at.get(p).unwrap();
                         // a lattice's closed value is the lattice's fact
                         let rel = prog.rels.iter().position(|r| r.fin == Some(rel as usize)).unwrap_or(rel as usize);
                         let name = &prog.rels[rel].name;
@@ -1056,7 +1057,9 @@ impl<'a> Why<'a> {
                 B::Neg(a) => {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
                     self.line(depth, &format!("not {fact} [finite failure]"));
-                    if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
+                    if let Some(n) = &self.negs {
+                        n.borrow_mut().push(a.rel);
+                    } else if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
                         let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             self.line(depth + 1, l);
@@ -1185,7 +1188,7 @@ impl<'a> Why<'a> {
             }
             s.push(')');
             self.line(depth + 1, &format!("#{} {s} h={h}", k + 1));
-            if let Some(&(w, rel, i)) = self.at.get(&f) {
+            if let Some((w, rel, i)) = self.at.get(f) {
                 let wit = self.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                     self.body(0, &wit, depth + 2, all);
@@ -1252,7 +1255,7 @@ impl<'a> Why<'a> {
             pairs
         };
         let joins = self.joins.take().unwrap_or_default();
-        let facts: Vec<(u64, (u32, u32, u32))> = self.at.iter().map(|(&f, &x)| (f, x)).collect();
+        let facts: Vec<(u64, (u32, u32, u32))> = self.at.iter().map(|(f, w, rel, i)| (f, (w, rel, i))).collect();
         for (f, (w, rel, i)) in facts {
             let (rel, i) = (rel as usize, i as usize);
             let set = &self.sets[w as usize][rel];
@@ -1413,7 +1416,7 @@ impl<'a> Why<'a> {
         let mut out = HashMap::default();
         for (&f, cids) in &j.of_live {
             let Some(&hf) = h1.get(&f) else { continue };
-            let Some(&(w, rel, i)) = self.at.get(&f) else { continue };
+            let Some((w, rel, i)) = self.at.get(f) else { continue };
             let set = &self.sets[w as usize][rel as usize];
             let Some(crate::mesh::store::Order::Join(op)) = set.lat else { continue };
             let v = *set.row(i as usize).last().unwrap();
@@ -1463,7 +1466,7 @@ impl<'a> Why<'a> {
             self.cyclic |= h == u32::MAX;
             return h;
         }
-        let Some(&(w, rel, i)) = self.at.get(&f) else { return 0 };
+        let Some((w, rel, i)) = self.at.get(f) else { return 0 };
         self.heights.insert(f, u32::MAX);
         if let Some(t) = self.prog.thrs.iter().position(|t| t.cnt == rel as usize) {
             let row = self.sets[w as usize][rel as usize].row(i as usize).to_vec();
@@ -1518,13 +1521,13 @@ impl<'a> Why<'a> {
 
     /// Whether a premise is the call a rule answered on demand: no premise of the rule as written.
     fn call(&self, p: u64) -> bool {
-        self.at.get(&p).is_some_and(|&(_, rel, _)| self.prog.rels[rel as usize].name.starts_with("$call"))
+        self.at.get(p).is_some_and(|(_, rel, _)| self.prog.rels[rel as usize].name.starts_with("$call"))
     }
 
     /// A fact's derivations. An instance of an open answer, taken where a reader bound its open places, holds by
     /// the answer's derivations.
     fn wits(&self, f: u64) -> Vec<Vec<u64>> {
-        let Some(&(w, rel, i)) = self.at.get(&f) else { return Vec::new() };
+        let Some((w, rel, i)) = self.at.get(f) else { return Vec::new() };
         let mut wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
         if self.prog.rels[rel as usize].open && wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) {
             let row = self.row(f).unwrap_or_default();
@@ -1606,7 +1609,7 @@ impl<'a> Why<'a> {
     }
 
     fn superseded(&self, f: u64) -> bool {
-        self.at.get(&f).is_some_and(|&(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
@@ -1639,7 +1642,7 @@ impl<'a> Why<'a> {
             if x == f || seen.contains_key(&x) {
                 continue;
             }
-            let Some(&(w, rel, i)) = self.at.get(&x) else { continue };
+            let Some((w, rel, i)) = self.at.get(x) else { continue };
             let ws: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(wt) }).collect();
             for wt in &ws {
                 todo.extend(wt.iter().copied());
@@ -1650,7 +1653,7 @@ impl<'a> Why<'a> {
         loop {
             let before = ok.len();
             for (x, ws) in &seen {
-                if !ok.contains(x) && ws.iter().any(|wt| wt.iter().all(|q| *q != f && (ok.contains(q) || !seen.contains_key(q) && self.at.contains_key(q)))) {
+                if !ok.contains(x) && ws.iter().any(|wt| wt.iter().all(|q| *q != f && (ok.contains(q) || !seen.contains_key(q) && self.at.get(*q).is_some()))) {
                     ok.insert(*x);
                 }
             }
@@ -1664,7 +1667,7 @@ impl<'a> Why<'a> {
     }
 
     fn row(&self, f: u64) -> Option<Vec<val::Val>> {
-        let &(w, rel, i) = self.at.get(&f)?;
+        let (w, rel, i) = self.at.get(f)?;
         let set = &self.sets[w as usize][rel as usize];
         Some(if set.w == 0 { Vec::new() } else { set.row(i as usize).to_vec() })
     }
@@ -1676,7 +1679,7 @@ impl<'a> Why<'a> {
             self.settle_heights();
         }
         let head = self.show(f);
-        let rel = self.at[&f].1 as usize;
+        let rel = self.at.get(f).unwrap().1 as usize;
         let r = &self.prog.rels[rel];
         let name = r.name.split('[').next().unwrap_or(&r.name).to_string();
         let op = r.lat.clone().unwrap_or_default();
@@ -1903,7 +1906,7 @@ impl<'a> Why<'a> {
     }
 
     fn tell(&mut self, f: u64, depth: usize, all: bool) {
-        let Some(&(w, rel, i)) = self.at.get(&f) else {
+        let Some((w, rel, i)) = self.at.get(f) else {
             self.line(depth, "[a fact no worker holds]");
             return;
         };
@@ -1928,7 +1931,7 @@ impl<'a> Why<'a> {
         // a cell the data stratified is read as given; it is the aggregate's own
         if let Some(&(into, _)) = self.prog.ds.iter().find(|x| x.1 == rel as usize) {
             let into = crate::mesh::eval::fid(into, &self.row(f).unwrap_or_default());
-            if self.at.contains_key(&into) {
+            if self.at.get(into).is_some() {
                 return self.tell(into, depth, all);
             }
         }
@@ -2378,7 +2381,7 @@ fn in_bound(prog: &Program, w: &Why, wit: &[u64]) -> Vec<Vec<val::Val>> {
                 let holds = rule.body[k + 1..].iter().all(|x| match x {
                     B::Neg(a) => {
                         let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &s2)).collect();
-                        !w.at.contains_key(&crate::mesh::eval::fid(a.rel, &row))
+                        w.at.get(crate::mesh::eval::fid(a.rel, &row)).is_none()
                     }
                     B::Op(o, l, rr) if o != "is" && o != "in" => crate::mesh::eval::test(o, l, rr, &s2),
                     _ => true,
@@ -2450,4 +2453,44 @@ fn term_key(v: val::Val) -> (u8, i64, Vec<u16>) {
 /// An aggregate whose members are the derivations that reach its value.
 fn extreme_of(op: &str) -> bool {
     matches!(op, "min" | "max" | "or" | "and")
+}
+
+/// Each fact of a world by its id (worker, relation, row), sorted by id and read by halving: a column, so past the
+/// memory wall it lies on disk; made once for the whys asked of one evaluation.
+pub struct At(Vec<[u64; 2]>);
+
+impl At {
+    pub fn of(sets: &[Vec<Set>]) -> std::sync::Arc<At> {
+        let n: usize = sets.iter().flat_map(|sh| sh.iter().map(|s| s.n)).sum();
+        // a value held live somewhere stands for its superseded copies: sorted before them, the first kept
+        let mut v: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(n));
+        for (w, sh) in sets.iter().enumerate() {
+            for (rel, set) in sh.iter().enumerate() {
+                for i in 0..set.n {
+                    let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                    let f = crate::mesh::eval::fid(rel, row);
+                    v.push([f << 1 | set.superseded(i) as u64, (w as u64) << 56 | (rel as u64) << 32 | i as u64]);
+                }
+            }
+        }
+        v.sort_unstable();
+        v.dedup_by_key(|x| x[0] >> 1);
+        std::sync::Arc::new(At(v))
+    }
+
+    fn place(x: u64) -> (u32, u32, u32) {
+        ((x >> 56) as u32, (x >> 32 & 0xff_ffff) as u32, x as u32)
+    }
+
+    pub fn get(&self, f: u64) -> Option<(u32, u32, u32)> {
+        let i = self.0.partition_point(|x| x[0] >> 1 < f);
+        self.0.get(i).filter(|x| x[0] >> 1 == f).map(|x| At::place(x[1]))
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (u64, u32, u32, u32)> + '_ {
+        self.0.iter().map(|x| {
+            let (w, rel, i) = At::place(x[1]);
+            (x[0] >> 1, w, rel, i)
+        })
+    }
 }

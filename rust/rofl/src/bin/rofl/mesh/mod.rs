@@ -36,6 +36,12 @@ pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::Build
 pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<rofl::store::Fx>>;
 
 /// The world handed to the caller in place of printed: `evaluate` sets it, and takes the session it leaves.
+/// The unknowns the evaluation carried (rows a hole left unknown, and their readers'), and the holes of rules that
+/// began them: what a wall's sentence says the budget went to.
+pub static CARRIED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static RULE_HOLES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// The facts by id the whys of this evaluation are told from, made once for all of them.
+static WHY_AT: std::sync::Mutex<Option<std::sync::Arc<why::At>>> = std::sync::Mutex::new(None);
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
 /// The whys asked of a world handed, told from what mesh derived: (the fact, all) to its text and whether it holds.
@@ -1525,6 +1531,7 @@ pub fn main(args: Vec<String>) {
                                         next_holes.lock().unwrap().extend(std::mem::take(&mut wk.cx.next_holes));
                                         asked.lock().unwrap().extend(std::mem::take(&mut wk.cx.asked));
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
+                                        CARRIED.fetch_add(wk.cx.usets.iter().map(|u| u.n as u64).sum(), std::sync::atomic::Ordering::Relaxed);
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
@@ -2072,7 +2079,15 @@ pub fn main(args: Vec<String>) {
     }
     if (hand && fill) || !whys.is_empty() || !whynots.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
+            // a why alone walks no more than its negations read: the session holds those relations and what they read
+            let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
+                let sets = kept_sets.lock().unwrap();
+                let at = why::At::of(&sets);
+                let negs: Vec<usize> = whys.iter().flat_map(|(f, all)| why::Why::with(&prog, &sets, at.clone(), None).negated(f, *all)).collect();
+                *WHY_AT.lock().unwrap() = Some(at);
+                prog.read_by(&negs)
+            });
+            whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in, only.as_ref());
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
             whynot::vias(s, &prog, &kept_sets.lock().unwrap());
             whynot::marks(s, &prog);
@@ -2084,6 +2099,14 @@ pub fn main(args: Vec<String>) {
         *HANDED_EXCISE.lock().unwrap() = told;
     }
     spill::report();
+    if let Some(&h) = prog.rel_ix.get(&("hole[$kernel]".to_string(), 2)).filter(|_| cut_by_wall(&prog)) {
+        let d = val::dict();
+        let rule = d.atom("$rule");
+        let mut holes: Vec<String> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| d.text(r[1])).collect();
+        holes.sort_unstable();
+        holes.dedup();
+        *RULE_HOLES.lock().unwrap() = holes;
+    }
     if hand {
         // a world the wall cut is answered as a partial one
         if let Some(s) = session.as_mut() {
@@ -2128,7 +2151,8 @@ pub fn main(args: Vec<String>) {
         }
         if prog.wit && !whys.is_empty() {
             let sets = kept_sets.lock().unwrap();
-            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::new(&prog, &sets, session.as_mut()).ask(f, *all))).collect();
+            let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
+            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &sets, at.clone(), session.as_mut()).ask(f, *all))).collect();
             *HANDED_WHY.lock().unwrap() = told;
         }
         if !cut {
@@ -2156,8 +2180,9 @@ pub fn main(args: Vec<String>) {
             eprintln!("refused: the world seals its provenance away, so no derivation is kept to tell");
             std::process::exit(4);
         }
+        let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
         for (f, all) in &whys {
-            let (text, holds) = why::Why::new(&prog, &sets, session.as_mut()).ask(f, *all);
+            let (text, holds) = why::Why::with(&prog, &sets, at.clone(), session.as_mut()).ask(f, *all);
             print!("{text}");
             if !holds {
                 code = 4;

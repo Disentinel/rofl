@@ -677,6 +677,40 @@ impl Program {
         self.wdeps = deps;
     }
 
+    /// `from` and every relation their rules read, at any remove: through a premise, a negation, an aggregate's
+    /// members, a tree's edges, a threshold's count.
+    pub fn read_by(&self, from: &[usize]) -> crate::mesh::HashSet<usize> {
+        let mut seen: crate::mesh::HashSet<usize> = from.iter().copied().collect();
+        let mut todo = from.to_vec();
+        let push = |r: usize, seen: &mut crate::mesh::HashSet<usize>, todo: &mut Vec<usize>| {
+            if seen.insert(r) {
+                todo.push(r);
+            }
+        };
+        while let Some(x) = todo.pop() {
+            for rule in self.rules.iter().filter(|r| r.head.rel == x) {
+                for b in &rule.body {
+                    match b {
+                        B::Pos(a) | B::Neg(a) => push(a.rel, &mut seen, &mut todo),
+                        B::Agg(i, _) => push(self.aggs[*i].of, &mut seen, &mut todo),
+                        B::Op(..) => {}
+                    }
+                }
+            }
+            for a in self.aggs.iter().filter(|a| a.into == x) {
+                push(a.of, &mut seen, &mut todo);
+            }
+            for t in self.trees.iter().filter(|t| t.rel == x) {
+                push(t.of, &mut seen, &mut todo);
+            }
+            for t in self.thrs.iter().filter(|t| t.of == x || t.cnt == x) {
+                push(t.of, &mut seen, &mut todo);
+                push(t.cnt, &mut seen, &mut todo);
+            }
+        }
+        seen
+    }
+
     /// Whether `from`'s rules read `to`, at any remove.
     pub fn reaches(&self, from: usize, to: usize) -> bool {
         let mut seen = vec![false; self.rels.len()];

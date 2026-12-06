@@ -32,11 +32,11 @@ struct TextOrder {
 }
 
 impl TextOrder {
-    fn new(prog: &Program, sets: &[Vec<Set>]) -> TextOrder {
+    fn new(prog: &Program, sets: &[Vec<Set>], only: Option<&crate::mesh::HashSet<usize>>) -> TextOrder {
         let mut vals: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
         for sh in sets {
             for (rel, set) in sh.iter().enumerate() {
-                if set.w > 0 && !prog.rels[rel].name.starts_with('$') {
+                if set.w > 0 && !prog.rels[rel].name.starts_with('$') && only.is_none_or(|o| o.contains(&rel)) {
                     for i in 0..set.n {
                         vals.extend(set.row(i).iter().copied());
                     }
@@ -77,15 +77,16 @@ impl TextOrder {
 /// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
 /// with the firings that derived it: a premise the store holds, by its fact.
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
-/// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
-pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
+/// `staged`: those facts by the relation they were staged into, rows sorted and concatenated. `only`: the relations
+/// to put, where a question walks no more than them (a why's negations and what they read).
+pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>, only: Option<&crate::mesh::HashSet<usize>>) {
     let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
     // a value's term, once: the same values recur across a world's facts
     let mut terms: crate::mesh::HashMap<Val, Term> = crate::mesh::HashMap::default();
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
     ids.reserve(rows);
-    let order = TextOrder::new(prog, sets);
+    let order = TextOrder::new(prog, sets, only);
     let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
@@ -96,7 +97,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
     let mut member_firings: Vec<(u32, usize, Vec<u64>)> = Vec::new();
     let mut thr_rels = crate::mesh::HashSet::default();
     for def in &prog.thrs {
-        if !thr_rels.insert(def.of) {
+        if only.is_some_and(|o| !o.contains(&def.of)) || !thr_rels.insert(def.of) {
             continue;
         }
         let (rs, ps) = (s.eval.h.intern(&prog.rels[def.of].name.to_string()), s.eval.h.intern("$kernel"));
@@ -128,7 +129,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
     }
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
-        if name.starts_with('$') {
+        if name.starts_with('$') || only.is_some_and(|o| !o.contains(&rel)) {
             continue;
         }
         let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
