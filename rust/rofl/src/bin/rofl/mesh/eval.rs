@@ -119,11 +119,46 @@ pub fn mem_walled() -> bool {
         return true;
     }
     if rofl::engine::MEMORY_FULL.load(Relaxed) {
+        if spilled() {
+            return false;
+        }
         MEM_WALL.store(true, Relaxed);
         rofl::engine::MEMORY_STOPPED.store(true, Relaxed);
         return true;
     }
     false
+}
+
+/// THE SPILL (owner, 2026-12-06: a world that needs 128 GB finishes on 16, slower). The memory wall met puts what
+/// is made after it on disk instead of stopping (`rofl::engine::DATA_ON_DISK`): every column (rows, derivations,
+/// batches and their indexes, each written once and read after) is taken from files of the temporary directory
+/// mapped shared, whose pages the system writes back and reads again (bin/rofl/seed.rs, `large` and `disk`). Halfway
+/// from the wall to the limit itself every block made after is (`ALL_ON_DISK`), the tables written anywhere too. What
+/// the heap held stays where it is, as a worker may be writing it: it leaves as its vector grows into a new block and
+/// as a batch merges, and the memory it frees goes back to the system near the wall (`hold_freed`). The world then
+/// stops only where the watcher sees the limit itself coming (the edge, bin/rofl/memory.rs). Whether it went on.
+fn spilled() -> bool {
+    use rofl::engine::{ALL_ON_DISK, DATA_ON_DISK, LARGE_TO_DISK, MEMORY_EDGE, MEMORY_LIMIT, MEMORY_USED};
+    use std::sync::atomic::Ordering::Relaxed;
+    if LARGE_TO_DISK.get().is_none() {
+        return false;
+    }
+    if ALL_ON_DISK.load(Relaxed) {
+        return true;
+    }
+    let (used, may, edge) = (MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_EDGE.load(Relaxed));
+    let flag = if !DATA_ON_DISK.load(Relaxed) {
+        &DATA_ON_DISK
+    } else if used >= may + (edge - may) / 2 {
+        &ALL_ON_DISK
+    } else {
+        return true;
+    };
+    if !flag.swap(true, Relaxed) {
+        let all = std::ptr::eq(flag, &ALL_ON_DISK);
+        eprintln!("spill: the memory wall met at {}; from now on {} made lies on disk, and the world goes on", crate::load::gb(used), if all { "every block" } else { "every column" });
+    }
+    true
 }
 
 pub fn trace() -> bool {
@@ -3506,7 +3541,7 @@ impl Worker {
                     // a fact of no columns: one mark that it holds
                     to.push(0);
                 } else {
-                    to.extend_from_slice(&recs[i + 1..i + 1 + w]);
+                    rofl::arena::appended(|| to.extend_from_slice(&recs[i + 1..i + 1 + w]));
                 }
                 i += 1 + w;
             }

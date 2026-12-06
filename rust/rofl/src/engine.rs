@@ -696,6 +696,8 @@ pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// anywhere, stay in the heap.
 pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
 pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Past `DATA_ON_DISK`, the mesh engine's second wall: every large block, a table written anywhere too, lies on disk.
+pub static ALL_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The bytes of columns the wall moved to disk.
 pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 /// THE PAGES SEALED. With the data on disk, the wall met asks the pages core to seal its indexes (`SEAL_PAGES`): what

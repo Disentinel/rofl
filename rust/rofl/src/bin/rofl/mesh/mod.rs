@@ -1420,6 +1420,8 @@ pub fn main(args: Vec<String>) {
                                                 }
                                             }
                                         }
+                                        // (the answers gathered are columns: past the memory wall they lie on disk too)
+                                        rofl::arena::appended(|| {
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
                                             if wk.cx.gone[r].is_none() && !shown[r] {
@@ -1462,6 +1464,7 @@ pub fn main(args: Vec<String>) {
                                                 e.2.extend_from_slice(&set.rows);
                                             }
                                         }
+                                        });
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));

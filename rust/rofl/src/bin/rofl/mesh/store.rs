@@ -123,11 +123,13 @@ impl Set {
     pub fn witness(&mut self, i: usize, w: &[u64]) {
         self.wit_n += 1;
         if self.heads.len() <= i {
-            self.heads.resize(i + 1, 0);
+            rofl::arena::appended(|| self.heads.resize(i + 1, 0));
         }
         let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
-        self.wits.push(next);
-        self.wits.extend_from_slice(w);
+        rofl::arena::appended(|| {
+            self.wits.push(next);
+            self.wits.extend_from_slice(w);
+        });
     }
 
     /// Each derivation of row `i`: the rule and premise ids.
@@ -204,7 +206,7 @@ impl Set {
             cell = Some(hk);
         }
         let i = self.n;
-        self.rows.extend_from_slice(row);
+        rofl::arena::appended(|| self.rows.extend_from_slice(row));
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
@@ -255,7 +257,7 @@ impl Set {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
         }
         let i = self.n;
-        self.rows.extend_from_slice(row);
+        rofl::arena::appended(|| self.rows.extend_from_slice(row));
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
@@ -416,6 +418,10 @@ impl Arrangement {
     /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
     /// more than twice the newer.
     pub fn seal(&mut self, tag: u64) {
+        rofl::arena::appended(|| self.seal_rows(tag))
+    }
+
+    fn seal_rows(&mut self, tag: u64) {
         let w = self.w;
         for k in std::mem::take(&mut self.kills).chunks(w.max(1)) {
             for b in &mut self.batches {

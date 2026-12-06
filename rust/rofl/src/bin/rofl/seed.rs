@@ -71,7 +71,7 @@ mod large {
     }
 
     /// A file of `len` bytes, its space taken, unlinked: its descriptor.
-    unsafe fn file(len: usize) -> Option<i32> {
+    pub unsafe fn file(len: usize) -> Option<i32> {
         use std::os::unix::ffi::OsStrExt;
         static N: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
@@ -95,7 +95,7 @@ mod large {
     pub unsafe fn alloc(size: usize) -> *mut u8 {
         let len = size.next_multiple_of(4096);
         let column = rofl::arena::appending();
-        let fd = if column && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) { file(len) } else { None };
+        let fd = if (column || rofl::engine::ALL_ON_DISK.load(Ordering::Relaxed)) && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) { file(len) } else { None };
         let p = match fd {
             Some(fd) => {
                 let p = libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0);
@@ -157,7 +157,8 @@ mod large {
     pub fn to_disk() -> usize {
         let mut b = blocks();
         let mut moved = 0;
-        for (&p, e) in b.iter_mut().filter(|(_, e)| !e.1 && e.2) {
+        let all = rofl::engine::ALL_ON_DISK.load(Ordering::Relaxed);
+        for (&p, e) in b.iter_mut().filter(|(_, e)| !e.1 && (e.2 || all)) {
             // SAFETY: the block is this allocator's, `len` bytes mapped at `p`; the file gets its bytes before it is
             // mapped over them, at the same address, so a reader sees the same values throughout.
             unsafe {
@@ -182,12 +183,126 @@ mod large {
     }
 }
 
+/// THE SMALL BLOCKS ON DISK. A world's rows lie in many blocks under a megabyte too (a relation's share on a worker,
+/// a batch of a round), which `large` leaves in the heap. Past the memory wall (`rofl::engine::DATA_ON_DISK`) every
+/// small block of a column, and past the second (`ALL_ON_DISK`) every small block, is taken from a heap of mimalloc's
+/// that lies in files of the temporary directory mapped shared, a gigabyte each, its space taken: what the heap held
+/// already stays, and nothing new is anonymous. A full disk leaves the block in the heap.
+#[cfg(unix)]
+mod disk {
+    use libmimalloc_sys::mi_heap_t;
+    use std::ffi::c_void;
+    use std::sync::atomic::{AtomicPtr, Ordering};
+
+    extern "C" {
+        fn mi_manage_os_memory_ex(start: *mut c_void, size: usize, committed: bool, pinned: bool, zero: bool, numa: i32, exclusive: bool, id: *mut *mut c_void) -> bool;
+        fn mi_heap_new_in_arena(id: *mut c_void) -> *mut mi_heap_t;
+        fn mi_arena_min_alignment() -> usize;
+    }
+
+    const CHUNK: usize = 1 << 30;
+    static HEAP: AtomicPtr<mi_heap_t> = AtomicPtr::new(std::ptr::null_mut());
+    static GROW: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    /// The disk gave no more room: what is asked after stays in the heap.
+    static NO_ROOM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    thread_local! {
+        static GROWING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// Whether a small block of this kind goes to disk now.
+    pub fn takes() -> bool {
+        use rofl::engine::{ALL_ON_DISK, DATA_ON_DISK};
+        DATA_ON_DISK.load(Ordering::Relaxed) && (ALL_ON_DISK.load(Ordering::Relaxed) || rofl::arena::appending()) && !GROWING.try_with(|g| g.get()).unwrap_or(true)
+    }
+
+    /// The heap on disk, a new gigabyte of it when `full` is the one that could not give a block.
+    pub fn heap(full: *mut mi_heap_t) -> Option<*mut mi_heap_t> {
+        let h = HEAP.load(Ordering::Acquire);
+        if !h.is_null() && h != full {
+            return Some(h);
+        }
+        let _one = GROW.lock().unwrap_or_else(|e| e.into_inner());
+        let h = HEAP.load(Ordering::Acquire);
+        if !h.is_null() && h != full {
+            return Some(h);
+        }
+        if NO_ROOM.load(Ordering::Relaxed) {
+            return None;
+        }
+        GROWING.with(|g| g.set(true));
+        let made = unsafe { chunk() };
+        GROWING.with(|g| g.set(false));
+        let Some(h) = made else {
+            NO_ROOM.store(true, Ordering::Relaxed);
+            return None;
+        };
+        HEAP.store(h, Ordering::Release);
+        Some(h)
+    }
+
+    unsafe fn chunk() -> Option<*mut mi_heap_t> {
+        let align = mi_arena_min_alignment().max(4096);
+        let fd = super::large::file(CHUNK)?;
+        let room = libc::mmap(std::ptr::null_mut(), CHUNK + align, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_NORESERVE, -1, 0);
+        if room == libc::MAP_FAILED {
+            libc::close(fd);
+            return None;
+        }
+        let at = (room as usize).next_multiple_of(align);
+        let p = libc::mmap(at as *mut c_void, CHUNK, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED | libc::MAP_FIXED, fd, 0);
+        libc::close(fd);
+        if p == libc::MAP_FAILED {
+            libc::munmap(room, CHUNK + align);
+            return None;
+        }
+        let mut id = std::ptr::null_mut();
+        if !mi_manage_os_memory_ex(p, CHUNK, true, true, true, -1, true, &mut id) {
+            return None;
+        }
+        let h = mi_heap_new_in_arena(id);
+        (!h.is_null()).then_some(h)
+    }
+
+    /// A block from the heap on disk, null where the disk gives none.
+    pub unsafe fn alloc(size: usize, align: usize) -> *mut u8 {
+        let mut full = std::ptr::null_mut();
+        while let Some(h) = heap(full) {
+            let p = libmimalloc_sys::mi_heap_malloc_aligned(h, size, align);
+            if !p.is_null() {
+                return p as *mut u8;
+            }
+            full = h;
+        }
+        std::ptr::null_mut()
+    }
+
+    /// `p` grown in the heap on disk (left where it is where it still fits), null where the disk gives none.
+    pub unsafe fn realloc(p: *mut u8, n: usize, align: usize) -> *mut u8 {
+        let mut full = std::ptr::null_mut();
+        while let Some(h) = heap(full) {
+            let q = libmimalloc_sys::mi_heap_realloc_aligned(h, p as *mut c_void, n, align);
+            if !q.is_null() {
+                return q as *mut u8;
+            }
+            full = h;
+        }
+        std::ptr::null_mut()
+    }
+}
+
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         count(l.size() as isize);
         #[cfg(unix)]
         if large::takes(l.size(), l.align()) {
             return large::alloc(l.size());
+        }
+        #[cfg(unix)]
+        if disk::takes() {
+            let p = disk::alloc(l.size(), l.align());
+            if !p.is_null() {
+                return p;
+            }
         }
         MiMalloc.alloc(l)
     }
@@ -207,7 +322,7 @@ unsafe impl GlobalAlloc for Counting {
                 count(n as isize - l.size() as isize);
                 return p;
             }
-            if was.is_some() && large::takes(n, l.align()) && !(rofl::arena::appending() && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
+            if was.is_some() && large::takes(n, l.align()) && !((rofl::arena::appending() || rofl::engine::ALL_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
                 if let Some(q) = large::grow(p, n) {
                     count(n as isize - l.size() as isize);
                     return q;
@@ -221,6 +336,13 @@ unsafe impl GlobalAlloc for Counting {
             return q;
         }
         count(n as isize - l.size() as isize);
+        #[cfg(unix)]
+        if disk::takes() {
+            let q = disk::realloc(p, n, l.align());
+            if !q.is_null() {
+                return q;
+            }
+        }
         MiMalloc.realloc(p, l, n)
     }
 }
