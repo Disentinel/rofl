@@ -25,9 +25,9 @@ pub trait Facts {
     fn rules_of(&self, rel: Sym) -> Vec<Rc<ERule>>;
     /// The rule as written, where it reads an alias.
     fn written(&self, id: Sym) -> Option<Clause>;
-    /// The facts that match `l` under `s`, in the order of their keys, each with its key; none where the
-    /// relation is one this walk cannot read.
-    fn matches(&mut self, l: &Lit, s: &Subst) -> Result<Vec<(Subst, String)>, Beyond>;
+    /// How many facts match `l` under `s`, and the first `limit` of them in the order of their keys, each with
+    /// its key.
+    fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond>;
     /// Where the literal's own whynot is not the plain walk: a lattice value, a count, an unknown, a shrug.
     fn special(&mut self, l: &Lit) -> Option<Beyond>;
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
@@ -68,7 +68,7 @@ impl<F: Facts> Walk<'_, F> {
     fn at(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
         let mut ctx = Ctx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path: HashSet::new(), done: HashMap::new(), all: b.all };
         let s = Subst::default();
-        let found = self.f.matches(lit, &s)?;
+        let (_, found) = self.f.matches(lit, &s, 16)?;
         let k = self.lit_key(lit, &s);
         if !found.is_empty() {
             // an open question that holds over a corpus is a table of files
@@ -221,23 +221,23 @@ impl<F: Facts> Walk<'_, F> {
         let left = body.len() - k - 1;
         match &body[k] {
             BodyElem::Pos(l) => {
-                let mm = self.f.matches(l, s)?;
+                let (n, mm) = self.f.matches(l, s, 16)?;
                 if mm.is_empty() {
                     let key = self.lit_key(l, s);
                     let inst = self.instantiate(l, s);
                     self.put(out, key, Some(inst), left);
                 } else {
-                    if mm.len() > 16 {
+                    if n > 16 {
                         let key = self.lit_key(l, s);
-                        self.unwalked.entry(key).or_insert(mm.len());
+                        self.unwalked.entry(key).or_insert(n);
                     }
-                    for (s2, _) in mm.into_iter().take(16) {
+                    for (s2, _) in mm {
                         self.explore(body, k + 1, &s2, out, nodes)?;
                     }
                 }
             }
             BodyElem::Neg(l) => {
-                let mm = self.f.matches(l, s)?;
+                let (_, mm) = self.f.matches(l, s, 1)?;
                 if let Some((_, wit)) = mm.into_iter().next() {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- blocked: {wit} holds"), None, left);

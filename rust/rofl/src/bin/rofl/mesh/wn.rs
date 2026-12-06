@@ -29,6 +29,13 @@ impl<'a> Rows<'a> {
 
     fn rows(&mut self, rel: usize, places: u64, key: &[Val]) -> Vec<(u32, u32)> {
         let sets = self.sets;
+        // nothing bound: every row, no index kept
+        if places == 0 {
+            return sets.iter().enumerate().flat_map(|(w, sh)| {
+                let s = &sh[rel];
+                (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
+            }).collect();
+        }
         let ix = self.ix.entry((rel, places)).or_insert_with(|| {
             let mut ix: HashMap<Vec<Val>, Vec<(u32, u32)>> = HashMap::default();
             for (w, sh) in sets.iter().enumerate() {
@@ -45,6 +52,39 @@ impl<'a> Rows<'a> {
             ix
         });
         ix.get(key).cloned().unwrap_or_default()
+    }
+}
+
+/// A literal's argument as the rows' values spell it: a value, a variable, or a term to take apart.
+enum Pat {
+    Is(Val),
+    Var(Sym),
+    Func(Val, Vec<Pat>),
+}
+
+fn pat(h: &Heap, t: Term) -> Pat {
+    match t.kind() {
+        TermK::Var(x) => Pat::Var(x),
+        TermK::Func(i) if !h.is_ground(t) => Pat::Func(val::dict().atom(h.name(h.fname(i))), h.fargs(i).iter().map(|a| pat(h, *a)).collect()),
+        _ => Pat::Is(val_of(h, t)),
+    }
+}
+
+/// Whether value `v` is an instance of `p`, its variables bound in `bound` as they are met.
+fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
+    match p {
+        Pat::Is(x) => *x == v,
+        Pat::Var(x) => match bound.iter().find(|b| b.0 == *x) {
+            Some(b) => b.1 == v,
+            None => {
+                bound.push((*x, v));
+                true
+            }
+        },
+        Pat::Func(n, ps) => match val::dict().get(v) {
+            Some(val::Entry::Func(m, vs)) => m == *n && vs.len() == ps.len() && ps.iter().zip(&vs).all(|(p, x)| fits(p, *x, bound)),
+            _ => false,
+        },
     }
 }
 
@@ -84,40 +124,78 @@ impl Facts for Rows<'_> {
         self.e.written(id)
     }
 
-    fn matches(&mut self, l: &Lit, s: &Subst) -> Result<Vec<(Subst, String)>, Beyond> {
+    fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         if l.temporal != Temporal::Now || self.e.read_beyond_store(l) {
             return Err(Beyond("a literal not read off the facts".into()));
         }
         let h = &mut self.e.h;
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
         let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
-        let Some(&rel) = self.rels.get(&name) else { return Ok(Vec::new()) };
+        let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
         if self.prog.rels[rel].lat.is_some() {
             return Err(Beyond("a lattice read".into()));
         }
         let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
         let mut places = 0u64;
         let mut key = Vec::new();
+        let mut vars: Vec<Sym> = Vec::new();
+        // each place bound or a variable of its own: every row the index gives matches
+        let mut plain = args.len() < 64;
         for (j, a) in args.iter().enumerate() {
             if h.is_ground(*a) && j < 64 {
                 places |= 1 << j;
                 key.push(val_of(h, *a));
+            } else if let TermK::Var(v) = a.kind() {
+                plain &= !vars.contains(&v);
+                vars.push(v);
+            } else {
+                plain = false;
             }
         }
         let found = self.rows(rel, places, &key);
-        let h = &mut self.e.h;
-        let mut out: Vec<(String, Subst)> = Vec::new();
-        for (w, i) in found {
+        let d = val::dict();
+        let pre = format!("{name}(");
+        let keyed = |w: u32, i: u32| -> String {
             let set = &self.sets[w as usize][rel];
-            let row: Vec<Term> = if set.w == 0 { Vec::new() } else { set.row(i as usize).iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect() };
-            if row.len() != args.len() {
-                continue;
+            let mut k = pre.clone();
+            if set.w > 0 {
+                for (j, v) in set.row(i as usize).iter().enumerate() {
+                    if j > 0 {
+                        k.push(',');
+                    }
+                    d.canon(*v, &mut k);
+                }
             }
-            let Some(s2) = unify_all(h, &args, &row, s) else { continue };
-            out.push((rofl::store::fact_key(h, l.rel, persp, &row), s2));
+            k.push(')');
+            k
+        };
+        let mut out: Vec<(String, u32, u32)> = Vec::new();
+        if plain {
+            out = found.into_iter().map(|(w, i)| (keyed(w, i), w, i)).collect();
+        } else {
+            let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
+            for (w, i) in found {
+                let set = &self.sets[w as usize][rel];
+                let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
+                let mut bound: Vec<(Sym, Val)> = Vec::new();
+                if row.len() == args.len() && pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
+                    out.push((keyed(w, i), w, i));
+                }
+            }
+        }
+        let n = out.len();
+        if n > limit {
+            out.select_nth_unstable_by(limit, |a, b| cmp_js(&a.0, &b.0));
+            out.truncate(limit);
         }
         out.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        Ok(out.into_iter().map(|(k, s)| (s, k)).collect())
+        let h = &mut self.e.h;
+        let first = out.into_iter().filter_map(|(k, w, i)| {
+            let set = &self.sets[w as usize][rel];
+            let row: Vec<Term> = if set.w == 0 { Vec::new() } else { set.row(i as usize).iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect() };
+            unify_all(h, &args, &row, s).map(|s2| (s2, k))
+        }).collect();
+        Ok((n, first))
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
