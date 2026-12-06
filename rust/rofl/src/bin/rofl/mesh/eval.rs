@@ -108,8 +108,10 @@ pub fn ustore(prog: &Program, rel: usize) -> usize {
     prog.stores.len() + rel
 }
 
-/// THE MEMORY WALL met (`rofl::engine::MEMORY_FULL`, set by the watcher): no fact is derived after it, and the
-/// world ends as at a step wall, its answers partial, with the hole `memory_exhausted`.
+/// THE MEMORY WALL met (`rofl::engine::MEMORY_FULL`, set by the watcher) is answered by the spill (mesh/spill.rs):
+/// the world goes on with its columns on disk. Only where the spill cannot (the disk full too, or `ROFL_SPILL=0`)
+/// is no fact derived after it, and the world ends as at a step wall, its answers partial, with the hole
+/// `memory_exhausted`.
 pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[inline]
@@ -119,6 +121,12 @@ pub fn mem_walled() -> bool {
         return true;
     }
     if rofl::engine::MEMORY_FULL.load(Relaxed) {
+        if crate::mesh::spill::press() {
+            return false;
+        }
+        if rofl::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
+            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", rofl::engine::spill_dir().display());
+        }
         MEM_WALL.store(true, Relaxed);
         rofl::engine::MEMORY_STOPPED.store(true, Relaxed);
         return true;
@@ -319,6 +327,8 @@ pub struct Cx {
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
     pub inserts: BTreeMap<u64, Vec<u64>>,
+    /// The last ask of the spill to move columns to disk this worker answered (mesh/spill.rs).
+    pub spill_seen: u64,
     pub out_hop: Vec<Vec<u64>>,
     pub out_round: Vec<Vec<u64>>,
     pub stats: Stats,
@@ -1405,6 +1415,7 @@ impl Cx {
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
+            spill_seen: 0,
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
             stats: Stats {
@@ -3515,6 +3526,13 @@ impl Worker {
                 a.seal(t);
             }
             self.cx.stats.seal_ns += t0.elapsed().as_nanos() as u64;
+        }
+        // past the memory wall, this worker's columns made before it go to disk, by the worker itself
+        if crate::mesh::spill::due(&mut self.cx.spill_seen) {
+            let mut mine = self.shards[self.cx.me].write().unwrap();
+            crate::mesh::spill::arrangements(&mut mine);
+            drop(mine);
+            crate::mesh::spill::sets(&mut self.cx.sets);
         }
     }
 

@@ -704,8 +704,52 @@ pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::Atom
 /// is a sixteenth of the memory it may use; else the world is cooled.
 pub static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-/// How often the watcher looks at the memory, in milliseconds.
-pub const WATCH_EVERY_MS: u64 = 20;
+/// How often the watcher looks at the memory, in milliseconds: 20, or `ROFL_WATCH_MS` (a test sets it to 1).
+pub fn watch_every_ms() -> u64 {
+    static MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *MS.get_or_init(|| std::env::var("ROFL_WATCH_MS").ok().and_then(|v| v.parse().ok()).filter(|&m| m > 0).unwrap_or(20))
+}
+
+/// THE SPILL (the mesh engine; bin/rofl/seed.rs, bin/rofl/mesh/spill.rs). Past the memory it may use, a world is not
+/// stopped while there is disk: what it wrote once and only reads after (a column, `arena::appended`) goes to files
+/// of the spill directory mapped shared, whose pages the system writes back, drops and reads again, and the heap
+/// keeps the rest. The bytes the spill ever wrote, the bytes on disk now and at most.
+pub static SPILL_WRITTEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static SPILL_HELD: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+pub static SPILL_PEAK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// A spill file could not be had: the disk under the spill directory is full (or keeps no more than its reserve).
+/// Only then does the memory wall stop the mesh engine.
+pub static SPILL_DISK_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to a page).
+pub fn spill_min() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_MIN").ok().and_then(|v| parse_bytes(&v)).map_or(64 << 10, |n| n.clamp(4096, 1 << 20) as usize))
+}
+/// The free space a spill leaves on its disk: 1 GiB, or `ROFL_SPILL_RESERVE` bytes.
+pub fn spill_reserve() -> u64 {
+    static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(1 << 30, |n| n.max(0) as u64))
+}
+/// The directory spill files are made in (and unlinked from at once): `ROFL_SPILL_DIR`, else the temporary one. On
+/// Linux a `/tmp` of tmpfs is memory, not disk: point `ROFL_SPILL_DIR` at a disk there.
+pub fn spill_dir() -> &'static std::path::Path {
+    static D: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    D.get_or_init(|| std::env::var_os("ROFL_SPILL_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir))
+}
+/// A size as `ROFL_MEMORY` and the spill's knobs take it: bytes, or a number with K, M, G or T (powers of 1024).
+pub fn parse_bytes(s: &str) -> Option<i64> {
+    let s = s.trim();
+    let (num, mul) = match s.char_indices().find(|(_, c)| c.is_ascii_alphabetic()) {
+        Some((i, _)) => {
+            let unit = s[i..].trim_end_matches(['b', 'B', 'i']).to_ascii_uppercase();
+            let m: i64 = match unit.as_str() { "" => 1, "K" => 1 << 10, "M" => 1 << 20, "G" => 1 << 30, "T" => 1 << 40, _ => return None };
+            (&s[..i], m)
+        }
+        None => (s, 1),
+    };
+    let n: f64 = num.trim().parse().ok()?;
+    (n >= 0.0).then(|| (n * mul as f64) as i64)
+}
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -6336,7 +6380,7 @@ impl Eval {
                 LARGE_MOVED.store(to_disk(), Relaxed);
                 SEAL_PAGES.store(true, Relaxed);
                 MEMORY_FULL.store(false, Relaxed);
-                std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
+                std::thread::sleep(std::time::Duration::from_millis(3 * watch_every_ms()));
                 return Ok(());
             }
             // (a seal asked is made where the round files its news: until then the wall gives an eighth more)

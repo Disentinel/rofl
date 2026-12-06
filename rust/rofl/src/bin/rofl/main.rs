@@ -159,6 +159,8 @@ fn main() {
     hold_freed(true);
     #[cfg(unix)]
     let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
+    #[cfg(unix)]
+    seed::init_spill();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));

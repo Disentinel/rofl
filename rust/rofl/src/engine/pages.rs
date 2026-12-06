@@ -500,7 +500,7 @@ fn seal_due(pg: &mut Pages) {
     crate::engine::LARGE_MOVED.fetch_add(moved, Relaxed);
     crate::engine::SEAL_PAGES.store(false, Relaxed);
     crate::engine::MEMORY_FULL.store(false, Relaxed);
-    std::thread::sleep(std::time::Duration::from_millis(3 * crate::engine::WATCH_EVERY_MS));
+    std::thread::sleep(std::time::Duration::from_millis(3 * crate::engine::watch_every_ms()));
 }
 
 /// The half of a key an index keeps beside the fact, and all that places it: an index grows without saying a fact's

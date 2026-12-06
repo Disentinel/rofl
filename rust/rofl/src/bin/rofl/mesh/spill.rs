@@ -1,0 +1,159 @@
+//! THE SPILL (owner, 2026-12-06: "if the whole world does not fit in memory, spill to disk and go on counting: slower,
+//! but an engine that needs 128 GB finishes on 16 GB"). Past the memory it may use (`rofl::engine::MEMORY_FULL`, the
+//! watcher's word, bin/rofl/memory.rs; `ROFL_MEMORY` forces the budget) the mesh engine does not stop while there is
+//! disk. What a worker wrote once and only reads after goes to files mapped shared (bin/rofl/seed.rs, `large`):
+//! - every sealed batch of an arrangement, its rows sorted: read by a binary search over those rows once on disk,
+//!   with no hash index beside them in the heap (a table on disk thrashes; a sorted run read by halving touches
+//!   log n pages, the first ones hot);
+//! - every relation's rows and its derivations, written at their end and read in place.
+//!
+//! The heap keeps what is written anywhere: the dedup table of each relation, the dictionary, the round's buffers.
+//! From the first wall met on, every column a worker makes is a file from the start (`DATA_ON_DISK`); the columns it
+//! made before are moved by the worker itself, under its own shard's write lock, at its next seal (`due`), never
+//! from another thread under a writer's feet. While the wall stays met the workers are asked to move again, at most
+//! every few looks of the watcher. Only a full disk (`SPILL_DISK_FULL`: no spill file could be had, or not without
+//! eating the reserve) lets the wall stop the world as before, its hole `memory_exhausted`.
+//!
+//! Spill files are unlinked as they are made: the system takes their space back when the process ends, whatever
+//! way it ends (a panic, exit 70 at a lost peer, a kill). Each process of a cluster spills on its own.
+use crate::mesh::store::{Arrangement, Set};
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::atomic::{AtomicBool, AtomicU64};
+
+/// Bumped each time the workers are asked to move their columns to disk.
+static EPOCH: AtomicU64 = AtomicU64::new(0);
+/// When the last ask was made, in milliseconds since the first.
+static ASKED_AT: AtomicU64 = AtomicU64::new(0);
+/// The bytes moved by the workers (the rest of `SPILL_WRITTEN` was made on disk from the start).
+pub static MOVED: AtomicU64 = AtomicU64::new(0);
+static SAID: AtomicBool = AtomicBool::new(false);
+
+fn clock() -> u64 {
+    static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    T0.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64
+}
+
+/// Whether the spill is off: `ROFL_SPILL=0` (the wall then stops the world at once, as before the spill).
+pub fn off() -> bool {
+    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OFF.get_or_init(|| std::env::var("ROFL_SPILL").is_ok_and(|v| v == "0" || v == "off"))
+}
+
+/// The memory wall met: true where the spill answers it and the world goes on, false where it cannot (no spill, or
+/// the disk is full too) and the world must stop.
+pub fn press() -> bool {
+    use rofl::engine::{DATA_ON_DISK, SPILL_DISK_FULL};
+    if off() || SPILL_DISK_FULL.load(Relaxed) || cfg!(not(unix)) {
+        return false;
+    }
+    let now = clock();
+    if !DATA_ON_DISK.swap(true, Relaxed) {
+        ASKED_AT.store(now, Relaxed);
+        EPOCH.fetch_add(1, Relaxed);
+        if !SAID.swap(true, Relaxed) && crate::mesh::eval::trace() {
+            eprintln!("spill: the memory wall met ({}): columns go to disk from here", rofl::engine::memory_said());
+        }
+        return true;
+    }
+    let at = ASKED_AT.load(Relaxed);
+    if now >= at + 5 * rofl::engine::watch_every_ms() && ASKED_AT.compare_exchange(at, now, Relaxed, Relaxed).is_ok() {
+        EPOCH.fetch_add(1, Relaxed);
+    }
+    true
+}
+
+/// Whether this worker has columns to move since it last looked (`seen`: the last ask it answered).
+#[inline]
+pub fn due(seen: &mut u64) -> bool {
+    let e = EPOCH.load(Relaxed);
+    if e == *seen {
+        return false;
+    }
+    *seen = e;
+    true
+}
+
+#[cfg(unix)]
+fn on_disk<T>(v: &Vec<T>) -> bool {
+    crate::seed::on_disk(v.as_ptr() as *const u8)
+}
+
+/// `v` moved to a column made now: on disk where it is large enough and the disk has room.
+#[cfg(unix)]
+fn moved<T: Copy>(v: &mut Vec<T>) {
+    let bytes = v.capacity() * std::mem::size_of::<T>();
+    if v.is_empty() || bytes < rofl::engine::spill_min() || on_disk(v) {
+        return;
+    }
+    let mut n: Vec<T> = rofl::arena::appended(|| Vec::with_capacity(v.len()));
+    if !on_disk(&n) {
+        return;
+    }
+    n.extend_from_slice(v);
+    MOVED.fetch_add((v.len() * std::mem::size_of::<T>()) as u64, Relaxed);
+    *v = n;
+}
+
+/// A worker's arrangements, its batches' rows moved to disk and their indexes let go.
+#[cfg(unix)]
+pub fn arrangements(arrs: &mut [Arrangement]) {
+    for a in arrs {
+        a.spill(&mut |rows| {
+            moved(rows);
+            on_disk(rows)
+        });
+    }
+}
+
+/// A worker's relations, their rows and derivations moved to disk.
+#[cfg(unix)]
+pub fn sets(sets: &mut [Set]) {
+    for s in sets {
+        s.spill(&mut |v| moved(v));
+    }
+}
+
+#[cfg(not(unix))]
+pub fn arrangements(_: &mut [Arrangement]) {}
+#[cfg(not(unix))]
+pub fn sets(_: &mut [Set]) {}
+
+/// Whether a batch made now keeps its rows on disk, read without an index.
+#[inline]
+pub fn unindexed(rows: &[u64]) -> bool {
+    #[cfg(unix)]
+    {
+        rofl::engine::DATA_ON_DISK.load(Relaxed) && crate::seed::on_disk(rows.as_ptr() as *const u8)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = rows;
+        false
+    }
+}
+
+/// `f`, whose new or grown vector is a column, on disk past the wall.
+#[inline]
+pub fn column<R>(f: impl FnOnce() -> R) -> R {
+    rofl::arena::appended(f)
+}
+
+/// What the spill did, said once at the end on stderr where it did anything: the bytes written to disk, moved
+/// there by the workers, on disk at most.
+pub fn report() {
+    static SAID_END: AtomicBool = AtomicBool::new(false);
+    let w = rofl::engine::SPILL_WRITTEN.load(Relaxed);
+    if w == 0 || SAID_END.swap(true, Relaxed) {
+        return;
+    }
+    let mb = |b: u64| format!("{:.1} MB", b as f64 / (1u64 << 20) as f64);
+    eprintln!(
+        "spill: {} written to disk ({} bytes, {} of them moved from the heap), {} on disk at most, in {}{}",
+        mb(w),
+        w,
+        MOVED.load(Relaxed),
+        mb(rofl::engine::SPILL_PEAK.load(Relaxed).max(0) as u64),
+        rofl::engine::spill_dir().display(),
+        if rofl::engine::SPILL_DISK_FULL.load(Relaxed) { "; the disk filled" } else { "" }
+    );
+}

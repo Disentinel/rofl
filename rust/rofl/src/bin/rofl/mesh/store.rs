@@ -78,6 +78,22 @@ pub enum Ins {
 }
 
 impl Set {
+    /// `row` put at the end of the rows: a column, which past the memory wall grows on disk.
+    #[inline]
+    fn grow(&mut self, row: &[Val]) {
+        if self.rows.capacity() < self.rows.len() + row.len() {
+            crate::mesh::spill::column(|| self.rows.reserve(row.len()));
+        }
+        self.rows.extend_from_slice(row);
+    }
+
+    /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`).
+    pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
+        f(&mut self.rows);
+        f(&mut self.heads);
+        f(&mut self.wits);
+    }
+
     pub fn new(w: usize) -> Set {
         Set { w, ..Default::default() }
     }
@@ -123,9 +139,12 @@ impl Set {
     pub fn witness(&mut self, i: usize, w: &[u64]) {
         self.wit_n += 1;
         if self.heads.len() <= i {
-            self.heads.resize(i + 1, 0);
+            crate::mesh::spill::column(|| self.heads.resize(i + 1, 0));
         }
         let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
+        if self.wits.capacity() < self.wits.len() + 1 + w.len() {
+            crate::mesh::spill::column(|| self.wits.reserve(1 + w.len()));
+        }
         self.wits.push(next);
         self.wits.extend_from_slice(w);
     }
@@ -204,7 +223,7 @@ impl Set {
             cell = Some(hk);
         }
         let i = self.n;
-        self.rows.extend_from_slice(row);
+        self.grow(row);
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
@@ -255,7 +274,7 @@ impl Set {
             return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
         }
         let i = self.n;
-        self.rows.extend_from_slice(row);
+        self.grow(row);
         self.n += 1;
         let rows = &self.rows;
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
@@ -278,8 +297,10 @@ pub struct Batch {
     dead: Vec<u64>,
     dying: Vec<u64>,
     dying_e: u64,
-    /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key.
+    /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key; empty where
+    /// the rows lie on disk (`spill`), read by halving them instead.
     index: Vec<HashTable<u32>>,
+    indexed: bool,
     /// For the columns (V, U) a seek reads: the longest U - V of its rows, None unless every V and U is an integer
     /// and every V at least 0.
     span: std::sync::OnceLock<((usize, usize), Option<i64>)>,
@@ -287,8 +308,21 @@ pub struct Batch {
 
 impl Batch {
     fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
-        let index = ks.iter().map(|&k| Self::index(&rows, w, k)).collect();
-        Batch { tag, rows, index, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
+        let indexed = !crate::mesh::spill::unindexed(&rows);
+        let index = if indexed { ks.iter().map(|&k| Self::index(&rows, w, k)).collect() } else { Vec::new() };
+        Batch { tag, rows, index, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
+    }
+
+    /// The first row whose first `key.len()` columns are `key` (`h`, its hash), `ki` the place of that length.
+    #[inline]
+    fn start(&self, ki: usize, key: &[Val], h: u64, w: usize) -> Option<usize> {
+        let (rows, k) = (&self.rows, key.len());
+        if self.indexed {
+            return self.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)).map(|&i| i as usize);
+        }
+        let n = rows.len() / w;
+        let i = bound(n, |i| &rows[i * w..i * w + k] < key);
+        (i < n && same(&rows[i * w..i * w + k], key)).then_some(i)
     }
 
     /// Its rows not taken out.
@@ -299,7 +333,7 @@ impl Batch {
         if w == 0 {
             return vec![0; (0..self.rows.len()).filter(|&i| !self.gone(i, None)).count()];
         }
-        self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).flat_map(|(_, r)| r.iter().copied()).collect()
+        crate::mesh::spill::column(|| self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).flat_map(|(_, r)| r.iter().copied()).collect())
     }
 
     /// Whether row `i` was taken out, as read before change `before` (None: as it is now).
@@ -386,6 +420,17 @@ impl Arrangement {
         (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9)
     }
 
+    /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie
+    /// there: such a batch lets its index go, read by halving its sorted rows.
+    pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<Val>) -> bool) {
+        for b in &mut self.batches {
+            if f(&mut b.rows) && b.indexed && self.w > 0 {
+                b.index = Vec::new();
+                b.indexed = false;
+            }
+        }
+    }
+
     /// Its rows held, as before change `before` where it is Some.
     pub fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
         let w = self.w.max(1);
@@ -459,7 +504,7 @@ impl Arrangement {
             let a = self.batches.pop().unwrap();
             let tag = a.tag.max(b.tag);
             let (ar, br) = (a.held(w), b.held(w));
-            let rows = if w == 0 { [ar, br].concat() } else { merge(&ar, &br, w) };
+            let rows = if w == 0 { crate::mesh::spill::column(|| [ar, br].concat()) } else { merge(&ar, &br, w) };
             self.batches.push(Batch::new(tag, rows, w, &self.ks));
         }
         self.batches.push(Batch::new(tag, rows, w, &self.ks));
@@ -497,9 +542,9 @@ impl Arrangement {
                 continue;
             }
             let rows = &b.rows;
-            let Some(&start) = b.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)) else { continue };
+            let Some(start) = b.start(ki, key, h, w) else { continue };
             let n = rows.len() / w;
-            let mut i = start as usize;
+            let mut i = start;
             while i < n && same(&rows[i * w..i * w + k], key) {
                 if !b.gone(i, before) {
                     f(&rows[i * w..(i + 1) * w]);
@@ -522,7 +567,7 @@ impl Arrangement {
             }
             let rows = &b.rows;
             let start = if k == 0 { 0 } else {
-                let Some(&start) = b.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)) else { continue };
+                let Some(start) = b.start(ki, key, h, w) else { continue };
                 start
             };
             let row = |i: usize| &rows[i * w..(i + 1) * w];
@@ -579,7 +624,7 @@ fn sort_rows(rows: Vec<Val>, w: usize) -> Vec<Val> {
     let n = rows.len() / w;
     let mut ix: Vec<u32> = (0..n as u32).collect();
     ix.sort_unstable_by(|&a, &b| rows[a as usize * w..a as usize * w + w].cmp(&rows[b as usize * w..b as usize * w + w]));
-    let mut out = Vec::with_capacity(rows.len());
+    let mut out = crate::mesh::spill::column(|| Vec::with_capacity(rows.len()));
     for i in ix {
         out.extend_from_slice(&rows[i as usize * w..i as usize * w + w]);
     }
@@ -587,7 +632,7 @@ fn sort_rows(rows: Vec<Val>, w: usize) -> Vec<Val> {
 }
 
 fn merge(a: &[Val], b: &[Val], w: usize) -> Vec<Val> {
-    let mut out = Vec::with_capacity(a.len() + b.len());
+    let mut out = crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()));
     let (mut i, mut j) = (0, 0);
     while i < a.len() && j < b.len() {
         if a[i..i + w] <= b[j..j + w] {

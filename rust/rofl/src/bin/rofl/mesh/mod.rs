@@ -11,6 +11,7 @@ mod live;
 mod plan;
 mod prof;
 mod shrug;
+mod spill;
 mod store;
 mod survey;
 mod tree;
@@ -1592,6 +1593,8 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // (a process past the first ends in `gather`: what it spilled is said before)
+    spill::report();
     if let Some((i, addresses)) = &node {
         gather(*i, addresses, deal.unwrap_or(0), &prog, &results, &stats);
     }
@@ -2057,6 +2060,7 @@ pub fn main(args: Vec<String>) {
         let told: Vec<Excised> = excises.iter().map(|l| (l.clone(), excised(&prog, &sets, &files, &base0, l))).collect();
         *HANDED_EXCISE.lock().unwrap() = told;
     }
+    spill::report();
     if hand {
         // a world the wall cut is answered as a partial one
         if let Some(s) = session.as_mut() {
