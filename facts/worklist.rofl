@@ -4400,7 +4400,7 @@ work(w_mesh20_why_platform,
 work_state(w_mesh20_why_platform, open).
 work(w_mesh20_golden_platform,
   "The vs_platform golden (old engine, 2026-12-04) holds 112 838 rows of calls[code]; mesh now answers 112 904. Say which change moved the 66 rows, then the golden is mesh's own.").
-work_state(w_mesh20_golden_platform, open).
+work_state(w_mesh20_golden_platform, done).
 work(w_mesh20_cargo_test,
   "cargo test: 5 tests fail, the same as on the base. Fix them or say why.").
 work_state(w_mesh20_cargo_test, open).

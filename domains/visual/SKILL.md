@@ -87,7 +87,7 @@ no example shows **none**.
 | `proof` | `"@graph"` | [1-03-proof](../../examples/course/1-03-proof.rofl.md), [4-02-witnesses](../../examples/course/4-02-witnesses.rofl.md), [claim-proof](../../examples/visual/claim-proof.rofl.md) | [DRAWING.md](../../guide/DRAWING.md#proof) |
 | `blocks` | `"@blocks"` | [blocks-cloud-bill](../../examples/visual/blocks-cloud-bill.rofl.md), [blocks-release](../../examples/visual/blocks-release.rofl.md) |  |
 | `scene` | `"@scene"` | [scene-datacenter](../../examples/visual/scene-datacenter.rofl.md), [scene-layers](../../examples/visual/scene-layers.rofl.md) |  |
-| `lesson` | `"@lesson"` | [lesson-fixpoint](../../examples/visual/lesson-fixpoint.rofl.md), [lesson-request](../../examples/visual/lesson-request.rofl.md) |  |
+| `lesson` | `"@lesson"` | [lesson-drift](../../examples/visual/lesson-drift.rofl.md), [lesson-fixpoint](../../examples/visual/lesson-fixpoint.rofl.md), [lesson-request](../../examples/visual/lesson-request.rofl.md) |  |
 | `stage` | `"@stage"` | [stage-code-to-scheme](../../examples/visual/stage-code-to-scheme.rofl.md) |  |
 | `terrain` | `"@terrain"` | [terrain-island](../../examples/visual/terrain-island.rofl.md) |  |
 
@@ -179,7 +179,7 @@ no example shows **none**.
 
 ### `"@lesson"`: The lesson view
 
-[domains/visual/lesson/lesson.rofl.md](../../domains/visual/lesson/lesson.rofl.md), drawn by `draw lesson`; read by 2 notebooks of examples/.
+[domains/visual/lesson/lesson.rofl.md](../../domains/visual/lesson/lesson.rofl.md), drawn by `draw lesson`; read by 3 notebooks of examples/.
 
 - `thing`: A mark M is drawn as the body B
 - `placed`: A mark M is placed at X Y
@@ -189,6 +189,8 @@ no example shows **none**.
 - `flows`: Requests of the kind K flow from a mark M to a mark N
 - `link_says`: The link from a mark M to a mark N says S
 - `badge`: A mark M wears the badge S
+- `does`: A mark M does A
+- `does_at`: A mark M does A at the step S
 - `tagged`: A mark M is tagged a tag K
 - `labelled`: A mark M is labelled S
 - `tag_colour`: A tag K is coloured C
@@ -202,6 +204,7 @@ no example shows **none**.
 - `meter`: The meter K reads V now
 - `changed`: The meter K changed from A to B
 - `appeared`: A mark M appeared at this step
+- `doing`: A mark M is doing A now
 - `unplaced`: A mark M is not placed
 
 ### `"@motion"`: Motion
@@ -358,7 +361,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 35 notebooks of examples/.
+[domains/visual/tour/tour.rofl.md](../../domains/visual/tour/tour.rofl.md); read by 36 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X
