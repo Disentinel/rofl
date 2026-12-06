@@ -4388,6 +4388,10 @@ work_needs(w_mesh20_front_end, w_mesh20_whynot_native).
 work(w_mesh20_verbs,
   "Verbs still on the old engine: rofl load with --ticks, --retract, --below, --save, --propose; rofl explain; rofl serve; rofl-nb (through serve). PROGRESS 2026-12-06 (owner card 22:19Z: the state is mesh's rows, a fact a line, no support= nor derived_by): a rofl load that prints the state (no question, no --json, --kept, --save, --propose) is mesh's, --ticks, --retract, --below and --explain included. LEFT: questions with --ticks/--retract/--below, --json state, --save, --propose, explain, serve, rofl-nb.").
 work_state(w_mesh20_verbs, open).
+work(w_mesh20_kept,
+  "tests/kept.rs a_kept_world_answers_and_refuses_as_docs_cli_says and a_renamed_local_keeps_its_ids fail on mesh's kept worlds (the train's breaks control, 2026-12-06): why from a kept image says [axiom]; a sealed cone's refusal not kept; the cap not held by the .mesh image (4.8 MB under 1 MB); a fact taken out by delta 652 lines against fresh 646; listings that look for .vol; the disk cap's partial world and its going on; a cut world's file read above the cut; a cone grown below the cut; a rescanned file's ids inherited.").
+work_state(w_mesh20_kept, open).
+work_needs(w_mesh20_release, w_mesh20_kept).
 work(w_mesh20_owes,
   "13 worlds where mesh answers otherwise than the old engine (mesh_owes): why texts of lattices and join cells, witnesses of aggregates, a shrug across ticks, where walls stand.").
 work_state(w_mesh20_owes, open).

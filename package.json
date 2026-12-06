@@ -105,7 +105,7 @@
     "test:bun": "bun run scripts/goldens.ts",
     "test:fast": "cd rust && cargo build --profile fast -p rofl --bin rofl && cd .. && ROFL_PROFILE=fast node --experimental-strip-types scripts/goldens.ts",
     "test:agg": "node --experimental-strip-types scripts/agg_mutants.ts",
-    "test:agg:breaks": "node --experimental-strip-types scripts/agg_breaks.ts",
+    "test:agg:breaks": "ROFL_OLD_ENGINE=1 node --experimental-strip-types scripts/agg_breaks.ts",
     "test:roles": "node --experimental-strip-types scripts/roles_check.ts",
     "test:english": "node --experimental-strip-types scripts/english_check.ts",
     "test:cut": "node --experimental-strip-types scripts/cut_check.ts",
