@@ -9,6 +9,7 @@ use crate::engine::{eval_arith, eval_str_op, StrOp};
 use crate::reflect::*;
 use crate::store::{resolved_lit_key, write_arg_list};
 use crate::term::*;
+use crate::cell::{AggOp, Step, Val};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc as Rc;
 
@@ -32,6 +33,16 @@ pub trait Facts {
     fn special(&mut self, l: &Lit) -> Option<Beyond>;
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
     fn unloaded(&mut self, rel: Sym) -> String;
+    /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
+    /// tag's name. Beyond for a cell the walk does not tell (a subsumption, a count, a hole).
+    fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<Cell>, Beyond>;
+}
+
+/// A lattice's cell: one value a key, the best by `op`; a tag's is named by the tag.
+pub struct Cell {
+    pub op: AggOp,
+    pub arity: usize,
+    pub tag: Option<&'static str>,
 }
 
 enum Task {
@@ -86,9 +97,159 @@ impl<F: Facts> Walk<'_, F> {
             return Err(b);
         }
         let mut lines = vec![format!("whynot {k}:")];
+        if let Some(more) = self.lattice(lit)? {
+            lines.extend(more);
+            return Ok((false, lines.join("\n")));
+        }
         ctx.path.insert(self.cycle_key(lit));
         lines.extend(self.tree(lit, &mut ctx)?);
         Ok((false, lines.join("\n")))
+    }
+
+    /// WHYNOT OF A LATTICE VALUE, where its cell holds another: the value it holds, and every contribution its
+    /// rules make at the key, none of which reaches the value asked about. None where the cell holds no value, so
+    /// the walk says why nothing contributes.
+    fn lattice(&mut self, lit: &Lit) -> Result<Option<Vec<String>>, Beyond> {
+        let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
+        let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
+        let n = c.arity;
+        if lit.args.len() != n || !lit.args.iter().all(|a| self.f.h().is_ground(*a)) {
+            return Ok(None);
+        }
+        let vvar = Term::var(self.f.h().intern("?V"));
+        let mut probe = lit.clone();
+        probe.args[n - 1] = vvar;
+        let Some((s2, _)) = self.f.matches(&probe, &Subst::default(), 1)?.1.into_iter().next() else { return Ok(None) };
+        let held = resolve(self.f.h(), vvar, &s2);
+        let mut cl = lit.clone();
+        cl.args.truncate(n - 1);
+        let cell = self.lit_key(&cl, &Subst::default());
+        let (op, want) = (c.op, lit.args[n - 1]);
+        let (hs, ws) = { let h = self.f.h(); (h.canon(held), h.canon(want)) };
+        let contribs = self.contributions(lit.rel, persp, &lit.args[..n - 1], n, op)?;
+        let v = self.f.v().clone();
+        if op.is_join() {
+            let mut lines = vec![format!("  {cell} is a lattice cell ({}) holding {hs} [lattice]", op.name())];
+            let mut keys = Default::default();
+            let below = match op.join_canon(self.f.h(), &v, &mut keys, want) {
+                Ok(w) => op.join_leq(self.f.h(), &v, w, held).map_err(|_| Beyond("a value off its lattice".into()))?,
+                Err(_) => {
+                    let why = self.f.h().name(v.agg_type_reason).to_string();
+                    lines.push(format!("  {ws} is no value of {}: {why}", op.name()));
+                    return Ok(Some(lines));
+                }
+            };
+            if !below {
+                lines.push(format!("  {ws} is not its value: {} joins every contribution, and they join to {hs}", op.name()));
+            } else {
+                lines.push(format!("  {ws} would widen it, and no contribution reaches it: {} contribution{}, joined {hs}", contribs.len(), plural(contribs.len())));
+            }
+            capped(&mut lines, &contribs, "contributions");
+            return Ok(Some(lines));
+        }
+        let better = match (op.lift(&v, held), op.lift(&v, want)) {
+            (Ok(a), Ok(b)) => matches!(op.insert(&v, Some(a), b), Ok(Step::Improved(_))),
+            _ => false,
+        };
+        let mut lines = vec![match c.tag {
+            Some(a) => format!("  {cell} is a tag cell ({a}) holding {hs} [tag]"),
+            None => format!("  {cell} is a lattice cell ({}) holding {hs} [lattice]", op.name()),
+        }];
+        if better {
+            lines.push(format!("  {ws} would improve it, and no contribution reaches {ws}: {} contribution{}, the best {hs}", contribs.len(), plural(contribs.len())));
+        } else {
+            lines.push(format!("  {ws} is not its value: {} keeps the best contribution, {hs}", c.tag.unwrap_or(op.name())));
+        }
+        capped(&mut lines, &contribs, "contributions");
+        Ok(Some(lines))
+    }
+
+    /// What each rule of a lattice gives at a key, `V <= rule: premises`, the best first, then by their text.
+    fn contributions(&mut self, rel: Sym, persp: Sym, key: &[Term], n: usize, op: AggOp) -> Result<Vec<String>, Beyond> {
+        let v = self.f.v().clone();
+        let mut out: Vec<(Option<Val>, String)> = Vec::new();
+        for r in self.f.rules_of(rel).into_iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+            let k = self.counter;
+            self.counter += 1;
+            let h = self.f.h();
+            let mut rn = r.clause.clone();
+            rename_lit(h, &mut rn.head, k);
+            rename_body(h, &mut rn.body, k);
+            if rn.head.args.len() != n {
+                continue;
+            }
+            let id = h.name(r.id).to_string();
+            if rn.body.iter().any(|b| matches!(b, BodyElem::Agg(_))) {
+                out.push((None, format!("? <= {id}: (an aggregate in its body)")));
+                continue;
+            }
+            let mut s = unify(h, rn.head.persp, Term::atom(persp), &Subst::default());
+            for (i, k) in key.iter().enumerate() {
+                let Some(cur) = s.take() else { break };
+                s = unify(h, rn.head.args[i], *k, &cur);
+            }
+            let Some(s0) = s else { continue };
+            let plan = plan_body(h, &rn).0;
+            let mut sols = Vec::new();
+            self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
+            for (s, prems) in sols {
+                let h = self.f.h();
+                let val = resolve(h, rn.head.args[key.len()], &s);
+                let vs = rn.head.args[key.len()..].iter().map(|a| { let t = resolve(h, *a, &s); h.canon(t) }).collect::<Vec<_>>().join(", ");
+                out.push((op.lift(&v, val).ok(), format!("{vs} <= {id}: {}", prems.join(", "))));
+            }
+        }
+        out.sort_by(|a, b| {
+            let rank = match (&a.0, &b.0) {
+                (Some(p), Some(q)) => match op.insert(&v, Some(*q), *p) {
+                    Ok(Step::Improved(_)) => std::cmp::Ordering::Less,
+                    Ok(Step::Unchanged) => std::cmp::Ordering::Greater,
+                    _ => std::cmp::Ordering::Equal,
+                },
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => std::cmp::Ordering::Equal,
+            };
+            rank.then_with(|| cmp_js(&a.1, &b.1))
+        });
+        out.dedup_by(|a, b| a.1 == b.1);
+        Ok(out.into_iter().map(|x| x.1).collect())
+    }
+
+    /// Every solution of a body over the world's facts, each with its premises as the evaluator names them.
+    fn solve(&mut self, body: &[BodyElem], k: usize, s: Subst, prems: &mut Vec<String>, out: &mut Vec<(Subst, Vec<String>)>) -> Result<(), Beyond> {
+        if k == body.len() {
+            out.push((s, prems.clone()));
+            return Ok(());
+        }
+        match &body[k] {
+            BodyElem::Pos(l) => {
+                for (s2, key) in self.f.matches(l, &s, usize::MAX)?.1 {
+                    prems.push(key);
+                    self.solve(body, k + 1, s2, prems, out)?;
+                    prems.pop();
+                }
+            }
+            BodyElem::Neg(l) => {
+                if self.f.matches(l, &s, 1)?.1.is_empty() {
+                    prems.push(format!("not {}", self.lit_key(l, &s)));
+                    self.solve(body, k + 1, s, prems, out)?;
+                    prems.pop();
+                }
+            }
+            BodyElem::Bi { op, l, r } => {
+                for s2 in self.builtins(*op, *l, *r, &s)? {
+                    let h = self.f.h();
+                    let (lt, rt) = (resolve(h, *l, &s2), resolve(h, *r, &s2));
+                    let cv = canon_vars(h, &[lt, rt]);
+                    prems.push(format!("{} {} {}", h.canon(cv[0]), h.name(*op), h.canon(cv[1])));
+                    self.solve(body, k + 1, s2, prems, out)?;
+                    prems.pop();
+                }
+            }
+            BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+        }
+        Ok(())
     }
 
     fn tree(&mut self, lit: &Lit, ctx: &mut Ctx) -> Result<Vec<String>, Beyond> {
@@ -457,4 +618,16 @@ fn wn_nearest(ls: &[WnLine]) -> Vec<usize> {
         at = best[i];
     }
     kept
+}
+
+fn plural(n: usize) -> &'static str {
+    if n == 1 { "" } else { "s" }
+}
+
+/// The first eight, and how many more.
+fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
+    lines.extend(items.iter().take(8).map(|t| format!("    {t}")));
+    if items.len() > 8 {
+        lines.push(format!("    [{} more {what}]", items.len() - 8));
+    }
 }

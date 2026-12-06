@@ -151,9 +151,8 @@ impl Facts for Rows<'_> {
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
         let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
         let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
-        if self.prog.rels[rel].lat.is_some() {
-            return Err(Beyond("a lattice read".into()));
-        }
+        // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
+        let rel = self.prog.rels[rel].fin.unwrap_or(rel);
         let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
         let mut places = 0u64;
         let mut key = Vec::new();
@@ -249,9 +248,20 @@ impl Facts for Rows<'_> {
         if self.open || self.unknown.contains(h.name(l.rel)) {
             return Some(Beyond("unknowns or shrugs".into()));
         }
-        let p = l.persp.as_atom().map(|p| h.name(p).to_string()).unwrap_or_default();
-        let name = format!("{}[{}]", h.name(l.rel), p);
-        self.rels.get(&name).filter(|&&r| self.prog.rels[r].lat.is_some()).map(|_| Beyond("a lattice value".into()))
+        None
+    }
+
+    fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<rofl::wn::Cell>, Beyond> {
+        let (name, book) = (self.e.h.name(rel), self.e.h.name(persp));
+        if self.rels.contains_key(&format!("{name}@count[{book}]")) {
+            return Err(Beyond("a counting tag".into()));
+        }
+        let full = format!("{name}[{book}]");
+        let Some(&r) = self.rels.get(&full) else { return Ok(None) };
+        let Some(op) = &self.prog.rels[r].lat else { return Ok(None) };
+        let Some(op) = rofl::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
+        let tag = crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| rofl::cell::TagAlg::from_name(t)).map(|t| t.name());
+        Ok(Some(rofl::wn::Cell { op, arity: self.prog.rels[r].arity, tag }))
     }
 
     fn unloaded(&mut self, rel: Sym) -> String {
