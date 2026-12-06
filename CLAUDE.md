@@ -135,7 +135,7 @@ verdict in docs/knobs.md.
 | `ROFL_NO_BROWSER` | env | `1` lets `test:workbench` go without Chrome; without it a missing Chrome is a red |
 | `--kept` | rofl load | `--kept F [--anew]`, with any verb: the world evaluated once and kept at F; later runs answer from F without evaluating, with or without the files, and refuse it (exit 2) naming what changed since; `--anew` evaluates it again (docs/cli.md) |
 | `ROFL_CACHE_GB` | env | the hard cap in GB (default 50) on the worlds `rofl ask\|why\|whynot\|excise` keep by themselves under ~/.cache/rofl/worlds; a world over it is answered and not kept, said on stderr |
-| `ROFL_STORE` | env | a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`; `tcp://HOST:PORT,...` only for the engines of `ROFL_NODE`, which then meet over Timely's channels, or `lan`, where they find each other on UDP broadcast in the local network |
+| `ROFL_STORE` | env | a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`; `tcp://HOST:PORT,...` only for the engines of `ROFL_NODE`, which then meet over Timely's channels |
 | `ROFL_NODE` | env | `i/n/run`: this run is engine `i` of `n` evaluating one world together, meeting through `ROFL_STORE` (docs/cli.md, *One world on several engines*) |
 
 <!-- END knobs -->
