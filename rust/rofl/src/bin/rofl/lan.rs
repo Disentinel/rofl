@@ -1,7 +1,10 @@
 //! THE NODES OF ONE WORLD FIND EACH OTHER IN THE LOCAL NETWORK (`ROFL_STORE=lan`, `ROFL_NODE=i/n/run` or `*/n/run`):
 //! instead of a list of addresses, each node says on UDP broadcast, port `PORT`, "the node of key K of run R, one of
-//! n, listens at port P", signed by K, and answers each such broadcast of the same run with the same words straight
-//! to the node that said it, so that a node whose broadcasts are not delivered to it (a phone with its screen off) still hears the others.
+//! n, listens at port P", signed by K, and answers what comes to that port from a node of the same run with the same
+//! words straight to the node that said it, so that a node whose broadcasts are not delivered to it (a phone with its
+//! screen off) still hears the others.
+//! `ROFL_STORE=lan:HOST,...` says the same also straight to those hosts, for nodes in other networks that a router
+//! between them keeps broadcasts from (a node behind a NAT names the other side; the answer comes back through it).
 //! Once it has heard n nodes of the run, the list is theirs, in the order of their numbers, or of their keys where
 //! every node said `*`. The key is the node's Ed25519 key, made once and kept (`node_key`); the address of a node is
 //! where its words came from. What another node says of another run is not heard; two keys for one number, another n
@@ -22,7 +25,7 @@ struct Heard {
 }
 
 /// The addresses of the `n` nodes of `run`, this node's own as `0.0.0.0:port` (where it listens), and its number.
-pub fn find(me: Option<usize>, n: usize, run: &str, wait: Duration) -> Result<(usize, Vec<String>), String> {
+pub fn find(me: Option<usize>, n: usize, run: &str, seeds: &[String], wait: Duration) -> Result<(usize, Vec<String>), String> {
     let key = node_key()?;
     let mine = hex(key.public_key().as_ref());
     let port = free_port()?;
@@ -32,6 +35,11 @@ pub fn find(me: Option<usize>, n: usize, run: &str, wait: Duration) -> Result<(u
     };
     let hear = socket(PORT)?;
     let say = socket(0)?;
+    let mut to: Vec<SocketAddr> = vec![(Ipv4Addr::BROADCAST, PORT).into()];
+    for s in seeds {
+        let at = if s.contains(':') { s.clone() } else { format!("{s}:{PORT}") };
+        to.extend(std::net::ToSocketAddrs::to_socket_addrs(&at).map_err(|e| format!("ROFL_STORE=lan:{s}: {e}"))?.filter(SocketAddr::is_ipv4));
+    }
     let (tx, rx) = mpsc::channel();
     let (run, mine2) = (run.to_string(), mine.clone());
     // the node goes on saying and answering after it found the others, so that those that are later find it too
@@ -43,10 +51,12 @@ pub fn find(me: Option<usize>, n: usize, run: &str, wait: Duration) -> Result<(u
         let mut buf = [0u8; 512];
         while Instant::now() < end {
             if last.elapsed() >= Duration::from_millis(500) {
-                let _ = say.send_to(words.as_bytes(), (Ipv4Addr::BROADCAST, PORT));
+                for at in &to {
+                    let _ = say.send_to(words.as_bytes(), at);
+                }
                 last = Instant::now();
             }
-            for (broadcast, s) in [(true, &hear), (false, &say)] {
+            for (asked, s) in [(true, &hear), (false, &say)] {
                 let Ok((len, from)) = s.recv_from(&mut buf) else { continue };
                 let Some(h) = read(&buf[..len], from, &run, n) else { continue };
                 let h = match h {
@@ -59,9 +69,10 @@ pub fn find(me: Option<usize>, n: usize, run: &str, wait: Duration) -> Result<(u
                 if h.key == mine2 {
                     continue;
                 }
-                // a broadcast is answered straight to where it was said from; an answer is not
-                if broadcast {
-                    let _ = say.send_to(words.as_bytes(), from);
+                // what came to the port is answered straight to where it was said from, from the port it came to, so that
+                // a firewall or a NAT on the way takes the answer for a reply; an answer is not answered
+                if asked {
+                    let _ = hear.send_to(words.as_bytes(), from);
                 }
                 heard.insert(h.key.clone(), h);
             }

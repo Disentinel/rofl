@@ -2705,7 +2705,7 @@ fn node_wait() -> std::time::Duration {
 static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
-/// `tcp://HOST:PORT,...`; or ROFL_STORE `lan`, where the processes find each other in the local network (lan.rs),
+/// `tcp://HOST:PORT,...`; or ROFL_STORE `lan` (`lan:HOST,...`), where the processes find each other in the local network (lan.rs),
 /// ROFL_NODE `i/n/run` or `*/n/run` (numbered by their keys).
 fn node() -> Option<(usize, Vec<String>)> {
     let n = std::env::var("ROFL_NODE").ok()?;
@@ -2713,10 +2713,11 @@ fn node() -> Option<(usize, Vec<String>)> {
     let i = it.next()?;
     let k: usize = it.next()?.parse().ok()?;
     let store = std::env::var("ROFL_STORE").unwrap_or_default();
-    if store == "lan" {
+    if store == "lan" || store.starts_with("lan:") {
+        let seeds: Vec<String> = store.strip_prefix("lan:").unwrap_or("").split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
         let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k)?) };
         #[cfg(feature = "net")]
-        return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), node_wait()) {
+        return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
             Err(e) => {
                 eprintln!("refused: {e}");
@@ -2725,7 +2726,7 @@ fn node() -> Option<(usize, Vec<String>)> {
         };
         #[cfg(not(feature = "net"))]
         {
-            let _ = me;
+            let _ = (me, seeds);
             eprintln!("refused: ROFL_STORE=lan needs the engine built with its `net` feature");
             std::process::exit(2);
         }
