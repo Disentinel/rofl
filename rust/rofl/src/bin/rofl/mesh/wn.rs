@@ -19,6 +19,8 @@ pub struct Rows<'a> {
     /// The relations that hold what a hole left unknown, or that a shrug names: the walk does not say those.
     pub unknown: crate::mesh::HashSet<String>,
     rels: HashMap<String, usize>,
+    /// The lattices a hole names a cell or the whole of.
+    holed: crate::mesh::HashSet<String>,
     /// The rows of a relation by what a literal binds of them (`Spec`): (their key's hash, worker and row) sorted,
     /// a column: on disk past the memory wall.
     ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
@@ -27,7 +29,18 @@ pub struct Rows<'a> {
 impl<'a> Rows<'a> {
     pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unknown: crate::mesh::HashSet<String>) -> Rows<'a> {
         let rels = prog.rels.iter().enumerate().map(|(i, r)| (r.name.clone(), i)).collect();
-        Rows { e, prog, sets, open, unknown, rels, ix: HashMap::default() }
+        let d = val::dict();
+        let mut holed = crate::mesh::HashSet::default();
+        for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
+            for i in 0..sh[h].n {
+                if let Some(val::Entry::Func(f, a)) = d.get(sh[h].row(i)[0]) {
+                    if d.text(f).as_deref() == Some("$lattice") && a.len() >= 2 {
+                        holed.insert(format!("{}[{}]", d.text(a[0]).unwrap_or_default(), d.text(a[1]).unwrap_or_else(|| "main".into())));
+                    }
+                }
+            }
+        }
+        Rows { e, prog, sets, open, unknown, rels, holed, ix: HashMap::default() }
     }
 
     /// The rows whose key under `spec` may be `key` (by its hash). `spec` per place: 0 nothing, 1 the value, else
@@ -145,9 +158,6 @@ impl Facts for Rows<'_> {
             return Err(Beyond("a literal not read off the facts".into()));
         }
         let h = &mut self.e.h;
-        if self.unknown.contains(h.name(l.rel)) {
-            return Err(Beyond("a relation that holds unknowns".into()));
-        }
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
         let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
         let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
@@ -257,6 +267,9 @@ impl Facts for Rows<'_> {
             return Err(Beyond("a counting tag".into()));
         }
         let full = format!("{name}[{book}]");
+        if self.holed.contains(&full) {
+            return Err(Beyond("a cell with a hole".into()));
+        }
         let Some(&r) = self.rels.get(&full) else { return Ok(None) };
         let Some(op) = &self.prog.rels[r].lat else { return Ok(None) };
         let Some(op) = rofl::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };

@@ -2089,7 +2089,7 @@ pub fn main(args: Vec<String>) {
         if let Some(s) = session.as_mut() {
             let lits: Vec<Option<rofl::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
             let sets = kept_sets.lock().unwrap();
-            let open = !prog.wmarks.is_empty() || !prog.conflicts.lock().unwrap().is_empty();
+            let open = !prog.conflicts.lock().unwrap().is_empty();
             let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
             unknown.extend(wn::shrugged(&prog, &sets));
             let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
