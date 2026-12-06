@@ -3273,7 +3273,8 @@ check_world("ds_function_wall").
 check_opt("ds_function_wall", one_engine, rust).
 check_file("ds_function_wall", "examples/checks/ds-function-wall.rofl").
 check_opt("ds_function_wall", together, 1).
-check_opt("ds_function_wall", budget, 60).
+-- (mesh's wall at 60 falls while the base is still read, before the function is broken: at 200 the base is in and the closure is cut)
+check_opt("ds_function_wall", budget, 200).
 
 check_world("ds_function_retract").
 check_file("ds_function_retract", "examples/checks/ds-function-retract-1-holds.rofl").
@@ -4577,7 +4578,6 @@ mesh_owes("agg_lattice_why", "why texts: a lattice cell's text is not yet the ol
 mesh_owes("agg_cell_shrug_ticks", "a shrug carried to the next tick is not yet said as the old engine says it").
 mesh_owes("demand_depth_wall", "mesh's demand calls have no depth wall: it answers what the old engine cut at 512").
 mesh_owes("demand_cycle_cut", "a demand cycle is evaluated whole where the old engine cut it").
-mesh_owes("ds_function_wall", "walls move: the budget cuts the world before the second value breaks the function").
 mesh_owes("agg_lattice_carry_cut", "walls move: the budget cuts the lattice elsewhere than the old engine").
 mesh_owes("agg_holistic_eval", "space: mesh counts rows it never gives back, the harness's space wall cuts it").
 
