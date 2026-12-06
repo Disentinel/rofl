@@ -43,8 +43,8 @@ fn text(out: &mut Vec<u64>, s: &str) {
     }));
 }
 
-/// The world written at `path`, through a file beside it renamed over it once whole. The bytes written.
-pub fn write(path: &str, note: &str, coned: bool, rels: &[Rows]) -> std::io::Result<u64> {
+/// The words of the file of a world: its note, its values, its rows.
+pub fn encode(note: &str, coned: bool, rels: &[Rows]) -> Vec<u64> {
     let mut head = vec![MAGIC];
     text(&mut head, note);
     head.push(coned as u64);
@@ -71,12 +71,17 @@ pub fn write(path: &str, note: &str, coned: bool, rels: &[Rows]) -> std::io::Res
         head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64]);
         head.extend_from_slice(r.rows);
     }
+    head
+}
+
+/// The words written at `path`, through a file beside it renamed over it once whole. The bytes written.
+pub fn write_words(path: &str, head: &[u64]) -> std::io::Result<u64> {
     let tmp = format!("{path}.{}", std::process::id());
     if let Some(dir) = std::path::Path::new(path).parent() {
         std::fs::create_dir_all(dir)?;
     }
     let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-    for w in &head {
+    for w in head {
         f.write_all(&w.to_le_bytes())?;
     }
     f.into_inner().map_err(|e| e.into_error())?.sync_all()?;

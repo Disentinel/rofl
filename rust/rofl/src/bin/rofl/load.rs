@@ -627,11 +627,12 @@ fn keep_image() {
     let Some((p, note)) = IMAGE_DUE.lock().unwrap().take() else { return };
     let Some(mut img) = crate::mesh::HANDED_ROWS.lock().unwrap().take() else { return };
     img.note = note;
-    let bytes: u64 = img.rows().iter().map(|r| r.rows.len() as u64 * 8).sum();
-    if let Err(e) = crate::kept::fits(&p, bytes) {
+    // (the cap holds the file as written: its values beside its rows)
+    let words = crate::mesh::image::encode(&img.note, img.coned, &img.rows());
+    if let Err(e) = crate::kept::fits(&p, words.len() as u64 * 8) {
         return eprintln!("the world is not kept: {e}");
     }
-    if let Err(e) = crate::mesh::image::write(&p, &img.note, img.coned, &img.rows()) {
+    if let Err(e) = crate::mesh::image::write_words(&p, &words) {
         eprintln!("the world is not kept: {p}: {e}");
     }
 }
