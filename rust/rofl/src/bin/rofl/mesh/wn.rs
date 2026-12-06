@@ -19,9 +19,9 @@ pub struct Rows<'a> {
     /// The relations that hold what a hole left unknown, or that a shrug names: the walk does not say those.
     pub unknown: crate::mesh::HashSet<String>,
     rels: HashMap<String, usize>,
-    /// The rows of a relation by the values at the places bound: (relation, places) to (their hash, worker and
-    /// row) sorted, a column: on disk past the memory wall.
-    ix: HashMap<(usize, u64), Vec<[u64; 2]>>,
+    /// The rows of a relation by what a literal binds of them (`Spec`): (their key's hash, worker and row) sorted,
+    /// a column: on disk past the memory wall.
+    ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
 }
 
 impl<'a> Rows<'a> {
@@ -30,16 +30,16 @@ impl<'a> Rows<'a> {
         Rows { e, prog, sets, open, unknown, rels, ix: HashMap::default() }
     }
 
-    /// The rows whose values at `places` may be `key` (by their hash): every row where nothing is bound.
-    fn rows(&mut self, rel: usize, places: u64, key: &[Val]) -> Vec<(u32, u32)> {
+    /// The rows whose key under `spec` may be `key` (by its hash). `spec` per place: 0 nothing, 1 the value, else
+    /// the name of its term and the arguments `spec >> 1` marks.
+    fn rows(&mut self, rel: usize, spec: &[u64], key: &[Val]) -> Vec<(u32, u32)> {
         let sets = self.sets;
-        if places == 0 {
-            return Vec::new();
-        }
-        let ix = self.ix.entry((rel, places)).or_insert_with(|| {
+        let seed = val::hash_row(7, spec);
+        let ix = self.ix.entry((rel, spec.to_vec())).or_insert_with(|| {
             let n: usize = sets.iter().map(|sh| sh[rel].n).sum();
             let mut ix: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(n));
             let mut k: Vec<Val> = Vec::new();
+            let d = val::dict();
             for (w, sh) in sets.iter().enumerate() {
                 let s = &sh[rel];
                 for i in 0..s.n {
@@ -48,14 +48,24 @@ impl<'a> Rows<'a> {
                     }
                     let r = if s.w == 0 { &[][..] } else { s.row(i) };
                     k.clear();
-                    k.extend((0..r.len()).filter(|j| places >> j & 1 == 1).map(|j| r[j]));
-                    ix.push([val::hash_row(places, &k), (w as u64) << 32 | i as u64]);
+                    for (j, &sp) in spec.iter().enumerate().filter(|x| *x.1 != 0) {
+                        let Some(&v) = r.get(j) else { continue };
+                        if sp == 1 {
+                            k.push(v);
+                        } else if let Some(val::Entry::Func(n, a)) = d.get(v) {
+                            k.push(n);
+                            k.extend(a.iter().enumerate().filter(|(c, _)| c < &63 && (sp >> 1) >> c & 1 == 1).map(|x| *x.1));
+                        } else {
+                            k.push(0);
+                        }
+                    }
+                    ix.push([val::hash_row(seed, &k), (w as u64) << 32 | i as u64]);
                 }
             }
             ix.sort_unstable();
             ix
         });
-        let h = val::hash_row(places, key);
+        let h = val::hash_row(seed, key);
         let at = ix.partition_point(|x| x[0] < h);
         ix[at..].iter().take_while(|x| x[0] == h).map(|x| ((x[1] >> 32) as u32, x[1] as u32)).collect()
     }
@@ -150,19 +160,32 @@ impl Facts for Rows<'_> {
         let mut vars: Vec<Sym> = Vec::new();
         // each place bound or a variable of its own: every row the index gives matches
         let mut plain = args.len() < 64;
+        let mut spec: Vec<u64> = vec![0; args.len()];
+        let mut bykey: Vec<Val> = Vec::new();
         for (j, a) in args.iter().enumerate() {
-            if h.is_ground(*a) && j < 64 {
-                places |= 1 << j;
+            if h.is_ground(*a) {
+                places |= 1 << j.min(63);
                 key.push(val_of(h, *a));
+                spec[j] = 1;
+                bykey.push(val_of(h, *a));
             } else if let TermK::Var(v) = a.kind() {
                 plain &= !vars.contains(&v);
                 vars.push(v);
             } else {
                 plain = false;
+                // a term with variables in it is found by its name and the arguments it binds
+                if let TermK::Func(i) = a.kind() {
+                    let fa = h.fargs(i).to_vec();
+                    let mask = fa.iter().enumerate().filter(|(c, x)| *c < 63 && h.is_ground(**x)).fold(0u64, |m, (c, _)| m | 1 << c);
+                    spec[j] = 2 | mask << 1;
+                    bykey.push(val::dict().atom(h.name(h.fname(i))));
+                    bykey.extend(fa.iter().enumerate().filter(|(c, _)| mask >> c & 1 == 1).map(|(_, x)| val_of(h, *x)));
+                }
             }
         }
-        let found = self.rows(rel, places, &key);
-        let cands: Box<dyn Iterator<Item = (u32, u32)>> = if places == 0 {
+        let indexed = spec.iter().any(|&x| x != 0);
+        let found = if indexed { self.rows(rel, &spec, &bykey) } else { Vec::new() };
+        let cands: Box<dyn Iterator<Item = (u32, u32)>> = if !indexed {
             Box::new(self.sets.iter().enumerate().flat_map(move |(w, sh)| {
                 let s = &sh[rel];
                 (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
