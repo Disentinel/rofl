@@ -484,8 +484,10 @@ may_be[flow](X, VK, V) :- settles_with[flow](X, A), may_be[flow](A, VK, V).
 may_be[flow](C, VK, V) :- host_src[flow](C, result, _), host_result[flow](C, E), may_be[flow](E, VK, V).
 member_value[flow](C, Key, V) :- host_on[flow](C, inherits, P), member_value[flow](P, Key, V).
 member_value[flow](C, Key, V) :- host_on[flow](C, from_entries, A), elem_any[flow](A, E),
-                                 node_of[flow](E, Pair), array_elem[flow](Pair, 0, KE), lit_of[flow](KE, Key),
-                                 array_elem[flow](Pair, 1, V).
+                                 node_of[flow](E, Pair), pair_kv[flow](Pair, Key, V).
+-- `[k, v]` with a literal k: the pair an entries list holds
+pair_key[flow](Pair, K) :- array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
+pair_kv[flow](Pair, K, V) :- pair_key[flow](Pair, K), array_elem[flow](Pair, 1, V).
 -- `Object.defineProperty(o, k, { value: v })` puts v at k
 member_value[flow](O, Key, V) :- host_call_on[flow](C, "Object", "defineProperty", R), node_of[flow](R, O),
                                  arg_at[flow](C, 1, K), lit_of[flow](K, Key), arg_at[flow](C, 2, D),
@@ -844,8 +846,7 @@ sx_kput[flow](X, K, V) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), 
 keyed_put[flow](X, K, V) :- sx_kput[flow](X, K, V).
 -- `new Map([[k, v], ...])` puts each pair it is made with
 keyed_put[flow](X, K, V) :- keyed_obj[flow](X, _), arg_at[flow](X, 0, A), node_of[flow](A, Arr), elem_any[flow](Arr, E),
-                            node_of[flow](E, Pair), array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K),
-                            array_elem[flow](Pair, 1, V).
+                            node_of[flow](E, Pair), pair_kv[flow](Pair, K, V).
 keyed_get[flow](C, X, K) :- keyed_on[flow](C, X, P, Get), keyed_store(P, _, Get), arg_at[flow](C, 0, A),
                             lit_of[flow](A, K), not argument_at[code](C, 1, _).
 may_be[flow](C, lit, undefined) :- keyed_on[flow](C, _, P, Get), keyed_store(P, _, Get).
@@ -986,7 +987,7 @@ keyed_src[code](E, X) :- keyed_want[code](E), template[value](E), nth[tree](E, _
 -- generator (the call is a promise or an iterator). Followed are the functions
 -- that return one value; one another file calls left its file, and its own
 -- volume publishes what it found.
-keyed_rets_many[code](F) :- fn_node[code](F), sx_ret_lit[flow](F, V), sx_ret_lit[flow](F, W), V != W.
+keyed_rets_many[code](F) :- fn_node[code](F), N is count(V : sx_ret_lit[flow](F, V)), N > 1.
 keyed_ret_need[code](F)  :- fn_node[code](F), sx_ret_lit[flow](F, _), not keyed_rets_many[code](F).
 keyed_want[code](R) :- keyed_ret_need[code](F), ret_plain[flow](F, R).
 keyed_ret_known[code](F) :- keyed_ret_need[code](F).
@@ -1016,7 +1017,7 @@ keyed_open[code](E) :- keyed_src[code](E, S), keyed_open[code](S).
 -- a source that reaches itself builds its value in a loop
 graph keyed_src(E, S) closure keyed_upstream.
 keyed_open[code](E) :- keyed_upstream[code](E, E).
-keyed_lits[code](A) :- keyed_want[code](A), lit_of[flow](A, L), lit_of[flow](A, M), L != M.
+keyed_lits[code](A) :- keyed_want[code](A), N is count(L : lit_of[flow](A, L)), N > 1.
 keyed_key[code](C, Key) :- keyed_key_arg[code](C, A), keyed_want[code](A), lit_of[flow](A, Key),
                            not keyed_lits[code](A), not keyed_open[code](A).
 keyed_const_name[code](C, Dk) :- keyed_key_arg[code](C, A), ref[value](A, _), sees_binder[code](A, Dk),
@@ -1156,11 +1157,11 @@ keyed_runs_m[code](M, M) :- keyed_target[code](M).
 -- file's function brings its answer with it (`sx_keyed_runs`, `sx_runs_out`)
 keyed_runs_m[code](F, M) :- eff_reaches[code](F, M), keyed_target[code](M).
 keyed_runs_out[code](F) :- runs_outside[code](F).
-keyed_runs_out[code](F) :- eff_reaches[code](F, G), runs_outside[code](G).
+keyed_runs_out[code](F) :- eff_calls[code](F, G), keyed_runs_out[code](G).
 view keyed_calls_out(F).
 keyed_calls_out[code](F) :- eff_calls[code](F, G), at[tree](F, File, _), not at[tree](G, File, _).
 keyed_crosses[code](F) :- keyed_calls_out[code](F).
-keyed_crosses[code](F) :- eff_reaches[code](F, G), keyed_calls_out[code](G).
+keyed_crosses[code](F) :- eff_calls[code](F, G), keyed_crosses[code](G).
 keyed_hand_need[code](G) :- keyed_runs_m[code](G, _).
 keyed_hand_need[code](G) :- keyed_once_need[code](G).
 keyed_hand_need[code](I) :- keyed_once_need[code](G), class_method_of[flow](CD, G), inst_of[flow](I, CD).
@@ -1301,7 +1302,7 @@ keyed_g_drops[code](G, H) :- keyed_hop_fn[code](G, H), keyed_drop[code](D, H), n
 -- with every function it reaches grew with the square of the corpus.
 keyed_dropper[code](G) :- keyed_drop[code](D, _), nearest_v[flow](G, D).
 drops_any[code](G) :- keyed_dropper[code](G).
-drops_any[code](F) :- eff_reaches[code](F, H), keyed_dropper[code](H).
+drops_any[code](F) :- eff_calls[code](F, H), drops_any[code](H).
 dcall[code](F, H)  :- eff_calls[code](F, H), drops_any[code](H).
 -- the walks are answered from the graph of those calls, cycles and all: no pair of them is stored
 graph dcall(F, H) closure dreach.

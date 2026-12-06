@@ -291,6 +291,18 @@ and still cools once (its heap past the wall is tables): 188 s against 358 s wit
 (141 s with room). Nothing to turn on or off; on a
 system that is not Unix the wall cools at once.
 
+**The mesh engine spills past the wall and goes on** (owner, 2026-12-06: a world that needs 128 GB finishes on 16 GB,
+slower). `rofl mesh` and every verb that evaluates on it do not stop at the memory wall while there is disk
+(bin/rofl/mesh/spill.rs): from the first wall on, every column a worker makes (a relation's rows and derivations, a
+sealed batch and its sorted rows, a round's inserts and the messages waiting for their round) is a file of the
+temporary directory (`TMPDIR`; `/var/tmp` where that is in memory) mapped shared and unlinked at once; the columns
+made before are moved by their own worker at its next seal; a relation's dedup table and the dictionary's values go
+to sorted runs on disk. The world's column-form files are mapped and read straight into rows, never held twice. Only a
+full disk (no spill file, or one that would eat the last GiB) stops it, partial and said (`memory_exhausted`).
+stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
+vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
+for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
+
 **Then it seals the pages' indexes** (2026-11-29). At the first wall, and at a later one while a seal would move a
 sixteenth of the memory the run may use (less buys less than a round), the next round of the pages core copies every
 index it holds open into a layer of its own, written once and then only read, so a column that lies on disk; the
@@ -1217,6 +1229,36 @@ if it uses none, that its world is one heap and how large that heap will be:
 the JS model over vscode is linear in the base facts, 0.92 GB at 250 files
 without a question, so ~12 GB over the 4 308 files of subset S
 (w_reference_scale_in_five_minutes in facts/findings.rofl).
+
+## A world kept live: `rofl mesh --live`
+
+`rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
+line on stdin, one answer a line on stdout.
+
+    {"op":"edit","path":F,"rofl":TEXT}   file F of the world now reads TEXT  -> {"ok":true,"out":N,"added":M,"ms":T,"read_ms":R}
+    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
+    {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
+    {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
+
+An edit is evaluated by delta: what the file no longer gives is taken out by its grounds, what it gives anew is added,
+and the census after it is the census of the world evaluated afresh with the new text (checked over vs_common with the
+JS model: an edited source file and the edit undone, 4 workers). An edit that changes the rules, a relation that shapes
+the program, or what a delta cannot change yet (a negation, an aggregate, a lattice over it) answers `"ok":false` and
+the world stays as it was. Beside the first evaluation each file is read alone and the facts each states are counted:
+an edit then reads only its file, takes out what no other file still states and adds what none stated yet (vs_common,
+a source file added, changed or removed: 0.1 to 0.3 s against 7 s afresh). Where the files read alone are not the
+world (a retraction, a file whose facts depend on another's declarations) or the edit changes what its file says beside
+facts, the edit reads the whole world again, in proportion to it (1.6 s at vs_common). A world on several processes is
+refused.
+
+**`rofl ask` keeps its world live by itself.** Where the world a question verb kept (`~/.cache/rofl/worlds/H.mesh`) is
+stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live` in the background (its stderr
+in `H.mesh.live.err`), waits for its first evaluation and asks it; the next `rofl ask` over the same files finds it
+running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
+as an edit) and asks it. It stays until no question came for 10 minutes, or an edit it cannot take by delta, after
+which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
+evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
+edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s).
 
 ## `rofl serve`, the protocol
 

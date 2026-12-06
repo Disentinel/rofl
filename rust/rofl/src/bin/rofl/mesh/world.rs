@@ -1,0 +1,1084 @@
+//! A world read by the current loader (the kernel, books, declarations lowered to rules): its rules and base facts
+//! handed to the plans. A literal whose book is a variable reads every book of its name, so its rule is written
+//! once per book.
+
+use crate::mesh::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
+use crate::mesh::val::{self, Val};
+use rofl::reflect::{BodyElem, Lit, Temporal};
+use rofl::term::{Heap, TermK};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::mesh::HashMap;
+
+pub struct World {
+    pub rules: Vec<RRule>,
+    pub facts: Vec<(String, usize, Vec<Val>)>,
+    pub skipped: usize,
+    /// The closures of declared trees, each (closure, tree) by relation name: walked, not evaluated.
+    pub trees: Vec<(String, String, String, String)>,
+    /// The order lattices: relation, arity, operation.
+    pub lattices: Vec<(String, usize, String)>,
+    /// The current engine's world, loaded and not evaluated: a whynot walks its rules over what was derived.
+    pub session: rofl::session::Session,
+    /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
+    /// reads: the current engine lets them go with the book, so the world's answer has none of them.
+    pub let_go: BTreeSet<String>,
+    /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
+    pub wfs: Option<Wfs>,
+    /// The dominance rules of the subsumptive relations.
+    pub doms: Vec<crate::mesh::plan::Dom>,
+    /// The hulls declared `widen N`: relation, N.
+    pub widens: Vec<(String, u64)>,
+}
+
+/// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
+/// the negation, from its assumed rows (`wfs_name`), which the driver feeds each round.
+#[derive(Default)]
+pub struct Wfs {
+    /// Each by its arity.
+    pub negated: BTreeMap<String, usize>,
+    /// The relations rules conclude.
+    pub derived: BTreeSet<String>,
+    /// The rules that read `unknown`, and what reads them: the level above, run once the rest is settled.
+    pub cone: BTreeSet<String>,
+}
+
+/// A declared function (its key and value places) or tree (parent, child): a promise the evaluation must keep.
+pub struct Promise {
+    pub rel: String,
+    pub key: Vec<usize>,
+    pub to: Vec<usize>,
+    pub tree: bool,
+}
+
+/// a file of the world was refused and left out: `rofl load` exits 2 for it
+pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// `rofl load`: a file refused stops the load, exit 2, as its door says
+pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PROMISES: std::sync::OnceLock<Vec<Promise>> = std::sync::OnceLock::new();
+
+/// THE PROMISES BROKEN, as the current engine words the first (`rofl::structure`): a function's key with two values,
+/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
+/// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
+fn tree_holds(rows: &[&[Val]]) -> bool {
+    let mut up: HashMap<Val, Val> = HashMap::with_capacity_and_hasher(rows.len(), Default::default());
+    for r in rows {
+        if *up.entry(r[1]).or_insert(r[0]) != r[0] {
+            return false;
+        }
+    }
+    let mut mark: HashMap<Val, usize> = HashMap::with_capacity_and_hasher(up.len(), Default::default());
+    for (stamp, &n) in up.keys().enumerate() {
+        let mut x = Some(n);
+        while let Some(y) = x {
+            match mark.get(&y) {
+                Some(&m) if m == stamp => return false,
+                Some(_) => break,
+                None => {
+                    mark.insert(y, stamp);
+                    x = up.get(&y).copied();
+                }
+            }
+        }
+    }
+    true
+}
+
+pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
+    let d = val::dict();
+    let canon = |v: Val| {
+        let mut s = String::new();
+        d.canon(v, &mut s);
+        s
+    };
+    let more = |n: usize, one: &str, many: &str| match n {
+        1 => String::new(),
+        2 => format!("; 1 more {one}"),
+        m => format!("; {} more {many}", m - 1),
+    };
+    let mut ps: Vec<&Promise> = PROMISES.get()?.iter().collect();
+    ps.sort_by(|a, b| a.rel.cmp(&b.rel));
+    for p in ps {
+        let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, _, _)| n.split('[').next() == Some(p.rel.as_str())).copied().collect();
+        books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
+        for (name, ar, rows) in books {
+            let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
+            let rows: Vec<&[Val]> = rows.chunks(ar.max(1)).collect();
+            let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
+            if !p.tree {
+                let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::default();
+                let pick = |r: &[Val], at: &[usize]| at.iter().map(|&i| r[i]).collect::<Vec<Val>>();
+                if rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
+                    continue;
+                }
+                let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+                for r in &rows {
+                    by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
+                }
+                let bad: Vec<(&String, &BTreeSet<String>)> = by.iter().filter(|(_, v)| v.len() > 1).collect();
+                if let Some((k, v)) = bad.first() {
+                    let v: Vec<&String> = v.iter().collect();
+                    return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
+                }
+                continue;
+            }
+            if ar != 2 || tree_holds(&rows) {
+                continue;
+            }
+            let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for r in &rows {
+                up.entry(canon(r[1])).or_default().insert(canon(r[0]));
+            }
+            let two: Vec<(&String, &BTreeSet<String>)> = up.iter().filter(|(_, v)| v.len() > 1).collect();
+            if let Some((c, v)) = two.first() {
+                let v: Vec<&String> = v.iter().collect();
+                return Some(format!("program rejected: tree {}: node ({c}) has two parents in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(two.len(), "child breaks it too", "children break it too")));
+            }
+            let up: BTreeMap<&String, &String> = up.iter().map(|(c, v)| (c, v.iter().next().unwrap())).collect();
+            let mut mark: BTreeMap<&String, u32> = BTreeMap::new();
+            let mut cycles: Vec<Vec<&String>> = Vec::new();
+            for (stamp, n) in up.keys().enumerate() {
+                if mark.contains_key(n) {
+                    continue;
+                }
+                let mut path = Vec::new();
+                let mut x = Some(*n);
+                while let Some(y) = x {
+                    if mark.contains_key(y) {
+                        break;
+                    }
+                    mark.insert(y, stamp as u32);
+                    path.push(y);
+                    x = up.get(y).copied();
+                }
+                if let Some(y) = x {
+                    if mark[y] == stamp as u32 {
+                        let at = path.iter().position(|z| *z == y).unwrap();
+                        cycles.push(path[at..].to_vec());
+                    }
+                }
+            }
+            if cycles.is_empty() {
+                continue;
+            }
+            let least = |cy: &Vec<&String>| (*cy.iter().min().unwrap()).clone();
+            cycles.sort_by_key(least);
+            let cy = &cycles[0];
+            let l = least(cy);
+            let i = cy.iter().position(|x| **x == l).unwrap();
+            let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({x})")).collect();
+            return Some(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {book}: through {}{}", p.rel, through.join(", "), more(cycles.len(), "cycle", "cycles")));
+        }
+    }
+    None
+}
+
+pub fn wfs_name(rel: &str) -> String {
+    rel.replacen('[', "$wfs[", 1)
+}
+
+fn book_var(l: &Lit) -> Option<u32> {
+    match l.persp.kind() {
+        TermK::Var(v) => Some(v),
+        _ => None,
+    }
+}
+
+fn lits<'a>(b: &'a [BodyElem], out: &mut Vec<&'a Lit>) {
+    for e in b {
+        match e {
+            BodyElem::Pos(l) | BodyElem::Neg(l) => out.push(l),
+            BodyElem::Agg(a) => lits(&a.body, out),
+            BodyElem::Bi { .. } => {}
+        }
+    }
+}
+
+/// A head whose book is a variable no premise's book binds, but a premise's argument of the base facts does: the
+/// variable, and the atoms that argument holds.
+fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>, declared: &BTreeSet<String>) -> Option<(u32, BTreeSet<String>, bool)> {
+    let hv = book_var(&c.head)?;
+    let mut ls = Vec::new();
+    lits(&c.body, &mut ls);
+    if ls.iter().any(|l| book_var(l) == Some(hv)) {
+        return None;
+    }
+    let d = val::dict();
+    for b in &c.body {
+        let BodyElem::Pos(l) = b else { continue };
+        let TermK::Atom(bk) = l.persp.kind() else { continue };
+        let Some(i) = l.args.iter().position(|a| matches!(a.kind(), TermK::Var(v) if v == hv)) else { continue };
+        let _ = bk;
+        if let Some(rows) = by.get(&(rel_name(h.name(l.rel), h.name(bk)), l.args.len())) {
+            if !rows.is_empty() {
+                return Some((hv, rows.chunks(l.args.len()).filter_map(|r| d.text(r[i]).filter(|_| val::as_int(r[i]).is_none())).collect(), false));
+            }
+        }
+        // a value the evaluation derives: any book the world names, and a value naming none is refused (`$book_missing`)
+        return Some((hv, declared.clone(), true));
+    }
+    None
+}
+
+struct Conv<'a> {
+    h: &'a Heap,
+    vars: Vec<u32>,
+    fixed: Vec<(u32, Val)>,
+    books: Vec<(u32, String)>,
+}
+
+impl Conv<'_> {
+    fn lit(&mut self, l: &Lit) -> Result<RawLit, String> {
+        if l.temporal != Temporal::Now {
+            return Err("a premise in another tense".into());
+        }
+        let book = match l.persp.kind() {
+            TermK::Atom(b) => self.h.name(b).to_string(),
+            TermK::Var(v) => self.books.iter().find(|(x, _)| *x == v).map(|(_, b)| b.clone()).ok_or("a book no premise binds")?,
+            _ => return Err("a book that is no name".into()),
+        };
+        Ok(RawLit { rel: rel_name(self.h.name(l.rel), &book), args: l.args.iter().map(|a| term(self.h, *a, &mut self.vars, &self.fixed)).collect() })
+    }
+
+    fn t(&mut self, t: rofl::term::Term) -> T {
+        term(self.h, t, &mut self.vars, &self.fixed)
+    }
+
+    fn body(&mut self, b: &[BodyElem]) -> Result<Vec<RB>, String> {
+        let mut out = Vec::new();
+        for e in b {
+            out.push(match e {
+                BodyElem::Pos(l) => RB::Pos(self.lit(l)?),
+                BodyElem::Neg(l) => RB::Neg(self.lit(l)?),
+                BodyElem::Bi { op, l, r } => RB::Op(self.h.name(*op).to_string(), self.t(*l), self.t(*r)),
+                BodyElem::Agg(a) => RB::Agg(RAgg {
+                    op: format!("{:?}", a.op).to_lowercase(),
+                    result: self.t(a.result),
+                    vals: a.vals.iter().map(|x| self.t(*x)).collect(),
+                    keys: a.keys.iter().map(|x| self.t(*x)).collect(),
+                    body: self.body(&a.body)?,
+                }),
+            });
+        }
+        Ok(out)
+    }
+}
+
+/// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
+/// world that asks the outside). Else the column form's rows are read straight into rows and the session holds
+/// only what is written as text: the world is never held twice while it is read.
+pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
+/// comments and lines of clauses) for the session.
+fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<String, String> {
+    let d = val::dict();
+    let (mut text, mut table) = (String::new(), Vec::<Val>::new());
+    let mut lines = src.lines().enumerate();
+    let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
+    while let Some((n, l)) = lines.next() {
+        let mut w = l.split(' ');
+        match w.next() {
+            Some("T") => {
+                let size: usize = w.next().and_then(|x| x.parse().ok()).ok_or_else(|| bad(n, "T takes the number of terms"))?;
+                table.clear();
+                table.reserve(size);
+                for _ in 0..size {
+                    let (n, t) = lines.next().ok_or_else(|| bad(n, "the table ends early"))?;
+                    let (k, v) = t.split_at(t.len().min(2));
+                    table.push(match k {
+                        "a " => d.atom(v),
+                        "s " => d.str(&rofl::rofl_parse::unescape_col(v)),
+                        "i " => v.parse::<i64>().ok().filter(|i| rofl::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
+                        _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
+                    });
+                }
+            }
+            Some("R") => {
+                let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Err(bad(n, "R takes REL BOOK ARITY ROWS")) };
+                let arity: usize = arity.parse().map_err(|_| bad(n, "arity"))?;
+                let rows: usize = rows.parse().map_err(|_| bad(n, "rows"))?;
+                // a relation given facts is `edb(R)`, as a load writes it
+                if rows > 0 {
+                    by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
+                }
+                let ent = by.entry((rel_name(rel, if book == "-" { "main" } else { book }), arity)).or_default();
+                let at = ent.len();
+                ent.resize(at + rows * arity, 0);
+                for j in 0..arity {
+                    let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
+                    let xs = rofl::rofl_parse::base36(col, rows).ok_or_else(|| bad(n, "a column holds numbers in base 36"))?;
+                    if xs.len() != rows {
+                        return Err(bad(n, "a column of another length than its block"));
+                    }
+                    for (k, x) in xs.into_iter().enumerate() {
+                        ent[at + k * arity + j] = *table.get(x).ok_or_else(|| bad(n, "a number past the table"))?;
+                    }
+                }
+            }
+            _ => {
+                text.push_str(l);
+                text.push('\n');
+            }
+        }
+    }
+    Ok(text)
+}
+
+/// A ground fact taken out of the rows the column form gave, if it is one of them.
+fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
+    let Ok(l) = e.parse_lit(q) else { return false };
+    let h = &e.h;
+    let book = match l.persp.kind() {
+        TermK::Atom(b) => h.name(b).to_string(),
+        _ => return false,
+    };
+    let mut vars = Vec::new();
+    let mut want = Vec::new();
+    for a in l.args.iter() {
+        match term(h, *a, &mut vars, &[]) {
+            T::Const(v) => want.push(v),
+            _ => return false,
+        }
+    }
+    let Some(rows) = by.get_mut(&(rel_name(h.name(l.rel), &book), want.len())) else { return false };
+    let n = want.len().max(1);
+    let before = rows.len();
+    *rows = rows.chunks(n).filter(|r| *r != want.as_slice()).flatten().copied().collect();
+    rows.len() < before
+}
+
+/// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
+pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
+    let mut s;
+    // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
+    // mapped, so its text is the system's cache and never the heap's
+    let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
+    let native = !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true);
+    let mut read = |p: &std::path::Path| -> Result<String, String> {
+        let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());
+        if native {
+            let file = std::fs::File::open(p).map_err(|e| at(&e))?;
+            if file.metadata().is_ok_and(|m| m.len() > 0) {
+                let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| at(&e))?;
+                let src = std::str::from_utf8(&map).map_err(|e| at(&e))?;
+                if rofl::rofl_parse::is_columns(src) {
+                    return columns(src, &mut by).map_err(|e| at(&e));
+                }
+                return Ok(src.to_string());
+            }
+        }
+        std::fs::read_to_string(p).map_err(|e| at(&e))
+    };
+    // a world written as Markdown is read into its rules, after the worlds it reads, as `rofl load` reads it
+    let mut names: Vec<String> = Vec::new();
+    let mut texts: Vec<String> = Vec::new();
+    for f in files {
+        if !f.ends_with(".rofl.md") {
+            texts.push(read(std::path::Path::new(f))?);
+            names.push(f.clone());
+            continue;
+        }
+        for w in rofl::md::world_files(std::path::Path::new(f))? {
+            match w {
+                rofl::md::Source::File(p) => texts.push(read(&p)?),
+                rofl::md::Source::Md(p) => {
+                    let r = rofl::md::read_world(&p)?;
+                    if let Some(u) = rofl::md::unread(&r.report) {
+                        eprintln!("{}: {u}", p.display());
+                    }
+                    texts.push(r.rofl);
+                }
+            }
+            names.push(f.clone());
+        }
+    }
+    let files = &names;
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    // a file refused is left out and said, the rest is the world, as `rofl load` does
+    let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
+    loop {
+        let mut s1 = rofl::session::Session::fresh(i64::MAX);
+        match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
+            Ok(_) => {
+                s = s1;
+                break;
+            }
+            Err((i, d)) => {
+                eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
+                REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
+                if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
+                    std::process::exit(2);
+                }
+                refs.remove(i);
+            }
+        }
+    }
+    // a world the kernel's evaluation cut at the memory wall as it was loaded (the disk full too: else it spills)
+    // is not the world: what mesh derives from it is partial, and said so
+    if s.eval.memory_hit() {
+        eprintln!("the world was cut at the memory wall as it was loaded: {}", rofl::engine::memory_said());
+        super::eval::MEM_WALL.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    // a fact retracted is a world without it, as `rofl load --retract` must leave it
+    // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
+    let mut again: Vec<[rofl::term::Term; 2]> = Vec::new();
+    for q in retract {
+        if let Ok(l) = s.eval.parse_lit(q) {
+            let name = s.eval.h.name(l.rel).to_string();
+            if (name == "asks" || name == "explain_request") && s.eval.h.is_ground(l.persp) {
+                let h = &mut s.eval.h;
+                let (fact, nil, cons, rt) = (h.intern("$fact"), h.intern("$nil"), h.intern("$cons"), h.intern("retract"));
+                let list = l.args.iter().rev().fold(rofl::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
+                let rel = rofl::term::Term::atom(l.rel);
+                let f = h.mkf(fact, &[rel, l.persp, list]);
+                let req = h.mkf(rt, &[f]);
+                let why = rofl::term::Term::str(h.intern("asks names the rules the world runs"));
+                again.push([req, why]);
+            }
+        }
+        if !take_out(&mut s.eval, q, &mut by) {
+            s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+        }
+    }
+    if let Some(m) = s.eval.judged_refusal() {
+        return Err(m);
+    }
+    let mut dom_refused = Vec::new();
+    let dom_rules = {
+        let ev = &mut s.eval;
+        rofl::reflect::decode_dominances(&mut ev.h, &ev.v, &mut ev.store, &mut dom_refused)
+    };
+    let e = &s.eval;
+    let h = &e.h;
+    // the base facts, by relation
+    let mut vars = Vec::new();
+    for f in e.store.all_facts() {
+        let r = e.store.rec(f);
+        // past a tick's boundary only the timeless facts stay
+        if tick.is_some_and(|t| t != (r.flags() & rofl::store::F_TICK != 0)) {
+            continue;
+        }
+        let args = e.store.args(f);
+        let name = rel_name(h.name(r.rel), h.name(r.persp));
+        let ent = by.entry((name, args.len())).or_default();
+        for a in args {
+            match term(h, *a, &mut vars, &[]) {
+                T::Const(v) => ent.push(v),
+                _ => return Err("a base fact with a variable".into()),
+            }
+        }
+    }
+    for row in &again {
+        let ent = by.entry(("evaluated_again[$kernel]".to_string(), 2)).or_default();
+        for a in row {
+            if let T::Const(v) = term(h, *a, &mut vars, &[]) {
+                ent.push(v);
+            }
+        }
+    }
+    // the books each name is in
+    let mut books: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (name, _) in by.keys() {
+        let (n, b) = name.split_once('[').unwrap();
+        books.entry(n.to_string()).or_default().insert(b.trim_end_matches(']').to_string());
+    }
+    for r in e.rules.iter().chain(e.alias_rules()) {
+        if let TermK::Atom(b) = r.clause.head.persp.kind() {
+            books.entry(h.name(r.clause.head.rel).to_string()).or_default().insert(h.name(b).to_string());
+        }
+    }
+    // the books the world names: of its facts and rules, and those an authority is declared over
+    let mut declared: BTreeSet<String> = books.values().flatten().filter(|b| !b.starts_with('$')).cloned().collect();
+    if let Some(rows) = by.get(&("authority[main]".to_string(), 2)) {
+        declared.extend(rows.chunks(2).filter_map(|r| val::dict().text(r[0])));
+    }
+    for r in e.rules.iter().chain(e.alias_rules()) {
+        if let Some((_, bs, _)) = data_books(h, &r.clause, &by, &declared) {
+            books.entry(h.name(r.clause.head.rel).to_string()).or_default().extend(bs);
+        }
+    }
+    // a head whose book is a variable is in every book its premises with that variable are in
+    loop {
+        let mut grew = false;
+        for r in e.rules.iter().chain(e.alias_rules()) {
+            let c = &r.clause;
+            let Some(hv) = book_var(&c.head) else { continue };
+            let mut ls = Vec::new();
+            lits(&c.body, &mut ls);
+            let mut add: BTreeSet<String> = BTreeSet::new();
+            for l in ls.iter().filter(|l| book_var(l) == Some(hv)) {
+                if let Some(bs) = books.get(h.name(l.rel)) {
+                    add.extend(bs.iter().cloned());
+                }
+            }
+            let ent = books.entry(h.name(c.head.rel).to_string()).or_default();
+            for b in add {
+                grew |= ent.insert(b);
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    // a tree declared with its closure: the closure's rules (the edge and the step) are the walk's
+    let d = val::dict();
+    let text = |v: &Val| d.text(*v).unwrap_or_default();
+    let kernel = |n: &'static str| by.iter().filter(move |((x, _), _)| x.starts_with(n) && x.ends_with("[$kernel]")).flat_map(|((_, a), rows)| rows.chunks(*a));
+    let trees_of: BTreeSet<String> = kernel("structure_decl[").filter(|r| text(&r[2]) == "tree").map(|r| text(&r[0])).collect();
+    // the promises a declared function or tree makes, judged over what the evaluation left
+    let roles: Vec<(String, i64, String)> = kernel("structure_role[").map(|r| (text(&r[0]), val::as_int(r[1]).unwrap_or(0), text(&r[2]))).collect();
+    let promises: Vec<Promise> = kernel("structure_decl[")
+        .filter_map(|r| {
+            let (rel, n, kind) = (text(&r[0]), val::as_int(r[1])? as usize, text(&r[2]));
+            match kind.as_str() {
+                "tree" => Some(Promise { rel, key: Vec::new(), to: Vec::new(), tree: true }),
+                "function" => {
+                    let to: Vec<usize> = (0..n).filter(|i| roles.iter().any(|x| x.0 == rel && x.1 == *i as i64 + 1 && x.2 == "to")).collect();
+                    Some(Promise { key: (0..n).filter(|i| !to.contains(i)).collect(), to, rel, tree: false })
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    let _ = PROMISES.set(promises);
+    let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
+    // the closure's two rules by their ids, which a why names: the edge and the step
+    let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();
+    for r in &e.rules {
+        let c = &r.clause;
+        if let Some(e) = walked.get_key_value(h.name(c.head.rel)).map(|x| ids.entry(x.0.as_str()).or_default()) {
+            let id = h.name(r.id).to_string();
+            if c.body.len() == 1 { e.0 = id } else { e.1 = id }
+        }
+    }
+    let mut trees = Vec::new();
+    for (c, t) in &walked {
+        let (edge, step) = ids.get(c.as_str()).cloned().unwrap_or_default();
+        for b in books.get(c).into_iter().flatten() {
+            trees.push((rel_name(c, b), rel_name(t, b), edge.clone(), step.clone()));
+        }
+    }
+    let mut rules = Vec::new();
+    let mut unsafe_rules: Vec<RRule> = Vec::new();
+    let mut skipped = 0;
+    let mut refused = Vec::new();
+    let mut lattices = Vec::new();
+    let wfs = by.get(&("semantics[main]".to_string(), 1)).is_some_and(|rows| rows.iter().any(|v| text(v) == "well_founded"));
+    if wfs {
+        const COMPOSE: &str = "evaluate the well-founded world below and feed its true and unknown rows to a stratified world that aggregates them (rofl load --below)";
+        let not_wf = |what: String, reason: &str| Err(format!("program rejected: {what} is not evaluated under well_founded semantics: {reason}; {COMPOSE}"));
+        if let Some(t) = kernel("tag_decl[").map(|r| format!("{} ({})", text(&r[0]), text(&r[2]))).min() {
+            return not_wf(format!("tag {t}"), "a tag is a cell, and a cell merged under an assumption holds a value no model may have");
+        }
+        if let Some(t) = kernel("dominance[").map(|r| text(&r[1])).min() {
+            return not_wf(format!("subsumption {t}"), "a value dominated under an assumption is dropped for a fact no model may have");
+        }
+        if let Some(t) = kernel("lattice_decl[").filter(|r| val::as_int(r[1]).unwrap_or(0) > 0).map(|r| text(&r[0])).min() {
+            return not_wf(format!("lattice {t}"), "a cell improved under an assumption holds a value no model may have");
+        }
+        for r in &e.rules {
+            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }) {
+                let op = match format!("{:?}", a.op).to_lowercase().as_str() {
+                    "atleast" => "at_least".to_string(),
+                    o => o.to_string(),
+                };
+                return Err(format!(
+                    "program rejected: {op} is not evaluated under well_founded semantics (rule {}): a cell sealed under an assumption counts facts that may not hold; {COMPOSE}",
+                    h.name(r.id)
+                ));
+            }
+        }
+        let demanded: BTreeSet<&str> = e.rules.iter().filter(|r| !r.safe).map(|r| h.name(r.clause.head.rel)).collect();
+        if !demanded.is_empty() {
+            return Err(format!("program rejected: the alternating fixpoint cannot assume a demand-backed relation ({})", demanded.into_iter().collect::<Vec<_>>().join(", ")));
+        }
+    }
+    refused.extend(dom_refused);
+    let mut doms = Vec::new();
+    for dr in &dom_rules {
+        for b in books.get(h.name(dr.rel)).into_iter().flatten() {
+            let mut cv = Conv { h, vars: Vec::new(), fixed: Vec::new(), books: Vec::new() };
+            let (lo, hi) = (cv.lit(&dr.lo), cv.lit(&dr.hi));
+            let body = cv.body(&dr.body);
+            match (lo, hi, body) {
+                (Ok(lo), Ok(hi), Ok(body)) if body.iter().all(|x| !matches!(x, RB::Agg(..))) => {
+                    doms.push(crate::mesh::plan::Dom { id: h.name(dr.id).to_string(), rel: rel_name(h.name(dr.rel), b), key: dr.keylen, lo: lo.args, hi: hi.args, body, nvars: cv.vars.len() })
+                }
+                _ => refused.push(format!("not built yet, a dominance whose body aggregates: {}", dr.canon)),
+            }
+        }
+    }
+    let mut widen_decl: Vec<(String, u64)> = Vec::new();
+    let mut widens: Vec<(String, u64)> = Vec::new();
+    for r in kernel("lattice_widen[") {
+        widen_decl.push((text(&r[0]), val::as_int(r[1]).unwrap_or(0) as u64));
+    }
+    for r in kernel("lattice_decl[") {
+        let (n, a, op) = (text(&r[0]), val::as_int(r[1]).unwrap_or(0) as usize, text(&r[2]));
+        if a == 0 {
+            continue;
+        }
+        if !["min", "max", "or", "and", "union", "hull", "bitor"].contains(&op.as_str()) {
+            refused.push(format!("not built yet, the join lattice {op}: {n}"));
+            continue;
+        }
+        for b in books.get(&n).into_iter().flatten() {
+            lattices.push((rel_name(&n, b), a, op.clone()));
+            if let Some((_, w)) = widen_decl.iter().find(|x| x.0 == n) {
+                widens.push((rel_name(&n, b), *w));
+            }
+        }
+    }
+    // a relation reading one answered on demand is answered on demand too, unless every answer it gives is ground
+    let on_demand = e.demand_relations();
+    let plain_demand = std::env::var("MESH_DEMAND_PLAIN");
+    let demand_names: BTreeSet<&str> = on_demand.iter().filter(|r| !e.demand.of(**r).closed).map(|r| h.name(*r)).collect();
+    // an alias the current engine reads from its source where no witness is kept: its rule, kept aside, is a rule here
+    struct Of<'a> {
+        id: rofl::term::Sym,
+        clause: &'a rofl::reflect::Clause,
+        canon: &'a str,
+        safe: bool,
+    }
+    let all: Vec<Of> = e.rules.iter().map(|r| Of { id: r.id, clause: &r.clause, canon: &r.canon, safe: r.safe }).chain(e.alias_rules().iter().map(|r| Of { id: r.id, clause: &r.clause, canon: &r.canon, safe: true })).collect();
+    for r in &all {
+        let c = r.clause;
+        if walked.contains_key(h.name(c.head.rel)) {
+            continue;
+        }
+        let safe = r.safe && !(plain_demand.is_err() && on_demand.contains(&c.head.rel) && !e.demand.of(c.head.rel).closed && c.head.temporal != Temporal::Next);
+        // a rule no premise range-restricts is answered on demand: kept apart, asked by its callers below
+        // a book named by a variable nothing written before it bound ranges over the books of the data, not the kernel's
+        let mut bound: Vec<u32> = book_var(&c.head).into_iter().collect();
+        let mut unbound_books: Vec<u32> = Vec::new();
+        for b in &c.body {
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => {
+                    if let Some(v) = book_var(l).filter(|v| !bound.contains(v)) {
+                        unbound_books.push(v);
+                    }
+                    if matches!(b, BodyElem::Pos(_)) {
+                        bound.extend(l.args.iter().filter_map(|a| if let TermK::Var(v) = a.kind() { Some(v) } else { None }));
+                    }
+                }
+                BodyElem::Bi { l, r, .. } => bound.extend([*l, *r].iter().filter_map(|a| if let TermK::Var(v) = a.kind() { Some(v) } else { None })),
+                BodyElem::Agg(_) => {}
+            }
+        }
+        // a book named by a variable: one copy of the rule for each book of the literal's name
+        let mut ls = Vec::new();
+        lits(&c.body, &mut ls);
+        let from_data = data_books(h, c, &by, &declared);
+        let guard = from_data.as_ref().filter(|x| x.2).map(|x| x.0);
+        let mut choices: Vec<Vec<(u32, String)>> = match from_data {
+            Some((v, bs, _)) => bs.into_iter().map(|b| vec![(v, b)]).collect(),
+            None => vec![Vec::new()],
+        };
+        for l in ls.iter().copied() {
+            let Some(v) = book_var(l) else { continue };
+            if choices.is_empty() {
+                break;
+            }
+            if choices[0].iter().any(|(x, _)| *x == v) {
+                continue;
+            }
+            let pos: Vec<&Lit> = c.body.iter().filter_map(|b| if let BodyElem::Pos(x) = b { Some(x) } else { None }).filter(|x| book_var(x) == Some(v)).collect();
+            let of = |x: &Lit| books.get(h.name(x.rel)).cloned().unwrap_or_default();
+            let set = pos.iter().map(|x| of(x)).min_by_key(|s| s.len()).unwrap_or_else(|| of(l));
+            let bs: Vec<String> = set.into_iter().filter(|b| !(unbound_books.contains(&v) && b.starts_with('$'))).collect();
+            choices = choices.into_iter().flat_map(|c| bs.iter().map(move |b| [c.clone(), vec![(v, b.clone())]].concat())).collect();
+        }
+        // the head's book a derived value names: one the world does not name is refused, not dropped
+        if let Some(v) = guard {
+            let others: Vec<(u32, String)> = choices.first().map(|c| c.iter().filter(|x| x.0 != v).cloned().collect()).unwrap_or_default();
+            let fixed = others.iter().map(|(x, b)| (*x, val::dict().atom(b))).collect();
+            let mut cv = Conv { h, vars: Vec::new(), fixed, books: others };
+            if let Ok(mut body) = cv.body(&c.body) {
+                if let Some(i) = cv.vars.iter().position(|x| *x == v) {
+                    body.extend(declared.iter().map(|b| RB::Op("!=".into(), T::Var(i as u16), T::Const(val::dict().atom(b)))));
+                    let head = RawLit { rel: "$book_missing[$kernel]".into(), args: vec![T::Var(i as u16)] };
+                    rules.push(RRule { text: format!("{} names its head's book", h.name(r.id)), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect(), added: 0 });
+                }
+            }
+        }
+        for books_of in choices {
+            let fixed = books_of.iter().map(|(v, b)| (*v, val::dict().atom(b))).collect();
+            let mut cv = Conv { h, vars: Vec::new(), fixed, books: books_of };
+            let text = format!("{} {}", h.name(r.id), r.canon);
+            let rule = (|| -> Result<RRule, String> {
+                // a conclusion of the next tick goes to a relation of its own, staged for it
+                let mut hl = c.head.clone();
+                hl.temporal = Temporal::Now;
+                let mut head = cv.lit(&hl)?;
+                if c.head.temporal == Temporal::Next {
+                    head.rel = head.rel.replacen('[', "@next[", 1);
+                }
+                let body = cv.body(&c.body)?;
+                Ok(RRule { text: text.clone(), head, body, nvars: cv.vars.len(), names: cv.vars.iter().map(|v| h.name(*v).to_string()).collect(), added: 0 })
+            })();
+            match rule {
+                // a range-restricted rule of a relation answered on demand fires on the facts its calls made, too
+                Ok(x) if !safe && r.safe => {
+                    unsafe_rules.push(x.clone());
+                    // only on facts: an open answer it reads holds for any value, and is none
+                    let mut x = x;
+                    let mut vs = Vec::new();
+                    for b in &x.body {
+                        if let RB::Pos(l) = b {
+                            if demand_names.contains(l.rel.split('[').next().unwrap_or("")) {
+                                l.args.iter().for_each(|t| t.vars(&mut vs));
+                            }
+                        }
+                    }
+                    vs.sort();
+                    vs.dedup();
+                    x.added = vs.len();
+                    x.body.extend(vs.into_iter().map(|v| RB::Op("!=".into(), T::Var(v), T::Const(crate::mesh::eval::any()))));
+                    rules.push(x);
+                }
+                Ok(x) if !safe => unsafe_rules.push(x),
+                Ok(x) => rules.push(x),
+                Err(_) if !safe => skipped += 1,
+                Err(e) => refused.push(format!("{e}: rule {text}")),
+            }
+        }
+    }
+    skipped += demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
+    let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
+    if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
+        refused.push(e);
+    }
+    if !refused.is_empty() {
+        return Err(refused.join("\n"));
+    }
+    let wfs = wfs.then(|| {
+        // the strata are not computed under well_founded semantics, as the current engine says
+        rules.retain(|r| !r.head.rel.starts_with("stratum["));
+        let mut w = Wfs { derived: rules.iter().map(|r| r.head.rel.clone()).chain(trees.iter().map(|t| t.0.clone())).collect(), ..Default::default() };
+        for r in rules.iter_mut() {
+            for b in r.body.iter_mut() {
+                if let RB::Neg(l) = b {
+                    if w.derived.contains(&l.rel) {
+                        w.negated.insert(l.rel.clone(), l.args.len());
+                        l.rel = wfs_name(&l.rel);
+                    }
+                }
+            }
+        }
+        let mut reads: BTreeSet<String> = BTreeSet::new();
+        loop {
+            let mut grew = false;
+            for r in rules.iter() {
+                let hit = r.body.iter().any(|b| match b {
+                    RB::Pos(l) | RB::Neg(l) => l.rel.starts_with("unknown[") || reads.contains(&l.rel) || reads.contains(&l.rel.replacen("$wfs[", "[", 1)),
+                    _ => false,
+                });
+                if hit && w.cone.insert(r.text.clone()) {
+                    reads.insert(r.head.rel.clone());
+                    grew = true;
+                }
+            }
+            if !grew {
+                break;
+            }
+        }
+        w
+    });
+    let let_go = match s.eval.cut_stage() {
+        Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
+        None => BTreeSet::new(),
+    };
+    // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
+    let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
+    let reads_unknown = rules.iter().any(|r| r.body.iter().any(|b| rb_reads(b, "unknown[")));
+    if reads_unknown {
+        let row = vec![val::dict().atom("unknown")];
+        let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
+        if !ent.chunks(1).any(|r| r == row.as_slice()) {
+            ent.extend(row);
+            // a fact the kernel gives, as the current engine holds it
+            let _ = s.assert("edb(unknown).");
+        }
+    }
+    if reads_shrug {
+        let row = vec![val::dict().atom("shrug")];
+        let ent = by.entry(("edb[main]".to_string(), 1)).or_default();
+        if !ent.chunks(1).any(|r| r == row.as_slice()) {
+            ent.extend(row);
+            // a fact the kernel gives, as the current engine holds it
+            let _ = s.assert("edb(shrug).");
+        }
+    }
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms, widens })
+}
+
+/// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
+/// A reader's literal with the positions its premises before it bind is a call, `$call<mask>|<rel>(those)`, concluded
+/// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
+/// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
+fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
+    use crate::mesh::plan::pos_binds;
+    if unsafe_rules.is_empty() {
+        return 0;
+    }
+    let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
+    // a call names the positions it binds and those it asks equal (`p(X, X)`): `$call<mask>[=i.j]*|<rel>`
+    let call_name = |rel: &str, mask: u64, eqs: &[(usize, usize)]| format!("$call{mask:x}{}|{rel}", eqs.iter().map(|(i, j)| format!("={i}.{j}")).collect::<String>());
+    // the positions of a relation on demand its rules need bound: not bound by their own premises, and read by a
+    // test, a negation or an aggregate, or passed to a position a call needs (a value only passed through needs none)
+    let mut needed: BTreeMap<String, u64> = BTreeMap::new();
+    loop {
+        let mut grew = false;
+        for u in &unsafe_rules {
+            let own: Vec<RB> = u.body.iter().filter(|b| !matches!(b, RB::Pos(l) if on_demand.contains(&l.rel))).cloned().collect();
+            let ground = bound_by(&own, Vec::new());
+            let mut read = Vec::new();
+            for b in &u.body {
+                match b {
+                    RB::Op(_, l, r) => {
+                        l.vars(&mut read);
+                        r.vars(&mut read);
+                    }
+                    RB::Neg(l) => l.args.iter().for_each(|t| t.vars(&mut read)),
+                    RB::Agg(_) => crate::mesh::plan::rb_vars(b, &mut read),
+                    RB::Pos(l) => {
+                        let m = needed.get(&l.rel).copied().unwrap_or(0);
+                        l.args.iter().enumerate().filter(|(i, _)| m & (1 << i) != 0).for_each(|(_, t)| t.vars(&mut read));
+                    }
+                }
+            }
+            let mut m = needed.get(&u.head.rel).copied().unwrap_or(0);
+            for (i, t) in u.head.args.iter().enumerate() {
+                let mut vs = Vec::new();
+                t.vars(&mut vs);
+                if vs.iter().any(|v| !ground.contains(v) && read.contains(v)) {
+                    m |= 1 << i;
+                }
+            }
+            if needed.get(&u.head.rel).copied().unwrap_or(0) != m {
+                needed.insert(u.head.rel.clone(), m);
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    // the calls each rule makes, given what is bound as it starts: a call waits for the premises written after it that
+    // bind a position it needs
+    let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
+        let mut out = Vec::new();
+        let mut bound: Vec<u16> = bound0.to_vec();
+        let mut before: Vec<RB> = pre.into_iter().collect();
+        for (k, b) in r.body.iter().enumerate() {
+            if let RB::Pos(l) | RB::Neg(l) = b {
+                if on_demand.contains(&l.rel) {
+                    let mut bound = bound.clone();
+                    let mut before = before.clone();
+                    let need = needed.get(&l.rel).copied().unwrap_or(0);
+                    for (_, t) in l.args.iter().enumerate().filter(|(i, _)| need & (1 << i) != 0) {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        for v in vs {
+                            if bound.contains(&v) {
+                                continue;
+                            }
+                            if let Some(c) = r.body[k + 1..].iter().find(|c| matches!(c, RB::Pos(m) if !on_demand.contains(&m.rel) && m.args.iter().any(|t| { let mut ws = Vec::new(); t.vars(&mut ws); ws.contains(&v) }))) {
+                                pos_binds(c, &mut bound);
+                                before.push(c.clone());
+                            }
+                        }
+                    }
+                    let mut mask = 0u64;
+                    let mut args = Vec::new();
+                    let mut eqs = Vec::new();
+                    for (i, t) in l.args.iter().enumerate() {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        if vs.iter().all(|v| bound.contains(v)) {
+                            mask |= 1 << i;
+                            args.push(t.clone());
+                        } else if let T::Var(v) = t {
+                            if let Some(j) = l.args[..i].iter().position(|u| matches!(u, T::Var(w) if w == v)) {
+                                eqs.push((i, j));
+                            }
+                        }
+                    }
+                    let name = call_name(&l.rel, mask, &eqs);
+                    out.push(RRule { text: format!("{} of {}", name, r.text), head: RawLit { rel: name, args }, body: before.clone(), nvars: r.nvars, names: r.names.clone(), added: 0 });
+                }
+            }
+            if matches!(b, RB::Pos(_) | RB::Op(..)) {
+                pos_binds(b, &mut bound);
+                before.push(b.clone());
+            }
+        }
+        out
+    };
+    let mut todo: Vec<RRule> = rules.iter().flat_map(|r| calls_of(r, &[], None)).collect();
+    // a tree walked reads its edges whole: asked with nothing bound
+    for t in walked.iter().filter(|t| on_demand.contains(*t)) {
+        let name = call_name(t, 0, &[]);
+        todo.push(RRule { text: format!("{name} of the walk"), head: RawLit { rel: name, args: Vec::new() }, body: Vec::new(), nvars: 0, names: Vec::new(), added: 0 });
+    }
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut made: Vec<RRule> = Vec::new();
+    let mut answered: BTreeSet<(String, String)> = BTreeSet::new();
+    while let Some(c) = todo.pop() {
+        // one call rule for each body it is made from: the same reader under another call, or in another book,
+        // asks other values
+        if !seen.insert(format!("{}|{}|{:?}", c.head.rel, c.text, c.body)) {
+            continue;
+        }
+        let (name, mask) = (c.head.rel.clone(), c.head.args.len());
+        let _ = mask;
+        let (m, rel) = name.trim_start_matches("$call").split_once('|').unwrap();
+        let mut parts = m.split('=');
+        let mask = u64::from_str_radix(parts.next().unwrap(), 16).unwrap();
+        let eqs: Vec<(usize, usize)> = parts.map(|e| e.split_once('.').map(|(i, j)| (i.parse().unwrap(), j.parse().unwrap())).unwrap()).collect();
+        made.push(c);
+        // each rule of the relation, asked with those positions bound
+        for u in unsafe_rules.iter().filter(|u| u.head.rel == rel) {
+            if !answered.insert((name.clone(), u.text.clone())) {
+                continue;
+            }
+            let args: Vec<T> = u.head.args.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, t)| t.clone()).collect();
+            let mut bound = Vec::new();
+            args.iter().for_each(|t| t.vars(&mut bound));
+            let call = RB::Pos(RawLit { rel: name.clone(), args });
+            let mut body = vec![call.clone()];
+            body.extend(u.body.iter().cloned());
+            let answered_rule = RRule { text: u.text.clone(), head: u.head.clone(), body, nvars: u.nvars, names: u.names.clone(), added: 0 };
+            // a negation still unsafe under this call: left out for it
+            let mut all = bound_by(&answered_rule.body, bound.clone());
+            let mut need = Vec::new();
+            for b in &u.body {
+                if let RB::Neg(l) = b {
+                    l.args.iter().for_each(|t| t.vars(&mut need));
+                }
+            }
+            let free = |v: &u16| all.contains(v) || u.names.get(*v as usize).is_some_and(|n| n.starts_with('_'));
+            if !need.iter().all(free) {
+                continue;
+            }
+            // the positions the call asks equal are equal in the answer: bound by one another where one is
+            let mut answered_rule = answered_rule;
+            let mut eqs: Vec<(T, T)> = eqs.iter().map(|&(i, j)| (u.head.args[i].clone(), u.head.args[j].clone())).filter(|(a, b)| a != b).collect();
+            let known = |t: &T, all: &[u16]| {
+                let mut vs = Vec::new();
+                t.vars(&mut vs);
+                vs.iter().all(|v| all.contains(v))
+            };
+            while let Some(k) = eqs.iter().position(|(a, b)| known(a, &all) || known(b, &all)) {
+                let (a, b) = eqs.remove(k);
+                a.vars(&mut all);
+                b.vars(&mut all);
+                answered_rule.body.push(RB::Op("=".into(), a, b));
+            }
+            // a head variable the call and the body leave unbound is open: the answer holds for any value there
+            let mut open: Vec<u16> = Vec::new();
+            u.head.args.iter().for_each(|t| t.vars(&mut open));
+            open.retain(|v| !all.contains(v));
+            open.sort();
+            open.dedup();
+            // an open place inside a term of the head has no instance a reader can take: left out for this call
+            let mut nested = Vec::new();
+            u.head.args.iter().filter(|t| !matches!(t, T::Var(_))).for_each(|t| t.vars(&mut nested));
+            if open.iter().any(|v| nested.contains(v)) {
+                continue;
+            }
+            for v in open {
+                answered_rule.body.push(RB::Op("=".into(), T::Var(v), T::Const(crate::mesh::eval::any())));
+            }
+            answered_rule.body.extend(eqs.into_iter().map(|(a, b)| RB::Op("=".into(), a, b)));
+            answered_rule.added = answered_rule.body.len() - u.body.len() - 1;
+            todo.extend(calls_of(u, &bound, Some(call)));
+            rules.push(answered_rule);
+        }
+    }
+    rules.extend(made);
+    unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
+}
+
+fn rb_reads(b: &RB, prefix: &str) -> bool {
+    match b {
+        RB::Pos(l) | RB::Neg(l) => l.rel.starts_with(prefix),
+        RB::Agg(a) => a.body.iter().any(|x| rb_reads(x, prefix)),
+        RB::Op(..) => false,
+    }
+}
+
+/// The variables a body binds, given those bound as it starts: a test binds a side only once the other is known.
+fn bound_by(body: &[RB], mut all: Vec<u16>) -> Vec<u16> {
+    let known = |t: &T, all: &[u16]| {
+        let mut vs = Vec::new();
+        t.vars(&mut vs);
+        vs.iter().all(|v| all.contains(v))
+    };
+    loop {
+        let n = all.len();
+        for b in body {
+            match b {
+                RB::Pos(_) | RB::Agg(_) => crate::mesh::plan::pos_binds(b, &mut all),
+                RB::Op(op, l, r) if (op == "is" || op == "in") && known(r, &all) => l.vars(&mut all),
+                RB::Op(op, l, r) if op == "=" && known(r, &all) => l.vars(&mut all),
+                RB::Op(op, l, r) if op == "=" && known(l, &all) => r.vars(&mut all),
+                _ => {}
+            }
+        }
+        all.sort();
+        all.dedup();
+        if all.len() == n {
+            return all;
+        }
+    }
+}
+
+/// THE TAGS, as the current engine has lowered them (`tag::lower`, before its rules reach here): each rule into a tag
+/// multiplies its tags by its semiring's function of `is`, a counting tag sums the derivations of `p@count`. An
+/// idempotent tag is then the order lattice of its sum; counting is refused inside its own recursion.
+fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String, BTreeSet<String>>, lattices: &mut Vec<(String, usize, String)>) -> Result<(), String> {
+    // an idempotent tag is the order lattice of its sum; counting is refused inside its own recursion
+    for (name, a) in decls {
+        for b in books.get(name).into_iter().flatten() {
+            let rel = rel_name(name, b);
+            let Some(ar) = rules.iter().find(|r| r.head.rel == rel).map(|r| r.head.args.len()) else { continue };
+            if ar == 0 {
+                return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
+            }
+            if matches!(a.as_str(), "tropical" | "viterbi" | "trust") {
+                crate::mesh::why::TAGS.lock().unwrap().insert(rel.clone(), a.clone());
+            }
+            match a.as_str() {
+                "tropical" => lattices.push((rel, ar, "min".into())),
+                "viterbi" | "trust" => lattices.push((rel, ar, "max".into())),
+                _ => {
+                    let c = rel.replacen('[', "@count[", 1);
+                    let mut reach: BTreeSet<String> = BTreeSet::new();
+                    let mut todo = vec![c.clone()];
+                    while let Some(x) = todo.pop() {
+                        for r in rules.iter().filter(|r| r.head.rel == x) {
+                            let mut ls = Vec::new();
+                            for b in &r.body {
+                                match b {
+                                    RB::Pos(l) | RB::Neg(l) => ls.push(l.rel.clone()),
+                                    RB::Agg(g) => g.body.iter().for_each(|b| if let RB::Pos(l) | RB::Neg(l) = b { ls.push(l.rel.clone()) }),
+                                    _ => {}
+                                }
+                            }
+                            for l in ls {
+                                if l == rel || l == c {
+                                    return Err(format!("program rejected: tag {name} ({a}) is inside its own recursion: the counting semiring is not p-stable, so a derivation count through a recursion need not settle"));
+                                }
+                                if reach.insert(l.clone()) {
+                                    todo.push(l);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}

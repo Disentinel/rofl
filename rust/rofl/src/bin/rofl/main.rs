@@ -25,6 +25,7 @@ mod explain;
 mod kept;
 mod load;
 mod memory;
+mod mesh;
 mod progress;
 mod nb;
 mod place;
@@ -80,6 +81,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
     }).collect()
 }
 
+/// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
 fn run(args: Vec<String>) {
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
@@ -109,6 +111,7 @@ fn run(args: Vec<String>) {
             load::verb(args)
         }
         "explain" => explain::main(args),
+        "mesh" => mesh::main(args),
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),
@@ -156,6 +159,8 @@ fn main() {
     hold_freed(true);
     #[cfg(unix)]
     let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
+    #[cfg(unix)]
+    seed::init_spill();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));

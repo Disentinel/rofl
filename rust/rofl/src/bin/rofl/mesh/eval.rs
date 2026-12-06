@@ -1,0 +1,4689 @@
+//! One worker of the evaluation, the same on a thread and on a node. A time is (layer, round, hop): a new fact
+//! of round r is put into the arrangements at hop 0 of round r+1 and starts its plans when every worker is past
+//! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
+//! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
+
+use crate::mesh::plan::{AggDef, Program, Step, Ver, B, M, T};
+use crate::mesh::store::{Arrangement, Ins, Order, Set};
+use crate::mesh::val::{self, Val};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+pub struct Msg {
+    pub to: u32,
+    pub data: Vec<u64>,
+}
+
+const DER: u64 = 1 << 60;
+const INS: u64 = 2 << 60;
+const PRB: u64 = 3 << 60;
+/// The words a worker's outboxes hold before it stops firing to send them.
+const OUT_CAP: usize = 1 << 22;
+const DCT: u64 = 4 << 60;
+/// The key hashes of a row placed in another process, for a reader's presence check.
+const FAR: u64 = 5 << 60;
+/// A fact a change took out (or held after all), told to every worker: [MARK | held, its id].
+const MARK: u64 = 6 << 60;
+/// A row a change takes out of an arrangement: [KILL | store, row].
+const KIL: u64 = 7 << 60;
+/// An aggregate's group whose members a change moved, told to the worker that folds it: [RFD | into, key].
+const RFD: u64 = 8 << 60;
+const KIND: u64 = 15 << 60;
+/// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
+const UNKBIT: u64 = 1 << 59;
+/// A derivation a negation broke, sent to its fact's owner.
+const NEGBIT: u64 = 1 << 58;
+/// In a news entry: the row is of the relation's unknowns.
+const UNEWS: u32 = 1 << 31;
+/// In a news entry: the row starts the plans that negate its relation.
+const NNEWS: u32 = 1 << 30;
+/// In a round's news, a pair of a tree's closure a change took out or brought, by its place in the tree's `gone` then `come`.
+const PNEWS: u32 = 1 << 29;
+
+/// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
+pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+pub fn tick() -> i64 {
+    TICK.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The value a hole left unknown: where a tuple's argument was not bound, or a group's value could not be had.
+pub fn unk() -> Val {
+    static U: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
+    *U.get_or_init(|| val::dict().atom("$unknown_value"))
+}
+
+/// An open argument: what an answer on demand leaves unbound holds for any value. A row of it matches every value there.
+pub fn any() -> Val {
+    static A: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
+    *A.get_or_init(|| val::dict().atom("$any_value"))
+}
+
+fn has_unk(t: &T, slots: &[Val]) -> bool {
+    match t {
+        T::Var(v) => crate::mesh::label::wild(slots[*v as usize]),
+        T::Const(c) => *c == unk(),
+        T::Func(_, a) => a.iter().any(|x| has_unk(x, slots)),
+    }
+}
+
+/// Whether an unknown row's value `r` could be what a premise asks, `k`: equal, or either not known, a labeled one
+/// unless it is known not to be the other.
+fn meets(r: Val, k: Val) -> bool {
+    r == k || r == unk() || k == unk() || crate::mesh::label::is_label(k) || crate::mesh::label::is_label(r) && crate::mesh::label::admits(r, k)
+}
+
+/// A row of unknowns against what a premise asks: its unknown value matches anything, and binds unknown.
+fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    let u = unk();
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => meets(v, slots[*s as usize]),
+        M::Is(c) => meets(v, *c),
+        M::Pat(t, fresh) => {
+            if crate::mesh::label::wild(v) {
+                for f in fresh {
+                    slots[*f as usize] = u;
+                }
+                true
+            } else {
+                pattern(t, v, fresh, &mut 0, slots)
+            }
+        }
+    }
+}
+
+/// Marks a relation of the facts given whose rows are unknown.
+pub const UNKNOWN_FACT: usize = 1 << 40;
+/// An unknown fact a tick before staged: a lattice's cell it falls in is a hole of this tick.
+pub const STAGED_UNKNOWN: usize = 1 << 41;
+
+/// The store of a relation's unknowns: after every arrangement, one per relation, all of it with one worker.
+pub fn ustore(prog: &Program, rel: usize) -> usize {
+    prog.stores.len() + rel
+}
+
+/// THE MEMORY WALL met (`rofl::engine::MEMORY_FULL`, set by the watcher) is answered by the spill (mesh/spill.rs):
+/// the world goes on with its columns on disk. Only where the spill cannot (the disk full too, or `ROFL_SPILL=0`)
+/// is no fact derived after it, and the world ends as at a step wall, its answers partial, with the hole
+/// `memory_exhausted`.
+pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[inline]
+pub fn mem_walled() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    if MEM_WALL.load(Relaxed) {
+        return true;
+    }
+    if rofl::engine::MEMORY_FULL.load(Relaxed) {
+        if crate::mesh::spill::press() {
+            return false;
+        }
+        if rofl::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
+            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", rofl::engine::spill_dir().display());
+        }
+        MEM_WALL.store(true, Relaxed);
+        rofl::engine::MEMORY_STOPPED.store(true, Relaxed);
+        return true;
+    }
+    false
+}
+
+pub fn trace() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
+}
+
+pub fn trace_start() -> &'static std::time::Instant {
+    static T: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    T.get_or_init(std::time::Instant::now)
+}
+
+pub fn time(s: u64, r: u64, h: u64) -> u64 {
+    (s << 40) | (r << 8) | h
+}
+pub fn round_of(t: u64) -> u64 {
+    t & !0xff
+}
+pub fn stratum_of(t: u64) -> u64 {
+    (t >> 40) & 0xffff
+}
+/// A change given after the fixpoint: its time is above every layer's.
+pub fn epoch_of(t: u64) -> u64 {
+    t >> 56
+}
+/// A change goes each layer four times: what may go (OVER), what of it is held after all (HELD), what goes leaves
+/// (KILL), what comes (ADD). Before the first change every time is ADD.
+pub const OVER: u64 = 0;
+pub const HELD: u64 = 1;
+pub const KILL: u64 = 2;
+pub const ADD: u64 = 3;
+pub fn phase(t: u64) -> u64 {
+    if epoch_of(t) > 0 {
+        stratum_of(t) % 4
+    } else {
+        ADD
+    }
+}
+/// The layer of rules time `t` is in.
+pub fn rule_layer(t: u64) -> u64 {
+    if epoch_of(t) > 0 {
+        stratum_of(t) / 4
+    } else {
+        stratum_of(t)
+    }
+}
+/// A derivation of fact `f` a negation broke, by the fact and the derivation.
+fn broken_key(f: u64, w: &[u64]) -> u64 {
+    val::hash_row(11, w).rotate_left(17) ^ f
+}
+
+/// How a negation reads at `cur`: as the world stood before the change while what may go is found, else as it is.
+fn view(cur: u64) -> (Ver, u64) {
+    if phase(cur) < ADD {
+        (Ver::Before, cur & !((1 << 56) - 1))
+    } else {
+        (Ver::All, 0)
+    }
+}
+/// What a premise read as old reads at `cur`: in a change's round 0 everything before the change, else its round.
+fn old_at(cur: u64) -> u64 {
+    if epoch_of(cur) > 0 && (cur >> 8) & 0xffff_ffff == 0 {
+        cur & !((1 << 56) - 1)
+    } else {
+        cur
+    }
+}
+fn next_round(t: u64) -> u64 {
+    round_of(t) + 256
+}
+
+/// Where a layer's first pass is: the plan, the row known and the row unknown it reads next, and how many rows
+/// each relation had when the layer started.
+pub struct Pass {
+    s: u64,
+    at: usize,
+    i: usize,
+    u: usize,
+    ns: Vec<usize>,
+    us: Vec<usize>,
+}
+
+#[derive(Default, Clone)]
+pub struct Stats {
+    pub rounds: u64,
+    pub firings: u64,
+    pub derived: u64,
+    /// Firings not yet charged to the budget, which counts steps.
+    pub charged: u64,
+    pub sent: u64,
+    pub probes: u64,
+    pub reads: u64,
+    pub seal_ns: u64,
+    /// Rows read by each plan, under MESH_TRACE.
+    pub by_plan: Vec<u64>,
+    /// What each rule and premise cost, where a rule reads the book `profile`.
+    pub prof: Option<Box<Prof>>,
+}
+
+/// The profile's counts: per plan and step the partial rows that reached it, the rows read there and its widest
+/// read; per plan the solutions concluded; per rule the rows new and the solutions that added nothing; the rounds
+/// each rule fired in, and whether over the whole store.
+#[derive(Default, Clone)]
+pub struct Prof {
+    pub steps: Vec<Vec<[u64; 3]>>,
+    pub conc: Vec<u64>,
+    pub fresh: Vec<u64>,
+    pub again: Vec<u64>,
+    pub fired: crate::mesh::HashSet<(usize, u64, bool)>,
+    pub whole: bool,
+}
+
+pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+impl Prof {
+    pub fn new(prog: &Program) -> Prof {
+        Prof {
+            steps: prog.plans.iter().map(|p| vec![[0; 3]; p.steps.len()]).collect(),
+            conc: vec![0; prog.plans.len()],
+            fresh: vec![0; prog.rules.len()],
+            again: vec![0; prog.rules.len()],
+            ..Prof::default()
+        }
+    }
+}
+
+pub struct Cx {
+    /// Per worker, how much of the values this process made it was told of.
+    pub told: Vec<usize>,
+    /// The workers of this process: `me` and its neighbours read one another's arrangements; any other is reached
+    /// by a message.
+    pub threads: usize,
+    /// Per store, whether every process keeps all of its rows: a closure's edges, which its walk reads whole.
+    pub repl: Vec<bool>,
+    /// The open answer a plan started from, and the variable each of its open places bound: a key it meets one at
+    /// asks the instances its rows name.
+    open_src: Option<(usize, Vec<Val>, Vec<(u16, usize)>)>,
+    /// Per widened hull's cell: the improvements its recursion made, the ends the widening raised, and in a
+    /// descent the join of what the rules contribute to it from its held value.
+    pub wsteps: crate::mesh::HashMap<(usize, Vec<Val>), u64>,
+    pub widened: crate::mesh::HashMap<(usize, Vec<Val>), (bool, bool)>,
+    /// Each widening a cell took: the value before, the contribution, their join and what it was widened to.
+    pub wlog: crate::mesh::HashMap<(usize, Vec<Val>), Vec<[Val; 4]>>,
+    pub fresh: crate::mesh::HashMap<(usize, Vec<Val>), Val>,
+    /// In a descent, the relations whose rules faulted: what they would have given is unknown.
+    pub faulted: crate::mesh::HashSet<usize>,
+    /// The conclusions for the next tick a hole left unknown, and whether a fault did.
+    pub next_holes: Vec<(usize, Vec<Val>, bool)>,
+    /// Where in the rule's body, as written, the fault at hand was met.
+    pub fault_at: usize,
+    /// The groups each aggregate was asked for, found or not, where the cells are reflected.
+    pub asked: crate::mesh::HashSet<(usize, Vec<Val>, bool)>,
+    pub me: usize,
+    pub peers: usize,
+    pub sets: Vec<Set>,
+    /// The census (rows, hash) of a relation whose rows were let go once no layer above read it.
+    pub gone: Vec<Option<(usize, u64)>>,
+    /// New facts by the round they start in.
+    pub news: BTreeMap<u64, Vec<(u32, u32)>>,
+    /// The round's firing stopped to send and goes on at the next call.
+    pub resumed: bool,
+    /// Each relation's rows when the change now evaluated came, and the layer its rows were last fired at.
+    pub epoch_n: Vec<usize>,
+    pub epoch_at: u64,
+    pub epoch: u64,
+    /// In a change that takes facts out: every fact a derivation of which reads one taken out, the ones of them held
+    /// by another derivation (by id, as every worker is told), this worker's of them, and the given ones taken out.
+    pub over: crate::mesh::HashSet<u64>,
+    pub held: crate::mesh::HashSet<u64>,
+    pub over_rows: Vec<(u32, u32)>,
+    pub retracted: crate::mesh::HashSet<u64>,
+    /// The derivations a fact added under a negation broke (by the fact and the derivation), the rows this change
+    /// took out, and whether the firing now is one a negated premise started.
+    pub broken: crate::mesh::HashSet<u64>,
+    /// A fact that stands on nothing of its own layer goes only when every derivation of it is broken: the
+    /// derivations found broken, and how many of each fact.
+    counted: crate::mesh::HashSet<u64>,
+    nbroken: crate::mesh::HashMap<u64, u32>,
+    /// A fact of a recursion stands on one derivation whose premises stood before it, each so in turn: its first,
+    /// or the one a change held it by. It may go only when that one breaks.
+    founded: crate::mesh::HashMap<u64, u64>,
+    pub gone_rows: Vec<(u32, u32)>,
+    pub negseed: bool,
+    /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
+    pub folded: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
+    /// The groups a change moved, folded again as the layer takes what comes.
+    pub refold: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// The groups a change gave members to, and those it left with none: what reads them empty goes, or comes, in
+    /// the reader's layer.
+    pub empty_gone: Vec<(usize, Vec<Val>)>,
+    pub empty_come: Vec<(usize, Vec<Val>)>,
+    /// A layer's first pass, where it stopped to send.
+    pub pass: Option<Pass>,
+    /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
+    pub inserts: BTreeMap<u64, Vec<u64>>,
+    /// The last ask of the spill to move columns to disk this worker answered (mesh/spill.rs).
+    pub spill_seen: u64,
+    pub out_hop: Vec<Vec<u64>>,
+    pub out_round: Vec<Vec<u64>>,
+    pub stats: Stats,
+    row: Vec<Val>,
+    /// The premises of the solution at hand, by their place in the rule's body.
+    prem: Vec<Prem>,
+    wbuf: Vec<u64>,
+    /// Per relation the tuples a hole left unknown, each once; how deep the solution at hand reads one.
+    pub usets: Vec<Set>,
+    unk: u32,
+    /// How many undecided negations the solution at hand passed: its conclusion's support is withdrawn.
+    wd: u32,
+    /// How many unknowns not plain the solution at hand read.
+    np: u32,
+    /// How many plain unknowns the solution at hand read positively: what it concludes withdraws nothing.
+    pp: u32,
+    /// How many withdrawn values the solution at hand read positively: what it concludes is withdrawn as well.
+    wdp: u32,
+    /// The lattice cells read unknown by the solution at hand.
+    ulat: Vec<(usize, Vec<Val>)>,
+    /// The unknown tuples the solution at hand read.
+    uread: Vec<(usize, Vec<Val>)>,
+    /// The fault at hand came before its lattice head's key was bound: it holes every cell.
+    fault_whole: bool,
+    /// The fault of a builtin the solution at hand passed, unknown: said as a hole where it concludes.
+    fault: Option<&'static str>,
+    /// The unknowns the solution at hand read, as shrug targets: what an unknown it concludes is reached from.
+    usrc: Vec<Val>,
+    /// The labeled unknowns the solution at hand read, and the undecided steps it passed.
+    ulabs: Vec<Val>,
+    unsure: u32,
+    /// Each threshold group's members so far.
+    counts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    /// Each threshold group's members not known to be there.
+    ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    /// Per key of a subsumptive relation, the values no other value given here dominates.
+    fronts: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    /// The values each cell's front dominated, as they came.
+    dom_seen: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
+    /// The rows a dominance body reads, by relation name, taken whole once the layers below are done.
+    dom_rows: DomRows,
+    /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
+    /// done and it does not.
+    pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
+    /// The subsumptive relations whose dominance bodies' rows are read; a value that comes before is held for then.
+    dom_ready: crate::mesh::HashSet<usize>,
+    /// The `unknown(A)` notes held until A's layer is done.
+    pending_meta: Vec<(usize, Vec<Val>, usize)>,
+    /// A threshold's groups with members that may be there, read in a layer above: counted once their layer is done.
+    pending_thr: Vec<(usize, Vec<Val>)>,
+    dom_wait: Vec<(usize, Vec<Val>, u64, Vec<u64>)>,
+}
+
+pub type DomRows = crate::mesh::HashMap<String, crate::mesh::HashSet<Vec<Val>>>;
+
+/// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
+/// of tree `t`'s closure.
+#[derive(Clone, Copy)]
+enum Prem {
+    None,
+    Row(*const Val, u32, u32),
+    Pair(u32, Val, Val),
+    /// A premise read in another process, by its id.
+    Fid(u64),
+}
+
+/// The solution at hand sent on to worker `o` of another process, which holds what step `k` reads: its variables,
+/// and in a witnessed world the premises read so far, by their ids.
+fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usize) {
+    cx.stats.probes += 1;
+    let rule = &prog.rules[prog.plans[p].rule];
+    let mut out = std::mem::take(&mut cx.out_hop[o]);
+    out.push(PRB | if cx.negseed { NEGBIT } else { 0 } | (p as u64) << 16 | k as u64);
+    out.extend_from_slice(&slots[..rule.nvars]);
+    if prog.wit {
+        let mut row = [0u64; 32];
+        // only the premises this solution has read: the others hold what an earlier solution read, and a row of
+        // one may be gone (a pointer into a store grown since, or into a row made for that solution alone)
+        let plan = &prog.plans[p];
+        let read = |i: usize| (plan.src.is_some() && plan.src_at == i) || plan.steps[..k].iter().any(|s| s.at() == i);
+        for i in 0..rule.body.len() {
+            match if read(i) { cx.prem[i] } else { Prem::None } {
+                Prem::None => out.extend([0, 0, 0]),
+                Prem::Fid(f) => out.extend([1, f, 0]),
+                Prem::Row(ptr, st, rel) => {
+                    let w = prog.rels[rel as usize].arity;
+                    let r = unsafe { std::slice::from_raw_parts(ptr, w) };
+                    let f = if st == u32::MAX {
+                        fid(rel as usize, r)
+                    } else {
+                        for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                            row[c] = r[j];
+                        }
+                        fid(rel as usize, &row[..w])
+                    };
+                    out.extend([1, f, 0]);
+                }
+                Prem::Pair(t, a, b) => out.extend([2 | (t as u64) << 8, a, b]),
+            }
+        }
+    }
+    cx.out_hop[o] = out;
+}
+
+/// The id of a fact in a witness: its hash, the top bit clear for the marks below.
+#[inline]
+pub fn fid(rel: usize, row: &[Val]) -> u64 {
+    val::hash_row((rel as u64) << 32 | 7, row) >> 1
+}
+
+/// The rule of a fact that was given, and of one an aggregate folded.
+pub const AXIOM: u64 = u32::MAX as u64;
+pub const FOLDED: u64 = u32::MAX as u64 - 1;
+/// In a witness, a pair of tree `t`'s closure: `PAIR | t`, then the ancestor and the descendant.
+pub const PAIR: u64 = 1 << 63;
+/// In a witness, a premise of no fact: an aggregate's empty group.
+pub const NONE: u64 = PAIR | 0xffff_ffff;
+
+/// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
+fn folded(prog: &Program, rel: usize) -> bool {
+    prog.rels[rel].lat.is_some() || prog.aggs.iter().any(|a| a.into == rel) || prog.rels.iter().any(|r| r.thr == Some(rel)) || prog.agg_heads.contains(&rel)
+}
+
+/// Whether the unknown `row` of `rel` exists in every completion, and the labeled unknowns it rests on.
+fn row_labels(prog: &Program, rel: usize, row: &[Val]) -> (bool, Vec<Val>) {
+    if !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+        return (false, Vec::new());
+    }
+    match prog.row_labels.lock().unwrap().get(&fid(rel, row)) {
+        Some((labs, sure)) => (*sure, labs.clone()),
+        None => (crate::mesh::label::sure_row(row), crate::mesh::label::unks_in(row)),
+    }
+}
+
+/// Whether a premise asks a value a labeled one of the unknown `row` meets: the solution holds only where it is.
+fn src_cond(src: &[M], row: &[Val]) -> bool {
+    src.iter().zip(row).any(|(m, v)| matches!(m, M::Is(c) if c != v && crate::mesh::label::is_label(*v)))
+}
+
+/// Whether the unknown `row` of `rel` only faults reached.
+fn plain(prog: &Program, rel: usize, row: &[Val]) -> bool {
+    prog.plain.lock().unwrap().contains(&fid(rel, row))
+}
+
+/// What reading the unknown `row` of `rel` withdraws: a lattice's value always, a fold's where not only faults
+/// reached it, as the current engine carries a plain unknown with no hole on what reads it.
+fn withdraws(prog: &Program, rel: usize, row: &[Val]) -> u32 {
+    (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row) || prog.wd_rows.lock().unwrap().contains(&fid(rel, row))) as u32
+}
+
+/// The lattice whose value `rel` holds, and its key's length.
+fn lat_of(prog: &Program, rel: usize) -> Option<(usize, usize)> {
+    let r = prog.rels.iter().position(|x| x.fin == Some(rel)).unwrap_or(rel);
+    prog.rels[r].lat.as_ref().and(prog.rels[r].own).map(|k| (r, k))
+}
+
+/// Whether every worker's arrangements hold `row` of `rel`.
+fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize, row: &[Val]) -> bool {
+    let Some(&st) = prog.rels[rel].stores.first() else { return false };
+    let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+    let k0 = prog.stores[st].ks[0];
+    let o = owner_key(prog, st, &srow, peers).min(arrs.len() - 1);
+    let mut known = false;
+    arrs[o][st].look(0, &srow[..k0], Ver::All, 0, |r| known |= r == &srow[..]);
+    known
+}
+
+/// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
+/// read all of them during a round.
+pub type Shards = Arc<Vec<RwLock<Vec<Arrangement>>>>;
+
+pub struct Worker {
+    pub prog: Arc<Program>,
+    pub shards: Shards,
+    pub cx: Cx,
+    /// Per relation, as new and as negated: the plans its new rows start in the layer last fired.
+    starts: Vec<Option<(u32, Starts)>>,
+}
+
+/// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
+/// also by that constant, so that a known row is set against only the plans whose constant it has.
+struct Starts {
+    all: Vec<usize>,
+    col: usize,
+    by: crate::mesh::HashMap<Val, Vec<usize>>,
+    rest: Vec<usize>,
+}
+
+impl Starts {
+    fn new(prog: &Program, plans: &[usize], s: u32) -> Starts {
+        let all: Vec<usize> = plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
+        let src = |p: usize| &prog.plans[p].src.as_ref().unwrap().1;
+        let width = all.iter().map(|&p| src(p).len()).max().unwrap_or(0);
+        let is_at = |p: usize, c: usize| match src(p).get(c) {
+            Some(M::Is(v)) => Some(*v),
+            _ => None,
+        };
+        let col = (0..width).max_by_key(|&c| all.iter().filter(|&&p| is_at(p, c).is_some()).count()).filter(|&c| all.iter().filter(|&&p| is_at(p, c).is_some()).count() > 1).unwrap_or(usize::MAX);
+        let (mut by, mut rest) = (crate::mesh::HashMap::<Val, Vec<usize>>::default(), Vec::new());
+        if col != usize::MAX {
+            for &p in &all {
+                match is_at(p, col) {
+                    Some(v) => by.entry(v).or_default().push(p),
+                    None => rest.push(p),
+                }
+            }
+        }
+        Starts { all, col, by, rest }
+    }
+
+    /// The plans a row starts, in their order: of a known row only those whose constant at `col` it has.
+    fn of(&self, row: &[Val], known: bool, out: &mut Vec<usize>) {
+        out.clear();
+        if !known || self.col == usize::MAX || self.col >= row.len() {
+            out.extend_from_slice(&self.all);
+            return;
+        }
+        let (a, b) = (self.by.get(&row[self.col]).map_or(&[][..], |v| &v[..]), &self.rest[..]);
+        let (mut i, mut j) = (0, 0);
+        while i < a.len() || j < b.len() {
+            if j == b.len() || i < a.len() && a[i] < b[j] {
+                out.push(a[i]);
+                i += 1;
+            } else {
+                out.push(b[j]);
+                j += 1;
+            }
+        }
+    }
+}
+
+pub fn shards(prog: &Program, peers: usize) -> Shards {
+    Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).chain(prog.rels.iter().map(|r| Arrangement::new(r.arity, vec![0]))).collect())).collect())
+}
+
+macro_rules! read_all {
+    ($shards:expr, $g:ident, $sh:ident) => {
+        let $g: Vec<_> = $shards.iter().map(|s| s.read().unwrap()).collect();
+        let $sh: Vec<&Vec<Arrangement>> = $g.iter().map(|x| &**x).collect();
+    };
+}
+
+/// The rules that read group `key` of aggregate value `rel` as empty, fired: as derivations a change broke (`broken`,
+/// the group now has members) or as new ones (it has none left).
+fn fire_empty(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, rel: usize, key: &[Val], r: u64, broken: bool) {
+    let s = rule_layer(r) as u32;
+    let mut slots = vec![0u64; 64];
+    for &p in &prog.rels[rel].deltas {
+        let plan = &prog.plans[p];
+        let B::Agg(ai, _) = prog.rules[plan.rule].body[plan.src_at] else { continue };
+        let Some(empty) = prog.aggs[ai].empty.filter(|_| prog.aggs[ai].read == rel && prog.rules[plan.rule].stratum == s) else { continue };
+        let (_, src) = plan.src.as_ref().unwrap();
+        let row: Vec<Val> = key.iter().copied().chain([empty]).collect();
+        if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
+            cx.negseed = broken;
+            cx.prem[plan.src_at] = Prem::None;
+            exec(prog, sh, cx, p, 0, &mut slots, r);
+            cx.negseed = false;
+        }
+    }
+}
+
+#[inline]
+/// The worker a store's rows of `key` are kept by: cut by its shortest key.
+fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
+    if peers == 1 {
+        return 0;
+    }
+    let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
+    placed(val::hash_row(store as u64 + 1, &key[..k]), key.first().filter(|_| k > 0).copied(), peers)
+}
+
+fn far_key(st: usize, key: &[Val]) -> u64 {
+    val::hash_row((st as u64 + 1) << 32, key)
+}
+
+/// The processes of the world: a value with a home is placed in its home's process.
+pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
+/// The process of each home, as `place_homes` dealt them: read on every placement, written once before a run.
+static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::atomic::AtomicU16::new(0) }; 1 << 16];
+
+/// Deals the homes to `procs` processes by what the world gives of each, `weight[m]` the values of home `m` in
+/// the given facts: the heaviest first, each to the process holding least so far. A home is a file, and files
+/// are of very unequal size: dealt by its hash alone, the few largest fall where they fall, and one process holds
+/// half again what another does (vs/platform on 3: 1.95 M nodes against 1.37 M). Every process reads the same
+/// world, so every process deals the same; a home the world does not give is dealt by its hash. Returns a
+/// fingerprint of the deal, for the processes to see they agree.
+pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
+    use std::sync::atomic::Ordering::Relaxed;
+    let procs = procs.max(1);
+    for (m, p) in HOME_PROC.iter().enumerate() {
+        p.store((m % procs) as u16, Relaxed);
+    }
+    let mut homes: Vec<usize> = (0..HOME_PROC.len()).filter(|&m| weight.get(m).is_some_and(|&w| w > 0)).collect();
+    homes.sort_unstable_by(|&a, &b| weight[b].cmp(&weight[a]).then(a.cmp(&b)));
+    // a home too large to be dealt whole is spread over every process by its keys' hashes: what is derived of a
+    // file grows faster than the file, so a deal of whole files even in what is given is not even in what is
+    // derived (vs/platform on 3, every file whole: nodes 1.57 M in each process, may_be[flow] 3.78 M in the one
+    // holding the largest file against 1.63 M and 1.66 M)
+    let total: u64 = homes.iter().map(|&m| weight[m]).sum();
+    let limit = total / (procs as u64 * home_split());
+    let mut load = vec![0u64; procs];
+    for m in homes {
+        if procs > 1 && weight[m] > limit {
+            HOME_PROC[m].store(SPREAD, Relaxed);
+            continue;
+        }
+        let p = (0..procs).min_by_key(|&p| (load[p], p)).unwrap();
+        load[p] += weight[m];
+        HOME_PROC[m].store(p as u16, Relaxed);
+    }
+    val::hash_row(procs as u64, &HOME_PROC.iter().map(|p| p.load(Relaxed) as u64).collect::<Vec<_>>())
+}
+
+/// A home dealt to no one process: its keys are placed by their hashes alone.
+const SPREAD: u16 = u16::MAX;
+
+/// How many whole homes of the largest size a process's share holds at least: a home of more than 1/k of a share
+/// is spread. ROFL_HOME_SPLIT, 8 by default: with every home dealt whole under an eighth of a share, the deal of
+/// the given facts is within an eighth of even, and what is derived has room to grow unevenly within that.
+fn home_split() -> u64 {
+    std::env::var("ROFL_HOME_SPLIT").ok().and_then(|v| v.parse().ok()).filter(|&k| k > 0).unwrap_or(8)
+}
+
+/// The worker of hash `h`, its process the home of `first` where it has one.
+#[inline]
+fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
+    let procs = PROCS.load(std::sync::atomic::Ordering::Relaxed);
+    match first.and_then(val::home) {
+        Some(m) if procs > 1 => match HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) {
+            SPREAD => (h % peers as u64) as usize,
+            p => {
+                let threads = peers / procs;
+                p as usize * threads + (h % threads as u64) as usize
+            }
+        },
+        _ => (h % peers as u64) as usize,
+    }
+}
+#[inline]
+fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
+    if peers == 1 {
+        return 0;
+    }
+    placed(val::hash_row((rel as u64) << 32 | 7, row), row.first().copied(), peers)
+}
+
+struct Ops {
+    add: Val,
+    sub: Val,
+    mul: Val,
+    div: Val,
+    modulo: Val,
+    min: Val,
+    max: Val,
+}
+
+fn ops() -> &'static Ops {
+    static O: std::sync::OnceLock<Ops> = std::sync::OnceLock::new();
+    O.get_or_init(|| {
+        let d = val::dict();
+        Ops { add: d.atom("+"), sub: d.atom("-"), mul: d.atom("*"), div: d.atom("/"), modulo: d.atom("mod"), min: d.atom("min"), max: d.atom("max") }
+    })
+}
+
+/// A term's value: a compound term is built, never computed.
+#[inline]
+pub fn build(t: &T, slots: &[Val]) -> Val {
+    match t {
+        T::Var(v) => slots[*v as usize],
+        T::Const(c) => *c,
+        T::Func(name, args) if args.len() <= 16 => {
+            let mut vs = [0 as Val; 16];
+            for (x, a) in vs.iter_mut().zip(args) {
+                *x = build(a, slots);
+            }
+            val::dict().func(*name, &vs[..args.len()])
+        }
+        T::Func(name, args) => {
+            let vs: Vec<Val> = args.iter().map(|a| build(a, slots)).collect();
+            val::dict().func(*name, &vs)
+        }
+    }
+}
+
+fn arith(t: &T, slots: &[Val]) -> Option<i64> {
+    match t {
+        T::Var(v) => val::as_int(slots[*v as usize]),
+        T::Const(c) => val::as_int(*c),
+        T::Func(name, args) if args.len() == 2 => {
+            let o = ops();
+            let l = arith(&args[0], slots)?;
+            let r = arith(&args[1], slots)?;
+            let v = if *name == o.add {
+                l.checked_add(r)
+            } else if *name == o.sub {
+                l.checked_sub(r)
+            } else if *name == o.mul {
+                l.checked_mul(r)
+            } else if *name == o.div {
+                if r == 0 {
+                    return None;
+                }
+                l.checked_div(r)
+            } else if *name == o.modulo {
+                if r == 0 {
+                    return None;
+                }
+                l.checked_div(r).and_then(|q| r.checked_mul(q)).and_then(|m| l.checked_sub(m))
+            } else if *name == o.min {
+                Some(l.min(r))
+            } else if *name == o.max {
+                Some(l.max(r))
+            } else {
+                None
+            };
+            v.filter(|x| (-(1i64 << 60)..(1i64 << 60)).contains(x))
+        }
+        _ => None,
+    }
+}
+
+/// Why a builtin could not compute `t`: the cause a hole names, as the current engine names it.
+/// An arithmetic whose operand, known, is no number.
+fn typed_unk(t: &T, slots: &[Val]) -> bool {
+    let T::Func(name, args) = t else { return false };
+    let o = ops();
+    if args.len() != 2 || ![o.add, o.sub, o.mul, o.div, o.modulo, o.min, o.max].contains(name) {
+        return false;
+    }
+    args.iter().any(|a| match a {
+        T::Var(v) => !crate::mesh::label::wild(slots[*v as usize]) && val::as_int(slots[*v as usize]).is_none(),
+        T::Const(c) => val::as_int(*c).is_none(),
+        f => typed_unk(f, slots),
+    })
+}
+
+fn fault(t: &T, slots: &[Val]) -> &'static str {
+    let d = val::dict();
+    match t {
+        T::Func(name, args) => {
+            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of", "atom_of"].contains(&n.as_str())) {
+                if n == "atom_of" && str_text(&args[0], slots).is_some() {
+                    return "atom_unwritable";
+                }
+                if str_text(&args[0], slots).is_none() || (["concat", "str_pre", "str_segs", "str_seg"].contains(&n.as_str()) && args.len() > 1 && str_text(&args[1], slots).is_none()) {
+                    return "str_type_error";
+                }
+                if ["str_pre", "str_segs", "str_seg"].contains(&n.as_str()) && args.len() > 1 && str_text(&args[1], slots).is_some_and(|x| x.is_empty()) {
+                    return "str_empty_separator";
+                }
+                return "str_index_error";
+            }
+            if args.len() != 2 {
+                return "arith_type_error";
+            }
+            for a in args {
+                if int_of(a, slots).is_none() {
+                    return fault(a, slots);
+                }
+            }
+            let o = ops();
+            if (*name == o.div || *name == o.modulo) && int_of(&args[1], slots) == Some(0) {
+                return "arith_zero_divisor";
+            }
+            "arith_overflow"
+        }
+        _ => "arith_type_error",
+    }
+}
+
+enum Str {
+    NotOne,
+    Refused,
+    Value(Val),
+}
+
+/// A scalar as `hash` reads it: its kind's letter, then its text.
+fn scalar_text(t: &T, slots: &[Val]) -> Option<String> {
+    let v = match strop(t, slots) {
+        Str::Refused => return None,
+        Str::Value(v) => v,
+        Str::NotOne => match t {
+            T::Func(..) => return arith(t, slots).map(|i| format!("i{i}")),
+            _ => build(t, slots),
+        },
+    };
+    let d = val::dict();
+    if let Some(i) = val::as_int(v) {
+        Some(format!("i{i}"))
+    } else if val::is_atom(v) {
+        d.text(v).map(|x| format!("a{x}"))
+    } else if val::is_str(v) {
+        d.text(v).map(|x| format!("s{x}"))
+    } else {
+        None
+    }
+}
+
+/// `hash(Seed, X)`: a name of fixed width for X under Seed, keeping Seed's text up to its first `_`.
+fn hash_name(a: &str, b: &str) -> String {
+    let mut v: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in a.bytes().chain(std::iter::once(0x1f)).chain(b.bytes()) {
+        v = (v ^ byte as u64).wrapping_mul(0x100_0000_01b3);
+    }
+    v ^= v >> 30;
+    v = v.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    v ^= v >> 27;
+    v = v.wrapping_mul(0x94d0_49bb_1331_11eb);
+    v ^= v >> 31;
+    const D: &[u8] = b"0123456789abcdefghijklmnopqrstuv";
+    let mut out = String::with_capacity(32);
+    match a.strip_prefix('a').and_then(|n| n.find('_').filter(|&c| c > 0).map(|c| &n[..=c])) {
+        Some(p) => out.push_str(p),
+        None => out.push('h'),
+    }
+    for _ in 0..13 {
+        out.push(D[(v & 31) as usize] as char);
+        v >>= 5;
+    }
+    out
+}
+
+fn str_text(t: &T, slots: &[Val]) -> Option<String> {
+    let v = match strop(t, slots) {
+        Str::Refused => return None,
+        Str::Value(v) => v,
+        Str::NotOne => build(t, slots),
+    };
+    if val::is_str(v) { val::dict().text(v) } else { None }
+}
+
+fn int_of(t: &T, slots: &[Val]) -> Option<i64> {
+    match strop(t, slots) {
+        Str::Refused => None,
+        Str::Value(v) => val::as_int(v),
+        Str::NotOne => arith(t, slots),
+    }
+}
+
+/// The string functions of `is`, as the current engine reads them (engine.rs, `eval_str_op`).
+fn strop(t: &T, slots: &[Val]) -> Str {
+    let T::Func(name, args) = t else { return Str::NotOne };
+    let d = val::dict();
+    let Some(n) = d.text(*name) else { return Str::NotOne };
+    let want = match n.as_str() {
+        "str_len" | "type_of" | "atom_of" => 1,
+        "concat" | "str_char" | "str_pre" | "str_segs" | "hash" => 2,
+        "str_sub" | "str_seg" => 3,
+        _ => return Str::NotOne,
+    };
+    if args.len() != want {
+        return Str::Refused;
+    }
+    if n == "type_of" {
+        let v = build(&args[0], slots);
+        let name = if val::is_str(v) {
+            "string"
+        } else if val::as_int(v).is_some() {
+            "int"
+        } else if val::is_atom(v) {
+            "atom"
+        } else {
+            "term"
+        };
+        return Str::Value(d.atom(name));
+    }
+    if n == "hash" {
+        return match (scalar_text(&args[0], slots), scalar_text(&args[1], slots)) {
+            (Some(a), Some(b)) => Str::Value(d.atom(&hash_name(&a, &b))),
+            _ => Str::Refused,
+        };
+    }
+    let Some(st) = str_text(&args[0], slots) else { return Str::Refused };
+    let cp: Vec<char> = st.chars().collect();
+    let r = match n.as_str() {
+        "atom_of" => {
+            let mut it = st.chars();
+            let ok = it.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$') && it.all(|c| c.is_ascii_alphanumeric() || c == '_');
+            ok.then(|| d.atom(&st))
+        }
+        "str_len" => Some(val::int(cp.len() as i64)),
+        "concat" => str_text(&args[1], slots).map(|b| d.str(&(st.clone() + &b))),
+        "str_char" => int_of(&args[1], slots).filter(|k| *k >= 0 && (*k as usize) < cp.len()).map(|k| d.str(&cp[k as usize].to_string())),
+        "str_sub" => match (int_of(&args[1], slots), int_of(&args[2], slots)) {
+            (Some(a), Some(l)) if a >= 0 && l >= 0 && ((a + l) as usize) <= cp.len() => Some(d.str(&cp[a as usize..(a + l) as usize].iter().collect::<String>())),
+            _ => None,
+        },
+        _ => {
+            let Some(sep) = str_text(&args[1], slots) else { return Str::Refused };
+            if sep.is_empty() {
+                return Str::Refused;
+            }
+            if n == "str_pre" {
+                Some(d.str(match st.find(&sep) {
+                    Some(at) => &st[..at],
+                    None => "",
+                }))
+            } else {
+                let parts: Vec<&str> = st.split(sep.as_str()).collect();
+                if n == "str_segs" {
+                    Some(val::int(parts.len() as i64))
+                } else {
+                    int_of(&args[2], slots).filter(|k| *k >= 0 && (*k as usize) < parts.len()).map(|k| d.str(parts[k as usize]))
+                }
+            }
+        }
+    };
+    match r {
+        Some(v) => Str::Value(v),
+        None => Str::Refused,
+    }
+}
+
+/// The value `is` gives its right side: a string function, else arithmetic.
+/// An interval function on the right of `is`, if it is one: its value, none for an empty meet, or its fault.
+fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
+    // written with constants, the call is a constant term
+    let (name, args): (Val, Vec<Val>) = match t {
+        T::Func(name, args) => (*name, args.iter().map(|a| build(a, slots)).collect()),
+        T::Const(v) => match val::dict().get(*v) {
+            Some(val::Entry::Func(n, args)) => (n, args),
+            _ => return None,
+        },
+        T::Var(_) => return None,
+    };
+    let n = val::dict().text(name)?;
+    if args.len() != 2 {
+        return None;
+    }
+    let (a, b) = (args[0], args[1]);
+    if let Some(alg) = n.strip_prefix('$').filter(|a| matches!(*a, "tropical" | "viterbi" | "trust" | "counting")) {
+        return Some(tag_times(alg, a, b).map(Some));
+    }
+    crate::mesh::join::iv_fn(&n, a, b)
+}
+
+/// A tag's ⊗, checking both operands are of its carrier.
+fn tag_times(alg: &str, a: Val, b: Val) -> Result<Val, &'static str> {
+    let on = |v: Val| -> Result<i128, &'static str> {
+        let x = val::as_int(v).ok_or("tag_off_carrier")? as i128;
+        let ok = match alg {
+            "tropical" => true,
+            "counting" => x >= 1,
+            _ => (0..=1_000_000).contains(&x),
+        };
+        if ok { Ok(x) } else { Err("tag_off_carrier") }
+    };
+    let (x, y) = (on(a)?, on(b)?);
+    let r = match alg {
+        "tropical" => x + y,
+        "viterbi" => x * y / 1_000_000,
+        "trust" => x.min(y),
+        _ => x * y,
+    };
+    if (-(1i128 << 60)..(1i128 << 60)).contains(&r) { Ok(val::int(r as i64)) } else { Err("arith_overflow") }
+}
+
+pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
+    if let Some(r) = iv_value(t, slots) {
+        return r.ok().flatten();
+    }
+    match strop(t, slots) {
+        Str::Refused => None,
+        Str::Value(v) => Some(v),
+        Str::NotOne => arith(t, slots).map(val::int),
+    }
+}
+
+thread_local! {
+    /// A dominance comparison met a value that is no number: its cell is a hole.
+    static DOM_FAULT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The dominance rules whose comparison so faulted.
+    static DOM_FAULTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Its reason, the first met.
+    static DOM_REASON: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+    /// A dominance body read what a hole left unknown and could hold by it: undecided.
+    static DOM_UNDECIDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
+pub fn dominated(doms: &[crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> bool {
+    dominator(doms, rows, x, y).is_some()
+}
+
+/// The dominance rule by which `y` dominates `x`.
+pub fn dominator<'a>(doms: &'a [crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
+    'rule: for d in doms {
+        let mut slots = vec![0u64; d.nvars.max(1)];
+        let mut bound = vec![false; d.nvars.max(1)];
+        for (ts, row) in [(&d.lo, x), (&d.hi, y)] {
+            for (t, v) in ts.iter().zip(row) {
+                match t {
+                    T::Var(i) if !bound[*i as usize] => {
+                        slots[*i as usize] = *v;
+                        bound[*i as usize] = true;
+                    }
+                    t => {
+                        if build(t, &slots) != *v {
+                            continue 'rule;
+                        }
+                    }
+                }
+            }
+        }
+        let was = DOM_FAULT.with(|f| f.replace(false));
+        let holds = dom_body(&d.body, rows, &mut slots, &mut bound);
+        if DOM_FAULT.with(|f| f.get()) {
+            DOM_FAULTED.with(|v| v.borrow_mut().push(d.id.clone()));
+        }
+        DOM_FAULT.with(|f| f.set(was || f.get()));
+        if holds {
+            return Some(&d.id);
+        }
+    }
+    None
+}
+
+/// Whether a dominance body holds under the slots bound: left to right, a premise read binding what it may.
+fn dom_body(body: &[crate::mesh::plan::RB], rows: &DomRows, slots: &mut Vec<u64>, bound: &mut Vec<bool>) -> bool {
+    use crate::mesh::plan::RB;
+    let Some((b, rest)) = body.split_first() else { return true };
+    let free = |t: &T, bound: &[bool]| matches!(t, T::Var(i) if !bound[*i as usize]);
+    match b {
+        RB::Op(op, l, r) => {
+            let (sv, bv) = (slots.clone(), bound.clone());
+            if (op == "=" || op == "is") && free(l, bound) {
+                let T::Var(i) = l else { unreachable!() };
+                let Some(v) = (if op == "is" { is_value(r, slots) } else { Some(build(r, slots)) }) else {
+                    DOM_FAULT.with(|f| f.set(true));
+                    let why = fault(r, slots);
+                    DOM_REASON.with(|x| if x.get().is_none() { x.set(Some(why)) });
+                    return false;
+                };
+                slots[*i as usize] = v;
+                bound[*i as usize] = true;
+            } else if op == "=" && free(r, bound) {
+                let T::Var(i) = r else { unreachable!() };
+                slots[*i as usize] = build(l, slots);
+                bound[*i as usize] = true;
+            } else if !test(op, l, r, slots) {
+                if matches!(op.as_str(), "<" | ">" | "<=" | "=<" | ">=") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
+                    DOM_FAULT.with(|f| f.set(true));
+                    DOM_REASON.with(|x| if x.get().is_none() { x.set(Some("arith_type_error")) });
+                }
+                return false;
+            }
+            let ok = dom_body(rest, rows, slots, bound);
+            *slots = sv;
+            *bound = bv;
+            ok
+        }
+        RB::Neg(a) => {
+            let Some(set) = rows.get(&a.rel) else { return dom_body(rest, rows, slots, bound) };
+            let hit = set.iter().any(|row| {
+                let (mut s2, mut b2) = (slots.clone(), bound.clone());
+                unify(&a.args, row, &mut s2, &mut b2)
+            });
+            !hit && dom_body(rest, rows, slots, bound)
+        }
+        RB::Pos(a) => {
+            // what a hole left unknown that the premise could be: the body is undecided there
+            if let Some(us) = rows.get(&format!("?{}", a.rel)) {
+                if us.iter().any(|row| {
+                    a.args.iter().zip(row).all(|(t, v)| *v == unk() || has_free(t, bound) || build(t, slots) == *v)
+                }) {
+                    DOM_UNDECIDED.with(|f| f.set(true));
+                }
+            }
+            let Some(set) = rows.get(&a.rel) else { return false };
+            if a.args.iter().all(|t| !has_free(t, bound)) {
+                let row: Vec<Val> = a.args.iter().map(|t| build(t, slots)).collect();
+                return set.contains(&row) && dom_body(rest, rows, slots, bound);
+            }
+            set.iter().any(|row| {
+                let (mut s2, mut b2) = (slots.clone(), bound.clone());
+                unify(&a.args, row, &mut s2, &mut b2) && dom_body(rest, rows, &mut s2, &mut b2)
+            })
+        }
+        RB::Agg(_) => false,
+    }
+}
+
+fn has_free(t: &T, bound: &[bool]) -> bool {
+    match t {
+        T::Var(i) => !bound[*i as usize],
+        T::Func(_, xs) => xs.iter().any(|x| has_free(x, bound)),
+        _ => false,
+    }
+}
+
+/// A premise's terms against a row: each free variable bound, each other term built and compared.
+fn unify(args: &[T], row: &[Val], slots: &mut [u64], bound: &mut [bool]) -> bool {
+    args.iter().zip(row).all(|(t, v)| match t {
+        T::Var(i) if !bound[*i as usize] => {
+            slots[*i as usize] = *v;
+            bound[*i as usize] = true;
+            true
+        }
+        t if !has_free(t, bound) => build(t, slots) == *v,
+        _ => false,
+    })
+}
+
+/// A rank key's element: an integer before an atom before a string, integers by value, the others by their text
+/// in UTF-16 order.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RankKey(u8, i64, Vec<u16>);
+
+fn rank_key(vs: &[Val]) -> Option<Vec<RankKey>> {
+    let d = val::dict();
+    vs.iter()
+        .map(|&v| match val::as_int(v) {
+            Some(i) => Some(RankKey(0, i, Vec::new())),
+            None if val::is_atom(v) => Some(RankKey(1, 0, d.text(v)?.encode_utf16().collect())),
+            None if val::is_str(v) => Some(RankKey(2, 0, d.text(v)?.encode_utf16().collect())),
+            None => None,
+        })
+        .collect()
+}
+
+/// Whether an unknown member `row` (its subject, then its keys) could move the place of the subject among `known`:
+/// a tuple not held that sorts before the subject, or the subject itself where it is no member.
+fn rank_moved(desc: &[bool], known: Option<&(Vec<RankKey>, Vec<Vec<RankKey>>)>, row: &[Val]) -> bool {
+    let n = desc.len();
+    if row.contains(&unk()) {
+        return true;
+    }
+    let (Some(sj), Some(u)) = (rank_key(&row[..n]), rank_key(&row[n..2 * n])) else { return true };
+    let Some((_, ks)) = known else { return u == sj };
+    if ks.contains(&u) {
+        return false;
+    }
+    if ks.contains(&sj) { rank_cmp(desc, &u, &sj).is_lt() } else { u == sj }
+}
+
+fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        let c = (x.0, x.1, &x.2).cmp(&(y.0, y.1, &y.2));
+        let c = if desc[i] { c.reverse() } else { c };
+        if c.is_ne() {
+            return c;
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+/// Whether the kind folds a set of projections: a member whose projection the group holds adds nothing.
+fn by_projection(op: &str) -> bool {
+    matches!(op, "count" | "sum" | "median" | "quantile" | "rank")
+}
+
+/// WHETHER A GROUP'S UNKNOWN MEMBERS `rows` COULD CHANGE ITS VALUE, over the known members' count or total `n`, least
+/// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
+/// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
+fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
+    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r)) {
+        return true;
+    }
+    if !ag.desc.is_empty() {
+        return true;
+    }
+    let p0 = g + ag.params;
+    let d = val::dict();
+    let vals: Option<Vec<i64>> = rows.iter().map(|r| r.get(p0).and_then(|v| val::as_int(*v))).collect();
+    match ag.op.as_str() {
+        "count" => !rows.is_empty(),
+        "sum" => vals.is_none_or(|vs| vs.iter().any(|v| *v != 0)),
+        "min" | "max" => match (vals, m) {
+            (Some(vs), Some(m)) => vs.iter().any(|v| if ag.op == "min" { *v < m } else { *v > m }),
+            _ => true,
+        },
+        "or" | "and" => {
+            let bits: Option<Vec<i64>> = rows.iter().map(|r| [d.atom("false"), d.atom("true")].iter().position(|b| *b == r[p0]).map(|x| x as i64)).collect();
+            match (bits, m) {
+                (Some(bs), Some(m)) => bs.iter().any(|b| if ag.op == "and" { *b < m } else { *b > m }),
+                _ => true,
+            }
+        }
+        "median" | "quantile" | "rank" => {
+            let (Some(vs), Some((p, known))) = (vals, xs) else { return true };
+            let at = |extra: &[i64]| -> Option<i64> {
+                let mut ns: Vec<i64> = known.iter().chain(extra).copied().collect();
+                ns.sort_unstable();
+                let n = ns.len() as i64;
+                let nth = |r: i64| ns[(r.clamp(1, n) - 1) as usize];
+                match ag.op.as_str() {
+                    "median" => Some(nth((n + 1) / 2)),
+                    "quantile" => Some(nth(((p * n + 99) / 100).max(1))),
+                    _ => {
+                        ns.dedup();
+                        ns.binary_search(p).ok().map(|i| i as i64 + 1)
+                    }
+                }
+            };
+            let now = at(&[]);
+            if ag.op == "rank" {
+                return at(&vs) != now;
+            }
+            let Some(v) = now else { return true };
+            let lo: Vec<i64> = vs.iter().copied().filter(|x| *x < v).collect();
+            let hi: Vec<i64> = vs.iter().copied().filter(|x| *x > v).collect();
+            at(&lo) != Some(v) || at(&hi) != Some(v)
+        }
+        _ => true,
+    }
+}
+
+/// `E in S`: E an element of the set S, an integer inside the interval S, or a bit set in the bitset S.
+fn member(e: Val, s: Val) -> Option<bool> {
+    use crate::mesh::join::Join;
+    let (j, s) = crate::mesh::join::read(s)?;
+    Some(match j {
+        Join::Union => crate::mesh::join::members(s)?.contains(&e),
+        Join::Hull => {
+            let (lo, hi) = crate::mesh::join::interval(s)?;
+            val::as_int(e).is_some_and(|n| lo <= n as i128 && n as i128 <= hi)
+        }
+        Join::Bitor => {
+            let bits = val::as_int(s)?;
+            val::as_int(e).is_some_and(|b| (0..60).contains(&b) && bits >> b & 1 == 1)
+        }
+    })
+}
+
+/// What `E in S` enumerates: a set's elements in their order, an interval's integers from its low end (none for an
+/// infinite end), a bitset's bits from 0.
+pub fn elements(s: Val) -> Option<Vec<Val>> {
+    if let Some(xs) = crate::mesh::join::members(s) {
+        return Some(xs);
+    }
+    if let Some((lo, hi)) = crate::mesh::join::interval(s) {
+        if lo == i128::MIN || hi == i128::MAX {
+            return Some(Vec::new());
+        }
+        return Some((lo..=hi).map(|n| val::int(n as i64)).collect());
+    }
+    let n = val::as_int(s).filter(|&n| n >= 0)?;
+    Some((0..60).filter(|b| n >> b & 1 == 1).map(val::int).collect())
+}
+
+pub fn test(op: &str, l: &T, r: &T, slots: &[Val]) -> bool {
+    match op {
+        "=" => build(l, slots) == build(r, slots),
+        "!=" => build(l, slots) != build(r, slots),
+        "is" => is_value(r, slots) == Some(build(l, slots)),
+        "in" => member(build(l, slots), build(r, slots)) == Some(true),
+        "subset" => crate::mesh::join::below(build(l, slots), build(r, slots)) == Some(true),
+        _ => match (int_of(l, slots), int_of(r, slots)) {
+            (Some(x), Some(y)) => match op {
+                "<" => x < y,
+                ">" => x > y,
+                "<=" | "=<" => x <= y,
+                ">=" => x >= y,
+                _ => false,
+            },
+            _ => false,
+        },
+    }
+}
+
+/// A value against a pattern: the variables in `fresh` are bound where first met, the others compared.
+fn pattern(t: &T, v: Val, fresh: &[u16], set: &mut u64, slots: &mut [Val]) -> bool {
+    match t {
+        T::Const(c) => *c == v,
+        T::Var(x) => match fresh.iter().position(|f| f == x) {
+            Some(i) if *set & (1 << i) == 0 => {
+                *set |= 1 << i;
+                slots[*x as usize] = v;
+                true
+            }
+            _ => slots[*x as usize] == v,
+        },
+        T::Func(name, args) => {
+            if !val::is_func(v) {
+                return false;
+            }
+            let mut vs = [0 as Val; 16];
+            if args.len() > vs.len() {
+                return match val::dict().get(v) {
+                    Some(val::Entry::Func(n, vs)) if n == *name && vs.len() == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
+                    _ => false,
+                };
+            }
+            match val::dict().func_into(v, &mut vs) {
+                Some((n, len)) if n == *name && len == args.len() => args.iter().zip(vs).all(|(a, x)| pattern(a, x, fresh, set, slots)),
+                _ => false,
+            }
+        }
+    }
+}
+
+#[inline]
+fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => slots[*s as usize] == v || v == any(),
+        M::Is(c) => *c == v || v == any(),
+        M::Pat(t, fresh) => {
+            if v == any() {
+                fresh.iter().for_each(|f| slots[*f as usize] = v);
+                true
+            } else {
+                pattern(t, v, fresh, &mut 0, slots)
+            }
+        }
+    }
+}
+
+impl Cx {
+    /// The worker whose arrangements answer a read of `key` owned by `o`: a key with no home is kept in every
+    /// process, and read in this one.
+    #[inline]
+    pub fn reader(&self, o: usize, key: &[Val], st: usize) -> usize {
+        if self.threads == self.peers || (!self.repl[st] && key.first().is_some_and(|v| val::home(*v).is_some())) {
+            return o;
+        }
+        (self.me / self.threads) * self.threads + o % self.threads
+    }
+
+    /// The words waiting in the outboxes.
+    pub fn out_words(&self) -> usize {
+        self.out_hop.iter().chain(&self.out_round).map(|b| b.len()).sum()
+    }
+
+    /// Whether the key surely has no row at worker `o` of another process: no process told this one of it, and
+    /// nothing unknown or open may stand for it.
+    fn far_none(&self, prog: &Program, arrs: &[&Vec<Arrangement>], o: usize, st: usize, rel: usize, key: &[Val]) -> bool {
+        if prog.rels[rel].open || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) {
+            return false;
+        }
+        let (u, an) = (unk(), any());
+        if key.iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v)) {
+            return false;
+        }
+        let here = (self.me / self.threads) * self.threads + o % self.threads;
+        !arrs[here][st].far.contains(&far_key(st, key))
+    }
+
+    /// Whether worker `o` is of this process.
+    #[inline]
+    pub fn local(&self, o: usize) -> bool {
+        o / self.threads == self.me / self.threads
+    }
+
+    pub fn new(me: usize, peers: usize, prog: &Program) -> Cx {
+        Cx {
+            told: vec![0; peers],
+            threads: peers,
+            repl: (0..prog.stores.len()).map(|st| prog.trees.iter().any(|t| prog.arrs[t.arr].store == st)).collect(),
+            me,
+            peers,
+            sets: prog.rels.iter().map(|r| match r.lat.as_deref() {
+                None => Set::new(r.arity),
+                Some("min") => Set::lattice(r.arity, Order::Min),
+                Some("max") => Set::lattice(r.arity, Order::Max),
+                Some("dom") => Set::new(r.arity),
+                Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
+                Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
+            }).collect(),
+            gone: vec![None; prog.rels.len()],
+            news: BTreeMap::new(),
+            epoch_n: Vec::new(),
+            epoch_at: 0,
+            epoch: 0,
+            over: Default::default(),
+            held: Default::default(),
+            over_rows: Vec::new(),
+            retracted: Default::default(),
+            broken: Default::default(),
+            counted: Default::default(),
+            nbroken: Default::default(),
+            founded: Default::default(),
+            gone_rows: Vec::new(),
+            negseed: false,
+            folded: Default::default(),
+            refold: Default::default(),
+            empty_gone: Vec::new(),
+            empty_come: Vec::new(),
+            resumed: false,
+            pass: None,
+            inserts: BTreeMap::new(),
+            spill_seen: 0,
+            out_hop: vec![Vec::new(); peers],
+            out_round: vec![Vec::new(); peers],
+            stats: Stats {
+                by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() },
+                prof: PROFILE.load(std::sync::atomic::Ordering::Relaxed).then(|| Box::new(Prof::new(prog))),
+                ..Stats::default()
+            },
+            row: Vec::new(),
+            wbuf: Vec::new(),
+            usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            unk: 0,
+            wd: 0,
+            np: 0,
+            pp: 0,
+            wdp: 0,
+            ulat: Vec::new(),
+            uread: Vec::new(),
+            fault_whole: false,
+            fault: None,
+            usrc: Vec::new(),
+            ulabs: Vec::new(),
+            unsure: 0,
+            counts: crate::mesh::HashMap::default(),
+            ucounts: crate::mesh::HashMap::default(),
+            fronts: crate::mesh::HashMap::default(),
+            dom_seen: crate::mesh::HashMap::default(),
+            dom_rows: DomRows::default(),
+            pending_wd: Vec::new(),
+            dom_ready: Default::default(),
+            pending_meta: Vec::new(),
+            pending_thr: Vec::new(),
+            dom_wait: Vec::new(),
+            prem: vec![Prem::None; prog.rules.iter().map(|r| r.body.len()).max().unwrap_or(0)],
+            open_src: None,
+            wsteps: Default::default(),
+            widened: Default::default(),
+            wlog: Default::default(),
+            fresh: Default::default(),
+            faulted: Default::default(),
+            next_holes: Vec::new(),
+            fault_at: usize::MAX,
+            asked: Default::default(),
+        }
+    }
+
+    /// The lattice values the solution at hand read.
+    fn lattice_reads(&self, prog: &Program, rule: usize) -> Vec<(usize, Vec<Val>)> {
+        let mut out = Vec::new();
+        for (i, b) in prog.rules[rule].body.iter().enumerate().take(self.fault_at) {
+            if !matches!(b, crate::mesh::plan::B::Pos(_)) {
+                continue;
+            }
+            if let Prem::Row(p, st, rel) = self.prem[i] {
+                let rel = rel as usize;
+                if prog.rels[rel].lat.is_none() {
+                    continue;
+                }
+                let w = prog.rels[rel].arity;
+                let r = unsafe { std::slice::from_raw_parts(p, w) };
+                let mut row = r.to_vec();
+                if st != u32::MAX {
+                    for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                        row[c] = r[j];
+                    }
+                }
+                out.push((rel, row));
+            }
+        }
+        out
+    }
+
+    /// How the solution at hand was derived: the rule, then the id of each premise in the body's order.
+    fn witness(&self, prog: &Program, rule: usize, out: &mut Vec<u64>) {
+        out.clear();
+        out.push(rule as u64);
+        let mut row = [0u64; 32];
+        for (i, b) in prog.rules[rule].body.iter().enumerate() {
+            if !matches!(b, crate::mesh::plan::B::Pos(_) | crate::mesh::plan::B::Agg(..)) {
+                continue;
+            }
+            match self.prem[i] {
+                Prem::None => out.push(NONE),
+                Prem::Row(p, st, rel) => {
+                    let w = prog.rels[rel as usize].arity;
+                    // the row lives in its store, which the plan holds for as long as the solution
+                    let r = unsafe { std::slice::from_raw_parts(p, w) };
+                    if st == u32::MAX {
+                        out.push(fid(rel as usize, r));
+                    } else {
+                        for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
+                            row[c] = r[j];
+                        }
+                        out.push(fid(rel as usize, &row[..w]));
+                    }
+                }
+                Prem::Pair(t, a, b) => out.extend_from_slice(&[PAIR | t as u64, a, b]),
+                Prem::Fid(f) => out.push(f),
+            }
+        }
+        out[0] |= ((out.len() - 1) as u64) << 32;
+    }
+
+    /// A derivation found in a change, as the world stood before it. Found from what the change takes out (or, under a
+    /// negation, adds), its fact may go; found from a fact held after all, the fact is held when it may go and each
+    /// premise of the derivation is held.
+    fn derive_gone(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        let Some(i) = self.sets[rel].find(row) else { return };
+        let f = fid(rel, row);
+        if phase(cur) == HELD {
+            if !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
+                return;
+            }
+            self.mark(f, true);
+            if prog.rec[rel] {
+                self.founded.insert(f, broken_key(f, wit));
+            }
+        } else {
+            if wit.len() == 1 && (wit[0] & 0xffff_ffff == AXIOM || wit[0] & 0xffff_ffff == FOLDED) {
+                self.retracted.insert(f);
+            }
+            if self.negseed {
+                self.broken.insert(broken_key(f, wit));
+            }
+            if self.over.contains(&f) {
+                return;
+            }
+            // a fact of no recursion goes when its last derivation breaks; one that may stand on itself may go
+            // at the first, and is held again if a derivation stands (DRed)
+            if prog.rec[rel] {
+                let first = self.founded.get(&f).copied().unwrap_or_else(|| broken_key(f, self.sets[rel].witnesses(i)[0]));
+                if broken_key(f, wit) != first {
+                    return;
+                }
+            } else {
+                if !self.counted.insert(broken_key(f, wit)) {
+                    return;
+                }
+                let n = self.nbroken.entry(f).or_default();
+                *n += 1;
+                // (a derivation found twice is kept twice: counted once)
+                let mut ks: Vec<u64> = self.sets[rel].witnesses(i).iter().map(|w| broken_key(f, w)).collect();
+                ks.sort_unstable();
+                ks.dedup();
+                if (*n as usize) < ks.len() {
+                    return;
+                }
+            }
+            self.over_rows.push((rel as u32, i as u32));
+            self.mark(f, false);
+        }
+        self.news.entry(next_round(cur)).or_default().push((rel as u32, i as u32));
+    }
+
+    /// A group of aggregate value `rel` a change moved: its value may go, and it is folded again.
+    /// True where the group had no value: what read it as empty may go.
+    fn refold_old(&mut self, prog: &Program, rel: usize, key: Vec<Val>, cur: u64) -> bool {
+        let old = self.folded.get(&(rel, key.clone())).cloned();
+        if !self.refold.insert((rel, key)) {
+            return false;
+        }
+        match old {
+            Some(old) => {
+                self.emit(prog, rel, &old, cur, &[FOLDED]);
+                false
+            }
+            None => true,
+        }
+    }
+
+    /// Fact `f` may go (or is held after all): every worker is told.
+    fn mark(&mut self, f: u64, held: bool) {
+        if held { &mut self.held } else { &mut self.over }.insert(f);
+        for o in (0..self.peers).filter(|&o| o != self.me) {
+            self.out_hop[o].extend_from_slice(&[MARK | held as u64, f]);
+        }
+    }
+
+    /// Whether derivation `w` of fact `f` still stands: given and not taken out, or no premise of it gone.
+    fn supported(&self, prog: &Program, f: u64, w: &[u64]) -> bool {
+        let r = w[0] & 0xffff_ffff;
+        if r == AXIOM || r as usize >= prog.rules.len() {
+            return !self.retracted.contains(&f);
+        }
+        if !self.broken.is_empty() && self.broken.contains(&broken_key(f, w)) {
+            return false;
+        }
+        let mut j = 1;
+        while j < w.len() {
+            if w[j] != NONE && w[j] & PAIR != 0 {
+                let t = (w[j] & 0xffff_ffff) as usize;
+                if prog.trees[t].ix.get().is_some_and(|x| x.get().went(self.epoch, w[j + 1], w[j + 2])) {
+                    return false;
+                }
+                j += 3;
+                continue;
+            }
+            if w[j] != NONE && self.over.contains(&w[j]) && !self.held.contains(&w[j]) {
+                return false;
+            }
+            j += 1;
+        }
+        true
+    }
+
+    /// What of layer `s` may go and is not held goes, from its set and (sealed in the next round) its arrangements.
+    pub fn kill_gone(&mut self, prog: &Program, s: u32, cur: u64) {
+        let r = next_round(cur);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.over_rows).into_iter().partition(|&(rel, _)| prog.rels[rel as usize].stratum == s);
+        self.over_rows = later;
+        for (rel, i) in now {
+            let (rel, i) = (rel as usize, i as usize);
+            let row = if self.sets[rel].w == 0 { Vec::new() } else { self.sets[rel].row(i).to_vec() };
+            if self.held.contains(&fid(rel, &row)) {
+                continue;
+            }
+            self.sets[rel].kill(i);
+            self.gone_rows.push((rel as u32, i as u32));
+            for &st in &prog.rels[rel].stores {
+                self.row.clear();
+                self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
+                let o = owner_key(prog, st, &self.row, self.peers);
+                let owners: Vec<usize> = if self.threads < self.peers && (self.repl[st] || prog.stores[st].ks[0] == 0 || self.row.first().is_none_or(|v| val::home(*v).is_none())) {
+                    (0..self.peers / self.threads).map(|p| p * self.threads + o % self.threads).collect()
+                } else {
+                    vec![o]
+                };
+                for o in owners {
+                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    buf.push(KIL | st as u64);
+                    buf.extend_from_slice(&self.row);
+                }
+            }
+        }
+    }
+
+    /// A fact this worker owns: held already, or new for the next round.
+    pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
+        if phase(cur) < ADD {
+            return self.derive_gone(prog, rel, row, cur, wit);
+        }
+        if mem_walled() {
+            return;
+        }
+        // the budget counts steps: past it a firing derives nothing
+        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
+            use std::sync::atomic::Ordering::Relaxed;
+            self.stats.charged += 1;
+            if self.stats.charged == 64 {
+                prog.spent.fetch_add(64, Relaxed);
+                self.stats.charged = 0;
+            }
+            if prog.spent.load(Relaxed) >= prog.budget {
+                prog.spent.fetch_max(prog.budget + 1, Relaxed);
+                return;
+            }
+        }
+        if unknown {
+            return self.derive_unknown(prog, rel, row, cur);
+        }
+        // a value off a min or max lattice's carrier, the numbers, holes its cell
+        if let (Some(crate::mesh::store::Order::Min | crate::mesh::store::Order::Max), Some(k)) = (self.sets[rel].lat, prog.rels[rel].own) {
+            let v = row[row.len() - 1];
+            if k + 1 == row.len() && val::as_int(v).is_none() && v != unk() && !crate::mesh::why::TAGS.lock().unwrap().contains_key(&prog.rels[rel].name) {
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
+                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+        }
+        // and off a join lattice's carrier likewise
+        if let (Some(j), Some(k)) = (prog.rels[rel].lat.as_deref().and_then(crate::mesh::join::Join::of), prog.rels[rel].own) {
+            let v = row[row.len() - 1];
+            if k + 1 == row.len() && v != unk() && crate::mesh::join::value(j, v).is_none() {
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
+                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+        }
+        // a cell left a hole takes no known value
+        if !prog.held_holes.is_empty() && !prog.doms.contains_key(&rel) {
+            if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
+                if k < row.len() && (prog.held_holes.contains(&(rel, row[..k].to_vec())) || prog.held_holes.contains(&(rel, Vec::new()))) {
+                    return;
+                }
+            }
+        }
+        // a subsumptive relation: a value its key's front dominates starts nothing; one that dominates a member of
+        // the front takes its place there
+        if let Some(doms) = (!prog.doms.is_empty()).then(|| prog.doms.get(&rel)).flatten() {
+            let key = row[..prog.rels[rel].own.unwrap_or(0)].to_vec();
+            let front = self.fronts.entry((rel, key.clone())).or_default();
+            // a comparison over no number faults: the cell is a hole, its value unknown
+            DOM_FAULT.with(|f| f.set(false));
+            DOM_REASON.with(|f| f.set(None));
+            DOM_UNDECIDED.with(|f| f.set(false));
+            DOM_FAULTED.with(|v| v.borrow_mut().clear());
+            // whether a value dominates itself is asked too
+            dominator(doms, &self.dom_rows, row, row);
+            for y in front.iter().filter(|y| y.as_slice() != row) {
+                dominator(doms, &self.dom_rows, row, y);
+                dominator(doms, &self.dom_rows, y, row);
+            }
+            let faulted = DOM_FAULT.with(|f| f.get());
+            if faulted || DOM_UNDECIDED.with(|f| f.get()) {
+                let d = val::dict();
+                let why = if faulted { DOM_REASON.with(|f| f.get()).unwrap_or("arith_type_error") } else { "support_withdrawn" };
+                for id in DOM_FAULTED.with(|v| std::mem::take(&mut *v.borrow_mut())) {
+                    self.hole_fact(prog, d.func(d.atom("$rule"), &[d.atom(&id)]), why, cur);
+                }
+                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &key), why, cur);
+                let cell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), row.len() - key.len())).collect();
+                self.derive_unknown(prog, rel, &cell, cur);
+                return;
+            }
+            // a held cell's values are kept to compare, never given
+            if prog.held_holes.contains(&(rel, key.clone())) {
+                let front = self.fronts.entry((rel, key)).or_default();
+                if !front.iter().any(|y| y.as_slice() == row) {
+                    front.push(row.to_vec());
+                }
+                return;
+            }
+            let front = self.fronts.entry((rel, key.clone())).or_default();
+            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
+                if prog.wit {
+                    prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
+                }
+                self.dom_seen.entry((rel, key)).or_default().push(row.to_vec());
+                return;
+            }
+            let dom_rows = &self.dom_rows;
+            let mut beat = Vec::new();
+            front.retain(|y| match dominator(doms, dom_rows, y, row) {
+                Some(by) => {
+                    beat.push((y.clone(), by));
+                    false
+                }
+                None => true,
+            });
+            if !front.iter().any(|y| y.as_slice() == row) {
+                front.push(row.to_vec());
+            }
+            for (y, by) in beat {
+                if prog.wit {
+                    prog.beaten.lock().unwrap().push((rel, y.clone(), row.to_vec(), by.to_string()));
+                }
+                self.dom_seen.entry((rel, key.clone())).or_default().push(y);
+            }
+        }
+        let wrow;
+        let row = match (!prog.widen.is_empty()).then(|| prog.widen.get(&rel)).flatten() {
+            Some(wd) => match self.widen(prog, rel, row, wit, wd) {
+                None => return,
+                Some(Some(r)) => {
+                    wrow = r;
+                    &wrow[..]
+                }
+                Some(None) => row,
+            },
+            None => row,
+        };
+        let i = match self.sets[rel].insert(row) {
+            Ins::New(i) => i,
+            Ins::Held(i) => {
+                if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
+                    if let Some(a) = pf.again.get_mut(r as usize) {
+                        *a += 1;
+                    }
+                }
+                if prog.wit {
+                    self.sets[rel].witness(i, wit);
+                }
+                if !matches!(prog.rels[rel].lat.as_deref(), Some("union" | "hull" | "bitor")) {
+                    self.derived_by(prog, rel, row, cur, wit);
+                }
+                return;
+            }
+            Ins::Worse => return,
+        };
+        self.derived_by(prog, rel, row, cur, wit);
+        if prog.wit {
+            self.sets[rel].witness(i, wit);
+        }
+        self.stats.derived += 1;
+        if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
+            if let Some(a) = pf.fresh.get_mut(r as usize) {
+                *a += 1;
+            }
+        }
+        // a join's contribution makes the cell's new value, which is the fact
+        let joined;
+        let row = if matches!(prog.rels[rel].lat.as_deref(), Some("union" | "hull" | "bitor")) {
+            joined = self.sets[rel].row(i).to_vec();
+            &joined[..]
+        } else {
+            row
+        };
+        // past the wall a fact is held but starts nothing
+        if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+            return;
+        }
+        let r = next_round(cur);
+        self.news.entry(r).or_default().push((rel as u32, i as u32));
+        for &st in &prog.rels[rel].stores {
+            self.row.clear();
+            self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
+            let o = owner_key(prog, st, &self.row, self.peers);
+            if self.threads < self.peers && (self.repl[st] || prog.stores[st].ks[0] == 0 || self.row.first().is_none_or(|v| val::home(*v).is_none())) {
+                for p in 0..self.peers / self.threads {
+                    let o = p * self.threads + o % self.threads;
+                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    buf.push(INS | st as u64);
+                    buf.extend_from_slice(&self.row);
+                }
+                continue;
+            }
+            let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+            buf.push(INS | st as u64);
+            buf.extend_from_slice(&self.row);
+            // every other process learns that its keys have a row, so that it asks only where one may be
+            if self.threads < self.peers {
+                for p in (0..self.peers / self.threads).filter(|&p| p != o / self.threads) {
+                    let to = p * self.threads + o % self.threads;
+                    let buf = if to == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[to] };
+                    buf.push(FAR | st as u64);
+                    buf.extend(prog.stores[st].ks.iter().map(|&l| far_key(st, &self.row[..l])));
+                }
+            }
+        }
+        // a threshold's member raises its group's count
+        if let Some(c) = prog.rels[rel].thr {
+            let g = prog.rels[rel].own.unwrap_or(0);
+            let n = self.counts.entry((rel, row[..g].to_vec())).or_insert(0);
+            *n += 1;
+            let n = *n;
+            let mut cnt = row[..g].to_vec();
+            cnt.push(val::int(n));
+            self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
+            // with the members that may be there, the count may reach further
+            if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())).filter(|_| prog.rels[c].stratum <= prog.rels[rel].stratum) {
+                cnt[g] = val::int(n + u);
+                self.emit_unknown(prog, c, &cnt, cur);
+            }
+        }
+    }
+
+    /// A contribution to a widened hull: None when its cell is held, the widened row once the cell improved N times
+    /// along its recursion and an end moved, else as it is.
+    fn widen(&mut self, prog: &Program, rel: usize, row: &[Val], wit: &[u64], (n, th): &(u64, Vec<i64>)) -> Option<Option<Vec<Val>>> {
+        use crate::mesh::join::{interval, iv, join, widen_iv, Join};
+        let w = row.len();
+        let rid = wit.first().map(|&x| x & 0xffff_ffff).unwrap_or(AXIOM);
+        let ck = (rel, row[..w - 1].to_vec());
+        if prog.frozen.contains_key(&ck) {
+            // a descent seeds the cell at its value and gathers what the rules give it; once closed it takes nothing
+            if prog.narrowing && rid == AXIOM {
+                return Some(None);
+            }
+            if prog.narrowing {
+                let f = self.fresh.entry(ck).or_insert(row[w - 1]);
+                if let Some(j) = join(Join::Hull, *f, row[w - 1]) {
+                    *f = j;
+                }
+            }
+            return None;
+        }
+        if rid >= FOLDED || !prog.widen_rec.contains(&(rid as usize)) {
+            return Some(None);
+        }
+        let Some(o) = self.sets[rel].cell(&ck.1) else { return Some(None) };
+        let Some(j) = join(Join::Hull, o, row[w - 1]).filter(|&j| j != o) else { return Some(None) };
+        let s = self.wsteps.entry(ck.clone()).or_default();
+        let due = *s >= *n;
+        *s += 1;
+        let (Some(oi), Some(ji)) = (interval(o), interval(j)) else { return Some(None) };
+        if !due {
+            return Some(None);
+        }
+        let wi = widen_iv(oi, ji, th);
+        if wi == ji {
+            return Some(None);
+        }
+        let r = self.widened.entry(ck.clone()).or_default();
+        *r = (r.0 || wi.0 != ji.0, r.1 || wi.1 != ji.1);
+        self.wlog.entry(ck.clone()).or_default().push([o, row[w - 1], j, iv(wi.0, wi.1)]);
+        let mut out = ck.1;
+        out.push(iv(wi.0, wi.1));
+        Some(Some(out))
+    }
+
+    /// A tuple a hole left unknown: kept apart, unless it holds; new ones start the plans as facts do.
+    fn derive_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        // an unknown contribution to a lattice leaves its cell's value unknown, whatever it would have been
+        let cell;
+        let row = match (&prog.rels[rel].lat, prog.rels[rel].own) {
+            (Some(_), Some(k)) if k < row.len() && row[k..].iter().any(|&v| v != unk()) => {
+                cell = row[..k].iter().copied().chain(std::iter::repeat_n(unk(), row.len() - k)).collect::<Vec<_>>();
+                &cell[..]
+            }
+            _ => row,
+        };
+        if self.sets[rel].contains(row) {
+            return;
+        }
+        let Ins::New(i) = self.usets[rel].insert(row) else { return };
+        // what a hole left out is noted `unknown(A)`, itself unknown; where it is read above, once its layer is done
+        // and only if nothing concluded it since
+        if let Some(Some(u)) = prog.meta_unk.get(rel).filter(|u| u.is_some_and(|u| prog.rels[u].stratum > prog.rels[rel].stratum) && !row.contains(&unk())) {
+            self.pending_meta.push((rel, row.to_vec(), *u));
+        } else if let Some(Some(u)) = prog.meta_unk.get(rel) {
+            let d = val::dict();
+            let name = prog.rels[rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
+            let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
+            self.emit_unknown(prog, *u, &[a], cur);
+            if prog.edges_on {
+                let t = crate::mesh::shrug::node(prog, rel, row);
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(prog, *u, &[a]), t));
+            }
+        }
+        // a member that may be there: its group's count may be one more
+        if let Some(c) = prog.rels[rel].thr {
+            let g = prog.rels[rel].own.unwrap_or(0);
+            if !row[..g].contains(&unk()) {
+                let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
+                *u += 1;
+                // read above: counted once the members are all in, so the known ones are counted first in any order
+                if prog.rels[c].stratum > prog.rels[rel].stratum {
+                    if *u == 1 {
+                        self.pending_thr.push((rel, row[..g].to_vec()));
+                    }
+                } else {
+                    let n = *u + self.counts.get(&(rel, row[..g].to_vec())).copied().unwrap_or(0);
+                    let mut cnt = row[..g].to_vec();
+                    cnt.push(val::int(n));
+                    self.emit_unknown(prog, c, &cnt, cur);
+                }
+            }
+        }
+        let r = next_round(cur);
+        self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
+        if let Some(f) = prog.unk_rows.get(rel) {
+            f.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        let st = ustore(prog, rel);
+        let o = owner_key(prog, st, &[], self.peers);
+        let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+        buf.push(INS | st as u64);
+        buf.extend_from_slice(row);
+    }
+
+    fn emit_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
+        if o == self.me {
+            self.derive_unknown(prog, rel, row, cur);
+        } else {
+            self.stats.sent += 1;
+            self.out_hop[o].push(DER | UNKBIT | rel as u64);
+            self.out_hop[o].extend_from_slice(row);
+        }
+    }
+
+    /// `hole[$kernel](At, Why)`: what could not be computed, and why.
+    fn hole_fact(&mut self, prog: &Program, at: Val, why: &str, cur: u64) {
+        if let Some(h) = prog.hole {
+            self.emit(prog, h, &[at, val::dict().atom(why)], cur, &[AXIOM]);
+        }
+    }
+
+    /// `derived_by[$kernel]($fact(Rel, Book, Args), Rule, Tick)` of a fact a rule derived, where a rule reads it.
+    fn derived_by(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        let Some(db) = prog.derived_by else { return };
+        let Some(&w) = wit.first() else { return };
+        let ri = (w & 0xffff_ffff) as usize;
+        let name = &prog.rels[rel].name;
+        if ri >= FOLDED as usize || rel == db || name.starts_with('$') || name.contains("[$") || name.contains('@') {
+            return;
+        }
+        let d = val::dict();
+        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+        let fact = d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]);
+        self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(tick())], cur, &[AXIOM]);
+    }
+
+    /// Each value a settled front dominated, by the first member of the front in the order of their texts that
+    /// dominates it, as the current engine says it once the cell is checked.
+    fn dominated_all(&mut self, prog: &Program, cur: u64) {
+        let mut cells: Vec<((usize, Vec<Val>), Vec<Vec<Val>>)> = self.dom_seen.drain().collect();
+        cells.sort();
+        for ((rel, key), mut seen) in cells {
+            let Some(doms) = prog.doms.get(&rel) else { continue };
+            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
+            front.sort();
+            seen.sort();
+            seen.dedup();
+            for v in seen {
+                if front.iter().any(|(_, y)| *y == v) {
+                    continue;
+                }
+                if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, &v, y).map(|r| (y.clone(), r))) {
+                    self.dominated_by(prog, rel, &v, &y, by, cur);
+                }
+            }
+        }
+    }
+
+    /// Each subsumptive cell of a layer just closed, checked against every value it was given: a value that
+    /// dominates itself (`dominance_cycle`), or one dominated by no member of the front, or a member dominated
+    /// (`dominance_intransitive`), is a conflict, and the cell a hole whose parties are those values.
+    fn sub_check(&mut self, prog: &Program, s: u64, cur: u64) {
+        let mut keys: Vec<(usize, Vec<Val>)> = self.fronts.keys().filter(|(r, _)| prog.rels[*r].stratum as u64 + 1 == s && prog.doms.contains_key(r)).cloned().collect();
+        keys.sort();
+        let d = val::dict();
+        for (rel, key) in keys {
+            let doms = &prog.doms[&rel];
+            let held = prog.held_holes.contains(&(rel, key.clone()));
+            let mut all: Vec<Vec<Val>> = self.fronts[&(rel, key.clone())].clone();
+            all.extend(self.dom_seen.get(&(rel, key.clone())).into_iter().flatten().cloned());
+            all.sort();
+            all.dedup();
+            let dom = |x: &[Val], y: &[Val]| dominator(doms, &self.dom_rows, x, y).is_some();
+            let mut parties: Vec<Vec<Val>> = all.iter().filter(|v| dom(v, v)).cloned().collect();
+            let mut why = "dominance_cycle";
+            if parties.is_empty() {
+                why = "dominance_intransitive";
+                // the front: as the cell holds it, or for a held cell as inserting the values in order makes it
+                let front: Vec<Vec<Val>> = if held {
+                    let mut f: Vec<Vec<Val>> = Vec::new();
+                    for v in &all {
+                        if f.iter().any(|y| dom(v, y)) {
+                            continue;
+                        }
+                        f.retain(|y| !dom(y, v));
+                        f.push(v.clone());
+                    }
+                    f
+                } else {
+                    self.fronts[&(rel, key.clone())].clone()
+                };
+                for v in all.iter().filter(|v| !front.contains(v)) {
+                    if !front.iter().any(|a| dom(v, a)) {
+                        parties.push(v.clone());
+                        parties.extend(all.iter().filter(|x| dom(v, x)).cloned());
+                    }
+                }
+                for a in &front {
+                    for x in all.iter().filter(|x| *x != a) {
+                        if dom(a, x) {
+                            parties.push(a.clone());
+                            parties.push(x.clone());
+                        }
+                    }
+                }
+            }
+            if parties.is_empty() {
+                // each value not on the front is witnessed by the first member, in canonical order, that dominates it
+                if prog.wit && !held {
+                    let mut front: Vec<(String, Vec<Val>)> = self.fronts[&(rel, key.clone())].iter().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
+                    front.sort();
+                    let mut beaten = Vec::new();
+                    for v in all.iter().filter(|v| !front.iter().any(|(_, y)| y == *v)) {
+                        if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, v, y).map(|r| (y, r))) {
+                            beaten.push((rel, v.clone(), y.clone(), by.to_string()));
+                        }
+                    }
+                    prog.beaten.lock().unwrap().extend(beaten);
+                }
+                continue;
+            }
+            let name = &prog.rels[rel].name;
+            let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+            let fact = |row: &[Val]| {
+                let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
+            };
+            let cell = lattice_term(name, &key);
+            let mut cs = prog.conflicts.lock().unwrap();
+            let ps = cs.entry(cell).or_default();
+            for p in &parties {
+                let f = fact(p);
+                if !ps.contains(&f) {
+                    ps.push(f);
+                }
+            }
+            drop(cs);
+            self.hole_fact(prog, cell, why, cur);
+            let w = prog.rels[rel].arity;
+            let ucell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), w - key.len())).collect();
+            if prog.edges_on {
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(prog, rel, &ucell), cell));
+            }
+            self.derive_unknown(prog, rel, &ucell, cur);
+        }
+    }
+
+    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)` of a value a front dominated.
+    fn dominated_by(&mut self, prog: &Program, rel: usize, v: &[Val], by: &[Val], rule: &str, cur: u64) {
+        let Some(db) = prog.dominated_by else { return };
+        let d = val::dict();
+        let name = &prog.rels[rel].name;
+        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        let fact = |row: &[Val]| {
+            let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+            d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
+        };
+        let row = [fact(v), fact(by), d.atom(rule)];
+        self.emit(prog, db, &row, cur, &[AXIOM]);
+    }
+
+    fn note_read(&mut self, p: usize, k: usize, n: u64) {
+        if let Some(c) = self.stats.prof.as_deref_mut().and_then(|pf| pf.steps[p].get_mut(k)) {
+            c[1] += n;
+            c[2] = c[2].max(n);
+        }
+    }
+
+    fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
+        // a lattice's cell is owned by its key, so one worker holds its value; a threshold's members by their group
+        let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
+        if o == self.me {
+            self.derive(prog, rel, row, cur, wit, false);
+        } else {
+            self.stats.sent += 1;
+            self.out_hop[o].push(DER | if self.negseed { NEGBIT } else { 0 } | rel as u64);
+            self.out_hop[o].extend_from_slice(row);
+            if prog.wit {
+                self.out_hop[o].extend_from_slice(wit);
+            }
+        }
+    }
+}
+
+/// A declared function's key with two values among the rows the workers let go: the world is then evaluated again
+/// with every such row kept, for the refusal to name them.
+pub static PROMISE_BROKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+type Seen = crate::mesh::HashMap<usize, (usize, crate::mesh::HashMap<u64, u64>)>;
+static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None);
+
+/// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
+/// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
+pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
+    let Some(p) = crate::mesh::world::PROMISES.get().and_then(|ps| ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str()))) else { return };
+    let mut g = PROMISE_SEEN.lock().unwrap();
+    let all = g.get_or_insert_with(Default::default);
+    let (n, by) = all.entry(rel).or_default();
+    let mut kb = Vec::with_capacity(p.key.len());
+    let mut vb = Vec::with_capacity(p.to.len());
+    // (a row a change took out holds no value)
+    for row in set.held().filter(|_| set.w > 0) {
+        if row.contains(&any()) {
+            continue;
+        }
+        kb.clear();
+        kb.extend(p.key.iter().map(|&i| row[i]));
+        vb.clear();
+        vb.extend(p.to.iter().map(|&i| row[i]));
+        let v = val::hash_row(5, &vb);
+        if *by.entry(val::hash_row(4, &kb)).or_insert(v) != v {
+            PROMISE_BROKE.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+    *n += 1;
+    if *n == peers {
+        all.remove(&rel);
+    }
+}
+
+/// Bind the premise a plan starts at from one of its rows; false if the row does not match.
+#[inline]
+fn bind(src: &[M], row: &[Val], slots: &mut [Val]) -> bool {
+    src.iter().zip(row).all(|(m, v)| matches(m, *v, slots))
+}
+
+/// A row no open place is in against what a premise asks.
+#[inline]
+fn matches_known(m: &M, v: Val, slots: &mut [Val]) -> bool {
+    match m {
+        M::Bind(s) => {
+            slots[*s as usize] = v;
+            true
+        }
+        M::Eq(s) => slots[*s as usize] == v,
+        M::Is(c) => *c == v,
+        M::Pat(t, fresh) => pattern(t, v, fresh, &mut 0, slots),
+    }
+}
+
+/// The open places of a row a plan starts from, by the variable that binds each.
+fn open_places(src: &[M], row: &[Val]) -> Vec<(u16, usize)> {
+    src.iter().zip(row).enumerate().filter_map(|(j, (m, v))| match m {
+        M::Bind(s) if *v == any() => Some((*s, j)),
+        _ => None,
+    }).collect()
+}
+
+/// The instance a premise takes of an open answer, where it asks a value at an open place: a fact of its own.
+fn instance(src: &[M], row: &[Val], slots: &[Val]) -> Option<Vec<Val>> {
+    let mut it: Option<Vec<Val>> = None;
+    for (j, (m, v)) in src.iter().zip(row).enumerate() {
+        let c = match m {
+            M::Eq(s) if *v == any() && slots[*s as usize] != any() => slots[*s as usize],
+            M::Is(c) if *v == any() => *c,
+            _ => continue,
+        };
+        it.get_or_insert_with(|| row.to_vec())[j] = c;
+    }
+    it
+}
+
+/// The parents of a walked closure's edges open below: each reaches any node.
+fn tree_open(prog: &Program, arrs: &[&Vec<Arrangement>], tree: usize) -> Vec<Val> {
+    let d = &prog.trees[tree];
+    if !prog.rels[d.of].open {
+        return Vec::new();
+    }
+    let st = prog.arrs[d.arr].store;
+    let perm = &prog.stores[st].perm;
+    let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+    let mut out = Vec::new();
+    for sh in arrs {
+        sh[st].look(0, &[], Ver::All, 0, |row| {
+            if row[cc] == any() && row[pc] != any() {
+                out.push(row[pc]);
+            }
+        });
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The pairs of a walked closure an edge with an unknown end makes, the unknown end `unk()`.
+fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::mesh::tree::Tree) -> Vec<(Val, Val)> {
+    let of = prog.trees[tree].of;
+    let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
+    let mut out = Vec::new();
+    if us.batches.is_empty() {
+        return out;
+    }
+    us.look(0, &[], Ver::All, 0, |row| {
+        let (pp, cc) = (row[0], row[1]);
+        if pp != unk() && cc == unk() {
+            out.extend(ix.and_up(pp, None).into_iter().map(|a| (a, unk())));
+        } else if pp == unk() && cc != unk() {
+            out.extend(ix.and_down(cc, None).into_iter().map(|d| (unk(), d)));
+        } else {
+            out.push((unk(), unk()));
+        }
+    });
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64) {
+    let plan = &prog.plans[p];
+    if let Some(pf) = cx.stats.prof.as_deref_mut() {
+        if k == 0 {
+            pf.fired.insert((plan.rule, round_of(cur), pf.whole));
+        }
+        match pf.steps[p].get_mut(k) {
+            Some(c) => c[0] += 1,
+            None if cx.unk == 0 => pf.conc[p] += 1,
+            None => {}
+        }
+    }
+    if k == plan.steps.len() {
+        let rule = &prog.rules[plan.rule];
+        let mut row = [0u64; 32];
+        let n = rule.head.args.len();
+        for (i, a) in rule.head.args.iter().enumerate() {
+            row[i] = match a {
+                _ if cx.unk == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) => build(a, slots),
+                T::Var(v) if crate::mesh::label::is_label(slots[*v as usize]) => slots[*v as usize],
+                _ if has_unk(a, slots) => unk(),
+                _ => build(a, slots),
+            };
+        }
+        cx.stats.firings += 1;
+        if cx.unk > 0 {
+            conclude_unknown(prog, arrs, cx, p, cur, &mut row, n);
+            return;
+        }
+        let mut wit = std::mem::take(&mut cx.wbuf);
+        if prog.wit {
+            cx.witness(prog, plan.rule, &mut wit);
+        }
+        cx.emit(prog, rule.head.rel, &row[..n], cur, &wit);
+        cx.wbuf = wit;
+        return;
+    }
+    match &plan.steps[k] {
+        Step::Look { arr, key, acts, ver, neg, at, seek } => {
+            let mut kb = [0u64; 32];
+            let n = key.len();
+            for (i, t) in key.iter().enumerate() {
+                kb[i] = build(t, slots);
+            }
+            let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
+            if !cx.local(o) {
+                if !*neg && cx.far_none(prog, arrs, o, st, prog.arrs[*arr].rel, &kb[..n]) {
+                    return;
+                }
+                probe(prog, cx, p, k, slots, o);
+                return;
+            }
+            if let Some(c) = cx.stats.by_plan.get_mut(p) {
+                *c += 1;
+            }
+            let a = &arrs[o][st];
+            let rel = prog.arrs[*arr].rel;
+            let open = prog.rels[rel].open;
+            let side = *neg || open || {
+                let (u, an) = (unk(), any());
+                kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
+            } || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
+                let us = ustore(prog, rel);
+                !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches.is_empty()
+            };
+            if side && look_side(prog, arrs, cx, p, k, slots, cur, (key, acts, *ver, *neg, *at), &kb, st, ki, a, rel) {
+                return;
+            }
+            let ver = *ver;
+            let mut nr = 0u64;
+            // (what may go is found in the world as it stood before the change)
+            let (ver, vc) = if phase(cur) < ADD { (Ver::Before, cur & !((1 << 56) - 1)) } else if matches!(ver, Ver::Old) { (ver, old_at(cur)) } else { (ver, cur) };
+            let perm = &prog.stores[st].perm;
+            let sk = seek.as_ref().and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
+            let mut each = |row: &[Val]| {
+                cx.stats.reads += 1;
+                nr += 1;
+                if open && row.contains(&any()) {
+                    return;
+                }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches_known(m, row[n + i], slots) {
+                        return;
+                    }
+                }
+                cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel as u32);
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+            };
+            match sk {
+                Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
+                _ => a.look(ki, &kb[..n], ver, vc, &mut each),
+            }
+            cx.note_read(p, k, nr);
+        }
+        Step::Tree { tree, args, known, acts, neg, at } => {
+            let ix = prog.tree(*tree, arrs);
+            let before = matches!(view(cur).0, Ver::Before).then_some(epoch_of(cur));
+            let up = known[0].then(|| build(&args[0], slots));
+            let down = known[1].then(|| build(&args[1], slots));
+            if *neg {
+                let mut any = false;
+                ix.each(up, down, before, |_, _| any = true);
+                if !any {
+                    // a pair an unknown edge could make: undecided
+                    let maybe = tree_unknowns(prog, arrs, cx, *tree, ix).iter().any(|&(pv, dv)| (pv == unk() || up.is_none_or(|u| u == pv)) && (dv == unk() || down.is_none_or(|d| d == dv))) as u32;
+                    cx.unk += maybe;
+                    cx.wd += maybe;
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= maybe;
+                    cx.wd -= maybe;
+                }
+                return;
+            }
+            let mut nr = 0u64;
+            ix.each(up, down, before, |pv, dv| {
+                cx.stats.reads += 1;
+                nr += 1;
+                if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
+                    cx.prem[*at] = Prem::Pair(*tree as u32, pv, dv);
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+            });
+            cx.note_read(p, k, nr);
+            // an edge open below a known parent: the parent and its ancestors reach every node
+            if !tree_open(prog, arrs, *tree).is_empty() {
+                let opens = tree_open(prog, arrs, *tree);
+                let mut s2 = slots.to_vec();
+                let pairs: Vec<(Val, Val)> = match (up, down) {
+                    (Some(u), Some(d)) if opens.iter().any(|o| ix.and_up(*o, None).contains(&u)) => vec![(u, d)],
+                    (Some(u), None) if opens.iter().any(|o| ix.and_up(*o, None).contains(&u)) => vec![(u, any())],
+                    (None, d) => opens.iter().flat_map(|o| ix.and_up(*o, None)).map(|a| (a, d.unwrap_or(any()))).collect(),
+                    _ => Vec::new(),
+                };
+                for (pv, dv) in pairs {
+                    s2.copy_from_slice(slots);
+                    if matches(&acts[0], pv, &mut s2) && matches(&acts[1], dv, &mut s2) {
+                        cx.prem[*at] = Prem::None;
+                        exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                    }
+                }
+            }
+            // an edge with an unknown end: every ancestor of its known parent reaches an unknown descendant, every
+            // descendant of its known child an unknown ancestor
+            for (pv, dv) in tree_unknowns(prog, arrs, cx, *tree, ix) {
+                if up.is_some_and(|u| pv != unk() && u != pv) || down.is_some_and(|d| dv != unk() && d != dv) {
+                    continue;
+                }
+                let mut s2 = slots.to_vec();
+                if matches_unk(&acts[0], pv, &mut s2) && matches_unk(&acts[1], dv, &mut s2) {
+                    cx.prem[*at] = Prem::None;
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                    cx.unk -= 1;
+                }
+            }
+        }
+        // an equality over values all known: passes or fails, never a fault
+        Step::Test { op, l, r, .. } if cx.unk == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) && matches!(op.as_str(), "=" | "!=") && !has_unk(l, slots) && !has_unk(r, slots) => {
+            if (build(l, slots) == build(r, slots)) == (op == "=") {
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+            }
+        }
+        Step::Test { op, l, r, .. } if op == "<=thr" => {
+            // a threshold that needs no member: its need is none or less, or no number at all and its cell a hole
+            let (T::Func(_, key), T::Const(at)) = (l, r) else { return };
+            let vals: Vec<Val> = key.iter().map(|t| build(t, slots)).collect();
+            match val::as_int(*vals.last().unwrap()) {
+                Some(n) if n <= 0 => exec(prog, arrs, cx, p, k + 1, slots, cur),
+                Some(_) => {}
+                None => {
+                    let d = val::dict();
+                    let list = vals.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let cell = d.func(d.atom("$cell"), &[prog.rules[plan.rule].rid, *at, val::int(tick()), list]);
+                    cx.hole_fact(prog, cell, "agg_type_error", cur);
+                }
+            }
+        }
+        Step::Test { op, l, r, .. } => {
+            // a builtin reading an unknown passes, unknown
+            if has_unk(l, slots) || has_unk(r, slots) {
+                // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
+                // support is withdrawn
+                let wd = (cx.fault.is_none() && cx.np > 0) as u32;
+                cx.unk += 1;
+                cx.wd += wd;
+                cx.unsure += 1;
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.unsure -= 1;
+                cx.unk -= 1;
+                cx.wd -= wd;
+            } else if test(op, l, r, slots) {
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+            } else if op == "is" {
+                // a value that is not the one asked is no fault; one that cannot be computed is
+                match iv_value(r, slots) {
+                    Some(Ok(_)) => {}
+                    Some(Err(why)) => hole(prog, arrs, cx, p, k, slots, cur, why),
+                    None if is_value(r, slots).is_none() => hole(prog, arrs, cx, p, k, slots, cur, fault(r, slots)),
+                    None => {}
+                }
+                if false {
+                }
+            } else if op == "in" && member(build(l, slots), build(r, slots)).is_none()
+                || op == "subset" && crate::mesh::join::below(build(l, slots), build(r, slots)).is_none()
+            {
+                hole(prog, arrs, cx, p, k, slots, cur, "set_type_error");
+            } else if !matches!(op.as_str(), "=" | "!=" | "in" | "subset") && (int_of(l, slots).is_none() || int_of(r, slots).is_none()) {
+                let why = fault(if int_of(l, slots).is_none() { l } else { r }, slots);
+                hole(prog, arrs, cx, p, k, slots, cur, why);
+            }
+        }
+        Step::Let { op, l, e, at } => {
+            // what the body binds after a fault, in the order it is written, the fault left unknown
+            if cx.fault.is_some() && *at > cx.fault_at && matches!(l, M::Bind(_) | M::Pat(..)) {
+                if let M::Bind(v) = l {
+                    if crate::mesh::label::is_label(slots[*v as usize]) {
+                        cx.unk += 1;
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        cx.unk -= 1;
+                        return;
+                    }
+                }
+                let mut s2 = slots.to_vec();
+                if matches_unk(l, unk(), &mut s2) {
+                    slots.copy_from_slice(&s2);
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= 1;
+                }
+                return;
+            }
+            if has_unk(e, slots) {
+                // a number met with what is no number faults, whatever the unknown beside it
+                if op == "is" && typed_unk(e, slots) {
+                    return hole(prog, arrs, cx, p, k, slots, cur, "arith_type_error");
+                }
+                let mut s2 = slots.to_vec();
+                if matches_unk(l, unk(), &mut s2) {
+                    slots.copy_from_slice(&s2);
+                    cx.unk += 1;
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.unk -= 1;
+                }
+                return;
+            }
+            if op == "in" {
+                // each element of the set, bound in turn; an interval without an end has more than any rule reads
+                let s = build(e, slots);
+                if crate::mesh::join::interval(s).is_some_and(|(lo, hi)| lo == i128::MIN || hi == i128::MAX) {
+                    return hole(prog, arrs, cx, p, k, slots, cur, "unbounded_members");
+                }
+                let Some(xs) = elements(s) else { return hole(prog, arrs, cx, p, k, slots, cur, "set_type_error") };
+                for x in xs {
+                    if matches(l, x, slots) {
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    }
+                }
+                return;
+            }
+            if let Some(r) = iv_value(e, slots) {
+                match r {
+                    Ok(Some(v)) => {
+                        if matches(l, v, slots) {
+                            exec(prog, arrs, cx, p, k + 1, slots, cur);
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(why) => hole(prog, arrs, cx, p, k, slots, cur, why),
+                }
+                return;
+            }
+            let v = if op == "is" { is_value(e, slots) } else { Some(build(e, slots)) };
+            match v {
+                Some(v) => {
+                    if matches(l, v, slots) {
+                        exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    }
+                }
+                // a builtin's error holes the rule: its conclusion under this solution is unknown
+                None => hole(prog, arrs, cx, p, k, slots, cur, fault(e, slots)),
+            }
+        }
+        Step::Agg { arr, key, result, empty, at, agg } => {
+            // past an unknown an aggregate is not asked: its value is unknown, as the current engine carries it
+            if cx.unk > 0 {
+                if matches_unk(result, unk(), slots) {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+                return;
+            }
+            let mut kb = [0u64; 32];
+            let n = key.len();
+            for (i, t) in key.iter().enumerate() {
+                kb[i] = build(t, slots);
+            }
+            let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
+            let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
+            if !cx.local(o) {
+                probe(prog, cx, p, k, slots, o);
+                return;
+            }
+            let mut found = None;
+            let (ver, vc) = view(cur);
+            arrs[o][st].look(ki, &kb[..n], ver, vc, |row| found = Some((row[n], row.as_ptr())));
+            cx.prem[*at] = match found {
+                Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
+                None => Prem::None,
+            };
+            // a group a hole left without a value: what reads it is unknown
+            let rel = prog.arrs[*arr].rel;
+            let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
+            let perm = &prog.stores[st].perm;
+            let mut holed = false;
+            let mut np = 0;
+            let mut member: Option<Vec<Val>> = None;
+            us.look(0, &[], Ver::All, 0, |row| {
+                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i])) {
+                    return;
+                }
+                // a member both unknown and known is known
+                if prog.aggs[*agg].exact && !row.contains(&unk()) {
+                    let srow: Vec<Val> = perm.iter().map(|&c| row[c]).collect();
+                    let mut known = false;
+                    arrs[o][st].look(ki, &kb[..n], Ver::All, 0, |r| known |= r == &srow[..]);
+                    if known {
+                        return;
+                    }
+                }
+                np = !plain(prog, rel, row) as u32;
+                holed = true;
+                let mut r = row.to_vec();
+                for (j, &c) in perm.iter().enumerate() {
+                    r[c] = row[j];
+                }
+                member = Some(r);
+            });
+            let ag = &prog.aggs[*agg];
+            if let (None, false, Some(pt)) = (found, holed, &ag.pct) {
+                // a percent outside 0..=100 holes the group even where no member is
+                if !val::as_int(build(pt, slots)).is_some_and(|x| (0..=100).contains(&x)) {
+                    holed = true;
+                    if let Some(c) = &ag.cell {
+                        let mut by = vec![0; n];
+                        (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                        cx.hole_fact(prog, cell_term(c, &by), "agg_type_error", cur);
+                    }
+                }
+            }
+            if prog.asked_cells {
+                let mut by = vec![0; n];
+                (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                cx.asked.insert((*agg, by, holed));
+            }
+            if let Some(v) = found.map(|f| f.0).or(if holed { None } else { *empty }) {
+                if matches(result, v, slots) {
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                }
+            }
+            if holed && matches_unk(result, unk(), slots) {
+                // what reads a holed group rests on its cell
+                let src = match (&ag.cell, prog.edges_on) {
+                    (Some(c), true) => {
+                        let mut by = vec![0; n];
+                        (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                        Some(cell_term(c, &by))
+                    }
+                    _ => None,
+                };
+                if let Some(c) = &ag.cell {
+                    let mut by = vec![0; n];
+                    (0..n).for_each(|i| by[perm[i]] = kb[i]);
+                    let cell = cell_term(c, &by);
+                    let whys = prog.cell_holes.lock().unwrap().get(&cell).cloned().unwrap_or_default();
+                    for why in whys {
+                        cx.hole_fact(prog, cell, &why, cur);
+                    }
+                }
+                cx.usrc.extend(src);
+                let ud = cx.uread.len();
+                cx.uread.extend(member.map(|r| (rel, r)));
+                cx.unk += 1;
+                cx.wd += np;
+                cx.np += np;
+                exec(prog, arrs, cx, p, k + 1, slots, cur);
+                cx.uread.truncate(ud);
+                cx.np -= np;
+                cx.wd -= np;
+                cx.unk -= 1;
+                if src.is_some() {
+                    cx.usrc.pop();
+                }
+            }
+        }
+    }
+}
+
+/// Which variables of plan `p` are bound before its step `k`.
+fn bound_at(prog: &Program, p: usize, k: usize) -> Vec<bool> {
+    let plan = &prog.plans[p];
+    let mut bound = vec![false; prog.rules[plan.rule].nvars.max(1)];
+    let mut mark = |m: &M| match m {
+        M::Bind(s) => bound[*s as usize] = true,
+        M::Pat(_, fresh) => fresh.iter().for_each(|f| bound[*f as usize] = true),
+        _ => {}
+    };
+    if let Some((_, src)) = &plan.src {
+        src.iter().for_each(&mut mark);
+    }
+    for st in &plan.steps[..k] {
+        match st {
+            Step::Look { acts, neg: false, .. } | Step::Tree { acts, neg: false, .. } => acts.iter().for_each(&mut mark),
+            Step::Let { l, .. } => mark(l),
+            Step::Agg { result, .. } => mark(result),
+            _ => {}
+        }
+    }
+    bound
+}
+
+/// A hole of an aggregate's cell, said when its rule asks the cell: at once for the first of its rule's body.
+fn cell_hole(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, why: &str, cur: u64) {
+    if !ag.after {
+        cx.hole_fact(prog, cell, why, cur);
+    } else if prog.hole.is_some() {
+        let mut m = prog.cell_holes.lock().unwrap();
+        let v = m.entry(cell).or_default();
+        if !v.iter().any(|w| w == why) {
+            v.push(why.to_string());
+        }
+    }
+}
+
+/// `$cell(Id, At, 0, Key)`: an aggregate's group as a hole names it.
+/// `$lattice(Rel, Book, Tick, Key)`: a lattice's cell, as a hole names it.
+/// Every cell of a lattice, as a hole names it.
+pub fn lattice_whole(rel: &str) -> Val {
+    let d = val::dict();
+    d.func(d.atom("$lattice"), &[d.atom(rel.split('[').next().unwrap_or(rel))])
+}
+
+pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
+    let d = val::dict();
+    let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
+    let list = key.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+    d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(tick()), list])
+}
+
+/// The end of a cell's key past its group, by rule: a counting tag's book.
+pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
+
+pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
+    let d = val::dict();
+    let tail = CELL_TAILS.lock().unwrap().get(rid).copied().unwrap_or_else(|| d.atom("$nil"));
+    let list = key.iter().rev().fold(tail, |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
+    d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(tick()), list])
+}
+
+/// A builtin of step `k` could not compute: the head under the solution so far is unknown, what is not bound yet
+/// the unknown value.
+fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &[Val], cur: u64, why: &'static str) {
+    // what the step would have bound is unknown; the rest of the body still has to hold and binds as it reads, and
+    // what it concludes is unknown, the hole said there
+    let (before, after) = (bound_at(prog, p, k), bound_at(prog, p, k + 1));
+    let mut s2 = slots.to_vec();
+    for i in 0..before.len() {
+        if after[i] && !before[i] {
+            s2[i] = unk();
+        }
+    }
+    // an overflow over a value since improved on is no fault: the firing fails
+    if why == "arith_overflow" && !prog.moot.is_empty() {
+        let rule = &prog.rules[prog.plans[p].rule];
+        if let Some(own) = prog.rels[rule.head.rel].own.filter(|_| prog.rels[rule.head.rel].lat.is_some()) {
+            let key: Option<Vec<Val>> = rule.head.args[..own].iter().map(|a| {
+                let mut vs = Vec::new();
+                a.vars(&mut vs);
+                vs.iter().all(|v| before[*v as usize]).then(|| build(a, slots))
+            }).collect();
+            if key.is_some_and(|key| prog.moot.contains(&(rule.head.rel, key))) {
+                return;
+            }
+        }
+    }
+    label_fault(prog, p, k, &before, slots, &mut s2, why);
+    let head = &prog.rules[prog.plans[p].rule].head;
+    let whole = prog.rels[head.rel].own.filter(|_| prog.rels[head.rel].lat.is_some()).is_some_and(|own| {
+        head.args[..own].iter().any(|a| {
+            let mut vs = Vec::new();
+            a.vars(&mut vs);
+            vs.iter().any(|v| !before[*v as usize])
+        })
+    });
+    let was_whole = std::mem::replace(&mut cx.fault_whole, whole);
+    let was = cx.fault.replace(why);
+    let at = match &prog.plans[p].steps[k] {
+        Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
+    };
+    let was_at = std::mem::replace(&mut cx.fault_at, at);
+    cx.unk += 1;
+    exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+    cx.unk -= 1;
+    cx.fault = was;
+    cx.fault_at = was_at;
+    cx.fault_whole = was_whole;
+}
+
+/// A FAULT LEAVES A HEAD VARIABLE UNKNOWN, AND NAMES IT (docs/aggregates.md, "Labeled unknowns, as built"): each
+/// head variable not bound before the faulting step `k` is bound to a labeled unknown, the label the head with the
+/// unknown value where not known, the position and the firing. The tuple is sure when the fault is an overflow in
+/// the last thing the body asks, and the firing then names what the rule's variables were.
+fn label_fault(prog: &Program, p: usize, k: usize, before: &[bool], slots: &[Val], s2: &mut [Val], why: &str) {
+    let plan = &prog.plans[p];
+    let rule = &prog.rules[plan.rule];
+    // a lattice decides its own cells' faults
+    if prog.rels[rule.head.rel].lat.is_some() {
+        return;
+    }
+    let open: Vec<usize> = rule.head.args.iter().enumerate().filter_map(|(i, a)| matches!(a, T::Var(v) if !before[*v as usize]).then_some(i)).collect();
+    if open.is_empty() {
+        return;
+    }
+    let bound = |t: &T| {
+        let mut vs = Vec::new();
+        t.vars(&mut vs);
+        vs.iter().all(|v| before[*v as usize])
+    };
+    let args: Vec<Val> = rule.head.args.iter().map(|a| if bound(a) { build(a, slots) } else { unk() }).collect();
+    let last = matches!(&plan.steps[k], Step::Let { op, .. } | Step::Test { op, .. } if op == "is") && k + 1 == plan.steps.len();
+    let sure = why == "arith_overflow" && last;
+    let binds = sure.then(|| (0..before.len()).filter(|&i| before[i] && rule.names.get(i).is_some_and(|n| n.starts_with(|c: char| c.is_ascii_uppercase()))).map(|i| (rule.names[i].clone(), slots[i])).collect());
+    let name = prog.rels[rule.head.rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
+    for pos in open {
+        if let T::Var(v) = &rule.head.args[pos] {
+            s2[*v as usize] = crate::mesh::label::born(name, &args, pos, rule.rid, binds.clone(), sure);
+        }
+    }
+}
+
+/// The reads of a premise past the plain one: a negation, an open relation, an unknown or labeled key, the unknowns
+/// stored of its relation. True when the plain read is not to follow.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64, look: (&[T], &[M], Ver, bool, usize), kb: &[Val; 32], st: usize, ki: usize, a: &Arrangement, rel: usize) -> bool {
+    let rel = rel as u32;
+    let (key, acts, ver, neg, at) = look;
+    let n = key.len();
+    let neg = &neg;
+    let at = &at;
+    let us = &arrs[owner_key(prog, ustore(prog, rel as usize), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel as usize)];
+    let perm = &prog.stores[st].perm;
+    // an open relation's row with an open key column is where any key may be: read by every key it could be
+    let open = prog.rels[rel as usize].open;
+    let open_key = |row: &[Val]| row.contains(&any()) && (0..n).all(|i| row[i] == any() || row[i] == kb[i]);
+    if *neg {
+        let (vv, vc) = view(cur);
+        let mut held = false;
+        if open {
+            for shard in arrs.iter() {
+                shard[st].look(0, &[], Ver::All, 0, |row| held |= open_key(row));
+            }
+        }
+        if !held && !acts.is_empty() {
+            // the rows of the key, each matched where a column is partly bound
+            let mut buf = [0u64; 64];
+            let s2 = &mut buf[..slots.len()];
+            a.look(ki, &kb[..n], vv, vc, |row| {
+                if !held {
+                    s2.copy_from_slice(slots);
+                    held = acts.iter().enumerate().all(|(i, m)| matches(m, row[n + i], s2));
+                }
+            });
+        }
+        if !held && (!acts.is_empty() || !a.any_at(ki, &kb[..n], vv, vc)) {
+            // a negation that an unknown could match is undecided: what it gives is unknown
+            let mut maybe = false;
+            let mut from = Vec::new();
+            let mut first: Option<Vec<Val>> = None;
+            us.look(0, &[], Ver::All, 0, |row| {
+                if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
+                    maybe = true;
+                    if first.is_none() {
+                        let mut r = row.to_vec();
+                        for (j, &c) in perm.iter().enumerate() {
+                            r[c] = row[j];
+                        }
+                        first = Some(r);
+                    }
+                    if prog.edges_on {
+                        from.push(crate::mesh::shrug::node(prog, rel as usize, row));
+                    }
+                }
+            });
+            let depth = cx.usrc.len();
+            cx.usrc.extend(from);
+            let ud = cx.uread.len();
+            cx.uread.extend(first.map(|r| (rel as usize, r)));
+            cx.unk += maybe as u32;
+            cx.wd += maybe as u32;
+            cx.unsure += maybe as u32;
+            exec(prog, arrs, cx, p, k + 1, slots, cur);
+            cx.uread.truncate(ud);
+            cx.usrc.truncate(depth);
+            cx.unsure -= maybe as u32;
+            cx.unk -= maybe as u32;
+            cx.wd -= maybe as u32;
+        }
+        return true;
+    }
+    if !us.batches.is_empty() {
+        us.look(0, &[], ver, cur, |row| {
+            if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
+                return;
+            }
+            for (i, m) in acts.iter().enumerate() {
+                if !matches_unk(m, row[perm[n + i]], slots) {
+                    return;
+                }
+            }
+            cx.prem[*at] = Prem::None;
+            cx.unk += 1;
+            // a fold's value read unknown withdraws the support, as an undecided negation does
+            let folded = withdraws(prog, rel as usize, row);
+            let np = !plain(prog, rel as usize, row) as u32;
+            cx.wd += folded;
+            cx.wdp += folded;
+            cx.np += np;
+            cx.pp += 1 - np;
+            if prog.edges_on {
+                cx.usrc.push(crate::mesh::shrug::node(prog, rel as usize, row));
+            }
+            // a value asked met by a labeled one holds only where the label is that value
+            let cond = (0..n).any(|i| row[perm[i]] != kb[i] && (crate::mesh::label::is_label(row[perm[i]]) || crate::mesh::label::is_label(kb[i])))
+                || acts.iter().enumerate().any(|(i, m)| matches!(m, M::Is(c) if *c != row[perm[n + i]] && crate::mesh::label::is_label(row[perm[n + i]])));
+            let (sure, labs) = row_labels(prog, rel as usize, row);
+            let sure = sure && !cond;
+            let depth = cx.ulabs.len();
+            cx.ulabs.extend(labs);
+            cx.unsure += !sure as u32;
+            let lat = lat_of(prog, rel as usize).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk()));
+            if let Some((l, k)) = lat {
+                cx.ulat.push((l, row[..k].to_vec()));
+            }
+            cx.uread.push((rel as usize, row.to_vec()));
+            exec(prog, arrs, cx, p, k + 1, slots, cur);
+            cx.uread.pop();
+            if lat.is_some() {
+                cx.ulat.pop();
+            }
+            if prog.edges_on {
+                cx.usrc.pop();
+            }
+            cx.ulabs.truncate(depth);
+            cx.unsure -= !sure as u32;
+            cx.wd -= folded;
+            cx.wdp -= folded;
+            cx.np -= np;
+            cx.pp -= 1 - np;
+            cx.unk -= 1;
+        });
+    }
+    // a key an open place of the answer the plan started from binds: the instances the rows there name
+    if kb[..n].contains(&any()) && !*neg {
+        if let Some((orel, orow, places)) = cx.open_src.clone() {
+            let at: Vec<(usize, usize)> = key.iter().enumerate().filter_map(|(i, t)| match t {
+                T::Var(v) if kb[i] == any() => places.iter().find(|(w, _)| w == v).map(|&(_, j)| (i, j)),
+                _ => None,
+            }).collect();
+            let mut inst: std::collections::BTreeSet<Vec<Val>> = Default::default();
+            for shard in arrs.iter() {
+                shard[st].look(0, &[], Ver::All, 0, |row| {
+                    if !(0..n).all(|i| kb[i] == any() || row[i] == kb[i]) {
+                        return;
+                    }
+                    if at.iter().all(|&(i, _)| row[i] != any()) {
+                        inst.insert(at.iter().map(|&(i, _)| row[i]).collect());
+                    }
+                });
+            }
+            // a call that binds the open place asks that instance of the answer; any other premise reads
+            // the answer at each value it has there
+            let call = prog.rels[rel as usize].name.starts_with("$call");
+            // no open place binds the key: read as any other open read
+            let none = inst.is_empty() || at.is_empty();
+            for vs in inst.into_iter().filter(|_| !at.is_empty()) {
+                if call {
+                    let mut it = orow.clone();
+                    for (&(_, j), v) in at.iter().zip(&vs) {
+                        it[j] = *v;
+                    }
+                    cx.emit(prog, orel, &it, cur, &[AXIOM]);
+                } else {
+                    for (&(i, _), v) in at.iter().zip(&vs) {
+                        if let T::Var(w) = &key[i] {
+                            slots[*w as usize] = *v;
+                        }
+                    }
+                    exec(prog, arrs, cx, p, k, slots, cur);
+                    for &(i, _) in &at {
+                        if let T::Var(w) = &key[i] {
+                            slots[*w as usize] = any();
+                        }
+                    }
+                }
+            }
+            if !none {
+                return true;
+            }
+        }
+    }
+    // a key a labeled unknown binds reads every row it could be, in the completions where it is that row's; a label
+    // a known row holds is a value told, as `shrug` tells it, and is read as itself
+    if !*neg && cx.unk > 0 && !kb[..n].contains(&unk()) && kb[..n].iter().any(|v| crate::mesh::label::is_label(*v)) {
+        for shard in arrs.iter() {
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !(0..n).all(|i| row[i] == kb[i] || crate::mesh::label::is_label(kb[i]) && crate::mesh::label::admits(kb[i], row[i])) {
+                    return;
+                }
+                let mut s2 = slots.to_vec();
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches_unk(m, row[n + i], &mut s2) {
+                        return;
+                    }
+                }
+                cx.prem[*at] = Prem::None;
+                cx.unk += 1;
+                cx.unsure += 1;
+                exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+                cx.unsure -= 1;
+                cx.unk -= 1;
+            });
+        }
+    }
+    // a key an unknown binds reads every row it could be: each what it gives, unknown
+    if kb[..n].contains(&unk()) {
+        for shard in arrs.iter() {
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
+                    return;
+                }
+                let mut s2 = [0u64; 64];
+                let s2 = &mut s2[..slots.len()];
+                s2.copy_from_slice(slots);
+                // the unknown is, here, the value of the row it reads
+                for (i, t) in key.iter().enumerate() {
+                    if let (T::Var(v), true) = (t, kb[i] == unk()) {
+                        s2[*v as usize] = row[i];
+                    }
+                }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches_unk(m, row[n + i], s2) {
+                        return;
+                    }
+                }
+                cx.prem[*at] = Prem::None;
+                cx.unk += 1;
+                exec(prog, arrs, cx, p, k + 1, s2, cur);
+                cx.unk -= 1;
+            });
+        }
+        return true;
+    }
+    if open {
+        for shard in arrs.iter() {
+            let mut inst: Vec<Vec<Val>> = Vec::new();
+            shard[st].look(0, &[], ver, cur, |row| {
+                if !open_key(row) {
+                    return;
+                }
+                for (i, m) in acts.iter().enumerate() {
+                    if !matches(m, row[n + i], slots) {
+                        return;
+                    }
+                }
+                // the instance this read takes of the open answer is a fact of its own
+                let mut it = vec![0; row.len()];
+                for (j, &c) in perm.iter().enumerate() {
+                    it[c] = if row[j] != any() {
+                        row[j]
+                    } else if j < n {
+                        kb[j]
+                    } else {
+                        match &acts[j - n] {
+                            M::Eq(s) => slots[*s as usize],
+                            M::Is(c) => *c,
+                            _ => any(),
+                        }
+                    };
+                }
+                if it.contains(&any()) {
+                    cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel);
+                    exec(prog, arrs, cx, p, k + 1, slots, cur);
+                } else {
+                    inst.push(it);
+                }
+            });
+            for it in inst {
+                cx.emit(prog, rel as usize, &it, cur, &[AXIOM]);
+            }
+        }
+    }
+    false
+}
+
+/// A conclusion reached through an unknown: kept apart with what it rests on.
+#[cold]
+#[inline(never)]
+fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
+    let plan = &prog.plans[p];
+    let rule = &prog.rules[plan.rule];
+    if cx.unk > 0 && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+        // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
+        if cx.unsure > 0 {
+            for v in row[..n].iter_mut() {
+                *v = crate::mesh::label::desure(*v);
+            }
+        }
+        let mut labs = crate::mesh::label::unks_in(&row[..n]);
+        labs.extend(cx.ulabs.iter().copied());
+        if !labs.is_empty() {
+            labs.sort_unstable();
+            labs.dedup();
+            let sure = cx.unsure == 0 && (crate::mesh::label::unks_in(&row[..n]).is_empty() || crate::mesh::label::sure_row(&row[..n]));
+            prog.row_labels.lock().unwrap().insert(fid(rule.head.rel, &row[..n]), (labs, sure));
+        }
+    }
+    if prog.narrowing && cx.fault.is_some() {
+        cx.faulted.insert(rule.head.rel);
+    }
+    if prog.rels[rule.head.rel].name.contains("@next[") {
+        cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
+    }
+    if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
+        eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
+    }
+    // a lattice's fault over a value it read withdraws that value: no plain unknown
+    let read_lat = cx.fault.is_some() && prog.rels[rule.head.rel].lat.is_some() && !cx.lattice_reads(prog, plan.rule).is_empty();
+    if cx.fault.is_none() && cx.wdp > 0 && cx.pp == 0 {
+        prog.wd_rows.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+    }
+    if cx.wd == 0 && cx.np == 0 && !read_lat {
+        prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+    }
+    cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
+    if cx.fault.is_none() && prog.hole.is_some() {
+        let r = &prog.rels[rule.head.rel];
+        let to = match (&r.lat, r.own) {
+            (Some(_), Some(k)) if k < n && !row[..k].contains(&unk()) => (true, rule.head.rel, row[..k].to_vec()),
+            _ => (false, rule.head.rel, row[..n].to_vec()),
+        };
+        let from = {
+            cx.uread.first().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
+                Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
+                // every cell of a lattice
+                Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
+                _ => (false, *rel, row.clone()),
+            })
+        };
+        if let Some(from) = from.filter(|f| *f != to) {
+            let mut m = prog.unk_via.lock().unwrap();
+            let v = m.entry(to).or_default();
+            if !v.iter().any(|x| x.0 == from) {
+                v.push((from, rule.rid));
+            }
+        }
+    }
+    let head = prog.edges_on.then(|| crate::mesh::shrug::node(prog, rule.head.rel, &row[..n]));
+    let mut edges: Vec<(Val, Val)> = Vec::new();
+    if let Some(h) = head {
+        edges.extend(cx.usrc.iter().map(|s| (h, *s)));
+    }
+    if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
+        // in an aggregate's members the hole is its group's cell's, else the rule's
+        let d = val::dict();
+        let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref().map(|c| (a, c))) {
+            Some((ag, c)) => {
+                let cell = cell_term(c, &row[..n]);
+                cell_hole(prog, cx, ag, cell, why, cur);
+                let at = d.func(d.atom("$rule"), &[c.0]);
+                cx.hole_fact(prog, at, why, cur);
+                edges.push((at, cell));
+                cell
+            }
+            None => {
+                let at = d.func(d.atom("$rule"), &[rule.rid]);
+                cx.hole_fact(prog, at, why, cur);
+                at
+            }
+        };
+        // a lattice's contribution that faulted: its cell's hole too, which the unknown rests on
+        let r = &prog.rels[rule.head.rel];
+        let mut root = at;
+        if let (Some(_), Some(k)) = (&r.lat, r.own) {
+            // a fault before the key is bound: every cell of the lattice
+            if cx.fault_whole || row[..k].contains(&unk()) {
+                let cell = lattice_whole(&r.name);
+                cx.hole_fact(prog, cell, why, cur);
+                edges.push((at, cell));
+                root = cell;
+            } else {
+                let cell = lattice_term(&r.name, &row[..k]);
+                let reads = cx.lattice_reads(prog, plan.rule);
+                prog.lat_faults.lock().unwrap().push((cell, rule.rid, why, reads, (rule.head.rel, row[..k].to_vec())));
+                cx.hole_fact(prog, cell, why, cur);
+                edges.push((at, cell));
+                root = cell;
+            }
+        }
+        if let Some(h) = head {
+            edges.push((h, root));
+        }
+    }
+    // a rule that read an unknown: its support is withdrawn
+    // (or that carries one to the next tick)
+    if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
+        let d = val::dict();
+        let at = d.func(d.atom("$rule"), &[rule.rid]);
+        // a conclusion that holds another way withdraws nothing: said once its layer is done
+        if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
+            cx.hole_fact(prog, at, "support_withdrawn", cur);
+        } else if !known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
+            cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+        }
+        if prog.edges_on {
+            edges.extend(cx.usrc.iter().map(|s| (at, *s)));
+        }
+    }
+    // an unknown contribution to a lattice withdraws its cell's value: the cell is a hole
+    let r = &prog.rels[rule.head.rel];
+    if let (None, Some(_), Some(_), Some(k)) = (cx.fault, prog.hole, &r.lat, r.own) {
+        if k < n && row[..k].contains(&unk()) {
+            // what the key is not known: every cell
+            let cell = lattice_whole(&r.name);
+            cx.hole_fact(prog, cell, "support_withdrawn", cur);
+            if prog.edges_on {
+                edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+            }
+        } else if k < n && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
+            let cell = lattice_term(&r.name, &row[..k]);
+            cx.hole_fact(prog, cell, "support_withdrawn", cur);
+            if !cx.ulat.is_empty() {
+                let mut reached = prog.reached.lock().unwrap();
+                reached.extend(cx.ulat.iter().map(|(l, key)| (rule.head.rel, row[..k].to_vec(), *l, key.clone(), rule.rid)));
+            }
+            if prog.edges_on {
+                edges.extend(cx.usrc.iter().map(|s| (cell, *s)));
+            }
+        }
+    }
+    if !edges.is_empty() {
+        prog.edges.lock().unwrap().extend(edges);
+    }
+}
+
+impl Worker {
+    pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
+        let cx = Cx::new(me, peers, &prog);
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx }
+    }
+
+    /// The facts of the texts this worker read.
+    /// The world's facts given in their order, a piece at a time: each relation's rows let go once sent, and the
+    /// outboxes sent whenever they hold `OUT_CAP` words, so the facts are never held twice over; `at` is where the
+    /// next piece starts (a relation, a word of its rows). True while some are left.
+    pub fn load_some(&mut self, facts: &mut [(usize, Vec<Val>)], at: &mut (usize, usize)) -> bool {
+        while let Some((rel, rows)) = facts.get_mut(at.0) {
+            let rel = *rel;
+            let w = if rel & UNKNOWN_FACT != 0 { 0 } else { self.prog.rels[rel].arity };
+            if w == 0 || rows.len() - at.1 <= OUT_CAP {
+                let rows = std::mem::take(rows);
+                self.load(&[(rel, if at.1 == 0 { rows } else { rows[at.1..].to_vec() })]);
+                *at = (at.0 + 1, 0);
+            } else {
+                let end = at.1 + OUT_CAP / w * w;
+                self.load(&[(rel, rows[at.1..end].to_vec())]);
+                at.1 = end;
+            }
+            if self.cx.out_words() > OUT_CAP {
+                return at.0 < facts.len();
+            }
+        }
+        false
+    }
+
+    pub fn load(&mut self, facts: &[(usize, Vec<Val>)]) {
+        let prog = Arc::clone(&self.prog);
+        for (rel, rows) in facts {
+            // a fact given as unknown (what a round left a cell): read as a hole leaves it
+            if rel & UNKNOWN_FACT != 0 {
+                let staged = rel & STAGED_UNKNOWN != 0;
+                let rel = rel & !UNKNOWN_FACT & !STAGED_UNKNOWN;
+                let r = &prog.rels[rel];
+                for row in rows.chunks(r.arity.max(1)) {
+                    if let (true, Some(_), Some(_), Some(k)) = (staged, prog.hole, &r.lat, r.own) {
+                        if k < row.len() && !row[..k].contains(&unk()) {
+                            self.cx.hole_fact(&prog, lattice_term(&r.name, &row[..k]), "support_withdrawn", 0);
+                        }
+                    }
+                    self.cx.emit_unknown(&prog, rel, row, 0);
+                }
+                continue;
+            }
+            let w = prog.rels[*rel].arity;
+            if w == 0 {
+                self.cx.emit(&prog, *rel, &[], 0, &[AXIOM]);
+                continue;
+            }
+            for row in rows.chunks(w) {
+                self.cx.emit(&prog, *rel, row, 0, &[AXIOM]);
+            }
+        }
+    }
+
+    /// The facts given after the fixpoint, as change `e`: fired in its layer 0 as a world's first facts are.
+    pub fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
+        let prog = Arc::clone(&self.prog);
+        self.enter_epoch(e);
+        for (rel, rows) in facts {
+            for row in rows.chunks(prog.rels[*rel].arity.max(1)) {
+                self.cx.emit(&prog, *rel, if prog.rels[*rel].arity == 0 { &[] } else { row }, e << 56, &[AXIOM]);
+            }
+        }
+    }
+
+    /// What each relation held before change `e`, taken before the first row of it comes, from here or another worker.
+    fn enter_epoch(&mut self, e: u64) {
+        if e > self.cx.epoch {
+            self.cx.epoch = e;
+            for x in [&mut self.cx.over, &mut self.cx.held, &mut self.cx.retracted, &mut self.cx.broken, &mut self.cx.counted] {
+                x.clear();
+            }
+            self.cx.nbroken.clear();
+            self.cx.gone_rows.clear();
+            self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
+            self.cx.empty_gone.clear();
+            self.cx.empty_come.clear();
+        }
+    }
+
+    /// Layer `t` of a change starts: every row the change brought to the layers below, and given to this one, runs
+    /// the plans of this layer it starts; true when it is not done.
+    pub fn epoch_pass(&mut self, t: u64, adds: &mut Option<Vec<(usize, Vec<Val>)>>) -> bool {
+        if self.cx.epoch_at != t {
+            self.cx.epoch_at = t;
+            if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
+                let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
+                let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+                top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+                for &i in top.iter().take(3) {
+                    let pl = &self.prog.plans[i];
+                    eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(300)]);
+                }
+            }
+            self.seal_upto(t);
+            let s = rule_layer(t) as u32;
+            let prog = Arc::clone(&self.prog);
+            self.trees_moved(s, epoch_of(t));
+            let fires = |r: usize, negs: bool| (if negs { &prog.rels[r].negs } else { &prog.rels[r].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
+            let at = |cx: &Cx, r: u32, i: u32| {
+                let set = &cx.sets[r as usize];
+                fid(r as usize, if set.w == 0 { &[] } else { set.row(i as usize) })
+            };
+            // the rows this change added below this layer (or given to it)
+            let added = |cx: &Cx, upto: u32, negs: bool| -> Vec<(u32, u32)> {
+                let mut out = Vec::new();
+                for (r, rel) in prog.rels.iter().enumerate() {
+                    if rel.stratum > upto || !fires(r, negs) {
+                        continue;
+                    }
+                    out.extend((cx.epoch_n.get(r).copied().unwrap_or(0)..cx.sets[r].n).filter(|&i| !cx.sets[r].superseded(i)).map(|i| (r as u32 | if negs { NNEWS } else { 0 }, i as u32)));
+                }
+                out
+            };
+            let mut news = Vec::new();
+            match phase(t) {
+                OVER => {
+                    // the groups of this layer's aggregates whose members came or went: told to the worker that folds them
+                    let mut moved: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
+                    for ag in prog.aggs.iter().filter(|ag| prog.rels[ag.into].stratum == s) {
+                        let set = &self.cx.sets[ag.of];
+                        let rows = self.cx.gone_rows.iter().filter(|&&(r, _)| r as usize == ag.of).map(|&(_, i)| i as usize).chain((self.cx.epoch_n.get(ag.of).copied().unwrap_or(0)..set.n).filter(|&i| !set.superseded(i)));
+                        let st = prog.arrs[ag.arr].store;
+                        for i in rows {
+                            let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                            let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+                            let o = owner_key(&prog, st, &srow, self.cx.peers);
+                            if o == self.cx.me {
+                                moved.insert((ag.into, row[..ag.group].to_vec()));
+                            } else {
+                                self.cx.out_hop[o].push(RFD | ag.into as u64);
+                                self.cx.out_hop[o].extend_from_slice(&row[..ag.group]);
+                            }
+                        }
+                    }
+                    for (rel, key) in moved {
+                        if self.cx.refold_old(&prog, rel, key.clone(), t) {
+                            self.cx.empty_gone.push((rel, key));
+                        }
+                    }
+                    for (rel, key) in self.cx.empty_gone.clone() {
+                        self.fire_empty(rel, &key, t, true);
+                    }
+                    // what may go: read from what went below and the given facts of this layer taken out, and blocked
+                    // by what came below under a negation
+                    if s > 0 {
+                        news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, false)).copied());
+                        news.extend(self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s && fires(r as usize, false)).copied());
+                        news.extend(added(&self.cx, s - 1, true));
+                        news.extend(self.pair_news(s, false));
+                    }
+                }
+                HELD => {
+                    // what is held: a fact of this layer that may go, with a derivation that still stands
+                    let seeds: Vec<(u32, u32, u64, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
+                        let f = at(&self.cx, r, i);
+                        if self.cx.held.contains(&f) {
+                            return None;
+                        }
+                        self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, w)))
+                    }).collect();
+                    for (r, i, f, k) in seeds {
+                        if prog.rec[r as usize] {
+                            self.cx.founded.insert(f, k);
+                        }
+                        self.cx.mark(f, true);
+                        self.cx.news.entry(next_round(t)).or_default().push((r, i));
+                    }
+                    return false;
+                }
+                KILL => {
+                    self.cx.kill_gone(&prog, s, t);
+                    // the kills put in by every worker before a later layer reads
+                    if self.cx.inserts.contains_key(&next_round(t)) {
+                        self.cx.news.entry(next_round(t)).or_default();
+                    }
+                    return false;
+                }
+                _ => {
+                    // what comes: the facts given, then what came below, and what a negation no longer blocks
+                    if s == 0 {
+                        if let Some(fs) = adds.take() {
+                            for (rel, rows) in &fs {
+                                for row in rows.chunks(prog.rels[*rel].arity.max(1)) {
+                                    self.cx.emit(&prog, *rel, if prog.rels[*rel].arity == 0 { &[] } else { row }, t, &[AXIOM]);
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                    news.extend(added(&self.cx, s, false));
+                    news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
+                    news.extend(self.pair_news(s, true));
+                    // the groups the change moved, folded again: their values come as new in the next round
+                    if !self.cx.refold.is_empty() {
+                        let keys: Vec<(usize, Vec<Val>)> = self.cx.refold.iter().cloned().collect();
+                        self.fold(s as u64, t);
+                        // a group left with no member is read as empty again
+                        for k in keys {
+                            if !self.cx.folded.contains_key(&k) {
+                                self.cx.empty_come.push(k);
+                            }
+                        }
+                    }
+                    for (rel, key) in self.cx.empty_come.clone() {
+                        self.fire_empty(rel, &key, t, false);
+                    }
+                }
+            }
+            if news.is_empty() {
+                return false;
+            }
+            self.cx.news.insert(t, news);
+        }
+        self.fire(t)
+    }
+
+    /// The trees whose edges change `e` moved below layer `s`, laid out again by the first worker to start a layer
+    /// above them: the others wait for it, and nothing reads a tree meanwhile.
+    fn trees_moved(&mut self, s: u32, e: u64) {
+        let prog = Arc::clone(&self.prog);
+        for (ti, d) in prog.trees.iter().enumerate() {
+            if prog.rels[d.of].stratum >= s {
+                continue;
+            }
+            read_all!(self.shards, g, sh);
+            let tree = prog.tree_at(ti, &sh, Some(e));
+            let mut done = tree.1.lock().unwrap();
+            if *done >= e {
+                continue;
+            }
+            *done = e;
+            let st = prog.arrs[d.arr].store;
+            let perm = &prog.stores[st].perm;
+            let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+            let (mut out, mut add) = (Vec::new(), Vec::new());
+            for a in &sh {
+                let (o, n) = a[st].changed(e);
+                out.extend(o.iter().map(|r| (r[cc], r[pc])));
+                add.extend(n.iter().map(|r| (r[cc], r[pc])));
+            }
+            if out.is_empty() && add.is_empty() {
+                continue;
+            }
+            if out.iter().chain(&add).any(|&(c, p)| c == any() || p == any()) {
+                crate::mesh::declined("an edge of a tree open at an end changed");
+            }
+            // SAFETY: every worker starts this layer only past this lock, and none reads the tree below it
+            if let Err(why) = unsafe { tree.get_mut() }.update(e, &out, &add) {
+                eprintln!("refused: the tree {} is broken: {why}", prog.rels[d.of].name);
+                std::process::exit(2);
+            }
+        }
+    }
+
+    /// The pairs of a closure a change took out and brought, this worker's share, as news of layer `s`: what read a
+    /// pair that went and what a pair that came blocks may go (`add` false); what reads a pair that came and what one
+    /// that went no longer blocks comes (`add`).
+    fn pair_news(&self, s: u32, add: bool) -> Vec<(u32, u32)> {
+        let prog = &self.prog;
+        let e = self.cx.epoch;
+        let mut news = Vec::new();
+        for (ti, d) in prog.trees.iter().enumerate() {
+            if prog.rels[d.of].stratum >= s {
+                continue;
+            }
+            let Some(tree) = prog.trees[ti].ix.get().map(|x| x.get()).filter(|t| t.ov() == e) else { continue };
+            let fires = |negs: bool| (if negs { &prog.rels[d.rel].negs } else { &prog.rels[d.rel].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
+            let g = tree.gone.len();
+            let mine = |i: &usize| i % self.cx.peers == self.cx.me;
+            let r = d.rel as u32 | PNEWS;
+            // the pairs that went, then those that came
+            for (from, to, negs) in [(0, g, add), (g, g + tree.come.len(), !add)] {
+                if fires(negs) {
+                    news.extend((from..to).filter(mine).map(|i| (r | if negs { NNEWS } else { 0 }, i as u32)));
+                }
+            }
+        }
+        news
+    }
+
+    fn fire_empty(&mut self, rel: usize, key: &[Val], r: u64, broken: bool) {
+        read_all!(self.shards, g, sh);
+        fire_empty(&self.prog, &sh, &mut self.cx, rel, key, r, broken);
+    }
+
+    /// Put every row bound for round `r` or earlier into its arrangement.
+    pub fn seal_upto(&mut self, r: u64) {
+        while let Some((&t, _)) = self.cx.inserts.first_key_value() {
+            if t > r {
+                break;
+            }
+            let recs = self.cx.inserts.remove(&t).unwrap();
+            let mut mine = self.shards[self.cx.me].write().unwrap();
+            let mut i = 0;
+            while i < recs.len() {
+                let a = (recs[i] & !KIND) as usize;
+                if recs[i] & KIND == FAR {
+                    let n = mine[a].ks.len();
+                    mine[a].far.extend(&recs[i + 1..i + 1 + n]);
+                    i += 1 + n;
+                    continue;
+                }
+                let w = mine[a].w;
+                let to = if recs[i] & KIND == KIL { &mut mine[a].kills } else { &mut mine[a].pending };
+                if w == 0 {
+                    // a fact of no columns: one mark that it holds
+                    to.push(0);
+                } else {
+                    to.extend_from_slice(&recs[i + 1..i + 1 + w]);
+                }
+                i += 1 + w;
+            }
+            let t0 = std::time::Instant::now();
+            for a in mine.iter_mut() {
+                a.seal(t);
+            }
+            self.cx.stats.seal_ns += t0.elapsed().as_nanos() as u64;
+        }
+        // past the memory wall, this worker's columns made before it go to disk, by the worker itself
+        if crate::mesh::spill::due(&mut self.cx.spill_seen) {
+            let mut mine = self.shards[self.cx.me].write().unwrap();
+            crate::mesh::spill::arrangements(&mut mine);
+            drop(mine);
+            crate::mesh::spill::sets(&mut self.cx.sets);
+            crate::mesh::spill::dictionary();
+        }
+    }
+
+    /// Round `r` starts: every new fact of it runs the plans it starts.
+    /// Fires the round's news until the outboxes hold `OUT_CAP` words; true when news are left for another call.
+    pub fn fire(&mut self, r: u64) -> bool {
+        let Some(mut news) = self.cx.news.remove(&r) else { return false };
+        if !self.cx.resumed {
+            // the rows of a relation fired together, by their first value: the plans' reads of alike keys follow
+            // each other while what they read is still at hand
+            let first = |&(rel, i): &(u32, u32)| {
+                let r = (rel & !UNEWS & !NNEWS) as usize;
+                let set = if rel & UNEWS != 0 { &self.cx.usets[r] } else { &self.cx.sets[r] };
+                if set.w == 0 { 0 } else { set.row(i as usize)[0] }
+            };
+            let mut keyed: Vec<(u32, u64, u32)> = news.iter().map(|x| (x.0, first(x), x.1)).collect();
+            keyed.sort_unstable();
+            news.clear();
+            news.extend(keyed.into_iter().map(|(rel, _, i)| (rel, i)));
+        }
+        if !self.cx.resumed {
+            self.cx.stats.rounds += 1;
+        }
+        self.cx.resumed = false;
+        let prog = Arc::clone(&self.prog);
+        if trace() && self.cx.me == 0 {
+            let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+            for (rel, _) in &news {
+                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS) as usize].name).or_default() += 1;
+            }
+            let mut v: Vec<_> = by.into_iter().collect();
+            v.sort_by_key(|x| std::cmp::Reverse(x.1));
+            v.truncate(4);
+            eprintln!("{:?} layer {} round {}: {} news {:?} firings {} reads {}", trace_start().elapsed(), stratum_of(r), (r >> 8) & 0xffffffff, news.len(), v, self.cx.stats.firings, self.cx.stats.reads);
+            // a long layer: what it holds, once a minute at most
+            static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let now = trace_start().elapsed().as_secs();
+            if now >= LAST.load(std::sync::atomic::Ordering::Relaxed) + 60 {
+                LAST.store(now, std::sync::atomic::Ordering::Relaxed);
+                self.census(stratum_of(r));
+            }
+            if std::env::var("MESH_UNK").is_ok() {
+                for (rel, i) in news.iter().filter(|x| x.0 & UNEWS != 0).take(3) {
+                    let rel = (rel & !UNEWS) as usize;
+                    let mut t = prog.rels[rel].name.clone();
+                    for v in self.cx.usets[rel].row(*i as usize) {
+                        t.push(' ');
+                        val::dict().show(*v, &mut t);
+                    }
+                    eprintln!("  ? {t}");
+                }
+            }
+        }
+        read_all!(self.shards, g, sh);
+        let s = rule_layer(r) as u32;
+        let mut slots = vec![0u64; 64];
+        let mut row = Vec::new();
+        let mut cand = Vec::new();
+        let mut at = 0;
+        while at < news.len() {
+            if at.is_multiple_of(64) && mem_walled() {
+                break;
+            }
+            if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                self.cx.news.insert(r, news.split_off(at));
+                self.cx.resumed = true;
+                break;
+            }
+            let (rel, i) = news[at];
+            at += 1;
+            let unknown = rel & UNEWS != 0;
+            self.cx.negseed = rel & NNEWS != 0;
+            let pair = rel & PNEWS != 0;
+            let rel = (rel & !UNEWS & !NNEWS & !PNEWS) as usize;
+            let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
+            if plans.is_empty() {
+                continue;
+            }
+            let si = rel * 2 + self.cx.negseed as usize;
+            if self.starts[si].as_ref().is_none_or(|(at, _)| *at != s) {
+                self.starts[si] = Some((s, Starts::new(&prog, plans, s)));
+            }
+            row.clear();
+            if pair {
+                let t = prog.rels[rel].tree.unwrap();
+                let tree = prog.trees[t].ix.get().unwrap().get();
+                let g = tree.gone.len();
+                let (a, d) = if (i as usize) < g { tree.gone[i as usize] } else { tree.come[i as usize - g] };
+                row.extend([a, d]);
+            } else {
+                row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
+            }
+            self.cx.unk = unknown as u32;
+            self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
+            self.cx.wdp = self.cx.wd;
+            self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
+            self.cx.pp = (unknown && plain(&prog, rel, &row)) as u32;
+            self.cx.ulat.clear();
+            self.cx.uread.clear();
+            if unknown {
+                self.cx.uread.push((rel, row.clone()));
+            }
+            let (sure, labs) = if unknown { row_labels(&prog, rel, &row) } else { (true, Vec::new()) };
+            self.cx.ulabs = labs;
+            if let Some((l, k)) = unknown.then(|| lat_of(&prog, rel)).flatten().filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
+                self.cx.ulat.push((l, row[..k].to_vec()));
+            }
+            // a constant a known row does not have at the column its plans are told by: no plan of it matches
+            self.starts[si].as_ref().unwrap().1.of(&row, !unknown && !prog.rels[rel].open, &mut cand);
+            for &p in &cand {
+                let plan = &prog.plans[p];
+                // the layer is told by `starts`; an aggregate's source in the first epoch is folded by group, not here
+                if epoch_of(r) == 0 && matches!(prog.rules[plan.rule].body[plan.src_at], B::Agg(..)) {
+                    continue;
+                }
+                let (_, src) = plan.src.as_ref().unwrap();
+                let ok = if unknown {
+                    src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots))
+                } else if prog.rels[rel].open {
+                    bind(src, &row, &mut slots)
+                } else {
+                    src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots))
+                };
+                self.cx.unsure = (unknown && (!sure || src_cond(src, &row))) as u32;
+                if ok && prog.rels[rel].open && !unknown {
+                    if let Some(it) = instance(src, &row, &slots) {
+                        self.cx.emit(&prog, rel, &it, r, &[AXIOM]);
+                        continue;
+                    }
+                }
+                if ok {
+                    // a negated premise is named in no derivation
+                    self.cx.prem[plan.src_at] = if self.cx.negseed {
+                        Prem::None
+                    } else if pair {
+                        Prem::Pair(prog.rels[rel].tree.unwrap() as u32, row[0], row[1])
+                    } else {
+                        Prem::Row(row.as_ptr(), u32::MAX, rel as u32)
+                    };
+                    if prog.rels[rel].open && !unknown && row.contains(&any()) {
+                        self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
+                    }
+                    if unknown && prog.edges_on {
+                        self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
+                    }
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    self.cx.usrc.clear();
+                    self.cx.open_src = None;
+                }
+            }
+        }
+        self.cx.unk = 0;
+        self.cx.wd = 0;
+        self.cx.wdp = 0;
+        self.cx.np = 0;
+        self.cx.pp = 0;
+        self.cx.ulat.clear();
+        self.cx.uread.clear();
+        self.cx.ulabs.clear();
+        self.cx.unsure = 0;
+        self.cx.negseed = false;
+        self.cx.resumed
+    }
+
+    /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
+    /// conclusion did not hold another way. Returns the holes it could no longer say as facts.
+    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, _)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s));
+        self.cx.pending_wd = later;
+        let mut out = Vec::new();
+        if now.is_empty() {
+            return out;
+        }
+        let at: Vec<Val> = {
+            read_all!(self.shards, g, sh);
+            now.into_iter().filter(|(_, r, row)| !known_in(&prog, &sh, self.cx.peers, *r, row)).map(|x| x.0).collect()
+        };
+        let d = val::dict();
+        for a in at {
+            if below.is_some() {
+                self.cx.hole_fact(&prog, a, "support_withdrawn", t);
+            } else {
+                out.extend([a, d.atom("support_withdrawn")]);
+            }
+        }
+        out
+    }
+
+    /// The `unknown(A)` notes of the layers below `s`: each A not concluded since.
+    fn settle_meta(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_meta).into_iter().partition(|(r, _, _)| (prog.rels[*r].stratum as u64) < s);
+        self.cx.pending_meta = later;
+        let d = val::dict();
+        for (rel, row, u) in now {
+            if self.cx.sets[rel].contains(&row) {
+                continue;
+            }
+            let name = prog.rels[rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next");
+            let a = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), &row) };
+            self.cx.emit_unknown(&prog, u, &[a], t);
+            if prog.edges_on {
+                let n = crate::mesh::shrug::node(&prog, rel, &row);
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::node(&prog, u, &[a]), n));
+            }
+        }
+    }
+
+    /// The counts of the thresholds of the layers below `s` with members that may be there: the known count and each
+    /// one more that may be.
+    fn settle_thr(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_thr).into_iter().partition(|(r, _)| (prog.rels[*r].stratum as u64) < s);
+        self.cx.pending_thr = later;
+        for (rel, g) in now {
+            let Some(c) = prog.rels[rel].thr else { continue };
+            let n = self.cx.counts.get(&(rel, g.clone())).copied().unwrap_or(0);
+            let u = self.cx.ucounts.get(&(rel, g.clone())).copied().unwrap_or(0);
+            for k in 1..=u {
+                let mut cnt = g.clone();
+                cnt.push(val::int(n + k));
+                self.cx.emit_unknown(&prog, c, &cnt, t);
+            }
+        }
+    }
+
+    /// Layer `s` starts: its rules run over every fact there is.
+    pub fn start(&mut self, s: u64, keep: &[bool]) {
+        let t = time(s, 0, 0);
+        self.seal_upto(t);
+        self.settle_wd(Some(s), t);
+        self.settle_meta(s, t);
+        self.settle_thr(s, t);
+        if !self.prog.doms.is_empty() {
+            let prog = Arc::clone(&self.prog);
+            self.cx.sub_check(&prog, s, t);
+        }
+        self.let_go(s, keep);
+        if trace() && self.cx.me == 0 {
+            self.census(s);
+        }
+        if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
+            let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
+            let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+            top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+            for &i in top.iter().take(5) {
+                let pl = &self.prog.plans[i];
+                eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
+            }
+        }
+        let prog = Arc::clone(&self.prog);
+        self.fold(s, t);
+        if prog.dominated_by.is_some_and(|db| prog.rels[db].stratum as u64 == s) {
+            self.cx.dominated_all(&prog, t);
+        }
+        // a walked closure's facts were derived too: by its edge rule from a parent, by its step rule further up
+        if let Some(db) = prog.derived_by.filter(|&db| prog.rels[db].stratum as u64 == s && self.cx.me == 0 && !prog.trees.is_empty()) {
+            let d = val::dict();
+            let mut out: Vec<[Val; 3]> = Vec::new();
+            {
+                read_all!(self.shards, g, sh);
+                for (i, def) in prog.trees.iter().enumerate() {
+                    let ix = prog.tree(i, &sh);
+                    let name = &prog.rels[def.rel].name;
+                    let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+                    let (edge, step) = (d.atom(&def.edge), d.atom(&def.step));
+                    ix.each(None, None, None, |a, x| {
+                        let list = [a, x].iter().rev().fold(d.atom("$nil"), |l, &v| d.func(d.atom("$cons"), &[v, l]));
+                        out.push([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), if ix.parent(x) == Some(a) { edge } else { step }, val::int(tick())]);
+                    });
+                }
+            }
+            for row in out {
+                self.cx.emit(&prog, db, &row, t, &[AXIOM]);
+            }
+        }
+        if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
+            pf.whole = true;
+        }
+        // a first pass reads what the layer started with: a row another first pass derives comes in as new
+        let ns = self.cx.sets.iter().map(|x| x.n).collect();
+        let us = self.cx.usets.iter().map(|x| x.n).collect();
+        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us });
+    }
+
+    /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
+    pub fn pass(&mut self) -> bool {
+        let Some(mut c) = self.cx.pass.take() else { return false };
+        let prog = Arc::clone(&self.prog);
+        read_all!(self.shards, g, sh);
+        let mut slots = vec![0u64; 64];
+        let mut row = Vec::new();
+        let t = time(c.s, 0, 0);
+        let naive = &prog.naive[c.s as usize];
+        let mut n = 0u32;
+        while c.at < naive.len() {
+            n += 1;
+            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                self.cx.pass = Some(c);
+                return true;
+            }
+            let p = naive[c.at];
+            let plan = &prog.plans[p];
+            // what layer 0 starts from comes in as new in its first round
+            let Some((rel, src)) = plan.src.as_ref().filter(|_| c.s != 0).map(|(r, x)| (*r, x)) else {
+                if plan.src.is_none() && self.cx.me == 0 {
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                }
+                c.at += 1;
+                continue;
+            };
+            if c.i < c.ns[rel] {
+                row.clear();
+                row.extend_from_slice(self.cx.sets[rel].row(c.i));
+                c.i += 1;
+                if bind(src, &row, &mut slots) {
+                    if prog.rels[rel].open {
+                        if let Some(it) = instance(src, &row, &slots) {
+                            self.cx.emit(&prog, rel, &it, t, &[AXIOM]);
+                            continue;
+                        }
+                    }
+                    self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
+                    if prog.rels[rel].open && row.contains(&any()) {
+                        self.cx.open_src = Some((rel, row.clone(), open_places(src, &row)));
+                    }
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    self.cx.open_src = None;
+                }
+                continue;
+            }
+            if c.u < c.us[rel] {
+                row.clear();
+                row.extend_from_slice(self.cx.usets[rel].row(c.u));
+                c.u += 1;
+                if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
+                    self.cx.unk = 1;
+                    self.cx.wd = withdraws(&prog, rel, &row);
+                    self.cx.wdp = self.cx.wd;
+                    self.cx.np = !plain(&prog, rel, &row) as u32;
+                    self.cx.pp = 1 - self.cx.np;
+                    self.cx.ulat.clear();
+                    self.cx.uread.clear();
+                    self.cx.uread.push((rel, row.clone()));
+                    let (sure, labs) = row_labels(&prog, rel, &row);
+                    self.cx.ulabs = labs;
+                    self.cx.unsure = (!sure || src_cond(src, &row)) as u32;
+                    if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
+                        self.cx.ulat.push((l, row[..k].to_vec()));
+                    }
+                    self.cx.prem[plan.src_at] = Prem::None;
+                    if prog.edges_on {
+                        self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
+                    }
+                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    self.cx.usrc.clear();
+                    self.cx.unk = 0;
+                    self.cx.wd = 0;
+                    self.cx.wdp = 0;
+                    self.cx.np = 0;
+                    self.cx.pp = 0;
+                    self.cx.ulat.clear();
+                    self.cx.uread.clear();
+                    self.cx.ulabs.clear();
+                    self.cx.unsure = 0;
+                }
+                continue;
+            }
+            c.at += 1;
+            c.i = 0;
+            c.u = 0;
+        }
+        if let Some(pf) = self.cx.stats.prof.as_deref_mut() {
+            pf.whole = false;
+        }
+        false
+    }
+
+    /// The rows of every relation no layer from `s` on reads, but for those `keep` names: their census is kept.
+    /// Under MESH_TRACE, as layer `s` starts: what this worker's share holds, the widest relations first.
+    fn census(&self, s: u64) {
+        let prog = &self.prog;
+        let mut by: Vec<(usize, usize, usize)> = (0..prog.rels.len()).map(|r| (0, 0, r)).collect();
+        for (r, set) in self.cx.sets.iter().enumerate() {
+            let (a, b) = set.bytes();
+            by[r].0 += a + b;
+        }
+        {
+            let sh = self.shards[self.cx.me].read().unwrap();
+            for (i, a) in sh.iter().enumerate() {
+                if let Some(st) = prog.stores.get(i) {
+                    let (x, y) = a.bytes();
+                    by[st.rel].1 += x + y;
+                }
+            }
+        }
+        let tot: usize = by.iter().map(|b| b.0 + b.1).sum();
+        let rss = std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10;
+        by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
+        let (used, spilled) = (rofl::engine::MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed) >> 20, rofl::engine::SPILL_HELD.load(std::sync::atomic::Ordering::Relaxed) >> 20);
+        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
+        for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
+            let set = &self.cx.sets[b.2];
+            eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
+            // a wide one: per column, how many values and the commonest
+            if set.w > 0 && set.rows.len() / set.w >= 1 << 20 && std::env::var_os("MESH_CENSUS_COLS").is_some() {
+                for c in 0..set.w {
+                    let mut n: crate::mesh::HashMap<Val, u32> = Default::default();
+                    for row in set.rows.chunks(set.w) {
+                        *n.entry(row[c]).or_default() += 1;
+                    }
+                    let mut top: Vec<(u32, Val)> = n.iter().map(|(v, k)| (*k, *v)).collect();
+                    top.sort_by_key(|x| std::cmp::Reverse(x.0));
+                    let mut t = String::new();
+                    for (k, v) in top.iter().take(4) {
+                        let mut s = String::new();
+                        val::dict().show(*v, &mut s);
+                        t.push_str(&format!(" {k}x {}", &s[..s.len().min(60)]));
+                    }
+                    eprintln!("      col {c}: {} values;{t}", n.len());
+                }
+            }
+        }
+    }
+
+    fn let_go(&mut self, s: u64, keep: &[bool]) {
+        let prog = Arc::clone(&self.prog);
+        let mut mine = None;
+        for (r, rel) in prog.rels.iter().enumerate() {
+            if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+                continue;
+            }
+            promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);
+            let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+            for &st in &rel.stores {
+                mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+            }
+            let set = &self.cx.sets[r];
+            // an answer open at a place is no fact
+            let facts = || set.rows.chunks(set.w.max(1)).filter(|row| !row.contains(&any()));
+            let h = if set.w == 0 { 0 } else { facts().fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
+            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { facts().count() }, h));
+            // a witnessed world keeps every fact a why may name
+            if !prog.wit {
+                self.cx.sets[r] = Set::new(rel.arity);
+            }
+        }
+    }
+
+    /// The aggregates whose value is of layer `s`: each worker folds the groups its share of the members holds.
+    fn fold(&mut self, s: u64, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let refold = (epoch_of(t) > 0).then(|| std::mem::take(&mut self.cx.refold));
+        // a dominance body's premises are done below the relation it compares: read whole as its layer starts
+        for &(l, b) in &prog.dom_reads {
+            if prog.rels[l].stratum as u64 != s {
+                continue;
+            }
+            read_all!(self.shards, g_d, sh_d);
+            let set = self.cx.dom_rows.entry(prog.rels[b].name.clone()).or_default();
+            if let Some(&st) = prog.rels[b].stores.first() {
+                let perm = &prog.stores[st].perm;
+                for sh in &sh_d {
+                    sh[st].look(0, &[], Ver::All, 0, |row| {
+                        let mut r = vec![0; row.len()];
+                        for (j, &c) in perm.iter().enumerate() {
+                            r[c] = row[j];
+                        }
+                        set.insert(r);
+                    });
+                }
+            }
+            // and what a hole left unknown in it, natural order
+            let us = ustore(&prog, b);
+            let mut unknown = crate::mesh::HashSet::default();
+            for sh in &sh_d {
+                sh[us].look(0, &[], Ver::All, 0, |row| {
+                    unknown.insert(row.to_vec());
+                });
+            }
+            if !unknown.is_empty() {
+                self.cx.dom_rows.entry(format!("?{}", prog.rels[b].name)).or_default().extend(unknown);
+            }
+        }
+        for &l in prog.doms.keys() {
+            if prog.rels[l].stratum as u64 <= s {
+                self.cx.dom_ready.insert(l);
+            }
+        }
+        let waiting: Vec<_> = std::mem::take(&mut self.cx.dom_wait);
+        for (rel, row, cur, wit) in waiting {
+            if self.cx.dom_ready.contains(&rel) {
+                self.cx.derive(&prog, rel, &row, cur, &wit, false);
+            } else {
+                self.cx.dom_wait.push((rel, row, cur, wit));
+            }
+        }
+        let mut out: Vec<(usize, Vec<Val>)> = Vec::new();
+        let mut holes: Vec<(usize, Vec<Val>, &str)> = Vec::new();
+        // the groups an unknown not plain holed
+        let mut np_keys: crate::mesh::HashSet<(usize, Vec<Val>)> = crate::mesh::HashSet::default();
+        // per hole, the unknown members it rests on
+        let mut srcs: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>> = crate::mesh::HashMap::default();
+        let mut named: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
+        // a group's value as a table over labels, a group whose regions were too many, a group a member makes
+        let mut hole_val: crate::mesh::HashMap<(usize, Vec<Val>), Val> = crate::mesh::HashMap::default();
+        let mut capped: Vec<(usize, Vec<Val>, i64)> = Vec::new();
+        let mut newrows: Vec<(usize, Vec<Val>, Val, bool)> = Vec::new();
+        {
+            read_all!(self.shards, g_h, sh_h);
+            if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
+                let c0 = prog.stores[st].perm.iter().position(|&c| c == 0).unwrap_or(0);
+                for sh in &sh_h {
+                    for b in &sh[st].batches {
+                        named.extend(b.rows.chunks_exact(2).map(|r| r[c0]));
+                    }
+                }
+            }
+        }
+        {
+            read_all!(self.shards, g_all, sh_all);
+            let mine = self.shards[self.cx.me].read().unwrap();
+            for (ai, ag) in prog.aggs.iter().enumerate() {
+                if prog.rels[ag.into].stratum as u64 != s {
+                    continue;
+                }
+                let store = &prog.stores[prog.arrs[ag.arr].store];
+                let a = &mine[prog.arrs[ag.arr].store];
+                let w = a.w;
+                let g = ag.group;
+                // where each column of `of` is in the store's order
+                let mut at = vec![0; w];
+                for (i, &c) in store.perm.iter().enumerate() {
+                    at[c] = i;
+                }
+                let boolean = ag.op == "or" || ag.op == "and";
+                let join = crate::mesh::join::Join::of(&ag.op);
+                let mut joins: crate::mesh::HashMap<Vec<Val>, Val> = crate::mesh::HashMap::default();
+                let mut fronts: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
+                let d = val::dict();
+                let tru = d.atom("true");
+                let mut acc: crate::mesh::HashMap<Vec<Val>, (i128, Option<i64>)> = crate::mesh::HashMap::default();
+                let mut bad: crate::mesh::HashMap<Vec<Val>, &str> = crate::mesh::HashMap::default();
+                // the holistic ones: a group's parameter and its members' values
+                let mut xs: crate::mesh::HashMap<Vec<Val>, (i64, Vec<i64>)> = crate::mesh::HashMap::default();
+                let mut tups: crate::mesh::HashMap<Vec<Val>, (Vec<RankKey>, Vec<Vec<RankKey>>)> = crate::mesh::HashMap::default();
+                // per group, the members a hole left unknown that could be in it
+                let mut poss: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
+                // the members whose group is open at a labeled place, and the groups the regions decided
+                let mut newg: Vec<Vec<Val>> = Vec::new();
+                let mut only: crate::mesh::HashMap<Vec<Val>, Vec<Vec<Val>>> = crate::mesh::HashMap::default();
+                let mut decided: crate::mesh::HashMap<Vec<Val>, Val> = crate::mesh::HashMap::default();
+                {
+                    let mut member = |srow: &[Val]| {
+                        let row: Vec<Val> = if w == 0 { Vec::new() } else { at.iter().map(|&i| srow[i]).collect() };
+                        let key = row[..g].to_vec();
+                        let e = acc.entry(key.clone()).or_insert((0, None));
+                        if ag.op == "dom" {
+                            fronts.entry(key).or_default().push(row);
+                            return;
+                        }
+                        if let Some(j) = join {
+                            let v = match joins.get(&key) {
+                                None => crate::mesh::join::value(j, row[g]),
+                                Some(o) => crate::mesh::join::join(j, *o, row[g]),
+                            };
+                            match v {
+                                Some(v) => {
+                                    joins.insert(key, v);
+                                }
+                                None => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            }
+                            return;
+                        }
+                        if !ag.desc.is_empty() {
+                            let n = ag.desc.len();
+                            match (rank_key(&row[g..g + n]), rank_key(&row[g + n..g + 2 * n])) {
+                                (Some(sj), Some(k)) => tups.entry(key).or_insert((sj, Vec::new())).1.push(k),
+                                _ => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            }
+                            return;
+                        }
+                        match ag.op.as_str() {
+                            "count" => e.0 += 1,
+                            "median" | "quantile" | "rank" => {
+                                let (p, v) = if ag.op == "median" { (Some(0), row[g]) } else { (val::as_int(row[g]), row[g + 1]) };
+                                match (p, val::as_int(v)) {
+                                    (Some(p), Some(x)) if ag.op != "quantile" || (0..=100).contains(&p) => {
+                                        let h = xs.entry(key).or_insert((p, Vec::new()));
+                                        h.1.push(x);
+                                    }
+                                    _ => {
+                                        bad.insert(key, "agg_type_error");
+                                    }
+                                }
+                            }
+                            "sum" => match val::as_int(row[g]) {
+                                Some(x) => e.0 += x as i128,
+                                None => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            },
+                            _ => match if boolean { [d.atom("false"), tru].iter().position(|b| *b == row[g]).map(|x| x as i64) } else { val::as_int(row[g]) } {
+                                Some(x) => {
+                                    e.1 = Some(match e.1 {
+                                        None => x,
+                                        Some(y) if ag.op == "min" || ag.op == "and" => y.min(x),
+                                        Some(y) => y.max(x),
+                                    })
+                                }
+                                None => {
+                                    bad.insert(key, "agg_type_error");
+                                }
+                            },
+                        }
+                    };
+                    match &refold {
+                        None => {
+                            for b in &a.batches {
+                                for row in b.rows.chunks_exact(w.max(1)) {
+                                    member(row);
+                                }
+                            }
+                        }
+                        // a change: only the groups whose members it changed, and only what is held
+                        Some(o) => {
+                            let ar = &prog.arrs[ag.arr];
+                            for (_, k) in o.iter().filter(|(r, _)| *r == ag.into) {
+                                let kb: Vec<Val> = (0..ar.key.len()).map(|i| k[store.perm[i]]).collect();
+                                a.look(ar.ki, &kb, Ver::All, 0, &mut member);
+                            }
+                        }
+                    }
+                }
+                // a member a hole left unknown holes the groups it could be in; a group of none but such members is
+                // holed by the first worker
+                let uo = owner_key(&prog, ustore(&prog, ag.of), &[], self.cx.peers);
+                let sti = prog.arrs[ag.arr].store;
+                // the groups a member of a known group could be in: its own, and a group of an unknown key
+                let unk_keys: Vec<&Vec<Val>> = acc.keys().filter(|k| k.iter().any(|v| crate::mesh::label::wild(*v) || *v == unk())).collect();
+                sh_all[uo][ustore(&prog, ag.of)].look(0, &[], Ver::All, 0, |row| {
+                    // a member both unknown and known is known
+                    if (ag.exact || by_projection(&ag.op)) && !row.iter().any(|v| crate::mesh::label::wild(*v)) {
+                        let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
+                        let k0 = store.ks[0];
+                        let mut known = false;
+                        sh_all[owner_key(&prog, sti, &srow, self.cx.peers)][sti].look(0, &srow[..k0], Ver::All, 0, |r| known |= r == &srow[..]);
+                        if known {
+                            return;
+                        }
+                    }
+                    let uk = &row[..g];
+                    let open = uk.iter().any(|v| crate::mesh::label::wild(*v));
+                    // a member whose group is known is the group's owner's to judge
+                    if !open {
+                        let srow: Vec<Val> = store.perm.iter().map(|&c| row[c]).collect();
+                        if owner_key(&prog, sti, &srow, self.cx.peers) != self.cx.me {
+                            return;
+                        }
+                    }
+                    let fits = |k: &Vec<Val>| crate::mesh::label::fits(uk, k);
+                    let np = !plain(&prog, ag.of, row);
+                    let mut any = false;
+                    let cands: Vec<&Vec<Val>> = if open {
+                        acc.keys().filter(|k| fits(k)).collect()
+                    } else {
+                        acc.get_key_value(uk).map(|(k, _)| k).into_iter().chain(unk_keys.iter().copied().filter(|k| k.as_slice() != uk && fits(k))).collect()
+                    };
+                    for k in cands {
+                        // a rank over a tuple is moved only by a tuple that sorts before its subject, or that is it
+                        if !ag.desc.is_empty() && !rank_moved(&ag.desc, tups.get(k), &row[g..]) {
+                            any = true;
+                            continue;
+                        }
+                        any = true;
+                        // a projection the group holds already adds nothing, whatever the member's group is
+                        if by_projection(&ag.op) && open && !row[g..].iter().any(|v| crate::mesh::label::holds(*v)) {
+                            let full: Vec<Val> = k.iter().chain(&row[g..]).copied().collect();
+                            let srow: Vec<Val> = store.perm.iter().map(|&c| full[c]).collect();
+                            let mut known = false;
+                            a.look(0, &srow[..store.ks[0]], Ver::All, 0, |r| known |= r == &srow[..]);
+                            if known {
+                                continue;
+                            }
+                        }
+                        poss.entry(k.clone()).or_default().push(row.to_vec());
+                    }
+                    // a group only unknowns could make: a rank there only where one is its subject, a correlated sum
+                    // only where one is not 0
+                    let makes = match ag.op.as_str() {
+                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::mesh::label::holds(*v)),
+                        "sum" if ag.empty.is_some() => row[g] != val::int(0),
+                        _ => true,
+                    };
+                    // a member whose group is open at one labeled place makes a group no sealed group names, said
+                    // with the keys of every sealed group it is known not to be
+                    let at: Vec<usize> = (0..g).filter(|&i| crate::mesh::label::wild(uk[i])).collect();
+                    if at.len() == 1 && crate::mesh::label::unk_parts(uk[at[0]]).is_some() {
+                        if self.cx.me == 0 {
+                            newg.push(row.to_vec());
+                        }
+                        return;
+                    }
+                    if !any && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
+                        if open {
+                            holes.push((ai, uk.to_vec(), "support_withdrawn"));
+                        } else {
+                            only.entry(uk.to_vec()).or_default().push(row.to_vec());
+                        }
+                        if np {
+                            np_keys.insert((ai, uk.to_vec()));
+                        }
+                        if prog.edges_on {
+                            srcs.entry((ai, uk.to_vec())).or_default().push(crate::mesh::shrug::node(&prog, ag.of, row));
+                        }
+                    }
+                });
+                for (k, why) in &bad {
+                    holes.push((ai, k.clone(), why));
+                }
+                // a group only unknowns make, decided by their labels' regions where they rest on labels alone
+                for (k, rows) in only.drain() {
+                    let p0 = g + ag.params;
+                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                        let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
+                        let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
+                        match crate::mesh::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
+                            crate::mesh::label::Regions::Decided(v) => {
+                                let mut row = k;
+                                row.push(v);
+                                out.push((ag.into, row));
+                                continue;
+                            }
+                            crate::mesh::label::Regions::Cond(v) => {
+                                hole_val.insert((ai, k.clone()), v);
+                            }
+                            crate::mesh::label::Regions::Capped(n) => {
+                                if let Some(c) = &ag.cell {
+                                    prog.regions_capped.lock().unwrap().insert(cell_term(c, &k), n);
+                                }
+                                holes.push((ai, k, "regions_capped"));
+                                continue;
+                            }
+                            crate::mesh::label::Regions::No => {}
+                        }
+                    }
+                    holes.push((ai, k, "support_withdrawn"));
+                }
+                // the front: every value given that no value given dominates
+                if let Some(doms) = prog.doms.get(&ag.of) {
+                    for (_, rows) in fronts.drain() {
+                        for x in &rows {
+                            if !rows.iter().any(|y| y != x && dominated(doms, &self.cx.dom_rows, x, y)) {
+                                out.push((ag.into, x.clone()));
+                            }
+                        }
+                    }
+                    continue;
+                }
+                // a group whose known members faulted keeps its fault; else the unknowns that could change it hole it
+                for (k, rows) in &poss {
+                    if bad.contains_key(k) {
+                        continue;
+                    }
+                    let (n, m) = acc[k];
+                    // a sum's overflow every completion keeps: out of range at both ends of what the unknowns add
+                    if ag.op == "sum" && !(-(1i128 << 60)..(1i128 << 60)).contains(&n) && rows.iter().all(|r| !r[g..].contains(&unk())) {
+                        let (mut lo, mut hi) = (n, n);
+                        let mut known = true;
+                        for r in rows {
+                            match val::as_int(r[g]) {
+                                Some(v) if !plain(&prog, ag.of, r) => {
+                                    lo -= (v as i128).abs();
+                                    hi += (v as i128).abs();
+                                }
+                                Some(v) => {
+                                    lo += (v as i128).min(0);
+                                    hi += (v as i128).max(0);
+                                }
+                                None => known = false,
+                            }
+                        }
+                        if known && (hi < -(1i128 << 60) || lo >= 1i128 << 60) {
+                            continue;
+                        }
+                    }
+                    // members that exist in every completion and rest on labels alone: decided by the regions
+                    let p0 = g + ag.params;
+                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                        let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
+                        let mut known: Vec<Vec<Val>> = Vec::new();
+                        let srow: Vec<Val> = store.perm.iter().filter(|&&c| c < g).map(|&c| k[c]).collect();
+                        a.look(0, &srow[..store.ks[0].min(srow.len())], Ver::All, 0, |r| {
+                            let row: Vec<Val> = at.iter().map(|&i| r[i]).collect();
+                            if row[..g] == k[..] {
+                                known.push(row);
+                            }
+                        });
+                        let projs: Vec<&[Val]> = known.iter().map(|r| &r[p0..]).collect();
+                        let vals: Vec<Val> = known.iter().map(|r| r[p0]).collect();
+                        let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
+                        let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
+                        match crate::mesh::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
+                            crate::mesh::label::Regions::Decided(v) => {
+                                decided.insert(k.clone(), v);
+                                continue;
+                            }
+                            crate::mesh::label::Regions::Cond(v) => {
+                                hole_val.insert((ai, k.clone()), v);
+                            }
+                            crate::mesh::label::Regions::Capped(n) => {
+                                capped.push((ai, k.clone(), n));
+                            }
+                            crate::mesh::label::Regions::No => {}
+                        }
+                    }
+                    if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
+                        bad.insert(k.clone(), "support_withdrawn");
+                        for row in rows {
+                            if !plain(&prog, ag.of, row) {
+                                np_keys.insert((ai, k.clone()));
+                            }
+                            if prog.edges_on {
+                                srcs.entry((ai, k.clone())).or_default().push(crate::mesh::shrug::node(&prog, ag.of, row));
+                            }
+                        }
+                        let capped_at = capped.iter().find(|c| c.0 == ai && &c.1 == k).map(|c| c.2);
+                        if let (Some(n), Some(c)) = (capped_at, &ag.cell) {
+                            prog.regions_capped.lock().unwrap().insert(cell_term(c, k), n);
+                        }
+                        holes.push((ai, k.clone(), if capped_at.is_some() { "regions_capped" } else { "support_withdrawn" }));
+                    }
+                }
+                // the group each member open at a labeled place makes
+                if !newg.is_empty() {
+                    let mut sealed: Vec<Vec<Val>> = Vec::new();
+                    for sh in &sh_all {
+                        for b in &sh[sti].batches {
+                            for r in b.rows.chunks_exact(w.max(1)) {
+                                let key: Vec<Val> = at.iter().take(g).map(|&i| r[i]).collect();
+                                if !sealed.contains(&key) {
+                                    sealed.push(key);
+                                }
+                            }
+                        }
+                    }
+                    let p0 = g + ag.params;
+                    let ps: Vec<(crate::mesh::label::Poss, bool)> = newg.iter().map(|r| {
+                        let (sure, labs) = row_labels(&prog, ag.of, r);
+                        (crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r))
+                    }).collect();
+                    let mut made: Vec<Vec<Val>> = Vec::new();
+                    for (r, (p, _)) in newg.iter().zip(&ps) {
+                        let at = (0..g).find(|&i| p.pat[i].is_none()).unwrap();
+                        let Some((l, ex, sure)) = crate::mesh::label::unk_parts(r[at]) else { continue };
+                        let mut ex = ex;
+                        ex.extend(sealed.iter().filter(|s| (0..g).all(|i| i == at || p.pat[i] == Some(s[i]))).map(|s| s[at]));
+                        let mut key = r[..g].to_vec();
+                        key[at] = crate::mesh::label::mk_unk(l, &ex, sure);
+                        let same: Vec<(&crate::mesh::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
+                        let v = crate::mesh::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
+                        key.push(v);
+                        if made.contains(&key) {
+                            continue;
+                        }
+                        made.push(key.clone());
+                        newrows.push((ai, key, crate::mesh::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r)));
+                    }
+                }
+                for (key, (n, m)) in acc {
+                    if bad.contains_key(&key) {
+                        continue;
+                    }
+                    if let Some(v) = decided.remove(&key) {
+                        let mut row = key;
+                        row.push(v);
+                        out.push((ag.into, row));
+                        continue;
+                    }
+                    let v = match ag.op.as_str() {
+                        _ if join.is_some() => match joins.get(&key) {
+                            Some(v) => *v,
+                            None => continue,
+                        },
+                        "rank" if !ag.desc.is_empty() => {
+                            let Some((sj, mut ks)) = tups.remove(&key) else { continue };
+                            let cmp = |a: &Vec<RankKey>, b: &Vec<RankKey>| rank_cmp(&ag.desc, a, b);
+                            ks.sort_by(cmp);
+                            ks.dedup();
+                            match ks.binary_search_by(|k| cmp(k, &sj)) {
+                                Ok(i) => val::int(i as i64 + 1),
+                                Err(_) => continue,
+                            }
+                        }
+                        "median" | "quantile" | "rank" => {
+                            let Some((p, mut ns)) = xs.remove(&key) else { continue };
+                            ns.sort_unstable();
+                            let n = ns.len() as i64;
+                            let nth = |r: i64| ns[(r.clamp(1, n) - 1) as usize];
+                            val::int(match ag.op.as_str() {
+                                "median" => nth((n + 1) / 2),
+                                "quantile" => nth(((p * n + 99) / 100).max(1)),
+                                _ => {
+                                    ns.dedup();
+                                    match ns.binary_search(&p) {
+                                        Ok(i) => i as i64 + 1,
+                                        Err(_) => continue,
+                                    }
+                                }
+                            })
+                        }
+                        "count" | "sum" => {
+                            if !(-(1i128 << 60)..(1i128 << 60)).contains(&n) {
+                                holes.push((ai, key, "agg_overflow"));
+                                continue;
+                            }
+                            val::int(n as i64)
+                        }
+                        _ => match m {
+                            Some(x) if boolean => d.atom(if x == 1 { "true" } else { "false" }),
+                            Some(x) => val::int(x),
+                            None => continue,
+                        },
+                    };
+                    let mut row = key;
+                    row.push(v);
+                    out.push((ag.into, row));
+                }
+            }
+        }
+        for k in refold.iter().flatten() {
+            self.cx.folded.remove(k);
+        }
+        let live = crate::mesh::plan::LIVE.load(std::sync::atomic::Ordering::Relaxed);
+        for (rel, row) in out {
+            if live {
+                self.cx.folded.insert((rel, row[..row.len() - 1].to_vec()), row.clone());
+            }
+            self.cx.emit(&prog, rel, &row, t, &[FOLDED]);
+        }
+        for (ai, mut row, why) in holes {
+            let ag = &prog.aggs[ai];
+            if let Some(c) = &ag.cell {
+                let cell = cell_term(c, &row);
+                // a member's own fault named the cell already
+                if why != "support_withdrawn" || !named.contains(&cell) && !prog.cell_holes.lock().unwrap().contains_key(&cell) {
+                    cell_hole(&prog, &mut self.cx, ag, cell, why, t);
+                }
+                if let Some(ns) = srcs.get(&(ai, row.clone())) {
+                    prog.edges.lock().unwrap().extend(ns.iter().map(|n| (cell, *n)));
+                }
+            } else if why == "agg_type_error" && prog.rels[ag.of].fin == Some(ag.into) && prog.rels[ag.of].lat.is_some() {
+                // a value off a lattice's carrier holes its cell
+                let cell = lattice_term(&prog.rels[ag.of].name, &row);
+                self.cx.hole_fact(&prog, cell, why, t);
+            }
+            let np = np_keys.contains(&(ai, row.clone()));
+            let rests: Vec<Val> = match &ag.cell {
+                Some(c) => vec![cell_term(c, &row)],
+                None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
+            };
+            row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
+            if prog.edges_on {
+                let n = crate::mesh::shrug::node(&prog, ag.into, &row);
+                prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
+            }
+            if !np {
+                prog.plain.lock().unwrap().insert(fid(ag.into, &row));
+            }
+            self.cx.emit_unknown(&prog, ag.into, &row, t);
+        }
+        for (ai, row, src, plain_src) in newrows {
+            let into = prog.aggs[ai].into;
+            if prog.edges_on {
+                let n = crate::mesh::shrug::node(&prog, into, &row);
+                prog.edges.lock().unwrap().push((n, src));
+            }
+            if plain_src {
+                prog.plain.lock().unwrap().insert(fid(into, &row));
+            }
+            self.cx.emit_unknown(&prog, into, &row, t);
+        }
+    }
+
+    /// Messages that arrived for time `t`, whose round has started here, from word `i`; returns where it stopped
+    /// when the outboxes filled, or the end.
+    pub fn take(&mut self, t: u64, data: &[u64], mut i: usize) -> usize {
+        self.enter_epoch(epoch_of(t));
+        let prog = Arc::clone(&self.prog);
+        let cur = round_of(t);
+        read_all!(self.shards, g, sh);
+        let mut slots = vec![0u64; 64];
+        let mut n = 0u32;
+        while i < data.len() {
+            n += 1;
+            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+                return i;
+            }
+            let h = data[i];
+            match h & KIND {
+                DER if h & UNKBIT != 0 => {
+                    let rel = (h & !KIND & !UNKBIT) as usize;
+                    let w = prog.rels[rel].arity;
+                    self.cx.derive_unknown(&prog, rel, &data[i + 1..i + 1 + w], cur);
+                    i += 1 + w;
+                }
+                DER => {
+                    let rel = (h & !KIND & !NEGBIT) as usize;
+                    self.cx.negseed = h & NEGBIT != 0;
+                    let w = prog.rels[rel].arity;
+                    let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
+                    if !prog.doms.is_empty() && prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
+                        // a value of a subsumptive relation sent before this worker read its dominance's rows
+                        self.cx.dom_wait.push((rel, data[i + 1..i + 1 + w].to_vec(), cur, data[i + 1 + w..i + 1 + w + nw].to_vec()));
+                    } else {
+                        self.cx.derive(&prog, rel, &data[i + 1..i + 1 + w], cur, &data[i + 1 + w..i + 1 + w + nw], false);
+                    }
+                    self.cx.negseed = false;
+                    i += 1 + w + nw;
+                }
+                RFD => {
+                    let rel = (h & !KIND) as usize;
+                    let g = prog.rels[rel].arity - 1;
+                    let key = data[i + 1..i + 1 + g].to_vec();
+                    if self.cx.refold_old(&prog, rel, key.clone(), cur) {
+                        // (a reader of this very layer may have fired its list already)
+                        fire_empty(&prog, &sh, &mut self.cx, rel, &key, cur, true);
+                        self.cx.empty_gone.push((rel, key));
+                    }
+                    i += 1 + g;
+                }
+                MARK => {
+                    if h & 1 == 1 { &mut self.cx.held } else { &mut self.cx.over }.insert(data[i + 1]);
+                    i += 2;
+                }
+                PRB => {
+                    self.cx.negseed = h & NEGBIT != 0;
+                    let p = ((h & !KIND & !NEGBIT) >> 16) as usize;
+                    let k = (h & 0xffff) as usize;
+                    let nv = prog.rules[prog.plans[p].rule].nvars;
+                    slots[..nv].copy_from_slice(&data[i + 1..i + 1 + nv]);
+                    i += 1 + nv;
+                    if prog.wit {
+                        for j in 0..prog.rules[prog.plans[p].rule].body.len() {
+                            let (a, b, c) = (data[i], data[i + 1], data[i + 2]);
+                            self.cx.prem[j] = match a & 0xff {
+                                1 => Prem::Fid(b),
+                                2 => Prem::Pair((a >> 8) as u32, b, c),
+                                _ => Prem::None,
+                            };
+                            i += 3;
+                        }
+                    }
+                    exec(&prog, &sh, &mut self.cx, p, k, &mut slots[..nv], cur);
+                    self.cx.negseed = false;
+                }
+                _ => panic!("a record of no kind"),
+            }
+        }
+        i
+    }
+
+    /// Insert records that arrived for round `r`.
+    pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
+        // a round's inserts are held until it is sealed: past the wall, on disk
+        rofl::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
+    }
+
+    /// The values this process made that worker `o` was not yet told of, as a message for it.
+    pub fn told(&mut self, o: usize) -> Option<Vec<u64>> {
+        if self.cx.local(o) {
+            return None;
+        }
+        // a value process `o` told this one of is not told back
+        let theirs = (o / self.cx.threads) as u32;
+        let new: Vec<Val> = {
+            let log = val::LOG.lock().unwrap();
+            let from = std::mem::replace(&mut self.cx.told[o], log.len());
+            log[from..].iter().filter(|e| e.1 != theirs).map(|e| e.0).collect()
+        };
+        if new.is_empty() {
+            return None;
+        }
+        let d = val::dict();
+        let mut out = vec![DCT | (self.cx.me / self.cx.threads) as u64];
+        for &v in &new {
+            d.encode(v, &mut out);
+        }
+        Some(out)
+    }
+
+    pub fn is_told(data: &[u64]) -> bool {
+        data.first().is_some_and(|h| h & KIND == DCT)
+    }
+
+    /// The process a message of values came from.
+    pub fn told_by(data: &[u64]) -> u32 {
+        (data[0] & !KIND) as u32
+    }
+
+    pub fn is_inserts(data: &[u64]) -> bool {
+        data.first().is_some_and(|h| h & KIND == INS || h & KIND == FAR || h & KIND == KIL)
+    }
+}
+
+/// The premises a derivation names, by their facts.
+pub fn prems(wt: &[u64]) -> Vec<u64> {
+    let mut out = Vec::new();
+    if wt.is_empty() || (wt[0] & 0xffff_ffff) >= FOLDED {
+        return out;
+    }
+    let mut k = 1;
+    while k < wt.len() {
+        if wt[k] != NONE && wt[k] & PAIR != 0 {
+            k += 3;
+            continue;
+        }
+        if wt[k] != NONE {
+            out.push(wt[k]);
+        }
+        k += 1;
+    }
+    out
+}

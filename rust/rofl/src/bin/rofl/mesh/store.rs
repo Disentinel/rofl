@@ -1,0 +1,734 @@
+//! A worker's share of the world. Per relation the facts it owns by their hash, each once; per arrangement the
+//! facts whose key hashes to it, as batches sorted by the key and merged as they grow.
+
+use crate::mesh::plan::Ver;
+use crate::mesh::val::Val;
+use hashbrown::HashTable;
+use std::hash::{BuildHasherDefault, Hasher};
+
+/// A hash taken as it is: the keys are hashes already.
+#[derive(Default)]
+pub struct Same(u64);
+
+impl Hasher for Same {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, _: &[u8]) {
+        unreachable!()
+    }
+    fn write_u64(&mut self, x: u64) {
+        self.0 = x;
+    }
+}
+
+
+#[derive(Default)]
+pub struct Set {
+    pub w: usize,
+    pub rows: Vec<Val>,
+    pub n: usize,
+    table: HashTable<u32>,
+    /// THE TABLE SPILLED (mesh/spill.rs): past the memory wall the places the table held go to runs on disk, each
+    /// [hash, place] sorted, merged as they grow; the table keeps only the rows come since. A row is looked for in
+    /// the table, then by halving each run.
+    frozen: Vec<Vec<[u64; 2]>>,
+    /// Per row, where its last derivation is in `wits` (1 more than the place; 0 for none).
+    heads: Vec<u64>,
+    /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
+    wits: Vec<u64>,
+    /// How many derivations `wits` holds.
+    wit_n: usize,
+    /// An order lattice: its order, and per key (every column but the last) the row of its value now.
+    pub lat: Option<Order>,
+    cells: HashTable<u32>,
+    /// The rows a change took out, by their place: a bit each.
+    dead: Vec<u64>,
+    pub dead_n: usize,
+}
+
+#[derive(Clone, Copy)]
+pub enum Order {
+    Min,
+    Max,
+    /// A boolean whose better value is this one: `true` for or, `false` for and.
+    Bool(Val),
+    /// A join: a contribution makes the cell the least value above both.
+    Join(crate::mesh::join::Join),
+}
+
+impl Order {
+    fn better(self, a: Val, b: Val) -> bool {
+        match self {
+            Order::Bool(top) => a == top && b != top,
+            Order::Join(_) => false,
+            Order::Min | Order::Max => {
+                let (x, y) = match (crate::mesh::val::as_int(a), crate::mesh::val::as_int(b)) {
+                    (Some(x), Some(y)) => (x as i128, y as i128),
+                    _ => (a as i128, b as i128),
+                };
+                if matches!(self, Order::Min) { x < y } else { x > y }
+            }
+        }
+    }
+}
+
+/// What an insert did: a new row, one held already (the same row, or the same value of a lattice's key), or a
+/// lattice value worse than the one held.
+pub enum Ins {
+    New(usize),
+    Held(usize),
+    Worse,
+}
+
+impl Set {
+    /// `row` put at the end of the rows: a column, which past the memory wall grows on disk.
+    #[inline]
+    fn grow(&mut self, row: &[Val]) {
+        if self.rows.capacity() < self.rows.len() + row.len() {
+            crate::mesh::spill::column(|| self.rows.reserve(row.len()));
+        }
+        self.rows.extend_from_slice(row);
+    }
+
+    /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`).
+    pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
+        f(&mut self.rows);
+        f(&mut self.heads);
+        f(&mut self.wits);
+        self.freeze();
+    }
+
+    pub fn new(w: usize) -> Set {
+        Set { w, ..Default::default() }
+    }
+
+    pub fn lattice(w: usize, order: Order) -> Set {
+        Set { w, lat: Some(order), ..Default::default() }
+    }
+
+    pub fn contains(&self, row: &[Val]) -> bool {
+        self.lookup(crate::mesh::val::hash_row(0, row), row).is_some()
+    }
+
+    /// The place of a row held (`h`, its hash): in the table, or in a run the table spilled.
+    #[inline]
+    fn lookup(&self, h: u64, row: &[Val]) -> Option<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
+            return Some(i as usize);
+        }
+        for run in self.frozen.iter().rev() {
+            let mut k = bound(run.len(), |k| run[k][0] < h);
+            while k < run.len() && run[k][0] == h {
+                let i = run[k][1] as usize;
+                if !bit(&self.dead, i) && same(&rows[i * w..(i + 1) * w], row) {
+                    return Some(i);
+                }
+                k += 1;
+            }
+        }
+        None
+    }
+
+    /// The table's places put in a run on disk and the table let go (`spill::sets`); the runs merged while the
+    /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
+    pub fn freeze(&mut self) {
+        if self.table.capacity() * 5 < rofl::engine::spill_min() || self.lat.is_some() {
+            return;
+        }
+        let w = self.w;
+        let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(self.table.len()));
+        run.extend(self.table.iter().map(|&i| [crate::mesh::val::hash_row(0, &self.rows[i as usize * w..(i as usize + 1) * w]), i as u64]));
+        run.sort_unstable();
+        crate::mesh::spill::TABLE_MOVED.fetch_add(run.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.table = HashTable::new();
+        self.frozen.push(run);
+        while self.frozen.len() >= 2 {
+            let n = self.frozen.len();
+            if self.frozen[n - 2].len() > 2 * self.frozen[n - 1].len() {
+                break;
+            }
+            let (b, a) = (self.frozen.pop().unwrap(), self.frozen.pop().unwrap());
+            let mut out: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()));
+            let (mut i, mut j) = (0, 0);
+            while i < a.len() && j < b.len() {
+                if a[i] <= b[j] {
+                    out.push(a[i]);
+                    i += 1;
+                } else {
+                    out.push(b[j]);
+                    j += 1;
+                }
+            }
+            out.extend_from_slice(&a[i..]);
+            out.extend_from_slice(&b[j..]);
+            self.frozen.push(out);
+        }
+    }
+
+    /// The rows in runs on disk, in all.
+    pub fn frozen_n(&self) -> usize {
+        self.frozen.iter().map(Vec::len).sum()
+    }
+
+    /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.
+    pub fn superseded(&self, i: usize) -> bool {
+        if bit(&self.dead, i) {
+            return true;
+        }
+        let Some(_) = self.lat else { return false };
+        let w = self.w;
+        let key = &self.rows[i * w..i * w + w - 1];
+        let rows = &self.rows;
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).is_some_and(|&j| j as usize != i)
+    }
+
+    /// Bytes held: (rows, table).
+    pub fn bytes(&self) -> (usize, usize) {
+        (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
+    }
+
+    pub fn wit_bytes(&self) -> usize {
+        (self.heads.capacity() + self.wits.capacity()) * 8
+    }
+
+    /// How many derivations are kept.
+    pub fn wit_n(&self) -> usize {
+        self.wit_n
+    }
+
+    /// Row `i` was derived so (`w`: the rule and premise ids). Each derivation is found once: a layer's first
+    /// pass reads only what no round of it brings as new.
+    pub fn witness(&mut self, i: usize, w: &[u64]) {
+        self.wit_n += 1;
+        if self.heads.len() <= i {
+            crate::mesh::spill::column(|| self.heads.resize(i + 1, 0));
+        }
+        let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
+        if self.wits.capacity() < self.wits.len() + 1 + w.len() {
+            crate::mesh::spill::column(|| self.wits.reserve(1 + w.len()));
+        }
+        self.wits.push(next);
+        self.wits.extend_from_slice(w);
+    }
+
+    /// Each derivation of row `i`: the rule and premise ids.
+    pub fn witnesses(&self, i: usize) -> Vec<&[u64]> {
+        let mut out = Vec::new();
+        let mut at = self.heads.get(i).copied().unwrap_or(0);
+        while at > 0 {
+            let a = at as usize - 1;
+            let n = (self.wits[a + 1] >> 32) as usize;
+            out.push(&self.wits[a + 1..a + 2 + n]);
+            at = self.wits[a];
+        }
+        out.reverse();
+        out
+    }
+
+    /// A lattice cell's value now.
+    pub fn cell(&self, key: &[Val]) -> Option<Val> {
+        let w = self.w;
+        let rows = &self.rows;
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map(|&j| rows[j as usize * w + w - 1])
+    }
+
+    pub fn row(&self, i: usize) -> &[Val] {
+        &self.rows[i * self.w..(i + 1) * self.w]
+    }
+
+    /// The place of `row`, where it is held.
+    pub fn find(&self, row: &[Val]) -> Option<usize> {
+        self.lookup(crate::mesh::val::hash_row(0, row), row)
+    }
+
+    /// Row `i` taken out: no longer found, its derivations dropped; the same row given again is a new one.
+    pub fn kill(&mut self, i: usize) {
+        let w = self.w;
+        let rows = &self.rows;
+        let h = crate::mesh::val::hash_row(0, &rows[i * w..(i + 1) * w]);
+        if let Ok(e) = self.table.find_entry(h, |&j| j as usize == i) {
+            e.remove();
+        }
+        if let Some(x) = self.heads.get_mut(i) {
+            *x = 0;
+        }
+        set_bit(&mut self.dead, i);
+        self.dead_n += 1;
+    }
+
+    /// The rows held, in the order they came.
+    pub fn held(&self) -> impl Iterator<Item = &[Val]> {
+        (0..self.n).filter(|&i| !bit(&self.dead, i)).map(|i| if self.w == 0 { &[][..] } else { self.row(i) })
+    }
+
+    pub fn insert(&mut self, row: &[Val]) -> Ins {
+        if let Some(Order::Join(j)) = self.lat {
+            return self.contribute(j, row);
+        }
+        let w = self.w;
+        let h = crate::mesh::val::hash_row(0, row);
+        if let Some(i) = self.lookup(h, row) {
+            return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
+        }
+        let rows = &self.rows;
+        let mut cell = None;
+        if let Some(order) = self.lat {
+            let key = &row[..w - 1];
+            let hk = crate::mesh::val::hash_row(2, key);
+            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
+                    return Ins::Worse;
+                }
+            }
+            cell = Some(hk);
+        }
+        let i = self.n;
+        self.grow(row);
+        self.n += 1;
+        let rows = &self.rows;
+        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        if let Some(hk) = cell {
+            let key = &rows[i * w..i * w + w - 1];
+            match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+                Some(j) => *j = i as u32,
+                None => {
+                    self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                }
+            }
+        }
+        Ins::New(i)
+    }
+}
+
+impl Set {
+    /// A join's contribution: the cell's value joined with it, a new row when that is above the value held. A
+    /// contribution off the carrier is held as it is, for the close to hole its cell.
+    fn contribute(&mut self, j: crate::mesh::join::Join, row: &[Val]) -> Ins {
+        let w = self.w;
+        let key = &row[..w - 1];
+        let hk = crate::mesh::val::hash_row(2, key);
+        let rows = &self.rows;
+        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied();
+        let old = at.map(|i| rows[i as usize * w + w - 1]);
+        let v = match old {
+            None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
+            Some(o) => match crate::mesh::join::join(j, o, row[w - 1]) {
+                // below the value: held by it, a contribution of its own
+                Some(v) if v == o => return Ins::Held(at.unwrap() as usize),
+                Some(v) => v,
+                // off the carrier: held as it is, whichever came first, for the close to hole its cell
+                None if crate::mesh::join::value(j, row[w - 1]).is_none() => row[w - 1],
+                None => return Ins::Worse,
+            },
+        };
+        let mut r = key.to_vec();
+        r.push(v);
+        self.insert_cell(&r, hk)
+    }
+
+    fn insert_cell(&mut self, row: &[Val], hk: u64) -> Ins {
+        let w = self.w;
+        let h = crate::mesh::val::hash_row(0, row);
+        if let Some(i) = self.lookup(h, row) {
+            return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
+        }
+        let i = self.n;
+        self.grow(row);
+        self.n += 1;
+        let rows = &self.rows;
+        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        let key = &rows[i * w..i * w + w - 1];
+        match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+            Some(j) => *j = i as u32,
+            None => {
+                self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+            }
+        }
+        Ins::New(i)
+    }
+}
+
+pub struct Batch {
+    pub tag: u64,
+    pub rows: Vec<Val>,
+    /// The rows a change took out, a bit each: before the change now evaluated, and in it (`dying_e`), which what
+    /// it reads as before it still sees.
+    dead: Vec<u64>,
+    dying: Vec<u64>,
+    dying_e: u64,
+    /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key; empty where
+    /// the rows lie on disk (`spill`), read by halving them instead.
+    index: Vec<HashTable<u32>>,
+    indexed: bool,
+    /// For the columns (V, U) a seek reads: the longest U - V of its rows, None unless every V and U is an integer
+    /// and every V at least 0.
+    span: std::sync::OnceLock<((usize, usize), Option<i64>)>,
+}
+
+impl Batch {
+    fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
+        let indexed = !crate::mesh::spill::unindexed(&rows);
+        let index = if indexed { ks.iter().map(|&k| Self::index(&rows, w, k)).collect() } else { Vec::new() };
+        Batch { tag, rows, index, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
+    }
+
+    /// The first row whose first `key.len()` columns are `key` (`h`, its hash), `ki` the place of that length.
+    #[inline]
+    fn start(&self, ki: usize, key: &[Val], h: u64, w: usize) -> Option<usize> {
+        let (rows, k) = (&self.rows, key.len());
+        if self.indexed {
+            return self.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)).map(|&i| i as usize);
+        }
+        let n = rows.len() / w;
+        let i = bound(n, |i| &rows[i * w..i * w + k] < key);
+        (i < n && same(&rows[i * w..i * w + k], key)).then_some(i)
+    }
+
+    /// Its rows not taken out.
+    fn held(self, w: usize) -> Vec<Val> {
+        if self.dead.is_empty() && self.dying.is_empty() {
+            return self.rows;
+        }
+        if w == 0 {
+            return vec![0; (0..self.rows.len()).filter(|&i| !self.gone(i, None)).count()];
+        }
+        crate::mesh::spill::column(|| self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).flat_map(|(_, r)| r.iter().copied()).collect())
+    }
+
+    /// Whether row `i` was taken out, as read before change `before` (None: as it is now).
+    #[inline]
+    fn gone(&self, i: usize, before: Option<u64>) -> bool {
+        bit(&self.dead, i) || bit(&self.dying, i) && before != Some(self.dying_e)
+    }
+
+    fn longest(&self, w: usize, cols: (usize, usize)) -> Option<i64> {
+        let of = || {
+            let mut m = 0i64;
+            for r in self.rows.chunks_exact(w) {
+                let (v, u) = (crate::mesh::val::as_int(r[cols.0])?, crate::mesh::val::as_int(r[cols.1])?);
+                if v < 0 {
+                    return None;
+                }
+                m = m.max(u - v);
+            }
+            Some(m)
+        };
+        match self.span.get_or_init(|| (cols, of())) {
+            (c, m) if *c == cols => *m,
+            _ => of(),
+        }
+    }
+
+    fn kill(&mut self, i: usize, e: u64) {
+        if self.dying_e != e {
+            let d = std::mem::take(&mut self.dying);
+            for (k, x) in d.into_iter().enumerate().filter(|(_, x)| *x != 0) {
+                if self.dead.len() <= k {
+                    self.dead.resize(k + 1, 0);
+                }
+                self.dead[k] |= x;
+            }
+            self.dying_e = e;
+        }
+        set_bit(&mut self.dying, i);
+    }
+
+    fn index(rows: &[Val], w: usize, k: usize) -> HashTable<u32> {
+        if k == 0 || w == 0 {
+            return HashTable::new();
+        }
+        let n = rows.len() / w;
+        // as many places as keys, made at once: the rows are sorted, so a key's rows are together
+        let keys = (0..n).filter(|&i| i == 0 || !same(&rows[(i - 1) * w..(i - 1) * w + k], &rows[i * w..i * w + k])).count();
+        let mut index = HashTable::with_capacity(keys);
+        let mut i = 0;
+        while i < n {
+            let key = &rows[i * w..i * w + k];
+            index.insert_unique(crate::mesh::val::hash_row(1, key), i as u32, |&j| crate::mesh::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
+            let mut j = i + 1;
+            while j < n && same(&rows[j * w..j * w + k], key) {
+                j += 1;
+            }
+            i = j;
+        }
+        index
+    }
+}
+
+/// The rows of a relation in one order of its columns, sorted, read by each prefix of that order it is asked by.
+pub struct Arrangement {
+    pub w: usize,
+    /// The key lengths it is read by, shortest first; the shortest cuts it among workers.
+    pub ks: Vec<usize>,
+    pub batches: Vec<Batch>,
+    pub pending: Vec<Val>,
+    /// The rows a change takes out, as they are sealed.
+    pub kills: Vec<Val>,
+    /// The keys of its rows another process holds, by each key length: a key not here has no row there.
+    pub far: std::collections::HashSet<u64, BuildHasherDefault<Same>>,
+}
+
+impl Arrangement {
+    pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
+        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), kills: Vec::new(), far: Default::default() }
+    }
+
+    /// Bytes held: (rows, indexes).
+    pub fn bytes(&self) -> (usize, usize) {
+        let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
+        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9)
+    }
+
+    /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie
+    /// there: such a batch lets its index go, read by halving its sorted rows.
+    pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<Val>) -> bool) {
+        for b in &mut self.batches {
+            if f(&mut b.rows) && b.indexed && self.w > 0 {
+                b.index = Vec::new();
+                b.indexed = false;
+            }
+        }
+    }
+
+    /// Its rows held, as before change `before` where it is Some.
+    pub fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
+        let w = self.w.max(1);
+        self.batches.iter().filter(move |b| before.is_none_or(|e| b.tag >> 56 != e)).flat_map(move |b| b.rows.chunks(w).enumerate().filter(move |(i, _)| !b.gone(*i, before)).map(|(_, r)| r))
+    }
+
+    /// The rows change `e` took out and brought.
+    pub fn changed(&self, e: u64) -> (Vec<&[Val]>, Vec<&[Val]>) {
+        let w = self.w.max(1);
+        let (mut out, mut add) = (Vec::new(), Vec::new());
+        for b in &self.batches {
+            if b.tag >> 56 == e {
+                add.extend(b.rows.chunks(w).enumerate().filter(|(i, _)| !b.gone(*i, None)).map(|(_, r)| r));
+            } else if b.dying_e == e {
+                for (k, &x) in b.dying.iter().enumerate().filter(|(_, x)| **x != 0) {
+                    for j in (0..64).filter(|j| x >> j & 1 == 1) {
+                        let i = k * 64 + j;
+                        if !bit(&b.dead, i) {
+                            out.push(&b.rows[i * w..(i + 1) * w]);
+                        }
+                    }
+                }
+            }
+        }
+        (out, add)
+    }
+
+    /// The pending rows become the batch of round `tag`; the batches before it merge while the older is not
+    /// more than twice the newer.
+    pub fn seal(&mut self, tag: u64) {
+        let w = self.w;
+        for k in std::mem::take(&mut self.kills).chunks(w.max(1)) {
+            for b in &mut self.batches {
+                let n = b.rows.len().checked_div(w).unwrap_or(b.rows.len());
+                if w == 0 {
+                    (0..n).for_each(|i| b.kill(i, tag >> 56));
+                    continue;
+                }
+                let (mut lo, mut hi) = (0, n);
+                while lo < hi {
+                    let m = (lo + hi) / 2;
+                    if &b.rows[m * w..(m + 1) * w] < k {
+                        lo = m + 1;
+                    } else {
+                        hi = m;
+                    }
+                }
+                let mut i = lo;
+                while i < n && same(&b.rows[i * w..(i + 1) * w], k) {
+                    b.kill(i, tag >> 56);
+                    i += 1;
+                }
+            }
+        }
+        if self.pending.is_empty() {
+            return;
+        }
+        let rows = std::mem::take(&mut self.pending);
+        let rows = if w == 0 { rows } else { sort_rows(rows, w) };
+        // merge what is older than the batch being added
+        while self.batches.len() >= 2 {
+            let n = self.batches.len();
+            // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
+            // (nor is a batch merged whose rows the change took out: read as before it, they are still there)
+            let now = |b: &Batch| b.tag >> 56 == tag >> 56;
+            let dying = |b: &Batch| b.dying_e == tag >> 56 && !b.dying.is_empty();
+            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() || now(&self.batches[n - 2]) != now(&self.batches[n - 1]) || dying(&self.batches[n - 2]) || dying(&self.batches[n - 1]) {
+                break;
+            }
+            let b = self.batches.pop().unwrap();
+            let a = self.batches.pop().unwrap();
+            let tag = a.tag.max(b.tag);
+            let (ar, br) = (a.held(w), b.held(w));
+            let rows = if w == 0 { crate::mesh::spill::column(|| [ar, br].concat()) } else { merge(&ar, &br, w) };
+            self.batches.push(Batch::new(tag, rows, w, &self.ks));
+        }
+        self.batches.push(Batch::new(tag, rows, w, &self.ks));
+    }
+
+    #[inline]
+    /// The rows whose first `key.len()` columns are `key`; `ki` is the place of that length in `ks`.
+    pub fn look(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, mut f: impl FnMut(&[Val])) {
+        let w = self.w;
+        let before = matches!(ver, Ver::Before).then_some(cur >> 56);
+        if w == 0 {
+            for b in &self.batches {
+                if ok(b.tag, ver, cur) && (0..b.rows.len()).any(|i| !b.gone(i, before)) {
+                    f(&[]);
+                }
+            }
+            return;
+        }
+        let k = key.len();
+        if k == 0 {
+            for b in &self.batches {
+                if ok(b.tag, ver, cur) {
+                    for (i, row) in b.rows.chunks_exact(w).enumerate() {
+                        if !b.gone(i, before) {
+                            f(row);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        let h = crate::mesh::val::hash_row(1, key);
+        for b in &self.batches {
+            if !ok(b.tag, ver, cur) {
+                continue;
+            }
+            let rows = &b.rows;
+            let Some(start) = b.start(ki, key, h, w) else { continue };
+            let n = rows.len() / w;
+            let mut i = start;
+            while i < n && same(&rows[i * w..i * w + k], key) {
+                if !b.gone(i, before) {
+                    f(&rows[i * w..(i + 1) * w]);
+                }
+                i += 1;
+            }
+        }
+    }
+
+    /// As `look`, the rows whose interval of columns (V, U) holds `t` and V is column `key.len()`; a batch whose
+    /// V and U are not all integers, V at least 0, is read whole.
+    pub fn seek(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, (pv, pu, t): (usize, usize, i64), mut f: impl FnMut(&[Val])) {
+        let (w, k) = (self.w, key.len());
+        let before = matches!(ver, Ver::Before).then_some(cur >> 56);
+        let h = crate::mesh::val::hash_row(1, key);
+        let vint = |r: &[Val]| crate::mesh::val::as_int(r[pv]).unwrap_or(i64::MAX);
+        for b in &self.batches {
+            if !ok(b.tag, ver, cur) {
+                continue;
+            }
+            let rows = &b.rows;
+            let start = if k == 0 { 0 } else {
+                let Some(start) = b.start(ki, key, h, w) else { continue };
+                start
+            };
+            let row = |i: usize| &rows[i * w..(i + 1) * w];
+            let (mut lo, mut hi) = (start, rows.len() / w);
+            if let Some(m) = b.longest(w, (pv, pu)) {
+                if t < 0 {
+                    continue;
+                }
+                let end = lo + bound(hi - lo, |i| same(&row(lo + i)[..k], key));
+                hi = lo + bound(end - lo, |i| vint(row(lo + i)) <= t);
+                lo += bound(hi - lo, |i| vint(row(lo + i)) <= t - m);
+            }
+            let mut i = lo;
+            while i < hi && same(&row(i)[..k], key) {
+                if !b.gone(i, before) {
+                    f(row(i));
+                }
+                i += 1;
+            }
+        }
+    }
+
+    pub fn any_at(&self, ki: usize, key: &[Val], ver: Ver, cur: u64) -> bool {
+        let mut found = false;
+        self.look(ki, key, ver, cur, |_| found = true);
+        found
+    }
+}
+
+/// The number of leading places of `n` where `p` holds, `p` true then false.
+fn bound(n: usize, p: impl Fn(usize) -> bool) -> usize {
+    let (mut a, mut b) = (0, n);
+    while a < b {
+        let m = (a + b) / 2;
+        if p(m) {
+            a = m + 1;
+        } else {
+            b = m;
+        }
+    }
+    a
+}
+
+#[inline]
+fn ok(tag: u64, ver: Ver, cur: u64) -> bool {
+    match ver {
+        Ver::All => true,
+        Ver::Old | Ver::Before => tag < cur,
+        Ver::New => tag <= cur,
+    }
+}
+
+fn sort_rows(rows: Vec<Val>, w: usize) -> Vec<Val> {
+    let n = rows.len() / w;
+    let mut ix: Vec<u32> = (0..n as u32).collect();
+    ix.sort_unstable_by(|&a, &b| rows[a as usize * w..a as usize * w + w].cmp(&rows[b as usize * w..b as usize * w + w]));
+    let mut out = crate::mesh::spill::column(|| Vec::with_capacity(rows.len()));
+    for i in ix {
+        out.extend_from_slice(&rows[i as usize * w..i as usize * w + w]);
+    }
+    out
+}
+
+fn merge(a: &[Val], b: &[Val], w: usize) -> Vec<Val> {
+    let mut out = crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()));
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() && j < b.len() {
+        if a[i..i + w] <= b[j..j + w] {
+            out.extend_from_slice(&a[i..i + w]);
+            i += w;
+        } else {
+            out.extend_from_slice(&b[j..j + w]);
+            j += w;
+        }
+    }
+    out.extend_from_slice(&a[i..]);
+    out.extend_from_slice(&b[j..]);
+    out
+}
+
+fn merge_factor() -> usize {
+    static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("DIST_MERGE").ok().and_then(|v| v.parse().ok()).unwrap_or(2))
+}
+
+/// Two rows alike, word by word: short rows are compared inline, not by a call out to memcmp.
+#[inline(always)]
+pub fn same(a: &[Val], b: &[Val]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y)
+}
+
+#[inline]
+fn bit(bits: &[u64], i: usize) -> bool {
+    bits.get(i / 64).is_some_and(|b| b >> (i % 64) & 1 == 1)
+}
+
+fn set_bit(bits: &mut Vec<u64>, i: usize) {
+    if bits.len() <= i / 64 {
+        bits.resize(i / 64 + 1, 0);
+    }
+    bits[i / 64] |= 1 << (i % 64);
+}

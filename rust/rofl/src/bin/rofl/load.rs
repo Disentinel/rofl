@@ -92,7 +92,7 @@ pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of 
 
 /// Why the world's answers may be short: the wall it stopped at, and the flag that sets it where one does.
 fn cut_why(s: &Session) -> String {
-    if s.eval.memory_cut() {
+    if s.eval.memory_hit() {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
@@ -180,9 +180,11 @@ pub fn verb(args: Vec<String>) {
 
 /// Each `scan_failed(Kind, Path, Message)` the world holds, written out: from this run's scans, and from the world
 /// itself for one answered from a kept world.
+const SCAN_FAILED: &str = "scan_failed(K, P, M)";
+
 fn failed_scans(s: &mut Session) -> Vec<String> {
     let mut out: Vec<String> = s.eval.scans.iter().filter(|r| r.unit.starts_with("scan_failed(")).map(|r| r.unit.trim().trim_end_matches('.').to_string()).collect();
-    if let Ok(a) = s.ask("scan_failed(K, P, M)") {
+    if let Ok(a) = told_ask(SCAN_FAILED).map_or_else(|| s.ask(SCAN_FAILED), |(a, _)| Ok(a)) {
         out.extend(a.rows.iter().map(|r| format!("scan_failed({})", r.join(", "))));
     }
     out.sort();
@@ -394,7 +396,15 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             eprintln!("{e}; the world is taken as it is here");
         }
     }
-    let found = open_slot(&o, &world, &slot);
+    if let (true, Some(p)) = (mesh_keeps(&o, &slot) && o.qs.iter().all(|q| matches!(q, Q::Ask(_))), &slot) {
+        if from_live(&o, p, false) || from_image(&o, p) || from_live(&o, p, true) {
+            let (refused, partial) = answers(&mut Session::fresh(o.budget), &o, false, None);
+            if refused { std::process::exit(QUESTION_REFUSED); }
+            if partial { std::process::exit(PARTIAL); }
+            return;
+        }
+    }
+    let found = if mesh_keeps(&o, &slot) { Slot { opened: None, cut: None, stale: None } } else { open_slot(&o, &world, &slot) };
     let mut opened = opened.or(found.opened);
     let mut by_delta = None;
     if let Some(stale) = found.stale {
@@ -445,6 +455,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         print_state(&o, &mut s, cut);
     }
     let (refused, partial) = answers(&mut s, &o, cut, o.kept.clone().or(slot).filter(|_| from_disk));
+    keep_image();
     if refused { std::process::exit(QUESTION_REFUSED); }
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
 }
@@ -580,19 +591,43 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     if let Some(rels) = question_rels(o) {
         if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
     }
-    evaluate_world(o, s);
+    match mesh_world(o, slot) {
+        Some(m) => *s = m,
+        None => evaluate_world(o, s),
+    }
     let least = cool_and_go_on(o, s);
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     // (a world known larger than the cache gives is refused before its files' facts are read again: a cooled world
     // reads them from its volume on disk, minutes)
-    if let (None, Some(p), false) = (&o.kept, slot, s.eval.memory_cut()) {
+    if let (None, Some(p), false) = (&o.kept, slot, s.eval.memory_hit()) {
         if let Err(e) = crate::kept::fits(p, least) {
             eprintln!("the world is not kept: {e}");
             return;
         }
     }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
+    if let (true, Some(p)) = (mesh_keeps(o, slot), slot) {
+        match crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None) {
+            Ok(note) => *IMAGE_DUE.lock().unwrap() = Some((image_path(p), note)),
+            Err(e) => eprintln!("the world is not kept: {e}"),
+        }
+        return;
+    }
     keep_loaded(o, world, s, units, &read, slot, disk);
+}
+
+/// The world kept as mesh's rows, where this run evaluated one to keep so.
+fn keep_image() {
+    let Some((p, note)) = IMAGE_DUE.lock().unwrap().take() else { return };
+    let Some(mut img) = crate::mesh::HANDED_ROWS.lock().unwrap().take() else { return };
+    img.note = note;
+    let bytes: u64 = img.rows().iter().map(|r| r.rows.len() as u64 * 8).sum();
+    if let Err(e) = crate::kept::fits(&p, bytes) {
+        return eprintln!("the world is not kept: {e}");
+    }
+    if let Err(e) = crate::mesh::image::write(&p, &img.note, img.coned, &img.rows()) {
+        eprintln!("the world is not kept: {p}: {e}");
+    }
 }
 
 /// A world at the memory wall cooled to disk and gone on with (`Session::cool_and_go_on`), said on stderr.
@@ -778,6 +813,203 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 }
 
 /// The world evaluated, retracted and explained as the flags ask; with `--ticks`, its ticks run instead.
+/// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
+/// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
+/// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
+/// Whether mesh evaluates the world of this run.
+fn on_mesh(o: &Opts) -> bool {
+    !(o.ticks != 0 || !o.retracts.is_empty() || o.explain || !o.below.is_empty() || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some())
+}
+
+/// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
+fn mesh_keeps(o: &Opts, slot: &Option<String>) -> bool {
+    on_mesh(o) && slot.is_some() && o.kept.is_none() && !o.state && !o.qs.is_empty() && o.qs.iter().all(|q| matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_)))
+}
+
+/// Where the world of a slot is kept as mesh's rows.
+fn image_path(slot: &str) -> String {
+    format!("{}.mesh", slot.strip_suffix(".vol").unwrap_or(slot))
+}
+
+/// The questions answered from the world kept as mesh's rows, where it is this run's world and mesh answers each of
+/// them from its rows; false where the world is to be evaluated.
+fn from_image(o: &Opts, slot: &str) -> bool {
+    let p = image_path(slot);
+    let Ok(note) = crate::mesh::image::note(&p) else { return false };
+    match crate::kept::parse(&note).map(|r| crate::kept::moved(&r, true)) {
+        Some(None) => {}
+        Some(Some(m)) => {
+            eprintln!("the kept world {p} is stale: {m}");
+            return false;
+        }
+        None => return false,
+    }
+    let img = match crate::mesh::image::read(&p) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("{p} is damaged: {e}; computed anew");
+            return false;
+        }
+    };
+    let rels = img.rows();
+    let mut told = Vec::new();
+    for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
+        let Some(a) = crate::mesh::ask::answer(&rels, img.coned, false, l) else { return false };
+        let at = crate::mesh::ask::places(&rels, &a);
+        told.push((l.to_string(), a, at));
+    }
+    *crate::mesh::HANDED_ASK.lock().unwrap() = told;
+    crate::kept::touch(&p);
+    true
+}
+
+/// The world to keep as mesh's rows once the questions are answered: where, and its note.
+static IMAGE_DUE: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
+
+fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
+    if !on_mesh(o) {
+        return None;
+    }
+    let mut args = vec!["-w".to_string(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".to_string()];
+    if o.strata { args.push("--strata".into()); }
+    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
+    if excises {
+        args.push("--keys".into());
+    }
+    args.extend(o.files.iter().cloned());
+    *MESH_ARGS.lock().unwrap() = Some(args.clone());
+    let mut asked = args.clone();
+    // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
+    if o.qs.is_empty() || o.state || o.kept.is_some() || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| !matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_))) {
+        asked.push("--fill".into());
+    }
+    asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
+    for q in &o.qs {
+        match q {
+            Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
+            Q::Excise(l) => asked.extend(["--excise".to_string(), l.clone()]),
+            Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
+            Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
+            _ => {}
+        }
+    }
+    let s = crate::mesh::evaluate(asked);
+    if excises {
+        *KEYS.lock().unwrap() = crate::mesh::HANDED_KEYS.lock().unwrap().take();
+    }
+    s
+}
+
+/// The arguments mesh evaluated this run's world with, its questions left out: an excise evaluates it again without
+/// the fact.
+static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+/// Every fact of the world mesh evaluated, where an excise was asked.
+static KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+
+/// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
+/// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
+/// since by delta. False where it can not answer them: the world is then evaluated as it would be.
+#[cfg(unix)]
+fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
+    use std::io::{BufRead, Write};
+    use std::os::unix::process::CommandExt;
+    let img = image_path(slot);
+    let sock = format!("{img}.live");
+    let conn = match std::os::unix::net::UnixStream::connect(&sock) {
+        Ok(c) => c,
+        Err(_) if start && crate::mesh::image::note(&img).is_ok() => {
+            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
+            if o.strata { args.push("--strata".into()); }
+            if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+            if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            args.extend(o.files.iter().cloned());
+            let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
+            let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).process_group(0).spawn() {
+                Ok(c) => c,
+                Err(_) => return false,
+            };
+            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta");
+            loop {
+                if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
+                    break c;
+                }
+                if !matches!(child.try_wait(), Ok(None)) {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
+        Err(_) => return false,
+    };
+    let Ok(r) = conn.try_clone() else { return false };
+    let (mut r, mut w) = (std::io::BufReader::new(r), conn);
+    let mut talk = |q: serde_json::Value| -> Option<serde_json::Value> {
+        writeln!(w, "{q}").ok()?;
+        let mut line = String::new();
+        r.read_line(&mut line).ok()?;
+        serde_json::from_str::<serde_json::Value>(&line).ok().filter(|a| a["ok"] == true)
+    };
+    let Some(synced) = talk(serde_json::json!({ "op": "sync" })) else {
+        eprintln!("the live world {sock} could not take the files as they are: computed anew");
+        return false;
+    };
+    if synced["edited"].as_array().is_some_and(|e| !e.is_empty()) {
+        eprintln!("the live world took {} by delta in {} ms", synced["edited"], synced["ms"]);
+    }
+    let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
+    let mut told = Vec::new();
+    for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
+        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l })) else { return false };
+        let answer = rofl::session::Answer {
+            vars: strs(&a["vars"]),
+            rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),
+            keys: strs(&a["keys"]),
+            scanned: 0,
+            probed: false,
+            micros: 0,
+            shrugs: Vec::new(),
+            partial: false,
+        };
+        let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
+        told.push((l.to_string(), answer, at));
+    }
+    *crate::mesh::HANDED_ASK.lock().unwrap() = told;
+    true
+}
+
+#[cfg(not(unix))]
+fn from_live(_: &Opts, _: &str, _: bool) -> bool {
+    false
+}
+
+/// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
+/// and gave.
+fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<String>), String>> {
+    let mut args = MESH_ARGS.lock().unwrap().clone()?;
+    let before = KEYS.lock().unwrap().clone()?;
+    if let Err(e) = s.excisable(l) {
+        return Some(Err(e));
+    }
+    // what the kernel gives, it gives again
+    let k: String = l.chars().filter(|c| !c.is_whitespace()).collect();
+    if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
+        return Some(Ok((Vec::new(), Vec::new())));
+    }
+    let hide = s.ledgers();
+    let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
+    let told = crate::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
+    if let Some((removed, added)) = told {
+        return Some(Ok((removed.iter().filter(shown).cloned().collect(), added.iter().filter(shown).cloned().collect())));
+    }
+    let at = args.iter().position(|a| a == "--keys")?;
+    args.splice(at..at, ["--retract".to_string(), l.to_string()]);
+    crate::mesh::evaluate(args);
+    let after = crate::mesh::HANDED_KEYS.lock().unwrap().take()?;
+    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
+}
+
 fn evaluate_world(o: &Opts, s: &mut Session) {
     let json = o.json;
     if o.ticks == 0 || !o.retracts.is_empty() {
@@ -849,7 +1081,7 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
         let note = crate::kept::record(world, files_now, &units, read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         let n = s.keep_volume_noted(k, &note).unwrap_or_else(|e| fail(o.json, USAGE, &format!("{k}: {e}")));
         eprintln!("kept {k}: {n} bytes");
-    } else if s.eval.memory_cut() {
+    } else if s.eval.memory_hit() {
         eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", rofl::engine::memory_said());
     } else if let Some(p) = slot {
         // keeping is a convenience of the question: a world that cannot be kept is answered all the same
@@ -952,18 +1184,21 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
-        Q::Ask(l) => match s.ask(l) {
-            Ok(a) => {
+        Q::Ask(l) => match told_ask(l).map_or_else(|| s.ask(l).map(|a| (a, None)), |(a, at)| Ok((a, Some(at)))) {
+            Ok((a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
-                let places = sources().places(s, &a);
+                let places = match at {
+                    Some(at) => sources().placed(at),
+                    None => sources().places(s, &a),
+                };
                 let text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places);
                 (text, serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() }))
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) } {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_))).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
@@ -978,7 +1213,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Excise(l) => match s.excise(l) {
+        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l)) {
             Ok((removed, added)) => {
                 let t = if removed.is_empty() && added.is_empty() { "(no change)".into() } else {
                     removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect::<Vec<_>>().join("\n")
@@ -989,6 +1224,22 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
         },
     };
     (text, js, refused, partial)
+}
+
+/// An answer mesh gave of the world it evaluated in this run, and where its values are placed.
+fn told_ask(l: &str) -> Option<(rofl::session::Answer, Vec<(String, Vec<String>)>)> {
+    let mut w = crate::mesh::HANDED_ASK.lock().unwrap();
+    let i = w.iter().position(|(q, _, _)| q == l)?;
+    let (_, a, at) = w.remove(i);
+    Some((a, at))
+}
+
+/// A why mesh told of the world it evaluated in this run, of a fact that holds.
+fn told(l: &str, all: bool) -> Option<Result<String, String>> {
+    let w = crate::mesh::HANDED_WHY.lock().unwrap();
+    let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
+    // (a fact that does not hold is refused by the session, in the words of the question as it was typed)
+    holds.then(|| Ok(text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()))
 }
 
 /// The text of a file that was read, or the run ends.
@@ -1009,7 +1260,7 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
     }
     let stopped = match s.evaluate() {
         Err(e) => Some(rofl::describe(&e)),
-        Ok(_) if s.eval.memory_cut() => Some("the memory wall".to_string()),
+        Ok(_) if s.eval.memory_hit() => Some("the memory wall".to_string()),
         Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
         Ok(_) => None,
     };

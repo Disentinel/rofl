@@ -1,0 +1,1900 @@
+//! Rules into plans. A plan starts at one premise (a new fact of it, or every fact of it at a layer's start) and
+//! visits the others one at a time, each read by the columns bound so far. A premise read by a key is an
+//! arrangement: the relation's facts sorted by those columns, cut among the workers by the hash of the key.
+//!
+//! A relation is a name in a book: `calls[code]`. A body aggregate becomes two relations below its rule: the
+//! members of each group, and the group's value, which the rule reads.
+
+use crate::mesh::val::{self, Val};
+use rofl::rofl_parse::{Book, Clause, Elem, Tense};
+use rofl::term::{Heap, TermK};
+use std::collections::BTreeMap;
+use crate::mesh::HashMap;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum T {
+    Var(u16),
+    Const(Val),
+    Func(Val, Vec<T>),
+}
+
+impl T {
+    pub fn vars(&self, out: &mut Vec<u16>) {
+        match self {
+            T::Var(v) => out.push(*v),
+            T::Const(_) => {}
+            T::Func(_, a) => a.iter().for_each(|x| x.vars(out)),
+        }
+    }
+    fn bound(&self, b: &[bool]) -> bool {
+        match self {
+            T::Var(v) => b[*v as usize],
+            T::Const(_) => true,
+            T::Func(_, a) => a.iter().all(|x| x.bound(b)),
+        }
+    }
+    fn bind(&self, b: &mut [bool]) {
+        let mut vs = Vec::new();
+        self.vars(&mut vs);
+        for v in vs {
+            b[v as usize] = true;
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Atom {
+    pub rel: usize,
+    pub args: Vec<T>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Ver {
+    Old,
+    New,
+    All,
+    /// As the world stood before the change now evaluated: rows it added are not read, rows it took out are.
+    Before,
+}
+
+/// What one column of a row read does: a variable bound or compared, a constant compared, a compound term matched.
+#[derive(Clone, Debug)]
+pub enum M {
+    Bind(u16),
+    Eq(u16),
+    Is(Val),
+    /// a compound term: its variables in `fresh` are bound by the match, the others compared
+    Pat(T, Vec<u16>),
+}
+
+#[derive(Clone, Debug)]
+pub enum Step {
+    /// `at`: the premise of the rule's body it reads, for the witness. `seek`: the columns (V, U) of a row whose
+    /// interval the rule's tests hold to contain a known T, `V <= T, T < U`: only rows with V near T are read.
+    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize, seek: Option<(usize, usize, T)> },
+    /// The value of an aggregate's group, or its empty value where the group has none.
+    Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize, agg: usize },
+    Test { op: String, l: T, r: T, at: usize },
+    /// A declared tree's closure, walked: (ancestor, descendant), with what is known of each.
+    Tree { tree: usize, args: Vec<T>, known: [bool; 2], acts: Vec<M>, neg: bool, at: usize },
+    /// `L = R` or `L is R` where R is known: L matched against its value.
+    Let { op: String, l: M, e: T, at: usize },
+}
+
+impl Step {
+    /// The premise of the rule's body the step reads.
+    pub fn at(&self) -> usize {
+        match self {
+            Step::Look { at, .. } | Step::Agg { at, .. } | Step::Test { at, .. } | Step::Tree { at, .. } | Step::Let { at, .. } => *at,
+        }
+    }
+}
+
+/// The world is kept live: a change given after its fixpoint is evaluated by delta.
+pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[derive(Clone, Debug)]
+pub struct Plan {
+    pub rule: usize,
+    /// The premise the plan starts at, with what each of its columns does.
+    pub src: Option<(usize, Vec<M>)>,
+    /// Its place in the rule's body.
+    pub src_at: usize,
+    pub steps: Vec<Step>,
+}
+
+pub struct Rule {
+    pub head: Atom,
+    pub body: Vec<B>,
+    pub nvars: usize,
+    pub names: Vec<String>,
+    /// As `RRule::added`.
+    pub added: usize,
+    pub stratum: u32,
+    pub text: String,
+    /// The rule's id as an atom, which a hole names: `$rule(Id)`.
+    pub rid: Val,
+}
+
+#[derive(Clone, Debug)]
+pub enum B {
+    Pos(Atom),
+    Neg(Atom),
+    Op(String, T, T),
+    /// The value of aggregate `agg` for the group of `args` (its correlation and group variables, then its result).
+    Agg(usize, Vec<T>),
+}
+
+pub struct Rel {
+    pub name: String,
+    pub arity: usize,
+    pub stratum: u32,
+    pub arrs: Vec<usize>,
+    /// The stores its rows are kept in.
+    pub stores: Vec<usize>,
+    /// The plans a new fact of this relation starts.
+    pub deltas: Vec<usize>,
+    /// In a world kept live, the plans started at a premise that negates this relation: a row a change takes out may
+    /// let a firing through, one it adds may block one.
+    pub negs: Vec<usize>,
+    /// The tree whose closure this relation is: no rows, walked.
+    pub tree: Option<usize>,
+    /// The last layer that reads it: after it, its rows are let go.
+    pub last_read: u32,
+    /// An order lattice: one value per key, the best by this operation; `fin` holds its closed values, which
+    /// every rule outside its recursion reads.
+    pub lat: Option<String>,
+    pub fin: Option<usize>,
+    /// The leading columns whose hash names the worker that owns a fact: a lattice's key, a threshold's group.
+    pub own: Option<usize>,
+    /// A threshold's members: the relation of each group's count, which each new member raises.
+    pub thr: Option<usize>,
+    /// Its rows may hold an open argument (`eval::any`), which a call left unbound: read by every row it could be.
+    pub open: bool,
+}
+
+/// The closure `rel` of the tree `of`, walked over the arrangement of its edges by child, built once all of `of` is in.
+pub struct TreeDef {
+    pub rel: usize,
+    pub of: usize,
+    pub arr: usize,
+    pub ix: std::sync::OnceLock<crate::mesh::tree::Shared>,
+    /// The ids of the closure's rules, the edge and the step, for a why.
+    pub edge: String,
+    pub step: String,
+}
+
+/// A relation read by a set of its columns: served by a store whose order begins with them.
+pub struct Arr {
+    pub rel: usize,
+    pub key: Vec<usize>,
+    pub store: usize,
+    /// The place of this key's length among the store's.
+    pub ki: usize,
+}
+
+/// The rows of a relation kept in one order of its columns: each arrangement it serves reads a prefix of it.
+pub struct Store {
+    pub rel: usize,
+    pub perm: Vec<usize>,
+    /// The prefix lengths read, shortest first.
+    pub ks: Vec<usize>,
+}
+
+/// A body aggregate: the members of `of`, grouped by its first `group` columns, folded into `into`.
+pub struct AggDef {
+    /// An aggregate after another in its rule's body: its cell is asked only where the rule reaches it.
+    pub after: bool,
+    pub op: String,
+    pub of: usize,
+    pub into: usize,
+    pub group: usize,
+    /// the arrangement of `of` by its group
+    pub arr: usize,
+    /// a group's value where it has no member: count and sum asked per correlation
+    pub empty: Option<Val>,
+    /// `count(...)` as the rule writes it, for a why.
+    pub text: String,
+    /// A rule's aggregate: its id, its place in the body (from 1) and where each of the cell's key is in the group,
+    /// which a hole names: `$cell(Id, At, 0, Key)`.
+    pub cell: Option<(Val, i64, Vec<usize>)>,
+    /// A quantile's percent: one outside 0..=100 holes its group, members or none.
+    pub pct: Option<T>,
+    /// The relations its members read, each once, as a why says them sealed.
+    pub reads: Vec<String>,
+    /// How many of the members' premises come before the aggregate (a correlation they do not bind), and how many of
+    /// their values are parameters (a percent, a subject): a why leaves both out of a member.
+    pub skip: usize,
+    pub params: usize,
+    /// A rank over a tuple: each key's direction, true for `desc(..)`; empty for any other aggregate.
+    pub desc: Vec<bool>,
+    /// Where a rule reads its cells: `into`, or the cells a round gives (`$dsv`) where it is stratified by data.
+    pub read: usize,
+    /// Its members are its body's solutions whole: a member both unknown and known is the one known.
+    pub exact: bool,
+}
+
+/// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
+pub struct ThrDef {
+    pub cnt: usize,
+    pub of: usize,
+    pub group: usize,
+    pub text: String,
+    /// Its cell as an aggregate's (`AggDef::cell`), keyed besides by the number it needs, and how many of its
+    /// members' premises are the rule's before it.
+    pub cell: (Val, i64, Vec<usize>),
+    pub skip: usize,
+    /// The group's terms and the number needed, as the rule writes them: where it needs none, a rule of its own
+    /// holds it with no member (`add_rule`), and its cell is said from them.
+    pub by: Vec<T>,
+    pub need: T,
+}
+
+/// A dominance rule (`lo <= hi :- body`): its two facts' terms over one numbering of variables, and its body.
+#[derive(Clone, Debug)]
+pub struct Dom {
+    /// The dominance rule's id, which a why names.
+    pub id: String,
+    pub rel: String,
+    pub key: usize,
+    pub lo: Vec<T>,
+    pub hi: Vec<T>,
+    pub body: Vec<RB>,
+    pub nvars: usize,
+}
+
+#[derive(Default)]
+pub struct Program {
+    /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
+    pub derived_by: Option<usize>,
+    /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
+    pub rec: Vec<bool>,
+    /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
+    pub dominated_by: Option<usize>,
+    /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
+    pub asked_cells: bool,
+    /// A subsumptive relation's dominance rules, by the relation.
+    pub doms: HashMap<usize, Vec<Dom>>,
+    /// What a dominance body reads, by the subsumptive relation: done before it, read whole where it compares.
+    pub dom_reads: Vec<(usize, usize)>,
+    /// An aggregate read inside its own recursion, stratified by its data: the rule reads its cells as given
+    /// (`$dsv`), and rounds feed each round the cells (`$aggv`) the last one sealed, until they settle.
+    pub ds: Vec<(usize, usize)>,
+    /// What the program would be refused with were its data to close a cycle.
+    pub ds_refusal: String,
+    pub rels: Vec<Rel>,
+    /// Relations by name and arity: one name may stand for several.
+    pub rel_ix: HashMap<(String, usize), usize>,
+    /// Under a cone, the relations it holds: a question of another is the session's to refuse.
+    pub coned: Option<Vec<bool>>,
+    pub arrs: Vec<Arr>,
+    pub stores: Vec<Store>,
+    arr_ix: HashMap<(usize, Vec<usize>), usize>,
+    pub rules: Vec<Rule>,
+    pub plans: Vec<Plan>,
+    /// Per layer, the plans that start it from every fact.
+    pub naive: Vec<Vec<usize>>,
+    pub aggs: Vec<AggDef>,
+    pub trees: Vec<TreeDef>,
+    pub thrs: Vec<ThrDef>,
+    pub strata: u32,
+    /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
+    pub budget: u64,
+    pub spent: std::sync::atomic::AtomicU64,
+    pub wall: &'static str,
+    /// Relations whose rows the space does not count.
+    pub unspaced: Vec<bool>,
+    /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
+    pub wit: bool,
+    /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
+    pub hole: Option<usize>,
+    /// `unknown[Book]` of each relation, where a rule reads it: a tuple a hole left out is noted there, unknown too.
+    pub meta_unk: Vec<Option<usize>>,
+    /// Where the shrug rows are written: each unknown and hole with what it was reached from, for their roots.
+    pub edges_on: bool,
+    /// The hulls declared `widen N`: N, and the integers written in the rules of each one's recursion, ascending.
+    pub widen: HashMap<usize, (u64, Vec<i64>)>,
+    /// The rules whose contributions to a widened hull count: they read its recursion.
+    pub widen_rec: crate::mesh::HashSet<usize>,
+    /// The widened cells, each held at its value: taking no contribution while the descent gathers what the rules
+    /// contribute from it (`narrowing`), or withdrawn, unknown, once it closed.
+    pub frozen: HashMap<(usize, Vec<Val>), Val>,
+    pub narrowing: bool,
+    /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
+    /// engine withdraws a holed cell's value from every reader.
+    pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
+    pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
+    /// The relations a rule with an aggregate concludes: a cell's value.
+    pub agg_heads: crate::mesh::HashSet<usize>,
+    /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
+    pub conflicts: std::sync::Mutex<HashMap<Val, Vec<Val>>>,
+    /// An aggregate's cell holes, said only where its rule asks the cell, as the current engine folds a cell when asked.
+    pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
+    /// A cell whose regions were more than the cap: how many.
+    pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
+    /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
+    pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
+    /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
+    pub plain: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// The unknowns concluded with their support withdrawn (by `fid`): what reads one is withdrawn too.
+    /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
+    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
+    pub wd_rows: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
+    /// fault on a value since improved on leaves no hole.
+    pub lat_faults: std::sync::Mutex<Vec<(Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>))>>,
+    /// The lattice cells whose overflows an evaluation before found over values since improved on: such a firing
+    /// fails here.
+    pub moot: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// Each lattice cell an unknown cell's contribution withdrew: (cell's relation, key, the cell it read, its key, rule).
+    pub reached: std::sync::Mutex<Vec<(usize, Vec<Val>, usize, Vec<Val>, Val)>>,
+    /// Per widened cell, what the why of its hole says: each widening it took and each narrowing.
+    pub wmarks: HashMap<(usize, Vec<Val>), (Vec<[Val; 4]>, Vec<[Val; 3]>)>,
+    /// What each relation's rules read, where a hull is widened.
+    pub wdeps: Vec<Vec<usize>>,
+    pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
+    /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
+    pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
+    /// The facts that rested only on values a front dominated: withdrawn with them.
+    pub withdrawn: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
+    /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
+    reads_holes: bool,
+}
+
+fn rb_rels(b: &[RB], out: &mut Vec<String>) {
+    for x in b {
+        match x {
+            RB::Pos(l) | RB::Neg(l) => {
+                let n = l.rel.split('[').next().unwrap_or("").to_string();
+                if !out.contains(&n) {
+                    out.push(n);
+                }
+            }
+            RB::Agg(a) => rb_rels(&a.body, out),
+            RB::Op(..) => {}
+        }
+    }
+}
+
+/// The id a rule's text begins with; an aggregate's members are their rule's.
+pub fn rule_id(text: &str) -> Val {
+    let t = text.split_once(" of ").filter(|_| text.starts_with('$')).map_or(text, |x| x.1);
+    crate::mesh::val::dict().atom(t.split(' ').next().unwrap_or(""))
+}
+
+/// A rule as a front end gives it: relations by name.
+#[derive(Clone, Debug)]
+pub struct RRule {
+    pub text: String,
+    pub head: RawLit,
+    pub body: Vec<RB>,
+    pub nvars: usize,
+    /// The variables' names, for a why; empty where the front end keeps none.
+    pub names: Vec<String>,
+    /// The premises a rule was given after its own: the equalities of a call it answers on demand, the open
+    /// answers it is not to read.
+    pub added: usize,
+}
+
+#[derive(Clone, Debug)]
+pub enum RB {
+    Pos(RawLit),
+    Neg(RawLit),
+    Op(String, T, T),
+    Agg(RAgg),
+}
+
+#[derive(Clone, Debug)]
+pub struct RAgg {
+    pub op: String,
+    pub result: T,
+    pub vals: Vec<T>,
+    pub keys: Vec<T>,
+    pub body: Vec<RB>,
+}
+
+#[derive(Clone, Debug)]
+pub struct RawLit {
+    pub rel: String,
+    pub args: Vec<T>,
+}
+
+/// What a text gave: its rules, and its facts as rows by relation name.
+#[derive(Default)]
+pub struct Piece {
+    pub rules: Vec<RRule>,
+    pub facts: HashMap<String, (usize, Vec<Val>)>,
+    pub refused: Vec<String>,
+}
+
+/// The `nth` `op(...)` the rule's text holds, its parentheses balanced.
+fn agg_text(rule: &str, op: &str, nth: usize) -> String {
+    let rule = &rule.replace("@now", "");
+    let Some((a, _)) = rule.match_indices(&format!("{op}(")).nth(nth) else { return format!("{op}(...)") };
+    let mut depth = 0;
+    for (i, c) in rule[a..].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return rule[a..a + i + 1].to_string();
+                }
+            }
+            _ => {}
+        }
+    }
+    format!("{op}(...)")
+}
+
+/// A rank key as written: whether `desc(..)`, and the key without its `asc(..)` or `desc(..)`.
+fn key_dir(t: &T) -> (bool, T) {
+    if let T::Func(f, xs) = t {
+        if xs.len() == 1 {
+            match val::dict().text(*f).as_deref() {
+                Some("desc") => return (true, xs[0].clone()),
+                Some("asc") => return (false, xs[0].clone()),
+                _ => {}
+            }
+        }
+    }
+    (false, t.clone())
+}
+
+pub fn rel_name(name: &str, book: &str) -> String {
+    format!("{name}[{book}]")
+}
+
+fn lit_name(h: &Heap, rel: u32, book: &Book) -> Result<String, String> {
+    match book {
+        Book::Bare => Ok(rel_name(h.name(rel), "main")),
+        Book::Named(b) => Ok(rel_name(h.name(rel), h.name(*b))),
+        Book::Var(_) => Err("a book named by a variable is not built yet".into()),
+    }
+}
+
+/// A term of the heap; `vars` numbers the variables met, `fixed` gives some of them a value.
+pub fn term(h: &Heap, t: rofl::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, Val)]) -> T {
+    let d = val::dict();
+    match t.kind() {
+        TermK::Int(i) => T::Const(val::int(i)),
+        TermK::Atom(s) => T::Const(d.atom(h.name(s))),
+        TermK::Str(s) => T::Const(d.str(h.name(s))),
+        TermK::Var(s) => {
+            if let Some((_, v)) = fixed.iter().find(|(f, _)| *f == s) {
+                return T::Const(*v);
+            }
+            let i = vars.iter().position(|v| *v == s).unwrap_or_else(|| {
+                vars.push(s);
+                vars.len() - 1
+            });
+            T::Var(i as u16)
+        }
+        TermK::Func(f) => {
+            let name = d.atom(h.name(h.fname(f)));
+            let args: Vec<T> = h.fargs(f).iter().map(|a| term(h, *a, vars, fixed)).collect();
+            if args.iter().all(|a| matches!(a, T::Const(_))) {
+                let vs: Vec<Val> = args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }).collect();
+                // a ground set has one spelling wherever it is written
+                T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::mesh::join::set(vs) } else { d.func(name, &vs) })
+            } else {
+                T::Func(name, args)
+            }
+        }
+    }
+}
+
+/// One parsed piece of text into rules and fact rows.
+pub fn read(h: &Heap, clauses: &[Clause], piece: &mut Piece) -> Result<(), String> {
+    for c in clauses {
+        if let Err(e) = read_one(h, c, piece) {
+            piece.refused.push(e);
+        }
+    }
+    Ok(())
+}
+
+fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
+    if c.lattice.is_some() || c.tag || c.dom.is_some() || c.ord.is_some() || c.structure.is_some() || c.want {
+        return Err(format!("not built yet: {}", rofl::rofl_parse::show(h, c)));
+    }
+    if c.head.tense != Tense::Now {
+        return Err(format!("not built yet, a tense: {}", rofl::rofl_parse::show(h, c)));
+    }
+    let mut vars = Vec::new();
+    let rel = lit_name(h, c.head.rel, &c.head.book)?;
+    let args: Vec<T> = c.head.args.iter().map(|a| term(h, *a, &mut vars, &[])).collect();
+    if c.body.is_empty() && vars.is_empty() {
+        let e = piece.facts.entry(rel).or_insert((args.len(), Vec::new()));
+        e.1.extend(args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }));
+        return Ok(());
+    }
+    let mut body = Vec::new();
+    for e in &c.body {
+        match e {
+            Elem::Pos(l) | Elem::Neg(l) => {
+                if l.tense != Tense::Now {
+                    return Err(format!("not built yet, a tense: {}", rofl::rofl_parse::show(h, c)));
+                }
+                let r = RawLit { rel: lit_name(h, l.rel, &l.book)?, args: l.args.iter().map(|a| term(h, *a, &mut vars, &[])).collect() };
+                body.push(if matches!(e, Elem::Neg(_)) { RB::Neg(r) } else { RB::Pos(r) });
+            }
+            Elem::Builtin(op, l, r) => body.push(RB::Op(h.name(*op).to_string(), term(h, *l, &mut vars, &[]), term(h, *r, &mut vars, &[]))),
+            Elem::Agg(_) => return Err(format!("not built yet in text, an aggregate: {}", rofl::rofl_parse::show(h, c))),
+        }
+    }
+    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new(), added: 0 });
+    Ok(())
+}
+
+pub(crate) fn rb_vars(b: &RB, out: &mut Vec<u16>) {
+    match b {
+        RB::Pos(l) | RB::Neg(l) => l.args.iter().for_each(|t| t.vars(out)),
+        RB::Op(_, l, r) => {
+            l.vars(out);
+            r.vars(out);
+        }
+        RB::Agg(a) => {
+            a.result.vars(out);
+            a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(out));
+            a.body.iter().for_each(|x| rb_vars(x, out));
+        }
+    }
+}
+
+/// The premises before an aggregate that its members may read: the positive ones, and each test or let whose
+/// variables they bind (not one that reads an aggregate's value).
+fn bound_prefix(body: &[RB]) -> Vec<RB> {
+    let mut have = Vec::new();
+    body.iter().filter(|x| matches!(x, RB::Pos(_))).for_each(|x| pos_binds(x, &mut have));
+    let mut out: Vec<RB> = Vec::new();
+    for x in body {
+        match x {
+            RB::Pos(_) => out.push(x.clone()),
+            RB::Op(op, l, e) => {
+                let mut need = Vec::new();
+                if op == "is" || op == "in" {
+                    e.vars(&mut need);
+                } else {
+                    rb_vars(x, &mut need);
+                }
+                let all = |t: &T| {
+                    let mut vs = Vec::new();
+                    t.vars(&mut vs);
+                    vs.iter().all(|v| have.contains(v))
+                };
+                if need.iter().all(|v| have.contains(v)) || (op == "=" && (all(l) || all(e))) {
+                    pos_binds(x, &mut have);
+                    out.push(x.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
+    match b {
+        RB::Pos(l) => l.args.iter().for_each(|t| t.vars(out)),
+        RB::Op(op, l, _) if op == "in" => l.vars(out),
+        RB::Op(op, l, r) if op == "=" || op == "is" => {
+            l.vars(out);
+            if op == "=" {
+                r.vars(out);
+            }
+        }
+        RB::Agg(a) => a.result.vars(out),
+        _ => {}
+    }
+}
+
+fn const_ints(c: Val, out: &mut std::collections::BTreeSet<i64>) {
+    match val::as_int(c) {
+        Some(i) => {
+            out.insert(i);
+        }
+        None => {
+            if let Some(val::Entry::Func(_, a)) = val::dict().get(c) {
+                a.into_iter().for_each(|x| const_ints(x, out));
+            }
+        }
+    }
+}
+
+fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
+    match t {
+        T::Const(c) => const_ints(*c, out),
+        T::Func(_, a) => a.iter().for_each(|x| ints(x, out)),
+        T::Var(_) => {}
+    }
+}
+
+impl Program {
+    /// The widenings: each hull's N, its thresholds and the rules that count toward it.
+    pub fn set_widen(&mut self, widens: &[(String, u64)]) {
+        if widens.is_empty() {
+            return;
+        }
+        let n = self.rels.len();
+        let mut deps: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => deps[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => deps[r.head.rel].extend([self.aggs[*i].read, self.aggs[*i].of]),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            deps[a.into].push(a.of);
+        }
+        let reach = |from: usize| {
+            let mut seen = vec![false; n];
+            let mut todo = vec![from];
+            while let Some(x) = todo.pop() {
+                for &y in &deps[x] {
+                    if !seen[y] {
+                        seen[y] = true;
+                        todo.push(y);
+                    }
+                }
+            }
+            seen
+        };
+        let all: Vec<Vec<bool>> = (0..n).map(reach).collect();
+        for (name, w) in widens {
+            let Some(h) = self.rels.iter().position(|r| &r.name == name) else { continue };
+            let mut th = std::collections::BTreeSet::new();
+            for (i, r) in self.rules.iter().enumerate() {
+                let g = r.head.rel;
+                if g == h && r.body.iter().any(|b| match b {
+                    B::Pos(a) | B::Neg(a) => a.rel == h || all[a.rel][h],
+                    B::Agg(i, _) => all[self.aggs[*i].read][h],
+                    B::Op(..) => false,
+                }) {
+                    self.widen_rec.insert(i);
+                }
+                if !(g == h || (all[g][h] && all[h][g])) {
+                    continue;
+                }
+                for b in &r.body {
+                    match b {
+                        B::Pos(a) | B::Neg(a) => a.args.iter().for_each(|t| ints(t, &mut th)),
+                        B::Op(_, l, e) => {
+                            ints(l, &mut th);
+                            ints(e, &mut th);
+                        }
+                        B::Agg(_, args) => args.iter().for_each(|t| ints(t, &mut th)),
+                    }
+                }
+            }
+            self.widen.insert(h, (*w, th.into_iter().collect()));
+        }
+        self.wdeps = deps;
+    }
+
+    /// Whether `from`'s rules read `to`, at any remove.
+    pub fn reaches(&self, from: usize, to: usize) -> bool {
+        let mut seen = vec![false; self.rels.len()];
+        let mut todo = vec![from];
+        while let Some(x) = todo.pop() {
+            for &y in self.wdeps.get(x).into_iter().flatten() {
+                if y == to {
+                    return true;
+                }
+                if !std::mem::replace(&mut seen[y], true) {
+                    todo.push(y);
+                }
+            }
+        }
+        false
+    }
+
+    pub fn rel(&mut self, name: &str, arity: usize) -> usize {
+        let k = (name.to_string(), arity);
+        if let Some(&i) = self.rel_ix.get(&k) {
+            return i;
+        }
+        self.rels.push(Rel { name: name.to_string(), arity, stratum: 0, arrs: Vec::new(), stores: Vec::new(), deltas: Vec::new(), negs: Vec::new(), tree: None, last_read: 0, lat: None, fin: None, own: None, thr: None, open: false });
+        self.rel_ix.insert(k, self.rels.len() - 1);
+        self.rels.len() - 1
+    }
+
+    /// The order arrangement `a` keeps its rows in: its store's once stores are made, else its key and the rest.
+    pub fn perm(&self, a: usize) -> Vec<usize> {
+        let arr = &self.arrs[a];
+        if arr.store != usize::MAX {
+            return self.stores[arr.store].perm.clone();
+        }
+        let mut perm = arr.key.clone();
+        perm.extend((0..self.rels[arr.rel].arity).filter(|c| !arr.key.contains(c)));
+        perm
+    }
+
+    /// The stores: the keys of a relation nested one in another are served by one order of its columns. A key of
+    /// no column is a store of its own, since a store is cut among workers by its shortest key.
+    fn make_stores(&mut self) {
+        for rel in 0..self.rels.len() {
+            let mut arrs = self.rels[rel].arrs.clone();
+            arrs.sort_by_key(|&a| (std::cmp::Reverse(self.arrs[a].key.len()), a));
+            let mut chains: Vec<Vec<usize>> = Vec::new();
+            for a in arrs {
+                let key = &self.arrs[a].key;
+                let fit = (!key.is_empty())
+                    .then(|| {
+                        chains
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, c)| {
+                                let last = &self.arrs[*c.last().unwrap()].key;
+                                last.len() > key.len() && key.iter().all(|x| last.contains(x))
+                            })
+                            .min_by_key(|(_, c)| self.arrs[*c.last().unwrap()].key.len())
+                            .map(|(i, _)| i)
+                    })
+                    .flatten();
+                match fit {
+                    Some(i) => chains[i].push(a),
+                    None => chains.push(vec![a]),
+                }
+            }
+            for c in chains {
+                let mut perm: Vec<usize> = Vec::new();
+                let mut ks = Vec::new();
+                for &a in c.iter().rev() {
+                    perm.extend(self.arrs[a].key.iter().filter(|x| !perm.contains(x)).collect::<Vec<_>>());
+                    ks.push(self.arrs[a].key.len());
+                }
+                let rest: Vec<usize> = (0..self.rels[rel].arity).filter(|x| !perm.contains(x)).collect();
+                perm.extend(rest);
+                let s = self.stores.len();
+                for (ki, &a) in c.iter().rev().enumerate() {
+                    self.arrs[a].store = s;
+                    self.arrs[a].ki = ki;
+                }
+                self.stores.push(Store { rel, perm, ks });
+                self.rels[rel].stores.push(s);
+            }
+        }
+    }
+
+    fn arr(&mut self, rel: usize, mut key: Vec<usize>) -> usize {
+        key.sort_unstable();
+        key.dedup();
+        if let Some(&a) = self.arr_ix.get(&(rel, key.clone())) {
+            return a;
+        }
+        self.arrs.push(Arr { rel, key: key.clone(), store: usize::MAX, ki: 0 });
+        let a = self.arrs.len() - 1;
+        self.rels[rel].arrs.push(a);
+        self.arr_ix.insert((rel, key), a);
+        a
+    }
+
+    fn atom(&mut self, l: &RawLit) -> Result<Atom, String> {
+        Ok(Atom { rel: self.rel(&l.rel, l.args.len()), args: l.args.clone() })
+    }
+
+    /// A rule with its aggregates taken out into relations of their own.
+    fn add_rule(&mut self, r: &RRule) -> Result<(), String> {
+        // `at_least(N, ...)` with N at most 0 holds with no member: a rule of its own without the threshold
+        if let Some(k) = r.body.iter().position(|b| matches!(b, RB::Agg(a) if a.op == "atleast")) {
+            let RB::Agg(a) = &r.body[k] else { unreachable!() };
+            let mut inner = Vec::new();
+            a.vals.iter().for_each(|t| t.vars(&mut inner));
+            a.body.iter().for_each(|x| rb_vars(x, &mut inner));
+            let mut elsewhere = Vec::new();
+            r.head.args.iter().for_each(|t| t.vars(&mut elsewhere));
+            r.body.iter().enumerate().filter(|(j, _)| *j != k).for_each(|(_, x)| rb_vars(x, &mut elsewhere));
+            let mut before = Vec::new();
+            r.body[..k].iter().for_each(|x| pos_binds(x, &mut before));
+            // only where the threshold binds nothing the rest needs
+            if inner.iter().all(|v| !elsewhere.contains(v) || before.contains(v)) {
+                let mut v = r.clone();
+                // a need that is no number is its cell's type error: the group's shared values and the need name it
+                let mut key: Vec<T> = before.iter().filter(|x| inner.contains(x)).map(|x| T::Var(*x)).collect();
+                key.push(a.result.clone());
+                v.body[k] = RB::Op("<=thr".into(), T::Func(val::dict().atom("$thr"), key), T::Const(val::int(k as i64 + 1)));
+                self.add_rule(&v)?;
+            }
+        }
+        let head = self.atom(&r.head)?;
+        let mut body = Vec::new();
+        let nvars = r.nvars;
+        for (k, b) in r.body.iter().enumerate() {
+            match b {
+                RB::Pos(l) => body.push(B::Pos(self.atom(l)?)),
+                RB::Neg(l) => body.push(B::Neg(self.atom(l)?)),
+                RB::Op(op, l, rr) => body.push(B::Op(op.clone(), l.clone(), rr.clone())),
+                RB::Agg(a) => {
+                    // shared: the aggregate's variables that occur elsewhere in the rule; bound before it, a correlation
+                    let mut inner = Vec::new();
+                    a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut inner));
+                    a.body.iter().for_each(|x| rb_vars(x, &mut inner));
+                    let mut elsewhere = Vec::new();
+                    r.head.args.iter().for_each(|t| t.vars(&mut elsewhere));
+                    for (j, x) in r.body.iter().enumerate() {
+                        if j != k {
+                            rb_vars(x, &mut elsewhere);
+                        }
+                    }
+                    let mut before = Vec::new();
+                    r.body[..k].iter().for_each(|x| pos_binds(x, &mut before));
+                    let mut res = Vec::new();
+                    a.result.vars(&mut res);
+                    let mut corr: Vec<u16> = Vec::new();
+                    let mut group: Vec<u16> = Vec::new();
+                    for v in inner {
+                        if elsewhere.contains(&v) && !res.contains(&v) && !corr.contains(&v) && !group.contains(&v) {
+                            if before.contains(&v) {
+                                corr.push(v);
+                            } else {
+                                group.push(v);
+                            }
+                        }
+                    }
+                    let by: Vec<T> = corr.iter().chain(group.iter()).map(|v| T::Var(*v)).collect();
+                    if a.op == "atleast" {
+                        // a threshold: its members by group, each group's count raised by each new one, read as
+                        // `count >= N`; monotone, so it may recurse
+                        let tk = self.thrs.len();
+                        let of_name = format!("$thr{tk}");
+                        let mut of_args = by.clone();
+                        of_args.extend(a.vals.iter().cloned());
+                        let mut own = Vec::new();
+                        a.body.iter().for_each(|x| pos_binds(x, &mut own));
+                        let mut of_body: Vec<RB> = Vec::new();
+                        if corr.iter().any(|v| !own.contains(v)) {
+                            of_body.extend(bound_prefix(&r.body[..k]));
+                        }
+                        let skip = of_body.len();
+                        of_body.extend(a.body.iter().cloned());
+                        let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone(), added: 0 };
+                        self.add_rule(&of_rule)?;
+                        let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
+                        let cnt = self.rel(&format!("$thrc{tk}"), by.len() + 1);
+                        self.rels[of].own = Some(by.len());
+                        self.rels[of].thr = Some(cnt);
+                        let mut shared = Vec::new();
+                        a.vals.iter().for_each(|t| t.vars(&mut shared));
+                        a.body.iter().for_each(|x| rb_vars(x, &mut shared));
+                        let mut key: Vec<usize> = Vec::new();
+                        for v in shared {
+                            if let Some(i) = corr.iter().chain(group.iter()).position(|x| *x == v) {
+                                if !key.contains(&i) {
+                                    key.push(i);
+                                }
+                            }
+                        }
+                        self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least", 0), cell: (rule_id(&r.text), k as i64 + 1, key), skip, by: by.clone(), need: a.result.clone() });
+                        let mut args = by;
+                        args.push(a.result.clone());
+                        body.push(B::Pos(Atom { rel: cnt, args }));
+                        continue;
+                    }
+                    let n = self.aggs.len();
+                    let of_name = format!("$agg{n}");
+                    let into_name = format!("$aggv{n}");
+                    let mut of_args = by.clone();
+                    match a.op.as_str() {
+                        "count" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
+                        "sum" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
+                        "min" | "max" | "or" | "and" => of_args.extend(a.vals.iter().cloned()),
+                        "median" | "quantile" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
+                        "rank" if a.keys.is_empty() && a.vals.len() == 2 => of_args.extend(a.vals.iter().cloned()),
+                        "rank" if a.keys.len() == a.vals.len() => {
+                            of_args.extend(a.vals.iter().cloned());
+                            of_args.extend(a.keys.iter().map(|k| key_dir(k).1));
+                        }
+                        "rank" if !a.keys.is_empty() => {
+                            let id = r.text.split(' ').next().unwrap_or_default();
+                            return Err(format!("program rejected: rule {id}: a rank over a tuple takes a key for every subject: rank(S1, S2 ; K1, desc(K2) : body)"));
+                        }
+                        op => return Err(format!("not built yet, the aggregate {op}: {}", r.text)),
+                    }
+                    // a correlation the members do not bind themselves (`?AX is ?X + ?DX`) comes from the premises before
+                    let mut own = Vec::new();
+                    a.body.iter().for_each(|x| pos_binds(x, &mut own));
+                    let mut of_body: Vec<RB> = Vec::new();
+                    if corr.iter().any(|v| !own.contains(v)) || (self.reads_holes && !corr.is_empty()) {
+                        of_body.extend(bound_prefix(&r.body[..k]));
+                    }
+                    let skip = of_body.len();
+                    of_body.extend(a.body.iter().cloned());
+                    let of_rule = RRule { text: format!("{of_name} of {}", r.text), head: RawLit { rel: of_name.clone(), args: of_args }, body: of_body, nvars: r.nvars, names: r.names.clone(), added: 0 };
+                    self.add_rule(&of_rule)?;
+                    let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
+                    let into = self.rel(&into_name, by.len() + 1);
+                    let arr = self.arr(of, (0..by.len()).collect());
+                    let empty = (group.is_empty() && (a.op == "count" || a.op == "sum")).then_some(val::int(0));
+                    let nth = r.body[..k].iter().filter(|b| matches!(b, RB::Agg(g) if g.op == a.op)).count();
+                    let text = agg_text(&r.text, &a.op, nth);
+                    let mut shared = Vec::new();
+                    a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut shared));
+                    a.body.iter().for_each(|x| rb_vars(x, &mut shared));
+                    let mut key: Vec<usize> = Vec::new();
+                    for v in shared {
+                        if let Some(i) = corr.iter().chain(group.iter()).position(|x| *x == v) {
+                            if !key.contains(&i) {
+                                key.push(i);
+                            }
+                        }
+                    }
+                    let cell = Some((rule_id(&r.text), k as i64 + 1, key));
+                    // a counting tag's cell is keyed by the book too, as the engine's rule of the tag reads it
+                    if let (Some(c), Some((_, b))) = (&cell, r.head.rel.split_once('[')) {
+                        if r.text.split(' ').next().is_some_and(|id| id.ends_with("@count")) {
+                            let d = crate::mesh::val::dict();
+                            let tail = d.func(d.atom("$cons"), &[d.atom(b.trim_end_matches(']')), d.atom("$nil")]);
+                            crate::mesh::eval::CELL_TAILS.lock().unwrap().insert(c.0, tail);
+                        }
+                    }
+                    let pct = (a.op == "quantile").then(|| a.vals[0].clone());
+                    let mut reads = Vec::new();
+                    rb_rels(&a.body, &mut reads);
+                    let desc: Vec<bool> = if a.op == "rank" { a.keys.iter().map(|k| key_dir(k).0).collect() } else { Vec::new() };
+                    let params = if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
+                    let (mut bv, mut hv) = (Vec::new(), Vec::new());
+                    a.body.iter().for_each(|x| rb_vars(x, &mut bv));
+                    of_rule.head.args.iter().for_each(|t| t.vars(&mut hv));
+                    let exact = bv.iter().all(|v| hv.contains(v));
+                    let after = r.body[..k].iter().any(|b| matches!(b, RB::Agg(_)));
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after });
+                    let mut args = by;
+                    args.push(a.result.clone());
+                    body.push(B::Agg(n, args));
+                }
+            }
+        }
+        self.rules.push(Rule { head, body, nvars, names: r.names.clone(), added: r.added, stratum: 0, text: r.text.clone(), rid: rule_id(&r.text) });
+        Ok(())
+    }
+
+    /// The rules a question about `ask` needs, and nothing else.
+    fn cone(&mut self, ask: &[usize]) {
+        // a relation answered on demand holds what every rule asked of it: every rule is kept
+        if ask.iter().any(|&a| self.rels.iter().any(|r| r.name.starts_with("$call") && r.name.ends_with(&format!("|{}", self.rels[a].name)))) {
+            return;
+        }
+        let mut need = vec![false; self.rels.len()];
+        let mut extra: crate::mesh::HashSet<usize> = Default::default();
+        let mut todo: Vec<usize> = ask.to_vec();
+        while let Some(r) = todo.pop() {
+            if std::mem::replace(&mut need[r], true) {
+                continue;
+            }
+            for rule in self.rules.iter().filter(|x| x.head.rel == r) {
+                for b in &rule.body {
+                    match b {
+                        B::Pos(a) | B::Neg(a) => todo.push(a.rel),
+                        B::Agg(i, _) => todo.push(self.aggs[*i].into),
+                        B::Op(..) => {}
+                    }
+                }
+            }
+            for a in self.aggs.iter().filter(|a| a.into == r) {
+                todo.push(a.of);
+            }
+            // what a rule says is unknown of the relation is part of it
+            let base = self.rels[r].name.split('[').next().unwrap_or("").to_string();
+            for (i, rule) in self.rules.iter().enumerate() {
+                let is_unknown = self.rels[rule.head.rel].name.starts_with("unknown[");
+                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::mesh::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
+                    for b in &rule.body {
+                        if let B::Pos(a) | B::Neg(a) = b {
+                            todo.push(a.rel);
+                        }
+                    }
+                }
+            }
+            if let Some(t) = self.rels[r].tree {
+                todo.push(self.trees[t].of);
+            }
+            todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
+            for t in &self.thrs {
+                if t.cnt == r {
+                    todo.push(t.of);
+                }
+            }
+        }
+        // a relation the kernel writes of every rule's evaluation holds what every rule did: every rule is kept
+        const BLIND: [&str; 14] = ["agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem", "dominated_by", "shrug", "unknown", "stratum", "unstratified", "edb", "derived_by", "hole"];
+        if self.rels.iter().zip(&need).any(|(r, &n)| n && BLIND.contains(&r.name.split('[').next().unwrap_or(""))) {
+            return;
+        }
+        let mut i = 0;
+        self.rules.retain(|r| {
+            i += 1;
+            need[r.head.rel] || extra.contains(&(i - 1))
+        });
+        self.coned = Some(need);
+    }
+
+    /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String]) -> Result<Program, String> {
+        let mut p = Program::default();
+        for (name, ar) in facts {
+            p.rel(name, *ar);
+        }
+        for (c, t, edge, step) in trees {
+            let (rel, of) = (p.rel(c, 2), p.rel(t, 2));
+            let arr = p.arr(of, vec![1]);
+            p.rels[rel].tree = Some(p.trees.len());
+            p.trees.push(TreeDef { rel, of, arr, ix: std::sync::OnceLock::new(), edge: edge.clone(), step: step.clone() });
+        }
+        let hole = rel_name("hole", "$kernel");
+        // a fault is a hole whether or not a rule reads it
+        p.rel(&hole, 2);
+        p.reads_holes = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
+        let mut refused = Vec::new();
+        for r in rules {
+            if let Err(e) = p.add_rule(r) {
+                refused.push(e);
+            }
+        }
+        if !refused.is_empty() {
+            return Err(refused.join("\n"));
+        }
+        for r in rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, RB::Agg(_)))) {
+            let i = p.rel(&r.head.rel, r.head.args.len());
+            p.agg_heads.insert(i);
+        }
+        // where holes are read, a conclusion an undecided premise withdraws is looked up whole: does it hold another way
+        if p.reads_holes {
+            for r in rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, RB::Neg(_) | RB::Op(..)))) {
+                let i = p.rel(&r.head.rel, r.head.args.len());
+                if p.rels[i].lat.is_none() {
+                    p.arr(i, (0..r.head.args.len()).collect());
+                }
+            }
+        }
+        for r in rules {
+            if r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == crate::mesh::eval::any())) {
+                let i = p.rel(&r.head.rel, r.head.args.len());
+                p.rels[i].open = true;
+            }
+        }
+        // what reads an open answer may hold it open at a place too
+        loop {
+            let open = |n: &str, a: usize| p.rel_ix.get(&(n.to_string(), a)).is_some_and(|&x| p.rels[x].open);
+            let grew: Vec<(String, usize)> = rules.iter().filter(|r| !open(&r.head.rel, r.head.args.len()) && r.body.iter().any(|b| matches!(b, RB::Pos(l) if open(&l.rel, l.args.len())))).map(|r| (r.head.rel.clone(), r.head.args.len())).collect();
+            if grew.is_empty() {
+                break;
+            }
+            for (n, a) in grew {
+                let i = p.rel(&n, a);
+                p.rels[i].open = true;
+            }
+        }
+        // a subsumptive relation is a lattice whose cell is the front of its key: what no value given dominates
+        let mut lattices = lattices.to_vec();
+        for d in doms {
+            let ar = d.lo.len();
+            let l = p.rel(&d.rel, ar);
+            if !p.doms.contains_key(&l) {
+                lattices.push((d.rel.clone(), ar, format!("dom:{}", d.key)));
+            }
+            for b in &d.body {
+                if let RB::Pos(a) | RB::Neg(a) = b {
+                    let r = p.rel(&a.rel, a.args.len());
+                    p.arr(r, Vec::new());
+                    p.dom_reads.push((l, r));
+                }
+            }
+            p.doms.entry(l).or_default().push(d.clone());
+        }
+        p.lattices(&lattices);
+        if !ask.is_empty() {
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+            // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
+            if !ask.is_empty() {
+                // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
+                p.stratify_cut()?;
+                p.cone(&ask);
+            }
+        }
+        p.stratify_cut()?;
+        // once to learn the keys every rule reads by, then again over the stores made for them
+        for r in 0..p.rules.len() {
+            p.plan_rule(r)?;
+        }
+        p.make_stores();
+        p.plans.clear();
+        p.naive.iter_mut().for_each(Vec::clear);
+        p.rels.iter_mut().for_each(|r| {
+            r.deltas.clear();
+            r.negs.clear();
+        });
+        for r in 0..p.rules.len() {
+            p.plan_rule(r)?;
+        }
+        if p.arrs.iter().any(|a| a.store == usize::MAX) {
+            return Err("a rule read by a key the first planning did not".into());
+        }
+        p.rec = vec![false; p.rels.len()];
+        for r in &p.rules {
+            if r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if p.rels[a.rel].stratum == r.stratum) || matches!(b, B::Agg(ai, _) if p.rels[p.aggs[*ai].read].stratum == r.stratum)) {
+                p.rec[r.head.rel] = true;
+            }
+        }
+        Ok(p)
+    }
+
+    /// The walk of tree `t`, built on first use from every shard's edges.
+    pub fn tree(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>]) -> &crate::mesh::tree::Tree {
+        self.tree_at(t, shards, None).get()
+    }
+
+    /// The walk of tree `t`, built as before change `before` where it is not yet.
+    pub fn tree_at(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>], before: Option<u64>) -> &crate::mesh::tree::Shared {
+        let d = &self.trees[t];
+        let st = self.arrs[d.arr].store;
+        d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))
+    }
+
+    /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
+    fn lattices(&mut self, lattices: &[(String, usize, String)]) {
+        let n = self.rels.len();
+        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => reads[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => reads[r.head.rel].push(self.aggs[*i].into),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            reads[a.into].push(a.of);
+        }
+        for t in &self.trees {
+            reads[t.rel].push(t.of);
+        }
+        for t in &self.thrs {
+            reads[t.cnt].push(t.of);
+        }
+        for (name, ar, op) in lattices {
+            let l = self.rel(name, *ar);
+            let mut inside = vec![false; n];
+            let mut todo = vec![l];
+            while let Some(x) = todo.pop() {
+                for &y in reads.get(x).into_iter().flatten() {
+                    if !std::mem::replace(&mut inside[y], true) {
+                        todo.push(y);
+                    }
+                }
+            }
+            let fin = self.rel(&format!("$lat{}", self.aggs.len()), *ar);
+            let key = op.strip_prefix("dom:").and_then(|k| k.parse().ok()).unwrap_or(ar - 1);
+            let op = if op.starts_with("dom:") { "dom".to_string() } else { op.clone() };
+            self.rels[l].lat = Some(op.clone());
+            self.rels[l].fin = Some(fin);
+            self.rels[l].own = Some(key);
+            let arr = self.arr(l, (0..key).collect());
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false });
+            for r in &mut self.rules {
+                if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
+                    continue;
+                }
+                for b in &mut r.body {
+                    if let B::Pos(a) | B::Neg(a) = b {
+                        if a.rel == l {
+                            a.rel = fin;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Layered as the rules are, or, where only aggregates close a recursion, with those reads cut to cells given by
+    /// rounds; a recursion still closed is refused in the first words.
+    fn stratify_cut(&mut self) -> Result<(), String> {
+        let e = match self.stratify() {
+            Ok(()) => return Ok(()),
+            Err(e) => e,
+        };
+        let n = self.rels.len();
+        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) | B::Neg(a) => reads[r.head.rel].push(a.rel),
+                    B::Agg(i, _) => reads[r.head.rel].push(self.aggs[*i].into),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            reads[a.into].push(a.of);
+        }
+        for t in &self.thrs {
+            reads[t.cnt].push(t.of);
+        }
+        let reaches = |from: usize, to: usize| {
+            let mut seen = vec![false; n];
+            let mut todo = vec![from];
+            while let Some(x) = todo.pop() {
+                if x == to {
+                    return true;
+                }
+                if !std::mem::replace(&mut seen[x], true) {
+                    todo.extend(reads[x].iter().copied());
+                }
+            }
+            false
+        };
+        let mut cut = Vec::new();
+        for (ri, r) in self.rules.iter().enumerate() {
+            for (bi, b) in r.body.iter().enumerate() {
+                let B::Agg(i, args) = b else { continue };
+                if self.aggs[*i].op == "dom" || !reaches(self.aggs[*i].of, r.head.rel) {
+                    continue;
+                }
+                // a component with a lattice or a threshold in it is no sheet the data can order
+                let comp: Vec<usize> = (0..n).filter(|&x| reaches(r.head.rel, x) && reaches(x, r.head.rel)).collect();
+                if comp.iter().any(|&x| self.rels[x].lat.is_some() || self.rels[x].fin.is_some() || self.rels[x].thr.is_some() || self.doms.contains_key(&x)) {
+                    return Err(e);
+                }
+                // one cell over every group reads what it concludes itself: a cycle in any data
+                if args.len() - 1 <= self.aggs[*i].params {
+                    return Err(e);
+                }
+                // a cell keyed by a value of the component cannot be named before the data is known
+                let mut keyed = Vec::new();
+                args[..args.len() - 1].iter().for_each(|t| t.vars(&mut keyed));
+                if r.body[..bi].iter().any(|x| matches!(x, B::Pos(a) if comp.contains(&a.rel) && a.args.iter().any(|t| { let mut v = Vec::new(); t.vars(&mut v); v.iter().any(|v| keyed.contains(v)) }))) {
+                    let closed = "an aggregate reads a closed relation";
+                    return Err(match e.find(closed) {
+                        Some(at) => format!(
+                            "{}{closed}, and its correlation is bound by a relation of the component, so no cell of it can be named before the data is known (docs/aggregates.md, \"Data-level stratification, as built\")",
+                            &e[..at]
+                        ),
+                        None => e,
+                    });
+                }
+                cut.push((ri, bi, *i));
+            }
+        }
+        if cut.is_empty() {
+            return Err(e);
+        }
+        self.ds_refusal = format!("{e}; in the data a cell reads itself");
+        for (ri, bi, i) in cut {
+            let into = self.aggs[i].into;
+            let dsv = self.rel(&format!("$dsv{i}"), self.rels[into].arity);
+            if !self.ds.contains(&(into, dsv)) {
+                self.ds.push((into, dsv));
+            }
+            let _ = (ri, bi);
+            self.aggs[i].read = dsv;
+        }
+        self.stratify().map_err(|_| e)
+    }
+
+    fn stratify(&mut self) -> Result<(), String> {
+        let n = self.rels.len();
+        let mut s = vec![0u32; n];
+        let mut edges: Vec<(usize, usize, u32)> = Vec::new();
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
+                    B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, 1)),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            edges.push((a.into, a.of, 1));
+        }
+        for t in &self.trees {
+            edges.push((t.rel, t.of, 1));
+        }
+        for t in &self.thrs {
+            edges.push((t.cnt, t.of, 0));
+        }
+        for &(l, b) in &self.dom_reads {
+            edges.push((l, b, 1));
+        }
+        // what derives a fact is written as it is derived, and its readers read it as it grows: below it every rule
+        // whose head they do not reach through a negation or a fold
+        if let Some(&db) = self.rel_ix.get(&(rel_name("derived_by", "$kernel"), 3)) {
+            if edges.iter().any(|e| e.1 == db) {
+                let mut seen = vec![[false; 2]; n];
+                let mut todo = vec![(db, 0usize)];
+                while let Some((x, k)) = todo.pop() {
+                    if std::mem::replace(&mut seen[x][k], true) {
+                        continue;
+                    }
+                    for &(h, b, d) in &edges {
+                        if b == x {
+                            todo.push((h, k.max(d as usize)));
+                        }
+                    }
+                }
+                let heads: Vec<usize> = self.rules.iter().map(|r| r.head.rel).filter(|&h| !seen[h][1] && !self.rels[h].name.starts_with('$') && !self.rels[h].name.contains("[$") && !self.rels[h].name.contains('@')).collect();
+                edges.extend(heads.into_iter().map(|h| (db, h, 0)));
+                self.derived_by = Some(db);
+            }
+        }
+        // what a front dominated is read once the front is settled
+        if let Some(&db) = self.rel_ix.get(&(rel_name("dominated_by", "$kernel"), 3)) {
+            if edges.iter().any(|e| e.1 == db) {
+                edges.extend(self.doms.keys().map(|&r| (db, r, 1)));
+                self.dominated_by = Some(db);
+            }
+        }
+        // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
+        // reads holes itself
+        self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
+        self.meta_unk = self.rels.iter().map(|r| {
+            let book = r.name.split_once('[').map(|x| x.1.trim_end_matches(']'))?;
+            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') {
+                return None;
+            }
+            self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()
+        }).collect();
+        // what a hole left out is noted in `unknown` once it is known: `unknown` sits above every relation that does
+        // not read it
+        if self.meta_unk.iter().any(|u| u.is_some()) {
+            let mut above = vec![false; n];
+            for (i, r) in self.rels.iter().enumerate() {
+                above[i] = r.name.starts_with("unknown[");
+            }
+            loop {
+                let mut grew = false;
+                for &(h, b, _) in &edges {
+                    if above[b] && !above[h] {
+                        above[h] = true;
+                        grew = true;
+                    }
+                }
+                if !grew {
+                    break;
+                }
+            }
+            for (r, u) in self.meta_unk.clone().into_iter().enumerate() {
+                if let Some(u) = u {
+                    if !above[r] {
+                        edges.push((u, r, 0));
+                    }
+                }
+            }
+        }
+        // the hole sits above every layer that may say one, reading none of its rows
+        let hole_from = edges.len();
+        let mut hole_to = None;
+        if let Some(hr) = self.hole {
+            let mut reads = vec![false; n];
+            reads[hr] = true;
+            loop {
+                let mut grew = false;
+                for &(h, b, _) in &edges {
+                    if reads[b] && !reads[h] {
+                        reads[h] = true;
+                        grew = true;
+                    }
+                }
+                if !grew {
+                    break;
+                }
+            }
+            for r in &self.rules {
+                if !reads[r.head.rel] && r.body.iter().any(|b| !matches!(b, B::Pos(_))) {
+                    edges.push((hr, r.head.rel, 1));
+                }
+            }
+            for a in &self.aggs {
+                if !reads[a.into] {
+                    edges.push((hr, a.into, 1));
+                }
+            }
+            hole_to = Some(edges.len());
+        }
+        // each component of the reading graph a layer of its own, after every one it reads: a rule whose premises
+        // are all done runs once, over everything, instead of again at each round of theirs; a reader of an open answer writes the instances it takes into it, so it stays in its layer
+        let comp = components(n, &edges);
+        for e in edges.iter_mut() {
+            if e.2 == 0 && comp[e.0] != comp[e.1] && !self.rels[e.1].open {
+                e.2 = 1;
+            }
+        }
+        for round in 0..=n {
+            let mut moved = false;
+            for &(h, b, d) in &edges {
+                if s[h] < s[b] + d {
+                    s[h] = s[b] + d;
+                    moved = true;
+                }
+            }
+            if !moved {
+                break;
+            }
+            if round == n {
+                return Err(self.stall());
+            }
+        }
+        for (i, r) in self.rels.iter_mut().enumerate() {
+            r.stratum = s[i];
+            r.last_read = s[i];
+        }
+        let hole_to = hole_to.unwrap_or(hole_from);
+        for (i, &(h, b, _)) in edges.iter().enumerate() {
+            if !(hole_from..hole_to).contains(&i) {
+                self.rels[b].last_read = self.rels[b].last_read.max(s[h]);
+            }
+        }
+        for t in &self.trees {
+            self.rels[t.of].last_read = self.rels[t.of].last_read.max(self.rels[t.rel].last_read);
+        }
+        for r in &mut self.rules {
+            r.stratum = s[r.head.rel];
+        }
+        self.strata = s.iter().copied().max().unwrap_or(0) + 1;
+        self.naive = vec![Vec::new(); self.strata as usize];
+        Ok(())
+    }
+
+    /// Why the rules have no layers, as the current engine says it: an aggregate through its own conclusion, else the
+    /// shortest cycle through a negation from the least relation on one. Relations by name, a book's and the
+    /// engine's own relations seen through.
+    fn stall(&self) -> String {
+        let base = |r: usize| self.rels[r].name.split('[').next().unwrap_or("").to_string();
+        let own = |r: usize| self.rels[r].name.starts_with('$');
+        // the edges by rule: a reader, what it reads and how (0 plain, 1 under a negation, 2 under an aggregate)
+        let mut edges: Vec<(usize, usize, u8)> = Vec::new();
+        for r in &self.rules {
+            for b in &r.body {
+                match b {
+                    B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
+                    B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].into, 2)),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &self.aggs {
+            edges.push((a.into, a.of, 2));
+        }
+        for t in &self.thrs {
+            edges.push((t.cnt, t.of, 0));
+        }
+        // what a relation reads, the engine's own relations passed through: the strongest way it reads each
+        let reads_of = |x: usize| -> BTreeMap<usize, u8> {
+            let mut out: BTreeMap<usize, u8> = BTreeMap::new();
+            let mut stack = vec![(x, 0u8)];
+            let mut seen = crate::mesh::HashSet::default();
+            while let Some((y, k)) = stack.pop() {
+                for &(h, b, d) in edges.iter().filter(|e| e.0 == y) {
+                    let k2 = k.max(d);
+                    let _ = h;
+                    if own(b) {
+                        if seen.insert((b, k2)) {
+                            stack.push((b, k2));
+                        }
+                    } else {
+                        let e = out.entry(b).or_insert(k2);
+                        *e = (*e).max(k2);
+                    }
+                }
+            }
+            out
+        };
+        let mut g: BTreeMap<String, BTreeMap<String, u8>> = BTreeMap::new();
+        for x in (0..self.rels.len()).filter(|x| !own(*x)) {
+            for (y, k) in reads_of(x) {
+                let e = g.entry(base(x)).or_default().entry(base(y)).or_insert(k);
+                *e = (*e).max(k);
+            }
+        }
+        let reach = |from: &str| -> std::collections::BTreeSet<String> {
+            let mut seen = std::collections::BTreeSet::new();
+            let mut stack = vec![from.to_string()];
+            while let Some(x) = stack.pop() {
+                for y in g.get(&x).into_iter().flat_map(|m| m.keys()) {
+                    if seen.insert(y.clone()) {
+                        stack.push(y.clone());
+                    }
+                }
+            }
+            seen
+        };
+        let reached: BTreeMap<String, std::collections::BTreeSet<String>> = g.keys().map(|x| (x.clone(), reach(x))).collect();
+        let cyc = |a: &str, b: &str| reached.get(a).is_some_and(|s| s.contains(b)) && reached.get(b).is_some_and(|s| s.contains(a));
+        // an aggregate through its own conclusion
+        for r in &self.rules {
+            for b in &r.body {
+                let B::Agg(i, _) = b else { continue };
+                let a = &self.aggs[*i];
+                let head = base(r.head.rel);
+                for inner in reads_of(a.into).keys().map(|y| base(*y)) {
+                    if cyc(&head, &inner) {
+                        let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
+                        return format!(
+                            "program rejected: {} in rule {rid} reads {inner}, which depends on the rule's own conclusion {head}: an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",
+                            a.op
+                        );
+                    }
+                }
+            }
+        }
+        // a dominance through its own relation
+        let mut subs: Vec<(String, String)> = self.dom_reads.iter().map(|(p, b)| (base(*p), base(*b))).collect();
+        subs.sort();
+        subs.dedup();
+        if let Some((p, b)) = subs.iter().find(|(p, b)| p == b || reached.get(b).is_some_and(|s| s.contains(p))) {
+            return format!("the dominance of {p} reads {b}, which depends on {p} itself: which of two values dominates is decided from relations closed below it (docs/aggregates.md, \"Subsumption, as built\")");
+        }
+        // a lattice negated inside its own recursion
+        for r in &self.rules {
+            for b in &r.body {
+                let B::Neg(a) = b else { continue };
+                let lat = if self.rels[a.rel].lat.is_some() { Some(a.rel) } else { self.rels.iter().position(|x| x.fin == Some(a.rel)) };
+                if lat.is_some_and(|l| cyc(&base(r.head.rel), &base(l))) {
+                    let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
+                    return format!("program rejected: rule {rid}: it negates a lattice relation inside that relation's recursion: a non-monotone read comes only from a higher stratum");
+                }
+            }
+        }
+        // the shortest cycle back to a relation through what it negates
+        let mut best: Option<Vec<String>> = None;
+        for (hd, m) in &g {
+            for (b, _) in m.iter().filter(|(b, k)| **k > 0 && cyc(hd, b)) {
+                let (mut prev, mut seen, mut queue) = (BTreeMap::new(), std::collections::BTreeSet::from([b.clone()]), std::collections::VecDeque::from([b.clone()]));
+                while let Some(x) = queue.pop_front() {
+                    if &x == hd {
+                        break;
+                    }
+                    // what x reads
+                    for y in g.get(&x).into_iter().flat_map(|m| m.keys()) {
+                        if cyc(hd, y) && seen.insert(y.clone()) {
+                            prev.insert(y.clone(), x.clone());
+                            queue.push_back(y.clone());
+                        }
+                    }
+                }
+                if !seen.contains(hd) {
+                    continue;
+                }
+                let mut path = vec![hd.clone()];
+                while path.last() != Some(b) {
+                    let p = prev[path.last().unwrap()].clone();
+                    path.push(p);
+                }
+                if best.as_ref().is_none_or(|p| path.len() < p.len()) {
+                    best = Some(path);
+                }
+            }
+        }
+        let Some(path) = best else { return "program rejected: a relation depends on its own negation or aggregate: the rules have no layers".into() };
+        let mut out = String::new();
+        for (i, x) in path.iter().enumerate() {
+            let reader = &path[(i + 1) % path.len()];
+            out += x;
+            out += match g.get(reader).and_then(|m| m.get(x)) {
+                Some(2) => " -agg-> ",
+                Some(1) => " -/-> ",
+                _ => " -> ",
+            };
+        }
+        out += &path[0];
+        format!("program rejected: nothing on the cycle {out} can be settled first: it reads its own conclusion under a negation (-/->) or an aggregate (-agg->)")
+    }
+
+    fn plan_rule(&mut self, r: usize) -> Result<(), String> {
+        let stratum = self.rules[r].stratum;
+        let body = self.rules[r].body.clone();
+        let pos: Vec<usize> = (0..body.len()).filter(|&i| matches!(body[i], B::Pos(_))).collect();
+        // a layer's first pass starts at the premise that is likely the smallest: the one with the most constants
+        let first = pos.iter().copied().filter(|&i| matches!(&body[i], B::Pos(a) if self.rels[a.rel].tree.is_none())).max_by_key(|&i| {
+            let B::Pos(a) = &body[i] else { unreachable!() };
+            (a.args.iter().filter(|t| matches!(t, T::Const(_))).count(), std::cmp::Reverse(i))
+        });
+        let plan = self.plan(r, first, None)?;
+        self.plans.push(plan);
+        self.naive[stratum as usize].push(self.plans.len() - 1);
+        for &i in &pos {
+            let B::Pos(a) = &body[i] else { unreachable!() };
+            // a world kept live fires a change's rows of the layers below too
+            if self.rels[a.rel].stratum == stratum || LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+                let plan = self.plan(r, Some(i), Some(i))?;
+                self.plans.push(plan);
+                let k = self.plans.len() - 1;
+                self.rels[a.rel].deltas.push(k);
+            }
+        }
+        if LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+            // a change of an aggregate's value fires the rule that reads it (a world's first evaluation reads it in place)
+            for i in (0..body.len()).filter(|&i| matches!(body[i], B::Agg(..))) {
+                let B::Agg(ai, _) = &body[i] else { unreachable!() };
+                let read = self.aggs[*ai].read;
+                let plan = self.plan(r, Some(i), Some(i))?;
+                self.plans.push(plan);
+                let k = self.plans.len() - 1;
+                self.rels[read].deltas.push(k);
+            }
+            for i in (0..body.len()).filter(|&i| matches!(body[i], B::Neg(_))) {
+                let B::Neg(a) = &body[i] else { unreachable!() };
+                // every other premise read as it stood before the change
+                let plan = self.plan(r, Some(i), Some(0))?;
+                self.plans.push(plan);
+                let k = self.plans.len() - 1;
+                self.rels[a.rel].negs.push(k);
+            }
+        }
+        Ok(())
+    }
+
+    /// How each column of a row read matches, given what is bound; binds what it matches.
+    fn matches(args: &[T], cols: &[usize], bound: &mut [bool]) -> Vec<M> {
+        cols.iter()
+            .map(|&c| match &args[c] {
+                T::Const(v) => M::Is(*v),
+                T::Var(v) if bound[*v as usize] => M::Eq(*v),
+                T::Var(v) => {
+                    bound[*v as usize] = true;
+                    M::Bind(*v)
+                }
+                t @ T::Func(..) => {
+                    let mut vs = Vec::new();
+                    t.vars(&mut vs);
+                    let mut fresh: Vec<u16> = vs.into_iter().filter(|v| !bound[*v as usize]).collect();
+                    fresh.dedup();
+                    t.bind(bound);
+                    M::Pat(t.clone(), fresh)
+                }
+            })
+            .collect()
+    }
+
+    /// Two free columns V and U of a premise whose interval the body's tests hold to contain a bound T.
+    fn seek(args: &[T], body: &[B], bound: &[bool], count: &[usize]) -> Option<(usize, usize, T)> {
+        let free = |t: &T| match t {
+            T::Var(v) if !bound[*v as usize] && args.iter().filter(|a| matches!(a, T::Var(x) if x == v)).count() == 1 => args.iter().position(|a| a == t),
+            _ => None,
+        };
+        let known = |t: &T| match t {
+            T::Var(v) => bound[*v as usize] && count[*v as usize] > 0,
+            T::Const(c) => crate::mesh::val::as_int(*c).is_some(),
+            T::Func(..) => false,
+        };
+        // each test as (low, high, strict): low < high or low <= high
+        let tests: Vec<(&T, &T, bool)> = body
+            .iter()
+            .filter_map(|b| match b {
+                B::Op(op, l, r) => match op.as_str() {
+                    "<=" | "=<" => Some((l, r, false)),
+                    "<" => Some((l, r, true)),
+                    ">=" => Some((r, l, false)),
+                    ">" => Some((r, l, true)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        for &(v, t, s) in &tests {
+            let (Some(cv), false, true) = (free(v), s, known(t)) else { continue };
+            for &(t2, u, s2) in &tests {
+                if s2 && t2 == t {
+                    if let Some(cu) = free(u).filter(|&cu| cu != cv) {
+                        return Some((cv, cu, t.clone()));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// The plan starting at premise `src`; `delta` is the premise whose new facts it starts from, None for all.
+    fn plan(&mut self, r: usize, src: Option<usize>, delta: Option<usize>) -> Result<Plan, String> {
+        let rule = &self.rules[r];
+        let body = rule.body.clone();
+        let head = rule.head.clone();
+        let text = rule.text.clone();
+        let nvars = rule.nvars;
+        // a variable written once in the whole rule is anonymous: a negation does not wait for it
+        let mut count = vec![0usize; nvars];
+        let mut all = Vec::new();
+        head.args.iter().for_each(|t| t.vars(&mut all));
+        for b in &body {
+            match b {
+                B::Pos(a) | B::Neg(a) => a.args.iter().for_each(|t| t.vars(&mut all)),
+                B::Op(_, l, rr) => {
+                    l.vars(&mut all);
+                    rr.vars(&mut all);
+                }
+                B::Agg(_, args) => args.iter().for_each(|t| t.vars(&mut all)),
+            }
+        }
+        for v in all {
+            count[v as usize] += 1;
+        }
+        let mut bound = vec![false; nvars];
+        // (a plan started at a negated premise checks it again: a row of it like the one taken out may still be there)
+        let mut left: Vec<usize> = (0..body.len()).filter(|i| Some(*i) != src || matches!(body[*i], B::Neg(_))).collect();
+        let mut steps = Vec::new();
+        let src_acts = src.map(|i| {
+            let agg_src;
+            let a = match &body[i] {
+                B::Pos(a) | B::Neg(a) => a,
+                B::Agg(ai, args) => {
+                    agg_src = Atom { rel: self.aggs[*ai].read, args: args.clone() };
+                    &agg_src
+                }
+                B::Op(..) => unreachable!(),
+            };
+            let cols: Vec<usize> = (0..a.args.len()).collect();
+            let acts = Self::matches(&a.args, &cols, &mut bound);
+            // a place only the negation names is any value when it is checked again
+            if matches!(body[i], B::Neg(_)) {
+                (0..nvars).filter(|&v| count[v] == 1).for_each(|v| bound[v] = false);
+            }
+            (a.rel, acts)
+        });
+        let ver = |j: usize| match delta {
+            None => Ver::All,
+            Some(d) if j < d => Ver::New,
+            Some(_) => Ver::Old,
+        };
+        while !left.is_empty() {
+            // a test, a negation or an aggregate's value as soon as what it reads is bound
+            let mut placed = false;
+            for k in 0..left.len() {
+                let j = left[k];
+                match &body[j] {
+                    B::Neg(a) if a.args.iter().all(|t| t.bound(&bound) || matches!(t, T::Var(v) if count[*v as usize] == 1)) && self.rels[a.rel].tree.is_some() => {
+                        let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
+                        steps.push(Step::Tree { tree: self.rels[a.rel].tree.unwrap(), args: a.args.clone(), known, acts: Vec::new(), neg: true, at: j });
+                    }
+                    // a variable only the negation names is any value there: it binds nothing outside it
+                    B::Neg(a) if a.args.iter().all(|t| {
+                        let mut vs = Vec::new();
+                        t.vars(&mut vs);
+                        vs.iter().all(|v| bound[*v as usize] || count[*v as usize] == 1)
+                    }) => {
+                        let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
+                        let arr = self.arr(a.rel, keycols);
+                        let nk = self.arrs[arr].key.len();
+                        let perm = self.perm(arr);
+                        let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
+                        // a column partly bound is matched in the rows its key finds
+                        let rest: Vec<usize> = perm[nk..].to_vec();
+                        let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
+                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None });
+                    }
+                    B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
+                        let ag = &self.aggs[*i];
+                        let (into, group, empty) = (ag.read, ag.group, ag.empty);
+                        let arr = self.arr(into, (0..group).collect());
+                        let key = self.perm(arr)[..group].iter().map(|&c| args[c].clone()).collect();
+                        let result = Self::matches(args, &[group], &mut bound).pop().unwrap();
+                        // the empty value only where every shared variable is a correlation, bound before
+                        steps.push(Step::Agg { arr, key, result, empty, at: j, agg: *i });
+                    }
+                    B::Op(op, l, rr) if l.bound(&bound) && rr.bound(&bound) => {
+                        steps.push(Step::Test { op: op.clone(), l: l.clone(), r: rr.clone(), at: j });
+                    }
+                    B::Op(op, l, e) if (op == "=" || op == "is" || op == "in") && e.bound(&bound) => {
+                        let m = Self::matches(std::slice::from_ref(l), &[0], &mut bound).pop().unwrap();
+                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone(), at: j });
+                    }
+                    B::Op(op, e, l) if op == "=" && e.bound(&bound) => {
+                        let m = Self::matches(std::slice::from_ref(l), &[0], &mut bound).pop().unwrap();
+                        steps.push(Step::Let { op: op.clone(), l: m, e: e.clone(), at: j });
+                    }
+                    _ => continue,
+                }
+                left.remove(k);
+                placed = true;
+                break;
+            }
+            if placed {
+                continue;
+            }
+            // the positive premise with the most variables bound, then not a walk down a tree from an ancestor (every
+            // descendant), then the most constants, the first written on a tie
+            let mut best: Option<(usize, (usize, bool, usize))> = None;
+            // an aggregate whose groups no premise binds reads its values as a relation, every group
+            let pos_left = left.iter().any(|&x| matches!(body[x], B::Pos(_)));
+            let as_atom = |b: &B| -> Option<Atom> {
+                match b {
+                    B::Pos(a) => Some(a.clone()),
+                    // only once no premise is left that could bind its groups: read in place, an empty group counts 0
+                    B::Agg(i, args) if !pos_left => Some(Atom { rel: self.aggs[*i].read, args: args.clone() }),
+                    _ => None,
+                }
+            };
+            for (k, &j) in left.iter().enumerate() {
+                if let Some(a) = as_atom(&body[j]) {
+                    let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
+                    let down = self.rels[a.rel].tree.is_some() && a.args[0].bound(&bound) && !a.args[1].bound(&bound);
+                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, !down, c);
+                    if best.is_none_or(|(_, bn)| n > bn) {
+                        best = Some((k, n));
+                    }
+                }
+            }
+            let Some((k, _)) = best else {
+                return Err(format!("a variable is never bound: {text}"));
+            };
+            let j = left.remove(k);
+            let a = as_atom(&body[j]).unwrap();
+            let a = &a;
+            if let Some(tree) = self.rels[a.rel].tree {
+                let known = [a.args[0].bound(&bound), a.args[1].bound(&bound)];
+                let acts = Self::matches(&a.args, &[0, 1], &mut bound);
+                steps.push(Step::Tree { tree, args: a.args.clone(), known, acts, neg: false, at: j });
+                continue;
+            }
+            let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
+            let arr = self.arr(a.rel, keycols);
+            let nk = self.arrs[arr].key.len();
+            let perm = self.perm(arr);
+            let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
+            let seek = Self::seek(&a.args, &body, &bound, &count);
+            let acts = Self::matches(&a.args, &perm[nk..], &mut bound);
+            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j, seek });
+        }
+        if !head.args.iter().all(|t| t.bound(&bound)) {
+            return Err(format!("a variable of the head is never bound: {text}"));
+        }
+        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), steps })
+    }
+}
+
+/// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.
+fn components(n: usize, edges: &[(usize, usize, u32)]) -> Vec<usize> {
+    let mut adj = vec![Vec::new(); n];
+    for &(h, b, _) in edges {
+        adj[h].push(b);
+    }
+    let (mut index, mut low, mut on) = (vec![usize::MAX; n], vec![0; n], vec![false; n]);
+    let (mut comp, mut stack, mut next, mut ncomp) = (vec![usize::MAX; n], Vec::new(), 0, 0);
+    for root in 0..n {
+        if index[root] != usize::MAX {
+            continue;
+        }
+        let mut work = vec![(root, 0usize)];
+        while let Some(&mut (v, ref mut i)) = work.last_mut() {
+            if *i == 0 && index[v] == usize::MAX {
+                index[v] = next;
+                low[v] = next;
+                next += 1;
+                stack.push(v);
+                on[v] = true;
+            }
+            if *i < adj[v].len() {
+                let w = adj[v][*i];
+                *i += 1;
+                if index[w] == usize::MAX {
+                    work.push((w, 0));
+                } else if on[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            work.pop();
+            if let Some(&(u, _)) = work.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if low[v] == index[v] {
+                while let Some(w) = stack.pop() {
+                    on[w] = false;
+                    comp[w] = ncomp;
+                    if w == v {
+                        break;
+                    }
+                }
+                ncomp += 1;
+            }
+        }
+    }
+    comp
+}

@@ -1,0 +1,402 @@
+//! A value is named by what it is: an integer by itself, a name, a string or a compound term by the hash of its
+//! content. No counter is shared, so any thread or node names the same value the same way.
+
+use crate::mesh::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+pub type Val = u64;
+
+const ATOM: u64 = 1;
+const STR: u64 = 2;
+const FUNC: u64 = 3;
+const INT: u64 = 4;
+
+#[inline]
+pub fn mix(h: u64, v: u64) -> u64 {
+    // the shift carries the high bits a multiply leaves alone down, so the next word cannot cancel them
+    let x = (h.rotate_left(5) ^ v).wrapping_mul(0x517c_c1b7_2722_0a95);
+    x ^ (x >> 29)
+}
+
+#[inline]
+pub fn fin(mut h: u64) -> u64 {
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    h ^ (h >> 33)
+}
+
+pub fn hash_row(seed: u64, row: &[Val]) -> u64 {
+    fin(row.iter().fold(seed, |h, v| mix(h, *v)))
+}
+
+fn hash_bytes(tag: u64, s: &str) -> u64 {
+    let mut h = tag;
+    for c in s.as_bytes().chunks(8) {
+        let mut w = [0u8; 8];
+        w[..c.len()].copy_from_slice(c);
+        h = fin(mix(h, u64::from_le_bytes(w)));
+    }
+    fin(mix(h, s.len() as u64))
+}
+
+/// A hash with the home of what it names in it: the top of the value marks it, and 16 bits under the mark say it.
+fn homed(h: u64, home: Option<u64>) -> u64 {
+    match home {
+        Some(m) => (h & ((1 << 44) - 1)) | (m & 0xffff) << 44 | 1 << 60,
+        None => h & !(1 << 60),
+    }
+}
+
+/// The home of a value: of a scanner's node its file's, of a term its first argument's; a world on several
+/// processes keeps what one home names together.
+#[inline]
+pub fn home(v: Val) -> Option<u64> {
+    (matches!(v & 7, ATOM | FUNC) && v >> 63 == 1).then_some((v >> 47) & 0xffff)
+}
+
+#[inline]
+pub fn int(v: i64) -> Val {
+    ((v as u64) << 3) | INT
+}
+
+#[inline]
+pub fn as_int(v: Val) -> Option<i64> {
+    (v & 7 == INT).then_some((v as i64) >> 3)
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Entry {
+    Atom(String),
+    Str(String),
+    Func(Val, Vec<Val>),
+}
+
+const SHARDS: usize = 64;
+
+/// While on, each value this process comes to know is noted, for the processes of the world that may not know it:
+/// with the process it came from, or `OWN` for one made here.
+pub static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static LOG: Mutex<Vec<(Val, u32)>> = Mutex::new(Vec::new());
+/// A value made here, as the log has it.
+pub const OWN: u32 = u32::MAX;
+/// A value defined that no process is to be told of: what a process gathers at the end, an image read.
+const SILENT: u32 = u32::MAX - 1;
+thread_local! {
+    static FROM: std::cell::Cell<u32> = const { std::cell::Cell::new(OWN) };
+}
+
+pub struct Dict(Vec<Mutex<Shard>>);
+
+/// A shard of the dictionary: the values in the heap, and those the spill moved to disk (mesh/spill.rs).
+#[derive(Default)]
+pub struct Shard {
+    hot: HashMap<Val, Entry>,
+    /// THE DICTIONARY SPILLED: each value moved is written to `words` (a column, on disk) as `encode` writes it
+    /// without the value, and found by halving runs of [value, place in `words`], sorted, merged as they grow.
+    runs: Vec<Vec<[u64; 2]>>,
+    words: Vec<u64>,
+}
+
+impl Shard {
+    /// The entry of `v`, read in place where it is in the heap, decoded from disk where it was moved.
+    #[inline]
+    fn with<R>(&self, v: Val, f: impl FnOnce(&Entry) -> R) -> Option<R> {
+        if let Some(e) = self.hot.get(&v) {
+            return Some(f(e));
+        }
+        if self.runs.is_empty() {
+            return None;
+        }
+        let e = self.cold(v)?;
+        Some(f(&e))
+    }
+
+    fn cold(&self, v: Val) -> Option<Entry> {
+        for run in self.runs.iter().rev() {
+            let k = run.partition_point(|x| x[0] < v);
+            if k < run.len() && run[k][0] == v {
+                let at = run[k][1] as usize;
+                let h = self.words[at];
+                let n = (h >> 3) as usize;
+                return Some(match h & 7 {
+                    FUNC => Entry::Func(self.words[at + 1], self.words[at + 2..at + 2 + n].to_vec()),
+                    k => {
+                        let bytes: Vec<u8> = self.words[at + 1..at + 1 + n.div_ceil(8)].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+                        let s = String::from_utf8(bytes).expect("a text the spill wrote");
+                        if k == ATOM { Entry::Atom(s) } else { Entry::Str(s) }
+                    }
+                });
+            }
+        }
+        None
+    }
+
+    /// Its values in the heap moved to disk, where they are `min` or more.
+    fn freeze(&mut self, min: usize) -> usize {
+        if self.hot.len() < min {
+            return 0;
+        }
+        let moved = self.hot.len();
+        let mut run: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(moved));
+        for (v, e) in self.hot.drain() {
+            if self.words.capacity() < self.words.len() + 64 {
+                rofl::arena::appended(|| self.words.reserve(self.words.len().max(1 << 12)));
+            }
+            run.push([v, self.words.len() as u64]);
+            match e {
+                Entry::Atom(s) | Entry::Str(s) => {
+                    self.words.push((s.len() as u64) << 3 | (v & 7));
+                    self.words.extend(s.as_bytes().chunks(8).map(|c| {
+                        let mut w = [0u8; 8];
+                        w[..c.len()].copy_from_slice(c);
+                        u64::from_le_bytes(w)
+                    }));
+                }
+                Entry::Func(name, args) => {
+                    self.words.push((args.len() as u64) << 3 | FUNC);
+                    self.words.push(name);
+                    self.words.extend_from_slice(&args);
+                }
+            }
+        }
+        self.hot = HashMap::default();
+        run.sort_unstable();
+        self.runs.push(run);
+        while self.runs.len() >= 2 {
+            let n = self.runs.len();
+            if self.runs[n - 2].len() > 2 * self.runs[n - 1].len() {
+                break;
+            }
+            let (b, a) = (self.runs.pop().unwrap(), self.runs.pop().unwrap());
+            let mut out: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(a.len() + b.len()));
+            let (mut i, mut j) = (0, 0);
+            while i < a.len() && j < b.len() {
+                if a[i] <= b[j] {
+                    out.push(a[i]);
+                    i += 1;
+                } else {
+                    out.push(b[j]);
+                    j += 1;
+                }
+            }
+            out.extend_from_slice(&a[i..]);
+            out.extend_from_slice(&b[j..]);
+            self.runs.push(out);
+        }
+        moved
+    }
+}
+
+pub fn dict() -> &'static Dict {
+    static D: OnceLock<Dict> = OnceLock::new();
+    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(Shard::default())).collect()))
+}
+
+/// A filter of the terms named `$unk` or `$by`, the labels' names: a term not in it is surely no label, found
+/// without the dictionary's lock.
+static LABELS: [std::sync::atomic::AtomicU64; 1024] = [const { std::sync::atomic::AtomicU64::new(0) }; 1024];
+
+fn label_names() -> &'static [Val; 2] {
+    static N: OnceLock<[Val; 2]> = OnceLock::new();
+    // as `atom` names them: neither name is a scanner's node, so neither has a home
+    N.get_or_init(|| ["$unk", "$by"].map(|s| (homed(hash_bytes(ATOM, s), None) << 3) | ATOM))
+}
+
+/// Whether `v` may be a term named as a label is: false surely means not.
+#[inline]
+pub fn maybe_label(v: Val) -> bool {
+    let b = (fin(v) >> 20) as usize & 0xffff;
+    LABELS[b / 64].load(std::sync::atomic::Ordering::Relaxed) >> (b % 64) & 1 == 1
+}
+
+impl Dict {
+    fn put(&self, v: Val, e: Entry) -> Val {
+        if let Entry::Func(n, _) = &e {
+            if label_names().contains(n) {
+                let b = (fin(v) >> 20) as usize & 0xffff;
+                LABELS[b / 64].fetch_or(1 << (b % 64), std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        let mut m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
+        match m.with(v, |old| (*old != e).then(|| format!("{old:?}"))) {
+            Some(Some(old)) => panic!("two values share the hash {v:#x}: {old} and {e:?}"),
+            Some(None) => {}
+            None => {
+                m.hot.insert(v, e);
+                // noted before the shard is let go: a value another thread finds here is in the log already, so the
+                // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
+                // naming it to a process that was never told). The order is the shard, then the log: a process
+                // telling its values copies the log and lets it go before it reads the shards.
+                let from = FROM.with(|q| q.get());
+                if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && from != SILENT {
+                    LOG.lock().unwrap().push((v, from));
+                }
+            }
+        }
+        v
+    }
+
+    /// The words that make `v` again in another process: its tag and length, then its text or its name and
+    /// arguments.
+    pub fn encode(&self, v: Val, out: &mut Vec<u64>) {
+        let Some(e) = self.get(v) else { return };
+        out.push(v);
+        match e {
+            Entry::Atom(s) | Entry::Str(s) => {
+                out.push((s.len() as u64) << 3 | (v & 7));
+                out.extend(s.as_bytes().chunks(8).map(|c| {
+                    let mut w = [0u8; 8];
+                    w[..c.len()].copy_from_slice(c);
+                    u64::from_le_bytes(w)
+                }));
+            }
+            Entry::Func(name, args) => {
+                out.push((args.len() as u64) << 3 | FUNC);
+                out.push(name);
+                out.extend_from_slice(&args);
+            }
+        }
+    }
+
+    /// The values another process made, as `encode` wrote them; no process is told of them from here.
+    pub fn define(&self, words: &[u64]) {
+        self.define_from(words, SILENT)
+    }
+
+    /// The values process `from` told this one of, as `encode` wrote them. Those new here are noted as from it: a
+    /// row naming one may go on to a third process, which `from` never told, and this process tells it then.
+    pub fn define_from(&self, words: &[u64], from: u32) {
+        FROM.with(|q| q.set(from));
+        let mut i = 0;
+        while i + 1 < words.len() {
+            let (v, h) = (words[i], words[i + 1]);
+            let n = (h >> 3) as usize;
+            i += 2;
+            let made = match h & 7 {
+                FUNC => {
+                    let r = self.func(words[i], &words[i + 1..i + 1 + n]);
+                    i += 1 + n;
+                    r
+                }
+                k => {
+                    let nw = n.div_ceil(8);
+                    let bytes: Vec<u8> = words[i..i + nw].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+                    i += nw;
+                    let s = String::from_utf8(bytes).expect("a text another process made");
+                    if k == ATOM { self.atom(&s) } else { self.str(&s) }
+                }
+            };
+            assert_eq!(made, v, "a value another process made names another value here");
+        }
+        FROM.with(|q| q.set(OWN));
+    }
+
+    pub fn get(&self, v: Val) -> Option<Entry> {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone)
+    }
+
+    /// The values of every shard moved to disk where a shard holds `min` or more (`spill`): how many moved.
+    pub fn freeze(&self, min: usize) -> usize {
+        self.0.iter().map(|m| m.lock().unwrap().freeze(min)).sum()
+    }
+
+    /// How many values are held, in the heap and on disk.
+    pub fn len(&self) -> (usize, usize) {
+        self.0.iter().map(|m| {
+            let m = m.lock().unwrap();
+            (m.hot.len(), m.runs.iter().map(Vec::len).sum::<usize>())
+        }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+    }
+
+    pub fn atom(&self, s: &str) -> Val {
+        let b = s.as_bytes();
+        // a scanner's node, `n<16 hex digits of its file>_...`, keeps its file in its name: its home
+        let home = (b.len() > 18 && b[0].is_ascii_lowercase() && b[17] == b'_' && b[1..17].iter().all(u8::is_ascii_hexdigit)).then(|| hash_bytes(ATOM, &s[..17]));
+        self.put((homed(hash_bytes(ATOM, s), home) << 3) | ATOM, Entry::Atom(s.to_string()))
+    }
+
+    pub fn str(&self, s: &str) -> Val {
+        self.put((hash_bytes(STR, s) << 3) | STR, Entry::Str(s.to_string()))
+    }
+
+    pub fn func(&self, name: Val, args: &[Val]) -> Val {
+        let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
+        let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
+        // a term made before is found without making its entry again
+        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| matches!(e, Entry::Func(n, a) if *n == name && a[..] == *args)) == Some(true) {
+            return v;
+        }
+        self.put(v, Entry::Func(name, args.to_vec()))
+    }
+
+    /// The name of term `v`, None if it is no term held.
+    pub fn name_of(&self, v: Val) -> Option<Val> {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
+            Entry::Func(n, _) => Some(*n),
+            _ => None,
+        })?
+    }
+
+    /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
+    /// `v` is no term held or has more arguments than `out` holds.
+    pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
+            Entry::Func(n, a) if a.len() <= out.len() => {
+                out[..a.len()].copy_from_slice(a);
+                Some((*n, a.len()))
+            }
+            _ => None,
+        })?
+    }
+
+    pub fn text(&self, v: Val) -> Option<String> {
+        match self.get(v)? {
+            Entry::Atom(s) | Entry::Str(s) => Some(s),
+            Entry::Func(..) => None,
+        }
+    }
+
+    pub fn show(&self, v: Val, out: &mut String) {
+        self.show_sep(v, out, ", ")
+    }
+
+    /// The term as the engine keys it: no space after a comma.
+    pub fn canon(&self, v: Val, out: &mut String) {
+        self.show_sep(v, out, ",")
+    }
+
+    fn show_sep(&self, v: Val, out: &mut String, sep: &str) {
+        if let Some(i) = as_int(v) {
+            out.push_str(&i.to_string());
+            return;
+        }
+        match self.get(v) {
+            Some(Entry::Atom(s)) => out.push_str(&s),
+            Some(Entry::Str(s)) => rofl::term::json_string(&s, out),
+            Some(Entry::Func(n, args)) => {
+                self.show(n, out);
+                out.push('(');
+                for (i, a) in args.iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(sep);
+                    }
+                    self.show_sep(*a, out, sep);
+                }
+                out.push(')');
+            }
+            None => out.push_str(&format!("?{v:#x}")),
+        }
+    }
+}
+
+pub fn is_func(v: Val) -> bool {
+    v & 7 == FUNC
+}
+pub fn is_str(v: Val) -> bool {
+    v & 7 == STR
+}
+pub fn is_atom(v: Val) -> bool {
+    v & 7 == ATOM
+}

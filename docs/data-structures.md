@@ -118,6 +118,14 @@ when laminar. The premises are still the written comparisons; the index serves
 the premise whose arguments and following comparisons it can, as any index.
 *Saves*: the pairwise scans of position tests (the control-flow rules compare
 positions). Not a source range only.
+*Stabbing built in mesh, 2026-12-04, with no declaration*: a premise whose two
+free columns V and U the rule's tests hold around a known T (`V <= T, T < U`,
+either way round) is read from its sorted store from the last row with V <= T
+back to V > T - L, L the longest U - V of the batch; a batch with a V or U that
+is no integer, or a V below 0, is read whole, so no hole is skipped. Bitemporal
+as-of over 1M rows, 100 000 questions, 1000 versions a key: 5.3 s to 0.54 s on
+one worker, 3.8 s to 0.24 s on four (f_mesh_seeks_an_interval_by_its_tests).
+Not yet: L per key (one long interval in a batch reads its keys whole), nesting.
 
 **equivalence.** *Promise*: none about data (the declaration defines the
 relation as the reflexive, symmetric, transitive closure of the generator
