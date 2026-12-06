@@ -633,7 +633,7 @@ impl Arrangement {
                 start
             };
             let row = |i: usize| &rows[i * w..(i + 1) * w];
-            let (mut lo, mut hi) = (start as usize, rows.len() / w);
+            let (mut lo, mut hi) = (start, rows.len() / w);
             if let Some(m) = b.longest(w, (pv, pu)) {
                 if t < 0 {
                     continue;

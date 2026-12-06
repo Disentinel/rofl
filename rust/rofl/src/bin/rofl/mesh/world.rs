@@ -350,18 +350,37 @@ fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usiz
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
     let mut s;
+    // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
+    // mapped, so its text is the system's cache and never the heap's
+    let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
+    let native = !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true);
+    let mut read = |p: &std::path::Path| -> Result<String, String> {
+        let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());
+        if native {
+            let file = std::fs::File::open(p).map_err(|e| at(&e))?;
+            if file.metadata().is_ok_and(|m| m.len() > 0) {
+                let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| at(&e))?;
+                let src = std::str::from_utf8(&map).map_err(|e| at(&e))?;
+                if rofl::rofl_parse::is_columns(src) {
+                    return columns(src, &mut by).map_err(|e| at(&e));
+                }
+                return Ok(src.to_string());
+            }
+        }
+        std::fs::read_to_string(p).map_err(|e| at(&e))
+    };
     // a world written as Markdown is read into its rules, after the worlds it reads, as `rofl load` reads it
     let mut names: Vec<String> = Vec::new();
     let mut texts: Vec<String> = Vec::new();
     for f in files {
         if !f.ends_with(".rofl.md") {
-            texts.push(std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?);
+            texts.push(read(std::path::Path::new(f))?);
             names.push(f.clone());
             continue;
         }
         for w in rofl::md::world_files(std::path::Path::new(f))? {
             match w {
-                rofl::md::Source::File(p) => texts.push(std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?),
+                rofl::md::Source::File(p) => texts.push(read(&p)?),
                 rofl::md::Source::Md(p) => {
                     let r = rofl::md::read_world(&p)?;
                     if let Some(u) = rofl::md::unread(&r.report) {
@@ -374,15 +393,6 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     let files = &names;
-    // the column form's rows, read here and not by the session (a tick's own facts are none of them)
-    let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
-    if !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true) {
-        for (t, f) in texts.iter_mut().zip(files) {
-            if rofl::rofl_parse::is_columns(t) {
-                *t = columns(t, &mut by).map_err(|e| format!("{f}: {e}"))?;
-            }
-        }
-    }
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     // a file refused is left out and said, the rest is the world, as `rofl load` does
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();

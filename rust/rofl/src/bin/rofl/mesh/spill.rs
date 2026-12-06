@@ -78,7 +78,7 @@ pub fn due(seen: &mut u64) -> bool {
 }
 
 #[cfg(unix)]
-fn on_disk<T>(v: &Vec<T>) -> bool {
+fn on_disk<T>(v: &[T]) -> bool {
     crate::seed::on_disk(v.as_ptr() as *const u8)
 }
 

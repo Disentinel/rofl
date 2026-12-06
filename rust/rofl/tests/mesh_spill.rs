@@ -144,7 +144,7 @@ fn spilled_whole(base: &Run, r: &Run) -> Result<u64, String> {
 }
 
 fn budget(spill_dir: &Path) -> Vec<(&'static str, String)> {
-    vec![("ROFL_MEMORY", "1M".into()), ("ROFL_SPILL_MIN", "4K".into()), ("ROFL_SPILL_RESERVE", "0".into()), ("ROFL_SPILL_DIR", spill_dir.display().to_string())]
+    vec![("ROFL_MEMORY", "1M".into()), ("ROFL_SPILL_MIN", "4K".into()), ("ROFL_SPILL_RESERVE", "0".into()), ("TMPDIR", spill_dir.display().to_string())]
 }
 
 #[test]
@@ -203,6 +203,66 @@ fn a_world_past_its_budget_spills_and_answers_whole() {
     let r = run(&file, &later);
     assert!(r.rows.len() <= base.rows.len() && r.rows.iter().all(|l| base.rows.binary_search(l).is_ok()), "a disk filled midway gave rows the world does not hold: {}", r.err);
     assert_eq!(std::fs::read_dir(&spill).unwrap().count(), 0, "spill files left behind");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The same world with its facts in the column form a scanner writes (rofl_parse::COLUMNS), its rules as text lines
+/// beside them: what mesh reads itself, mapped, without the session holding it.
+fn columns(text: &Path, dir: &Path) -> PathBuf {
+    let src = std::fs::read_to_string(text).unwrap();
+    let (mut terms, mut blocks): (Vec<String>, std::collections::BTreeMap<String, Vec<Vec<usize>>>) = (Vec::new(), Default::default());
+    let mut rules = String::new();
+    for l in src.lines() {
+        let Some((rel, args)) = l.strip_suffix(").").and_then(|l| l.split_once('(')).filter(|_| !l.contains(":-")) else {
+            rules += l;
+            rules.push('\n');
+            continue;
+        };
+        let row = args.split(", ").map(|a| {
+            let t = a.strip_prefix('"').map_or(format!("a {a}"), |s| format!("s {}", s.trim_end_matches('"')));
+            terms.iter().position(|x| *x == t).unwrap_or_else(|| {
+                terms.push(t);
+                terms.len() - 1
+            })
+        });
+        blocks.entry(rel.to_string()).or_default().push(row.collect());
+    }
+    let b36 = |mut n: usize| {
+        let mut s = Vec::new();
+        loop {
+            s.push(std::char::from_digit((n % 36) as u32, 36).unwrap());
+            n /= 36;
+            if n == 0 {
+                return s.iter().rev().collect::<String>();
+            }
+        }
+    };
+    let mut out = format!("-- rofl columns 1\nT {}\n{}\n", terms.len(), terms.join("\n"));
+    for (rel, rows) in &blocks {
+        out += &format!("R {rel} - {} {}\n", rows[0].len(), rows.len());
+        for j in 0..rows[0].len() {
+            out += &rows.iter().map(|r| b36(r[j])).collect::<Vec<_>>().join(" ");
+            out.push('\n');
+        }
+    }
+    let p = dir.join("spill-columns.rofl");
+    std::fs::write(&p, out + &rules).unwrap();
+    p
+}
+
+#[test]
+fn a_world_in_columns_answers_as_its_text_and_spills() {
+    let d = dir("columns");
+    let text = world(&d);
+    let cols = columns(&text, &d);
+    let spill = d.join("spill");
+    std::fs::create_dir_all(&spill).unwrap();
+    let base = run(&text, &[]);
+    assert!(base.ok, "the text world failed: {}", base.err);
+    let r = run(&cols, &[]);
+    assert!(r.ok && r.rows == base.rows, "the world in columns answers otherwise than its text: {}", r.err);
+    let small = run(&cols, &budget(&spill));
+    spilled_whole(&base, &small).unwrap_or_else(|e| panic!("in columns: {e}"));
     let _ = std::fs::remove_dir_all(&d);
 }
 

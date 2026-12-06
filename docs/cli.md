@@ -291,6 +291,18 @@ and still cools once (its heap past the wall is tables): 188 s against 358 s wit
 (141 s with room). Nothing to turn on or off; on a
 system that is not Unix the wall cools at once.
 
+**The mesh engine spills past the wall and goes on** (owner, 2026-12-06: a world that needs 128 GB finishes on 16 GB,
+slower). `rofl mesh` and every verb that evaluates on it do not stop at the memory wall while there is disk
+(bin/rofl/mesh/spill.rs): from the first wall on, every column a worker makes (a relation's rows and derivations, a
+sealed batch and its sorted rows, a round's inserts and the messages waiting for their round) is a file of the
+temporary directory (`TMPDIR`; `/var/tmp` where that is in memory) mapped shared and unlinked at once; the columns
+made before are moved by their own worker at its next seal; a relation's dedup table and the dictionary's values go
+to sorted runs on disk. The world's column-form files are mapped and read straight into rows, never held twice. Only a
+full disk (no spill file, or one that would eat the last GiB) stops it, partial and said (`memory_exhausted`).
+stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
+vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
+for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
+
 **Then it seals the pages' indexes** (2026-11-29). At the first wall, and at a later one while a seal would move a
 sixteenth of the memory the run may use (less buys less than a round), the next round of the pages core copies every
 index it holds open into a layer of its own, written once and then only read, so a column that lies on disk; the

@@ -733,14 +733,11 @@ pub fn spill_reserve() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(1 << 30, |n| n.max(0) as u64))
 }
-/// The directory spill files are made in (and unlinked from at once): `ROFL_SPILL_DIR`, else the temporary one. On
-/// Linux a `/tmp` of tmpfs is memory, not disk: point `ROFL_SPILL_DIR` at a disk there.
+/// The directory spill files are made in (and unlinked from at once): the temporary one (`TMPDIR`), or `/var/tmp`
+/// where that is a file system in memory.
 pub fn spill_dir() -> &'static std::path::Path {
     static D: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
     D.get_or_init(|| {
-        if let Some(d) = std::env::var_os("ROFL_SPILL_DIR") {
-            return std::path::PathBuf::from(d);
-        }
         let t = std::env::temp_dir();
         // (a temporary directory in memory is no place to spill to: /var/tmp, which is on disk, where it is)
         if in_memory(&t) && !in_memory(std::path::Path::new("/var/tmp")) {
@@ -775,7 +772,7 @@ pub fn parse_bytes(s: &str) -> Option<i64> {
         None => (s, 1),
     };
     let n: f64 = num.trim().parse().ok()?;
-    (n >= 0.0).then(|| (n * mul as f64) as i64)
+    (n >= 0.0).then_some((n * mul as f64) as i64)
 }
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
