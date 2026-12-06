@@ -87,11 +87,111 @@ thread_local! {
     static FROM: std::cell::Cell<u32> = const { std::cell::Cell::new(OWN) };
 }
 
-pub struct Dict(Vec<Mutex<HashMap<Val, Entry>>>);
+pub struct Dict(Vec<Mutex<Shard>>);
+
+/// A shard of the dictionary: the values in the heap, and those the spill moved to disk (mesh/spill.rs).
+#[derive(Default)]
+pub struct Shard {
+    hot: HashMap<Val, Entry>,
+    /// THE DICTIONARY SPILLED: each value moved is written to `words` (a column, on disk) as `encode` writes it
+    /// without the value, and found by halving runs of [value, place in `words`], sorted, merged as they grow.
+    runs: Vec<Vec<[u64; 2]>>,
+    words: Vec<u64>,
+}
+
+impl Shard {
+    /// The entry of `v`, read in place where it is in the heap, decoded from disk where it was moved.
+    #[inline]
+    fn with<R>(&self, v: Val, f: impl FnOnce(&Entry) -> R) -> Option<R> {
+        if let Some(e) = self.hot.get(&v) {
+            return Some(f(e));
+        }
+        if self.runs.is_empty() {
+            return None;
+        }
+        let e = self.cold(v)?;
+        Some(f(&e))
+    }
+
+    fn cold(&self, v: Val) -> Option<Entry> {
+        for run in self.runs.iter().rev() {
+            let k = run.partition_point(|x| x[0] < v);
+            if k < run.len() && run[k][0] == v {
+                let at = run[k][1] as usize;
+                let h = self.words[at];
+                let n = (h >> 3) as usize;
+                return Some(match h & 7 {
+                    FUNC => Entry::Func(self.words[at + 1], self.words[at + 2..at + 2 + n].to_vec()),
+                    k => {
+                        let bytes: Vec<u8> = self.words[at + 1..at + 1 + n.div_ceil(8)].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+                        let s = String::from_utf8(bytes).expect("a text the spill wrote");
+                        if k == ATOM { Entry::Atom(s) } else { Entry::Str(s) }
+                    }
+                });
+            }
+        }
+        None
+    }
+
+    /// Its values in the heap moved to disk, where they are `min` or more.
+    fn freeze(&mut self, min: usize) -> usize {
+        if self.hot.len() < min {
+            return 0;
+        }
+        let moved = self.hot.len();
+        let mut run: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(moved));
+        for (v, e) in self.hot.drain() {
+            if self.words.capacity() < self.words.len() + 64 {
+                rofl::arena::appended(|| self.words.reserve(self.words.len().max(1 << 12)));
+            }
+            run.push([v, self.words.len() as u64]);
+            match e {
+                Entry::Atom(s) | Entry::Str(s) => {
+                    self.words.push((s.len() as u64) << 3 | (v & 7));
+                    self.words.extend(s.as_bytes().chunks(8).map(|c| {
+                        let mut w = [0u8; 8];
+                        w[..c.len()].copy_from_slice(c);
+                        u64::from_le_bytes(w)
+                    }));
+                }
+                Entry::Func(name, args) => {
+                    self.words.push((args.len() as u64) << 3 | FUNC);
+                    self.words.push(name);
+                    self.words.extend_from_slice(&args);
+                }
+            }
+        }
+        self.hot = HashMap::default();
+        run.sort_unstable();
+        self.runs.push(run);
+        while self.runs.len() >= 2 {
+            let n = self.runs.len();
+            if self.runs[n - 2].len() > 2 * self.runs[n - 1].len() {
+                break;
+            }
+            let (b, a) = (self.runs.pop().unwrap(), self.runs.pop().unwrap());
+            let mut out: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(a.len() + b.len()));
+            let (mut i, mut j) = (0, 0);
+            while i < a.len() && j < b.len() {
+                if a[i] <= b[j] {
+                    out.push(a[i]);
+                    i += 1;
+                } else {
+                    out.push(b[j]);
+                    j += 1;
+                }
+            }
+            out.extend_from_slice(&a[i..]);
+            out.extend_from_slice(&b[j..]);
+            self.runs.push(out);
+        }
+        moved
+    }
+}
 
 pub fn dict() -> &'static Dict {
     static D: OnceLock<Dict> = OnceLock::new();
-    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(HashMap::default())).collect()))
+    D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(Shard::default())).collect()))
 }
 
 /// A filter of the terms named `$unk` or `$by`, the labels' names: a term not in it is surely no label, found
@@ -120,11 +220,11 @@ impl Dict {
             }
         }
         let mut m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
-        match m.get(&v) {
-            Some(old) if *old != e => panic!("two values share the hash {v:#x}: {old:?} and {e:?}"),
-            Some(_) => {}
+        match m.with(v, |old| (*old != e).then(|| format!("{old:?}"))) {
+            Some(Some(old)) => panic!("two values share the hash {v:#x}: {old} and {e:?}"),
+            Some(None) => {}
             None => {
-                m.insert(v, e);
+                m.hot.insert(v, e);
                 // noted before the shard is let go: a value another thread finds here is in the log already, so the
                 // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
                 // naming it to a process that was never told). The order is the shard, then the log: a process
@@ -194,7 +294,20 @@ impl Dict {
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {
-        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v).cloned()
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone)
+    }
+
+    /// The values of every shard moved to disk where a shard holds `min` or more (`spill`): how many moved.
+    pub fn freeze(&self, min: usize) -> usize {
+        self.0.iter().map(|m| m.lock().unwrap().freeze(min)).sum()
+    }
+
+    /// How many values are held, in the heap and on disk.
+    pub fn len(&self) -> (usize, usize) {
+        self.0.iter().map(|m| {
+            let m = m.lock().unwrap();
+            (m.hot.len(), m.runs.iter().map(Vec::len).sum::<usize>())
+        }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
     pub fn atom(&self, s: &str) -> Val {
@@ -212,31 +325,30 @@ impl Dict {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
         let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
         // a term made before is found without making its entry again
-        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v) {
-            Some(Entry::Func(n, a)) if *n == name && a[..] == *args => return v,
-            _ => {}
+        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| matches!(e, Entry::Func(n, a) if *n == name && a[..] == *args)) == Some(true) {
+            return v;
         }
         self.put(v, Entry::Func(name, args.to_vec()))
     }
 
     /// The name of term `v`, None if it is no term held.
     pub fn name_of(&self, v: Val) -> Option<Val> {
-        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v)? {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
             Entry::Func(n, _) => Some(*n),
             _ => None,
-        }
+        })?
     }
 
     /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
     /// `v` is no term held or has more arguments than `out` holds.
     pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
-        match self.0[(fin(v) as usize) % SHARDS].lock().unwrap().get(&v)? {
+        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
             Entry::Func(n, a) if a.len() <= out.len() => {
                 out[..a.len()].copy_from_slice(a);
                 Some((*n, a.len()))
             }
             _ => None,
-        }
+        })?
     }
 
     pub fn text(&self, v: Val) -> Option<String> {

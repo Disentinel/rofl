@@ -27,6 +27,8 @@ static ASKED_AT: AtomicU64 = AtomicU64::new(0);
 /// The bytes moved by the workers (the rest of `SPILL_WRITTEN` was made on disk from the start).
 pub static MOVED: AtomicU64 = AtomicU64::new(0);
 static SAID: AtomicBool = AtomicBool::new(false);
+/// The mesh engine met the wall and spills.
+static STARTED: AtomicBool = AtomicBool::new(false);
 
 fn clock() -> u64 {
     static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
@@ -47,7 +49,9 @@ pub fn press() -> bool {
         return false;
     }
     let now = clock();
-    if !DATA_ON_DISK.swap(true, Relaxed) {
+    // (the flag of its own: the data may be on disk already, put there by the kernel's engine at the same wall)
+    if !STARTED.swap(true, Relaxed) {
+        DATA_ON_DISK.store(true, Relaxed);
         ASKED_AT.store(now, Relaxed);
         EPOCH.fetch_add(1, Relaxed);
         if !SAID.swap(true, Relaxed) && crate::mesh::eval::trace() {
@@ -113,6 +117,22 @@ pub fn sets(sets: &mut [Set]) {
     }
 }
 
+/// The dictionary's values moved to disk, once per ask, by the first worker to answer it (the shards are shared).
+pub fn dictionary() {
+    static DONE: AtomicU64 = AtomicU64::new(0);
+    let e = EPOCH.load(Relaxed);
+    let d = DONE.load(Relaxed);
+    if d < e && DONE.compare_exchange(d, e, Relaxed, Relaxed).is_ok() {
+        let n = crate::mesh::val::dict().freeze((rofl::engine::spill_min() / 64).max(16));
+        DICT_MOVED.fetch_add(n as u64, Relaxed);
+    }
+}
+
+/// The places of rows the relations' dedup tables moved to disk (`Set::freeze`).
+pub static TABLE_MOVED: AtomicU64 = AtomicU64::new(0);
+/// The values of the dictionary moved to disk.
+pub static DICT_MOVED: AtomicU64 = AtomicU64::new(0);
+
 #[cfg(not(unix))]
 pub fn arrangements(_: &mut [Arrangement]) {}
 #[cfg(not(unix))]
@@ -156,4 +176,28 @@ pub fn report() {
         rofl::engine::spill_dir().display(),
         if rofl::engine::SPILL_DISK_FULL.load(Relaxed) { "; the disk filled" } else { "" }
     );
+    if let Some((r, w)) = device_io() {
+        eprintln!("spill: the device read {} and wrote {} for this process (what a file let go before its pages were written back never reaches the disk)", mb(r), mb(w));
+    }
+    let (hot, cold) = crate::mesh::val::dict().len();
+    eprintln!("spill: dictionary {hot} values in the heap, {cold} on disk ({} moved); dedup tables: {} rows' places moved to disk", DICT_MOVED.load(Relaxed), TABLE_MOVED.load(Relaxed));
+}
+
+/// The bytes this process made the storage device read and write, as the system counts them.
+#[cfg(target_os = "macos")]
+fn device_io() -> Option<(u64, u64)> {
+    let mut info: libc::rusage_info_v2 = unsafe { std::mem::zeroed() };
+    // SAFETY: a zeroed rusage_info_v2 the call writes
+    let ok = unsafe { libc::proc_pid_rusage(std::process::id() as i32, libc::RUSAGE_INFO_V2, &mut info as *mut _ as *mut libc::rusage_info_t) };
+    (ok == 0).then_some((info.ri_diskio_bytesread, info.ri_diskio_byteswritten))
+}
+#[cfg(target_os = "linux")]
+fn device_io() -> Option<(u64, u64)> {
+    let t = std::fs::read_to_string("/proc/self/io").ok()?;
+    let f = |k: &str| t.lines().find_map(|l| l.strip_prefix(k)?.trim().parse::<u64>().ok());
+    Some((f("read_bytes:")?, f("write_bytes:")?))
+}
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn device_io() -> Option<(u64, u64)> {
+    None
 }

@@ -310,6 +310,12 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
+    // a world the kernel's evaluation cut at the memory wall as it was loaded (the disk full too: else it spills)
+    // is not the world: what mesh derives from it is partial, and said so
+    if s.eval.memory_hit() {
+        eprintln!("the world was cut at the memory wall as it was loaded: {}", rofl::engine::memory_said());
+        super::eval::MEM_WALL.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
     let mut again: Vec<[rofl::term::Term; 2]> = Vec::new();

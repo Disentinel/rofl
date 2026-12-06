@@ -199,6 +199,10 @@ const STAGED_FIRING: &str = "staged__firing(";
 
 pub fn main(args: Vec<String>) {
     *ARGV.lock().unwrap() = args;
+    // past the memory wall this process spills, the kernel's evaluation of the world it loads included
+    if !spill::off() {
+        rofl::engine::WALL_SPILLS.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
     let mut use_world = false;

@@ -720,6 +720,9 @@ pub static SPILL_PEAK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI
 /// A spill file could not be had: the disk under the spill directory is full (or keeps no more than its reserve).
 /// Only then does the memory wall stop the mesh engine.
 pub static SPILL_DISK_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The process spills past the wall (the mesh engine sets it): the kernel's evaluation it runs (a world loaded) puts
+/// its columns on disk at the wall and goes on, and stops there only when the disk is full too.
+pub static WALL_SPILLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to a page).
 pub fn spill_min() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
@@ -734,7 +737,31 @@ pub fn spill_reserve() -> u64 {
 /// Linux a `/tmp` of tmpfs is memory, not disk: point `ROFL_SPILL_DIR` at a disk there.
 pub fn spill_dir() -> &'static std::path::Path {
     static D: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-    D.get_or_init(|| std::env::var_os("ROFL_SPILL_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir))
+    D.get_or_init(|| {
+        if let Some(d) = std::env::var_os("ROFL_SPILL_DIR") {
+            return std::path::PathBuf::from(d);
+        }
+        let t = std::env::temp_dir();
+        // (a temporary directory in memory is no place to spill to: /var/tmp, which is on disk, where it is)
+        if in_memory(&t) && !in_memory(std::path::Path::new("/var/tmp")) {
+            return std::path::PathBuf::from("/var/tmp");
+        }
+        t
+    })
+}
+
+/// Whether the directory is a file system held in memory (tmpfs, ramfs: Linux).
+#[cfg(target_os = "linux")]
+fn in_memory(p: &std::path::Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = std::ffi::CString::new(p.as_os_str().as_bytes()) else { return false };
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: a valid C string and a zeroed statfs written by the call
+    (unsafe { libc::statfs(c.as_ptr(), &mut st) } == 0) && matches!(st.f_type as i64, 0x0102_1994 | 0x8584_58f6)
+}
+#[cfg(not(target_os = "linux"))]
+fn in_memory(_: &std::path::Path) -> bool {
+    false
 }
 /// A size as `ROFL_MEMORY` and the spill's knobs take it: bytes, or a number with K, M, G or T (powers of 1024).
 pub fn parse_bytes(s: &str) -> Option<i64> {
@@ -6394,6 +6421,12 @@ impl Eval {
                 return Ok(());
             }
             SEAL_PAGES.store(false, Relaxed);
+            // (where the caller spills, as the mesh engine does as it loads its world, the wall stops nothing while
+            // the disk takes the columns: the world goes on, slower)
+            if WALL_SPILLS.load(Relaxed) && !SPILL_DISK_FULL.load(Relaxed) {
+                MEMORY_FULL.store(false, Relaxed);
+                return Ok(());
+            }
         }
         self.memory_hit = true;
         MEMORY_STOPPED.store(true, Relaxed);

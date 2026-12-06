@@ -30,7 +30,7 @@ fn world(dir: &Path) -> PathBuf {
     }
     out += "reach(X, Y, 1) :- edge(X, Y).\n";
     out += "reach(X, Z, D1) :- reach(X, Y, D), D < 6, edge(Y, Z), D1 is D + 1.\n";
-    out += "tag(X, t(N, D)) :- reach(X, Y, D), label(Y, N).\n";
+    out += "tag(X, t(X, Y, N, D)) :- reach(X, Y, D), label(Y, N).\n";
     out += "pair(X, Y) :- label(X, N), label(Y, N), reach(X, Y, _).\n";
     let p = dir.join("spill.rofl");
     std::fs::write(&p, out).unwrap();
@@ -114,6 +114,11 @@ fn spilled(err: &str) -> u64 {
     err.lines().filter_map(|l| l.strip_prefix("spill: ")?.split_once('(')?.1.split(' ').next()?.parse::<u64>().ok()).sum()
 }
 
+/// The number the spill's line says right after `after`.
+fn said(err: &str, after: &str) -> u64 {
+    err.lines().filter_map(|l| l.strip_prefix("spill: ")?.split_once(after)?.1.split(' ').next()?.parse::<u64>().ok()).sum()
+}
+
 /// The bytes the spill says the workers moved from the heap.
 fn moved_bytes(err: &str) -> u64 {
     err.lines().filter_map(|l| l.strip_prefix("spill: ")?.split_once(", ")?.1.split(' ').next()?.parse::<u64>().ok()).sum()
@@ -173,6 +178,9 @@ fn a_world_past_its_budget_spills_and_answers_whole() {
         }
     }
     assert!(moved > 0, "no budget made a worker move a column it made before the wall");
+    // the residual heap goes too: the dedup tables' places and the dictionary's values, read back from disk
+    assert!(said(&small.err, "dedup tables: ") > 0, "no dedup table went to disk: {}", small.err);
+    assert!(said(&small.err, "values in the heap, ") > 0, "no value of the dictionary went to disk: {}", small.err);
     assert_eq!(std::fs::read_dir(&spill).unwrap().count(), 0, "spill files left behind");
 
     // the gate says no: the spill off is the engine before it, stopped at the wall

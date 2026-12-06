@@ -3533,6 +3533,7 @@ impl Worker {
             crate::mesh::spill::arrangements(&mut mine);
             drop(mine);
             crate::mesh::spill::sets(&mut self.cx.sets);
+            crate::mesh::spill::dictionary();
         }
     }
 
@@ -3933,7 +3934,8 @@ impl Worker {
         let tot: usize = by.iter().map(|b| b.0 + b.1).sum();
         let rss = std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10;
         by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
-        eprintln!("{:?} census layer {s}: rss {rss} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
+        let (used, spilled) = (rofl::engine::MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed) >> 20, rofl::engine::SPILL_HELD.load(std::sync::atomic::Ordering::Relaxed) >> 20);
+        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
         for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
             let set = &self.cx.sets[b.2];
             eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);

@@ -29,6 +29,10 @@ pub struct Set {
     pub rows: Vec<Val>,
     pub n: usize,
     table: HashTable<u32>,
+    /// THE TABLE SPILLED (mesh/spill.rs): past the memory wall the places the table held go to runs on disk, each
+    /// [hash, place] sorted, merged as they grow; the table keeps only the rows come since. A row is looked for in
+    /// the table, then by halving each run.
+    frozen: Vec<Vec<[u64; 2]>>,
     /// Per row, where its last derivation is in `wits` (1 more than the place; 0 for none).
     heads: Vec<u64>,
     /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
@@ -92,6 +96,7 @@ impl Set {
         f(&mut self.rows);
         f(&mut self.heads);
         f(&mut self.wits);
+        self.freeze();
     }
 
     pub fn new(w: usize) -> Set {
@@ -103,9 +108,69 @@ impl Set {
     }
 
     pub fn contains(&self, row: &[Val]) -> bool {
+        self.lookup(crate::mesh::val::hash_row(0, row), row).is_some()
+    }
+
+    /// The place of a row held (`h`, its hash): in the table, or in a run the table spilled.
+    #[inline]
+    fn lookup(&self, h: u64, row: &[Val]) -> Option<usize> {
         let w = self.w;
         let rows = &self.rows;
-        self.table.find(crate::mesh::val::hash_row(0, row), |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)).is_some()
+        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
+            return Some(i as usize);
+        }
+        for run in self.frozen.iter().rev() {
+            let mut k = bound(run.len(), |k| run[k][0] < h);
+            while k < run.len() && run[k][0] == h {
+                let i = run[k][1] as usize;
+                if !bit(&self.dead, i) && same(&rows[i * w..(i + 1) * w], row) {
+                    return Some(i);
+                }
+                k += 1;
+            }
+        }
+        None
+    }
+
+    /// The table's places put in a run on disk and the table let go (`spill::sets`); the runs merged while the
+    /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
+    pub fn freeze(&mut self) {
+        if self.table.capacity() * 5 < rofl::engine::spill_min() || self.lat.is_some() {
+            return;
+        }
+        let w = self.w;
+        let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(self.table.len()));
+        run.extend(self.table.iter().map(|&i| [crate::mesh::val::hash_row(0, &self.rows[i as usize * w..(i as usize + 1) * w]), i as u64]));
+        run.sort_unstable();
+        crate::mesh::spill::TABLE_MOVED.fetch_add(run.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.table = HashTable::new();
+        self.frozen.push(run);
+        while self.frozen.len() >= 2 {
+            let n = self.frozen.len();
+            if self.frozen[n - 2].len() > 2 * self.frozen[n - 1].len() {
+                break;
+            }
+            let (b, a) = (self.frozen.pop().unwrap(), self.frozen.pop().unwrap());
+            let mut out: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()));
+            let (mut i, mut j) = (0, 0);
+            while i < a.len() && j < b.len() {
+                if a[i] <= b[j] {
+                    out.push(a[i]);
+                    i += 1;
+                } else {
+                    out.push(b[j]);
+                    j += 1;
+                }
+            }
+            out.extend_from_slice(&a[i..]);
+            out.extend_from_slice(&b[j..]);
+            self.frozen.push(out);
+        }
+    }
+
+    /// The rows in runs on disk, in all.
+    pub fn frozen_n(&self) -> usize {
+        self.frozen.iter().map(Vec::len).sum()
     }
 
     /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.
@@ -122,7 +187,7 @@ impl Set {
 
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
-        (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8, self.table.capacity() * 5)
+        (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
     }
 
     pub fn wit_bytes(&self) -> usize {
@@ -176,9 +241,7 @@ impl Set {
 
     /// The place of `row`, where it is held.
     pub fn find(&self, row: &[Val]) -> Option<usize> {
-        let w = self.w;
-        let rows = &self.rows;
-        self.table.find(crate::mesh::val::hash_row(0, row), |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)).map(|&i| i as usize)
+        self.lookup(crate::mesh::val::hash_row(0, row), row)
     }
 
     /// Row `i` taken out: no longer found, its derivations dropped; the same row given again is a new one.
@@ -207,10 +270,10 @@ impl Set {
         }
         let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
-        let rows = &self.rows;
-        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
-            return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
+        if let Some(i) = self.lookup(h, row) {
+            return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
         }
+        let rows = &self.rows;
         let mut cell = None;
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
@@ -269,9 +332,8 @@ impl Set {
     fn insert_cell(&mut self, row: &[Val], hk: u64) -> Ins {
         let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
-        let rows = &self.rows;
-        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
-            return if self.superseded(i as usize) { Ins::Worse } else { Ins::Held(i as usize) };
+        if let Some(i) = self.lookup(h, row) {
+            return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
         }
         let i = self.n;
         self.grow(row);
