@@ -35,6 +35,12 @@ pub struct Why<'a> {
     places: HashMap<usize, Option<Vec<usize>>>,
     /// The fact the next body told concludes: what its head binds.
     head: Option<u64>,
+    /// An aggregate's or a threshold's members by their group: (relation, group width) to group to fact ids.
+    groups: HashMap<(usize, usize), HashMap<Vec<val::Val>, Vec<u64>>>,
+    /// The facts whose heights were settled through a cycle: the premises below what was told, not the world.
+    settled: HashSet<u64>,
+    /// Every fact's height settled at once.
+    whole: bool,
 }
 
 /// The join lattices' histories: each contribution a fact of its own (`L@join`) with its firings, each value taken
@@ -202,7 +208,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -499,7 +505,7 @@ impl<'a> Why<'a> {
     /// `agg_sealed` (cell, relation, round), `agg_member` (cell, n, projection, height) and `agg_member_prem` (cell, n,
     /// premise). `next` picks the cells of the rules that conclude `@next`, which are data in the tick after.
     pub fn cells(&mut self, next: bool, asked: &HashSet<(usize, Vec<val::Val>, bool)>) -> [Vec<val::Val>; 4] {
-        if self.heights.is_empty() {
+        if !self.whole {
             self.settle_heights();
         }
         let prog = self.prog;
@@ -712,7 +718,7 @@ impl<'a> Why<'a> {
     /// THE LATTICES' MEMBERS AS FACTS: `lattice_member` (fact, n, height, rule) for each derivation that gives a
     /// lattice fact its value, lowest first, and `lattice_member_prem` (fact, n, premise).
     pub fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
-        if self.heights.is_empty() {
+        if !self.whole {
             self.settle_heights();
         }
         let prog = self.prog;
@@ -1200,16 +1206,76 @@ impl<'a> Why<'a> {
     /// Every fact's height at once, lowest first (Knuth's generalisation of Dijkstra): a fact is settled by its
     /// first derivation whose premises all are, so a recursion through a fact still open never stands for it.
     fn settle_heights(&mut self) {
+        self.settle_over(None);
+        self.whole = true;
+    }
+
+    /// The same over `only`, a set closed under premises: each of its facts gets the height the world gives it.
+    fn settle_over(&mut self, only: Option<&HashSet<u64>>) {
         self.build_joins();
-        let first = self.settle(None);
+        let first = self.settle(None, only);
         let covers = self.covers(&first);
-        self.heights = self.settle(Some((&covers, &first)));
+        self.heights = self.settle(Some((&covers, &first)), only);
         self.joins.as_mut().unwrap().cover = covers;
+    }
+
+    /// The members of an aggregate's or a threshold's group: the facts of `of` whose first `n` values are `g`.
+    fn group(&mut self, of: usize, n: usize, g: &[val::Val]) -> Vec<u64> {
+        let sets = self.sets;
+        let by = self.groups.entry((of, n)).or_insert_with(|| {
+            let mut by: HashMap<Vec<val::Val>, Vec<u64>> = HashMap::default();
+            for sh in sets {
+                let s = &sh[of];
+                for j in 0..s.n {
+                    let r = if s.w == 0 { &[][..] } else { s.row(j) };
+                    by.entry(r[..n].to_vec()).or_default().push(crate::mesh::eval::fid(of, r));
+                }
+            }
+            by
+        });
+        by.get(g).cloned().unwrap_or_default()
+    }
+
+    /// The facts `roots` stand on, down to the given ones, the joins' contributions and their firings included.
+    fn below(&mut self, roots: Vec<u64>) -> HashSet<u64> {
+        self.build_joins();
+        let (prog, sets) = (self.prog, self.sets);
+        let mut seen: HashSet<u64> = HashSet::default();
+        let mut todo = roots;
+        while let Some(f) = todo.pop() {
+            if !seen.insert(f) {
+                continue;
+            }
+            if let Some((_, _, wits)) = self.joins.as_ref().unwrap().contribs.get(&f) {
+                todo.extend(wits.iter().filter(|wt| (wt[0] & 0xffff_ffff) < FOLDED).flat_map(|wt| Self::prems(wt)));
+                continue;
+            }
+            let Some((w, rel, i)) = self.at.get(f) else { continue };
+            let (rel, i) = (rel as usize, i as usize);
+            let set = &sets[w as usize][rel];
+            if let Some(t) = prog.thrs.iter().position(|t| t.cnt == rel) {
+                let row = set.row(i);
+                todo.extend(self.group(prog.thrs[t].of, prog.thrs[t].group, &row[..row.len() - 1]));
+                continue;
+            }
+            if let Some(ag) = prog.aggs.iter().find(|a| a.into == rel) {
+                todo.extend(self.group(ag.of, ag.group, &set.row(i)[..ag.group]));
+                continue;
+            }
+            let j = self.joins.as_ref().unwrap();
+            if let Some(&(prev, c)) = j.step.get(&f) {
+                todo.extend(prev.into_iter().chain([c]));
+                todo.extend(j.of_live.get(&f).into_iter().flatten().copied());
+                continue;
+            }
+            todo.extend(set.witnesses(i).into_iter().filter(|wt| (wt[0] & 0xffff_ffff) < FOLDED).flat_map(Self::prems));
+        }
+        seen
     }
 
     /// The heights, a join's value by its history, or (`cover`) by its cover from the history's heights, a
     /// contribution in a cover by its firings that read only what is lower than it.
-    fn settle(&mut self, cover: Option<(&HashMap<u64, Vec<u64>>, &HashMap<u64, u32>)>) -> HashMap<u64, u32> {
+    fn settle(&mut self, cover: Option<(&HashMap<u64, Vec<u64>>, &HashMap<u64, u32>)>, only: Option<&HashSet<u64>>) -> HashMap<u64, u32> {
         use std::cmp::Reverse;
         use std::collections::BinaryHeap;
         enum K {
@@ -1255,33 +1321,24 @@ impl<'a> Why<'a> {
             pairs
         };
         let joins = self.joins.take().unwrap_or_default();
-        let facts: Vec<(u64, (u32, u32, u32))> = self.at.iter().map(|(f, w, rel, i)| (f, (w, rel, i))).collect();
+        let facts: Vec<(u64, (u32, u32, u32))> = match only {
+            Some(o) => o.iter().filter_map(|&f| self.at.get(f).map(|x| (f, x))).collect(),
+            None => self.at.iter().map(|(f, w, rel, i)| (f, (w, rel, i))).collect(),
+        };
+        let sets = self.sets;
         for (f, (w, rel, i)) in facts {
             let (rel, i) = (rel as usize, i as usize);
-            let set = &self.sets[w as usize][rel];
-            let members = |of: usize, g: &[val::Val]| -> Vec<u64> {
-                let mut ms = Vec::new();
-                for sh in self.sets {
-                    let s = &sh[of];
-                    for j in 0..s.n {
-                        let r = if s.w == 0 { &[][..] } else { s.row(j) };
-                        if r[..g.len()] == *g {
-                            ms.push(crate::mesh::eval::fid(of, r));
-                        }
-                    }
-                }
-                ms
-            };
+            let set = &sets[w as usize][rel];
             if let Some(t) = prog.thrs.iter().position(|t| t.cnt == rel) {
                 let row = set.row(i).to_vec();
                 let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(1) as usize;
-                let ms = members(prog.thrs[t].of, &row[..row.len() - 1]);
+                let ms = self.group(prog.thrs[t].of, row.len() - 1, &row[..row.len() - 1]);
                 add(f, K::Nth(n), ms, 0, &mut heap);
                 continue;
             }
             if let Some(ag) = prog.aggs.iter().find(|a| a.into == rel) {
                 let g = set.row(i)[..ag.group].to_vec();
-                let ms = members(ag.of, &g);
+                let ms = self.group(ag.of, ag.group, &g);
                 add(f, K::Max, ms, 0, &mut heap);
                 continue;
             }
@@ -1309,6 +1366,9 @@ impl<'a> Why<'a> {
         }
         let in_cover: HashSet<u64> = cover.map(|c| c.0.values().flatten().copied().collect()).unwrap_or_default();
         for (&c, (_, _, wits)) in &joins.contribs {
+            if only.is_some_and(|o| !o.contains(&c)) {
+                continue;
+            }
             for wt in wits {
                 if (wt[0] & 0xffff_ffff) >= FOLDED {
                     heap.push(Reverse((0, c)));
@@ -1499,8 +1559,15 @@ impl<'a> Why<'a> {
         for wt in wits {
             self.wit_height(wt);
         }
-        if self.cyclic && self.joins.is_none() {
-            self.settle_heights();
+        if self.cyclic && !self.whole {
+            let roots: Vec<u64> = wits.iter().filter(|wt| (wt[0] & 0xffff_ffff) < FOLDED).flat_map(|wt| Self::prems(wt)).filter(|p| !self.settled.contains(p)).collect();
+            if !roots.is_empty() {
+                let cone = self.below(roots);
+                self.settled.extend(cone);
+                let settled = std::mem::take(&mut self.settled);
+                self.settle_over(Some(&settled));
+                self.settled = settled;
+            }
         }
     }
 
@@ -1675,7 +1742,7 @@ impl<'a> Why<'a> {
     /// A join's value: held, the cover of its contributions; since improved on, its step, from the value before it
     /// and a contribution. Each with its height, a value held at the top with up to five, below with one.
     fn join_value(&mut self, f: u64, depth: usize, all: bool) {
-        if self.joins.is_none() {
+        if !self.whole {
             self.settle_heights();
         }
         let head = self.show(f);
