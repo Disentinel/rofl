@@ -885,7 +885,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     *MESH_ARGS.lock().unwrap() = Some(args.clone());
     let mut asked = args.clone();
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
-    if o.qs.is_empty() || o.state || o.kept.is_some() || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| !matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_)) && !(matches!(q, Q::Whynot(_) | Q::WhynotAll(_)) && walked(o))) {
+    if o.qs.is_empty() || o.state || o.kept.is_some() || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
         asked.push("--fill".into());
     }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);

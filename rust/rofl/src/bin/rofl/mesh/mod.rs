@@ -469,7 +469,8 @@ pub fn main(args: Vec<String>) {
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
-                asks_out = w.rules.iter().any(|r| r.head.rel.starts_with("want_key[") || r.head.rel.starts_with("scan_request["));
+                let out = |n: &str| n.starts_with("want_key[") || n.starts_with("scan_request[");
+                asks_out = w.rules.iter().any(|r| out(&r.head.rel)) || w.facts.iter().any(|(n, _, rows)| out(n) && !rows.is_empty());
                 if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
