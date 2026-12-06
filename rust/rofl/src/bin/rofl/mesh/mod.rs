@@ -458,6 +458,12 @@ pub fn main(args: Vec<String>) {
                     then = Some(String::new());
                     plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
+                // what the front end said of the program, as `rofl load` says it (a hand's caller says it itself)
+                if !HAND.load(std::sync::atomic::Ordering::Relaxed) && state {
+                    for d in &w.session.eval.diags {
+                        eprintln!("diag: {d}");
+                    }
+                }
                 if w.skipped > 0 {
                     eprintln!("left out: {} rules that are unsafe or conclude in the next tick, as the current engine leaves them", w.skipped);
                 }

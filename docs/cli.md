@@ -19,7 +19,7 @@ rofl why --all 'total(a, 7)'     boot.rofl world.rofl    # every member of every
 rofl whynot 'reaches(c, a)'      boot.rofl world.rofl    # what stops it: the nearest failure; --depth N --nodes N bound the walk
 rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the walk met
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
-rofl load                        boot.rofl world.rofl    # the whole state
+rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form

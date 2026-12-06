@@ -391,6 +391,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             opened = Some(open_kept(&o, &world, k, pre.take()));
         }
     }
+    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_OLD_ENGINE").is_none() && std::env::var_os("ROFL_NODE").is_none() {
+        state_on_mesh(&o);
+    }
     let node = crate::remote::node().map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
     let slot = if node.is_some() { None } else { question_slot(&o, &world) };
     let shared = slot.as_ref().and_then(|_| crate::remote::store()).map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
@@ -819,6 +822,23 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
 /// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
 /// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
+/// The state of the world, as mesh prints it: its facts, a line each (owner, 2026-12-06: no supports, no
+/// derivations), with the ticks, retractions and worlds below mesh evaluates. Never returns.
+fn state_on_mesh(o: &Opts) -> ! {
+    let mut args = vec!["-w".to_string(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".to_string(), "--state".to_string()];
+    if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
+    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+    if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
+    if o.strata { args.push("--strata".into()); }
+    if o.explain { args.push("--explain".into()); }
+    for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
+    for b in &o.below { args.extend(["--below".into(), b.clone()]); }
+    args.extend(o.files.iter().cloned());
+    crate::mesh::main(args);
+    std::process::exit(0)
+}
+
 /// Whether mesh evaluates the world of this run.
 fn on_mesh(o: &Opts) -> bool {
     !(o.ticks != 0 || !o.retracts.is_empty() || o.explain || !o.below.is_empty() || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some())

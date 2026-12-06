@@ -210,10 +210,12 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
 function rustQuestions(w: World, rich = false): Q[] {
   const p = spawnSync(LOAD, ['load', ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.ticks ? ['--ticks', String(w.ticks)] : []), BOOT, ...w.files],
     { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  // the state is a fact a line (2.0): a relation given facts, `edb[main](R)`, is base, any other derived
+  const given = new Set([...p.stdout.matchAll(/^edb\[main\]\((\w+)\)$/gm)].map((m) => m[1]));
   const keys = (kind: string): string[] => p.stdout.split('\n').flatMap((l) => {
-    const m = /^([a-z]\w*)(?:\[(\w+)\])?(\(.*\)) (?:timeless|tick) (\w+) support=\d+$/.exec(l);
+    const m = /^([a-z]\w*)(?:\[(\w+)\])?(\(.*\))$/.exec(l);
     const k = m && m[1] + (m[2] && m[2] !== 'main' ? `[${m[2]}]` : '') + m[3];
-    return m && m[4] === kind && askable(k!) ? [k!] : [];
+    return m && (given.has(m[1]) ? 'base' : 'drv') === kind && askable(k!) ? [k!] : [];
   }).sort();
   const derived = keys('drv'), base = keys('base');
   const n = Math.min(rich ? 12 : 4, derived.length);

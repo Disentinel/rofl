@@ -415,10 +415,8 @@ end (`ds_tree_plan`: a closure larger than the world's space wall, read by rules
 name it first; written order meets the wall, the plan does not; and with the estimate of
 an unbound closure at one row, `vclosure_unbound_cheap`, the world is cut).
 
-**What the state says.** The canonical state lists the closure's rows, generated on
-output from the forests (`tick drv support=0` sealed, as a sealed derived row prints;
-`support=1` where witnesses are kept, with the row's `wit` line: its rule, the tick
-evaluated and its premises), so the census counts them and the goldens keep their meaning;
+**What the state says.** The state (`rofl load`, a fact a line since 2.0) lists the closure's rows,
+generated on output from the forests, so the census counts them and the goldens keep their meaning;
 the count of stored facts (`fact_count`, `rofl load --seed`'s `facts`) does not. The rows are those
 of the tick evaluated: a tick that ends takes them as it takes any derived row.
 
