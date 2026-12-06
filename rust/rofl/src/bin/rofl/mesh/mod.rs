@@ -366,8 +366,15 @@ pub fn main(args: Vec<String>) {
     let mut widens: Vec<(String, u64)> = Vec::new();
     // what this tick began with, staged by the one before: a tick that stages it again is quiescent
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
+    // the same questions that keep the current engine's world below (a world that asks the outside is read again)
+    let whole = HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata;
+    world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
-        let loaded = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|mut w| {
+        let w = world::load(&files, &retract, staged.is_some().then_some(false));
+        if eval::trace() {
+            eprintln!("rss with the world loaded: {} MB, dictionary {:?}", rss_mb(), val::dict().len());
+        }
+        let loaded = w.and_then(|mut w| {
             if let Some(f) = &staged {
                 let st = world::load(std::slice::from_ref(f), &[], Some(true))?;
                 let d = val::dict();
@@ -1003,6 +1010,9 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    if eval::trace() {
+        eprintln!("rss with the facts dealt: {} MB", rss_mb());
+    }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
     let live = then.is_some();
     let changes: Vec<[Vec<(String, usize, Vec<u64>)>; 2]> = if resident {
@@ -1278,7 +1288,9 @@ pub fn main(args: Vec<String>) {
                                     wk.take_inserts(t, &m.data);
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
                                 } else {
-                                    held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Default::default())).1.push_back((m.data, 0));
+                                    // what waits for its round is held as a column: past the wall, on disk
+                                    let data = if m.data.len() >= 1 << 13 && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { rofl::arena::appended(|| m.data.to_vec()) } else { m.data };
+                                    held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Default::default())).1.push_back((data, 0));
                                 }
                             }
                         });
@@ -1526,8 +1538,14 @@ pub fn main(args: Vec<String>) {
                                         layer = None;
                                         break;
                                     }
-                                    if let Some(fs) = facts.take() {
-                                        wk.load(&fs);
+                                    if let Some(fs) = facts.as_mut() {
+                                        if wk.load_some(fs) {
+                                            let c2 = c.clone();
+                                            flush(&mut wk, &c2, &mut news_caps, output);
+                                            act.activate();
+                                            break;
+                                        }
+                                        facts = None;
                                     }
                                     if wk.cx.pass.is_none() {
                                         wk.start(s, if live { &keep_all } else { &shown });

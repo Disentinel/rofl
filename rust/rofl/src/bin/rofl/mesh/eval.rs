@@ -3233,6 +3233,26 @@ impl Worker {
     }
 
     /// The facts of the texts this worker read.
+    /// The world's facts given, a piece at a time: each relation's rows let go as they are sent, and the outboxes
+    /// sent whenever they hold `OUT_CAP` words, so the facts are never held twice over; true while some are left.
+    pub fn load_some(&mut self, facts: &mut Vec<(usize, Vec<Val>)>) -> bool {
+        while let Some((rel, mut rows)) = facts.pop() {
+            let w = if rel & UNKNOWN_FACT != 0 { usize::MAX } else { self.prog.rels[rel].arity };
+            if w == 0 || w == usize::MAX || rows.len() <= OUT_CAP {
+                self.load(&[(rel, rows)]);
+            } else {
+                let at = rows.len() - OUT_CAP / w * w;
+                self.load(&[(rel, rows.split_off(at))]);
+                rows.shrink_to_fit();
+                facts.push((rel, rows));
+            }
+            if self.cx.out_words() > OUT_CAP {
+                return !facts.is_empty();
+            }
+        }
+        false
+    }
+
     pub fn load(&mut self, facts: &[(usize, Vec<Val>)]) {
         let prog = Arc::clone(&self.prog);
         for (rel, rows) in facts {
@@ -4604,7 +4624,8 @@ impl Worker {
 
     /// Insert records that arrived for round `r`.
     pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
-        self.cx.inserts.entry(r).or_default().extend_from_slice(data);
+        // a round's inserts are held until it is sealed: past the wall, on disk
+        rofl::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
     }
 
     /// The values this process made that worker `o` was not yet told of, as a message for it.

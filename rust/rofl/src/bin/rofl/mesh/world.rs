@@ -263,6 +263,90 @@ impl Conv<'_> {
     }
 }
 
+/// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
+/// world that asks the outside). Else the column form's rows are read straight into rows and the session holds
+/// only what is written as text: the world is never held twice while it is read.
+pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
+/// comments and lines of clauses) for the session.
+fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<String, String> {
+    let d = val::dict();
+    let (mut text, mut table) = (String::new(), Vec::<Val>::new());
+    let mut lines = src.lines().enumerate();
+    let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
+    while let Some((n, l)) = lines.next() {
+        let mut w = l.split(' ');
+        match w.next() {
+            Some("T") => {
+                let size: usize = w.next().and_then(|x| x.parse().ok()).ok_or_else(|| bad(n, "T takes the number of terms"))?;
+                table.clear();
+                table.reserve(size);
+                for _ in 0..size {
+                    let (n, t) = lines.next().ok_or_else(|| bad(n, "the table ends early"))?;
+                    let (k, v) = t.split_at(t.len().min(2));
+                    table.push(match k {
+                        "a " => d.atom(v),
+                        "s " => d.str(&rofl::rofl_parse::unescape_col(v)),
+                        "i " => v.parse::<i64>().ok().filter(|i| rofl::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
+                        _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
+                    });
+                }
+            }
+            Some("R") => {
+                let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Err(bad(n, "R takes REL BOOK ARITY ROWS")) };
+                let arity: usize = arity.parse().map_err(|_| bad(n, "arity"))?;
+                let rows: usize = rows.parse().map_err(|_| bad(n, "rows"))?;
+                // a relation given facts is `edb(R)`, as a load writes it
+                if rows > 0 {
+                    by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
+                }
+                let ent = by.entry((rel_name(rel, if book == "-" { "main" } else { book }), arity)).or_default();
+                let at = ent.len();
+                ent.resize(at + rows * arity, 0);
+                for j in 0..arity {
+                    let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
+                    let xs = rofl::rofl_parse::base36(col, rows).ok_or_else(|| bad(n, "a column holds numbers in base 36"))?;
+                    if xs.len() != rows {
+                        return Err(bad(n, "a column of another length than its block"));
+                    }
+                    for (k, x) in xs.into_iter().enumerate() {
+                        ent[at + k * arity + j] = *table.get(x).ok_or_else(|| bad(n, "a number past the table"))?;
+                    }
+                }
+            }
+            _ => {
+                text.push_str(l);
+                text.push('\n');
+            }
+        }
+    }
+    Ok(text)
+}
+
+/// A ground fact taken out of the rows the column form gave, if it is one of them.
+fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
+    let Ok(l) = e.parse_lit(q) else { return false };
+    let h = &e.h;
+    let book = match l.persp.kind() {
+        TermK::Atom(b) => h.name(b).to_string(),
+        _ => return false,
+    };
+    let mut vars = Vec::new();
+    let mut want = Vec::new();
+    for a in l.args.iter() {
+        match term(h, *a, &mut vars, &[]) {
+            T::Const(v) => want.push(v),
+            _ => return false,
+        }
+    }
+    let Some(rows) = by.get_mut(&(rel_name(h.name(l.rel), &book), want.len())) else { return false };
+    let n = want.len().max(1);
+    let before = rows.len();
+    *rows = rows.chunks(n).filter(|r| *r != want.as_slice()).flatten().copied().collect();
+    rows.len() < before
+}
+
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
     let mut s;
@@ -290,6 +374,15 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     let files = &names;
+    // the column form's rows, read here and not by the session (a tick's own facts are none of them)
+    let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
+    if !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true) {
+        for (t, f) in texts.iter_mut().zip(files) {
+            if rofl::rofl_parse::is_columns(t) {
+                *t = columns(t, &mut by).map_err(|e| format!("{f}: {e}"))?;
+            }
+        }
+    }
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     // a file refused is left out and said, the rest is the world, as `rofl load` does
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
@@ -333,7 +426,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 again.push([req, why]);
             }
         }
-        s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+        if !take_out(&mut s.eval, q, &mut by) {
+            s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+        }
     }
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
@@ -346,7 +441,6 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let e = &s.eval;
     let h = &e.h;
     // the base facts, by relation
-    let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
     let mut vars = Vec::new();
     for f in e.store.all_facts() {
         let r = e.store.rec(f);
