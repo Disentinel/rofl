@@ -377,7 +377,8 @@ pub fn main(args: Vec<String>) {
     // what this tick began with, staged by the one before: a tick that stages it again is quiescent
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
-    let whole = HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata;
+    // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
+    let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || !whys.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let w = world::load(&files, &retract, staged.is_some().then_some(false));
@@ -2087,9 +2088,10 @@ pub fn main(args: Vec<String>) {
         if let Some(s) = session.as_mut() {
             let lits: Vec<Option<rofl::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
             let sets = kept_sets.lock().unwrap();
-            let shrugs = prog.rels.iter().enumerate().any(|(i, r)| r.name.starts_with("shrug[") && sets.iter().any(|sh| sh[i].n > 0));
-            let open = shrugs || !unk_rows.lock().unwrap().is_empty() || !prog.wmarks.is_empty() || !prog.conflicts.lock().unwrap().is_empty();
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open);
+            let open = !prog.wmarks.is_empty() || !prog.conflicts.lock().unwrap().is_empty();
+            let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
+            unknown.extend(wn::shrugged(&prog, &sets));
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
                 let b = rofl::engine::WhynotBounds { all: *all, ..Default::default() };

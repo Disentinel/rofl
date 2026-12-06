@@ -14,30 +14,32 @@ pub struct Rows<'a> {
     pub e: &'a mut Eval,
     pub prog: &'a Program,
     pub sets: &'a [Vec<Set>],
-    /// The world read what a hole left unknown, or holds a shrug: the walk does not say those.
+    /// The world holds what the walk does not say: a lattice's marks.
     pub open: bool,
+    /// The relations that hold what a hole left unknown, or that a shrug names: the walk does not say those.
+    pub unknown: crate::mesh::HashSet<String>,
     rels: HashMap<String, usize>,
-    /// The rows of a relation by the values at the places bound: (relation, places) to values to (worker, row).
-    ix: HashMap<(usize, u64), HashMap<Vec<Val>, Vec<(u32, u32)>>>,
+    /// The rows of a relation by the values at the places bound: (relation, places) to (their hash, worker and
+    /// row) sorted, a column: on disk past the memory wall.
+    ix: HashMap<(usize, u64), Vec<[u64; 2]>>,
 }
 
 impl<'a> Rows<'a> {
-    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool) -> Rows<'a> {
+    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unknown: crate::mesh::HashSet<String>) -> Rows<'a> {
         let rels = prog.rels.iter().enumerate().map(|(i, r)| (r.name.clone(), i)).collect();
-        Rows { e, prog, sets, open, rels, ix: HashMap::default() }
+        Rows { e, prog, sets, open, unknown, rels, ix: HashMap::default() }
     }
 
+    /// The rows whose values at `places` may be `key` (by their hash): every row where nothing is bound.
     fn rows(&mut self, rel: usize, places: u64, key: &[Val]) -> Vec<(u32, u32)> {
         let sets = self.sets;
-        // nothing bound: every row, no index kept
         if places == 0 {
-            return sets.iter().enumerate().flat_map(|(w, sh)| {
-                let s = &sh[rel];
-                (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
-            }).collect();
+            return Vec::new();
         }
         let ix = self.ix.entry((rel, places)).or_insert_with(|| {
-            let mut ix: HashMap<Vec<Val>, Vec<(u32, u32)>> = HashMap::default();
+            let n: usize = sets.iter().map(|sh| sh[rel].n).sum();
+            let mut ix: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(n));
+            let mut k: Vec<Val> = Vec::new();
             for (w, sh) in sets.iter().enumerate() {
                 let s = &sh[rel];
                 for i in 0..s.n {
@@ -45,13 +47,17 @@ impl<'a> Rows<'a> {
                         continue;
                     }
                     let r = if s.w == 0 { &[][..] } else { s.row(i) };
-                    let k: Vec<Val> = (0..r.len()).filter(|j| places >> j & 1 == 1).map(|j| r[j]).collect();
-                    ix.entry(k).or_default().push((w as u32, i as u32));
+                    k.clear();
+                    k.extend((0..r.len()).filter(|j| places >> j & 1 == 1).map(|j| r[j]));
+                    ix.push([val::hash_row(places, &k), (w as u64) << 32 | i as u64]);
                 }
             }
+            ix.sort_unstable();
             ix
         });
-        ix.get(key).cloned().unwrap_or_default()
+        let h = val::hash_row(places, key);
+        let at = ix.partition_point(|x| x[0] < h);
+        ix[at..].iter().take_while(|x| x[0] == h).map(|x| ((x[1] >> 32) as u32, x[1] as u32)).collect()
     }
 }
 
@@ -129,6 +135,9 @@ impl Facts for Rows<'_> {
             return Err(Beyond("a literal not read off the facts".into()));
         }
         let h = &mut self.e.h;
+        if self.unknown.contains(h.name(l.rel)) {
+            return Err(Beyond("a relation that holds unknowns".into()));
+        }
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
         let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
         let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
@@ -153,42 +162,56 @@ impl Facts for Rows<'_> {
             }
         }
         let found = self.rows(rel, places, &key);
+        let cands: Box<dyn Iterator<Item = (u32, u32)>> = if places == 0 {
+            Box::new(self.sets.iter().enumerate().flat_map(move |(w, sh)| {
+                let s = &sh[rel];
+                (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
+            }))
+        } else {
+            Box::new(found.into_iter())
+        };
         let d = val::dict();
-        let pre = format!("{name}(");
-        let keyed = |w: u32, i: u32| -> String {
+        let pats: Vec<Pat> = if plain { Vec::new() } else { args.iter().map(|a| pat(&self.e.h, *a)).collect() };
+        // how many match, and the first `limit` by their keys: no more held than those
+        let mut n = 0usize;
+        let mut out: Vec<(String, u32, u32)> = Vec::new();
+        let mut k = String::new();
+        for (w, i) in cands {
             let set = &self.sets[w as usize][rel];
-            let mut k = pre.clone();
-            if set.w > 0 {
-                for (j, v) in set.row(i as usize).iter().enumerate() {
-                    if j > 0 {
-                        k.push(',');
-                    }
-                    d.canon(*v, &mut k);
+            let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
+            if row.len() != args.len() {
+                continue;
+            }
+            let fits_row = if plain {
+                let mut j = 0;
+                (0..row.len()).filter(|c| places >> c & 1 == 1).all(|c| {
+                    j += 1;
+                    row[c] == key[j - 1]
+                })
+            } else {
+                let mut bound: Vec<(Sym, Val)> = Vec::new();
+                pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound))
+            };
+            if !fits_row {
+                continue;
+            }
+            n += 1;
+            k.clear();
+            k.push_str(&name);
+            k.push('(');
+            for (j, v) in row.iter().enumerate() {
+                if j > 0 {
+                    k.push(',');
                 }
+                d.canon(*v, &mut k);
             }
             k.push(')');
-            k
-        };
-        let mut out: Vec<(String, u32, u32)> = Vec::new();
-        if plain {
-            out = found.into_iter().map(|(w, i)| (keyed(w, i), w, i)).collect();
-        } else {
-            let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
-            for (w, i) in found {
-                let set = &self.sets[w as usize][rel];
-                let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
-                let mut bound: Vec<(Sym, Val)> = Vec::new();
-                if row.len() == args.len() && pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
-                    out.push((keyed(w, i), w, i));
-                }
+            if out.len() < limit || out.last().is_some_and(|x| cmp_js(&k, &x.0).is_lt()) {
+                let at = out.partition_point(|x| cmp_js(&x.0, &k).is_le());
+                out.insert(at, (k.clone(), w, i));
+                out.truncate(limit);
             }
         }
-        let n = out.len();
-        if n > limit {
-            out.select_nth_unstable_by(limit, |a, b| cmp_js(&a.0, &b.0));
-            out.truncate(limit);
-        }
-        out.sort_by(|a, b| cmp_js(&a.0, &b.0));
         let h = &mut self.e.h;
         let first = out.into_iter().filter_map(|(k, w, i)| {
             let set = &self.sets[w as usize][rel];
@@ -199,10 +222,10 @@ impl Facts for Rows<'_> {
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
-        if self.open {
+        let h = &self.e.h;
+        if self.open || self.unknown.contains(h.name(l.rel)) {
             return Some(Beyond("unknowns or shrugs".into()));
         }
-        let h = &self.e.h;
         let p = l.persp.as_atom().map(|p| h.name(p).to_string()).unwrap_or_default();
         let name = format!("{}[{}]", h.name(l.rel), p);
         self.rels.get(&name).filter(|&&r| self.prog.rels[r].lat.is_some()).map(|_| Beyond("a lattice value".into()))
@@ -234,4 +257,28 @@ impl Facts for Rows<'_> {
             _ => format!(": {} conclude it and are not loaded", units.join(", ")),
         }
     }
+}
+
+/// The relations a shrug names: `R(..)`, `R`, `every(R)`, each maybe `in(Book, ..)`.
+pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<String> {
+    let d = val::dict();
+    let mut out = Vec::new();
+    for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {
+        let _ = r;
+        for sh in sets {
+            for row in sh[i].held() {
+                let Some(&t) = row.first() else { continue };
+                let at = match d.get(t) {
+                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => a[1],
+                    _ => t,
+                };
+                match d.get(at) {
+                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") => out.extend(a.first().and_then(|x| d.text(*x))),
+                    Some(val::Entry::Func(n, _)) => out.extend(d.text(n)),
+                    _ => out.extend(d.text(at)),
+                }
+            }
+        }
+    }
+    out
 }
