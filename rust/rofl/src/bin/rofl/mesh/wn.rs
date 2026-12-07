@@ -146,7 +146,11 @@ impl Facts for Rows<'_> {
     }
 
     fn rules_of(&self, rel: Sym) -> Vec<Arc<ERule>> {
-        self.e.rules_of(rel)
+        self.e.on_demand(rel).unwrap_or_else(|| self.e.rules_of(rel))
+    }
+
+    fn on_demand(&self, rel: Sym) -> Option<Vec<Arc<ERule>>> {
+        self.e.on_demand(rel)
     }
 
     fn written(&self, id: Sym) -> Option<Clause> {
@@ -275,6 +279,42 @@ impl Facts for Rows<'_> {
         let Some(op) = rofl::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
         let tag = crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| rofl::cell::TagAlg::from_name(t)).map(|t| t.name());
         Ok(Some(rofl::wn::Cell { op, arity: self.prog.rels[r].arity, tag }))
+    }
+
+    fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<std::sync::Arc<rofl::engine::Sub>>, Beyond> {
+        let Some(sub) = self.e.lat.algebra(rel).sub.clone() else { return Ok(None) };
+        if self.holed.contains(&format!("{}[{}]", self.e.h.name(rel), self.e.h.name(persp))) {
+            return Err(Beyond("a subsumption cell with a hole".into()));
+        }
+        Ok(Some(sub))
+    }
+
+    fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<rofl::wn::AggCells, Beyond> {
+        let d = val::dict();
+        let id = d.atom(self.e.h.name(rid));
+        let Some(ag) = self.prog.aggs.iter().find(|a| a.cell.as_ref().is_some_and(|c| c.0 == id && c.1 == k as i64 + 1)) else {
+            return Err(Beyond("an aggregate mesh keeps no cells of".into()));
+        };
+        // a cell of it that is a hole is told otherwise
+        for (h, sh) in self.prog.hole.iter().flat_map(|&h| self.sets.iter().map(move |sh| (h, sh))) {
+            for r in sh[h].held() {
+                if let Some(val::Entry::Func(f, a)) = r.first().and_then(|v| d.get(*v)) {
+                    if d.text(f).as_deref() == Some("$cell") && a.first() == Some(&id) {
+                        return Err(Beyond("an aggregate's cell with a hole".into()));
+                    }
+                }
+            }
+        }
+        let h = &mut self.e.h;
+        let mut rows = Vec::new();
+        for sh in self.sets {
+            for r in sh[ag.into].held() {
+                let Some((value, by)) = r.split_last() else { continue };
+                rows.push((by.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect(), crate::mesh::whynot::term_in(h, *value)));
+            }
+        }
+        let empty = ag.empty.map(|v| crate::mesh::whynot::term_in(h, v));
+        Ok(rofl::wn::AggCells { rows, empty })
     }
 
     fn unloaded(&mut self, rel: Sym) -> String {

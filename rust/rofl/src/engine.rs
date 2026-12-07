@@ -13029,9 +13029,14 @@ impl Eval {
         self.alias_orig.get(&id).cloned()
     }
 
+    /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all stored.
+    pub fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>> {
+        self.demand.rules(rel).filter(|_| !self.demand.of(rel).closed).map(<[_]>::to_vec)
+    }
+
     /// Whether a literal of `rel` is not read off stored facts alone: an alias, a closure, a call answered on demand.
     pub fn read_beyond_store(&mut self, l: &Lit) -> bool {
-        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.demand.rules(l.rel).is_some()
+        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.on_demand(l.rel).is_some()
     }
 
     fn unify_written_head(&mut self, r: &ERule, lit: &Lit) -> (Clause, Option<Subst>) {
@@ -14997,7 +15002,7 @@ fn off_carrier(op: AggOp) -> Halt {
     Halt::Bug(format!("a value outside the {} carrier reached the join", op.name()))
 }
 
-fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
+pub fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
     match code {
         ARITH_ZERO => v.arith_zero_reason,
         STR_TYPE => v.str_type_reason,

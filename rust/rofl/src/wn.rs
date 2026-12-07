@@ -36,6 +36,20 @@ pub trait Facts {
     /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
     /// tag's name. Beyond for a cell the walk does not tell (a subsumption, a count, a hole).
     fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<Cell>, Beyond>;
+    /// The cells of the aggregate at place `k` (from 0) of rule `rid`'s body: each group's values of its
+    /// correlations then its group variables (`agg_by`), and its value; and the value of a group with no member
+    /// where the aggregate has one. Beyond where the world keeps no such cells, or one is a hole.
+    fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
+    /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
+    fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
+    /// The relation's dominance rules, where it is subsumptive in this book. Beyond for a cell with a hole.
+    fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<Rc<crate::engine::Sub>>, Beyond>;
+}
+
+/// An aggregate's cells (`Facts::agg_cells`).
+pub struct AggCells {
+    pub rows: Vec<(Vec<Term>, Term)>,
+    pub empty: Option<Term>,
 }
 
 /// A lattice's cell: one value a key, the best by `op`; a tag's is named by the tag.
@@ -43,6 +57,14 @@ pub struct Cell {
     pub op: AggOp,
     pub arity: usize,
     pub tag: Option<&'static str>,
+}
+
+/// One dominance question answered: no; yes, by a rule; a builtin of a rule's body failed for an error (its
+/// reason, the rule).
+enum Dom {
+    No,
+    Yes(Sym),
+    Fault(Sym, Sym),
 }
 
 enum Task {
@@ -64,6 +86,12 @@ struct Ctx {
 
 pub struct Walk<'f, F: Facts> {
     f: &'f mut F,
+    /// the rule whose body is explored: its id and its clause renamed apart
+    cur: Option<(Sym, Clause)>,
+    /// a builtin failed for an error since it was last cleared: the first failure's code
+    faulted: u8,
+    /// the calls answered on demand being unfolded, innermost last
+    calls: Vec<String>,
     counter: u64,
     unwalked: HashMap<String, usize>,
     left: HashMap<String, usize>,
@@ -71,7 +99,7 @@ pub struct Walk<'f, F: Facts> {
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
-    let mut w = Walk { f, counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
     w.at(lit, b, shown)
 }
 
@@ -79,7 +107,7 @@ impl<F: Facts> Walk<'_, F> {
     fn at(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
         let mut ctx = Ctx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path: HashSet::new(), done: HashMap::new(), all: b.all };
         let s = Subst::default();
-        let (_, found) = self.f.matches(lit, &s, 16)?;
+        let (_, found) = self.find(lit, &s, 16)?;
         let k = self.lit_key(lit, &s);
         if !found.is_empty() {
             // an open question that holds over a corpus is a table of files
@@ -111,6 +139,9 @@ impl<F: Facts> Walk<'_, F> {
     /// the walk says why nothing contributes.
     fn lattice(&mut self, lit: &Lit) -> Result<Option<Vec<String>>, Beyond> {
         let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
+        if let Some(sub) = self.f.sub(lit.rel, persp)? {
+            return self.subsumed(lit, persp, &sub);
+        }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
         let n = c.arity;
         if lit.args.len() != n || !lit.args.iter().all(|a| self.f.h().is_ground(*a)) {
@@ -119,7 +150,7 @@ impl<F: Facts> Walk<'_, F> {
         let vvar = Term::var(self.f.h().intern("?V"));
         let mut probe = lit.clone();
         probe.args[n - 1] = vvar;
-        let Some((s2, _)) = self.f.matches(&probe, &Subst::default(), 1)?.1.into_iter().next() else { return Ok(None) };
+        let Some((s2, _)) = self.find(&probe, &Subst::default(), 1)?.1.into_iter().next() else { return Ok(None) };
         let held = resolve(self.f.h(), vvar, &s2);
         let mut cl = lit.clone();
         cl.args.truncate(n - 1);
@@ -162,6 +193,178 @@ impl<F: Facts> Walk<'_, F> {
         }
         capped(&mut lines, &contribs, "contributions");
         Ok(Some(lines))
+    }
+
+    /// What matches `l` under `s` (`Facts::matches`); a call answered on demand is unfolded: its rules solved with
+    /// the call's arguments, the answers in the order of their keys.
+    fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
+        let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
+        // a call that reads what a hole left unknown is not known: told otherwise
+        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| self.f.special(x)) {
+            return Err(b);
+        }
+        let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
+        if self.calls.contains(&call) {
+            return Err(Beyond("a call met again inside its own unfolding".into()));
+        }
+        self.calls.push(call);
+        let mut out: Vec<(String, Subst)> = Vec::new();
+        for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+            let k = self.counter;
+            self.counter += 1;
+            let h = self.f.h();
+            let mut rn = r.clause.clone();
+            rename_lit(h, &mut rn.head, k);
+            rename_body(h, &mut rn.body, k);
+            if rn.head.args.len() != l.args.len() {
+                continue;
+            }
+            let mut s0 = unify(h, rn.head.persp, l.persp, s);
+            for (a, b) in rn.head.args.iter().zip(&l.args) {
+                let Some(cur) = s0.take() else { break };
+                s0 = unify(h, *a, *b, &cur);
+            }
+            let Some(s0) = s0 else { continue };
+            let plan = plan_body(h, &rn).0;
+            let mut sols = Vec::new();
+            if let Err(b) = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols) {
+                self.calls.pop();
+                return Err(b);
+            }
+            for (s2, _) in sols {
+                let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
+                if !out.iter().any(|(k, _)| *k == key) {
+                    out.push((key, s2));
+                }
+            }
+        }
+        self.calls.pop();
+        out.sort_by(|a, b| cmp_js(&a.0, &b.0));
+        let n = out.len();
+        Ok((n, out.into_iter().take(limit).map(|(k, s)| (s, k)).collect()))
+    }
+
+    /// A literal's key with its variables written `_`, as a stored answer that leaves them open is keyed.
+    fn anon_key(&mut self, l: &Lit) -> String {
+        let h = self.f.h();
+        let mut ts = vec![l.persp];
+        ts.extend_from_slice(&l.args);
+        let cv = canon_vars(h, &ts);
+        let mut key = String::new();
+        resolved_lit_key(h, l.rel, cv[0], &cv[1..], &Subst::default(), &mut key);
+        key
+    }
+
+    /// WHYNOT OF A SUBSUMPTIVE VALUE: a value given and dominated names the member of the front that dominates it
+    /// and the rule that says so; one never given says whether the front would dominate it, and lists what the
+    /// rules give at the key. None where the cell has no front.
+    fn subsumed(&mut self, lit: &Lit, persp: Sym, sub: &crate::engine::Sub) -> Result<Option<Vec<String>>, Beyond> {
+        let k = sub.keylen;
+        if lit.args.len() != sub.arity || !lit.args.iter().all(|a| self.f.h().is_ground(*a)) {
+            return Ok(None);
+        }
+        let mut probe = lit.clone();
+        for (i, a) in probe.args.iter_mut().enumerate().skip(k) {
+            *a = Term::var(self.f.h().intern(&format!("?F{i}")));
+        }
+        let front: Vec<(Vec<Term>, String)> = self.find(&probe, &Subst::default(), usize::MAX)?.1.into_iter().map(|(s, key)| {
+            let h = self.f.h();
+            (probe.args.iter().map(|a| resolve(h, *a, &s)).collect(), key)
+        }).collect();
+        if front.is_empty() {
+            return Ok(None);
+        }
+        let mut cl = lit.clone();
+        cl.args.truncate(k);
+        let cell = self.lit_key(&cl, &Subst::default());
+        let ws = self.lit_key(lit, &Subst::default());
+        let fronts: Vec<&str> = front.iter().map(|f| f.1.as_str()).collect();
+        let mut lines = vec![format!("  {cell} is a subsumption cell; its front is {}", fronts.join(", "))];
+        let contribs = self.contributions(lit.rel, persp, &lit.args[..k], sub.arity, AggOp::Dominance)?;
+        let vs = { let h = self.f.h(); lit.args[k..].iter().map(|a| h.canon(*a)).collect::<Vec<_>>().join(", ") };
+        let name = |h: &Heap, r: Sym| h.name(r).to_string();
+        if contribs.iter().any(|c| c.strip_prefix(vs.as_str()).is_some_and(|t| t.starts_with(" <= "))) {
+            for (f, fk) in &front {
+                if let Dom::Yes(rule) = self.dominated(sub, &lit.args, f)? {
+                    let canon = sub.doms.iter().find(|(d, _)| d.id == rule).map(|(d, _)| d.canon.clone()).unwrap_or_default();
+                    lines.push(format!("  {ws} was given, and is dominated by {fk}: {} ({canon})", name(self.f.h(), rule)));
+                    return Ok(Some(lines));
+                }
+            }
+            return Err(Beyond("a value given and not dominated".into()));
+        }
+        // the questions the close would ask of it, in its order: of itself, then of it against each member and
+        // each member against it
+        let mut asks: Vec<(Option<usize>, bool)> = vec![(None, true)];
+        asks.extend((0..front.len()).map(|i| (Some(i), true)));
+        asks.extend((0..front.len()).map(|i| (Some(i), false)));
+        let mut by: Option<(usize, Sym)> = None;
+        let mut beats: Option<(usize, Sym)> = None;
+        for (f, lower) in asks {
+            if lower && f.is_some() && by.is_some() {
+                continue;
+            }
+            let a = f.map_or_else(|| lit.args.clone(), |i| front[i].0.clone());
+            let v = if lower { self.dominated(sub, &lit.args, &a)? } else { self.dominated(sub, &a, &lit.args)? };
+            let with = f.map_or_else(|| "itself".to_string(), |i| front[i].1.clone());
+            match v {
+                Dom::No => {}
+                Dom::Yes(rule) => match f {
+                    None => {
+                        lines.push(format!("  no rule gives {ws}, and it dominates itself by {}: given, its cell would be a conflict, dominance_cycle", name(self.f.h(), rule)));
+                        return Ok(Some(lines));
+                    }
+                    Some(i) if lower => by = Some((i, rule)),
+                    Some(i) => {
+                        beats.get_or_insert((i, rule));
+                    }
+                },
+                Dom::Fault(why, rule) => {
+                    let why = name(self.f.h(), why);
+                    lines.push(format!("  no rule gives {ws}; given, its cell would be a hole, {why}: comparing it with {with} faults in {}", name(self.f.h(), rule)));
+                    return Ok(Some(lines));
+                }
+            }
+        }
+        if let Some((i, rule)) = by {
+            let tail = match beats {
+                Some((g, r)) => format!(", and it dominates {} by {}: given, its cell would be a conflict, dominance_intransitive", front[g].1, name(self.f.h(), r)),
+                None => String::new(),
+            };
+            lines.push(format!("  no rule gives {ws}, and it would be dominated by {}: {}{tail}", front[i].1, name(self.f.h(), rule)));
+            return Ok(Some(lines));
+        }
+        lines.push(format!("  {ws} would join the front, and no rule gives it: {} value{} given at the key", contribs.len(), plural(contribs.len())));
+        capped(&mut lines, &contribs, "values");
+        Ok(Some(lines))
+    }
+
+    /// Whether `lo` is dominated by `hi`: the first dominance rule whose body holds of the two; a fault where none
+    /// holds and a builtin of one failed for an error.
+    fn dominated(&mut self, sub: &crate::engine::Sub, lo: &[Term], hi: &[Term]) -> Result<Dom, Beyond> {
+        let mut fault = None;
+        for (d, plan) in &sub.doms {
+            let mut s = Some(Subst::default());
+            for (t, x) in d.lo.args.iter().zip(lo).chain(d.hi.args.iter().zip(hi)) {
+                let Some(cur) = s.take() else { break };
+                s = unify(self.f.h(), *t, *x, &cur);
+            }
+            let Some(s) = s else { continue };
+            if let Some(b) = plan.iter().flat_map(|b| b.lits_deep()).find_map(|l| self.f.special(l)) {
+                return Err(b);
+            }
+            self.faulted = 0;
+            let mut sols = Vec::new();
+            self.solve(plan, 0, s, &mut Vec::new(), &mut sols)?;
+            if !sols.is_empty() {
+                return Ok(Dom::Yes(d.id));
+            }
+            if self.faulted != 0 {
+                let why = crate::engine::hole_reason_of(self.f.v(), self.faulted);
+                fault.get_or_insert(Dom::Fault(why, d.id));
+            }
+        }
+        Ok(fault.unwrap_or(Dom::No))
     }
 
     /// What each rule of a lattice gives at a key, `V <= rule: premises`, the best first, then by their text.
@@ -224,14 +427,14 @@ impl<F: Facts> Walk<'_, F> {
         }
         match &body[k] {
             BodyElem::Pos(l) => {
-                for (s2, key) in self.f.matches(l, &s, usize::MAX)?.1 {
+                for (s2, key) in self.find(l, &s, usize::MAX)?.1 {
                     prems.push(key);
                     self.solve(body, k + 1, s2, prems, out)?;
                     prems.pop();
                 }
             }
             BodyElem::Neg(l) => {
-                if self.f.matches(l, &s, 1)?.1.is_empty() {
+                if self.find(l, &s, 1)?.1.is_empty() {
                     prems.push(format!("not {}", self.lit_key(l, &s)));
                     self.solve(body, k + 1, s, prems, out)?;
                     prems.pop();
@@ -295,6 +498,7 @@ impl<F: Facts> Walk<'_, F> {
         self.unwalked.clear();
         self.left.clear();
         let body = self.plan(&rn, &s0);
+        self.cur = Some((r.id, rn.clone()));
         let mut failures: HashMap<String, Option<Lit>> = HashMap::new();
         let mut nodes = 0usize;
         self.explore(&body, 0, &s0, &mut failures, &mut nodes)?;
@@ -382,7 +586,7 @@ impl<F: Facts> Walk<'_, F> {
         let left = body.len() - k - 1;
         match &body[k] {
             BodyElem::Pos(l) => {
-                let (n, mm) = self.f.matches(l, s, 16)?;
+                let (n, mm) = self.find(l, s, 16)?;
                 if mm.is_empty() {
                     let key = self.lit_key(l, s);
                     let inst = self.instantiate(l, s);
@@ -398,7 +602,7 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Neg(l) => {
-                let (_, mm) = self.f.matches(l, s, 1)?;
+                let (_, mm) = self.find(l, s, 1)?;
                 if let Some((_, wit)) = mm.into_iter().next() {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- blocked: {wit} holds"), None, left);
@@ -420,9 +624,110 @@ impl<F: Facts> Walk<'_, F> {
                     self.put(out, format!("{a} {o} {b} [builtin fails]"), None, left);
                 }
             }
-            BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+            BodyElem::Agg(a) if a.op != AggOp::AtLeast => self.agg(body, k, a, s, out, nodes)?,
+            BodyElem::Agg(_) => return Err(Beyond("a threshold premise".into())),
         }
         Ok(())
+    }
+
+    /// AN AGGREGATE PREMISE, read off its cells: each group that fits goes on with its value; where none has the
+    /// value asked for, the value it has, or the empty group and, for one literal, why that has no match.
+    fn agg(&mut self, body: &[BodyElem], k: usize, a: &Agg, s: &Subst, out: &mut HashMap<String, Option<Lit>>, nodes: &mut usize) -> Result<(), Beyond> {
+        let left = body.len() - k - 1;
+        let Some((rid, rn)) = self.cur.clone() else { return Err(Beyond("an aggregate outside a rule".into())) };
+        if self.f.written(rid).is_some() {
+            return Err(Beyond("an aggregate of a rule that reads an alias".into()));
+        }
+        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.result == a.result && x.op == a.op)) else {
+            return Err(Beyond("an aggregate not found in its rule".into()));
+        };
+        let v = self.f.v().clone();
+        let (by, grouped) = agg_by(self.f.h(), &v, &rn, at);
+        let cells = self.f.agg_cells(rid, at)?;
+        let desc = self.agg_desc(a, s);
+        let h = self.f.h();
+        let mut mine: Vec<(String, Subst, Term)> = Vec::new();
+        for (tuple, value) in cells.rows {
+            let mut s2 = Some(s.clone());
+            for (x, t) in by.iter().zip(&tuple) {
+                s2 = s2.and_then(|cur| unify(h, Term::var(*x), *t, &cur));
+            }
+            if let Some(s2) = s2 {
+                mine.push((crate::store::tuple_text(h, &tuple), s2, value));
+            }
+        }
+        if mine.is_empty() && !grouped {
+            if let Some(e) = cells.empty {
+                mine.push((String::new(), s.clone(), e));
+            }
+        }
+        mine.sort_by(|x, y| cmp_js(&x.0, &y.0));
+        let fits: Vec<Subst> = mine.iter().filter_map(|(_, s2, value)| unify(h, a.result, *value, s2)).collect();
+        if !fits.is_empty() {
+            for s3 in fits.into_iter().take(16) {
+                self.explore(body, k + 1, &s3, out, nodes)?;
+            }
+            return Ok(());
+        }
+        if let Some((_, _, got)) = mine.first() {
+            let want = resolve(h, a.result, s);
+            let (g, w) = (h.canon(*got), h.canon(want));
+            self.put(out, format!("{desc} = {g}, not {w} [aggregate]"), None, left);
+        } else {
+            let sub = match a.body.as_slice() {
+                [BodyElem::Pos(l)] => Some(self.instantiate(l, s)),
+                _ => None,
+            };
+            self.put(out, format!("{desc} has no value: empty group [aggregate]"), sub, left);
+        }
+        Ok(())
+    }
+
+    /// An aggregate premise as the reference says it: `count(?B : r(?B, c1))`, what is bound written in.
+    fn agg_desc(&mut self, a: &Agg, s: &Subst) -> String {
+        let h = self.f.h();
+        let terms = |h: &mut Heap, ts: &[Term], out: &mut String| {
+            for (i, t) in ts.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                let r = resolve(h, *t, s);
+                h.canon_term(r, out);
+            }
+        };
+        let mut out = String::new();
+        out.push_str(a.op.name());
+        out.push('(');
+        terms(h, &a.vals, &mut out);
+        if !a.keys.is_empty() {
+            out.push_str(" ; ");
+            terms(h, &a.keys, &mut out);
+        }
+        out.push_str(" : ");
+        for (i, b) in a.body.iter().enumerate() {
+            if i > 0 {
+                out.push_str(", ");
+            }
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => {
+                    if matches!(b, BodyElem::Neg(_)) {
+                        out.push_str("not ");
+                    }
+                    resolved_lit_key(h, l.rel, l.persp, &l.args, s, &mut out);
+                }
+                BodyElem::Bi { op, l, r } => {
+                    let (lt, rt) = (resolve(h, *l, s), resolve(h, *r, s));
+                    h.canon_term(lt, &mut out);
+                    out.push(' ');
+                    out.push_str(h.name(*op));
+                    out.push(' ');
+                    h.canon_term(rt, &mut out);
+                }
+                BodyElem::Agg(_) => out.push_str("..."),
+            }
+        }
+        out.push(')');
+        out
     }
 
     /// A builtin's solutions: `=` unifies, the comparisons and `is` read integers and strings; a set's members
@@ -452,7 +757,8 @@ impl<F: Facts> Walk<'_, F> {
                 StrOp::Refused => None,
                 StrOp::Value(t) => Some(t),
             };
-            return Ok(rv.and_then(|rv| unify(h, l, rv, s)).into_iter().collect());
+            if self.faulted == 0 { self.faulted = fail; }
+            return Ok(rv.and_then(|rv| unify(self.f.h(), l, rv, s)).into_iter().collect());
         }
         let side = |h: &mut Heap, t: Term, fail: &mut u8| -> Option<i64> {
             match eval_str_op(h, t, s, fail) {
@@ -464,7 +770,9 @@ impl<F: Facts> Walk<'_, F> {
                 },
             }
         };
-        let (Some(lv), Some(rv)) = (side(h, l, &mut fail), side(h, r, &mut fail)) else { return Ok(Vec::new()) };
+        let (lv, rv) = (side(h, l, &mut fail), side(h, r, &mut fail));
+        if self.faulted == 0 { self.faulted = fail; }
+        let (Some(lv), Some(rv)) = (lv, rv) else { return Ok(Vec::new()) };
         let ok = if op == v.op_lt { lv < rv } else if op == v.op_le { lv <= rv } else if op == v.op_gt { lv > rv } else if op == v.op_ge { lv >= rv } else { false };
         Ok(ok.then(|| s.clone()).into_iter().collect())
     }
@@ -634,6 +942,57 @@ fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
 
 /// `E in S` and `A subset S` as the evaluator reads them: a set's elements, an interval's integers, a bitset's bits;
 /// E not ground walks the members. A value that is no set, interval or bitset fails it (a fault the walk does not say).
+/// The variables an aggregate's cells are keyed by, as mesh keys them (mesh/plan.rs): of the aggregate's own
+/// variables those the rest of the rule reads, its result's left out, the ones the premises before it bind first
+/// (correlations), then the others (its groups); and whether there is any of the latter.
+fn agg_by(h: &Heap, v: &Vocab, c: &Clause, k: usize) -> (Vec<Sym>, bool) {
+    let BodyElem::Agg(a) = &c.body[k] else { return (Vec::new(), false) };
+    fn all(h: &Heap, b: &BodyElem, out: &mut Vec<Sym>) {
+        match b {
+            BodyElem::Pos(l) | BodyElem::Neg(l) => l.args.iter().for_each(|t| h.vars_of(*t, out)),
+            BodyElem::Bi { l, r, .. } => {
+                h.vars_of(*l, out);
+                h.vars_of(*r, out);
+            }
+            BodyElem::Agg(a) => {
+                h.vars_of(a.result, out);
+                a.vals.iter().chain(&a.keys).for_each(|t| h.vars_of(*t, out));
+                a.body.iter().for_each(|x| all(h, x, out));
+            }
+        }
+    }
+    let mut inner = Vec::new();
+    a.vals.iter().chain(&a.keys).for_each(|t| h.vars_of(*t, &mut inner));
+    a.body.iter().for_each(|x| all(h, x, &mut inner));
+    let mut elsewhere = Vec::new();
+    c.head.args.iter().for_each(|t| h.vars_of(*t, &mut elsewhere));
+    c.body.iter().enumerate().filter(|(j, _)| *j != k).for_each(|(_, x)| all(h, x, &mut elsewhere));
+    let mut before = Vec::new();
+    for b in &c.body[..k] {
+        match b {
+            BodyElem::Pos(l) => l.args.iter().for_each(|t| h.vars_of(*t, &mut before)),
+            BodyElem::Bi { op, l, .. } if *op == v.op_in || *op == v.op_is => h.vars_of(*l, &mut before),
+            BodyElem::Bi { op, l, r } if *op == v.op_eq => {
+                h.vars_of(*l, &mut before);
+                h.vars_of(*r, &mut before);
+            }
+            BodyElem::Agg(x) => h.vars_of(x.result, &mut before),
+            _ => {}
+        }
+    }
+    let mut res = Vec::new();
+    h.vars_of(a.result, &mut res);
+    let (mut corr, mut group) = (Vec::new(), Vec::new());
+    for x in inner {
+        if elsewhere.contains(&x) && !res.contains(&x) && !corr.contains(&x) && !group.contains(&x) {
+            if before.contains(&x) { corr.push(x) } else { group.push(x) }
+        }
+    }
+    let grouped = !group.is_empty();
+    corr.extend(group);
+    (corr, grouped)
+}
+
 fn set_builtin(h: &mut Heap, v: &Vocab, member: bool, l: Term, r: Term, s: &Subst) -> Result<Vec<Subst>, Beyond> {
     let (lt, rt) = (resolve(h, l, s), resolve(h, r, s));
     if !h.is_ground(rt) {
