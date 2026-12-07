@@ -165,10 +165,15 @@ impl Scope {
 /// and back after.
 pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
     let outer = Scope::swap(Scope { procs: 1, ..Scope::default() });
+    INNER.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let r = f();
+    INNER.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
     Scope::swap(outer);
     r
 }
+
+/// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
+static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// What taking base fact `l` out of the world takes out and gives, by delta (delta.rs): the keys as `--keys` says
 /// them; None where the delta declines.
@@ -2940,6 +2945,9 @@ static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 /// `tcp://HOST:PORT,...`; or ROFL_STORE `lan` (`lan:HOST,...`), where the processes find each other in the local network (lan.rs),
 /// ROFL_NODE `i/n/run` or `*/n/run` (numbered by their keys).
 fn node() -> Option<(usize, Vec<String>)> {
+    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+        return None;
+    }
     let n = std::env::var("ROFL_NODE").ok()?;
     let mut it = n.split('/');
     let i = it.next()?;
