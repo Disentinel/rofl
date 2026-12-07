@@ -5,7 +5,7 @@ use super::ask::Rows;
 use super::val;
 use std::io::{Read, Write};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg1");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg2");
 
 /// A world read back: the note, whether it was asked under a cone, and each relation's name, arity, plainness, count
 /// and rows.
@@ -71,21 +71,25 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows]) -> Vec<u64> {
         head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64]);
         head.extend_from_slice(r.rows);
     }
+    head.push(sum(&head));
     head
 }
 
-/// The words written at `path`, through a file beside it renamed over it once whole. The bytes written.
+/// The sum of a file's words, its last word: a file cut short or with a byte changed is told from the one written.
+fn sum(words: &[u64]) -> u64 {
+    words.iter().fold(0x243F_6A88_85A3_08D3, |s, &w| (s ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29))
+}
+
+/// The words written at `path`, synced. The bytes written.
 pub fn write_words(path: &str, head: &[u64]) -> std::io::Result<u64> {
-    let tmp = format!("{path}.{}", std::process::id());
     if let Some(dir) = std::path::Path::new(path).parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
+    let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
     for w in head {
         f.write_all(&w.to_le_bytes())?;
     }
     f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-    std::fs::rename(&tmp, path)?;
     Ok(head.len() as u64 * 8)
 }
 
@@ -108,6 +112,10 @@ pub fn note(path: &str) -> Result<String, String> {
 pub fn read(path: &str) -> Result<Image, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let words: Vec<u64> = bytes.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect();
+    match words.split_last() {
+        Some((&s, body)) if bytes.len() % 8 == 0 && sum(body) == s => {}
+        _ => return Err("the file is damaged: its bytes are not the ones written".into()),
+    }
     let mut i = 0;
     let mut next = || -> Result<u64, String> {
         let w = *words.get(i).ok_or("the world kept ends early")?;

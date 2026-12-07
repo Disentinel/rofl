@@ -187,6 +187,9 @@ pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
     HANDED.lock().unwrap().take()
 }
 
+/// The round of a world that asks the outside, evaluated again in this process with the answers of the last.
+static REQ_ROUND: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 static ARGV: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// the arguments `rofl mesh` was given, which a round run in a child is given again
@@ -944,7 +947,8 @@ pub fn main(args: Vec<String>) {
     if eval::trace() {
         eprintln!("rss after reading: {} MB", rss_mb());
     }
-    eprintln!(
+    // (a verb's answer is its stdout alone: what the evaluation took is `rofl mesh`'s to say)
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
         "read: {:.2} s, {} relations, {} rules, {} plans, {} arrangements, {} layers",
         t0.elapsed().as_secs_f64(),
         prog.rels.len(),
@@ -952,7 +956,7 @@ pub fn main(args: Vec<String>) {
         prog.plans.len(),
         prog.stores.len(),
         prog.strata
-    );
+    ); }
     let mut requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
@@ -1645,7 +1649,7 @@ pub fn main(args: Vec<String>) {
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
-    eprintln!(
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
         workers,
@@ -1656,7 +1660,7 @@ pub fn main(args: Vec<String>) {
         sum(|s| s.probes),
         sum(|s| s.reads),
         sum(|s| s.seal_ns) as f64 / 1e9
-    );
+    ); }
     if let Some(out) = &profile_child {
         let profs: Vec<&eval::Prof> = stats.iter().filter_map(|s| s.prof.as_deref()).collect();
         let walked: Vec<String> = trees.iter().flat_map(|t| [t.2.clone(), t.3.clone()]).filter(|x| !x.is_empty()).collect();
@@ -1962,7 +1966,7 @@ pub fn main(args: Vec<String>) {
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
     if asks_out && ticks == 0 {
-        let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0);
+        let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
         if let (Some(s), true) = (session.as_mut(), round < 32) {
             for (i, r) in prog.rels.iter().enumerate() {
                 let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
@@ -1987,6 +1991,18 @@ pub fn main(args: Vec<String>) {
                     }
                     std::fs::write(&f, text).expect("answers written");
                     if hand {
+                        // (in this process: the world evaluated again with the answers is the one handed back)
+                        let mut again: Vec<String> = argv().collect();
+                        again.push(f.to_string_lossy().into_owned());
+                        REQ_ROUND.store(round + 1, std::sync::atomic::Ordering::Relaxed);
+                        main(again);
+                        let _ = std::fs::remove_file(&f);
+                        // (what each round's scans read is the world's, kept with it)
+                        if let Some(w) = HANDED.lock().unwrap().as_mut() {
+                            let mut scans = std::mem::take(&mut s.eval.scans);
+                            scans.append(&mut w.eval.scans);
+                            w.eval.scans = scans;
+                        }
                         return;
                     }
                     let st = me().args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();

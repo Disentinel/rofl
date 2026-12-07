@@ -352,13 +352,17 @@ rofl whynot 'reaches(c, a)' --kept world.vol boot.rofl world.rofl  # the same, t
 rofl ask 'reaches(a, X)' --kept world.vol --anew                 # evaluated again from its files and kept over it
 ```
 
-F is a volume (docs/staged-evaluation.md, decision 2): opening it maps the
-file, the facts, names and witnesses are read where they lie, and nothing is
-evaluated. Every verb answers from it exactly as from the files: `why`,
-`whynot` and `excise` keep their witnesses, a `sealed(provenance)` world
-answers a `why` as it does fresh (by solving the firing again, or by the same
-refusal where it cannot), and a world that declares `asks(R)` refuses outside
-its cone as it does fresh.
+F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
+kept from, every value its rows name, each relation's rows, and the sum of all
+of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,
+`excise` and the state evaluate the world again from its files (the rows keep
+no witness), F left as it was kept, so every verb answers exactly as from the
+files, a `sealed(provenance)` world's `why` and a cone's refusal included. A
+question verb keeps its own world (no `--kept`) the same way, as
+`<slot>.mesh` under the cache, and only for `ask` and `why`; an edit is taken
+by delta by the world kept live beside it (`<slot>.mesh.live`, below). Under
+`ROFL_OLD_ENGINE=1` F is the old engine's volume (docs/staged-evaluation.md,
+decision 2), whose witnesses are read where they lie.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
