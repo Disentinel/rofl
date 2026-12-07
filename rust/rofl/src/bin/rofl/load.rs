@@ -910,10 +910,11 @@ fn state_on_mesh(o: &Opts) -> ! {
 }
 
 /// Whether mesh evaluates the world of this run.
-/// The workers mesh evaluates a world on: one where a wall the run names cuts it, so that the rows it stops with are
-/// the same each run (on several, the place a budget stops depends on how the workers raced to it).
+/// The workers mesh evaluates a world on: one where the run names a budget below the default, which is there to cut
+/// it, so that the rows it stops with are the same each run (on several, the place a budget stops depends on how the
+/// workers raced to it); a budget above the default is a ceiling, and the world takes every worker.
 fn workers(o: &Opts) -> String {
-    if o.budget != 200_000_000 || o.space.is_some() { return "1".into(); }
+    if o.budget < 200_000_000 { return "1".into(); }
     std::thread::available_parallelism().map_or(1, |n| n.get()).to_string()
 }
 
