@@ -1,0 +1,55 @@
+-- models/process/mesh-lan.rofl — whether the nodes of one world find each other in the local network (ROFL_STORE=lan,
+-- src/bin/rofl/lan.rs), and where not, which node does not hear which and why. Each node says on UDP broadcast that
+-- it listens; a node that hears a broadcast answers it straight to the node that said it. A machine is on a network;
+-- what stands in the way is said of it: its firewall closed to what comes in, a network address it sits behind (WSL2
+-- without mirrored networking), broadcasts it does not take in (a phone with its screen off). A setup is a set of
+-- machines that run one world; it starts when every node heard every other.
+-- `? starts(S)`, `? in_the_way(S, A, B, Why)`, `? unexplained(S, A, B)` (empty); `why hears(S, a, b)` is the path by which a heard b.
+
+-- the setups: Vadim's Mac, ReginaBook in WSL2 (mirrored or not), the phone in Termux
+in_setup(home, mac).
+in_setup(home, regina_wsl).
+in_setup(home, phone).
+in_setup(nat, mac).
+in_setup(nat, regina_wsl_nat).
+in_setup(firewall, mac).
+in_setup(firewall, regina_windows).
+in_setup(two_phones, phone).
+in_setup(two_phones, phone2).
+
+on_lan(mac).
+on_lan(regina_wsl).
+on_lan(regina_wsl_nat).
+on_lan(regina_windows).
+on_lan(phone).
+on_lan(phone2).
+
+behind_nat(regina_wsl_nat).
+takes_no_broadcast(phone).
+takes_no_broadcast(phone2).
+inbound_closed(regina_windows).
+
+-- what a machine can be reached at from the network: its own address, and nothing closes it
+reachable(M) :- on_lan(M), not behind_nat(M), not inbound_closed(M).
+
+-- B takes in A's broadcast; then B answers A straight, and A takes the answer in
+hears_broadcast(S, B, A) :- in_setup(S, A), reachable(A), in_setup(S, B), A != B, reachable(B), not takes_no_broadcast(B).
+hears(S, B, A) :- hears_broadcast(S, B, A).
+hears(S, A, B) :- hears_broadcast(S, B, A).
+
+deaf(S, A, B) :- in_setup(S, A), in_setup(S, B), A != B, not hears(S, A, B).
+stuck(S) :- deaf(S, _, _).
+starts(S) :- in_setup(S, _), not stuck(S).
+
+-- why A does not hear B: what stands in the way of each
+in_the_way(S, A, B, "behind NAT: its address is not where the network can reach it") :- deaf(S, A, B), behind_nat(A).
+in_the_way(S, A, B, "behind NAT: its address is not where the network can reach it") :- deaf(S, A, B), behind_nat(B).
+in_the_way(S, A, B, "its firewall closes what comes in") :- deaf(S, A, B), inbound_closed(A).
+in_the_way(S, A, B, "its firewall closes what comes in") :- deaf(S, A, B), inbound_closed(B).
+in_the_way(S, A, B, "neither takes broadcasts in") :- deaf(S, A, B), takes_no_broadcast(A), takes_no_broadcast(B).
+
+nodes(S, N) :- in_setup(S, _), N is count(M : in_setup(S, M)).
+heard_count(S, A, N) :- in_setup(S, A), N is count(B : hears(S, A, B)).
+
+-- a node that does not hear another with nothing in the way said: the model of the network is short of a fact
+unexplained(S, A, B) :- deaf(S, A, B), not in_the_way(S, A, B, _).

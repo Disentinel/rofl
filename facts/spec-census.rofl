@@ -221,6 +221,7 @@ check[checks]("rust/rofl/tests/memory_wall.rs", "a_full_memory_stops_the_next_st
 check[checks]("rust/rofl/tests/memory_wall.rs", "a_world_at_the_memory_wall_goes_on_cooled", test).
 check[checks]("rust/rofl/tests/memory_wall.rs", "the_wall_says_whose_limit_and_who_holds_it", test).
 check[checks]("rust/rofl/tests/mesh_cluster.rs", "several_processes_answer_as_one", test).
+check[checks]("rust/rofl/tests/mesh_lan.rs", "processes_found_on_broadcast_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_and_answers_whole", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_its_text_and_spills", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on_its_own", test).
@@ -1163,6 +1164,7 @@ test_file[checks]("rust/rofl/tests/login.rs").
 test_file[checks]("rust/rofl/tests/mcp.rs").
 test_file[checks]("rust/rofl/tests/memory_wall.rs").
 test_file[checks]("rust/rofl/tests/mesh_cluster.rs").
+test_file[checks]("rust/rofl/tests/mesh_lan.rs").
 test_file[checks]("rust/rofl/tests/mesh_spill.rs").
 test_file[checks]("rust/rofl/tests/mesh_witnesses.rs").
 test_file[checks]("rust/rofl/tests/openapi.rs").

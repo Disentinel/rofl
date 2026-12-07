@@ -27,6 +27,8 @@ rusqlite = { version = "0.32", features = ["bundled"], optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"], optional = true }
 # a book on Roflenox checked: Ed25519 and SHA-256 (src/roflenox.rs); already in the tree under rustls
 ring = { version = "0.17", optional = true }
+# the nodes of one world finding each other on UDP broadcast (src/bin/rofl/lan.rs): several on one machine at one port
+socket2 = { version = "0.6", features = ["all"] }
 
 # signed batches in tests/roflenox.rs
 [dev-dependencies]

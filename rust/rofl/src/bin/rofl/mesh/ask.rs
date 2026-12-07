@@ -97,6 +97,10 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
             keys.push(format!("{}({})", r.name, row.iter().map(|&v| text(v)).collect::<Vec<_>>().join(",")));
         }
     }
+    // a value's number is the order the workers met it in, which runs need not share: the answer goes by its text
+    let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
+    by.sort();
+    let (keys, rows) = by.into_iter().unzip();
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
 }
 
