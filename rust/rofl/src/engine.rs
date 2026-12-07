@@ -3429,7 +3429,7 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() {
+        if err.is_none() && POLICY_EVAL.get().is_none() {
             self.safety_kept = Some(sub);
         }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
