@@ -4428,5 +4428,16 @@ work_state(w_mesh20_release, open).
 work_needs(w_mesh20_release, w_mesh20_front_end).
 work_needs(w_mesh20_release, w_mesh20_verbs).
 work_needs(w_mesh20_release, w_mesh20_spill).
+work(w_mesh_lan,
+  "Owner, 2026-12-06: the nodes of one world on machines of one local network find each other, no list of addresses: ROFL_STORE=lan, each node an Ed25519 key, said on UDP broadcast (21066) and answered straight back (bin/rofl/lan.rs, tests/mesh_lan.rs, models/process/mesh-lan.rofl). ACCEPTANCE: the Mac and ReginaBook (WSL2, mirrored) evaluate one world together and answer as one process does.").
+work_state(w_mesh_lan, taken).
+work(w_mesh_rendezvous,
+  "Owner, 2026-12-06: nodes not in one network meet at a rendezvous at enox.dev: a Cloudflare Worker and KV holding records `key -> addresses`, each signed by its node's key (the words of bin/rofl/lan.rs) and given a time to live; no relay. A relay for nodes that cannot reach each other at all comes after.").
+work_state(w_mesh_rendezvous, open).
+work_needs(w_mesh_rendezvous, w_mesh_lan).
+work(w_node_privacy_seal,
+  "Owner, 2026-12-06, low priority (not much use to him, likely to someone): a node's seal of privacy, sealed(provenance) with asks(R) as the border of what a node exports. Missing: (1) over the network a node answers only the asks(R) it exports and refuses the rest; (2) a verdict without its proof signed by the node's Ed25519 key (as Roflenox signs), the proof ending at the node's border; (3) a budget of questions, so that the data cannot be recovered by asking around it.").
+work_state(w_node_privacy_seal, open).
+work_needs(w_node_privacy_seal, w_mesh_lan).
 -- Owner, 2026-12-06 16:40Z (card): vs_all is answered by the spill, not by a model change or a cone; checking it whole
 -- needs a VM with a disk past 100 GB, asked again before it runs.

@@ -1217,12 +1217,21 @@ pub fn main(args: Vec<String>) {
     }
     let res2 = Arc::clone(&res);
     eval::PROCS.store(workers / threads, std::sync::atomic::Ordering::Relaxed);
-    // the communication says on stdout that it awaits the others: kept off the answer
+    // the communication says on stdout how it connects to the others: kept off the answer, said on stderr but its
+    // "awaiting" every second
     #[cfg(unix)]
     let stdout_kept = node.is_some().then(|| unsafe {
-        let f = std::fs::File::open("/dev/null").expect("/dev/null");
+        let (from, to) = std::io::pipe().expect("a pipe");
         let kept = dup(1);
-        dup2(std::os::fd::AsRawFd::as_raw_fd(&f), 1);
+        dup2(std::os::fd::AsRawFd::as_raw_fd(&to), 1);
+        drop(to);
+        std::thread::spawn(move || {
+            for l in std::io::BufRead::lines(std::io::BufReader::new(from)).map_while(Result::ok) {
+                if !l.starts_with("awaiting connections") {
+                    eprintln!("connecting: {l}");
+                }
+            }
+        });
         kept
     });
     // the processes of a world wait for each other a bounded time: one that never came is said, not waited on
@@ -1241,11 +1250,18 @@ pub fn main(args: Vec<String>) {
             std::process::exit(crate::load::DEFECT);
         }));
         std::thread::spawn(move || {
-            std::thread::sleep(wait);
-            if !CONNECTED.load(std::sync::atomic::Ordering::Relaxed) {
-                eprintln!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
-                std::process::exit(3);
+            let t0 = Instant::now();
+            while t0.elapsed() < wait {
+                std::thread::sleep(std::time::Duration::from_secs(10).min(wait.saturating_sub(t0.elapsed())));
+                if CONNECTED.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                if t0.elapsed() < wait {
+                    eprintln!("process {i} of {n}: not connected to the others after {} s", t0.elapsed().as_secs());
+                }
             }
+            eprintln!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
+            std::process::exit(3);
         });
     }
     let guards = timely::execute(config, move |w| {
@@ -2755,13 +2771,33 @@ fn node_wait() -> std::time::Duration {
 static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
-/// `tcp://HOST:PORT,...`.
+/// `tcp://HOST:PORT,...`; or ROFL_STORE `lan` (`lan:HOST,...`), where the processes find each other in the local network (lan.rs),
+/// ROFL_NODE `i/n/run` or `*/n/run` (numbered by their keys).
 fn node() -> Option<(usize, Vec<String>)> {
     let n = std::env::var("ROFL_NODE").ok()?;
     let mut it = n.split('/');
-    let i: usize = it.next()?.parse().ok()?;
+    let i = it.next()?;
     let k: usize = it.next()?.parse().ok()?;
     let store = std::env::var("ROFL_STORE").unwrap_or_default();
+    if store == "lan" || store.starts_with("lan:") {
+        let seeds: Vec<String> = store.strip_prefix("lan:").unwrap_or("").split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
+        let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k)?) };
+        #[cfg(feature = "net")]
+        return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
+            Ok(found) => Some(found),
+            Err(e) => {
+                eprintln!("refused: {e}");
+                std::process::exit(2);
+            }
+        };
+        #[cfg(not(feature = "net"))]
+        {
+            let _ = (me, seeds);
+            eprintln!("refused: ROFL_STORE=lan needs the engine built with its `net` feature");
+            std::process::exit(2);
+        }
+    }
+    let i: usize = i.parse().ok()?;
     let addresses: Vec<String> = store.strip_prefix("tcp://").unwrap_or("").split(',').filter(|a| !a.is_empty()).map(str::to_string).collect();
     if addresses.len() != k || i >= k {
         eprintln!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len());

@@ -97,10 +97,10 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
             keys.push(format!("{}({})", r.name, row.iter().map(|&v| text(v)).collect::<Vec<_>>().join(",")));
         }
     }
-    // in the order of their keys, whichever worker held each
+    // a value's number is the order the workers met it in, which runs need not share: the answer goes by its text
     let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
-    by.sort_by(|a, b| rofl::term::cmp_js(&a.0, &b.0));
-    let (keys, rows): (Vec<String>, Vec<Vec<String>>) = by.into_iter().unzip();
+    by.sort();
+    let (keys, rows) = by.into_iter().unzip();
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
 }
 
