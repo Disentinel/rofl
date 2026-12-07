@@ -320,7 +320,7 @@ the kept world took 1 file by delta: pay.js (scanned again) (1 facts out, 4 over
 ```
 $ rofl ask 'risky(N)' --budget 1000 @js shop.rofl
 [partial answer: the rows below may be short of the whole answer]
-? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1, 0)
+? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1001, 1000)
 [partial: the step budget of 1000 steps was spent; --budget sets it, a larger one goes further]
 $ echo $?
 5

@@ -67,7 +67,7 @@ For a program, `--json` prints the same answer as one object a line:
 <!-- BEGIN run guide/examples/first: rofl ask 'risky(N)' --json @js shop.rofl -->
 ```
 $ rofl ask 'risky(N)' --json @js shop.rofl
-{"keys":["risky[main](\"checkout\")","risky[main](\"charge\")"],"ok":true,"partial":false,"places":{},"rows":[["\"checkout\""],["\"charge\""]],"shrugs":[],"vars":["N"]}
+{"keys":["risky[main](\"charge\")","risky[main](\"checkout\")"],"ok":true,"partial":false,"places":{},"rows":[["\"charge\""],["\"checkout\""]],"shrugs":[],"vars":["N"]}
 ```
 <!-- END run -->
 
@@ -311,7 +311,7 @@ is given a budget far too small for it:
 ```
 $ rofl ask 'risky(N)' --budget 1000 @js shop.rofl
 [partial answer: the rows below may be short of the whole answer]
-? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1, 0)
+? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1001, 1000)
 [partial: the step budget of 1000 steps was spent; --budget sets it, a larger one goes further]
 $ echo $?
 5
