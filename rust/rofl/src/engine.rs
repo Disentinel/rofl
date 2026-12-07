@@ -19,6 +19,7 @@ use crate::store::{
     NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
+use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
 
 mod datastrat;
 mod pages;
@@ -704,8 +705,76 @@ pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::Atom
 /// is a sixteenth of the memory it may use; else the world is cooled.
 pub static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-/// How often the watcher looks at the memory, in milliseconds.
-pub const WATCH_EVERY_MS: u64 = 20;
+/// How often the watcher looks at the memory, in milliseconds: 20, or `ROFL_WATCH_MS` (a test sets it to 1).
+pub fn watch_every_ms() -> u64 {
+    static MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *MS.get_or_init(|| std::env::var("ROFL_WATCH_MS").ok().and_then(|v| v.parse().ok()).filter(|&m| m > 0).unwrap_or(20))
+}
+
+/// THE SPILL (the mesh engine; bin/rofl/seed.rs, bin/rofl/mesh/spill.rs). Past the memory it may use, a world is not
+/// stopped while there is disk: what it wrote once and only reads after (a column, `arena::appended`) goes to files
+/// of the spill directory mapped shared, whose pages the system writes back, drops and reads again, and the heap
+/// keeps the rest. The bytes the spill ever wrote, the bytes on disk now and at most.
+pub static SPILL_WRITTEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static SPILL_HELD: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+pub static SPILL_PEAK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// A spill file could not be had: the disk under the spill directory is full (or keeps no more than its reserve).
+/// Only then does the memory wall stop the mesh engine.
+pub static SPILL_DISK_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The process spills past the wall (the mesh engine sets it): the kernel's evaluation it runs (a world loaded) puts
+/// its columns on disk at the wall and goes on, and stops there only when the disk is full too.
+pub static WALL_SPILLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to a page).
+pub fn spill_min() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_MIN").ok().and_then(|v| parse_bytes(&v)).map_or(64 << 10, |n| n.clamp(4096, 1 << 20) as usize))
+}
+/// The free space a spill leaves on its disk: 1 GiB, or `ROFL_SPILL_RESERVE` bytes.
+pub fn spill_reserve() -> u64 {
+    static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(1 << 30, |n| n.max(0) as u64))
+}
+/// The directory spill files are made in (and unlinked from at once): the temporary one (`TMPDIR`), or `/var/tmp`
+/// where that is a file system in memory.
+pub fn spill_dir() -> &'static std::path::Path {
+    static D: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    D.get_or_init(|| {
+        let t = std::env::temp_dir();
+        // (a temporary directory in memory is no place to spill to: /var/tmp, which is on disk, where it is)
+        if in_memory(&t) && !in_memory(std::path::Path::new("/var/tmp")) {
+            return std::path::PathBuf::from("/var/tmp");
+        }
+        t
+    })
+}
+
+/// Whether the directory is a file system held in memory (tmpfs, ramfs: Linux).
+#[cfg(target_os = "linux")]
+fn in_memory(p: &std::path::Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = std::ffi::CString::new(p.as_os_str().as_bytes()) else { return false };
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: a valid C string and a zeroed statfs written by the call
+    (unsafe { libc::statfs(c.as_ptr(), &mut st) } == 0) && matches!(st.f_type as i64, 0x0102_1994 | 0x8584_58f6)
+}
+#[cfg(not(target_os = "linux"))]
+fn in_memory(_: &std::path::Path) -> bool {
+    false
+}
+/// A size as `ROFL_MEMORY` and the spill's knobs take it: bytes, or a number with K, M, G or T (powers of 1024).
+pub fn parse_bytes(s: &str) -> Option<i64> {
+    let s = s.trim();
+    let (num, mul) = match s.char_indices().find(|(_, c)| c.is_ascii_alphabetic()) {
+        Some((i, _)) => {
+            let unit = s[i..].trim_end_matches(['b', 'B', 'i']).to_ascii_uppercase();
+            let m: i64 = match unit.as_str() { "" => 1, "K" => 1 << 10, "M" => 1 << 20, "G" => 1 << 30, "T" => 1 << 40, _ => return None };
+            (&s[..i], m)
+        }
+        None => (s, 1),
+    };
+    let n: f64 = num.trim().parse().ok()?;
+    (n >= 0.0).then_some((n * mul as f64) as i64)
+}
 pub static MEMORY_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -2572,6 +2641,87 @@ impl Eval {
         Term::var(self.h.intern(&name))
     }
 
+    /// A widened cell's hole as an engine that evaluated elsewhere found it: the value it closed on, its widenings
+    /// and its narrowings, for a whynot to say.
+    /// A subsumptive cell another evaluator found in conflict: its parties, for a whynot.
+    pub fn conflict_mark(&mut self, marker: Term, parties: Vec<Term>) {
+        self.lat.pass.conflict_marks.insert(marker, parties);
+    }
+
+    /// A lattice cell left unknown, reached by `rule` from the cell `from`, for an engine that evaluates elsewhere.
+    pub fn cell_reached(&mut self, cell: (Sym, Sym, &[Term]), from: (Sym, Sym, &[Term]), rule: Sym) {
+        let f = Unknown::Cell((from.0, from.1, from.2.into()));
+        self.lat.carry.unknown.entry(f.clone()).or_insert(None);
+        self.lat.carry.unknown.insert(Unknown::Cell((cell.0, cell.1, cell.2.into())), Some((f, rule)));
+    }
+
+    /// An unknown (a cell, or a tuple) reached by `rule` from another, for an engine that evaluates elsewhere.
+    pub fn unknown_via(&mut self, to: (bool, Sym, Sym, &[Term]), from: (bool, Sym, Sym, &[Term]), rule: Sym) {
+        let mk = |(c, r, b, a): (bool, Sym, Sym, &[Term])| match (c, a.is_empty()) {
+            (true, true) => Unknown::Rel(r),
+            (true, false) => Unknown::Cell((r, b, a.into())),
+            _ => Unknown::Tuple(r, b, a.into()),
+        };
+        let f = mk(from);
+        self.lat.carry.unknown.entry(f.clone()).or_insert(None);
+        let e = self.lat.carry.unknown.entry(mk(to)).or_insert(None);
+        if e.is_none() {
+            *e = Some((f, rule));
+        }
+    }
+
+    pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
+        self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
+    }
+
+    /// A value of a subsumptive relation that `by` dominates by `rule`, for an engine that evaluates elsewhere.
+    pub fn sub_beaten(&mut self, rel: Sym, persp: Sym, args: &[Term], by: FactId, rule: Sym) {
+        let Some(sub) = self.lat.algebra(rel).sub.clone() else { return };
+        let k = sub.keylen.min(args.len());
+        let ck: LatKey = (rel, persp, args[..k].into());
+        let d: Box<[Term]> = args[k..].into();
+        self.lat.pass.sub_by_of.entry(by).or_default().push(d.clone());
+        self.lat.pass.sub_by.insert((ck, d), (by, rule));
+    }
+
+    /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
+    /// judged), for an engine that evaluates the prepared rules elsewhere.
+    pub fn judged_refusal(&mut self) -> Option<String> {
+        match self.refuse_tags().and_then(|_| self.refuse_lattices()).and_then(|_| self.refuse_aggregates()).and_then(|_| self.check_wants()) {
+            Ok(()) => None,
+            Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
+            Err(_) => Some("program rejected".into()),
+        }
+    }
+
+    /// The stock evaluator's refusal of a program its stratum table cannot order (`stratum(Rel, N)`, as evaluated
+    /// elsewhere), for an engine that evaluates the prepared rules elsewhere.
+    pub fn strata_refusal(&mut self, table: &[(Sym, i64)]) -> Option<String> {
+        self.derived_rels = self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next).map(|r| r.clause.head.rel).collect();
+        let compared: HashSet<Sym> = self.lat.subs().filter(|(_, x)| !x.reads.is_empty()).map(|(p, _)| p).collect();
+        let readers = self.shrug_readers.clone();
+        let stratified = |r: &Rc<ERule>| {
+            readers.contains(&r.id) || compared.contains(&r.clause.head.rel) && r.clause.head.temporal != Temporal::Next || r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict
+        };
+        let safe: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe).cloned().collect();
+        let mono: Vec<Rc<ERule>> = safe.iter().filter(|r| !stratified(r)).cloned().collect();
+        let strat_rules: Vec<Rc<ERule>> = safe.iter().filter(|r| stratified(r)).cloned().collect();
+        let mut strat: HashMap<Sym, i64> = HashMap::new();
+        for &(r, n) in table {
+            let e = strat.entry(r).or_insert(n);
+            *e = (*e).max(n);
+        }
+        self.rank_counting(&mut strat);
+        let t = strat.clone();
+        self.rank_unknown_cone(&mut strat);
+        let r = self.check_agg_strata(&strat, &strat_rules).and_then(|_| self.check_lattice_strata(&strat, &strat_rules)).and_then(|_| self.check_unranked_negation(&t, &strat_rules, &mono));
+        match r {
+            Ok(()) => None,
+            Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
+            Err(_) => Some("program rejected".into()),
+        }
+    }
+
     pub fn reprepare(&mut self) {
         let keep = std::mem::take(&mut self.diags);
         self.prepare();
@@ -3898,6 +4048,17 @@ impl Eval {
         self.end_pass(outcome, &strat_rules)
     }
 
+    /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
+    /// (rust/mesh, which evaluates the world itself and says its whys as this engine does).
+    pub fn rounds_by_name(&mut self) -> HashMap<String, u32> {
+        let _ = self.peel_ahead();
+        let rounds = match &self.peeled {
+            Some(p) => p.1.clone(),
+            None => return HashMap::new(),
+        };
+        rounds.into_iter().map(|(k, v)| (self.h.name(k).to_string(), v)).collect()
+    }
+
     /// The rounds are the rules' alone unless the data ranks a component: peeled once while the rules stand, for this
     /// world and its forks (the books name relations in the heap: a fork made after shares the names). Some: the
     /// rules alone stall, with what was peeled.
@@ -4947,6 +5108,11 @@ impl Eval {
             return Ok(self.store.partial_eval);
         }
         Ok(self.run()?.partial)
+    }
+
+    /// The rules of the aliases read from their sources, kept aside and not fired here.
+    pub fn alias_rules(&self) -> &[Rc<ERule>] {
+        &self.alias_rules
     }
 
     /// The relations answered on demand: a fact for each call, so a row is what some rule asked of it.
@@ -6205,6 +6371,17 @@ impl Eval {
         self.cut_by(self.v.space_reason)
     }
 
+    /// A world the mesh engine stopped at the memory wall: its hole, as a wall here writes it.
+    pub fn memory_walled(&mut self) {
+        self.memory_hit = true;
+        let _ = self.wall_hole("budget_exhausted");
+    }
+
+    /// Whether the memory wall stopped this world, here or in the mesh engine.
+    pub fn memory_hit(&self) -> bool {
+        self.memory_hit || self.memory_cut()
+    }
+
     /// The world stopped at the memory wall (`MEMORY_FULL`).
     pub fn memory_cut(&self) -> bool {
         self.cut_by(self.v.memory_reason)
@@ -6228,7 +6405,7 @@ impl Eval {
                 LARGE_MOVED.store(to_disk(), Relaxed);
                 SEAL_PAGES.store(true, Relaxed);
                 MEMORY_FULL.store(false, Relaxed);
-                std::thread::sleep(std::time::Duration::from_millis(3 * WATCH_EVERY_MS));
+                std::thread::sleep(std::time::Duration::from_millis(3 * watch_every_ms()));
                 return Ok(());
             }
             // (a seal asked is made where the round files its news: until then the wall gives an eighth more)
@@ -6242,6 +6419,12 @@ impl Eval {
                 return Ok(());
             }
             SEAL_PAGES.store(false, Relaxed);
+            // (where the caller spills, as the mesh engine does as it loads its world, the wall stops nothing while
+            // the disk takes the columns: the world goes on, slower)
+            if WALL_SPILLS.load(Relaxed) && !SPILL_DISK_FULL.load(Relaxed) {
+                MEMORY_FULL.store(false, Relaxed);
+                return Ok(());
+            }
         }
         self.memory_hit = true;
         MEMORY_STOPPED.store(true, Relaxed);
@@ -12836,6 +13019,21 @@ impl Eval {
     }
 
     /// The rule as written (an alias is explained from its source), renamed apart, with its head unified with `lit`.
+    /// The rules that conclude `rel`, an alias's readers among them (whynot's walk, `crate::wn`).
+    pub fn rules_of(&self, rel: Sym) -> Vec<Rc<ERule>> {
+        self.rules.iter().chain(&self.alias_rules).filter(|r| r.clause.head.rel == rel).cloned().collect()
+    }
+
+    /// A rule as written, where it reads an alias.
+    pub fn written(&self, id: Sym) -> Option<Clause> {
+        self.alias_orig.get(&id).cloned()
+    }
+
+    /// Whether a literal of `rel` is not read off stored facts alone: an alias, a closure, a call answered on demand.
+    pub fn read_beyond_store(&mut self, l: &Lit) -> bool {
+        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.demand.rules(l.rel).is_some()
+    }
+
     fn unify_written_head(&mut self, r: &ERule, lit: &Lit) -> (Clause, Option<Subst>) {
         let written = self.alias_orig.get(&r.id).cloned();
         let rn = self.rename_clause(written.as_ref().unwrap_or(&r.clause));
@@ -13699,12 +13897,12 @@ fn rename_term(h: &mut Heap, t: Term, n: u64) -> Term {
     }
 }
 
-fn rename_lit(h: &mut Heap, l: &mut Lit, n: u64) {
+pub(crate) fn rename_lit(h: &mut Heap, l: &mut Lit, n: u64) {
     l.persp = rename_term(h, l.persp, n);
     l.args = l.args.iter().map(|a| rename_term(h, *a, n)).collect();
 }
 
-fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
+pub(crate) fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
     for b in body.iter_mut() {
         match b {
             BodyElem::Pos(l) | BodyElem::Neg(l) => rename_lit(h, l, n),
@@ -14120,13 +14318,13 @@ pub fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, 
 /// aggregate comes (`plan_body_plain`); or such a positive past a negation
 /// too, which waits until what it reads is bound (`whynot_plan`).
 #[derive(Clone, Copy, PartialEq)]
-enum Hold {
+pub(crate) enum Hold {
     Nothing,
     Cross,
     Near,
 }
 
-fn plan_order_with(
+pub(crate) fn plan_order_with(
     h: &Heap,
     must_bind: &[Term],
     body: &[BodyElem],
@@ -15533,81 +15731,6 @@ enum WnTask {
     Unpath(String),
 }
 
-/// What a line of `whynot`'s walk is, at which level, and for a failed
-/// premise how many premises follow it (src/aggeval.ts `WnMark`).
-#[derive(Clone, Copy, PartialEq)]
-enum WnKind { Rule, NoHead, Info, Premise, NoFail, Leaf, Cut }
-type WnMark = (WnKind, usize, usize);
-type WnLine = (String, Option<WnMark>);
-
-/// A chain the walk cut short, or a rule it found no failure of: farther than
-/// every chain that ends.
-const WN_FAR: usize = 1_000_000;
-
-/// The lines a whynot prints: every one under `all`, else the nearest failure.
-fn wn_shown(lines: Vec<WnLine>, all: bool) -> Vec<String> {
-    let kept = if all { None } else { Some(wn_nearest(&lines)).filter(|k| k.len() < lines.len()) };
-    match kept {
-        Some(kept) => kept.into_iter().map(|i| lines[i].0.clone()).chain(["  (every failure: --all)".to_string()]).collect(),
-        None => lines.into_iter().map(|l| l.0).collect(),
-    }
-}
-
-/// THE NEAREST FAILURE of a whynot's walk: the lines kept. A chain costs the
-/// premises it leaves unmet: at each rule those after the one it failed at,
-/// and one at its end, a premise nothing supports, a negation blocked or a
-/// builtin false. The rule and the failure of least cost are kept, the first
-/// of equal ones, with the matches that rule did not follow. The walk is
-/// written in preorder, so a line's parts come after it: they are costed from
-/// the last line up, with no frame per level (src/aggeval.ts `wnNearest`).
-fn wn_nearest(ls: &[WnLine]) -> Vec<usize> {
-    let n = ls.len();
-    let mut parent: Vec<Option<usize>> = vec![None; n];
-    let (mut premise_at, mut rule_at): (HashMap<usize, usize>, HashMap<usize, usize>) = (HashMap::new(), HashMap::new());
-    for (i, (_, m)) in ls.iter().enumerate() {
-        let Some((k, level, _)) = *m else { continue };
-        parent[i] = match k {
-            WnKind::Rule | WnKind::NoHead | WnKind::Leaf | WnKind::Cut if level > 1 => premise_at.get(&(level - 1)).copied(),
-            WnKind::Rule | WnKind::NoHead | WnKind::Leaf | WnKind::Cut => Some(n),
-            _ => rule_at.get(&level).copied(),
-        };
-        match k {
-            WnKind::Rule => { rule_at.insert(level, i); }
-            WnKind::Premise => { premise_at.insert(level, i); }
-            _ => {}
-        }
-    }
-    let mut best: Vec<Option<usize>> = vec![None; n + 1];
-    let mut cost: Vec<usize> = vec![usize::MAX; n + 1];
-    for i in (0..n).rev() {
-        let (Some((k, _, left)), Some(p)) = (ls[i].1, parent[i]) else { continue };
-        let c = match k {
-            WnKind::Info => continue,
-            WnKind::Leaf => 1,
-            WnKind::Rule => best[i].map_or(WN_FAR, |_| cost[i]),
-            WnKind::Premise => left + best[i].map_or(1, |_| cost[i]),
-            _ => WN_FAR,
-        };
-        if c <= cost[p] {
-            cost[p] = c;
-            best[p] = Some(i);
-        }
-    }
-    let mut kept = Vec::new();
-    let mut at = best[n];
-    while let Some(i) = at {
-        kept.push(i);
-        if matches!(ls[i].1, Some((WnKind::Rule, _, _))) {
-            let mut j = i + 1;
-            while matches!(ls.get(j), Some((_, Some((WnKind::Info, _, _))))) {
-                kept.push(j);
-                j += 1;
-            }
-        }
-        at = best[i];
-    }
-    kept
-}
 
 /// A by-file walk (`whynot_files`): the files by key prefix, each file's
 /// failures, and the premise the walk first parted at.
@@ -16530,6 +16653,47 @@ impl Eval {
     /// silently elided when the key does not parse back — a premise key is the
     /// store's spelling and the parser is the only thing that decides whether
     /// it is also a question.
+    /// A why's count of renamed variables set to `n`, the count before returned: the single-step whynots of one why
+    /// number their variables on from each other, as `why_text` numbers them.
+    /// A tuple of `rel` in `book` another evaluator left unknown, noted as this evaluation notes its own: what a
+    /// `why` or a `whynot` reads of it is not known.
+    pub fn give_unknown(&mut self, rel: &str, book: &str, args: &[Term]) {
+        let (r, b) = (self.h.intern(rel), self.h.intern(book));
+        let u = Unknown::Tuple(r, b, args.to_vec().into_boxed_slice());
+        if self.note_unknown(u.clone(), None) {
+            self.lat.carry.spread.insert(u);
+        }
+    }
+
+    pub fn renames_from(&mut self, n: u64) -> u64 {
+        std::mem::replace(&mut self.rename_counter, n)
+    }
+
+    /// For each premise of rule `id` as written, its place in the order the rule's firings keep their premises.
+    pub fn plan_places(&self, id: &str) -> Option<Vec<usize>> {
+        let r = self.rules.iter().find(|r| self.h.name(r.id) == id)?;
+        let key = |b: &BodyElem| -> Vec<u64> {
+            match b {
+                BodyElem::Pos(l) | BodyElem::Neg(l) => [matches!(b, BodyElem::Neg(_)) as u64, l.rel as u64, l.persp.bits()].into_iter().chain(l.args.iter().map(|a| a.bits())).collect(),
+                BodyElem::Bi { op, l, r } => vec![2, *op as u64, l.bits(), r.bits()],
+                BodyElem::Agg(a) => vec![3, a.result.bits(), a.at as u64],
+            }
+        };
+        let ks: Vec<Vec<u64>> = r.plan.iter().map(key).collect();
+        let mut used = vec![false; ks.len()];
+        r.clause.body.iter().map(|b| {
+            let k = key(b);
+            let j = (0..ks.len()).find(|&j| !used[j] && ks[j] == k)?;
+            used[j] = true;
+            Some(j)
+        }).collect()
+    }
+
+    /// The single-step whynot a why inlines under a negation that held, its variables numbered on from the why's.
+    pub fn neg_demo_text(&mut self, key: &str) -> Option<String> {
+        self.neg_demo(key)
+    }
+
     fn neg_demo(&mut self, key: &str) -> Option<String> {
         let lit = self.parse_lit(key).ok()?;
         let b = WhynotBounds { max_depth: 1, max_nodes: 64, all: true };

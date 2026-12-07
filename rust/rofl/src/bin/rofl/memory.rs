@@ -96,7 +96,32 @@ fn footprint() -> Option<i64> {
     None
 }
 
+/// What this process alone holds that the system counts against it: its physical footprint (macOS), its anonymous
+/// and shared resident memory (Linux). A page of a file mapped shared, a spilled column's, is neither.
+fn own_footprint() -> Option<i64> {
+    footprint().or_else(|| Some(own()).filter(|&b| b > 0))
+}
+
+/// THE BUDGET FORCED (`ROFL_MEMORY=2G`): the memory this process may use is that, against what it alone holds,
+/// whatever the machine or its container has; the edge where the system kills stays the system's. So the spill (and
+/// any wall) is met on any machine, as a test and a small box need.
+fn forced() -> Option<Measure> {
+    let budget = rofl::engine::parse_bytes(&std::env::var("ROFL_MEMORY").ok()?).filter(|&b| b > 0)?;
+    own_footprint()?;
+    let _ = MEMORY_WHOSE.set(format!("the budget ROFL_MEMORY gives this process ({})", if budget < 1 << 30 { format!("{} MB", budget >> 20) } else { crate::load::gb(budget) }));
+    let sys = system();
+    Some(Box::new(move || {
+        let u = own_footprint()?;
+        let edge = sys.as_ref().and_then(|m| m()).map_or(i64::MAX, |(used, _, edge, mine)| edge - (used - mine).max(0));
+        Some((u, budget, edge.max(budget), u))
+    }))
+}
+
 fn measure() -> Option<Measure> {
+    forced().or_else(system)
+}
+
+fn system() -> Option<Measure> {
     if let Some((dir, limit, v2)) = cgroup() {
         let keys: &[&str] = if v2 { &["anon", "shmem"] } else { &["total_rss", "total_shmem"] };
         stat(&dir, keys)?;
@@ -147,7 +172,7 @@ pub fn watch(answers: Option<bool>) {
                     std::process::exit(crate::load::PARTIAL);
                 }
             }
-            std::thread::sleep(std::time::Duration::from_millis(rofl::engine::WATCH_EVERY_MS));
+            std::thread::sleep(std::time::Duration::from_millis(rofl::engine::watch_every_ms()));
         }
     });
 }

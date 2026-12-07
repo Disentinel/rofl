@@ -41,7 +41,7 @@ function world(dir: string): Set<string> {
   const model = roles ? ['--budget', '4000000000', '--space', '40000000', '@' + path.join(tree, 'domains/cs/software/code/lang/js/oxc.files')]
     : ['@' + path.join(tree, 'domains/cs/software/code/lang/js/js.files')];
   const out = execFileSync(rofl, ['load', ...model, facts], { maxBuffer: 1 << 30, encoding: 'utf8' });
-  return new Set(out.split('\n').flatMap((l) => /^([a-z_]\w*(?:\[\w+\])?\(.*\)) tick /.exec(l)?.[1] ?? []));
+  return new Set(out.split('\n').flatMap((l) => /^([a-z_]\w*(?:\[\w+\])?\(.*\))$/.exec(l)?.[1] ?? []));
 }
 
 const scanned = (f: string) => /^((ast|str)_\w+\[code\]|\w+\[(ast_oxc|fs)\])/.test(f);

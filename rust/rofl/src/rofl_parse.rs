@@ -1368,7 +1368,7 @@ impl Rows {
     }
 }
 
-fn unescape_col(v: &str) -> String {
+pub fn unescape_col(v: &str) -> String {
     if !v.contains('\\') { return v.to_string(); }
     let mut o = String::with_capacity(v.len());
     let mut it = v.chars();

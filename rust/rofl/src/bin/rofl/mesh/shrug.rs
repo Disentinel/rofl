@@ -1,0 +1,389 @@
+//! THE SHRUG ROWS, `shrug(Target, Reason, Meta)` in `[$kernel]`, as the current engine writes them after an
+//! evaluation (shrug.rofl declares the reasons): each hole target with its cause's reason; each tuple a hole left
+//! out, `inherited` from the holes it rests on; each atom the alternating fixpoint left undefined, a `paradox` over
+//! the relations of its negative cycle; an `unknown` row a book wrote itself, `given`.
+use crate::mesh::plan::{Program, RRule, RB};
+use crate::mesh::val::{self, Val};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::mesh::HashSet;
+
+fn shown(v: Val) -> String {
+    let mut s = String::new();
+    val::dict().show(v, &mut s);
+    s
+}
+
+fn list(vs: &[Val]) -> Val {
+    let d = val::dict();
+    vs.iter().rev().fold(d.atom("$nil"), |t, v| d.func(d.atom("$cons"), &[*v, t]))
+}
+
+fn sorted(mut vs: Vec<Val>) -> Vec<Val> {
+    vs.sort_by_cached_key(|v| shown(*v));
+    vs.dedup();
+    vs
+}
+
+/// A tuple as a shrug names it: a lattice's closed values are the lattice's.
+pub fn node(prog: &Program, rel: usize, row: &[Val]) -> Val {
+    let r = prog.rels.iter().find(|x| x.fin == Some(rel)).unwrap_or(&prog.rels[rel]);
+    target(&r.name, row)
+}
+
+/// An atom of `rel` in its book: itself in main, `in(Book, Atom)` in another.
+pub fn target(rel: &str, row: &[Val]) -> Val {
+    let d = val::dict();
+    let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
+    // a conclusion of the next tick is named as the fact it stages
+    let name = name.strip_suffix("@next").unwrap_or(name);
+    let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
+    in_book(book, atom)
+}
+
+fn in_book(book: &str, atom: Val) -> Val {
+    let d = val::dict();
+    if book == "main" {
+        atom
+    } else {
+        d.func(d.atom("in"), &[d.atom(book), atom])
+    }
+}
+
+fn plain(rel: &str) -> String {
+    rel.replacen("$wfs[", "[", 1)
+}
+
+/// The relations on a negative cycle each relation rests on: a component of the rules' graph with a negation or an
+/// aggregate read inside it, reached from the relation.
+fn negative_cycles(rules: &[RRule]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut edges: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
+    fn reads(body: &[RB], out: &mut Vec<(String, bool)>, neg: bool) {
+        for b in body {
+            match b {
+                RB::Pos(l) => out.push((plain(&l.rel), neg)),
+                RB::Neg(l) => out.push((plain(&l.rel), true)),
+                RB::Agg(a) => reads(&a.body, out, true),
+                RB::Op(..) => {}
+            }
+        }
+    }
+    for r in rules {
+        let e = edges.entry(plain(&r.head.rel)).or_default();
+        reads(&r.body, e, false);
+    }
+    let reach = |from: &str| -> BTreeSet<String> {
+        let mut seen = BTreeSet::from([from.to_string()]);
+        let mut todo = vec![from.to_string()];
+        while let Some(x) = todo.pop() {
+            for (y, _) in edges.get(&x).into_iter().flatten() {
+                if seen.insert(y.clone()) {
+                    todo.push(y.clone());
+                }
+            }
+        }
+        seen
+    };
+    let all: BTreeMap<String, BTreeSet<String>> = edges.keys().map(|k| (k.clone(), reach(k))).collect();
+    let same = |a: &str, b: &str| all.get(a).is_some_and(|x| x.contains(b)) && all.get(b).is_some_and(|x| x.contains(a));
+    let on_neg: BTreeSet<String> = edges.iter().flat_map(|(h, es)| es.iter().filter(|(b, n)| *n && same(h, b)).flat_map(|(b, _)| [h.clone(), b.clone()]).collect::<Vec<_>>()).collect();
+    // every relation of a component that holds a negative edge
+    let on_neg: BTreeSet<String> = all.keys().filter(|k| on_neg.iter().any(|n| same(k, n))).cloned().collect();
+    all.into_iter().map(|(k, r)| (k, r.into_iter().filter(|x| on_neg.contains(x)).collect())).collect()
+}
+
+/// The holes of the ticks before this one: no shrug of this tick roots in them.
+pub static PAST_HOLES: std::sync::OnceLock<HashSet<(Val, Val)>> = std::sync::OnceLock::new();
+
+pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
+    let d = val::dict();
+    let mut out: Vec<[Val; 3]> = Vec::new();
+    let inherited = d.atom("inherited");
+    // the holes: the roots are those of a reason of their own
+    let mut holes: Vec<(Val, String)> = Vec::new();
+    if let Some(h) = prog.hole {
+        for r in results[h].2.chunks(2) {
+            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) {
+                continue;
+            }
+            if let Some(c) = d.text(r[1]) {
+                holes.push((r[0], c));
+            }
+        }
+    }
+    // a rule's fault into a lattice is its cell's: the cell is the root
+    let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
+    let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
+    for (a, b) in prog.edges.lock().unwrap().iter() {
+        if a != b {
+            by.entry(*a).or_default().push(*b);
+        }
+    }
+    let cause: HashSet<(Val, &str)> = holes.iter().map(|(t, c)| (*t, c.as_str())).collect();
+    let onto_cell = |t: Val, c: &str| is(t, "$rule") && by.get(&t).is_some_and(|n| n.iter().any(|x| (is(*x, "$lattice") || is(*x, "$cell")) && cause.contains(&(*x, c))));
+    let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
+    let from_all = d.func(d.atom("from"), &[list(&roots)]);
+    let internal = |x: Val| -> Option<String> {
+        let Some(val::Entry::Func(n, _)) = d.get(x) else { return None };
+        let t = d.text(n)?;
+        (t.contains('$') && !t.starts_with("$rule") && !t.starts_with("$cell") && !t.starts_with("$lattice") && !t.starts_with("$sealed")).then_some(t)
+    };
+    // the roots that are faults of the rules a relation rests on, through every rule that concludes it
+    let rests_on = |name: &str| -> Vec<Val> {
+        use crate::mesh::plan::B;
+        let of = |name: &str| -> HashSet<usize> { prog.rels.iter().enumerate().filter(|(_, r)| r.name.split('[').next() == Some(name)).map(|(i, _)| i).collect() };
+        // a relation a child evaluation made (`p$wfs`) rests on what its own relation does
+        let mut seen = of(name);
+        if seen.is_empty() {
+            seen = of(name.split('$').next().unwrap_or(name));
+        }
+        let mut todo: Vec<usize> = seen.iter().copied().collect();
+        // the nearest faults: layer by layer back from the relation, the first layer that meets one
+        while !todo.is_empty() {
+            let mut ids: HashSet<String> = HashSet::default();
+            let mut next = Vec::new();
+            for r in std::mem::take(&mut todo) {
+                next.extend(prog.thrs.iter().filter(|t| t.cnt == r).map(|t| t.of));
+                for rule in prog.rules.iter().filter(|x| x.head.rel == r) {
+                    let mut words = rule.text.split_whitespace();
+                    ids.extend(words.next().map(str::to_string));
+                    if words.next() == Some("of") {
+                        ids.extend(words.next().map(str::to_string));
+                    }
+                    for b in &rule.body {
+                        match b {
+                            B::Pos(a) | B::Neg(a) => next.push(a.rel),
+                            B::Agg(n, _) => next.push(prog.aggs[*n].of),
+                            B::Op(..) => {}
+                        }
+                    }
+                }
+            }
+            let met: Vec<Val> = roots.iter().copied().filter(|t| matches!(d.get(*t), Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$rule") && a.len() == 1 && d.text(a[0]).is_some_and(|id| ids.contains(&id)))).collect();
+            if !met.is_empty() {
+                return met;
+            }
+            todo = next.into_iter().filter(|x| seen.insert(*x)).collect();
+        }
+        Vec::new()
+    };
+    // the roots of a node: every target it reaches back to that nothing reached
+    let from_of = |n: Val| -> Val {
+        if !by.contains_key(&n) {
+            return from_all;
+        }
+        let mut seen = HashSet::from_iter([n]);
+        let mut todo = vec![n];
+        let mut sinks = Vec::new();
+        while let Some(x) = todo.pop() {
+            // a hole of a reason of its own is a root, whatever it rests on in turn
+            if x != n && roots.contains(&x) {
+                sinks.push(x);
+                continue;
+            }
+            match by.get(&x) {
+                Some(next) => {
+                    for y in next {
+                        if seen.insert(*y) {
+                            todo.push(*y);
+                        }
+                    }
+                }
+                // a row of a relation the engine made for itself is no root of its own: the faults of the rules
+                // it rests on are
+                None if internal(x).is_some() => sinks.extend(rests_on(&internal(x).unwrap())),
+                None => sinks.push(x),
+            }
+        }
+        if sinks.is_empty() {
+            return from_all;
+        }
+        d.func(d.atom("from"), &[list(&sorted(sinks))])
+    };
+    for (t, c) in &holes {
+        let Some(reason) = rofl::shrug::reason_of(c) else { continue };
+        let meta = match reason {
+            "inherited" => from_of(*t),
+            "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::mesh::label::LABEL_REGIONS)]),
+            "budget" if c == "memory_exhausted" => {
+                use std::sync::atomic::Ordering::Relaxed;
+                d.func(d.atom("spent"), &[d.atom("bytes"), val::int(rofl::engine::MEMORY_USED.load(Relaxed)), val::int(rofl::engine::MEMORY_LIMIT.load(Relaxed))])
+            }
+            "budget" => d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
+            "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),
+            "conflict" => d.func(d.atom("parties"), &[list(&sorted(prog.conflicts.lock().unwrap().get(t).cloned().unwrap_or_default()))]),
+            // a widened cell: the value it closed on
+            "widened" => match prog.frozen.iter().find(|((r, k), _)| crate::mesh::eval::lattice_term(&prog.rels[*r].name, k) == *t) {
+                Some((_, v)) => d.func(d.atom("within"), &[*v]),
+                None => d.atom(c),
+            },
+            // what lives elsewhere: the address it lives at
+            "federation" => d.func(d.atom("at"), &[match d.get(*t) {
+                Some(val::Entry::Func(_, a)) if !a.is_empty() => a[0],
+                _ => *t,
+            }]),
+            _ => d.atom(c),
+        };
+        out.push([*t, d.atom(reason), meta]);
+    }
+    // the undefined atoms, and the unknowns a book wrote itself
+    let mut decided: HashSet<Val> = HashSet::default();
+    let cycles = negative_cycles(rules);
+    let mut unknown_rows: Vec<[Val; 3]> = Vec::new();
+    for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("unknown[") && r.arity == 1) {
+        let book = r.name.trim_start_matches("unknown[").trim_end_matches(']');
+        for v in results[i].2.iter() {
+            let t = in_book(book, *v);
+            let row = if undefined.contains(&(r.name.clone(), *v)) {
+                // the relations of the negative cycles the atom's relation rests on
+                let rel = match d.get(*v) {
+                    Some(val::Entry::Func(n, _)) => d.text(n).unwrap_or_default(),
+                    _ => d.text(*v).unwrap_or_default(),
+                };
+                let names: Vec<Val> = cycles.get(&format!("{rel}[{book}]")).into_iter().flatten().map(|x| d.atom(x.split('[').next().unwrap_or(x))).collect();
+                [t, d.atom("paradox"), d.func(d.atom("cycle"), &[list(&sorted(names))])]
+            } else {
+                [t, d.atom("given"), d.atom(if stated.contains(&(r.name.clone(), *v)) { "stated" } else { "concluded" })]
+            };
+            decided.insert(t);
+            unknown_rows.push(row);
+        }
+    }
+    // what a hole left out
+    let mut tuples: Vec<Val> = Vec::new();
+    for (rel, rows) in unk {
+        let r = &prog.rels[*rel];
+        if r.name.starts_with('$') || r.name.contains("[$") || r.name.contains("$wfs[") {
+            continue;
+        }
+        if r.arity == 0 {
+            tuples.push(target(&r.name, &[]));
+        } else {
+            // an open answer left unknown is unknown at its open places
+            let (any, unk) = (crate::mesh::eval::any(), crate::mesh::eval::unk());
+            tuples.extend(rows.chunks(r.arity).map(|row| target(&r.name, &row.iter().map(|&v| if v == any { unk } else { v }).collect::<Vec<_>>())));
+        }
+    }
+    // a lattice's cell left unknown is withdrawn
+    let held: HashSet<Val> = holes.iter().map(|(t, _)| *t).collect();
+    let mut cells: Vec<(Val, Val)> = Vec::new();
+    for (rel, rows) in unk {
+        let r = &prog.rels[*rel];
+        if let (Some(_), Some(k), true) = (&r.lat, r.own, r.arity > 0) {
+            cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (crate::mesh::eval::lattice_term(&r.name, &row[..k]), target(&r.name, row))).filter(|c| !held.contains(&c.0)));
+        }
+    }
+    for (c, t) in cells {
+        out.push([c, inherited, from_of(t)]);
+    }
+    for t in sorted(tuples).into_iter().filter(|t| !decided.contains(t)) {
+        out.push([t, inherited, from_of(t)]);
+    }
+    out.extend(unknown_rows);
+    let mut seen = HashSet::default();
+    out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
+}
+
+fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::mesh::plan::T>>) {
+    match b {
+        RB::Pos(l) if l.rel.starts_with(rel) && !under => out.push(l.args.clone()),
+        RB::Pos(l) if l.rel.starts_with(rel) => out.push(l.args.clone()),
+        RB::Neg(l) if l.rel.starts_with(rel) => out.push(l.args.clone()),
+        RB::Agg(a) => a.body.iter().for_each(|x| reads(x, rel, true, out)),
+        _ => {}
+    }
+}
+
+fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
+    use crate::mesh::plan::T;
+    let d = val::dict();
+    match t {
+        T::Var(_) => true,
+        T::Const(c) => *c == v,
+        T::Func(f, args) => matches!(d.get(v), Some(val::Entry::Func(g, vs)) if g == *f && vs.len() == args.len() && args.iter().zip(vs.iter()).all(|(a, x)| fits(a, *x))),
+    }
+}
+
+/// WHAT A READER OF SHRUG OR UNKNOWN READ TOO EARLY, which the current engine refuses: an `unknown(A)` read under
+/// not or in an aggregate, of a relation that itself reads unknown; a shrug row that came or went after its readers
+/// fired, which one of them could read.
+#[allow(clippy::too_many_arguments)]
+pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
+    let d = val::dict();
+    // strict readers of unknown, by the relation of the atom they read
+    let mut strict = Vec::new();
+    for r in rules {
+        for b in &r.body {
+            match b {
+                RB::Neg(l) if l.rel.starts_with("unknown[") => strict.push(l.args.clone()),
+                RB::Agg(a) => a.body.iter().for_each(|x| reads(x, "unknown[", true, &mut strict)),
+                _ => {}
+            }
+        }
+    }
+    let reads_unknown = |rel: &str| rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
+        let mut v = Vec::new();
+        reads(b, "unknown[", false, &mut v);
+        !v.is_empty()
+    }));
+    let mut late_meta: Vec<String> = Vec::new();
+    for (rel, rows) in unk {
+        let r = &prog.rels[*rel];
+        if r.arity == 0 || !reads_unknown(&r.name) {
+            continue;
+        }
+        let name = r.name.split('[').next().unwrap_or_default();
+        for row in rows.chunks(r.arity) {
+            let a = d.func(d.atom(name), row);
+            if strict.iter().any(|s| s.len() == 1 && fits(&s[0], a)) {
+                late_meta.push(crate::mesh::why::text(prog, *rel, row));
+            }
+        }
+    }
+    late_meta.sort();
+    if let Some(w) = late_meta.first() {
+        return Some(format!("program rejected: unknown is read under not or in an aggregate of {w}, which itself reads unknown"));
+    }
+    let mut readers = Vec::new();
+    for r in rules {
+        r.body.iter().for_each(|b| reads(b, "shrug[$kernel]", false, &mut readers));
+    }
+    if readers.is_empty() {
+        return None;
+    }
+    let now: Vec<Val> = rows(prog, rules, results, unk, undefined, stated);
+    let now: Vec<[Val; 3]> = now.chunks(3).map(|r| [r[0], r[1], r[2]]).collect();
+    let given: Vec<[Val; 3]> = given.chunks(3).map(|r| [r[0], r[1], r[2]]).collect();
+    let (now_set, given_set): (HashSet<[Val; 3]>, HashSet<[Val; 3]>) = (now.iter().copied().collect(), given.iter().copied().collect());
+    let mut moved: Vec<[Val; 3]> = now.iter().filter(|r| !given_set.contains(*r)).copied().collect();
+    let mut gone: Vec<[Val; 3]> = given.iter().filter(|r| !now_set.contains(*r)).copied().collect();
+    gone.sort_by_cached_key(|r| r.iter().map(|v| shown(*v)).collect::<Vec<_>>());
+    moved.extend(gone);
+    for row in moved {
+        if readers.iter().any(|l| l.len() == 3 && l.iter().zip(row).all(|(t, v)| fits(t, v))) {
+            let what = if now_set.contains(&row) { "leaves without an answer" } else { "answers after it read the shrug" };
+            return Some(format!("program rejected: shrug is read of {}, which a rule that reads shrug {what}", shown(row[0]).replace(", ", ",")));
+        }
+    }
+    None
+}
+
+/// Whether a world's rules read what `late` judges: the shrug rows, or `unknown` under not or in an aggregate.
+pub fn judged(rules: &[RRule]) -> bool {
+    rules.iter().any(|r| r.body.iter().any(|b| {
+        let mut v = Vec::new();
+        reads(b, "shrug[$kernel]", false, &mut v);
+        if let RB::Neg(l) = b {
+            if l.rel.starts_with("unknown[") {
+                return true;
+            }
+        }
+        if let RB::Agg(a) = b {
+            let mut u = Vec::new();
+            a.body.iter().for_each(|x| reads(x, "unknown[", true, &mut u));
+            if !u.is_empty() {
+                return true;
+            }
+        }
+        !v.is_empty()
+    }))
+}

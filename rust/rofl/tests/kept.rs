@@ -79,9 +79,24 @@ fn rofl_in(bin: &str, dir: &Dir, cache: &Path, brk: Option<&str>, args: &[&str])
     rofl_env(bin, dir, cache, &[], brk, args)
 }
 
+thread_local! {
+    /// The case runs on the old engine (`ROFL_OLD_ENGINE`): what it checks is the old engine's kept volume, taken by
+    /// delta, which mesh does otherwise (its kept world is rows, an edit taken by the live world: a_verb_keeps_its_world_by_itself)
+    /// and which goes with the old engine.
+    static OLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The cases of the old engine's kept volume (`OLD`).
+const OLD_CASES: [&str; 7] = [
+    "a_nearest_moved_goes_by_delta", "a_cut_world_takes_a_file_read_above_the_cut", "a_nearest_row_gone_and_back_goes_by_delta",
+    "edits_by_delta_are_the_fresh_world", "mixed_files_at_random", "the_disk_cap_stops_and_a_larger_one_goes_on",
+    "a_cone_grown_below_the_cut_takes_its_lemmas_again",
+];
+
 fn rofl_env(bin: &str, dir: &Dir, cache: &Path, env: &[(&str, String)], brk: Option<&str>, args: &[&str]) -> Ran {
     let mut c = Command::new(bin);
     c.args(args).current_dir(&dir.0).env("XDG_CACHE_HOME", cache).env_remove("ROFL_BREAK").env_remove("ROFL_CACHE_GB").envs(env.iter().map(|(k, v)| (*k, v)));
+    if OLD.get() { c.env("ROFL_OLD_ENGINE", "1"); }
     if let Some(b) = brk { c.env("ROFL_BREAK", b); }
     // the memory is the machine's: a neighbour's run that fills it stops this one, which keeps nothing and is run
     // again; thirty times in all the runs of this process, so that a world short of memory by itself ends
@@ -120,7 +135,7 @@ fn implicit(cache: &Path) -> Vec<(PathBuf, u64)> {
     use std::os::unix::fs::MetadataExt;
     free_lock(cache, true);
     let Ok(rd) = std::fs::read_dir(cache.join("rofl/worlds")) else { return Vec::new() };
-    let mut v: Vec<(PathBuf, u64)> = rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vol")).map(|e| (e.path(), e.metadata().unwrap().ino())).collect();
+    let mut v: Vec<(PathBuf, u64)> = rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vol" || x == "mesh")).map(|e| (e.path(), e.metadata().unwrap().ino())).collect();
     v.sort();
     v
 }
@@ -456,7 +471,10 @@ fn a_verb_keeps_its_world_by_itself(brk: Option<&str>) -> Result<(), String> {
         || format!("second run, wanted the kept world as it was: {} {:?} {:?}, kept {:?} then {kept:?}", second.code, second.out, second.err, implicit(&cache)))?;
     d.append("rules.rofl", "calls(zebra, yak).\n");
     let third = ask(brk);
-    ensure(third.code == 0 && third.out.contains("X = yak") && third.err.contains("took 1 file by delta: rules.rofl") && implicit(&cache) != kept,
+    // (the old engine's volume takes the file by delta and is kept again; mesh's rows are stale, the live world takes it)
+    let by_delta = third.err.contains("took 1 file by delta: rules.rofl") && implicit(&cache) != kept;
+    let live = third.err.contains("rules.rofl changed since it was kept") && third.err.contains("to stay live");
+    ensure(third.code == 0 && third.out.contains("X = yak") && (by_delta || live),
         || format!("after an edit: {} {:?} {:?}", third.code, third.out, third.err))?;
     let fourth = ask(brk);
     ensure(fourth.out == third.out && fourth.err.is_empty(), || format!("after the edit, again: {:?} {:?}", fourth.out, fourth.err))
@@ -569,14 +587,15 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
         }
         (temps, hs.into_iter().map(|h| h.join().unwrap()).collect())
     });
-    let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")));
+    // (mesh's rows are written under `<world>.<pid>.part`)
+    let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")) || (new.ends_with(".mesh") && pid.parse::<u32>().is_ok()));
     ensure(!temps.is_empty() && temps.iter().all(own), || format!("the writers wrote under {temps:?}, not each under its own name"))?;
     for r in &runs {
         ensure(r.code == 0 && r.out == runs[0].out && r.err.is_empty(), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
     }
     free_lock(&cache, true);
     let left = files_in(&cache);
-    ensure(left.len() == 1 && left[0].0.ends_with(".vol"), || format!("eight cold runs left {left:?}"))?;
+    ensure(left.len() == 1 && (left[0].0.ends_with(".vol") || left[0].0.ends_with(".mesh")), || format!("eight cold runs left {left:?}"))?;
     let kept = implicit(&cache);
     let next = rofl(&d, brk, &["ask", "reaches(a, X)", "boot.rofl", "rules.rofl"]);
     ensure(next.out == runs[0].out && next.err.is_empty() && implicit(&cache) == kept, || format!("the run after: {:?} {:?}", next.out, next.err))
@@ -750,15 +769,16 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     d.write("big.rofl", &format!("{big}reach(X, Y) :- edge(X, Y).\n"));
     let worlds = d.0.join("cache/rofl/worlds");
     let temps = || -> Vec<String> {
-        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol") && n != "keeping.lock").collect()).unwrap_or_default()
+        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol") && !n.ends_with(".mesh") && n != "keeping.lock").collect()).unwrap_or_default()
     };
     // a writer, by the process named in what it writes (`<world>.<pid>.new.<pid>.part`): the run, or the child it left
-    let writer = |n: &str| n.split_once(".vol.").and_then(|(_, r)| r.split('.').next()?.parse::<i32>().ok());
+    let writer = |n: &str| n.split_once(".vol.").or_else(|| n.split_once(".mesh.")).and_then(|(_, r)| r.split('.').next()?.parse::<i32>().ok());
     let kill = |n: &str| if let Some(pid) = writer(n) {
         // SAFETY: a signal to a process of this test's, then signal 0 until it is gone
         unsafe {
             libc::kill(pid, libc::SIGKILL);
-            while libc::kill(pid, 0) == 0 {
+            // (the writer may be the run itself, a child of this test's: reaped here, or it stays a zombie)
+            while libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) != pid && libc::kill(pid, 0) == 0 {
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }
@@ -970,6 +990,7 @@ fn but_ids(state: &str) -> Vec<String> {
 /// debug build is too slow for a test: optimised builds only.)
 #[test]
 fn js_sources_edited_go_by_delta() {
+    OLD.set(true);
     if cfg!(debug_assertions) {
         return;
     }
@@ -1012,6 +1033,7 @@ fn js_sources_edited_go_by_delta() {
 /// the host's string cuts were, is taken by delta too.
 #[test]
 fn a_string_edited_goes_by_delta() {
+    OLD.set(true);
     if cfg!(debug_assertions) {
         return;
     }
@@ -1057,6 +1079,7 @@ fn a_string_edited_goes_by_delta() {
 /// fresh one, whatever the storeroom holds.
 #[test]
 fn a_renamed_local_keeps_its_ids() {
+    OLD.set(true);
     let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
     let brk = planted.as_deref();
     let d = Dir::new("rename");
@@ -1087,7 +1110,10 @@ fn a_renamed_local_keeps_its_ids() {
 fn a_kept_world_answers_and_refuses_as_docs_cli_says() {
     // a fault planted by scripts/agg_breaks.ts reaches every binary a case runs
     let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
-    let bad: Vec<String> = CASES.iter().filter_map(|(name, f)| f(planted.as_deref()).err().map(|e| format!("{name}: {e}"))).collect();
+    let bad: Vec<String> = CASES.iter().filter_map(|(name, f)| {
+        OLD.set(OLD_CASES.contains(name));
+        f(planted.as_deref()).err().map(|e| format!("{name}: {e}"))
+    }).collect();
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 

@@ -95,6 +95,9 @@ pub struct Session {
     pub asks: i64,
     /// The profile of the first evaluation was written (`profile_wants`): it is written once.
     pub profiled: bool,
+    /// What the rounds after an evaluation loaded (a scanner's facts, an adapter's answers), copied here when it is
+    /// Some: an engine that evaluates elsewhere loads it there.
+    pub captured: Option<String>,
     /// the volumes this world was opened from, the whole one first and the one it was opened from last
     pub kept: crate::volume::Chain,
     /// where wants go when the caller does not wait for them (`rofl serve`, src/adapter.rs `Post`); none, and an
@@ -241,7 +244,7 @@ impl Session {
     pub fn open(seed_json: &str, budget: i64) -> Result<Session, String> {
         let mut l = crate::load(seed_json, budget)?;
         l.eval.store.journal.seeded();
-        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
     }
 
     /// A world from a kept image (`crate::image`): an evaluated world opens evaluated.
@@ -258,7 +261,7 @@ impl Session {
         if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
             eval.unknowns_from(o.unknowns)?;
         }
-        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
@@ -390,7 +393,7 @@ impl Session {
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
         }
-        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, kept: o.chain, post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default() })
     }
 
     /// AN EMPTY WORLD with the kernel's bootstrap tables and nothing else —
@@ -402,7 +405,7 @@ impl Session {
         let v = Vocab::new(&mut h);
         let mut store = Store::new();
         bootstrap_kernel(&mut h, &v, &mut store);
-        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
     /// A world of one's own, as a LAYER over this one. The first fork freezes
@@ -414,7 +417,7 @@ impl Session {
         self.eval.settle_provenance();
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
-        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
     /// Add base facts, written as ROFL. What they add is not visible to a
@@ -565,6 +568,10 @@ impl Session {
 
     /// `load_delta`, with `given` put as given facts beside what `src` states: the lemmas of a file (`as_staged`).
     pub fn load_delta_given(&mut self, src: &str, who: Option<&str>, given: &[(Sym, Sym, Vec<Term>)]) -> Result<(usize, Addition), Vec<String>> {
+        if let Some(c) = self.captured.as_mut() {
+            c.push_str(src);
+            c.push('\n');
+        }
         self.told(crate::journal::Verb::LoadDelta, |s| s.load_delta_untold(src, who, given))
     }
 
@@ -1712,6 +1719,19 @@ impl Session {
     /// and an instrument that answers it by damaging its subject has only one
     /// use.
     pub fn excise(&mut self, query: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        self.excisable(query)?;
+        let before = self.visible();
+        let mut scratch = self.fork();
+        scratch.retract(query)?;
+        scratch.evaluate().map_err(|h| describe(&h))?;
+        let after = scratch.visible();
+        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
+        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
+        Ok((removed, added))
+    }
+
+    /// Whether `query` names a base fact an excise may take out of this world.
+    pub fn excisable(&mut self, query: &str) -> Result<(), String> {
         self.eval.settle_assertions();
         self.eval.store.unordered = false;
         let (id, key) = self.ground_fact(query, "excise")?;
@@ -1723,14 +1743,13 @@ impl Session {
         if self.eval.cone.is_some() && !self.eval.pruned.is_empty() {
             return Err(EXCISE_UNDER_ASKS.to_string());
         }
-        let before = self.visible();
-        let mut scratch = self.fork();
-        scratch.retract(query)?;
-        scratch.evaluate().map_err(|h| describe(&h))?;
-        let after = scratch.visible();
-        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
-        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
-        Ok((removed, added))
+        Ok(())
+    }
+
+    /// The relations an excise does not show: the kernel's own ledgers, as `visible` leaves them out.
+    pub fn ledgers(&self) -> std::collections::HashSet<String> {
+        let v = &self.eval.v;
+        v.reserved_set.iter().copied().chain([v.stratum, v.unstratified]).map(|r| self.eval.h.name(r).to_string()).collect()
     }
 
     /// The keys a caller can see: the kernel's own ledgers are the engine
@@ -1934,7 +1953,7 @@ impl Session {
             if !lows.contains_key(file) {
                 let mut eval = self.eval.thaw(&texts[file], &st).map_err(|e| crate::describe(&e))?;
                 eval.demand.asking = false;
-                lows.insert(file.to_string(), Session { eval, dangling: 0, asks: 0, profiled: true, kept: Default::default(), post: None, sent: Default::default() });
+                lows.insert(file.to_string(), Session { eval, dangling: 0, asks: 0, profiled: true, captured: None, kept: Default::default(), post: None, sent: Default::default() });
             }
             let low = lows.get_mut(file).expect("put above");
             let pad = &line[..line.len() - body.len()];
@@ -2048,7 +2067,7 @@ impl Session {
         let e = &self.eval;
         (s.eval.space, s.eval.mode, s.eval.retain_ticks, s.eval.cost.on_hot) = (e.space, e.mode, e.retain_ticks, e.cost.on_hot);
         s.eval.scans = std::mem::take(&mut self.eval.scans);
-        (s.dangling, s.asks) = (self.dangling, self.asks);
+        (s.dangling, s.asks, s.captured) = (self.dangling, self.asks, self.captured.take());
         *self = s;
         crate::watch::arrive(self, watched);
         trim_heap();
@@ -2060,6 +2079,11 @@ impl Session {
     /// command with the path as its last argument, all of them at once; what each prints is loaded as ROFL by delta,
     /// with `scan_done(Kind, Path, Clauses)` or `scan_failed(Kind, Path, Message)` beside it. The number of requests run:
     /// none means the world asks for nothing more.
+    /// One round of what an evaluation asked of the outside: the scans it requests and the wants it sends, how many.
+    pub fn requests_round(&mut self) -> Result<usize, String> {
+        Ok(self.scan_requests()? + self.adapter_wants()?)
+    }
+
     pub fn scan_requests(&mut self) -> Result<usize, String> {
         let main = self.eval.v.main;
         // each argument as written back (`js`, `"a.js"`) and as its text (`js`, `a.js`)

@@ -9506,6 +9506,18 @@ export function timedControl(...a: Parameters<typeof checkWorld>): { v: string |
   return { v: checkWorld(...a), ms: Date.now() - t };
 }
 
+/** THE CONTROL ON THE OLD ENGINE (`ROFL_OLD_ENGINE`, which the planted faults are written in): the goldens are mesh's,
+ *  which the old engine does not answer alike on every world, so the control is what the world says with no break
+ *  planted, and a break must say its sign where the control does not. */
+export function timedOldControl(w: World): { v: string[] | string; ms: number } {
+  const t = Date.now();
+  let v: string[] | string;
+  try { const rs = answerRust(w); v = rs ? [...rs.problems, ...rs.alarms] : 'no Rust binary'; } catch (e) { v = (e as Error).message.split('\n')[0]; }
+  return { v, ms: Date.now() - t };
+}
+const OLD = !!process.env.ROFL_OLD_ENGINE;
+const says = (said: string[], sign: string): boolean => said.some((s) => s.startsWith(`${sign}[`) || s.includes(sign));
+
 // the durations of the last run, which only order the work: kept beside the
 // binary they were measured with, and nothing is decided by them
 const TIMES = path.join(ROOT, 'rust/target/breaks/agg-breaks-times.json');
@@ -9689,9 +9701,10 @@ if (isMain) {
     // one task per break and world, the slowest of the last run first: a
     // break that runs a world to its budget is most of the wall time
     type Job = { key: string; task: Task };
-    const jobs: Job[] = controls.map((w) => ({ key: `control/${w.name}`, task: { mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] } }));
+    const control = (w: World): Task => OLD ? { mod: self, fn: 'timedOldControl', args: [w] } : { mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] };
+    const jobs: Job[] = controls.map((w) => ({ key: `control/${w.name}`, task: control(w) }));
     for (const w of new Set(chosen.flatMap((b) => wsOf(b).filter((x) => b.expect[x.name] === CUT)))) {
-      jobs.push({ key: `capped/${w.name}`, task: { mod: self, fn: 'timedControl', args: [{ ...w, cap: CAP }, want.get(w.name), false] } });
+      jobs.push({ key: `capped/${w.name}`, task: control({ ...w, cap: CAP }) });
     }
     // the cargo tests: each run once with no break, then once per break that names it
     const tests = [...new Set(chosen.flatMap((b) => Object.keys(b.expect).map((n) => TESTS[n]).filter(Boolean)))];
@@ -9718,8 +9731,22 @@ if (isMain) {
       { env: { ROFL_PROFILE: 'breaks', ROFL_BREAK: '', ROFL_KERNEL_OVERRIDE: '', ROFL_BOOT: '', ROFL_READER: '', ROFL_TREE: '' } });
     const res = new Map<string, unknown>();
     order.forEach((i, k) => { res.set(jobs[i].key, ran[k].v); past[jobs[i].key] = ran[k].ms; });
-    for (const w of controls) { const r = res.get(`control/${w.name}`); if (r !== null) bad.push(`control, no break planted: ${r}`); }
-    for (const [k, r] of res) if (k.startsWith('capped/') && r !== null) bad.push(`control under the cap of ${CAP} steps: ${r}`);
+    if (OLD) {
+      for (const [k, r] of res) {
+        if (!k.startsWith('control/') && !k.startsWith('capped/') || k.startsWith('control/test:')) continue;
+        if (typeof r === 'string') bad.push(`control, no break planted: ${k.split('/')[1]}: ${r}`);
+        else if (k.startsWith('capped/') && says(r as string[], CUT)) bad.push(`control under the cap of ${CAP} steps: ${k.split('/')[1]} is cut`);
+      }
+      chosen.forEach((b) => {
+        for (const w of wsOf(b)) {
+          const said = res.get(`control/${w.name}`);
+          if (Array.isArray(said) && b.expect[w.name] !== CUT && says(said, b.expect[w.name])) bad.push(`${b.id}: ${w.name} says ${b.expect[w.name]} with no break planted`);
+        }
+      });
+    } else {
+      for (const w of controls) { const r = res.get(`control/${w.name}`); if (r !== null) bad.push(`control, no break planted: ${r}`); }
+      for (const [k, r] of res) if (k.startsWith('capped/') && r !== null) bad.push(`control under the cap of ${CAP} steps: ${r}`);
+    }
     chosen.forEach((b, i) => {
       const p = plants[i];
       if (p instanceof Error) { out.push({ lines: [], bad: [`${b.id}: ${p.message}`] }); return; }

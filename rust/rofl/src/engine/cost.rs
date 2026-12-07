@@ -692,6 +692,16 @@ impl Eval {
         out
     }
 
+    /// The kernel's profile alone, for an engine that evaluates the world elsewhere and profiles it itself.
+    pub fn kernel_profile(&mut self) -> String {
+        let Some(k) = self.kernel_eval.clone() else { return String::new() };
+        let mut sub = k.1.clone();
+        sub.h = std::mem::take(&mut self.h);
+        let out = sub.kernel_profile_text();
+        self.h = std::mem::take(&mut sub.h);
+        out
+    }
+
     /// THE KERNEL'S OWN PROGRAM PROFILED: this evaluation's `profile_text` (it is safety.rofl's), then
     /// `program[profile](R, safety)` for each of its rules and their reflection as the world's `premise_lit` and
     /// `conclusion_lit` would carry it, `kernel_premise[profile](R, K, L)` and `kernel_head[profile](R, L)`, since

@@ -54,13 +54,29 @@ fn count(n: isize) {
 /// disk leaves a block in the heap instead of failing a write into it.
 #[cfg(unix)]
 mod large {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     /// The blocks by address: their length, whether a file holds them, and whether they are a column's
     /// (`rofl::arena::appending`), which alone goes on disk.
     static BLOCKS: std::sync::Mutex<std::collections::BTreeMap<usize, (usize, bool, bool)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
     pub const LARGE: usize = 1 << 20;
+
+    /// THE SPILL'S SMALLER COLUMNS (`rofl::engine::spill_min`): with the data on disk, a column of `SPILL_MIN` bytes
+    /// or more is a block too, so that a world of many relations, each column under a megabyte, still leaves the
+    /// heap. `SMALL` is set once such a block is made: from then on a block smaller than `LARGE` is looked for when
+    /// freed. Both are set before the allocator reads them (`init`): a lookup of the environment allocates.
+    static SPILL_MIN: AtomicUsize = AtomicUsize::new(LARGE);
+    static SMALL: AtomicBool = AtomicBool::new(false);
+
+    pub fn init() {
+        SPILL_MIN.store(rofl::engine::spill_min().min(LARGE), Ordering::Relaxed);
+        let _ = rofl::engine::spill_dir();
+        let _ = rofl::engine::spill_reserve();
+        if let Some(n) = std::env::var("ROFL_SPILL_FILES").ok().and_then(|v| v.parse::<usize>().ok()) {
+            FILES_LEFT.store(n.min(usize::MAX - 1), Ordering::Relaxed);
+        }
+    }
 
     fn blocks() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<usize, (usize, bool, bool)>> {
         BLOCKS.lock().unwrap_or_else(|e| e.into_inner())
@@ -70,26 +86,77 @@ mod large {
         size >= LARGE && align <= 4096
     }
 
-    /// A file of `len` bytes, its space taken, unlinked: its descriptor.
+    /// Whether a block of `size` made now is a column that goes on disk although under `LARGE`.
+    pub fn spills(size: usize, align: usize) -> bool {
+        size >= SPILL_MIN.load(Ordering::Relaxed) && align <= 4096 && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) && rofl::arena::appending()
+    }
+
+    /// The least size a block of this allocator may have: what a free below it never looks up.
+    pub fn floor() -> usize {
+        if SMALL.load(Ordering::Relaxed) { SPILL_MIN.load(Ordering::Relaxed) } else { LARGE }
+    }
+
+    /// A file of `len` bytes, its space taken, unlinked: its descriptor. None, and the disk said full, where the
+    /// space cannot be taken or taking it would leave less than the spill's reserve free: a page of a file mapped
+    /// whose space was never taken is a SIGBUS when the disk fills, the process killed without a word.
     unsafe fn file(len: usize) -> Option<i32> {
         use std::os::unix::ffi::OsStrExt;
         static N: AtomicUsize = AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let full = || {
+            rofl::engine::SPILL_DISK_FULL.store(true, Ordering::Relaxed);
+            None
+        };
+        let path = rofl::engine::spill_dir().join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
         let fd = libc::open(c.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_CLOEXEC, 0o600);
         if fd < 0 {
-            return None;
+            return full();
         }
         libc::unlink(c.as_ptr());
+        let mut st: libc::statvfs = std::mem::zeroed();
+        let free = if libc::fstatvfs(fd, &mut st) == 0 { st.f_bavail as u64 * st.f_frsize as u64 } else { u64::MAX };
+        if free < len as u64 + rofl::engine::spill_reserve() || brk_disk_full() {
+            libc::close(fd);
+            return full();
+        }
         #[cfg(target_os = "linux")]
         let sized = libc::posix_fallocate(fd, 0, len as libc::off_t) == 0;
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
+        let sized = {
+            let mut fs = libc::fstore_t { fst_flags: libc::F_ALLOCATEALL, fst_posmode: libc::F_PEOFPOSMODE, fst_offset: 0, fst_length: len as libc::off_t, fst_bytesalloc: 0 };
+            libc::fcntl(fd, libc::F_PREALLOCATE, &mut fs) != -1 && libc::ftruncate(fd, len as libc::off_t) == 0
+        };
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let sized = libc::ftruncate(fd, len as libc::off_t) == 0;
         if !sized {
             libc::close(fd);
-            return None;
+            return full();
         }
         Some(fd)
+    }
+
+    /// A planted full disk, for the test of the spill's last wall: `ROFL_SPILL_FILES=n` lets n spill files be made.
+    static FILES_LEFT: AtomicUsize = AtomicUsize::new(usize::MAX);
+
+    fn brk_disk_full() -> bool {
+        let mut n = FILES_LEFT.load(Ordering::Relaxed);
+        while n != usize::MAX {
+            if n == 0 {
+                return true;
+            }
+            match FILES_LEFT.compare_exchange(n, n - 1, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return false,
+                Err(m) => n = m,
+            }
+        }
+        false
+    }
+
+    fn spilled(len: usize) {
+        use std::sync::atomic::Ordering::Relaxed;
+        rofl::engine::SPILL_WRITTEN.fetch_add(len as u64, Relaxed);
+        let now = rofl::engine::SPILL_HELD.fetch_add(len as i64, Relaxed) + len as i64;
+        rofl::engine::SPILL_PEAK.fetch_max(now, Relaxed);
     }
 
     pub unsafe fn alloc(size: usize) -> *mut u8 {
@@ -111,24 +178,32 @@ mod large {
         if fd.is_none() {
             libc::madvise(p, len, libc::MADV_HUGEPAGE);
         }
+        if fd.is_some() {
+            spilled(len);
+        }
+        if size < LARGE {
+            SMALL.store(true, Ordering::Relaxed);
+        }
         blocks().insert(p as usize, (len, fd.is_some(), column));
         p as *mut u8
     }
 
-    /// Whether `p` is a large block, let go if so.
+    /// Whether `p` is a block, let go if so.
     pub unsafe fn free(p: *mut u8) -> bool {
-        let Some((len, _, _)) = blocks().remove(&(p as usize)) else { return false };
+        let Some((len, disk, _)) = blocks().remove(&(p as usize)) else { return false };
         libc::munmap(p as *mut libc::c_void, len);
+        if disk {
+            rofl::engine::SPILL_HELD.fetch_sub(len as i64, Ordering::Relaxed);
+        }
         true
     }
 
     /// Whether `p` is a large block a file holds.
-    #[cfg(test)]
-    pub fn on_disk(p: *mut u8) -> bool {
+    pub fn on_disk(p: *const u8) -> bool {
         blocks().get(&(p as usize)).is_some_and(|e| e.1)
     }
 
-    /// The length of the large block at `p`, if it is one.
+    /// The length of the block at `p`, if it is one.
     pub fn len(p: *mut u8) -> Option<usize> {
         blocks().get(&(p as usize)).map(|e| e.0)
     }
@@ -175,6 +250,7 @@ mod large {
                 if q != libc::MAP_FAILED {
                     e.1 = true;
                     moved += e.0;
+                    spilled(e.0);
                 }
             }
         }
@@ -186,7 +262,7 @@ unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         count(l.size() as isize);
         #[cfg(unix)]
-        if large::takes(l.size(), l.align()) {
+        if large::takes(l.size(), l.align()) || large::spills(l.size(), l.align()) {
             return large::alloc(l.size());
         }
         MiMalloc.alloc(l)
@@ -194,35 +270,51 @@ unsafe impl GlobalAlloc for Counting {
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         count(-(l.size() as isize));
         #[cfg(unix)]
-        if large::takes(l.size(), l.align()) && large::free(p) {
+        if l.size() >= large::floor() && l.align() <= 4096 && large::free(p) {
             return;
         }
         MiMalloc.dealloc(p, l)
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
         #[cfg(unix)]
-        if large::takes(l.size(), l.align()) || large::takes(n, l.align()) {
-            let was = large::takes(l.size(), l.align()).then(|| large::len(p)).flatten();
-            if was.is_some_and(|len| n <= len && large::takes(n, l.align())) {
-                count(n as isize - l.size() as isize);
-                return p;
-            }
-            if was.is_some() && large::takes(n, l.align()) && !(rofl::arena::appending() && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
-                if let Some(q) = large::grow(p, n) {
+        {
+            let was = if l.size() >= large::floor() && l.align() <= 4096 { large::len(p) } else { None };
+            let block = large::takes(n, l.align()) || large::spills(n, l.align());
+            if was.is_some() || block {
+                // (kept in place while it fits and stays a block: a spilled column grown within its pages)
+                if was.is_some_and(|len| n <= len && n >= large::floor()) {
                     count(n as isize - l.size() as isize);
-                    return q;
+                    return p;
                 }
+                if was.is_some() && large::takes(n, l.align()) && !(rofl::arena::appending() && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
+                    if let Some(q) = large::grow(p, n) {
+                        count(n as isize - l.size() as isize);
+                        return q;
+                    }
+                }
+                let q = self.alloc(Layout::from_size_align_unchecked(n, l.align()));
+                if !q.is_null() {
+                    std::ptr::copy_nonoverlapping(p, q, l.size().min(n));
+                    self.dealloc(p, l);
+                }
+                return q;
             }
-            let q = self.alloc(Layout::from_size_align_unchecked(n, l.align()));
-            if !q.is_null() {
-                std::ptr::copy_nonoverlapping(p, q, l.size().min(n));
-                self.dealloc(p, l);
-            }
-            return q;
         }
         count(n as isize - l.size() as isize);
         MiMalloc.realloc(p, l, n)
     }
+}
+
+/// The spill's knobs read before the allocator reads them.
+#[cfg(unix)]
+pub fn init_spill() {
+    large::init();
+}
+
+/// Whether the block at `p` lies in a spill file (bin/rofl/mesh/spill.rs asks before it moves a column).
+#[cfg(unix)]
+pub fn on_disk(p: *const u8) -> bool {
+    large::on_disk(p)
 }
 
 /// What `rofl::engine::LARGE_TO_DISK` calls.
@@ -522,7 +614,7 @@ mod tests {
     fn the_wall_moves_a_column_to_disk_and_leaves_a_table() {
         use super::large;
         use std::sync::atomic::Ordering::Relaxed;
-        let on_disk = |p: *const u32| large::on_disk(p as *mut u8);
+        let on_disk = |p: *const u32| large::on_disk(p as *const u8);
         let mut column: Vec<u32> = rofl::arena::appended(|| (0..1 << 20).collect());
         let table: Vec<u32> = (0..1 << 20).collect();
         let at = column.as_ptr();

@@ -432,6 +432,42 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
     if orphans && late {
         sweep_orphans(dir);
     }
+    make_room(dir, kept, &new, bytes, chain, orphans).inspect_err(|_| {
+        let _ = std::fs::remove_file(&new);
+    })?;
+    std::fs::rename(&new, kept).map_err(|e| format!("{kept}: {e}"))?;
+    rofl::volume::note_written(kept, seen().as_deref());
+    Ok(bytes)
+}
+
+/// A world of mesh's rows (mesh/image.rs) kept at `kept`, written beside it and renamed over it once whole; `capped`,
+/// a question verb's, under the cache's cap, the older worlds pushed out. The bytes written.
+pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String> {
+    let dir = Path::new(kept).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let bytes = words.len() as u64 * 8;
+    if capped {
+        sweep_orphans(dir);
+        fits(kept, bytes)?;
+    }
+    let new = format!("{kept}.{}.part", std::process::id());
+    crate::mesh::image::write_words(&new, words).map_err(|e| {
+        let _ = std::fs::remove_file(&new);
+        format!("{kept}: {e}")
+    })?;
+    if capped {
+        make_room(dir, kept, &new, bytes, &[], true).inspect_err(|_| {
+            let _ = std::fs::remove_file(&new);
+        })?;
+    }
+    std::fs::rename(&new, kept).map_err(|e| format!("{kept}: {e}"))?;
+    Ok(bytes)
+}
+
+/// The cache under its cap with a world of `bytes` written at `new` to be kept at `kept`: the older worlds pushed
+/// out, oldest first; refused where what other processes are writing leaves no room.
+fn make_room(dir: &Path, kept: &str, new: &str, bytes: u64, chain: &[rofl::volume::Kept], orphans: bool) -> Result<(), String> {
+    let (cap, ignored) = (cap(), rofl::brk!("kept_cap_ignored" => true; false));
     // every file of the directory counts, a world another process is writing too
     let (mut older, mut others): (Vec<(std::time::SystemTime, u64, PathBuf)>, u64) = (Vec::new(), 0);
     for e in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
@@ -443,7 +479,7 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
         if p == Path::new(kept) || p == Path::new(&new) || !m.is_file() {
             continue;
         }
-        if p.extension().is_some_and(|x| x == "vol") {
+        if p.extension().is_some_and(|x| x == "vol" || x == "mesh") {
             older.push((m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len(), p));
         } else if orphans {
             others += m.len();
@@ -462,12 +498,9 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
         if std::fs::remove_file(&p).is_ok() { total -= len; }
     }
     if total > cap && !ignored {
-        let _ = std::fs::remove_file(&new);
         return Err(format!("with what other processes are writing the cache would hold {}, over the cap of {} (ROFL_CACHE_GB)", size(total), size(cap)));
     }
-    std::fs::rename(&new, kept).map_err(|e| format!("{kept}: {e}"))?;
-    rofl::volume::note_written(kept, seen().as_deref());
-    Ok(bytes)
+    Ok(())
 }
 
 /// A world half written by a process that is gone (killed while it wrote): `<key>.vol.<pid>.new`, and the `.part`
@@ -476,7 +509,7 @@ fn sweep_orphans(dir: &Path) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        let Some((_, rest)) = name.split_once(".vol.") else { continue };
+        let Some((_, rest)) = name.split_once(".vol.").or_else(|| name.split_once(".mesh.")) else { continue };
         let Some(pid) = rest.split('.').next().and_then(|p| p.parse::<u32>().ok()) else { continue };
         if !(name.ends_with(".new") || name.ends_with(".part")) || pid == std::process::id() {
             continue;

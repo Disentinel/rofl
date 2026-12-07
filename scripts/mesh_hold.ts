@@ -1,0 +1,65 @@
+// Facts given after the fixpoint, checked: every world `npm test` checks (no wall, tick, retract or explain), evaluated
+// by mesh whole and again with every base fact whose hash N divides held back and given after its fixpoint
+// (`rofl mesh --hold N`, fired by delta). The state printed must be the same; a world mesh cannot yet change by delta
+// says so (exit 3, `then: not by delta`) and is counted declined.
+// With `--drop`, every base fact whose hash N divides is taken out after the fixpoint instead (`rofl mesh --drop N`),
+// against the world evaluated without them (`--drop-fresh N`). With `--churn`, four changes one after another: those
+// facts taken out and given back, then so by another hash (`rofl mesh --churn N`), against the world as it began.
+//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--jobs N] [--only W...]
+import { spawn } from 'node:child_process';
+import * as path from 'node:path';
+import { worlds, declared, placed, parse, expectedRefusal, type World } from './goldens.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const args = process.argv.slice(2);
+const opt = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
+const BIN = path.resolve(opt('--bin', path.join(ROOT, 'rust/target', process.env.ROFL_PROFILE || 'fast', 'rofl')));
+const N = opt('--hold', '3');
+const jobs = Number(opt('--jobs', '3'));
+const drop = args.includes('--drop');
+const churn = args.includes('--churn');
+const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
+const golden = parse();
+const seen = new Set<string>();
+const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name) && seen.add(w.name) && golden.has(w.name) && (!only || only.has(w.name)));
+
+function run(a: string[]): Promise<[number, string, string]> {
+  return new Promise((done) => {
+    const p = spawn(BIN, a, { cwd: ROOT });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (err += d));
+    const t = setTimeout(() => p.kill('SIGKILL'), 60_000);
+    p.on('close', (c) => { clearTimeout(t); done([c ?? -1, out, err]); });
+  });
+}
+
+const counts: Record<string, number> = {};
+const reasons: Record<string, number> = {};
+let bad = 0;
+async function one(w: World) {
+  if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
+  const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files.filter((f) => !expectedRefusal(f))];
+  const [c0, o0] = await run(['mesh', '-w', '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
+  if (c0 !== 0) { counts.refused = (counts.refused || 0) + 1; return; }
+  const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : churn ? '--churn' : '--hold', N, ...files]);
+  let v: string;
+  if (c1 === 3 && /then: not by delta/.test(e1)) {
+    v = 'declined';
+    const why = (e1.match(/then: not by delta: ([^\n]*)/)?.[1] ?? '').replace(/\(.*$/, '').trim();
+    reasons[why] = (reasons[why] || 0) + 1;
+  }
+  else if (c1 === 0 && o0 === o1) v = 'same';
+  else {
+    v = 'DIFFERENT';
+    bad++;
+    const a = new Set(o0.split('\n')), b = new Set(o1.split('\n'));
+    console.log(`${w.name}: exit ${c1}, missing ${JSON.stringify([...a].filter((x) => !b.has(x)).slice(0, 3))}, extra ${JSON.stringify([...b].filter((x) => !a.has(x)).slice(0, 3))}`);
+  }
+  counts[v] = (counts[v] || 0) + 1;
+}
+let i = 0;
+await Promise.all(Array.from({ length: jobs }, async () => { while (i < all.length) await one(all[i++]); }));
+if (Object.keys(reasons).length) console.error('declined because:', JSON.stringify(reasons));
+console.log(JSON.stringify(counts));
+process.exit(bad ? 1 : 0);

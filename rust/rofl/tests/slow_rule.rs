@@ -34,8 +34,8 @@ fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_
     let hole = &v["holes"][0];
     assert!(hole["where"].as_str().unwrap().ends_with("carry.rofl:5"), "{v:#}");
     assert_eq!(hole["hole"], "str_index_error", "{v:#}");
-    // (and the answer cut by it says so, and where to look)
-    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--budget", "20000", "--ask", "far(X, Y)", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    // (and the answer cut by it says so, and where to look: mesh counts the facts it derived, so its wall is lower)
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--budget", "1000", "--ask", "far(X, Y)", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout);
     assert!(said.contains("most of it carrying what a rule's hole (str_index_error) left unknown"), "{said}");
 }

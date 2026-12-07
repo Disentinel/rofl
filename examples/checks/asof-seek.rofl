@@ -1,0 +1,15 @@
+-- An interval held to contain a known value, `V <= T, T < U`: mesh reads only the rows whose V is near T.
+-- Overlapping intervals, negative ends, an empty key, a recursion's new values, written both ways round.
+o(a, 0, 10, x1). o(a, 5, 100, x2). o(a, 10, 20, x3). o(a, 20, 21, x4). o(a, 0, 1000, x5).
+o(b, -5, 3, y1). o(b, 2, 4, y2). o(b, -10, -2, y3).
+o(d, 3, 1, w1). o(d, 0, 0, w2).
+q(a, 0). q(a, 5). q(a, 10). q(a, 20). q(a, 21). q(a, 999). q(a, -1). q(a, 1000).
+q(b, -3). q(b, 2). q(b, 3). q(d, 0). q(d, 2). q(e, 1).
+wake(7, 22).
+in(X, T, N) :- q(X, T), o(X, V, U, N), V <= T, T < U.
+in_flipped(X, T, N) :- q(X, T), o(X, V, U, N), T >= V, U > T.
+at_seven(X, N) :- o(X, V, U, N), 7 >= V, U > 7.
+awake(X, T) :- q(X, T), wake(F, E), T >= F, T < E.
+step(a, 0).
+step(X, S) :- step(X, P), P < 30, S is P + 3.
+walked(X, S, N) :- step(X, S), o(X, V, U, N), V <= S, S < U.

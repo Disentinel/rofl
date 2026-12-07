@@ -118,6 +118,14 @@ when laminar. The premises are still the written comparisons; the index serves
 the premise whose arguments and following comparisons it can, as any index.
 *Saves*: the pairwise scans of position tests (the control-flow rules compare
 positions). Not a source range only.
+*Stabbing built in mesh, 2026-12-04, with no declaration*: a premise whose two
+free columns V and U the rule's tests hold around a known T (`V <= T, T < U`,
+either way round) is read from its sorted store from the last row with V <= T
+back to V > T - L, L the longest U - V of the batch; a batch with a V or U that
+is no integer, or a V below 0, is read whole, so no hole is skipped. Bitemporal
+as-of over 1M rows, 100 000 questions, 1000 versions a key: 5.3 s to 0.54 s on
+one worker, 3.8 s to 0.24 s on four (f_mesh_seeks_an_interval_by_its_tests).
+Not yet: L per key (one long interval in a batch reads its keys whole), nesting.
 
 **equivalence.** *Promise*: none about data (the declaration defines the
 relation as the reflexive, symmetric, transitive closure of the generator
@@ -407,10 +415,8 @@ end (`ds_tree_plan`: a closure larger than the world's space wall, read by rules
 name it first; written order meets the wall, the plan does not; and with the estimate of
 an unbound closure at one row, `vclosure_unbound_cheap`, the world is cut).
 
-**What the state says.** The canonical state lists the closure's rows, generated on
-output from the forests (`tick drv support=0` sealed, as a sealed derived row prints;
-`support=1` where witnesses are kept, with the row's `wit` line: its rule, the tick
-evaluated and its premises), so the census counts them and the goldens keep their meaning;
+**What the state says.** The state (`rofl load`, a fact a line since 2.0) lists the closure's rows,
+generated on output from the forests, so the census counts them and the goldens keep their meaning;
 the count of stored facts (`fact_count`, `rofl load --seed`'s `facts`) does not. The rows are those
 of the tick evaluated: a tick that ends takes them as it takes any derived row.
 
