@@ -63,6 +63,113 @@ pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
 
+/// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
+pub struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
+
+impl<T> Slot<T> {
+    pub const fn new() -> Slot<T> {
+        Slot(std::sync::RwLock::new(None))
+    }
+
+    pub fn get(&self) -> Option<std::sync::Arc<T>> {
+        self.0.read().unwrap().clone()
+    }
+
+    /// The value, where none is set yet in this evaluation (the first world it loads sets it, not a tick's).
+    pub fn set(&self, v: T) {
+        self.0.write().unwrap().get_or_insert_with(|| std::sync::Arc::new(v));
+    }
+
+    fn swap(&self, v: Option<std::sync::Arc<T>>) -> Option<std::sync::Arc<T>> {
+        std::mem::replace(&mut *self.0.write().unwrap(), v)
+    }
+}
+
+/// Everything an evaluation keeps process-wide: its arguments, what it hands back, the walls it met, what it read of
+/// the world. `scoped` takes it out for an evaluation inside another (the kernel's policy, judged as a world loads)
+/// and puts it back after.
+#[derive(Default)]
+struct Scope {
+    argv: Vec<String>,
+    hand: bool,
+    handed: Option<rofl::session::Session>,
+    handed_whynot: Vec<((String, bool), Option<(String, bool)>)>,
+    handed_why: Vec<((String, bool), (String, bool))>,
+    handed_keys: Option<std::collections::BTreeSet<String>>,
+    handed_ask: Vec<Told>,
+    handed_excise: Vec<Excised>,
+    handed_rows: Option<image::Image>,
+    req_round: u32,
+    carried: u64,
+    rule_holes: Vec<String>,
+    why_at: Option<std::sync::Arc<why::At>>,
+    kernel_heads: Option<std::sync::Arc<crate::mesh::HashSet<String>>>,
+    refused: bool,
+    door: bool,
+    whole: bool,
+    promises: Option<std::sync::Arc<Vec<world::Promise>>>,
+    live: bool,
+    tick: i64,
+    mem_wall: bool,
+    profile: bool,
+    procs: usize,
+    promise_broke: bool,
+    cell_tails: crate::mesh::HashMap<val::Val, val::Val>,
+    past_holes: Option<std::sync::Arc<crate::mesh::HashSet<(val::Val, val::Val)>>>,
+    past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
+    tags: std::collections::BTreeMap<String, String>,
+    sealed: bool,
+}
+
+impl Scope {
+    /// What is in place, `with` put there instead.
+    fn swap(mut with: Scope) -> Scope {
+        use std::sync::atomic::Ordering::Relaxed;
+        let m = |x: &mut Scope| {
+            std::mem::swap(&mut *ARGV.lock().unwrap(), &mut x.argv);
+            std::mem::swap(&mut *HANDED.lock().unwrap(), &mut x.handed);
+            std::mem::swap(&mut *HANDED_WHYNOT.lock().unwrap(), &mut x.handed_whynot);
+            std::mem::swap(&mut *HANDED_WHY.lock().unwrap(), &mut x.handed_why);
+            std::mem::swap(&mut *HANDED_KEYS.lock().unwrap(), &mut x.handed_keys);
+            std::mem::swap(&mut *HANDED_ASK.lock().unwrap(), &mut x.handed_ask);
+            std::mem::swap(&mut *HANDED_EXCISE.lock().unwrap(), &mut x.handed_excise);
+            std::mem::swap(&mut *HANDED_ROWS.lock().unwrap(), &mut x.handed_rows);
+            std::mem::swap(&mut *RULE_HOLES.lock().unwrap(), &mut x.rule_holes);
+            std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
+            std::mem::swap(&mut *eval::CELL_TAILS.lock().unwrap(), &mut x.cell_tails);
+            std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
+            x.kernel_heads = KERNEL_HEADS.swap(x.kernel_heads.take());
+            x.promises = world::PROMISES.swap(x.promises.take());
+            x.past_holes = shrug::PAST_HOLES.swap(x.past_holes.take());
+            x.past = why::PAST.swap(x.past.take());
+            x.hand = HAND.swap(x.hand, Relaxed);
+            x.req_round = REQ_ROUND.swap(x.req_round, Relaxed);
+            x.carried = CARRIED.swap(x.carried, Relaxed);
+            x.refused = world::REFUSED.swap(x.refused, Relaxed);
+            x.door = world::DOOR.swap(x.door, Relaxed);
+            x.whole = world::SESSION_WHOLE.swap(x.whole, Relaxed);
+            x.live = plan::LIVE.swap(x.live, Relaxed);
+            x.tick = eval::TICK.swap(x.tick, Relaxed);
+            x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
+            x.profile = eval::PROFILE.swap(x.profile, Relaxed);
+            x.procs = eval::PROCS.swap(x.procs, Relaxed);
+            x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);
+            x.sealed = why::SEALED.swap(x.sealed, Relaxed);
+        };
+        m(&mut with);
+        with
+    }
+}
+
+/// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
+/// and back after.
+pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
+    let outer = Scope::swap(Scope { procs: 1, ..Scope::default() });
+    let r = f();
+    Scope::swap(outer);
+    r
+}
+
 /// What taking base fact `l` out of the world takes out and gives, by delta (delta.rs): the keys as `--keys` says
 /// them; None where the delta declines.
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
@@ -185,6 +292,58 @@ pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
     main(args);
     HANDED.lock().unwrap().take()
+}
+
+/// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
+/// of its own inside the one being loaded, and handed back holding what it derives.
+pub fn policy(e: rofl::engine::Eval) -> rofl::engine::Eval {
+    *world::GIVEN.lock().unwrap() = Some(rofl::session::Session::of_eval(e));
+    let (s, rows) = scoped(|| (evaluate(vec!["--world".into()]), HANDED_ROWS.lock().unwrap().take()));
+    let (Some(mut s), Some(rows)) = (s, rows) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
+    let mut h = std::mem::take(&mut s.eval.h);
+    let mut args = Vec::new();
+    for r in rows.rows() {
+        let Some((rel, book)) = r.name.split_once('[') else { continue };
+        if rel.contains(['$', '@']) {
+            continue;
+        }
+        let (rel, persp) = (h.intern(rel), h.intern(book.trim_end_matches(']')));
+        for row in r.rows.chunks(r.arity.max(1)).take(if r.arity == 0 { r.n.min(1) } else { usize::MAX }) {
+            args.clear();
+            args.extend(row.iter().take(r.arity).map(|v| whynot::term_in(&mut h, *v)));
+            s.eval.store.put(&h, rel, persp, &args, 0);
+        }
+    }
+    s.eval.h = h;
+    s.eval
+}
+
+/// The profile of an evaluation handed back (`--profile-hand`).
+static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The kernel's policy evaluated again on mesh and profiled: its profile's facts, the relations of its own book
+/// censused under the book `safety` (engine/cost.rs, `kernel_profile_text`).
+pub fn policy_profile(e: rofl::engine::Eval) -> (rofl::engine::Eval, String) {
+    *world::GIVEN.lock().unwrap() = Some(rofl::session::Session::of_eval(e));
+    let (s, text) = scoped(|| (evaluate(vec!["--world".into(), "--profile-hand".into()]), PROFILED.lock().unwrap().take()));
+    let (Some(s), Some(text)) = (s, text) else { panic!("the kernel's policy was handed to mesh and not profiled there") };
+    // a relation's census names its book second: the policy's own are the book `safety`
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text.as_str();
+    while let Some(at) = ["rows[profile](", "base[profile](", "selects[profile](", "distinct[profile]("].iter().filter_map(|p| rest.find(p).map(|i| (i, p.len()))).min() {
+        let (i, n) = at;
+        out.push_str(&rest[..i + n]);
+        rest = &rest[i + n..];
+        let r = rest.find(", ").unwrap_or(0);
+        out.push_str(&rest[..r]);
+        rest = &rest[r..];
+        if let Some(b) = rest[2..].find(", ") {
+            out.push_str(", safety");
+            rest = &rest[2 + b..];
+        }
+    }
+    out.push_str(rest);
+    (s.eval, out)
 }
 
 /// The round of a world that asks the outside, evaluated again in this process with the answers of the last.
@@ -352,6 +511,8 @@ pub fn main(args: Vec<String>) {
             "--cells-round" => cells_child = Some((args.next().expect("--cells-round IN OUT"), args.next().expect("--cells-round IN OUT"))),
             "--widen-round" => widen_child = Some((args.next().expect("--widen-round GIVEN OUT"), args.next().expect("--widen-round GIVEN OUT"))),
             "--profile-round" => profile_child = Some(args.next().expect("--profile-round OUT")),
+            // the profile handed to the caller (`policy_profile`), not written
+            "--profile-hand" => profile_child = Some(String::new()),
             "--holed" => holed = Some(args.next().expect("--holed FILE")),
             "--ds-round" => ds_child = Some((args.next().expect("--ds-round GIVEN OUT"), args.next().expect("--ds-round GIVEN OUT"))),
             "--below" => below.push(args.next().expect("--below FILE")),
@@ -510,10 +671,10 @@ pub fn main(args: Vec<String>) {
         let d = val::dict();
         let (why, rest): (Vec<_>, Vec<_>) = wfs::read(f).into_iter().partition(|x| x.0 == "$why");
         let past = why.iter().flat_map(|x| x.2.chunks(2).filter_map(|r| Some((d.text(r[0])?, d.text(r[1])?)))).collect();
-        let _ = why::PAST.set(past);
+        why::PAST.set(past);
         let (past, rest): (Vec<_>, Vec<_>) = rest.into_iter().partition(|x| x.0 == "$past_holes");
         past_holes = past.into_iter().flat_map(|x| x.2).collect();
-        let _ = shrug::PAST_HOLES.set(past_holes.chunks(2).map(|r| (r[0], r[1])).collect());
+        shrug::PAST_HOLES.set(past_holes.chunks(2).map(|r| (r[0], r[1])).collect());
         facts.push(("hole[$kernel]".to_string(), 2, past_holes.clone()));
         facts.extend(rest);
     }
@@ -763,7 +924,7 @@ pub fn main(args: Vec<String>) {
             // kernel's own rules
             if space > 0 || budget > 0 {
                 if let Some(f) = files.iter().find(|f| std::path::Path::new(f).file_name().is_some_and(|n| n == "boot.rofl")) {
-                    let _ = KERNEL_HEADS.set(kernel_heads(f, &rules));
+                    KERNEL_HEADS.set(kernel_heads(f, &rules));
                 }
                 p.unspaced = p.rels.iter().map(|r| r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
             }
@@ -1681,11 +1842,15 @@ pub fn main(args: Vec<String>) {
         let profs: Vec<&eval::Prof> = stats.iter().filter_map(|s| s.prof.as_deref()).collect();
         let walked: Vec<String> = trees.iter().flat_map(|t| [t.2.clone(), t.3.clone()]).filter(|x| !x.is_empty()).collect();
         let mut text = prof::text(&prog, &profs, &results.lock().unwrap(), &base_rows, &walked);
-        if let Some(s) = session.as_mut() {
-            text.push_str(&s.eval.kernel_profile());
+        if out.is_empty() {
+            *PROFILED.lock().unwrap() = Some(text);
+        } else {
+            if let Some(s) = session.as_mut() {
+                text.push_str(&s.eval.kernel_profile());
+            }
+            std::fs::write(out, text).expect("--profile-round OUT");
+            std::process::exit(0);
         }
-        std::fs::write(out, text).expect("--profile-round OUT");
-        std::process::exit(0);
     }
     if eval::trace() {
         let mut by = vec![0u64; prog.plans.len()];
@@ -2224,6 +2389,7 @@ pub fn main(args: Vec<String>) {
         if !cut {
             *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
         }
+
         *HANDED.lock().unwrap() = session.take();
         return;
     }
@@ -2438,7 +2604,7 @@ fn rss_mb() -> u64 {
 }
 
 /// The relations only the kernel's own rules (boot.rofl) conclude: the space is the world's rows, not the kernel's.
-static KERNEL_HEADS: std::sync::OnceLock<crate::mesh::HashSet<String>> = std::sync::OnceLock::new();
+static KERNEL_HEADS: Slot<crate::mesh::HashSet<String>> = Slot::new();
 
 /// The heads of boot.rofl's rules that no rule of the world's own concludes.
 fn kernel_heads(f: &str, rules: &[plan::RRule]) -> crate::mesh::HashSet<String> {

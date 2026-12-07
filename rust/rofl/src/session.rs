@@ -408,6 +408,11 @@ impl Session {
         Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
+    /// A session over an evaluator already made (the kernel's policy, handed to another engine).
+    pub fn of_eval(eval: Eval) -> Session {
+        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+    }
+
     /// A world of one's own, as a LAYER over this one. The first fork freezes
     /// what the heap and the store hold into a base that this world and every
     /// fork then share and none of them writes (`Store::freeze`), so a fork

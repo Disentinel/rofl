@@ -2158,7 +2158,8 @@ static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
 /// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
 pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
-    let Some(p) = crate::mesh::world::PROMISES.get().and_then(|ps| ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str()))) else { return };
+    let Some(ps) = crate::mesh::world::PROMISES.get() else { return };
+    let Some(p) = ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str())) else { return };
     let mut g = PROMISE_SEEN.lock().unwrap();
     let all = g.get_or_insert_with(Default::default);
     let (n, by) = all.entry(rel).or_default();

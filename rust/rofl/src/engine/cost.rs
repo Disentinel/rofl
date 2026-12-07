@@ -686,7 +686,7 @@ impl Eval {
         if let (None, Some(k)) = (census_book, self.kernel_eval.clone()) {
             let mut sub = k.1.clone();
             sub.h = std::mem::take(&mut self.h);
-            out.push_str(&sub.kernel_profile_text());
+            out.push_str(&sub.kernel_profile_text(self.kernel_unrun.clone()));
             self.h = std::mem::take(&mut sub.h);
         }
         out
@@ -697,7 +697,7 @@ impl Eval {
         let Some(k) = self.kernel_eval.clone() else { return String::new() };
         let mut sub = k.1.clone();
         sub.h = std::mem::take(&mut self.h);
-        let out = sub.kernel_profile_text();
+        let out = sub.kernel_profile_text(self.kernel_unrun.clone());
         self.h = std::mem::take(&mut sub.h);
         out
     }
@@ -708,9 +708,18 @@ impl Eval {
     /// the kernel's rules are reflected in no world of a user's. A hypothesis pack reads them as it reads the
     /// world's rules (models/engine/profile.rofl). The relations seeded from the world are the kernel's book and
     /// are not censused; safety.rofl's own are, under the book `safety`.
-    pub fn kernel_profile_text(&mut self) -> String {
+    pub fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
         use std::fmt::Write;
-        let mut out = self.profile_text_in(Some("safety"));
+        let mut out = match (POLICY_PROFILE.get(), unrun) {
+            (Some(f), Some(u)) => {
+                let mut sub = (*u).clone();
+                sub.h = std::mem::take(&mut self.h);
+                let (mut sub, text) = f(sub);
+                self.h = std::mem::take(&mut sub.h);
+                text
+            }
+            _ => self.profile_text_in(Some("safety")),
+        };
         let mut rules: Vec<Rc<ERule>> = self.rules.clone();
         rules.sort_by(|a, b| cmp_js(self.h.name(a.id), self.h.name(b.id)));
         for r in &rules {
