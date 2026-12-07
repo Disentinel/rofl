@@ -102,6 +102,13 @@ fn order(me: Option<usize>, mine: &str, port: u16, heard: &BTreeMap<String, Hear
     }
     let i = all.iter().position(|a| a.1 == mine).unwrap();
     eprintln!("lan: node {i} of {n}: {}", all.iter().map(|a| format!("{} {}", &a.1[..8], a.2)).collect::<Vec<_>>().join(", "));
+    // the channels: a node connects to each node numbered below it, and the nodes above connect to it
+    for (j, a) in all.iter().enumerate().take(i) {
+        eprintln!("lan: node {i} connects to node {j} at {}", a.2);
+    }
+    if i + 1 < n {
+        eprintln!("lan: node {i} waits at port {port} for nodes {} to {}", i + 1, n - 1);
+    }
     Ok((i, all.into_iter().map(|a| a.2).collect()))
 }
 
