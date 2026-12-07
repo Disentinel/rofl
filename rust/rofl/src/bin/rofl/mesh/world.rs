@@ -440,6 +440,12 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
         }
     }
+    of_session(s, by, again, tick)
+}
+
+/// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
+/// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
+pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[rofl::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }
