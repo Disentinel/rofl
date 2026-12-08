@@ -276,7 +276,7 @@ fn holds_sum(path: &str, id: u64, sum_holds: impl FnOnce() -> bool, seen: Option
     if line.as_ref().is_some_and(|(m, l, _)| std::fs::read_to_string(m).is_ok_and(|x| x == *l)) {
         return true;
     }
-    if !crate::brk!("kept_unsummed" => true; sum_holds()) {
+    if !sum_holds() {
         return false;
     }
     if let Some((m, l, _)) = line.filter(|(_, _, at)| at.elapsed().is_ok_and(|e| e.as_secs() >= 1)) {

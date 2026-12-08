@@ -13,6 +13,8 @@ pub struct Image {
     pub note: String,
     pub coned: bool,
     rels: Vec<(String, usize, bool, usize, Vec<u64>)>,
+    /// The workers' state, where the world was kept to be taken on by delta (mesh/resume.rs); empty else.
+    pub state: Vec<u64>,
 }
 
 impl Image {
@@ -26,7 +28,7 @@ impl Image {
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             (r.name.clone(), r.arity, plain[i], n, rows)
         }).collect();
-        Image { note: String::new(), coned: prog.coned.is_some(), rels }
+        Image { note: String::new(), coned: prog.coned.is_some(), rels, state: Vec::new() }
     }
 
     pub fn rows(&self) -> Vec<Rows<'_>> {
@@ -43,8 +45,8 @@ fn text(out: &mut Vec<u64>, s: &str) {
     }));
 }
 
-/// The words of the file of a world: its note, its values, its rows.
-pub fn encode(note: &str, coned: bool, rels: &[Rows]) -> Vec<u64> {
+/// The words of the file of a world: its note, its values, its rows, and the workers' state where it was kept.
+pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
     let mut head = vec![MAGIC];
     text(&mut head, note);
     head.push(coned as u64);
@@ -70,6 +72,10 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows]) -> Vec<u64> {
         text(&mut head, r.name);
         head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64]);
         head.extend_from_slice(r.rows);
+    }
+    if !state.is_empty() {
+        head.push(state.len() as u64);
+        head.extend_from_slice(state);
     }
     head.push(sum(&head));
     head
@@ -143,5 +149,12 @@ pub fn read(path: &str) -> Result<Image, String> {
         let rows: Vec<u64> = (0..len).map(|_| next()).collect::<Result<_, _>>()?;
         rels.push((name, arity, plain, n, rows));
     }
-    Ok(Image { note, coned, rels })
+    // (the last word is the sum: a word before it is the state's length)
+    let state = if i + 1 < words.len() {
+        let n = words[i] as usize;
+        words.get(i + 1..i + 1 + n).ok_or("the state kept ends early")?.to_vec()
+    } else {
+        Vec::new()
+    };
+    Ok(Image { note, coned, rels, state })
 }

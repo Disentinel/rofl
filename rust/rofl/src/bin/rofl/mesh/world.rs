@@ -54,7 +54,7 @@ pub struct Promise {
 pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// `rofl load`: a file refused stops the load, exit 2, as its door says
 pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub static PROMISES: std::sync::OnceLock<Vec<Promise>> = std::sync::OnceLock::new();
+pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
 /// THE PROMISES BROKEN, as the current engine words the first (`rofl::structure`): a function's key with two values,
 /// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
@@ -95,7 +95,8 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
         2 => format!("; 1 more {one}"),
         m => format!("; {} more {many}", m - 1),
     };
-    let mut ps: Vec<&Promise> = PROMISES.get()?.iter().collect();
+    let all = PROMISES.get()?;
+    let mut ps: Vec<&Promise> = all.iter().collect();
     ps.sort_by(|a, b| a.rel.cmp(&b.rel));
     for p in ps {
         let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, _, _)| n.split('[').next() == Some(p.rel.as_str())).copied().collect();
@@ -348,7 +349,13 @@ fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usiz
 }
 
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
+/// A session handed in place of files: the next world loaded is its own (`policy`).
+pub static GIVEN: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
+
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
+    if let Some(s) = GIVEN.lock().unwrap().take() {
+        return of_session(s, BTreeMap::new(), Vec::new(), tick);
+    }
     let mut s;
     // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
     // mapped, so its text is the system's cache and never the heap's
@@ -440,11 +447,19 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
         }
     }
+    of_session(s, by, again, tick)
+}
+
+/// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
+/// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
+pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[rofl::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }
+    // the kernel's policy reads the declarations of the program it judges as its data: none of them is its own
+    let own = !s.eval.is_bootstrap();
     let mut dom_refused = Vec::new();
-    let dom_rules = {
+    let dom_rules = if !own { Vec::new() } else {
         let ev = &mut s.eval;
         rofl::reflect::decode_dominances(&mut ev.h, &ev.v, &mut ev.store, &mut dom_refused)
     };
@@ -523,7 +538,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a tree declared with its closure: the closure's rules (the edge and the step) are the walk's
     let d = val::dict();
     let text = |v: &Val| d.text(*v).unwrap_or_default();
-    let kernel = |n: &'static str| by.iter().filter(move |((x, _), _)| x.starts_with(n) && x.ends_with("[$kernel]")).flat_map(|((_, a), rows)| rows.chunks(*a));
+    let kernel = |n: &'static str| by.iter().filter(move |((x, _), _)| own && x.starts_with(n) && x.ends_with("[$kernel]")).flat_map(|((_, a), rows)| rows.chunks(*a));
     let trees_of: BTreeSet<String> = kernel("structure_decl[").filter(|r| text(&r[2]) == "tree").map(|r| text(&r[0])).collect();
     // the promises a declared function or tree makes, judged over what the evaluation left
     let roles: Vec<(String, i64, String)> = kernel("structure_role[").map(|r| (text(&r[0]), val::as_int(r[1]).unwrap_or(0), text(&r[2]))).collect();
@@ -540,7 +555,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         })
         .collect();
-    let _ = PROMISES.set(promises);
+    PROMISES.set(promises);
     let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
     // the closure's two rules by their ids, which a why names: the edge and the step
     let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();

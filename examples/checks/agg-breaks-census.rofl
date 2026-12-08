@@ -2174,19 +2174,12 @@ brk("kept_stale_args"). brk_kind("kept_stale_args", switch).
 brk_expects("kept_stale_args", "kept_walls").
 brk("kept_stale_engine"). brk_kind("kept_stale_engine", switch).
 brk_expects("kept_stale_engine", "kept_engine").
-brk("kept_unsummed"). brk_kind("kept_unsummed", switch).
-brk_expects("kept_unsummed", "kept_damaged").
 brk("kept_stamp_mtime"). brk_kind("kept_stamp_mtime", switch).
 brk_expects("kept_stamp_mtime", "kept_touched").
-brk("volume_unknowns_dropped"). brk_kind("volume_unknowns_dropped", switch).
-brk_expects("volume_unknowns_dropped", "kept_holes").
-brk_expects("volume_unknowns_dropped", "kept_image_holes").
 brk("kept_key_ignores_walls"). brk_kind("kept_key_ignores_walls", switch).
 brk_expects("kept_key_ignores_walls", "kept_implicit_walls").
 brk("memory_wall_sparse"). brk_kind("memory_wall_sparse", switch).
 brk_expects("memory_wall_sparse", "memory_wall").
-brk("kept_cone_lemmas_unread"). brk_kind("kept_cone_lemmas_unread", switch).
-brk_expects("kept_cone_lemmas_unread", "kept_rule").
 brk("kept_verbs_compute"). brk_kind("kept_verbs_compute", switch).
 brk_expects("kept_verbs_compute", "kept_implicit").
 brk("kept_load_reads_cache"). brk_kind("kept_load_reads_cache", switch).
@@ -2196,9 +2189,8 @@ brk_expects("kept_cap_ignored", "kept_cap").
 brk("kept_write_unbounded"). brk_kind("kept_write_unbounded", switch).
 brk_expects("kept_write_unbounded", "kept_bound").
 brk("disk_wall_ignored"). brk_kind("disk_wall_ignored", switch).
-brk_expects("disk_wall_ignored", "kept_disk").
+brk_expects("disk_wall_ignored", "disk_go_on").
 brk("disk_resume_from_scratch"). brk_kind("disk_resume_from_scratch", switch).
-brk_expects("disk_resume_from_scratch", "kept_disk").
 brk_expects("disk_resume_from_scratch", "disk_go_on").
 brk("kept_shared_temp"). brk_kind("kept_shared_temp", switch).
 brk_expects("kept_shared_temp", "kept_concurrent").
@@ -2228,22 +2220,10 @@ brk("vclosure_reader_seen_kept"). brk_kind("vclosure_reader_seen_kept", switch).
 brk_expects("vclosure_reader_seen_kept", "set_tree").
 brk("retract_tree_refused"). brk_kind("retract_tree_refused", switch).
 brk_expects("retract_tree_refused", "set_js").
-brk("kept_delta_all_files"). brk_kind("kept_delta_all_files", switch).
-brk_expects("kept_delta_all_files", "kept_series").
-brk("kept_delta_keeps_old"). brk_kind("kept_delta_keeps_old", switch).
-brk_expects("kept_delta_keeps_old", "kept_series").
-brk("kept_delta_keeps_removed"). brk_kind("kept_delta_keeps_removed", switch).
-brk_expects("kept_delta_keeps_removed", "kept_series").
-brk("kept_delta_stale_index"). brk_kind("kept_delta_stale_index", switch).
-brk_expects("kept_delta_stale_index", "kept_series").
-brk("kept_delta_gone_rules_kept"). brk_kind("kept_delta_gone_rules_kept", switch).
-brk_expects("kept_delta_gone_rules_kept", "kept_series").
 brk("kept_orphans_ignored"). brk_kind("kept_orphans_ignored", switch).
 brk_expects("kept_orphans_ignored", "kept_series").
 brk("kept_orphans_swept_late"). brk_kind("kept_orphans_swept_late", switch).
 brk_expects("kept_orphans_swept_late", "kept_series").
-brk("kept_delta_unasked_kept"). brk_kind("kept_delta_unasked_kept", switch).
-brk_expects("kept_delta_unasked_kept", "kept_js_sources").
 brk("scan_previous_ignored"). brk_kind("scan_previous_ignored", switch).
 brk_expects("scan_previous_ignored", "kept_rename").
 brk("scan_inherited_answers_fresh"). brk_kind("scan_inherited_answers_fresh", switch).
@@ -2505,13 +2485,6 @@ switch_site("journal_closed_late", "rust/rofl/src/journal.rs").
 switch_site("keep_first_derivation", "rust/rofl/src/engine.rs").
 switch_site("kept_blind_scans", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_cap_ignored", "rust/rofl/src/bin/rofl/kept.rs").
-switch_site("kept_cone_lemmas_unread", "rust/rofl/src/session.rs").
-switch_site("kept_delta_all_files", "rust/rofl/src/bin/rofl/delta.rs").
-switch_site("kept_delta_gone_rules_kept", "rust/rofl/src/bin/rofl/delta.rs").
-switch_site("kept_delta_keeps_old", "rust/rofl/src/bin/rofl/delta.rs").
-switch_site("kept_delta_keeps_removed", "rust/rofl/src/bin/rofl/delta.rs").
-switch_site("kept_delta_stale_index", "rust/rofl/src/bin/rofl/delta.rs").
-switch_site("kept_delta_unasked_kept", "rust/rofl/src/bin/rofl/delta.rs").
 switch_site("kept_key_ignores_walls", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_load_reads_cache", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_md_unread", "rust/rofl/src/bin/rofl/kept.rs").
@@ -2523,7 +2496,6 @@ switch_site("kept_stale_args", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_stale_engine", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stale_files", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stamp_mtime", "rust/rofl/src/bin/rofl/kept.rs").
-switch_site("kept_unsummed", "rust/rofl/src/volume.rs").
 switch_site("kept_verbs_compute", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_write_unbounded", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("label_by_values_ignored", "rust/rofl/src/engine.rs").
@@ -2848,7 +2820,6 @@ switch_site("vclosure_unknown_row_absent", "rust/rofl/src/engine/vclosure.rs").
 switch_site("vclosure_why_absent", "rust/rofl/src/engine/vclosure.rs").
 switch_site("vclosure_wit_unwritten", "rust/rofl/src/store.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/cell.rs").
-switch_site("volume_unknowns_dropped", "rust/rofl/src/session.rs").
 switch_site("want_answer_concluded", "rust/rofl/src/engine/want.rs").
 switch_site("want_arity_off_by_one", "rust/rofl/src/engine/want.rs").
 switch_site("want_capability_unchecked", "rust/rofl/src/engine/want.rs").

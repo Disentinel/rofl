@@ -1077,6 +1077,9 @@ pub struct Eval {
     /// The kernel's last whole evaluation, for its profile when a rule asks (`kernel_profile_text`), shared with
     /// `safety_kept` when it settled.
     kernel_eval: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
+    /// The kernel's policy as it was handed to another engine, before it evaluated it (its heap lent, as the
+    /// kernel's is): what that engine evaluates again, profiled, when the profile is asked.
+    kernel_unrun: Option<Rc<Eval>>,
     /// The evaluated safety.rofl world of the last judgement and the rows it was judged over (its heap is this
     /// world's): a program that only adds rows is judged by adding them to it.
     safety_kept: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
@@ -2601,6 +2604,7 @@ impl Eval {
             peeled: None,
             safety_kept: None,
             kernel_eval: None,
+            kernel_unrun: None,
             prov: ProvState::default(),
             pending_assert: prov::Notes::default(),
             reads_assertions: false,
@@ -2720,6 +2724,11 @@ impl Eval {
             Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
             Err(_) => Some("program rejected".into()),
         }
+    }
+
+    /// The kernel's own evaluation (the policy): the declarations in its store are the judged program's, data to it.
+    pub fn is_bootstrap(&self) -> bool {
+        self.bootstrap
     }
 
     pub fn reprepare(&mut self) {
@@ -3392,8 +3401,18 @@ impl Eval {
             Ok(sub) => (sub, Ok(false)),
             Err(h) => {
                 let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
-                let res = sub.run().map(|o| o.partial);
-                (sub, res)
+                match POLICY_EVAL.get() {
+                    Some(f) => {
+                        let h = std::mem::take(&mut sub.h);
+                        self.kernel_unrun = Some(Rc::new(sub.clone()));
+                        sub.h = h;
+                        (f(sub), Ok(false))
+                    }
+                    None => {
+                        let res = sub.run().map(|o| o.partial);
+                        (sub, res)
+                    }
+                }
             }
         };
         let mut h = std::mem::take(&mut sub.h);
@@ -3410,7 +3429,7 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() {
+        if err.is_none() && POLICY_EVAL.get().is_none() {
             self.safety_kept = Some(sub);
         }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
@@ -13029,9 +13048,14 @@ impl Eval {
         self.alias_orig.get(&id).cloned()
     }
 
+    /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all stored.
+    pub fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>> {
+        self.demand.rules(rel).filter(|_| !self.demand.of(rel).closed).map(<[_]>::to_vec)
+    }
+
     /// Whether a literal of `rel` is not read off stored facts alone: an alias, a closure, a call answered on demand.
     pub fn read_beyond_store(&mut self, l: &Lit) -> bool {
-        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.demand.rules(l.rel).is_some()
+        self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.on_demand(l.rel).is_some()
     }
 
     fn unify_written_head(&mut self, r: &ERule, lit: &Lit) -> (Clause, Option<Subst>) {
@@ -14955,6 +14979,15 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 // ---------------------------------------------------------------- policy store
 
 /// A scratch store holding one of the kernel's own programs and nothing else.
+/// Another engine that evaluates the kernel's policy (safety.rofl): given its store, prepared and not evaluated, it
+/// hands it back holding what the policy derives. Unset, this engine evaluates it.
+pub type PolicyEval = fn(Eval) -> Eval;
+pub static POLICY_EVAL: std::sync::OnceLock<PolicyEval> = std::sync::OnceLock::new();
+/// That engine's profile of the policy, evaluated again: the profile's facts, censused under the book `safety`, and
+/// the store handed back.
+pub type PolicyProfile = fn(Eval) -> (Eval, String);
+pub static POLICY_PROFILE: std::sync::OnceLock<PolicyProfile> = std::sync::OnceLock::new();
+
 pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
     let clauses = dense_clauses(h, src).expect("kernel dense program");
     let mut pol = Store::new();
@@ -14997,7 +15030,7 @@ fn off_carrier(op: AggOp) -> Halt {
     Halt::Bug(format!("a value outside the {} carrier reached the join", op.name()))
 }
 
-fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
+pub fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
     match code {
         ARITH_ZERO => v.arith_zero_reason,
         STR_TYPE => v.str_type_reason,
