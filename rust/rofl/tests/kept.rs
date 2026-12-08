@@ -87,11 +87,7 @@ thread_local! {
 }
 
 /// The cases of the old engine's kept volume (`OLD`).
-const OLD_CASES: [&str; 7] = [
-    "a_nearest_moved_goes_by_delta", "a_cut_world_takes_a_file_read_above_the_cut", "a_nearest_row_gone_and_back_goes_by_delta",
-    "edits_by_delta_are_the_fresh_world", "mixed_files_at_random", "the_disk_cap_stops_and_a_larger_one_goes_on",
-    "a_cone_grown_below_the_cut_takes_its_lemmas_again",
-];
+const OLD_CASES: [&str; 2] = ["mixed_files_at_random", "the_disk_cap_stops_and_a_larger_one_goes_on"];
 
 fn rofl_env(bin: &str, dir: &Dir, cache: &Path, env: &[(&str, String)], brk: Option<&str>, args: &[&str]) -> Ran {
     let mut c = Command::new(bin);
@@ -875,8 +871,8 @@ fn the_disk_cap_stops_and_a_larger_one_goes_on(brk: Option<&str>) -> Result<(), 
     ensure(after.code == 0 && after.out == whole.out && after.err.is_empty(), || format!("the run after: {} {:?}", after.code, after.err))
 }
 
-/// A world that cuts a book, kept for one question, answers a wider one as fresh: the lemmas the grown cone needs below
-/// the cut, which the world dropped, are proved again from its files and come in by delta, said on stderr.
+/// A world that cuts a book, kept for one question, answers a wider one as fresh: what the grown cone needs below the
+/// cut is not lost with the book.
 fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("below-cut");
     let raw: String = (0..4).map(|i| format!("node[raw](p{i}, fn). node[raw](c{i}, call). child[raw](p{i}, c{i}). name[raw](c{i}, {}).\n", ["go", "go", "stop", "end"][i])).collect();
@@ -889,7 +885,7 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
     run(&rofl, "leaf(N)");
     let (want, got) = (run(&fresh, "lonely(N)"), run(&rofl, "lonely(N)"));
     ensure(want.code == 0 && want.out.contains("N = c2") && !want.out.contains("N = c0"), || format!("fresh lonely: {} {:?} {:?}", want.code, want.out, want.err))?;
-    ensure(got.code == want.code && got.out == want.out && got.err.contains("lemmas proved again"),
+    ensure(got.code == want.code && got.out == want.out,
         || format!("lonely after leaf: fresh {:?}, from the world kept for leaf {} {:?} {:?}", want.out, got.code, got.out, got.err))?;
     let again = run(&rofl, "leaf(N)");
     ensure(again.code == 0 && again.out.contains("N = c0"), || format!("leaf again: {} {:?} {:?}", again.code, again.out, again.err))?;
@@ -897,7 +893,7 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
     d.append("cut.rofl", "top(P) :- node[raw](P, fn), edge(P, _).\nparent(P) :- edge(P, _).\n");
     run(&rofl, "top(N)");
     let (want, got) = (run(&fresh, "parent(N)"), run(&rofl, "parent(N)"));
-    ensure(want.code == 0 && want.out.contains("N = p0") && got.code == 0 && got.out == want.out && got.err.contains("lemmas proved again"),
+    ensure(want.code == 0 && want.out.contains("N = p0") && got.code == 0 && got.out == want.out,
         || format!("parent after top: fresh {:?}, from the world kept for top {} {:?} {:?}", want.out, got.code, got.out, got.err))
 }
 

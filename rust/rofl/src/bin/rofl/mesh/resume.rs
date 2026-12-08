@@ -8,7 +8,7 @@ use super::plan::Program;
 use super::store::Set;
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt1");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt2");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
@@ -25,18 +25,17 @@ pub struct State {
     pub held: Vec<Held>,
 }
 
-/// What a state must match to be taken on: its rules and relations, and how many workers hold the sets.
-fn shape(prog: &Program, workers: usize) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::hash::DefaultHasher::new();
-    workers.hash(&mut h);
-    for r in &prog.rules {
-        r.text.hash(&mut h);
-    }
+/// The program a state was kept by: its relations and its rules, as words.
+fn shape(prog: &Program, out: &mut Vec<u64>) {
+    out.push(prog.rels.len() as u64);
     for r in &prog.rels {
-        (&r.name, r.arity).hash(&mut h);
+        text(out, &r.name);
+        out.push(r.arity as u64);
     }
-    h.finish()
+    out.push(prog.rules.len() as u64);
+    for r in &prog.rules {
+        text(out, &r.text);
+    }
 }
 
 /// Why a world cannot be kept to be taken on by delta, where it cannot.
@@ -64,7 +63,8 @@ fn text(out: &mut Vec<u64>, s: &str) {
 
 /// The state's words: every value its rows name, the facts given, each worker's sets.
 pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Vec<u64> {
-    let mut out = vec![MAGIC, shape(prog, sets.len())];
+    let mut out = vec![MAGIC, sets.len() as u64];
+    shape(prog, &mut out);
     let d = val::dict();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
     let mut vals = Vec::new();
@@ -104,9 +104,11 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
     out
 }
 
-/// The state in `ws`, its values defined again, where it was kept by these rules on `workers` workers.
+/// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
+/// relations and rules place them where these are not the ones it was kept by.
 pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, String> {
     let mut i = 0;
+    let damaged = "the state kept is damaged";
     let mut next = || -> Result<u64, String> {
         let w = *ws.get(i).ok_or("the state kept ends early")?;
         i += 1;
@@ -115,26 +117,30 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
     if next()? != MAGIC {
         return Err("the world was kept without its state".into());
     }
-    if next()? != shape(prog, workers) {
-        return Err("its rules or its workers are not this run's".into());
-    }
+    let kept_workers = next()? as usize;
+    let name = |next: &mut dyn FnMut() -> Result<u64, String>| -> Result<String, String> {
+        let n = next()? as usize;
+        let b: Vec<u8> = (0..n.div_ceil(8)).map(|_| next()).collect::<Result<Vec<_>, _>>()?.into_iter().flat_map(u64::to_le_bytes).take(n).collect();
+        String::from_utf8(b).map_err(|e| e.to_string())
+    };
+    let nr = next()? as usize;
+    let rels: Vec<(String, usize)> = (0..nr).map(|_| Ok((name(&mut next)?, next()? as usize))).collect::<Result<_, String>>()?;
+    let nu = next()? as usize;
+    let rules: Vec<String> = (0..nu).map(|_| name(&mut next)).collect::<Result<_, _>>()?;
     let nv = next()? as usize;
     let vals: Vec<u64> = (0..nv).map(|_| next()).collect::<Result<_, _>>()?;
     val::dict().define(&vals);
     let nb = next()? as usize;
     let mut base = Vec::with_capacity(nb);
     for _ in 0..nb {
-        let n = next()? as usize;
-        let b: Vec<u8> = (0..n.div_ceil(8)).map(|_| next()).collect::<Result<Vec<_>, _>>()?.into_iter().flat_map(u64::to_le_bytes).take(n).collect();
-        let name = String::from_utf8(b).map_err(|e| e.to_string())?;
+        let n = name(&mut next)?;
         let (a, len) = (next()? as usize, next()? as usize);
         let rows: Vec<u64> = (0..len).map(|_| next()).collect::<Result<_, _>>()?;
-        base.push((name, a, rows));
+        base.push((n, a, rows));
     }
-    let (mut sets, mut held) = (Vec::with_capacity(workers), Vec::with_capacity(workers));
-    let damaged = "the state kept is damaged";
-    for _ in 0..workers {
-        let mut sh = super::eval::fresh_sets(prog);
+    let (mut sets, mut held) = (Vec::with_capacity(kept_workers), Vec::with_capacity(kept_workers));
+    for _ in 0..kept_workers {
+        let mut sh: Vec<Set> = rels.iter().map(|r| Set::new(r.1)).collect();
         for s in &mut sh {
             i += s.read_words(&ws[i.min(ws.len())..]).ok_or(damaged)?;
         }
@@ -157,5 +163,78 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         }
         held.push(h);
     }
+    let same = kept_workers == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
+    if same {
+        return Ok(State { base, sets, held });
+    }
+    let (sets, held) = place(prog, workers, &rels, &rules, sets, held)?;
     Ok(State { base, sets, held })
+}
+
+/// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
+/// sets, placed as this program and `workers` place them: each row in the worker and the relation that holds it
+/// now, each derivation naming the rule and the facts by their ids now.
+fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>), String> {
+    use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED};
+    let rel_to: Vec<Option<usize>> = rels.iter().map(|(n, a)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
+    // rules by their text, the n-th of one text to the n-th
+    let mut by_text: crate::mesh::HashMap<&str, Vec<usize>> = Default::default();
+    for (k, r) in prog.rules.iter().enumerate().rev() {
+        by_text.entry(r.text.as_str()).or_default().push(k);
+    }
+    let rule_to: Vec<Option<usize>> = rules.iter().map(|t| by_text.get_mut(t.as_str()).and_then(|v| v.pop())).collect();
+    if rule_to.iter().any(Option::is_none) || by_text.values().any(|v| !v.is_empty()) {
+        return Err("its rules are not this run's".into());
+    }
+    let mut ids: crate::mesh::HashMap<u64, u64> = Default::default();
+    for sh in &sets {
+        for (r, s) in sh.iter().enumerate() {
+            let Some(to) = rel_to[r] else { continue };
+            for row in s.held() {
+                ids.insert(fid(r, row), fid(to, row));
+            }
+        }
+    }
+    let mut out: Vec<Vec<Set>> = (0..workers).map(|_| super::eval::fresh_sets(prog)).collect();
+    let mut kept: Vec<Held> = vec![Held::default(); workers];
+    let again = |w: &[u64]| -> Vec<u64> {
+        let rule = w[0] & 0xffff_ffff;
+        let rule = if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].unwrap() as u64 };
+        std::iter::once(w[0] & !0xffff_ffff | rule).chain(w[1..].iter().map(|f| ids.get(f).copied().unwrap_or(*f))).collect()
+    };
+    for (sh, h) in sets.iter().zip(&held) {
+        for (r, s) in sh.iter().enumerate() {
+            let Some(to) = rel_to[r] else {
+                if s.held().next().is_some() {
+                    return Err(format!("{} holds rows and is no relation of this run", rels[r].0));
+                }
+                continue;
+            };
+            for i in (0..s.n).filter(|&i| s.find(s.row(i)) == Some(i)) {
+                let row = s.row(i);
+                let o = fact_owner(prog, to, row, workers);
+                let (f, nf) = (fid(r, row), fid(to, row));
+                let wits = s.witnesses(i);
+                let first = h.founded.get(&f).copied();
+                let set = &mut out[o][to];
+                let j = match set.insert(row) {
+                    super::store::Ins::New(j) | super::store::Ins::Held(j) => j,
+                    super::store::Ins::Worse => return Err("a row kept is worse than one held".into()),
+                };
+                for w in &wits {
+                    let nw = again(w);
+                    if first == Some(super::eval::broken_key(f, w)) {
+                        kept[o].founded.insert(nf, super::eval::broken_key(nf, &nw));
+                    }
+                    set.witness(j, &nw);
+                }
+            }
+        }
+        for ((rel, key), v) in &h.folded {
+            let Some(to) = rel_to[*rel] else { continue };
+            let o = group_owner(prog, to, key, workers).ok_or("a group folded is of no aggregate of this run")?;
+            kept[o].folded.insert((to, key.clone()), v.clone());
+        }
+    }
+    Ok((out, kept))
 }

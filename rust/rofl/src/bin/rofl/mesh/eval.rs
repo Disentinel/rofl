@@ -183,7 +183,7 @@ pub fn rule_layer(t: u64) -> u64 {
     }
 }
 /// A derivation of fact `f` a negation broke, by the fact and the derivation.
-fn broken_key(f: u64, w: &[u64]) -> u64 {
+pub fn broken_key(f: u64, w: &[u64]) -> u64 {
     val::hash_row(11, w).rotate_left(17) ^ f
 }
 
@@ -720,6 +720,15 @@ fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
     }
 }
 #[inline]
+/// The worker that holds fact `row` of `rel`, and the one that folds group `key` of aggregate value `rel`.
+pub fn fact_owner(prog: &Program, rel: usize, row: &[Val], peers: usize) -> usize {
+    owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], peers)
+}
+
+pub fn group_owner(prog: &Program, rel: usize, key: &[Val], peers: usize) -> Option<usize> {
+    prog.aggs.iter().find(|a| a.into == rel).map(|a| owner_key(prog, a.arr, key, peers))
+}
+
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
     if peers == 1 {
         return 0;
