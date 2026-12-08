@@ -94,7 +94,7 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
     check_record(r, files)?;
     let stamps: HashMap<&str, &str> = r.read.iter().map(|(p, s)| (p.as_str(), s.as_str())).collect();
     let old: HashMap<&str, &Unit> = r.units.iter().map(|u| (u.path.as_str(), u)).collect();
-    let all = rofl::brk!("kept_delta_all_files" => true; false);
+    let all = false;
     let mut p = plan_files(s, files, &old, &stamps, all)?;
     plan_gone(r, files, &mut p)?;
     let (ids, live) = (s.eval.store.len_ids() as usize, s.eval.store.fact_count());
@@ -230,9 +230,7 @@ fn plan_files<'a>(s: &mut Session, files: &'a [String], old: &HashMap<&str, &Uni
                 let ids = p.ids(s, f, &text)?;
                 p.stays.extend(ids.iter().copied());
                 p.moved = true;
-                if rofl::brk!("kept_delta_keeps_old" => false; true) {
-                    p.goes.extend(&u.facts);
-                }
+                p.goes.extend(&u.facts);
                 p.take(f, text);
             }
             None => {
@@ -250,9 +248,7 @@ fn plan_files<'a>(s: &mut Session, files: &'a [String], old: &HashMap<&str, &Uni
 fn plan_gone(r: &Record, files: &[String], p: &mut Plan) -> Result<(), String> {
     let now: HashSet<&str> = files.iter().map(String::as_str).collect();
     for u in r.units.iter().filter(|u| !now.contains(u.path.as_str())) {
-        if rofl::brk!("kept_delta_keeps_removed" => false; true) {
-            p.goes.extend(&u.facts);
-        }
+        p.goes.extend(&u.facts);
         p.took.push(format!("{} (gone)", kept::shown(&u.path)));
         p.moved = true;
     }
@@ -294,7 +290,7 @@ fn settle_scans(s: &mut Session, files: &[String], old: &HashMap<&str, &Unit>, p
             scans.push(ScanUnit::of(s, &rec));
         }
         let held = s.scan_requests_held();
-        let (kept_scans, dropped): (Vec<ScanUnit>, Vec<ScanUnit>) = std::mem::take(scans).into_iter().partition(|sc| held.contains(&(sc.kind.clone(), sc.path.clone())) || rofl::brk!("kept_delta_unasked_kept" => true; false));
+        let (kept_scans, dropped): (Vec<ScanUnit>, Vec<ScanUnit>) = std::mem::take(scans).into_iter().partition(|sc| held.contains(&(sc.kind.clone(), sc.path.clone())));
         *scans = kept_scans;
         if ran == 0 && dropped.is_empty() {
             break;
@@ -330,13 +326,9 @@ fn rules_gone(s: &mut Session, r: &Record, files: &[String], p: &Plan) -> Result
             (None, None) => {}
         }
     }
-    let keep_gone = rofl::brk!("kept_delta_gone_rules_kept" => true; false);
     let mut out = String::new();
     let mut seen = HashSet::new();
     for u in &r.units {
-        if keep_gone && !files.contains(&u.path) {
-            continue;
-        }
         for l in u.rules.lines().filter(|l| !l.trim().is_empty() && !now.contains(*l)) {
             if l.starts_with('(') {
                 return Err(format!("a declaration of {} changed or went: {l}", kept::shown(&u.path)));
@@ -352,11 +344,9 @@ fn rules_gone(s: &mut Session, r: &Record, files: &[String], p: &Plan) -> Result
 
 /// Each file's units as the world now records them: the stored ones when the index is stale, else read again.
 fn units_of(s: &mut Session, files: &[String], p: &Plan, old: &HashMap<&str, &Unit>) -> Result<Vec<Unit>, String> {
-    let stale_index = rofl::brk!("kept_delta_stale_index" => true; false);
     let mut units = Vec::with_capacity(files.len());
     for f in files {
         match (p.texts.get(f.as_str()), old.get(f.as_str())) {
-            (Some(_), Some(u)) if stale_index => units.push((*u).clone()),
             (Some(t), _) => {
                 let (_, rules, _) = s.facts_of(t)?;
                 units.push(Unit { path: f.clone(), rules, facts: p.ids(s, f, t)?, parts: p.parts(s, f) });

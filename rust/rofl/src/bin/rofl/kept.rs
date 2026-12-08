@@ -414,7 +414,7 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
         (Some(b), Some(p)) => Some(b.min(p as usize)),
         (b, p) => b.or(p.map(|p| p as usize)),
     };
-    let new = rofl::brk!("kept_shared_temp" => format!("{kept}.new"); format!("{kept}.{}.new", std::process::id()));
+    let new = format!("{kept}.{}.new", std::process::id());
     let bytes = match s.keep_volume_as(&new, note, bound, chain) {
         Ok(n) => n as u64,
         Err(e) if part.is_some() && e.to_string() == rofl::arena::TOO_LARGE => return Err(rofl::arena::TOO_LARGE.into()),
@@ -450,7 +450,7 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
         sweep_orphans(dir);
         fits(kept, bytes)?;
     }
-    let new = format!("{kept}.{}.part", std::process::id());
+    let new = rofl::brk!("kept_shared_temp" => format!("{kept}.part"); format!("{kept}.{}.part", std::process::id()));
     crate::mesh::image::write_words(&new, words).map_err(|e| {
         let _ = std::fs::remove_file(&new);
         format!("{kept}: {e}")

@@ -258,7 +258,7 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(o.staged);
         eval.after_open(o.lattices);
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
         Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
@@ -380,7 +380,7 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(std::mem::take(&mut o.staged));
         eval.after_open(std::mem::take(&mut o.lattices));
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(std::mem::take(&mut o.unknowns))?;
         }
         eval.read_notes(&mut o.cut)?;
@@ -489,7 +489,7 @@ impl Session {
         let mut out = String::new();
         for id in low.eval.store.all_facts() {
             let r = low.eval.store.rec(id);
-            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) && crate::brk!("kept_cone_lemmas_unread" => false; true) {
+            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) {
                 low.eval.store.write_key(&low.eval.h, id, &mut out);
                 out.push_str(".\n");
             }
