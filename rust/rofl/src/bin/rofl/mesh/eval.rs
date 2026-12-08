@@ -221,6 +221,8 @@ pub struct Stats {
     pub derived: u64,
     /// Firings not yet charged to the budget, which counts steps.
     pub charged: u64,
+    /// Steps that carried an unknown: a firing that concluded one, or a carry to a reader.
+    pub carried: u64,
     pub sent: u64,
     pub probes: u64,
     pub reads: u64,
@@ -1663,6 +1665,7 @@ impl Cx {
             return;
         }
         if unknown {
+            self.stats.carried += 1;
             return self.derive_unknown(prog, rel, row, cur);
         }
         // a value off a min or max lattice's carrier, the numbers, holes its cell
@@ -1979,6 +1982,7 @@ impl Cx {
         if self.spent(prog, rel) {
             return;
         }
+        self.stats.carried += 1;
         let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
         if o == self.me {
             self.derive_unknown(prog, rel, row, cur);

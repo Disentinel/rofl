@@ -1737,7 +1737,7 @@ pub fn main(args: Vec<String>) {
                                         next_holes.lock().unwrap().extend(std::mem::take(&mut wk.cx.next_holes));
                                         asked.lock().unwrap().extend(std::mem::take(&mut wk.cx.asked));
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
-                                        CARRIED.fetch_add(wk.cx.usets.iter().map(|u| u.n as u64).sum(), std::sync::atomic::Ordering::Relaxed);
+                                        CARRIED.fetch_add(wk.cx.stats.carried.max(wk.cx.usets.iter().map(|u| u.n as u64).sum()), std::sync::atomic::Ordering::Relaxed);
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
