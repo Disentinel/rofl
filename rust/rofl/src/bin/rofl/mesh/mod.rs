@@ -1476,7 +1476,7 @@ pub fn main(args: Vec<String>) {
     let wit_n2 = Arc::clone(&wit_n);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
     // each worker's founded derivations (eval::Cx::founded), kept with its sets for the state of a world kept
-    let kept_founded: Arc<Mutex<Vec<resume::Founded>>> = Arc::new(Mutex::new(vec![Default::default(); workers]));
+    let kept_founded: Arc<Mutex<Vec<resume::Held>>> = Arc::new(Mutex::new(vec![Default::default(); workers]));
     let kept_founded2 = Arc::clone(&kept_founded);
     let kept_sets2 = Arc::clone(&kept_sets);
     // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
@@ -1498,7 +1498,7 @@ pub fn main(args: Vec<String>) {
     let shards2 = eval::shards(&prog, workers);
     let resumed = resumed.map(|st| {
         eval::rebuild(&prog, &st.sets, &shards2);
-        st.sets.into_iter().zip(st.founded).map(Mutex::new).collect::<Vec<_>>()
+        st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
     });
     let resumed2 = Arc::new(resumed);
     let shards_end = Arc::clone(&shards2);
@@ -1635,9 +1635,10 @@ pub fn main(args: Vec<String>) {
                     let mut fed = (0, 0);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
                     // a world kept and taken on: its sets as the fixpoint left them, the layers already gone
-                    if let Some((sets, founded)) = resumed.as_ref().as_ref().map(|v| std::mem::take(&mut *v[me].lock().unwrap())) {
+                    if let Some((sets, held)) = resumed.as_ref().as_ref().map(|v| std::mem::take(&mut *v[me].lock().unwrap())) {
                         wk.cx.sets = sets;
-                        wk.cx.founded = founded;
+                        wk.cx.founded = held.founded;
+                        wk.cx.folded = held.folded;
                         facts = None;
                         if let Some(c) = layer.as_mut() {
                             c.downgrade(&time(wk.prog.strata as u64, 0, 0));
@@ -1916,7 +1917,7 @@ pub fn main(args: Vec<String>) {
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
-                                            kept_founded.lock().unwrap()[me] = std::mem::take(&mut wk.cx.founded);
+                                            kept_founded.lock().unwrap()[me] = resume::Held { founded: std::mem::take(&mut wk.cx.founded), folded: std::mem::take(&mut wk.cx.folded) };
                                         }
                                         if resident {
                                             parked = true;

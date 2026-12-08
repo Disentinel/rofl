@@ -40,3 +40,22 @@ fn edits_in_a_row_are_taken_by_delta_into_the_kept_world() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An aggregate's group moved by an edit taken on from the kept state: its old value goes (each worker's folded
+/// values are kept with its sets), the new one comes.
+#[test]
+fn an_aggregate_moved_by_an_edit_into_the_kept_world_drops_its_old_value() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-agg-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "edge(c, e).\nedge(d, a).\nnode(X) :- edge(X, _).\ndeg(X, N) :- node(X), N is count(Y : edge(X, Y)).\n").unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in ["edge(c, c).\nedge(d, b).\n", "edge(a, b).\nedge(d, a).\n", "edge(c, c).\n"].iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        let (got, said) = rofl(&dir, &cache, &["ask", "deg(X, N)", "rules.rofl", "facts.rofl"]);
+        let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", "deg(X, N)", "rules.rofl", "facts.rofl"]);
+        assert_eq!(got, want, "step {i}: {said}");
+        assert!(i == 0 || said.contains("took 1 file by delta"), "step {i}: {said}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
