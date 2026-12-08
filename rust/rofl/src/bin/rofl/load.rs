@@ -983,7 +983,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.qs.is_empty() || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
         asked.push("--fill".into());
     }
-    if o.state { asked.push("--hand-state".into()); }
+    if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
     for q in &o.qs {
         match q {
@@ -1237,8 +1237,8 @@ fn propose_report(s: &mut Session, min_rows: usize) {
 
 /// The state of the world, as the dump: printed when there are no questions or `--state` asks for it.
 fn print_state(o: &Opts, s: &mut Session, cut: bool) {
-    if let (false, Some(t)) = (o.json, crate::mesh::HANDED_STATE.lock().unwrap().take()) {
-        print!("{t}");
+    if let Some(t) = crate::mesh::HANDED_STATE.lock().unwrap().take() {
+        if o.json { println!("{}", serde_json::json!({ "ok": true, "state": t, "partial": cut })) } else { print!("{t}") }
         return;
     }
     if o.json { println!("{}", serde_json::json!({ "ok": true, "state": s.eval.canonical_state(), "partial": cut })) } else { print!("{}", s.eval.canonical_state()) }
