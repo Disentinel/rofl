@@ -100,6 +100,8 @@ pub struct Plan {
     pub src: Option<(usize, Vec<M>)>,
     /// Its place in the rule's body.
     pub src_at: usize,
+    /// The premise it starts at is an aggregate's source.
+    pub agg_src: bool,
     pub steps: Vec<Step>,
 }
 
@@ -171,6 +173,8 @@ pub struct Arr {
     pub store: usize,
     /// The place of this key's length among the store's.
     pub ki: usize,
+    /// Its relation is open (`rels[rel].open`), kept here beside what a read takes.
+    pub open: bool,
 }
 
 /// The rows of a relation kept in one order of its columns: each arrangement it serves reads a prefix of it.
@@ -802,7 +806,7 @@ impl Program {
         if let Some(&a) = self.arr_ix.get(&(rel, key.clone())) {
             return a;
         }
-        self.arrs.push(Arr { rel, key: key.clone(), store: usize::MAX, ki: 0 });
+        self.arrs.push(Arr { rel, key: key.clone(), store: usize::MAX, ki: 0, open: false });
         let a = self.arrs.len() - 1;
         self.rels[rel].arrs.push(a);
         self.arr_ix.insert((rel, key), a);
@@ -1154,6 +1158,9 @@ impl Program {
             if r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if p.rels[a.rel].stratum == r.stratum) || matches!(b, B::Agg(ai, _) if p.rels[p.aggs[*ai].read].stratum == r.stratum)) {
                 p.rec[r.head.rel] = true;
             }
+        }
+        for a in &mut p.arrs {
+            a.open = p.rels[a.rel].open;
         }
         Ok(p)
     }
@@ -1879,7 +1886,7 @@ impl Program {
         if !head.args.iter().all(|t| t.bound(&bound)) {
             return Err(format!("a variable of the head is never bound: {text}"));
         }
-        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), steps })
+        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), agg_src: src.is_some_and(|i| matches!(body[i], B::Agg(..))), steps })
     }
 }
 

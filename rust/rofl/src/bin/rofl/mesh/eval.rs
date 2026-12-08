@@ -1379,7 +1379,7 @@ impl Cx {
     /// Whether worker `o` is of this process.
     #[inline]
     pub fn local(&self, o: usize) -> bool {
-        o / self.threads == self.me / self.threads
+        self.threads == self.peers || o / self.threads == self.me / self.threads
     }
 
     pub fn new(me: usize, peers: usize, prog: &Program) -> Cx {
@@ -2336,7 +2336,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let a = &arrs[o][st];
             let rel = prog.arrs[*arr].rel;
-            let open = prog.rels[rel].open;
+            let open = prog.arrs[*arr].open;
             let side = *neg || open || {
                 let (u, an) = (unk(), any());
                 kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
@@ -3682,7 +3682,7 @@ impl Worker {
             for &p in &cand {
                 let plan = &prog.plans[p];
                 // the layer is told by `starts`; an aggregate's source in the first epoch is folded by group, not here
-                if epoch_of(r) == 0 && matches!(prog.rules[plan.rule].body[plan.src_at], B::Agg(..)) {
+                if plan.agg_src && epoch_of(r) == 0 {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
