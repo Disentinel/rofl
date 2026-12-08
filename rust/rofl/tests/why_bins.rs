@@ -240,3 +240,27 @@ fn the_question_verbs_answer_as_load_does() {
     assert_eq!(load(&["--budget", "3"]).1, 0, "a dump of a cut world is whole: its holes are in it");
     assert_eq!(Command::new(env!("CARGO_BIN_EXE_rofl")).arg("why").output().unwrap().status.code(), Some(1));
 }
+
+/// A question verb over a world whose sums are stratified by their data answers it: the rounds that settle the cells
+/// run in the verb's own process (before, its live world declined them as rounds of processes of their own).
+#[test]
+fn a_verb_answers_a_world_stratified_by_its_data() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = std::env::temp_dir().join(format!("rofl-why-bins-ds-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("chain.rofl");
+    let mut w = String::from("edb(seed). edb(sum_head). edb(in_range).\nseed(c0, 1).\nval(C, V) :- seed(C, V).\nval(N, V) :- sum_head(N, I), V is sum(X ; C : in_range(I, C), val(C, X)).\n");
+    for k in 1..=3 {
+        w.push_str(&format!("sum_head(c{k}, r{k}). in_range(r{k}, c{}). in_range(r{k}, c0).\n", k - 1));
+    }
+    std::fs::write(&f, w).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl"))
+        .args(["ask", "val(c3, V)"])
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .arg(root.join("boot.rofl"))
+        .arg(&f)
+        .output()
+        .expect("rofl ask");
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8(o.stdout).unwrap().trim(), "V = 3");
+}

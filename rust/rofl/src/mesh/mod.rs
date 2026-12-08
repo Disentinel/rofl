@@ -280,10 +280,11 @@ fn again(args: Vec<String>, k: Option<(&'static str, String)>) {
     main(args);
 }
 
-/// A round of this run (`rofl mesh ARGS`, its stdout dropped): a process of its own, or inside a run inside another
-/// (a library's, the kernel's policy) in this process. Err says how it ended.
+/// A round of this run (`rofl mesh ARGS`, its stdout dropped): a process of its own, or in this process inside a run
+/// inside another (a library's, the kernel's policy) or a live world. Err says how it ended.
 pub(crate) fn round_run(args: Vec<String>) -> Result<(), String> {
-    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+    // (a live world, which a process of its own could not hand back, also makes its rounds here)
+    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 || plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
         let code = inside(args);
         return (code == 0).then_some(()).ok_or_else(|| format!("exit status: {code}"));
     }
@@ -1357,7 +1358,7 @@ pub fn main(args: Vec<String>) {
         eprintln!("rss after reading: {} MB", rss_mb());
     }
     // (a verb's answer is its stdout alone: what the evaluation took is `rofl mesh`'s to say)
-    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "read: {:.2} s, {} relations, {} rules, {} plans, {} arrangements, {} layers",
         t0.elapsed().as_secs_f64(),
         prog.rels.len(),
@@ -2163,7 +2164,7 @@ pub fn main(args: Vec<String>) {
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
-    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
         workers,
