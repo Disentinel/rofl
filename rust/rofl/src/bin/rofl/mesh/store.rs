@@ -368,6 +368,12 @@ impl Set {
             out.extend_from_slice(v);
         }
         out.extend([self.n as u64, self.wit_n as u64, self.dead_n as u64]);
+        // a lattice's cells as they stand, a dead value too, and each value's one before
+        let cells: Vec<u64> = self.cells.iter().map(|&j| j as u64).collect();
+        for v in [cells, self.prev.iter().map(|&j| j as u64).collect()] {
+            out.push(v.len() as u64);
+            out.extend(v);
+        }
     }
 
     /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
@@ -388,23 +394,26 @@ impl Set {
         if self.rows.len() != self.n * self.w {
             return None;
         }
+        at += 3;
         let w = self.w;
         for i in (0..self.n).filter(|&i| !bit(&self.dead, i)) {
             let rows = &self.rows;
             let row = &rows[i * w..(i + 1) * w];
             self.table.insert_unique(crate::mesh::val::hash_row(0, row), i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-            if self.lat.is_some() {
-                let key = &row[..w - 1];
-                let hk = crate::mesh::val::hash_row(2, key);
-                match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-                    Some(j) => *j = i as u32,
-                    None => {
-                        self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
-                    }
-                }
-            }
         }
-        Some(at + 3)
+        let cells = take(&mut at)?;
+        self.prev = take(&mut at)?.into_iter().map(|j| j as u32).collect();
+        if self.lat.is_some() {
+            let rows = &self.rows;
+            for &i in &cells {
+                let i = i as usize;
+                let key = rows.get(i * w..i * w + w - 1)?;
+                self.cells.insert_unique(crate::mesh::val::hash_row(2, key), i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+            }
+        } else if !cells.is_empty() {
+            return None;
+        }
+        Some(at)
     }
 }
 

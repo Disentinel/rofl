@@ -1696,6 +1696,7 @@ pub fn main(args: Vec<String>) {
                         wk.cx.sets = sets;
                         wk.cx.founded = held.founded;
                         wk.cx.folded = held.folded;
+                        wk.cx.counts = held.counts;
                         wk.cx.removed = held.removed;
                         wk.cx.fresh_plans = held.fresh;
                         facts = None;
@@ -1976,7 +1977,13 @@ pub fn main(args: Vec<String>) {
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
-                                            kept_founded.lock().unwrap()[me] = resume::Held { founded: std::mem::take(&mut wk.cx.founded), folded: std::mem::take(&mut wk.cx.folded), ..Default::default() };
+                                            // (a world kept live reads them again at its next change: copied, not taken)
+                                            let c = &mut wk.cx;
+                                            kept_founded.lock().unwrap()[me] = if resident {
+                                                resume::Held { founded: c.founded.clone(), folded: c.folded.clone(), counts: c.counts.clone(), ..Default::default() }
+                                            } else {
+                                                resume::Held { founded: std::mem::take(&mut c.founded), folded: std::mem::take(&mut c.folded), counts: std::mem::take(&mut c.counts), ..Default::default() }
+                                            };
                                         }
                                         if resident {
                                             parked = true;

@@ -380,7 +380,7 @@ pub struct Cx {
     ulabs: Vec<Val>,
     unsure: u32,
     /// Each threshold group's members so far.
-    counts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    pub counts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
     /// Per relation, whether it is a threshold's count; and the groups whose members a change took out, counted
     /// again in their count's layer.
     is_cnt: Vec<bool>,

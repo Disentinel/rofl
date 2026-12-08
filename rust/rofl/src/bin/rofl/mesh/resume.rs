@@ -8,7 +8,7 @@ use super::plan::Program;
 use super::store::Set;
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt2");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt3");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
@@ -17,6 +17,8 @@ pub type Facts = Vec<(String, usize, Vec<u64>)>;
 pub struct Held {
     pub founded: crate::mesh::HashMap<u64, u64>,
     pub folded: crate::mesh::HashMap<(usize, Vec<u64>), Vec<u64>>,
+    /// Of each group of a threshold, the members it counts (eval::Cx::counts).
+    pub counts: crate::mesh::HashMap<(usize, Vec<u64>), i64>,
     /// Where the rules are not the ones the world was kept by: the rows a derivation of which a rule gone made,
     /// and a plan of each rule come (eval::Cx::removed, eval::Cx::fresh). Never kept.
     pub removed: Vec<(u32, u32)>,
@@ -49,11 +51,8 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     if !prog.wit {
         return Some("it keeps no derivations");
     }
-    if prog.rels.iter().any(|r| r.lat.is_some()) || !prog.widen.is_empty() {
-        return Some("it holds a lattice");
-    }
-    if prog.rels.iter().any(|r| r.thr.is_some()) {
-        return Some("it holds a threshold");
+    if !prog.widen.is_empty() {
+        return Some("it widens a lattice");
     }
     if !prog.ds.is_empty() {
         return Some("it says what it does not know");
@@ -115,6 +114,12 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
             out.push(v.len() as u64);
             out.extend_from_slice(v);
         }
+        out.push(h.counts.len() as u64);
+        for ((rel, key), n) in &h.counts {
+            out.extend([*rel as u64, key.len() as u64]);
+            out.extend_from_slice(key);
+            out.push(*n as u64);
+        }
     }
     out
 }
@@ -155,7 +160,9 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
     }
     let (mut sets, mut held) = (Vec::with_capacity(kept_workers), Vec::with_capacity(kept_workers));
     for _ in 0..kept_workers {
-        let mut sh: Vec<Set> = rels.iter().map(|r| Set::new(r.1)).collect();
+        // (a relation of this run's program is made as it makes it: a lattice's cells are read with its rows)
+        let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
+        let mut sh: Vec<Set> = rels.iter().map(|r| prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1))).collect();
         for s in &mut sh {
             i += s.read_words(&ws[i.min(ws.len())..]).ok_or(damaged)?;
         }
@@ -176,6 +183,11 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
             let vn = take(1)?[0] as usize;
             h.folded.insert((rel as usize, key), take(vn)?.to_vec());
         }
+        for _ in 0..take(1)?[0] {
+            let [rel, kn] = take(2)?.try_into().map_err(|_| damaged)?;
+            let key = take(kn as usize)?.to_vec();
+            h.counts.insert((rel as usize, key), take(1)?[0] as i64);
+        }
         held.push(h);
     }
     let same = kept_workers == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
@@ -191,6 +203,11 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
 /// now, each derivation naming the rule and the facts by their ids now.
 fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
     use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
+    // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
+    // anew would have to make them again)
+    if prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
+        return Err("rules come or gone in a world that holds a lattice or a threshold".into());
+    }
     let rel_to: Vec<Option<usize>> = rels.iter().map(|(n, a)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
     // rules by their text, the n-th of one text to the n-th
     let mut by_text: crate::mesh::HashMap<&str, Vec<usize>> = Default::default();
