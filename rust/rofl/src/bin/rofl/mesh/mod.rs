@@ -8,6 +8,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
+pub mod held;
 mod plan;
 mod prof;
 mod shrug;
@@ -62,6 +63,33 @@ pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::
 pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
+/// What the last refusal said, for a caller that catches it (`rofl serve`).
+pub static SAID: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+/// Set by a caller that keeps running past a refusal: the run then unwinds with `Left` instead of ending the process.
+pub static CATCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// A run left as the process would have exited, with its code.
+pub struct Left(#[allow(dead_code)] pub i32);
+
+/// The end of a run with `code`: the process's, or where `CATCH` is set, the run's alone.
+pub fn leave(code: i32) -> ! {
+    if CATCH.load(std::sync::atomic::Ordering::Relaxed) {
+        std::panic::panic_any(Left(code));
+    }
+    std::process::exit(code)
+}
+
+macro_rules! refused {
+    ($($t:tt)*) => {{
+        let m = format!($($t)*);
+        eprintln!("refused: {m}");
+        *crate::mesh::SAID.lock().unwrap() = m;
+    }};
+}
+pub(crate) use refused;
+
+/// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
+pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
 pub struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
@@ -119,6 +147,9 @@ struct Scope {
     past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
     tags: std::collections::BTreeMap<String, String>,
     sealed: bool,
+    hold: bool,
+    held: Option<held::Held>,
+    again: Option<(Vec<String>, &'static str, String)>,
 }
 
 impl Scope {
@@ -155,6 +186,9 @@ impl Scope {
             x.procs = eval::PROCS.swap(x.procs, Relaxed);
             x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);
             x.sealed = why::SEALED.swap(x.sealed, Relaxed);
+            x.hold = HOLD.swap(x.hold, Relaxed);
+            std::mem::swap(&mut *HELD.lock().unwrap(), &mut x.held);
+            std::mem::swap(&mut *AGAIN.lock().unwrap(), &mut x.again);
         };
         m(&mut with);
         with
@@ -287,7 +321,7 @@ fn wall_name(prog: &plan::Program) -> &'static str {
 
 pub fn declined(why: &str) -> ! {
     eprintln!("then: not by delta: {why}");
-    std::process::exit(3);
+    leave(3);
 }
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
@@ -297,6 +331,49 @@ pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
     main(args);
     HANDED.lock().unwrap().take()
+}
+
+/// A run a hand's world is to be evaluated by again, where a child would have run it: its arguments, and the
+/// variable that tells it which round it is.
+static AGAIN: std::sync::Mutex<Option<(Vec<String>, &'static str, String)>> = std::sync::Mutex::new(None);
+
+fn again(args: Vec<String>, var: &'static str, val: &str) {
+    *AGAIN.lock().unwrap() = Some((args, var, val.to_string()));
+}
+
+/// A world evaluated on mesh in this process (`rofl serve`), of its files or, given, of a session loaded and not
+/// evaluated: the session handed back filled, and with `HOLD` set, the world kept in `HELD` for the questions asked
+/// of it after. A run mesh would evaluate again in a child is run again here, the session given again. (A round
+/// mesh runs in a child, `wfs::round_by`, reads the files: a world given has none.)
+pub fn evaluate_given(mut front: Option<&mut rofl::session::Session>, mut args: Vec<String>) -> Option<rofl::session::Session> {
+    struct Vars(Vec<&'static str>);
+    impl Drop for Vars {
+        fn drop(&mut self) {
+            for v in &self.0 {
+                std::env::remove_var(v);
+            }
+        }
+    }
+    let mut vars = Vars(Vec::new());
+    loop {
+        if let Some(f) = front.as_deref_mut() {
+            *world::GIVEN.lock().unwrap() = Some(f.fork());
+        }
+        let r = evaluate(args.clone());
+        world::GIVEN.lock().unwrap().take();
+        match AGAIN.lock().unwrap().take() {
+            Some((a, var, val)) if r.is_none() && !vars.0.contains(&var) => {
+                std::env::set_var(var, val);
+                vars.0.push(var);
+                args = a;
+            }
+            Some((a, var, val)) if r.is_none() && var == "MESH_HOLED_ROUND" => {
+                std::env::set_var(var, val);
+                args = a;
+            }
+            _ => return r,
+        }
+    }
 }
 
 /// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
@@ -531,7 +608,7 @@ pub fn main(args: Vec<String>) {
                 Ok(fs) => files.extend(fs.into_iter().map(|f| f.to_string_lossy().into_owned())),
                 Err(e) => {
                     eprintln!("{e}");
-                    std::process::exit(2);
+                    leave(2);
                 }
             },
             _ => files.push(a),
@@ -665,8 +742,8 @@ pub fn main(args: Vec<String>) {
                 (w.facts, w.rules)
             }
             Err(e) => {
-                eprintln!("refused: {e}");
-                std::process::exit(2);
+                refused!("{e}");
+                leave(2);
             }
         }
     } else {
@@ -688,8 +765,8 @@ pub fn main(args: Vec<String>) {
         match wfs::below(&files, f, &rules) {
             Ok(more) => fed_below.extend(more),
             Err(e) => {
-                eprintln!("refused: below: {f}: {e}");
-                std::process::exit(2);
+                refused!("below: {f}: {e}");
+                leave(2);
             }
         }
     }
@@ -747,8 +824,8 @@ pub fn main(args: Vec<String>) {
                     facts.extend(more)
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    refused!("{e}");
+                    leave(2);
                 }
             },
         }
@@ -768,8 +845,8 @@ pub fn main(args: Vec<String>) {
             match wfs::shrug_round() {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    refused!("{e}");
+                    leave(2);
                 }
             }
         }
@@ -792,15 +869,15 @@ pub fn main(args: Vec<String>) {
         }
         let st = me().args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
         if !st.as_ref().is_ok_and(|s| s.success()) {
-            eprintln!("refused: the evaluation to be profiled failed ({st:?})");
-            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+            refused!("the evaluation to be profiled failed ({st:?})");
+            leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         if hand {
             return;
         }
         let st = me().args(argv()).arg(&out).status();
         let _ = std::fs::remove_file(&out);
-        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     let base_rows: BTreeMap<String, usize> = facts.iter().map(|(n, a, rows)| (n.clone(), if *a == 0 { 1 } else { rows.len() / a })).collect();
     if profile_child.is_some() {
@@ -822,8 +899,8 @@ pub fn main(args: Vec<String>) {
                     }
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    refused!("{e}");
+                    leave(2);
                 }
             }
         }
@@ -960,7 +1037,7 @@ pub fn main(args: Vec<String>) {
                 // a world whose rules read the shrug rows is judged for a shrug read too early (shrug::late) on the
                 // facts it let go, which only a witnessed run keeps (agg-shrug-late-withdrawn.rofl)
                 || shrug::judged(&rules);
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -971,20 +1048,20 @@ pub fn main(args: Vec<String>) {
         // the current engine, unfolding each call, has not: such readers are evaluated on what the calls answered
         Err(e) if e.contains("can be settled first") && std::env::var("MESH_DEMAND_PLAIN").is_err() => {
             if hand {
-                return;
+                return again(argv().collect(), "MESH_DEMAND_PLAIN", "1");
             }
             let st = me().args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
-            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+            leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         Err(e) => {
             // the stock evaluator judges the program by its table before it orders anything
             let mut e = e;
             if strata && e.contains("can be settled first") && std::env::var("MESH_CUT_NEG").is_err() {
                 if hand {
-                    return;
+                    return again(argv().collect(), "MESH_CUT_NEG", "1");
                 }
                 let st = me().args(argv()).env("MESH_CUT_NEG", "1").status();
-                std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+                leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
             }
             if let (true, Some(s)) = (strata, session.as_mut()) {
                 let d = val::dict();
@@ -998,8 +1075,8 @@ pub fn main(args: Vec<String>) {
                     e = m;
                 }
             }
-            eprintln!("refused: {e}");
-            std::process::exit(2);
+            refused!("{e}");
+            leave(2);
         }
     };
     let mut prog = prog;
@@ -1063,8 +1140,8 @@ pub fn main(args: Vec<String>) {
                     }
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    refused!("{e}");
+                    leave(2);
                 }
             },
         }
@@ -1083,8 +1160,8 @@ pub fn main(args: Vec<String>) {
             None => match wfs::ds_drive(&pairs, &prog.ds_refusal) {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    refused!("{e}");
+                    leave(2);
                 }
             },
         }
@@ -1131,8 +1208,8 @@ pub fn main(args: Vec<String>) {
     let threads = workers;
     let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
     if node.is_some() && (!whys.is_empty() || !whynots.is_empty() || explain) {
-        eprintln!("refused: a why of a world on several processes is not built yet");
-        std::process::exit(3);
+        refused!("a why of a world on several processes is not built yet");
+        leave(3);
     }
     let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
@@ -1426,8 +1503,8 @@ pub fn main(args: Vec<String>) {
                     eprintln!("process {i} of {n}: not connected to the others after {} s", t0.elapsed().as_secs());
                 }
             }
-            eprintln!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
-            std::process::exit(3);
+            refused!("process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
+            leave(3);
         });
     }
     let guards = timely::execute(config, move |w| {
@@ -1792,7 +1869,7 @@ pub fn main(args: Vec<String>) {
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
         let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
         live.serve(socket.as_deref(), idle);
-        std::process::exit(0);
+        leave(0);
     }
     drop(guards);
     #[cfg(unix)]
@@ -1854,7 +1931,7 @@ pub fn main(args: Vec<String>) {
                 text.push_str(&s.eval.kernel_profile());
             }
             std::fs::write(out, text).expect("--profile-round OUT");
-            std::process::exit(0);
+            leave(0);
         }
     }
     if eval::trace() {
@@ -1967,8 +2044,8 @@ pub fn main(args: Vec<String>) {
             // past a wall the rows are the cut's: a dominance the cut left half-applied refuses nothing
             let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
             if !walled {
-                eprintln!("refused: {m}");
-                std::process::exit(3);
+                refused!("{m}");
+                leave(3);
             }
         }
     }
@@ -2004,11 +2081,12 @@ pub fn main(args: Vec<String>) {
             }
             drop(results);
             if hand {
-                return;
+                args.extend(["--holed".to_string(), f.to_string_lossy().into_owned()]);
+                return again(args, "MESH_HOLED_ROUND", &(round + 1).to_string());
             }
             let st = me().args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
             let _ = std::fs::remove_file(&f);
-            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+            leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
     }
     // an open answer holds for every value at its open places: it is no fact, the instances its readers took are
@@ -2034,21 +2112,21 @@ pub fn main(args: Vec<String>) {
         if let Some(v) = results[i].2.first() {
             let mut t = String::new();
             val::dict().show(*v, &mut t);
-            eprintln!("refused: a head's book named by the value {t}, which the world names as no book");
-            std::process::exit(2);
+            refused!("a head's book named by the value {t}, which the world names as no book");
+            leave(2);
         }
     }
     // a declared function or tree that the evaluation broke refuses the world
     if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && std::env::var("MESH_KEEP_PROMISES").is_err() {
         if hand {
-            return;
+            return again(argv().collect(), "MESH_KEEP_PROMISES", "1");
         }
         let st = me().args(argv()).env("MESH_KEEP_PROMISES", "1").status();
-        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
-        eprintln!("refused: {e}");
-        std::process::exit(2);
+        refused!("{e}");
+        leave(2);
     }
     // a closure walked holds no rows: its census is read off its tree
     {
@@ -2091,7 +2169,7 @@ pub fn main(args: Vec<String>) {
             (format!("?{}", r.name), r.arity, 1, x.1.clone())
         }).collect();
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, c, rows)| (n.as_str(), *a, *c, rows))));
-        std::process::exit(0);
+        leave(0);
     }
     if let Some((_, out)) = &widen_child {
         let w = wide.lock().unwrap();
@@ -2107,7 +2185,7 @@ pub fn main(args: Vec<String>) {
             .collect();
         let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
         wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);
-        std::process::exit(0);
+        leave(0);
     }
     if let Some((_, out)) = &cells_child {
         let sets = kept_sets.lock().unwrap();
@@ -2117,21 +2195,21 @@ pub fn main(args: Vec<String>) {
         let lat = w.lattice_members();
         let next = w.cells(true, &asked);
         wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
-        std::process::exit(0);
+        leave(0);
     }
     if let Some((_, out)) = &shrug_child {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
         wfs::write(out, std::iter::once(("shrug[$kernel]", 3, rows.len() / 3, &rows)));
-        std::process::exit(0);
+        leave(0);
     }
     // past a wall the rows are the cut's, which its hole says: nothing is refused over them
     let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
     if judge_shrug && !walled {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         if let Some(e) = shrug::late(&prog, &rules, &results, &unk, &wfs_undefined, &stated, &given_shrugs) {
-            eprintln!("refused: {e}");
-            std::process::exit(2);
+            refused!("{e}");
+            leave(2);
         }
     }
     if let Some((_, out)) = &ds_child {
@@ -2141,14 +2219,14 @@ pub fn main(args: Vec<String>) {
         let rows = |i: usize| (results[i].0, &results[i].2[..]);
         let cyc: Vec<u64> = if ds_first { dscycle::cycle(&prog, &ds_comp, &rows).map(|c| vec![val::dict().str(&c)]).unwrap_or_default() } else { Vec::new() };
         wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))).chain(std::iter::once(("$ds_cycle", 1, cyc.len(), &cyc))));
-        std::process::exit(0);
+        leave(0);
     }
     if let Some((_, out)) = &below_of {
         // and what it has no answer for: a fed relation's unknown tuples, as `?rel`
         let unk = unk_rows.lock().unwrap();
         let unk: Vec<(String, usize, Vec<u64>)> = prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name)).map(|(i, r)| (format!("?{}", r.name), r.arity, unk.iter().filter(|x| x.0 == i | 1 << 42).flat_map(|x| x.1.iter().map(|&v| if label::wild(v) { eval::unk() } else { v })).collect::<Vec<u64>>())).filter(|x| !x.2.is_empty()).collect();
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))));
-        std::process::exit(0);
+        leave(0);
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
     if asks_out && ticks == 0 {
@@ -2193,12 +2271,12 @@ pub fn main(args: Vec<String>) {
                     }
                     let st = me().args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
                     let _ = std::fs::remove_file(&f);
-                    std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+                    leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
                 }
                 Ok(_) => {}
                 Err(m) => {
-                    eprintln!("refused: {m}");
-                    std::process::exit(3);
+                    refused!("{m}");
+                    leave(3);
                 }
             }
         }
@@ -2216,8 +2294,8 @@ pub fn main(args: Vec<String>) {
                 }
             }
             if let Some(m) = s.eval.strata_refusal(&table) {
-                eprintln!("refused: {m}");
-                std::process::exit(3);
+                refused!("{m}");
+                leave(3);
             }
         }
     }
@@ -2391,8 +2469,12 @@ pub fn main(args: Vec<String>) {
             *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
-        if !cut {
-            *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
+        let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
+            let unk = unk_rows.lock().unwrap().clone();
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img });
+        } else {
+            *HANDED_ROWS.lock().unwrap() = img;
         }
 
         *HANDED.lock().unwrap() = session.take();
@@ -2414,8 +2496,8 @@ pub fn main(args: Vec<String>) {
     if !whys.is_empty() {
         let sets = kept_sets.lock().unwrap();
         if !prog.wit {
-            eprintln!("refused: the world seals its provenance away, so no derivation is kept to tell");
-            std::process::exit(4);
+            refused!("the world seals its provenance away, so no derivation is kept to tell");
+            leave(4);
         }
         let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
         for (f, all) in &whys {
@@ -2428,8 +2510,8 @@ pub fn main(args: Vec<String>) {
     }
     if !whynots.is_empty() {
         let Some(s) = session.as_mut() else {
-            eprintln!("refused: a whynot needs --world");
-            std::process::exit(4);
+            refused!("a whynot needs --world");
+            leave(4);
         };
         for (i, (f, all)) in whynots.iter().enumerate() {
             let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, rofl::engine::WhynotBounds::default().max_depth));
@@ -2550,7 +2632,7 @@ pub fn main(args: Vec<String>) {
             .status();
         let _ = std::fs::remove_file(&cf);
         if std::env::var("MESH_KEEP").is_err() { let _ = std::fs::remove_file(&f); }
-        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if explain {
         let d = val::dict();
@@ -2593,7 +2675,7 @@ pub fn main(args: Vec<String>) {
         }
         let st = me().args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);
-        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        leave(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if state {
         eprintln!("{cost}");
@@ -2601,7 +2683,7 @@ pub fn main(args: Vec<String>) {
     if state && code == 0 && world::REFUSED.load(std::sync::atomic::Ordering::Relaxed) {
         code = 2;
     }
-    std::process::exit(code);
+    leave(code);
 }
 
 fn rss_mb() -> u64 {
@@ -2657,17 +2739,17 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
         }
     });
     if let Some(e) = failed.into_inner().unwrap() {
-        eprintln!("refused: {e}");
-        std::process::exit(2);
+        refused!("{e}");
+        leave(2);
     }
     let pieces: Vec<Piece> = pieces.into_iter().map(|p| p.into_inner().unwrap().unwrap()).collect();
     let refused: Vec<&String> = pieces.iter().flat_map(|p| p.refused.iter()).collect();
     if !refused.is_empty() {
         for r in &refused {
-            eprintln!("refused: {r}");
+            refused!("{r}");
         }
-        eprintln!("refused: {} clauses", refused.len());
-        std::process::exit(2);
+        refused!("{} clauses", refused.len());
+        leave(2);
     }
     let mut facts: std::collections::BTreeMap<String, (usize, Vec<u64>)> = std::collections::BTreeMap::new();
     let mut rules = Vec::new();
@@ -2960,22 +3042,22 @@ fn node() -> Option<(usize, Vec<String>)> {
         return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
             Err(e) => {
-                eprintln!("refused: {e}");
-                std::process::exit(2);
+                refused!("{e}");
+                leave(2);
             }
         };
         #[cfg(not(feature = "net"))]
         {
             let _ = (me, seeds);
-            eprintln!("refused: ROFL_STORE=lan needs the engine built with its `net` feature");
-            std::process::exit(2);
+            refused!("ROFL_STORE=lan needs the engine built with its `net` feature");
+            leave(2);
         }
     }
     let i: usize = i.parse().ok()?;
     let addresses: Vec<String> = store.strip_prefix("tcp://").unwrap_or("").split(',').filter(|a| !a.is_empty()).map(str::to_string).collect();
     if addresses.len() != k || i >= k {
-        eprintln!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len());
-        std::process::exit(2);
+        refused!("ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len());
+        leave(2);
     }
     Some((i, addresses))
 }
@@ -3021,12 +3103,12 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         while t0.elapsed() < node_wait() {
             if let Ok(mut c) = std::net::TcpStream::connect(port(&addresses[0])) {
                 c.write_all(&(i as u64).to_le_bytes()).and_then(|_| c.write_all(&bytes)).expect("the first process went away");
-                std::process::exit(0);
+                leave(0);
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        eprintln!("refused: the first process was not reached to give it what this one concluded");
-        std::process::exit(3);
+        refused!("the first process was not reached to give it what this one concluded");
+        leave(3);
     }
     let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
     l.set_nonblocking(true).expect("the first process's port + 1");
@@ -3038,24 +3120,24 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
                 Ok((c, _)) => break c,
                 Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
                 Err(e) => {
-                    eprintln!("refused: {} of {} processes gave what they concluded ({e})", got - 1, addresses.len() - 1);
-                    std::process::exit(3);
+                    refused!("{} of {} processes gave what they concluded ({e})", got - 1, addresses.len() - 1);
+                    leave(3);
                 }
             }
         };
         let mut buf = Vec::new();
         let read = c.set_nonblocking(false).and_then(|_| c.set_read_timeout(Some(node_wait()))).and_then(|_| c.read_to_end(&mut buf));
         if let Err(e) = read {
-            eprintln!("refused: a process's results were cut short ({e})");
-            std::process::exit(3);
+            refused!("a process's results were cut short ({e})");
+            leave(3);
         }
         let v: Vec<u64> = buf.chunks(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
         let mut k = 1;
         unknown |= v[k];
         // a process that dealt the homes otherwise read another world: its rows are not this one's
         if v[k + 1] != deal {
-            eprintln!("refused: process {} dealt the homes otherwise than this one: it read another world", v[0]);
-            std::process::exit(3);
+            refused!("process {} dealt the homes otherwise than this one: it read another world", v[0]);
+            leave(3);
         }
         k += 2;
         let nd = v[k] as usize;
@@ -3079,8 +3161,8 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         }
     }
     if unknown != 0 {
-        eprintln!("refused: unknowns of a world on several processes are not built yet");
-        std::process::exit(3);
+        refused!("unknowns of a world on several processes are not built yet");
+        leave(3);
     }
 }
 

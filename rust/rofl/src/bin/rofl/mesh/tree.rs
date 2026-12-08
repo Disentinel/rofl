@@ -88,10 +88,10 @@ fn refuse(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize]
         }
     }
     match crate::mesh::world::broken(&[(name, 2, &rows)]) {
-        Some(e) => eprintln!("refused: {e}"),
-        None => eprintln!("refused: the tree {name} is broken: {how}"),
+        Some(e) => crate::mesh::refused!("{e}"),
+        None => crate::mesh::refused!("the tree {name} is broken: {how}"),
     }
-    std::process::exit(2);
+    crate::mesh::leave(2);
 }
 
 impl Tree {

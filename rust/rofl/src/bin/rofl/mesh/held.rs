@@ -1,0 +1,51 @@
+//! A WORLD MESH EVALUATED, KEPT FOR QUESTIONS ASKED OF IT AFTER (`rofl serve`): its program, the sets the workers
+//! handed over and its rows, answered as the questions of a run are (`ask`, `why`, `whynot` of mod.rs's hand).
+
+use super::plan::Program;
+use super::store::Set;
+use super::{ask, image, why, wn};
+use std::sync::{Arc, Mutex};
+
+pub struct Held {
+    pub(super) prog: Arc<Program>,
+    pub(super) sets: Arc<Mutex<Vec<Vec<Set>>>>,
+    pub(super) unk: Vec<(usize, Vec<u64>)>,
+    /// the rows, where no wall cut them
+    pub(super) rows: Option<image::Image>,
+}
+
+impl Held {
+    /// A question of one literal answered from the rows, and where its values are placed; None where the rows do not
+    /// answer it.
+    pub fn ask(&self, q: &str) -> Option<super::Told> {
+        let img = self.rows.as_ref()?;
+        let rels = img.rows();
+        let a = ask::answer(&rels, img.coned, false, q)?;
+        let at = ask::places(&rels, &a);
+        Some((q.to_string(), a, at))
+    }
+
+    /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
+    pub fn why(&self, s: &mut rofl::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
+        if !self.prog.wit {
+            return None;
+        }
+        let sets = self.sets.lock().unwrap();
+        let (text, holds) = why::Why::with(&self.prog, &sets, why::At::of(&sets), Some(s)).ask(f, all);
+        Some((text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(&text).to_string(), holds))
+    }
+
+    /// The whynot of `f` walked over the rows with the reference's bounds: whether it holds, and the text; None where
+    /// the walk cannot read the world.
+    pub fn whynot(&self, s: &mut rofl::session::Session, f: &str, all: bool) -> Option<(bool, String)> {
+        let lit = s.eval.parse_lit(f).ok()?;
+        let sets = self.sets.lock().unwrap();
+        let open = !self.prog.conflicts.lock().unwrap().is_empty();
+        let mut unknown: crate::mesh::HashSet<String> = self.unk.iter().map(|(i, _)| self.prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
+        unknown.extend(wn::shrugged(&self.prog, &sets));
+        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, unknown);
+        let b = rofl::engine::WhynotBounds { all, ..Default::default() };
+        let (holds, text) = rofl::wn::whynot(&mut rows, &lit, &b, Some(f.trim())).ok()?;
+        Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
+    }
+}
