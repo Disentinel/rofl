@@ -4417,8 +4417,8 @@ work(w_mesh20_cargo_test,
   "cargo test: 5 tests fail, the same as on the base. Fix them or say why. PROGRESS 2026-12-06: 4 of the 5 were engine::tests reading facts/port-corpus/, which a fresh tree does not hold (node --experimental-strip-types scripts/port_corpus.ts makes it; they pass then); the fifth, agg_worlds rofl_serve_opens_a_snapshot_under_the_walls_it_is_given, wanted the space wall 500000 that #307 took away: it now wants none.").
 work_state(w_mesh20_cargo_test, done).
 work(w_mesh20_delta_declines,
-  "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew.").
-work_state(w_mesh20_delta_declines, open).
+  "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew. DONE 2026-12-08: aggregates by group, lattices (join cells killed and re-seeded, RSD), thresholds (counts re-emitted) go by delta; a change is gated by what it reaches (delta::Gate, adds and removes walked apart), not by what the program holds. Sweeps hold 3 / drop 3: 420 same + 9 same with some left, 143 declined, 0 different (base: 396 + 57, 24 crashed on PNEWS). Each decline left is said right or owed in models/engine/delta-declines.rofl (world delta_declines): owed = unknowns, dominance, dom lattices, derived_by read as facts, and the worlds evaluated in rounds of their own processes.").
+work_state(w_mesh20_delta_declines, done).
 work(w_mesh20_speed4,
   "Speed round 4 (owner 2026-12-05: after 2.0): a key filter per index, fewer batches.").
 work_state(w_mesh20_speed4, open).

@@ -30,6 +30,9 @@ const MARK: u64 = 6 << 60;
 const KIL: u64 = 7 << 60;
 /// An aggregate's group whose members a change moved, told to the worker that folds it: [RFD | into, key].
 const RFD: u64 = 8 << 60;
+/// A lattice's cell a change emptied, told to every worker: its rules' premises that name its key fire again in the
+/// layer's ADD (`[RSD | rel, key]`).
+const RSD: u64 = 9 << 60;
 const KIND: u64 = 15 << 60;
 /// On a derived fact sent: it is not known to hold, only that a hole may have left it out.
 const UNKBIT: u64 = 1 << 59;
@@ -41,6 +44,8 @@ const UNEWS: u32 = 1 << 31;
 const NNEWS: u32 = 1 << 30;
 /// In a round's news, a pair of a tree's closure a change took out or brought, by its place in the tree's `gone` then `come`.
 const PNEWS: u32 = 1 << 29;
+/// In a news entry: the row fires only the plans that conclude a lattice, for the cells a change emptied.
+const RNEWS: u32 = 1 << 28;
 
 /// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
 pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -330,6 +335,8 @@ pub struct Cx {
     /// The last ask of the spill to move columns to disk this worker answered (mesh/spill.rs).
     pub spill_seen: u64,
     pub out_hop: Vec<Vec<u64>>,
+    /// The lattice cells a change emptied, to be derived again from what is left.
+    reseed: crate::mesh::HashSet<(usize, Vec<Val>)>,
     pub out_round: Vec<Vec<u64>>,
     pub stats: Stats,
     row: Vec<Val>,
@@ -362,6 +369,10 @@ pub struct Cx {
     unsure: u32,
     /// Each threshold group's members so far.
     counts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    /// Per relation, whether it is a threshold's count; and the groups whose members a change took out, counted
+    /// again in their count's layer.
+    is_cnt: Vec<bool>,
+    thr_moved: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each threshold group's members not known to be there.
     ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
@@ -1407,6 +1418,7 @@ impl Cx {
             nbroken: Default::default(),
             founded: Default::default(),
             gone_rows: Vec::new(),
+            reseed: Default::default(),
             negseed: false,
             folded: Default::default(),
             refold: Default::default(),
@@ -1439,6 +1451,8 @@ impl Cx {
             ulabs: Vec::new(),
             unsure: 0,
             counts: crate::mesh::HashMap::default(),
+            is_cnt: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.cnt == r)).collect(),
+            thr_moved: Default::default(),
             ucounts: crate::mesh::HashMap::default(),
             fronts: crate::mesh::HashMap::default(),
             dom_seen: crate::mesh::HashMap::default(),
@@ -1522,10 +1536,16 @@ impl Cx {
     /// negation, adds), its fact may go; found from a fact held after all, the fact is held when it may go and each
     /// premise of the derivation is held.
     fn derive_gone(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
-        let Some(i) = self.sets[rel].find(row) else { return };
+        // a join's cell holds every contribution joined, each a row of its own no more: one gone, the cell is joined
+        // again from what is left; and a threshold's count is counted again
+        let lat_join = matches!(self.sets[rel].lat, Some(crate::mesh::store::Order::Join(_)));
+        let joined = lat_join || self.is_cnt[rel];
+        let found = if lat_join { self.sets[rel].cell_row(&row[..row.len() - 1]) } else { self.sets[rel].find(row) };
+        let Some(i) = found else { return };
+        let row = &self.sets[rel].row(i).to_vec()[..];
         let f = fid(rel, row);
         if phase(cur) == HELD {
-            if !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
+            if joined || !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
                 return;
             }
             self.mark(f, true);
@@ -1544,7 +1564,9 @@ impl Cx {
             }
             // a fact of no recursion goes when its last derivation breaks; one that may stand on itself may go
             // at the first, and is held again if a derivation stands (DRed)
-            if prog.rec[rel] {
+            if joined {
+                // goes at the first
+            } else if prog.rec[rel] {
                 let first = self.founded.get(&f).copied().unwrap_or_else(|| broken_key(f, self.sets[rel].witnesses(i)[0]));
                 if broken_key(f, wit) != first {
                     return;
@@ -1565,6 +1587,32 @@ impl Cx {
             }
             self.over_rows.push((rel as u32, i as u32));
             self.mark(f, false);
+            // a threshold's member: every count of its group may go, and is counted again
+            if let Some(c) = prog.rels[rel].thr {
+                let g = prog.rels[rel].own.unwrap_or(0);
+                let key = row[..g].to_vec();
+                if self.thr_moved.insert((rel, key.clone())) {
+                    let n = self.counts.get(&(rel, key.clone())).copied().unwrap_or(0);
+                    let mut cnt = key;
+                    cnt.push(0);
+                    for k in 1..=n {
+                        cnt[g] = val::int(k);
+                        self.emit(prog, c, &cnt, cur, &[FOLDED]);
+                    }
+                }
+            }
+            // and every value it held before, each of which went into the value now: what read those may go too
+            if lat_join {
+                for j in self.sets[rel].key_rows(i).into_iter().filter(|&j| j != i) {
+                    let g = fid(rel, self.sets[rel].row(j));
+                    if self.over.contains(&g) {
+                        continue;
+                    }
+                    self.over_rows.push((rel as u32, j as u32));
+                    self.mark(g, false);
+                    self.news.entry(next_round(cur)).or_default().push((rel as u32, j as u32));
+                }
+            }
         }
         self.news.entry(next_round(cur)).or_default().push((rel as u32, i as u32));
     }
@@ -1633,6 +1681,12 @@ impl Cx {
             }
             self.sets[rel].kill(i);
             self.gone_rows.push((rel as u32, i as u32));
+            if prog.rels[rel].thr.is_some() {
+                let g = prog.rels[rel].own.unwrap_or(0);
+                if let Some(n) = self.counts.get_mut(&(rel, row[..g].to_vec())) {
+                    *n -= 1;
+                }
+            }
             for &st in &prog.rels[rel].stores {
                 self.row.clear();
                 self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
@@ -2344,7 +2398,20 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let ver = *ver;
             let mut nr = 0u64;
             // (what may go is found in the world as it stood before the change)
-            let (ver, vc) = if phase(cur) < ADD { (Ver::Before, cur & !((1 << 56) - 1)) } else if matches!(ver, Ver::Old) { (ver, old_at(cur)) } else { (ver, cur) };
+            // in a change, what came below the layer comes at its round 0 together, as a layer's first pass reads
+            // it: a pair of it is found from the premise the rule names first, which binds the rest, so a source
+            // read late does not walk all of it once per row. And what may go: a derivation that read several facts
+            // gone is found from the first of them, a premise before it read as what the change left
+            let (ver, vc) = if phase(cur) < ADD {
+                (if matches!(ver, Ver::New) && !*neg { Ver::Kept } else { Ver::Before }, cur & !((1 << 56) - 1))
+            } else {
+                match ver {
+                    Ver::New if epoch_of(cur) > 0 => (Ver::Old, old_at(cur)),
+                    Ver::Old if epoch_of(cur) > 0 => (Ver::New, cur),
+                    Ver::Old => (ver, old_at(cur)),
+                    v => (v, cur),
+                }
+            };
             let perm = &prog.stores[st].perm;
             let sk = seek.as_ref().and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
             let mut each = |row: &[Val]| {
@@ -3306,6 +3373,8 @@ impl Worker {
             }
             self.cx.nbroken.clear();
             self.cx.gone_rows.clear();
+            self.cx.reseed.clear();
+            self.cx.thr_moved.clear();
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
             self.cx.empty_gone.clear();
             self.cx.empty_come.clear();
@@ -3388,7 +3457,7 @@ impl Worker {
                     // what is held: a fact of this layer that may go, with a derivation that still stands
                     let seeds: Vec<(u32, u32, u64, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
                         let f = at(&self.cx, r, i);
-                        if self.cx.held.contains(&f) {
+                        if self.cx.held.contains(&f) || self.cx.is_cnt[r as usize] || matches!(self.cx.sets[r as usize].lat, Some(crate::mesh::store::Order::Join(_))) {
                             return None;
                         }
                         self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, w)))
@@ -3403,6 +3472,7 @@ impl Worker {
                     return false;
                 }
                 KILL => {
+                    self.cells_gone(s);
                     self.cx.kill_gone(&prog, s, t);
                     // the kills put in by every worker before a later layer reads
                     if self.cx.inserts.contains_key(&next_round(t)) {
@@ -3422,7 +3492,9 @@ impl Worker {
                         }
                         return false;
                     }
+                    self.recount(s, t);
                     news.extend(added(&self.cx, s, false));
+                    news.extend(self.reseed_news(s));
                     news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
                     news.extend(self.pair_news(s, true));
                     // the groups the change moved, folded again: their values come as new in the next round
@@ -3447,6 +3519,90 @@ impl Worker {
             self.cx.news.insert(t, news);
         }
         self.fire(t)
+    }
+
+    /// The lattice cells of layer `s` a change empties: every value a cell held goes with the one it holds now, and
+    /// every worker is told the cell, to derive it again from what is left.
+    fn cells_gone(&mut self, s: u32) {
+        let prog = Arc::clone(&self.prog);
+        let mut cells: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
+        for &(r, i) in &self.cx.over_rows {
+            let r = r as usize;
+            let (Some(_), Some(k)) = (&prog.rels[r].lat, prog.rels[r].own) else { continue };
+            if prog.rels[r].stratum != s {
+                continue;
+            }
+            let row = self.cx.sets[r].row(i as usize);
+            if !self.cx.held.contains(&fid(r, row)) {
+                cells.insert((r, row[..k].to_vec()));
+            }
+        }
+        if cells.is_empty() {
+            return;
+        }
+        let more: Vec<(u32, u32)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s && prog.rels[r as usize].lat.is_some()).flat_map(|&(r, i)| self.cx.sets[r as usize].key_rows(i as usize).into_iter().map(move |j| (r, j as u32))).collect();
+        self.cx.over_rows.extend(more);
+        self.cx.over_rows.sort_unstable();
+        self.cx.over_rows.dedup();
+        for (rel, key) in cells {
+            for o in (0..self.cx.peers).filter(|&o| o != self.cx.me) {
+                self.cx.out_hop[o].push(RSD | rel as u64);
+                self.cx.out_hop[o].extend_from_slice(&key);
+            }
+            self.cx.reseed.insert((rel, key));
+        }
+    }
+
+    /// The counts of layer `s` whose groups a change took members out of, given again as the members left make them.
+    fn recount(&mut self, s: u32, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.thr_moved).into_iter().partition(|(r, _)| prog.rels[prog.rels[*r].thr.unwrap()].stratum == s);
+        self.cx.thr_moved = later.into_iter().collect();
+        for (rel, key) in now {
+            let c = prog.rels[rel].thr.unwrap();
+            let n = self.cx.counts.get(&(rel, key.clone())).copied().unwrap_or(0);
+            let mut cnt = key;
+            cnt.push(0);
+            let g = cnt.len() - 1;
+            for k in 1..=n {
+                cnt[g] = val::int(k);
+                self.cx.emit(&prog, c, &cnt, t, &[FOLDED]);
+            }
+        }
+    }
+
+    /// The rows that derive again the lattice cells of layer `s` a change emptied: of each rule concluding one, the
+    /// rows of a premise that names the cell's key, with that key.
+    fn reseed_news(&mut self, s: u32) -> Vec<(u32, u32)> {
+        let prog = Arc::clone(&self.prog);
+        if !self.cx.reseed.iter().any(|(r, _)| prog.rels[*r].stratum == s) {
+            return Vec::new();
+        }
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.reseed).into_iter().partition(|(r, _)| prog.rels[*r].stratum == s);
+        self.cx.reseed = later.into_iter().collect();
+        let mut out = Vec::new();
+        for (ri, rule) in prog.rules.iter().enumerate().filter(|(_, r)| r.stratum == s) {
+            if !now.iter().any(|(l, _)| *l == rule.head.rel) {
+                continue;
+            }
+            let Some((j, at)) = crate::mesh::delta::names_key(&prog, ri) else { continue };
+            let keys: crate::mesh::HashSet<Vec<Val>> = now.iter().filter(|(l, _)| *l == rule.head.rel).map(|(_, k)| at.iter().map(|&(c, _)| k[c]).collect()).collect();
+            let B::Pos(a) = &rule.body[j] else { continue };
+            let set = &self.cx.sets[a.rel];
+            let mut k = vec![0; at.len()];
+            for i in (0..set.n).filter(|&i| !set.superseded(i)) {
+                let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                for (x, (_, p)) in k.iter_mut().zip(&at) {
+                    *x = row[*p];
+                }
+                if keys.contains(&k) {
+                    out.push((a.rel as u32 | RNEWS, i as u32));
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// The trees whose edges change `e` moved below layer `s`, laid out again by the first worker to start a layer
@@ -3569,7 +3725,10 @@ impl Worker {
             // the rows of a relation fired together, by their first value: the plans' reads of alike keys follow
             // each other while what they read is still at hand
             let first = |&(rel, i): &(u32, u32)| {
-                let r = (rel & !UNEWS & !NNEWS) as usize;
+                if rel & PNEWS != 0 {
+                    return 0;
+                }
+                let r = (rel & !UNEWS & !NNEWS & !RNEWS) as usize;
                 let set = if rel & UNEWS != 0 { &self.cx.usets[r] } else { &self.cx.sets[r] };
                 if set.w == 0 { 0 } else { set.row(i as usize)[0] }
             };
@@ -3586,7 +3745,7 @@ impl Worker {
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
             for (rel, _) in &news {
-                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS) as usize].name).or_default() += 1;
+                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS & !RNEWS) as usize].name).or_default() += 1;
             }
             let mut v: Vec<_> = by.into_iter().collect();
             v.sort_by_key(|x| std::cmp::Reverse(x.1));
@@ -3631,7 +3790,8 @@ impl Worker {
             let unknown = rel & UNEWS != 0;
             self.cx.negseed = rel & NNEWS != 0;
             let pair = rel & PNEWS != 0;
-            let rel = (rel & !UNEWS & !NNEWS & !PNEWS) as usize;
+            let reseed = rel & RNEWS != 0;
+            let rel = (rel & !UNEWS & !NNEWS & !PNEWS & !RNEWS) as usize;
             let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
             if plans.is_empty() {
                 continue;
@@ -3669,6 +3829,9 @@ impl Worker {
             self.starts[si].as_ref().unwrap().1.of(&row, !unknown && !prog.rels[rel].open, &mut cand);
             for &p in &cand {
                 let plan = &prog.plans[p];
+                if reseed && prog.rels[prog.rules[plan.rule].head.rel].lat.is_none() {
+                    continue;
+                }
                 // the layer is told by `starts`; an aggregate's source in the first epoch is folded by group, not here
                 if epoch_of(r) == 0 && matches!(prog.rules[plan.rule].body[plan.src_at], B::Agg(..)) {
                     continue;
@@ -4583,6 +4746,12 @@ impl Worker {
                     }
                     self.cx.negseed = false;
                     i += 1 + w + nw;
+                }
+                RSD => {
+                    let rel = (h & !KIND) as usize;
+                    let g = prog.rels[rel].own.unwrap_or(0);
+                    self.cx.reseed.insert((rel, data[i + 1..i + 1 + g].to_vec()));
+                    i += 1 + g;
                 }
                 RFD => {
                     let rel = (h & !KIND) as usize;

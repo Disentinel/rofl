@@ -1,0 +1,53 @@
+-- models/engine/delta-declines.rofl — WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, and why not. Over the
+-- facts scripts/mesh_hold.ts writes (`--facts F`): each world npm test checks, evaluated whole and changed after its
+-- fixpoint (hold: facts given after, drop: taken out, churn: taken out and given back, four times), and what the change
+-- did. A decline is right where a delta cannot be had for the world's own reason; owed where the mechanism is not
+-- built yet. Every decline the sweep meets has an answer here, or `unanswered` names it.
+--
+--   rofl ask 'unanswered(R)' models/engine/delta-declines.rofl F     a decline with no answer: say why, or take it
+--   rofl ask 'wrong(M, W)' models/engine/delta-declines.rofl F       a world the delta answered otherwise: a fault
+--   rofl ask 'owed_worlds(R, N)' ...                                  what each mechanism not built yet would take
+
+edb(swept).        -- (mode, world, same | declined | different)
+edb(declined_by).  -- (mode, world, reason): exit 3, the world evaluated anew
+edb(left_by).      -- (mode, world, reason, facts): the facts a delta could not take, given with the world itself
+edb(answered).     -- (reason, right | owed, why)
+
+unanswered(R) :- declined_by(_, _, R), not answered(R, _, _).
+unanswered(R) :- left_by(_, _, R, _), not answered(R, _, _).
+wrong(M, W) :- swept(M, W, different).
+
+declined_or_left(R, W) :- declined_by(_, W, R).
+declined_or_left(R, W) :- left_by(_, W, R, _).
+owed_worlds(R, N) :- answered(R, owed, _), N is count(W : declined_or_left(R, W)).
+right_worlds(R, N) :- answered(R, right, _), N is count(W : declined_or_left(R, W)).
+
+-- RIGHT: the world's own contract leaves a delta nothing to stand on.
+answered("the world keeps no derivations", right,
+  "sealed(provenance) keeps no derivation by contract (the set of facts is the contract). What a change takes out is found by the derivations that read it, and a fact held back by another derivation; with none kept there is only a join over the whole. A change that only adds is taken by delta.").
+answered("the world reads its own profile", right,
+  "the profile is what the evaluation itself cost (steps, rows per rule): the profile of the world after a change is by its definition that of an evaluation anew, which a delta does not make.").
+
+-- OWED: the mechanism is not built yet.
+answered("the world reads its derivations as facts", owed,
+  "derived_by rows are written as derivations are found; a change that breaks a derivation would have to take its row out with it. A change that only adds is taken by delta.").
+answered("the world holds unknowns", owed,
+  "unknown rows, holes and withdrawn supports are settled at a layer's end against the whole layer (eval.rs settle_wd); a change would need the over, held and kill of the known rows for them too.").
+answered("the change made unknowns", owed, "as the world holds unknowns.").
+answered("an unknown", owed, "as the world holds unknowns: an open relation's rows stand for any value.").
+answered("a dominance", owed,
+  "a subsumptive relation keeps only what nothing dominates and drops the rest as it derives: a dominator taken out brings back rows never kept, to be derived again from the premises that name their key, as a lattice's emptied cell is (delta.rs names_key); not built for dominance.").
+answered("a lattice", owed,
+  "a lattice by dominance (lattice ... dom), as a dominance; every other lattice is taken by delta.").
+-- a world evaluated in rounds: each round reads what the one before concluded (shrug rows, cells, a stratification by
+-- data, the well-founded alternation, a widening, a profile, the answers to a scan). A delta must keep every round a
+-- live world of its own and pass the difference of one round's answer on as a change of the next; mesh keeps one live
+-- world a process.
+answered("it is evaluated in rounds of processes of its own: --shrug-round", owed, "rounds: shrug rows").
+answered("it is evaluated in rounds of processes of its own: --cells-round", owed, "rounds: cells as facts").
+answered("it is evaluated in rounds of processes of its own: --ds-round", owed, "rounds: cells stratified by their data").
+answered("it is evaluated in rounds of processes of its own: --wfs-round", owed, "rounds: the well-founded alternation").
+answered("it is evaluated in rounds of processes of its own: --widen-round", owed, "rounds: a widened hull").
+answered("it is evaluated in rounds of processes of its own: --profile-round", owed, "rounds: a world profiled, then evaluated with it").
+answered("it is evaluated in rounds of processes of its own: a scan request", owed, "rounds: the outside's answers to a scan").
+answered("it is evaluated in rounds of processes of its own: demand plain", owed, "rounds: a demand world evaluated plain").

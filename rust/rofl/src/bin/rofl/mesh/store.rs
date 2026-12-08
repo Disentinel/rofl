@@ -42,6 +42,8 @@ pub struct Set {
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
+    /// Per row of a lattice, the row its cell held before it (`u32::MAX` for none): every value a cell held.
+    prev: Vec<u32>,
     /// The rows a change took out, by their place: a bit each.
     dead: Vec<u64>,
     pub dead_n: usize,
@@ -228,11 +230,34 @@ impl Set {
         out
     }
 
+    /// Every row the cell of lattice row `i` held and still holds, the value now first.
+    pub fn key_rows(&self, i: usize) -> Vec<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        let key = &rows[i * w..i * w + w - 1];
+        let mut at = self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map_or(u32::MAX, |&j| j);
+        let mut out = Vec::new();
+        while at != u32::MAX {
+            if !bit(&self.dead, at as usize) {
+                out.push(at as usize);
+            }
+            at = self.prev.get(at as usize).copied().unwrap_or(u32::MAX);
+        }
+        out
+    }
+
+    /// The row of a lattice cell's value now.
+    pub fn cell_row(&self, key: &[Val]) -> Option<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
+    }
+
     /// A lattice cell's value now.
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map(|&j| rows[j as usize * w + w - 1])
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| rows[j as usize * w + w - 1])
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
@@ -278,7 +303,7 @@ impl Set {
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
-            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
                 if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
                     return Ins::Worse;
                 }
@@ -293,7 +318,11 @@ impl Set {
         if let Some(hk) = cell {
             let key = &rows[i * w..i * w + w - 1];
             match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-                Some(j) => *j = i as u32,
+                Some(j) => {
+                    let was = std::mem::replace(j, i as u32);
+                    self.prev.resize(i + 1, u32::MAX);
+                    self.prev[i] = was;
+                }
                 None => {
                     self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
                 }
@@ -311,7 +340,7 @@ impl Set {
         let key = &row[..w - 1];
         let hk = crate::mesh::val::hash_row(2, key);
         let rows = &self.rows;
-        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied();
+        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied().filter(|&i| !bit(&self.dead, i as usize));
         let old = at.map(|i| rows[i as usize * w + w - 1]);
         let v = match old {
             None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
@@ -342,7 +371,11 @@ impl Set {
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         let key = &rows[i * w..i * w + w - 1];
         match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-            Some(j) => *j = i as u32,
+            Some(j) => {
+                let was = std::mem::replace(j, i as u32);
+                self.prev.resize(i + 1, u32::MAX);
+                self.prev[i] = was;
+            }
             None => {
                 self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
             }
@@ -677,7 +710,7 @@ fn bound(n: usize, p: impl Fn(usize) -> bool) -> usize {
 fn ok(tag: u64, ver: Ver, cur: u64) -> bool {
     match ver {
         Ver::All => true,
-        Ver::Old | Ver::Before => tag < cur,
+        Ver::Old | Ver::Before | Ver::Kept => tag < cur,
         Ver::New => tag <= cur,
     }
 }

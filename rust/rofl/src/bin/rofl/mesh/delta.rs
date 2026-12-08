@@ -5,12 +5,12 @@
 //! join.
 
 use super::eval::{fid, AXIOM, NONE, PAIR};
-use super::plan::{Program, B};
+use super::plan::{Program, B, T};
 use super::store::Set;
 
 /// The facts gone when `out` (relation, row) leave the base, as (relation, row); None where the delta declines.
 pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> Option<Vec<(usize, Vec<u64>)>> {
-    let barred = barred(prog, true);
+    let barred = barred(prog, true, true);
     // every fact by its id
     let mut ix: crate::mesh::HashMap<u64, u32> = Default::default();
     let mut facts: Vec<(usize, usize, usize)> = Vec::new();
@@ -67,7 +67,7 @@ pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> 
         if !over.insert(f) {
             continue;
         }
-        if barred[facts[f as usize].1] {
+        if barred[facts[f as usize].1].is_some() {
             return None;
         }
         for &w in readers.get(&f).into_iter().flatten() {
@@ -104,64 +104,145 @@ pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> 
     Some(out)
 }
 
-/// The relations a change must not reach: read by a negation, an aggregate, a threshold, a dominance or a tree, or
-/// one of those itself.
-pub fn barred(prog: &Program, negs: bool) -> Vec<bool> {
-    let mut barred = vec![false; prog.rels.len()];
+/// The relations a change must not reach, each with what bars it: read by a negation, an aggregate, a threshold, a
+/// dominance or a tree, or one of those itself. `removes`: the change takes facts out, not only adds them.
+pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static str>> {
+    let mut barred = vec![None; prog.rels.len()];
     for r in prog.rules.iter().filter(|_| negs) {
         for b in &r.body {
             if let B::Neg(a) = b {
-                barred[a.rel] = true;
+                barred[a.rel] = Some("a negation");
             }
         }
     }
     // an aggregate a change folds again by group (not in an excise, which joins nothing): one of a group's members
     // alone
     for a in &prog.aggs {
-        let by_group = !negs && (a.empty.is_none() || a.op == "count" || a.op == "sum") && a.desc.is_empty() && a.pct.is_none() && ["count", "sum", "min", "max", "and", "or"].contains(&a.op.as_str());
+        let by_group = !negs && a.op != "dom";
         if !by_group {
-            barred[a.of] = true;
+            barred[a.of] = Some("an aggregate");
         }
     }
-    for t in &prog.thrs {
-        barred[t.of] = true;
-        barred[t.cnt] = true;
+    // a threshold counted again, a lattice's cell derived again (not in an excise, which joins nothing)
+    for t in prog.thrs.iter().filter(|_| negs) {
+        barred[t.of] = Some("a threshold");
+        barred[t.cnt] = Some("a threshold");
     }
     // a closure a change walks again (not in an excise)
     for t in prog.trees.iter().filter(|_| negs) {
-        barred[t.of] = true;
-        barred[t.rel] = true;
+        barred[t.of] = Some("a closure");
+        barred[t.rel] = Some("a closure");
     }
     for &(_, r) in &prog.dom_reads {
-        barred[r] = true;
+        barred[r] = Some("a dominance");
     }
     for (i, r) in prog.rels.iter().enumerate() {
-        if r.lat.is_some() || r.open || r.thr.is_some() || prog.doms.contains_key(&i) {
-            barred[i] = true;
-        }
+        // a cell a change empties is derived again from the rows of a premise that names its key
+        let again = |i: usize| prog.rules.iter().enumerate().all(|(ri, x)| x.head.rel != i || names_key(prog, ri).is_some());
+        let why = if r.lat.is_some() && (negs || removes && (r.lat.as_deref() == Some("dom") || !again(i))) { "a lattice" } else if r.open { "an unknown" } else if prog.doms.contains_key(&i) { "a dominance" } else { continue };
+        barred[i] = Some(why);
     }
     barred
 }
 
-/// Whether facts of `rels` given or taken out after the fixpoint can be evaluated by delta: nothing they reach is
-/// barred (a negation is not, unless `negs`: a change goes through it both ways).
-pub fn can_add(prog: &Program, rels: &[usize], negs: bool) -> bool {
-    let barred = barred(prog, negs);
-    let mut seen = vec![false; prog.rels.len()];
-    let mut todo = rels.to_vec();
-    while let Some(r) = todo.pop() {
-        if std::mem::replace(&mut seen[r], true) {
-            continue;
-        }
-        if barred[r] {
-            return false;
-        }
+/// What a change may reach and what bars it there, read once from the program.
+pub struct Gate {
+    bars: [Vec<Option<&'static str>>; 2],
+    /// Per relation, what reads it: (the relation concluded, whether what comes there goes as well).
+    next: Vec<Vec<(usize, bool)>>,
+}
+
+impl Gate {
+    /// A negation is no bar unless `negs`: a change goes through it both ways.
+    pub fn new(prog: &Program, negs: bool) -> Gate {
+        let mut next = vec![Vec::new(); prog.rels.len()];
+        // what an added fact reaches through a negation or a fold goes as well as comes
         for rule in &prog.rules {
-            if rule.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == r)) {
-                todo.push(rule.head.rel);
+            for b in &rule.body {
+                match b {
+                    B::Pos(a) => next[a.rel].push((rule.head.rel, false)),
+                    B::Neg(a) => next[a.rel].push((rule.head.rel, true)),
+                    B::Agg(i, _) => next[prog.aggs[*i].into].push((rule.head.rel, false)),
+                    B::Op(..) => {}
+                }
             }
         }
-        todo.extend(prog.trees.iter().filter(|t| t.of == r).map(|t| t.rel));
+        for a in &prog.aggs {
+            next[a.of].push((a.into, true));
+        }
+        for t in &prog.thrs {
+            next[t.of].push((t.cnt, false));
+        }
+        for t in &prog.trees {
+            next[t.of].push((t.rel, false));
+        }
+        Gate { bars: [barred(prog, negs, false), barred(prog, negs, true)], next }
     }
-    true
+
+    /// What bars facts of `adds` given and of `outs` taken out after the fixpoint from being evaluated by delta: the
+    /// first barred relation they reach; `None` where nothing does.
+    pub fn blocked(&self, adds: &[usize], outs: &[usize]) -> Option<&'static str> {
+        let mut seen = vec![[false; 2]; self.next.len()];
+        let mut todo: Vec<(usize, usize)> = adds.iter().map(|&r| (r, 0)).chain(outs.iter().map(|&r| (r, 1))).collect();
+        while let Some((r, m)) = todo.pop() {
+            if std::mem::replace(&mut seen[r][m], true) {
+                continue;
+            }
+            if let Some(why) = self.bars[m][r] {
+                return Some(why);
+            }
+            todo.extend(self.next[r].iter().map(|&(h, goes)| (h, if goes { 1 } else { m })));
+        }
+        None
+    }
+
+    /// Whether facts of `adds` given and of `outs` taken out take anything out: a fact taken out, or one an added
+    /// fact moves through a negation or a fold.
+    pub fn takes_out(&self, adds: &[usize], outs: &[usize]) -> bool {
+        if !outs.is_empty() {
+            return true;
+        }
+        let mut seen = vec![false; self.next.len()];
+        let mut todo = adds.to_vec();
+        while let Some(r) = todo.pop() {
+            if std::mem::replace(&mut seen[r], true) {
+                continue;
+            }
+            for &(h, goes) in &self.next[r] {
+                if goes {
+                    return true;
+                }
+                todo.push(h);
+            }
+        }
+        false
+    }
+}
+
+/// As `Gate::blocked`, for one change.
+pub fn blocked(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> Option<&'static str> {
+    Gate::new(prog, negs).blocked(adds, outs)
+}
+
+pub fn can_add(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> bool {
+    blocked(prog, adds, outs, negs).is_none()
+}
+
+/// Of rule `ri`, concluding a lattice, the premise that names the most columns of the cell's key, and where it names
+/// each (key column, premise column): its rows with a cell's key derive the cell again, and others besides, which
+/// hold no better value; `None` where the rule has no premise to fire.
+pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)>)> {
+    let rule = &prog.rules[ri];
+    let own = prog.rels[rule.head.rel].own?;
+    let fixed: Vec<(usize, u16)> = rule.head.args[..own].iter().enumerate().filter_map(|(c, t)| if let T::Var(v) = t { Some((c, *v)) } else { None }).collect();
+    rule.body
+        .iter()
+        .enumerate()
+        .filter_map(|(j, b)| {
+            let B::Pos(a) = b else { return None };
+            let at: Vec<(usize, usize)> = fixed.iter().filter_map(|(c, v)| a.args.iter().position(|x| matches!(x, T::Var(u) if u == v)).map(|p| (*c, p))).collect();
+            Some((at.len(), a.rel != rule.head.rel, std::cmp::Reverse(j), at))
+        })
+        .max()
+        .map(|(_, _, std::cmp::Reverse(j), at)| (j, at))
 }
