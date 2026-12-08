@@ -68,10 +68,10 @@ jobs:
             domains/cs/software/code/lang/rust/scanner/rs_tree
       - run: cd rust && cargo build --release
       # THE SERVE PROTOCOL'S OWN TESTS, on every pull request: `edit` (facts and rules out), a watch's changes, each
-      # held to the world evaluated whole. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
+      # held to the world evaluated whole; a kept world taking edits by delta into its file; the detection report. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
       # names it, in the breaks job, which a pull request does not run. Seconds; the release library above is reused.
       - name: serve tests (rust)
-        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule
+        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule --test kept_delta --test structures
       # ONE WORLD ON SEVERAL PROCESSES: a world run as 2 and as 3 processes on localhost answers as one process does.
       # Every run is killed past its limit, so a hang between processes (the lock-order deadlock of 65d93761) fails
       # the step in seconds instead of holding the job.

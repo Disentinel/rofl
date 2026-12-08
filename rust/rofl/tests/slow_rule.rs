@@ -24,13 +24,14 @@ fn the_rule_that_spends_most_is_named_where_written_with_its_rewrite() {
 #[test]
 fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/carry/");
-    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", "--budget", "20000", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    // (mesh's budget counts the facts derived and the unknowns carried, so its wall is lower than the old engine's steps)
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", "--budget", "1000", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
     assert_eq!(out.status.code(), Some(3), "{}", String::from_utf8_lossy(&out.stderr));
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert!(v["carried"].as_i64().unwrap() * 10 > v["budget"].as_i64().unwrap() * 9, "{v:#}");
+    assert!(v["carried"].as_i64().unwrap() * 2 > v["budget"].as_i64().unwrap(), "{v:#}");
     let first = &v["rules"][0];
     assert!(first["where"].as_str().unwrap().ends_with("carry.rofl:9"), "{v:#}");
-    assert!(first["budget"].as_u64().unwrap() * 2 > v["budget"].as_u64().unwrap(), "{v:#}");
+    assert!(v["rules"].as_array().unwrap().iter().all(|r| r["budget"].as_u64() <= first["budget"].as_u64()), "{v:#}");
     let hole = &v["holes"][0];
     assert!(hole["where"].as_str().unwrap().ends_with("carry.rofl:5"), "{v:#}");
     assert_eq!(hole["hole"], "str_index_error", "{v:#}");

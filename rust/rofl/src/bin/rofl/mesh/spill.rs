@@ -163,7 +163,8 @@ pub fn column<R>(f: impl FnOnce() -> R) -> R {
 pub fn report() {
     static SAID_END: AtomicBool = AtomicBool::new(false);
     let w = rofl::engine::SPILL_WRITTEN.load(Relaxed);
-    if w == 0 || SAID_END.swap(true, Relaxed) {
+    // the policy's own run (scoped) ends before the world's: the world's end says it
+    if w == 0 || crate::mesh::INNER.load(Relaxed) > 0 || SAID_END.swap(true, Relaxed) {
         return;
     }
     let mb = |b: u64| format!("{:.1} MB", b as f64 / (1u64 << 20) as f64);

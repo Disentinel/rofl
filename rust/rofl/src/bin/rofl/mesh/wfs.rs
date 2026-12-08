@@ -287,6 +287,9 @@ pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize
 
 /// A world below: boot and `f` evaluated by this binary, and what its own rules conclude (not the rules this world
 /// holds too) and what it leaves undefined, as base facts of this one.
+/// What a world below the walls cut writes in place of its rows: the relations it feeds.
+pub const BELOW_CUT: &str = "$below_cut";
+
 pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let dir = std::env::temp_dir();
     let (r, o) = (dir.join(format!("mesh-below-{}-rules", std::process::id())), dir.join(format!("mesh-below-{}-out", std::process::id())));
@@ -295,9 +298,10 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
     let mut cmd = super::me();
     let mut args = super::argv();
+    // (under the run's walls)
     while let Some(a) = args.next() {
-        if a == "-w" {
-            cmd.arg("-w").arg(args.next().unwrap_or_default());
+        if matches!(a.as_str(), "-w" | "--space" | "--budget") {
+            cmd.arg(&a).arg(args.next().unwrap_or_default());
         }
     }
     cmd.arg("--world").arg(&boot).arg(f).arg("--below-of").arg(&r).arg(&o);
@@ -310,6 +314,18 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     // each relation fed is input here, declared so
     let rows = rows_of(&out);
+    if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT) {
+        // a world below cut by the walls: what it feeds is a hole here, each relation left out below
+        let d = val::dict();
+        let any = d.atom("$any");
+        let holes: Vec<Val> = cut.1.iter().flat_map(|row| {
+            let n = row[0];
+            let rel = d.text(n).unwrap_or_default();
+            let rel = rel.split('[').next().unwrap_or_default();
+            [d.func(d.atom("$below"), &[d.atom(rel), any, any]), d.atom("left_out_below")]
+        }).collect();
+        return Ok(vec![("hole[$kernel]".to_string(), 2, holes)]);
+    }
     let names: BTreeSet<&str> = rows.keys().filter_map(|n| n.split_once('[')).map(|x| x.0).collect();
     let mut facts = facts_of(&rows);
     // a fact the world below left unknown crosses as an unknown tuple of its relation
