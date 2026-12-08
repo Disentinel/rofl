@@ -241,9 +241,27 @@ pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
 
 /// One evaluation handed to mesh at a time in this process (threads of a library caller, tests): what a run keeps
 /// process-wide is one run's. A run inside one under way is that run's own and does not wait.
-fn alone() -> Option<std::sync::MutexGuard<'static, ()>> {
+fn alone() -> Option<Alone> {
     static RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    (INNER.load(std::sync::atomic::Ordering::SeqCst) == 0).then(|| RUN.lock().unwrap_or_else(|e| e.into_inner()))
+    if HOLDS.get() {
+        return None;
+    }
+    let g = RUN.lock().unwrap_or_else(|e| e.into_inner());
+    HOLDS.set(true);
+    Some(Alone(g))
+}
+
+thread_local! {
+    /// Whether this thread holds the run (`alone`).
+    static HOLDS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+struct Alone(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+
+impl Drop for Alone {
+    fn drop(&mut self) {
+        HOLDS.set(false);
+    }
 }
 
 /// What a run made again in this process is told, as a process of its own is told it in its environment.
