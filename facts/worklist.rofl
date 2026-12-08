@@ -4420,8 +4420,8 @@ work(w_mesh20_delta_declines,
   "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew.").
 work_state(w_mesh20_delta_declines, open).
 work(w_mesh20_speed4,
-  "Speed round 4 (owner 2026-12-05: after 2.0): a key filter per index, fewer batches. 2026-12-08: the key filter built (an arrangement's Bloom filter over all its batches) with the round's buffers kept: vs_platform 1 thread 412.5 -> 376.7 s (-8.7%, paired run), 6.19 -> 6.38 GB, same answer; fewer batches gives nothing (they pile up inside the one recursive layer, merging more costs more than it saves). The goal (-17%) is not met: a look is now one cache miss, and what is left is the number of looks (85% find nothing), f_mesh_one_thread_looks_miss.").
-work_state(w_mesh20_speed4, open).
+  "Speed round 4 (owner 2026-12-05: after 2.0): a key filter per index, fewer batches. 2026-12-08: the key filter built (an arrangement's Bloom filter over all its batches) with the round's buffers kept: vs_platform 1 thread 412.5 -> 376.7 s (-8.7%, paired run), 6.19 -> 6.38 GB, same answer; fewer batches gives nothing (they pile up inside the one recursive layer, merging more costs more than it saves). Then: exec reads a relation's open flag beside its key and divides nothing on one process (-2.5%), and 8 rules of the JS model join their selective premise first (walk_seg, sel_param, rest_obj, spread_src, merge_src, enum_obj; -10.1%), found by counting looks per plan step: the planner's tie-break by constants read str_seg(S, K, dotdot) and may_be(P, lit, Key) first, 330 M looks with almost nothing found. All together against the base, paired: 491.0 -> 400.9 s (-18.3%), 6.17 -> 6.44 GB, same answer. Done, f_mesh_one_thread_looks_miss.").
+work_state(w_mesh20_speed4, done).
 work(w_mesh20_release,
   "Release 2.0: notes, docs, the old engine deleted.").
 work_state(w_mesh20_release, open).
