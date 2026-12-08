@@ -3848,6 +3848,14 @@ impl Eval {
     /// descending pass that narrows them (`narrow_descend`) and the
     /// evaluation again with what it found.
     pub fn run(&mut self) -> Result<Outcome, Halt> {
+        // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
+        #[cfg(not(feature = "old_engine"))]
+        if let Some(f) = POLICY_EVAL.get() {
+            let e = f(std::mem::replace(self, Eval::new(Heap::default(), Store::default(), 0, Mode::Strata, false)));
+            *self = e;
+            self.store.dirty = false;
+            return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
+        }
         let (kept, again) = self.finished_layer();
         self.kept_carry = self.whole.take().and_then(|w| w.carry.clone());
         self.again = again;
@@ -3907,6 +3915,8 @@ impl Eval {
     }
 
     fn run_pass(&mut self) -> Result<Outcome, Halt> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
         // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
         // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
         if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
@@ -5356,6 +5366,8 @@ impl Eval {
     /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
     /// then advance if not quiescent.
     pub fn tick_advance(&mut self) -> Result<TickOutcome, Halt> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
         if self.ensure()? {
             return Ok(TickOutcome {
                 advanced: false,
@@ -14983,6 +14995,9 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 /// hands it back holding what the policy derives. Unset, this engine evaluates it.
 pub type PolicyEval = fn(Eval) -> Eval;
 pub static POLICY_EVAL: std::sync::OnceLock<PolicyEval> = std::sync::OnceLock::new();
+
+/// What a path of the old engine's evaluator says in a build without it (cargo feature `old_engine`).
+pub const OLD_ENGINE_ABSENT: &str = "the old engine's evaluator is not in this build (cargo feature old_engine): this path is to evaluate on mesh";
 /// That engine's profile of the policy, evaluated again: the profile's facts, censused under the book `safety`, and
 /// the store handed back.
 pub type PolicyProfile = fn(Eval) -> (Eval, String);

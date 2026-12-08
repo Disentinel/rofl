@@ -429,6 +429,8 @@ impl Eval {
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
         let fresh: HashSet<Sym> = new_rules.iter().copied().collect();
         let added = &self.kernel_declared(added, &fresh);
         let mut from: HashSet<Sym> = added.iter().map(|f| self.store.rec(*f).rel).collect();
@@ -503,6 +505,8 @@ impl Eval {
     /// negation over it hold; a cell a member of which went is asked again at its key. Nothing is fired whole that
     /// the change does not reach. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn retract_set(&mut self, facts: &[FactId], doomed: &[FactId]) -> Result<AddDelta, String> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
         if facts.is_empty() {
             return Ok(AddDelta::default());
         }
@@ -581,6 +585,8 @@ impl Eval {
     /// the program is prepared again before the levels run, so nothing fires the rules again. The rows always go;
     /// `Err(reason)` leaves the store dirty, and the caller evaluates again.
     pub fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| gone.contains(&r.id)).cloned().collect();
         let mut why = self.addition_refusals();
         if self.prov.no_witness {
