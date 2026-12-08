@@ -1034,7 +1034,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.kept.is_some() || mesh_keeps(o, slot) {
         asked.push("--keep-state".into());
     }
-    let resume = RESUME_FROM.lock().unwrap().take();
+    let resume = RESUME_FROM.lock().unwrap().take().filter(|_| std::env::var_os("ROFL_MESH_ANEW").is_none());
     if let Some((p, took)) = &resume {
         let beside = took.iter().any(|f| f.ends_with(" (gone)")) || !std::path::Path::new(&image_path(slot.as_deref().unwrap_or(""))).exists();
         asked.extend([if beside { "--resume-beside" } else { "--resume" }.into(), p.clone()]);
@@ -1058,7 +1058,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     }
     let s = crate::mesh::evaluate(asked);
     match (crate::mesh::RESUMED.lock().unwrap().take(), resume) {
-        (Some(Ok(())), Some((_, files))) => eprintln!("took {} by delta: {}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
+        (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
         (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
         _ => {}
     }

@@ -215,7 +215,7 @@ pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
 pub static HANDED_RESUME: std::sync::Mutex<Option<Vec<u64>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
-pub static RESUMED: std::sync::Mutex<Option<Result<(), String>>> = std::sync::Mutex::new(None);
+pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
@@ -386,6 +386,12 @@ fn wall_name(prog: &plan::Program) -> &'static str {
 }
 
 pub fn declined(why: &str) -> ! {
+    // a verb's kept world taken on by delta, declined only as the change is evaluated: the run is made again anew
+    if HAND.load(std::sync::atomic::Ordering::Relaxed) && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) {
+        eprintln!("the kept world is not taken on ({why}): computed anew");
+        let st = std::process::Command::new(std::env::current_exe().expect("the binary")).args(std::env::args().skip(1)).env("ROFL_MESH_ANEW", "1").status();
+        std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+    }
     eprintln!("then: not by delta: {why}");
     std::process::exit(3);
 }
@@ -1262,14 +1268,22 @@ pub fn main(args: Vec<String>) {
             }
             let img = image::read(f)?;
             let st = resume::decode(&prog, workers, &img.state)?;
+            // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
+            let (n, dead) = st.sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
+            if dead * 2 > n - dead {
+                return Err("too many of its rows are of facts gone".into());
+            }
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
+                // (the rules said as facts move with the rules, which the state was placed by again)
+                let said = n.ends_with("[$kernel]");
                 match prog.rel_ix.get(&(n.clone(), *a)) {
-                    Some(&r) if !shapes(n) && delta::can_add(&prog, &[r], false) => {}
+                    None if said => {}
+                    Some(&r) if (said || !shapes(n)) && delta::can_add(&prog, &[r], false) => {}
                     _ => return Err(format!("{n} shapes the program or reaches what a delta cannot change")),
                 }
             }
@@ -1279,9 +1293,18 @@ pub fn main(args: Vec<String>) {
             Ok(st) => {
                 then_rows = added(&st.base, &facts);
                 gone_rows = added(&facts, &st.base);
+                then_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
+                gone_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 then = Some(String::new());
+                let (come, gone) = st.rules;
                 resumed = Some(st);
-                *RESUMED.lock().unwrap() = Some(Ok(()));
+                let say = |n: usize, what: &str| match n {
+                    0 => None,
+                    1 => Some(format!("1 rule {what}")),
+                    n => Some(format!("{n} rules {what}")),
+                };
+                let note: Vec<String> = [say(come, "in"), say(gone, "out")].into_iter().flatten().collect();
+                *RESUMED.lock().unwrap() = Some(Ok(if note.is_empty() { String::new() } else { format!(" ({})", note.join(", ")) }));
             }
             Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
         }
@@ -1382,7 +1405,7 @@ pub fn main(args: Vec<String>) {
         }
         let mut rels = Vec::new();
         for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
-            if shapes(name) {
+            if shapes(name) && !(resumed.is_some() && name.ends_with("[$kernel]")) {
                 declined(&format!("{name} shapes the program"));
             }
             let Some(&rel) = prog.rel_ix.get(&(name.clone(), *ar)) else { declined(&format!("{name} is no relation of the world")) };
@@ -1650,6 +1673,8 @@ pub fn main(args: Vec<String>) {
                         wk.cx.sets = sets;
                         wk.cx.founded = held.founded;
                         wk.cx.folded = held.folded;
+                        wk.cx.removed = held.removed;
+                        wk.cx.fresh_plans = held.fresh;
                         facts = None;
                         if let Some(c) = layer.as_mut() {
                             c.downgrade(&time(wk.prog.strata as u64, 0, 0));
@@ -1928,7 +1953,7 @@ pub fn main(args: Vec<String>) {
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
-                                            kept_founded.lock().unwrap()[me] = resume::Held { founded: std::mem::take(&mut wk.cx.founded), folded: std::mem::take(&mut wk.cx.folded) };
+                                            kept_founded.lock().unwrap()[me] = resume::Held { founded: std::mem::take(&mut wk.cx.founded), folded: std::mem::take(&mut wk.cx.folded), ..Default::default() };
                                         }
                                         if resident {
                                             parked = true;

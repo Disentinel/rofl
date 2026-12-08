@@ -59,3 +59,36 @@ fn an_aggregate_moved_by_an_edit_into_the_kept_world_drops_its_old_value() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Rules come and gone, taken on from the kept state: a derivation by a rule gone no longer stands (through a
+/// recursion and under a negation), a rule come reads every row once; a relation come moves every other's place,
+/// and the aggregate a rule come feeds is folded again.
+#[test]
+fn rules_come_and_gone_are_taken_by_delta_into_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-rules-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("facts.rofl"), "edge(a, b). edge(b, c). edge(c, d). edge(x, y).\nnode(a). node(b). node(c). node(d). node(x). node(y). node(z).\n").unwrap();
+    let cache = dir.join("cache");
+    let path = "path(X, Y) :- edge(X, Y).\n";
+    let step = "path(X, Z) :- path(X, Y), edge(Y, Z).\n";
+    let rest = "lonely(N) :- node(N), not reach(N).\nreach(N) :- path(_, N).\nfan(X, N) :- node(X), N is count(Y : path(X, Y)).\n";
+    let steps = [
+        format!("{path}{step}{rest}"),
+        format!("{path}{rest}"),
+        format!("{path}{rest}{step}reach(N) :- node(N), N = z.\n"),
+        format!("{path}{rest}{step}"),
+    ];
+    for (i, rules) in steps.iter().enumerate() {
+        std::fs::write(dir.join("rules.rofl"), rules).unwrap();
+        for q in ["lonely(N)", "path(X, Y)", "fan(X, N)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "facts.rofl", "rules.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "facts.rofl", "rules.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "lonely(N)" {
+                assert!(said.contains("took 1 file by delta: rules.rofl (") && said.contains("rule"), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

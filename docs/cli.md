@@ -364,10 +364,15 @@ too). Beside its rows such a world keeps the workers' state (mesh/resume.rs:
 each worker's sets with their derivations, the facts given): when only the
 text of its files changed since, the next question verb restores that state
 and takes the change by delta into the file (`took 1 file by delta: F` on
-stderr), answering as the world evaluated whole from the files as they are.
-A world with a lattice, a tree, a threshold or unknowns, a run with a wall or
-a question that walks the world, or an edit of a rule is evaluated anew and
-kept live beside it instead (`<slot>.mesh.live`, below). Under
+stderr, `(1 rule in, 2 rules out)` after it where rules came or went: a
+derivation by a rule gone no longer stands, a rule come reads every row once),
+answering as the world evaluated whole from the files as they are. A file
+come or gone is taken so from the nearest world kept with the same walls,
+unless it would lose more than an eighth of its facts. A world with a
+lattice, a tree, a threshold or unknowns, a run with a wall or a question that
+walks the world, a rule come that reads an aggregate, or one whose rows taken
+out outnumber half the rows that stand, is evaluated anew and kept live beside
+it instead (`<slot>.mesh.live`, below). Under
 `ROFL_OLD_ENGINE=1` F is the old engine's volume (docs/staged-evaluation.md,
 decision 2), whose witnesses are read where they lie.
 
