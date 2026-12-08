@@ -359,8 +359,15 @@ of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,
 no witness), F left as it was kept, so every verb answers exactly as from the
 files, a `sealed(provenance)` world's `why` and a cone's refusal included. A
 question verb keeps its own world (no `--kept`) the same way, as
-`<slot>.mesh` under the cache, and only for `ask` and `why`; an edit is taken
-by delta by the world kept live beside it (`<slot>.mesh.live`, below). Under
+`<slot>.mesh` under the cache, for `ask` and `why` (`--state` beside them
+too). Beside its rows such a world keeps the workers' state (mesh/resume.rs:
+each worker's sets with their derivations, the facts given): when only the
+text of its files changed since, the next question verb restores that state
+and takes the change by delta into the file (`took 1 file by delta: F` on
+stderr), answering as the world evaluated whole from the files as they are.
+A world with a lattice, a tree, a threshold or unknowns, a run with a wall or
+a question that walks the world, or an edit of a rule is evaluated anew and
+kept live beside it instead (`<slot>.mesh.live`, below). Under
 `ROFL_OLD_ENGINE=1` F is the old engine's volume (docs/staged-evaluation.md,
 decision 2), whose witnesses are read where they lie.
 
