@@ -228,6 +228,33 @@ impl Set {
         out
     }
 
+    /// The derivations of row `i` that `keep` says still stand, the rest unlinked from its chain.
+    pub fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut(&[u64]) -> bool) {
+        let mut places = Vec::new();
+        let mut at = self.heads.get(i).copied().unwrap_or(0);
+        while at > 0 {
+            places.push(at);
+            at = self.wits[at as usize - 1];
+        }
+        let kept: Vec<u64> = places
+            .iter()
+            .copied()
+            .filter(|&p| {
+                let a = p as usize - 1;
+                let n = (self.wits[a + 1] >> 32) as usize;
+                keep(&self.wits[a + 1..a + 2 + n])
+            })
+            .collect();
+        if kept.len() == places.len() {
+            return;
+        }
+        self.wit_n -= places.len() - kept.len();
+        self.heads[i] = kept.first().copied().unwrap_or(0);
+        for (k, &p) in kept.iter().enumerate() {
+            self.wits[p as usize - 1] = kept.get(k + 1).copied().unwrap_or(0);
+        }
+    }
+
     /// A lattice cell's value now.
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
@@ -300,6 +327,55 @@ impl Set {
             }
         }
         Ins::New(i)
+    }
+}
+
+impl Set {
+    /// Its state as words, for a world kept to be taken on by delta (mesh/resume.rs): the rows, the derivations, the
+    /// rows taken out. The tables are made again from the rows.
+    pub fn words(&self, out: &mut Vec<u64>) {
+        for v in [&self.rows, &self.heads, &self.wits, &self.dead] {
+            out.push(v.len() as u64);
+            out.extend_from_slice(v);
+        }
+        out.extend([self.n as u64, self.wit_n as u64, self.dead_n as u64]);
+    }
+
+    /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
+    pub fn read_words(&mut self, ws: &[u64]) -> Option<usize> {
+        let mut at = 0;
+        let take = |at: &mut usize| -> Option<Vec<u64>> {
+            let n = *ws.get(*at)? as usize;
+            let v = ws.get(*at + 1..*at + 1 + n)?.to_vec();
+            *at += 1 + n;
+            Some(v)
+        };
+        self.rows = take(&mut at)?;
+        self.heads = take(&mut at)?;
+        self.wits = take(&mut at)?;
+        self.dead = take(&mut at)?;
+        let [n, wit_n, dead_n] = [*ws.get(at)?, *ws.get(at + 1)?, *ws.get(at + 2)?];
+        (self.n, self.wit_n, self.dead_n) = (n as usize, wit_n as usize, dead_n as usize);
+        if self.rows.len() != self.n * self.w {
+            return None;
+        }
+        let w = self.w;
+        for i in (0..self.n).filter(|&i| !bit(&self.dead, i)) {
+            let rows = &self.rows;
+            let row = &rows[i * w..(i + 1) * w];
+            self.table.insert_unique(crate::mesh::val::hash_row(0, row), i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+            if self.lat.is_some() {
+                let key = &row[..w - 1];
+                let hk = crate::mesh::val::hash_row(2, key);
+                match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+                    Some(j) => *j = i as u32,
+                    None => {
+                        self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                    }
+                }
+            }
+        }
+        Some(at + 3)
     }
 }
 

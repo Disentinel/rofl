@@ -30,13 +30,13 @@ pub fn term_in(h: &mut Heap, v: Val) -> Term {
 
 /// Each value's place among all a world holds, in the order of its text as the current engine's keys spell it: in
 /// a key's last place before `)`, elsewhere before `,`, so that keys compare place by place as their texts do.
-struct TextOrder {
+pub(crate) struct TextOrder {
     mid: crate::mesh::HashMap<Val, u32>,
     last: crate::mesh::HashMap<Val, u32>,
 }
 
 impl TextOrder {
-    fn new(prog: &Program, sets: &[Vec<Set>], only: Option<&crate::mesh::HashSet<usize>>) -> TextOrder {
+    pub(crate) fn new(prog: &Program, sets: &[Vec<Set>], only: Option<&crate::mesh::HashSet<usize>>) -> TextOrder {
         let mut vals: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
         for sh in sets {
             for (rel, set) in sh.iter().enumerate() {
@@ -73,7 +73,7 @@ impl TextOrder {
         TextOrder { mid: rank(b','), last: rank(b')') }
     }
 
-    fn rank(&self, v: Val, last: bool) -> u32 {
+    pub(crate) fn rank(&self, v: Val, last: bool) -> u32 {
         if last { self.last[&v] } else { self.mid[&v] }
     }
 }

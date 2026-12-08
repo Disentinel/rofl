@@ -198,33 +198,20 @@ before, and say on stderr why it is not kept. The files the world read are
 stamped before the answer, so a file edited while the child writes is seen as
 changed by the next run.
 
-**A world larger than its cache stops there** (w_disk_wall). While a question
-verb's world evaluates, the bytes its volume would take are counted (from the
-lengths of what the store and the heap hold, never less than the volume: 0.76
-to 0.99 of it over the 96 worlds of the tree, tests/disk.rs) and checked at
-every step beside the step budget. Where they would pass eight ninths of what
-the cache gives it (the ninth is room for what the cut keeps of the evaluation
-in flight), the evaluation stops as at a step wall, with
-`hole($adhoc, disk_exhausted)`: its answers are partial (exit 5), the world is
-kept as it stood, and asked again it answers from there, saying on stderr that
-it stopped at the disk cap (`the world reached the disk cap of its cache, 4.0 GB
-(ROFL_CACHE_GB), and stopped there: its answers are partial; a larger cap goes
-on from where it stopped`). Asked under a larger cap, it goes on from where it
-stopped, not from the start, and reaches byte for byte the world a run under
-that cap from the start reaches; where the wall fell in a place no step wall can
-be gone on from (a lattice, a threshold, a closure kernel, an unfolding on
-demand: docs/staged-evaluation.md) it is evaluated again, said so. A world
-whose given facts already take more than the cache gives is evaluated whole and
-not kept, as is a cut world whose cut does not fit after all: then it goes on
-to its end and is answered whole (`... it was evaluated to its end, and is not
-kept`). A world that ticks, retracts or explains is evaluated whole as before.
-A kept world that stopped at the cap is never taken by delta: an edit computes
-it anew. Each process writes under a name of its own and renames it
-into place, so cold runs of one question at once keep one world; what a process
-killed while it wrote leaves is removed by the next run that keeps a world,
-before it starts to write, and the cap counts every file of the directory. Writing the volume costs about 5% of the evaluation it
-saves (agg_minmax_strata: 0.83 s on 16.9 s). `rofl load`, `rofl serve` and every harness never read nor
+**A world larger than its cache is answered whole and not kept.** The cap
+holds the world a question verb keeps, never its answers: mesh evaluates in
+memory (spilling to disk past the memory wall, below) and writes its kept
+world once, at the end. A world whose kept file would pass what the cache gives
+it is answered whole, says on stderr `the world is not kept: ...`, and leaves
+nothing under the cache; a larger cap keeps it. Each process writes under a
+name of its own and renames it into place, so cold runs of one question at once
+keep one world; what a process killed while it wrote leaves is removed by the
+next run that keeps a world, before it starts to write, and the cap counts every
+file of the directory. `rofl load`, `rofl serve` and every harness never read nor
 write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
+(The old engine stopped such a world at the cap, `hole($adhoc, disk_exhausted)`,
+partial, and went on from the cut under a larger cap, w_disk_wall; that path
+lives only under `ROFL_OLD_ENGINE`, tests/disk.rs.)
 
 **A world larger than memory stops there.** Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against
@@ -359,8 +346,20 @@ of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,
 no witness), F left as it was kept, so every verb answers exactly as from the
 files, a `sealed(provenance)` world's `why` and a cone's refusal included. A
 question verb keeps its own world (no `--kept`) the same way, as
-`<slot>.mesh` under the cache, and only for `ask` and `why`; an edit is taken
-by delta by the world kept live beside it (`<slot>.mesh.live`, below). Under
+`<slot>.mesh` under the cache, for `ask` and `why` (`--state` beside them
+too). Beside its rows such a world keeps the workers' state (mesh/resume.rs:
+each worker's sets with their derivations, the facts given): when only the
+text of its files changed since, the next question verb restores that state
+and takes the change by delta into the file (`took 1 file by delta: F` on
+stderr, `(1 rule in, 2 rules out)` after it where rules came or went: a
+derivation by a rule gone no longer stands, a rule come reads every row once),
+answering as the world evaluated whole from the files as they are. A file
+come or gone is taken so from the nearest world kept with the same walls,
+unless it would lose more than an eighth of its facts. A world with a
+lattice, a tree, a threshold or unknowns, a run with a wall or a question that
+walks the world, a rule come that reads an aggregate, or one whose rows taken
+out outnumber half the rows that stand, is evaluated anew and kept live beside
+it instead (`<slot>.mesh.live`, below). Under
 `ROFL_OLD_ENGINE=1` F is the old engine's volume (docs/staged-evaluation.md,
 decision 2), whose witnesses are read where they lie.
 
@@ -700,7 +699,10 @@ threw away at every firing are made once, by a key. `--ask L` evaluates only the
 does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
 
-Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by. A rule holed by a
+The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
+asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the facts it concluded.
+Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
+the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
 unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose

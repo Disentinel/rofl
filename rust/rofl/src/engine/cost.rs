@@ -380,6 +380,44 @@ impl Eval {
         out
     }
 
+    /// The costs of the rules as another engine's profile of this world says them (docs/cli.md, *The profile of an
+    /// evaluation*): per premise `width` (partial rows that asked it), `read`, `yield` (rows that met them) and
+    /// `widest`; per rule `fires` and `conc` (the facts it concluded). The rules are this world's, read by their ids.
+    pub fn rule_costs_of_profile(&self, profile: &str) -> Vec<RuleCost> {
+        let mut by: HashMap<String, (u64, u64, std::collections::BTreeMap<usize, [u64; 4]>)> = HashMap::new();
+        for fact in profile.split(". ").flat_map(|x| x.split(".\n")) {
+            let fact = fact.trim().trim_end_matches('.');
+            let Some((rel, args)) = fact.split_once("[profile](") else { continue };
+            let args: Vec<&str> = args.trim_end_matches(')').split(", ").collect();
+            let num = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok());
+            let e = by.entry(args[0].to_string()).or_default();
+            let slot = match rel { "width" => 0, "read" => 1, "yield" => 2, "widest" => 3, _ => 4 };
+            match (rel, args.len(), num(1), num(2)) {
+                ("fires", 2, Some(n), _) => e.0 = n,
+                ("conc", 2, Some(n), _) => e.1 = n,
+                (_, 3, Some(k), Some(n)) if slot < 4 => e.2.entry(k as usize).or_default()[slot] = n,
+                _ => {}
+            }
+        }
+        let mut out: Vec<RuleCost> = Vec::new();
+        for r in &self.rules {
+            let Some((fires, fresh, ps)) = by.get(self.h.name(r.id)) else { continue };
+            let prems: Vec<PremSaid> = ps.iter().filter(|(k, _)| **k >= 1).map(|(k, c)| {
+                let mut text = String::new();
+                if let Some(b) = r.clause.body.get(k - 1) {
+                    canon_body_elem(&self.h, b, &mut text);
+                }
+                PremSaid { at: k - 1, text, asked: c[0], read: c[1], met: c[2], widest: c[3] as usize, bound: String::new() }
+            }).collect();
+            let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
+            if work > 0 {
+                out.push(RuleCost { rule: r.id, work, new: *fresh, fires: *fires, budget: 0, prems });
+            }
+        }
+        out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
+        out
+    }
+
     /// The rules that read so much of all that is read that the author should hear of them.
     pub fn too_hot(&self) -> Vec<Hot> {
         let at = self.hot_first();
