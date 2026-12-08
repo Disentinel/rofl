@@ -919,7 +919,7 @@ fn workers(o: &Opts) -> String {
 }
 
 fn on_mesh(o: &Opts) -> bool {
-    !(o.ticks != 0 || !o.retracts.is_empty() || o.explain || !o.below.is_empty() || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some())
+    !(o.explain || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some())
 }
 
 /// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
@@ -968,6 +968,10 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
+    if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
+    for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
+    for b in &o.below { args.extend(["--below".into(), b.clone()]); }
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());

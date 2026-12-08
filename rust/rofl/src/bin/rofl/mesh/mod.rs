@@ -2342,7 +2342,8 @@ pub fn main(args: Vec<String>) {
         holes.dedup();
         *RULE_HOLES.lock().unwrap() = holes;
     }
-    if hand {
+    // (a world of ticks is handed back as its last tick left it)
+    if hand && ticks == 0 {
         // a world the wall cut is answered as a partial one
         if let Some(s) = session.as_mut() {
             s.eval.store.partial_eval |= cut_by_wall(&prog);
@@ -2411,7 +2412,7 @@ pub fn main(args: Vec<String>) {
             code = 3;
         }
     }
-    if !whys.is_empty() {
+    if !hand && !whys.is_empty() {
         let sets = kept_sets.lock().unwrap();
         if !prog.wit {
             eprintln!("refused: the world seals its provenance away, so no derivation is kept to tell");
@@ -2426,7 +2427,7 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    if !whynots.is_empty() {
+    if !hand && !whynots.is_empty() {
         let Some(s) = session.as_mut() else {
             eprintln!("refused: a whynot needs --world");
             std::process::exit(4);
@@ -2534,7 +2535,13 @@ pub fn main(args: Vec<String>) {
                 .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
                 .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
+        let next = ["--ticks".to_string(), (ticks - 1).to_string(), "--staged".into(), f.to_string_lossy().into_owned(), "--tick-at".into(), (at + 1).to_string(), "--carried".into(), cf.to_string_lossy().into_owned()];
         if hand {
+            // (in this process: the last tick's world is the one handed back)
+            args.extend(next);
+            main(args);
+            let _ = std::fs::remove_file(&cf);
+            let _ = std::fs::remove_file(&f);
             return;
         }
         let st = me()
