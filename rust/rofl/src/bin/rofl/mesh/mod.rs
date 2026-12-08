@@ -496,6 +496,7 @@ pub fn main(args: Vec<String>) {
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
     let mut keep_state = false;
+    let mut beside = false;
     let mut resumed: Option<resume::State> = None;
     let mut then_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut gone_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
@@ -579,6 +580,11 @@ pub fn main(args: Vec<String>) {
             "--then" => then = Some(args.next().expect("--then FILE")),
             // `--resume F`: the world kept at F, its state taken on by delta where its rules are this run's
             "--resume" => resume_from = Some(args.next().expect("--resume F")),
+            // `--resume-beside F`: the same, F kept from other files, so no base where the facts gone are many
+            "--resume-beside" => {
+                resume_from = Some(args.next().expect("--resume-beside F"));
+                beside = true;
+            }
             // the workers' state handed back, for the world kept to hold
             "--keep-state" => keep_state = true,
             "--live" => {
@@ -1256,6 +1262,11 @@ pub fn main(args: Vec<String>) {
             }
             let img = image::read(f)?;
             let st = resume::decode(&prog, workers, &img.state)?;
+            // (a world kept from other files is a base while what it is to lose is a small part of it)
+            let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
+            if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+                return Err("the facts it would lose are more than an eighth of it".into());
+            }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
                 match prog.rel_ix.get(&(n.clone(), *a)) {
                     Some(&r) if !shapes(n) && delta::can_add(&prog, &[r], false) => {}

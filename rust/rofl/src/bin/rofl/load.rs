@@ -425,6 +425,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     }
     if let (true, Some(p)) = (mesh_keeps(&o, &slot) && o.qs.iter().all(|q| matches!(q, Q::Ask(_))), &slot) {
         // (a live world says no state: a run that prints it reads the kept rows)
+        if !std::path::Path::new(&image_path(p)).exists() {
+            *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
+        }
         if (!o.state && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && RESUME_FROM.lock().unwrap().is_none() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
@@ -949,7 +952,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
         Some(None) => {}
         Some(Some(m)) => {
             // only files edited: the world is taken on from its state by delta, and kept again
-            match crate::kept::parse(&note).and_then(|r| crate::kept::changed(&r)) {
+            match crate::kept::parse(&note).and_then(|r| crate::kept::changed(&r, |_| true)) {
                 Some(files) if !files.is_empty() => *RESUME_FROM.lock().unwrap() = Some((p, files)),
                 _ => eprintln!("the kept world {p} is stale: {m}"),
             }
@@ -967,6 +970,40 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     if !ask_image(o, &img) { return false; }
     crate::kept::touch(&p);
     true
+}
+
+/// The world kept as mesh's rows beside a slot that holds none: one kept with the same walls from files a few of
+/// which came, went or changed since, the newest; and those files, a file gone said so.
+fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(String, Vec<String>)> {
+    const FAR: usize = 8;
+    let dir = std::path::Path::new(slot).parent()?;
+    let now: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
+    let mut best: Option<(std::time::SystemTime, String, Vec<String>)> = None;
+    for e in std::fs::read_dir(dir).ok()?.flatten() {
+        let p = e.path();
+        if p.extension().is_none_or(|x| x != "mesh") {
+            continue;
+        }
+        let path = p.to_string_lossy().into_owned();
+        let Some(r) = crate::mesh::image::note(&path).ok().and_then(|n| crate::kept::parse(&n)) else { continue };
+        if r.walls() != walls {
+            continue;
+        }
+        let was: std::collections::HashSet<&str> = r.files.iter().map(String::as_str).collect();
+        let away = now.symmetric_difference(&was).count();
+        if away > FAR && away * FAR > now.len().max(was.len()) {
+            continue;
+        }
+        let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
+        let Some(mut took) = crate::kept::changed(&r, |p| !gone.iter().any(|g| crate::kept::shown(p) == **g || p == g.as_str())) else { continue };
+        took.extend(files.iter().filter(|f| !was.contains(f.as_str())).map(|f| crate::kept::shown(f)));
+        took.extend(gone.iter().map(|f| format!("{} (gone)", crate::kept::shown(f))));
+        let at = e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+        if best.as_ref().is_none_or(|b| at > b.0) {
+            best = Some((at, path, took));
+        }
+    }
+    best.map(|(_, p, t)| (p, t))
 }
 
 /// A kept world to take on by delta (`rofl mesh --resume`), and the files edited since it was kept.
@@ -998,8 +1035,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         asked.push("--keep-state".into());
     }
     let resume = RESUME_FROM.lock().unwrap().take();
-    if let Some((p, _)) = &resume {
-        asked.extend(["--resume".into(), p.clone()]);
+    if let Some((p, took)) = &resume {
+        let beside = took.iter().any(|f| f.ends_with(" (gone)")) || !std::path::Path::new(&image_path(slot.as_deref().unwrap_or(""))).exists();
+        asked.extend([if beside { "--resume-beside" } else { "--resume" }.into(), p.clone()]);
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
     if o.qs.is_empty() || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
@@ -1021,7 +1059,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let s = crate::mesh::evaluate(asked);
     match (crate::mesh::RESUMED.lock().unwrap().take(), resume) {
         (Some(Ok(())), Some((_, files))) => eprintln!("took {} by delta: {}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
-        (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on by delta ({e}): computed anew"),
+        (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
         _ => {}
     }
     if excises {

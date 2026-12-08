@@ -698,7 +698,7 @@ pub fn moved(r: &Record, this_build: bool) -> Option<String> {
 
 /// The files read by a kept world whose text changed since, where nothing else it was kept from moved (no file
 /// gone, the engine, its environment and the directory the same): what a delta takes. None where something else moved.
-pub fn changed(r: &Record) -> Option<Vec<String>> {
+pub fn changed(r: &Record, keep: impl Fn(&str) -> bool) -> Option<Vec<String>> {
     if r.engine_env_hold(true).is_some() {
         return None;
     }
@@ -706,7 +706,7 @@ pub fn changed(r: &Record) -> Option<Vec<String>> {
         return None;
     }
     let mut out = Vec::new();
-    for (p, _) in r.read.iter().filter(|(p, s)| !holds(p, s)) {
+    for (p, _) in r.read.iter().filter(|(p, s)| keep(p) && !holds(p, s)) {
         if stamp(Path::new(p)) == "gone" {
             return None;
         }
