@@ -2111,7 +2111,8 @@ impl Session {
         let runs: Vec<_> = todo.iter().map(|((kind, _), path)| {
             let cmd = scanners.get(kind).cloned();
             let path = path.clone();
-            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, false))
+            let inherit = SCANS_INHERIT.load(std::sync::atomic::Ordering::Relaxed);
+            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, inherit))
         }).collect();
         // while the scanners run, the world goes cold
         self.cool_round()?;
@@ -2282,6 +2283,9 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let cwd = std::env::current_dir().ok()?;
     Some(home.join("rofl/scans").join(format!("{}.rofl", crate::store::fnv64(&format!("{}\0{cmd}\0{path}", cwd.display())))))
 }
+
+/// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
+pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {

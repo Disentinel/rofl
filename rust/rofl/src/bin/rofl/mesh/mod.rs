@@ -1256,6 +1256,8 @@ pub fn main(args: Vec<String>) {
     ); }
     // a world kept with its state is taken on by delta: what its files give now against what it was given
     if let Some(f) = resume_from.as_deref() {
+        // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
+        rofl::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
         let r = (|| -> Result<resume::State, String> {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
@@ -1279,10 +1281,11 @@ pub fn main(args: Vec<String>) {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
-                // (the rules said as facts move with the rules, which the state was placed by again)
-                let said = n.ends_with("[$kernel]");
+                // (the rules said as facts move with the rules, which the state was placed by again; which relations
+                // are given and who may write a book check a world, and evaluate nothing)
+                let said = n.ends_with("[$kernel]") || n.starts_with("edb[") || n.starts_with("authority[");
                 match prog.rel_ix.get(&(n.clone(), *a)) {
-                    None if said => {}
+                    None => {}
                     Some(&r) if (said || !shapes(n)) && delta::can_add(&prog, &[r], false) => {}
                     _ => return Err(format!("{n} shapes the program or reaches what a delta cannot change")),
                 }
@@ -1405,7 +1408,7 @@ pub fn main(args: Vec<String>) {
         }
         let mut rels = Vec::new();
         for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
-            if shapes(name) && !(resumed.is_some() && name.ends_with("[$kernel]")) {
+            if shapes(name) && !(resumed.is_some() && (name.ends_with("[$kernel]") || name.starts_with("edb[") || name.starts_with("authority["))) {
                 declined(&format!("{name} shapes the program"));
             }
             let Some(&rel) = prog.rel_ix.get(&(name.clone(), *ar)) else { declined(&format!("{name} is no relation of the world")) };

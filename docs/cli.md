@@ -198,33 +198,20 @@ before, and say on stderr why it is not kept. The files the world read are
 stamped before the answer, so a file edited while the child writes is seen as
 changed by the next run.
 
-**A world larger than its cache stops there** (w_disk_wall). While a question
-verb's world evaluates, the bytes its volume would take are counted (from the
-lengths of what the store and the heap hold, never less than the volume: 0.76
-to 0.99 of it over the 96 worlds of the tree, tests/disk.rs) and checked at
-every step beside the step budget. Where they would pass eight ninths of what
-the cache gives it (the ninth is room for what the cut keeps of the evaluation
-in flight), the evaluation stops as at a step wall, with
-`hole($adhoc, disk_exhausted)`: its answers are partial (exit 5), the world is
-kept as it stood, and asked again it answers from there, saying on stderr that
-it stopped at the disk cap (`the world reached the disk cap of its cache, 4.0 GB
-(ROFL_CACHE_GB), and stopped there: its answers are partial; a larger cap goes
-on from where it stopped`). Asked under a larger cap, it goes on from where it
-stopped, not from the start, and reaches byte for byte the world a run under
-that cap from the start reaches; where the wall fell in a place no step wall can
-be gone on from (a lattice, a threshold, a closure kernel, an unfolding on
-demand: docs/staged-evaluation.md) it is evaluated again, said so. A world
-whose given facts already take more than the cache gives is evaluated whole and
-not kept, as is a cut world whose cut does not fit after all: then it goes on
-to its end and is answered whole (`... it was evaluated to its end, and is not
-kept`). A world that ticks, retracts or explains is evaluated whole as before.
-A kept world that stopped at the cap is never taken by delta: an edit computes
-it anew. Each process writes under a name of its own and renames it
-into place, so cold runs of one question at once keep one world; what a process
-killed while it wrote leaves is removed by the next run that keeps a world,
-before it starts to write, and the cap counts every file of the directory. Writing the volume costs about 5% of the evaluation it
-saves (agg_minmax_strata: 0.83 s on 16.9 s). `rofl load`, `rofl serve` and every harness never read nor
+**A world larger than its cache is answered whole and not kept.** The cap
+holds the world a question verb keeps, never its answers: mesh evaluates in
+memory (spilling to disk past the memory wall, below) and writes its kept
+world once, at the end. A world whose kept file would pass what the cache gives
+it is answered whole, says on stderr `the world is not kept: ...`, and leaves
+nothing under the cache; a larger cap keeps it. Each process writes under a
+name of its own and renames it into place, so cold runs of one question at once
+keep one world; what a process killed while it wrote leaves is removed by the
+next run that keeps a world, before it starts to write, and the cap counts every
+file of the directory. `rofl load`, `rofl serve` and every harness never read nor
 write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
+(The old engine stopped such a world at the cap, `hole($adhoc, disk_exhausted)`,
+partial, and went on from the cut under a larger cap, w_disk_wall; that path
+lives only under `ROFL_OLD_ENGINE`, tests/disk.rs.)
 
 **A world larger than memory stops there.** Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against

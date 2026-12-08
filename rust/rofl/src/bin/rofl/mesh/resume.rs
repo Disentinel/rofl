@@ -49,8 +49,17 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     if !prog.wit {
         return Some("it keeps no derivations");
     }
-    if prog.rels.iter().any(|r| r.lat.is_some() || r.tree.is_some() || r.thr.is_some()) || !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() {
-        return Some("it holds a lattice, a tree, a threshold or what it does not know");
+    if prog.rels.iter().any(|r| r.lat.is_some()) || !prog.widen.is_empty() {
+        return Some("it holds a lattice");
+    }
+    if prog.rels.iter().any(|r| r.thr.is_some()) {
+        return Some("it holds a threshold");
+    }
+    if !prog.ds.is_empty() {
+        return Some("it says what it does not know");
+    }
+    if !prog.doms.is_empty() {
+        return Some("it holds a dominance");
     }
     if prog.derived_by.is_some() || prog.dominated_by.is_some() {
         return Some("it reads its derivations as facts");
@@ -224,7 +233,19 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     let again = |w: &[u64]| -> Vec<u64> {
         let rule = w[0] & 0xffff_ffff;
         let rule = if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].map_or(REMOVED, |r| r as u64) };
-        std::iter::once(w[0] & !0xffff_ffff | rule).chain(w[1..].iter().map(|f| ids.get(f).copied().unwrap_or(*f))).collect()
+        let mut out = vec![w[0] & !0xffff_ffff | rule];
+        let mut j = 1;
+        while j < w.len() {
+            // (a pair of a closure: the tree and its two values, as they were)
+            if w[j] != super::eval::NONE && w[j] & super::eval::PAIR != 0 {
+                out.extend_from_slice(&w[j..(j + 3).min(w.len())]);
+                j += 3;
+                continue;
+            }
+            out.push(ids.get(&w[j]).copied().unwrap_or(w[j]));
+            j += 1;
+        }
+        out
     };
     for (sh, h) in sets.iter().zip(&held) {
         for (r, s) in sh.iter().enumerate() {

@@ -79,20 +79,10 @@ fn rofl_in(bin: &str, dir: &Dir, cache: &Path, brk: Option<&str>, args: &[&str])
     rofl_env(bin, dir, cache, &[], brk, args)
 }
 
-thread_local! {
-    /// The case runs on the old engine (`ROFL_OLD_ENGINE`): what it checks is the old engine's kept volume, taken by
-    /// delta, which mesh does otherwise (its kept world is rows, an edit taken by the live world: a_verb_keeps_its_world_by_itself)
-    /// and which goes with the old engine.
-    static OLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// The cases of the old engine's kept volume (`OLD`).
-const OLD_CASES: [&str; 1] = ["the_disk_cap_stops_and_a_larger_one_goes_on"];
-
 fn rofl_env(bin: &str, dir: &Dir, cache: &Path, env: &[(&str, String)], brk: Option<&str>, args: &[&str]) -> Ran {
     let mut c = Command::new(bin);
     c.args(args).current_dir(&dir.0).env("XDG_CACHE_HOME", cache).env_remove("ROFL_BREAK").env_remove("ROFL_CACHE_GB").envs(env.iter().map(|(k, v)| (*k, v)));
-    if OLD.get() { c.env("ROFL_OLD_ENGINE", "1"); }
+    c.env_remove("ROFL_OLD_ENGINE");
     if let Some(b) = brk { c.env("ROFL_BREAK", b); }
     // the memory is the machine's: a neighbour's run that fills it stops this one, which keeps nothing and is run
     // again; thirty times in all the runs of this process, so that a world short of memory by itself ends
@@ -825,12 +815,11 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     ensure(all(&worlds) <= cap, || format!("the cache holds {} over a cap of {cap}: {:?}", all(&worlds), temps()))
 }
 
-/// The disk cap stops a world where its volume would pass what the cache gives it (w_disk_wall): the answers are
-/// partial (exit 5), the world is kept with its disk hole and asked again from it; a larger cap goes on from where it
-/// stopped, to the answer a world never stopped gives, and is kept.
-fn the_disk_cap_stops_and_a_larger_one_goes_on(brk: Option<&str>) -> Result<(), String> {
+/// The disk cap holds the world kept, never its answers (mesh evaluates in memory and keeps its world whole at the
+/// end): a world past the cap is answered whole, said not kept, and nothing is left under the cache; a larger cap keeps
+/// it, and the run after answers from it.
+fn the_disk_cap_holds_the_kept_world_not_its_answers(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("implicit-disk");
-    // a recursion the closure kernel does not take (it counts), so the wall falls where it can be gone on from
     let edges: String = (1..200).map(|i| format!("e(n{i}, n{}).\n", i + 1)).collect();
     d.write("chain.rofl", &format!("edb(e).\n{edges}start(X) :- e(X, _).\ndist(X, X, 0) :- start(X).\ndist(X, Z, M) :- dist(X, Y, N), e(Y, Z), M = N + 1.\n"));
     let ask = |cache: &str, env: &[(&str, String)]| rofl_env(BIN, &d, &d.0.join(cache), env, brk, &["ask", "dist(n1, X, N)", "boot.rofl", "chain.rofl"]);
@@ -843,13 +832,11 @@ fn the_disk_cap_stops_and_a_larger_one_goes_on(brk: Option<&str>) -> Result<(), 
     let cut = ask("cache", &gb);
     free_lock(&d.0.join("cache"), true);
     let kept = files_in(&d.0.join("cache"));
-    ensure(cut.code == 5 && cut.err.contains("stopped there") && kept.len() == 1 && kept[0].1 <= cap && cut.out.contains("X = n2") && !cut.out.contains("X = n200") && whole.out.contains("X = n200"),
+    ensure(cut.code == 0 && cut.out == whole.out && cut.err.contains("the world is not kept") && kept.is_empty() && whole.out.contains("X = n200"),
         || format!("a cap of half the world: {} {:?}, kept {kept:?} under {cap}", cut.code, cut.err))?;
-    let again = ask("cache", &gb);
-    ensure(again.code == 5 && again.out == cut.out && again.err.contains("its answers are partial"), || format!("the same cap again: {} {:?}", again.code, again.err))?;
     let on = ask("cache", &[]);
-    ensure(on.code == 0 && on.out == whole.out && on.err.contains("went on from where it stopped") && on.err.contains("to its end"),
-        || format!("a larger cap: {} {:?}", on.code, on.err))?;
+    free_lock(&d.0.join("cache"), true);
+    ensure(on.code == 0 && on.out == whole.out && files_in(&d.0.join("cache")).len() == 1, || format!("a larger cap: {} {:?}", on.code, on.err))?;
     let after = ask("cache", &[]);
     ensure(after.code == 0 && after.out == whole.out && after.err.is_empty(), || format!("the run after: {} {:?}", after.code, after.err))
 }
@@ -908,7 +895,7 @@ const CASES: [(&str, Case); 32] = [
     ("edits_by_delta_are_the_fresh_world", edits_by_delta_are_the_fresh_world),
     ("mixed_files_at_random", mixed_files_at_random),
     ("orphans_of_killed_writers_are_swept", orphans_of_killed_writers_are_swept),
-    ("the_disk_cap_stops_and_a_larger_one_goes_on", the_disk_cap_stops_and_a_larger_one_goes_on),
+    ("the_disk_cap_holds_the_kept_world_not_its_answers", the_disk_cap_holds_the_kept_world_not_its_answers),
     ("a_far_world_is_no_base", a_far_world_is_no_base),
     ("a_traded_facts_file_is_no_base", a_traded_facts_file_is_no_base),
     ("a_nearest_moved_goes_by_delta", a_nearest_moved_goes_by_delta),
@@ -969,7 +956,6 @@ fn but_ids(state: &str) -> Vec<String> {
 /// debug build is too slow for a test: optimised builds only.)
 #[test]
 fn js_sources_edited_go_by_delta() {
-    OLD.set(true);
     if cfg!(debug_assertions) {
         return;
     }
@@ -995,14 +981,14 @@ fn js_sources_edited_go_by_delta() {
     };
     step("kept", None).and_then(|_| {
         d.append("src/lib/shout.js", "export function whisper(s) { return s.toLowerCase(); }\n");
-        step("shout.js edited", Some("lib/shout.js (scanned again)"))
+        step("shout.js edited", Some("lib/shout.js"))
     }).and_then(|_| {
         d.write("src/lib/unused.js", "export function quiet(s) { return `${s}`.trim(); }\n");
         d.write("src/lib/greet.js", "import { shout } from './shout.js';\nimport { quiet } from './unused.js';\nexport function greet(name) { return quiet(shout(`hello ${name}`)); }\n");
-        step("an import of unused.js added", Some("lib/unused.js (scanned)"))
+        step("an import of unused.js added", Some("lib/greet.js"))
     }).and_then(|_| {
         std::fs::copy(root().join("examples/scan/src/lib/greet.js"), d.0.join("src/lib/greet.js")).unwrap();
-        step("the import taken away", Some("lib/unused.js (no longer asked)"))
+        step("the import taken away", Some("lib/greet.js"))
     }).unwrap_or_else(|e| panic!("{e}"));
 }
 
@@ -1012,7 +998,6 @@ fn js_sources_edited_go_by_delta() {
 /// the host's string cuts were, is taken by delta too.
 #[test]
 fn a_string_edited_goes_by_delta() {
-    OLD.set(true);
     if cfg!(debug_assertions) {
         return;
     }
@@ -1034,7 +1019,7 @@ fn a_string_edited_goes_by_delta() {
         // wrong, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong)
         let truth = rofl_env(BIN, &d, &d.0.join(format!("truth-{what}")), &[], brk, &["ask", "calls[code](A, B)", &model, "f.rofl", "x.rofl"]);
         ensure(got.code == 0 && got.out == truth.out, || format!("{what}: kept\n{}\nanew\n{}\n{}", got.out, truth.out, got.err))?;
-        ensure(got.err.contains("world took") == delta, || format!("{what}: wanted {} by delta: {:?}", if delta { "taken" } else { "not taken" }, got.err))
+        ensure(got.err.contains("by delta") == delta, || format!("{what}: wanted {} by delta: {:?}", if delta { "taken" } else { "not taken" }, got.err))
     };
     let core = |n: u32| d.write("x.rofl", &format!("edb(seen).\nseen({n}).\nseen_twice(X) :- seen(X), seen(X).\n"));
     core(1);
@@ -1058,7 +1043,6 @@ fn a_string_edited_goes_by_delta() {
 /// fresh one, whatever the storeroom holds.
 #[test]
 fn a_renamed_local_keeps_its_ids() {
-    OLD.set(true);
     let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
     let brk = planted.as_deref();
     let d = Dir::new("rename");
@@ -1075,7 +1059,7 @@ fn a_renamed_local_keeps_its_ids() {
     let after = ask("decl(I)");
     let cold = d.0.join("cold");
     let check = || -> Result<(), String> {
-        ensure(before.code == 0 && after.err.contains("a.js (scanned again)"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
+        ensure(before.code == 0 && after.err.contains("by delta: src/a.js"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
         ensure(after.out == before.out, || format!("the declaration's id moved: {:?} -> {:?}", before.out, after.out))?;
         let fresh = load(&cold, "decl(I)");
         ensure(fresh != before.out, || format!("a scan from nothing kept the id too, so the case proves nothing: {fresh:?}"))?;
@@ -1090,7 +1074,6 @@ fn a_kept_world_answers_and_refuses_as_docs_cli_says() {
     // a fault planted by scripts/agg_breaks.ts reaches every binary a case runs
     let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
     let bad: Vec<String> = CASES.iter().filter_map(|(name, f)| {
-        OLD.set(OLD_CASES.contains(name));
         f(planted.as_deref()).err().map(|e| format!("{name}: {e}"))
     }).collect();
     assert!(bad.is_empty(), "{}", bad.join("\n"));
