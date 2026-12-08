@@ -195,6 +195,8 @@ fn state_lines(r: &plan::Rel, n: usize, rows: &[u64]) -> Vec<String> {
 
 /// The state of a world handed back where the run asks for it beside its questions (`rofl load --state`).
 pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+/// The detection report over the rows (`rofl load --propose-structures`), handed back.
+pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
@@ -208,10 +210,54 @@ pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
-static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub(crate) static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// What taking base fact `l` out of the world takes out and gives, by delta (delta.rs): the keys as `--keys` says
 /// them; None where the delta declines.
+/// The rows of every relation as the detection report reads them: a fact given when the world gave it, its
+/// derivations those its rules found, the bytes the workers' tables hold.
+fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut rofl::term::Heap) -> rofl::structures::Census {
+    let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
+    let order = whynot::TextOrder::new(prog, sets, None);
+    let mut facts = Vec::new();
+    let mut bytes = 0;
+    for (rel, r) in prog.rels.iter().enumerate() {
+        let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
+        if name.starts_with('$') {
+            continue;
+        }
+        let (rs, ps) = (h.intern(name), h.intern(book));
+        // in the order of their keys, as the session's store walks a relation (whynot::fill)
+        let mut walk: Vec<(usize, usize)> = Vec::new();
+        for (k, sh) in sets.iter().enumerate() {
+            bytes += sh[rel].bytes().0 + sh[rel].bytes().1;
+            walk.extend((0..sh[rel].n).filter(|&i| !sh[rel].superseded(i)).map(|i| (k, i)));
+        }
+        let key = |&(k, i): &(usize, usize)| -> Vec<u32> {
+            let row = if sets[k][rel].w == 0 { &[][..] } else { sets[k][rel].row(i) };
+            row.iter().enumerate().map(|(c, v)| order.rank(*v, c + 1 == row.len())).collect()
+        };
+        walk.sort_by_cached_key(key);
+        {
+            for (k, i) in walk {
+                let set = &sets[k][rel];
+                let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                if r.open && row.contains(&eval::any()) {
+                    continue;
+                }
+                // a derivation two workers or two rounds both found is one
+                let mut ws: Vec<&[u64]> = set.witnesses(i).into_iter().filter(|w| ((w[0] & 0xffff_ffff) as usize) < prog.rules.len()).collect();
+                ws.sort_unstable();
+                ws.dedup();
+                let firings = ws.len();
+                let args = row.iter().map(|v| whynot::term_in(h, *v)).collect();
+                facts.push(rofl::structures::Fact { rel: rs, persp: ps, args, base: given.contains(&(r.name.as_str(), row)), firings });
+            }
+        }
+    }
+    rofl::structures::Census::new(facts, Vec::new(), bytes)
+}
+
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
     let after = world::load(files, &[l.to_string()], None).ok()?;
     let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
@@ -459,6 +505,7 @@ pub fn main(args: Vec<String>) {
     // the last is evaluated as the harness's tickAdvance leaves it
     let mut ticks = 0u32;
     let mut hand_state = false;
+    let mut propose: Option<usize> = None;
     let mut staged: Option<String> = None;
     let mut carried: Option<String> = None;
     let mut last_evaluated = false;
@@ -497,6 +544,8 @@ pub fn main(args: Vec<String>) {
             "--keys" => keys = true,
             // every row of the world, as `rofl load` prints it, in place of the census
             "--hand-state" => hand_state = true,
+            // `--propose MIN`: the detection report over the rows, relations of at least MIN rows
+            "--propose" => propose = args.next().and_then(|n| n.parse().ok()),
             "--state" => {
                 state = true;
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -686,7 +735,7 @@ pub fn main(args: Vec<String>) {
                 if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
-                if !excises.is_empty() {
+                if !excises.is_empty() || propose.is_some() {
                     base0 = w.facts.clone();
                 }
                 if let Some(f) = then.as_ref().filter(|_| hold == 0 && drop_n == 0 && churn == 0 && !resident) {
@@ -996,6 +1045,7 @@ pub fn main(args: Vec<String>) {
                 || p.dominated_by.is_some()
                 // a world whose rules read the shrug rows is judged for a shrug read too early (shrug::late) on the
                 // facts it let go, which only a witnessed run keeps (agg-shrug-late-withdrawn.rofl)
+                || propose.is_some()
                 || shrug::judged(&rules);
             p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
             p.set_widen(&widens);
@@ -1920,7 +1970,8 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    if eval::trace() {
+    // the policy's own run (scoped) says nothing of its tables: what a trace reads is the world's
+    if eval::trace() && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 {
         let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
         let mut by: Vec<(usize, usize, usize)> = vec![(0, 0, 0); prog.rels.len()];
         let (mut ar, mut ai) = (0, 0);
@@ -2442,6 +2493,10 @@ pub fn main(args: Vec<String>) {
                 }
             }
             *HANDED_STATE.lock().unwrap() = Some(text);
+        }
+        if let (Some(min_rows), Some(s)) = (propose, session.as_mut()) {
+            let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
+            *HANDED_PROPOSE.lock().unwrap() = Some(rofl::structures::propose(&census, &s.eval.h, &rofl::structures::Options { min_rows }).render(min_rows));
         }
         if !cut {
             *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));

@@ -9051,6 +9051,8 @@ export const BREAKS: Break[] = [
 
 /** A proof that is no world: the report `rofl load --propose-structures` prints over a fixture (rust/rofl/src/structures.rs),
  *  which is its committed text with no fault and must move, on a line that holds the sign, with one planted. */
+/** The report is mesh's, whatever engine the worlds of the breaks run on. */
+const onMesh = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => { delete env.ROFL_OLD_ENGINE; return env; };
 const REPORTS: Record<string, { fixture: string; golden: string }> = {
   structures_proof: { fixture: 'rust/rofl/tests/fixtures/structures_proof.facts', golden: 'rust/rofl/tests/fixtures/structures_proof.report' },
 };
@@ -9061,7 +9063,7 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
     const r = REPORTS[name];
     if (!r) continue;
     const run = (id: string): string => execFileSync(bin, ['load', '--propose-structures', path.join(ROOT, r.fixture)],
-      { encoding: 'utf8', env: { ...process.env, ROFL_BREAK: id } });
+      { encoding: 'utf8', env: onMesh({ ...process.env, ROFL_BREAK: id }) });
     const golden = read(r.golden);
     if (control && run('') !== golden) { bad.push(`control, no break planted: ${name} is not its committed report`); continue; }
     const was = golden.split('\n'), now = run(control ? b.id : '').split('\n');

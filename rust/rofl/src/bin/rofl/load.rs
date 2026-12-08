@@ -919,7 +919,7 @@ fn workers(o: &Opts) -> String {
 }
 
 fn on_mesh(o: &Opts) -> bool {
-    !(o.explain || o.save.is_some() || o.propose || std::env::var_os("ROFL_OLD_ENGINE").is_some())
+    !(o.explain || o.save.is_some() || std::env::var_os("ROFL_OLD_ENGINE").is_some())
 }
 
 /// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
@@ -983,7 +983,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.qs.is_empty() || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
         asked.push("--fill".into());
     }
-    if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
+    if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
     for q in &o.qs {
         match q {
@@ -1230,9 +1230,13 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
 
 /// The read-only structure report, which replaces the dump as a question does.
 fn propose_report(s: &mut Session, min_rows: usize) {
+    if let Some(t) = crate::mesh::HANDED_PROPOSE.lock().unwrap().take() {
+        print!("{t}");
+        return;
+    }
     s.eval.settle_provenance();
     // read-only: the report replaces the dump, as a question does
-    print!("{}", rofl::structures::propose(&s.eval.store, &s.eval.h, &rofl::structures::Options { min_rows }).render(min_rows));
+    print!("{}", rofl::structures::propose(&rofl::structures::Census::of_store(&s.eval.store, &s.eval.h), &s.eval.h, &rofl::structures::Options { min_rows }).render(min_rows));
 }
 
 /// The state of the world, as the dump: printed when there are no questions or `--state` asks for it.

@@ -120,6 +120,10 @@ pub fn mem_walled() -> bool {
     if MEM_WALL.load(Relaxed) {
         return true;
     }
+    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall
+    if crate::mesh::INNER.load(Relaxed) > 0 {
+        return false;
+    }
     if rofl::engine::MEMORY_FULL.load(Relaxed) {
         if crate::mesh::spill::press() {
             return false;
