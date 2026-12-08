@@ -6,8 +6,8 @@
 //! members of each group, and the group's value, which the rule reads.
 
 use crate::mesh::val::{self, Val};
-use rofl::rofl_parse::{Book, Clause, Elem, Tense};
-use rofl::term::{Heap, TermK};
+use crate::rofl_parse::{Book, Clause, Elem, Tense};
+use crate::term::{Heap, TermK};
 use std::collections::BTreeMap;
 use crate::mesh::HashMap;
 
@@ -456,7 +456,7 @@ fn lit_name(h: &Heap, rel: u32, book: &Book) -> Result<String, String> {
 }
 
 /// A term of the heap; `vars` numbers the variables met, `fixed` gives some of them a value.
-pub fn term(h: &Heap, t: rofl::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, Val)]) -> T {
+pub fn term(h: &Heap, t: crate::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, Val)]) -> T {
     let d = val::dict();
     match t.kind() {
         TermK::Int(i) => T::Const(val::int(i)),
@@ -498,10 +498,10 @@ pub fn read(h: &Heap, clauses: &[Clause], piece: &mut Piece) -> Result<(), Strin
 
 fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
     if c.lattice.is_some() || c.tag || c.dom.is_some() || c.ord.is_some() || c.structure.is_some() || c.want {
-        return Err(format!("not built yet: {}", rofl::rofl_parse::show(h, c)));
+        return Err(format!("not built yet: {}", crate::rofl_parse::show(h, c)));
     }
     if c.head.tense != Tense::Now {
-        return Err(format!("not built yet, a tense: {}", rofl::rofl_parse::show(h, c)));
+        return Err(format!("not built yet, a tense: {}", crate::rofl_parse::show(h, c)));
     }
     let mut vars = Vec::new();
     let rel = lit_name(h, c.head.rel, &c.head.book)?;
@@ -516,16 +516,16 @@ fn read_one(h: &Heap, c: &Clause, piece: &mut Piece) -> Result<(), String> {
         match e {
             Elem::Pos(l) | Elem::Neg(l) => {
                 if l.tense != Tense::Now {
-                    return Err(format!("not built yet, a tense: {}", rofl::rofl_parse::show(h, c)));
+                    return Err(format!("not built yet, a tense: {}", crate::rofl_parse::show(h, c)));
                 }
                 let r = RawLit { rel: lit_name(h, l.rel, &l.book)?, args: l.args.iter().map(|a| term(h, *a, &mut vars, &[])).collect() };
                 body.push(if matches!(e, Elem::Neg(_)) { RB::Neg(r) } else { RB::Pos(r) });
             }
             Elem::Builtin(op, l, r) => body.push(RB::Op(h.name(*op).to_string(), term(h, *l, &mut vars, &[]), term(h, *r, &mut vars, &[]))),
-            Elem::Agg(_) => return Err(format!("not built yet in text, an aggregate: {}", rofl::rofl_parse::show(h, c))),
+            Elem::Agg(_) => return Err(format!("not built yet in text, an aggregate: {}", crate::rofl_parse::show(h, c))),
         }
     }
-    piece.rules.push(RRule { text: rofl::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new(), added: 0 });
+    piece.rules.push(RRule { text: crate::rofl_parse::show(h, c), head: RawLit { rel, args }, body, nvars: vars.len(), names: Vec::new(), added: 0 });
     Ok(())
 }
 

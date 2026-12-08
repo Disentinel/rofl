@@ -1,11 +1,11 @@
 //! What the rules of a world use, as the current loader leaves them: books, tenses, aggregates, builtins.
 
-use rofl::reflect::{BodyElem, Lit};
-use rofl::term::TermK;
+use crate::reflect::{BodyElem, Lit};
+use crate::term::TermK;
 use std::collections::BTreeMap;
 
 pub fn survey(files: &[String]) {
-    let mut s = rofl::session::Session::fresh(i64::MAX);
+    let mut s = crate::session::Session::fresh(i64::MAX);
     let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     if let Err((i, d)) = s.load_each(&refs, None) {

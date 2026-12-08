@@ -311,7 +311,7 @@ pub fn init_spill() {
     large::init();
 }
 
-/// Whether the block at `p` lies in a spill file (bin/rofl/mesh/spill.rs asks before it moves a column).
+/// Whether the block at `p` lies in a spill file (mesh/spill.rs asks before it moves a column).
 #[cfg(unix)]
 pub fn on_disk(p: *const u8) -> bool {
     large::on_disk(p)

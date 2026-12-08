@@ -21,9 +21,9 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec
         Rows { name: &r.name, arity: r.arity, plain, n, rows }
     }).collect()
 }
-use rofl::rofl_parse::{self, Book};
-use rofl::session::Answer;
-use rofl::term::{Heap, TermK};
+use crate::rofl_parse::{self, Book};
+use crate::session::Answer;
+use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
 /// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs or cut by its wall, a set in

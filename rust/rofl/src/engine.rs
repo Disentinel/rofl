@@ -696,6 +696,13 @@ pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// `arena::appended`) lies on disk, its pages the system's to write back and read again; the tables, written
 /// anywhere, stay in the heap.
 pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
+
+/// Whether the block at a pointer lives in a file on disk; set by the binary that owns the allocator (bin/rofl/seed.rs).
+pub static ON_DISK: std::sync::OnceLock<fn(*const u8) -> bool> = std::sync::OnceLock::new();
+
+pub fn on_disk(p: *const u8) -> bool {
+    ON_DISK.get().is_some_and(|f| f(p))
+}
 pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The bytes of columns the wall moved to disk.
 pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -711,7 +718,7 @@ pub fn watch_every_ms() -> u64 {
     *MS.get_or_init(|| std::env::var("ROFL_WATCH_MS").ok().and_then(|v| v.parse().ok()).filter(|&m| m > 0).unwrap_or(20))
 }
 
-/// THE SPILL (the mesh engine; bin/rofl/seed.rs, bin/rofl/mesh/spill.rs). Past the memory it may use, a world is not
+/// THE SPILL (the mesh engine; bin/rofl/seed.rs, mesh/spill.rs). Past the memory it may use, a world is not
 /// stopped while there is disk: what it wrote once and only reads after (a column, `arena::appended`) goes to files
 /// of the spill directory mapped shared, whose pages the system writes back, drops and reads again, and the heap
 /// keeps the rest. The bytes the spill ever wrote, the bytes on disk now and at most.
@@ -3401,7 +3408,7 @@ impl Eval {
             Ok(sub) => (sub, Ok(false)),
             Err(h) => {
                 let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
-                match POLICY_EVAL.get() {
+                match policy_eval() {
                     Some(f) => {
                         let h = std::mem::take(&mut sub.h);
                         self.kernel_unrun = Some(Rc::new(sub.clone()));
@@ -3429,7 +3436,7 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() && POLICY_EVAL.get().is_none() {
+        if err.is_none() && policy_eval().is_none() {
             self.safety_kept = Some(sub);
         }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
@@ -3850,9 +3857,11 @@ impl Eval {
     pub fn run(&mut self) -> Result<Outcome, Halt> {
         // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
         #[cfg(not(feature = "old_engine"))]
-        if let Some(f) = POLICY_EVAL.get() {
-            let e = f(std::mem::replace(self, Eval::new(Heap::default(), Store::default(), 0, Mode::Strata, false)));
-            *self = e;
+        if let Some(f) = policy_eval() {
+            // (the names stay with the caller, for what it says of a refusal)
+            let h = self.h.clone();
+            let given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
+            *self = handed(f, given)?;
             self.store.dirty = false;
             return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
         }
@@ -15002,6 +15011,34 @@ pub const OLD_ENGINE_ABSENT: &str = "the old engine's evaluator is not in this b
 /// the store handed back.
 pub type PolicyProfile = fn(Eval) -> (Eval, String);
 pub static POLICY_PROFILE: std::sync::OnceLock<PolicyProfile> = std::sync::OnceLock::new();
+
+/// `e` evaluated by `f` (mesh): a world it refuses is the refusal, as the run of a process of its own says it.
+#[cfg(not(feature = "old_engine"))]
+fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(e))) {
+        Ok(e) => Ok(e),
+        Err(p) => match p.downcast::<crate::mesh::Quit>() {
+            Ok(q) if q.0 == 70 => Err(Halt::Bug(q.1)),
+            Ok(q) => Err(Halt::Strat(q.1.strip_prefix("refused: ").unwrap_or(&q.1).to_string(), String::new())),
+            Err(p) => std::panic::resume_unwind(p),
+        },
+    }
+}
+
+/// The engine that evaluates: mesh, unless the old evaluator is built in and the binary did not hand mesh over.
+pub fn policy_eval() -> Option<PolicyEval> {
+    #[cfg(not(feature = "old_engine"))]
+    return Some(crate::mesh::policy);
+    #[cfg(feature = "old_engine")]
+    POLICY_EVAL.get().copied()
+}
+
+pub fn policy_profile() -> Option<PolicyProfile> {
+    #[cfg(not(feature = "old_engine"))]
+    return Some(crate::mesh::policy_profile);
+    #[cfg(feature = "old_engine")]
+    POLICY_PROFILE.get().copied()
+}
 
 pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
     let clauses = dense_clauses(h, src).expect("kernel dense program");

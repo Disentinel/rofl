@@ -443,7 +443,7 @@ impl Store {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old_engine"))]
 mod tests {
     use crate::session::Session;
 

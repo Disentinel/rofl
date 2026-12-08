@@ -29,6 +29,10 @@ pub mod corpus;
 pub mod dense;
 pub mod dict;
 pub mod engine;
+#[cfg(feature = "net")]
+pub mod lan;
+/// The engine: a world evaluated on Timely workers (version 2.0).
+pub mod mesh;
 pub mod wn;
 pub mod forest;
 pub mod graph;

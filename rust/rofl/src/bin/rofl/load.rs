@@ -98,8 +98,8 @@ fn cut_why(s: &Session) -> String {
         "the disk cap of the cache was reached, and the world stopped there".into()
     } else if s.eval.space_cut() {
         format!("the row wall of {} rows that --space set was met; a larger --space goes further while memory holds", s.eval.space)
-    } else if crate::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 > s.eval.budget / 2 && !crate::mesh::RULE_HOLES.lock().unwrap().is_empty() {
-        let why = crate::mesh::RULE_HOLES.lock().unwrap().join(", ");
+    } else if rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 > s.eval.budget / 2 && !rofl::mesh::RULE_HOLES.lock().unwrap().is_empty() {
+        let why = rofl::mesh::RULE_HOLES.lock().unwrap().join(", ");
         format!("the step budget of {} steps was spent, most of it carrying what a rule's hole ({why}) left unknown to what reads it; `rofl explain` names the rules holed and those the steps went to", s.eval.budget)
     } else if s.eval.carried_steps() > s.eval.budget / 2 {
         // (a larger budget is no help where a hole's unknown is carried through the world: the hole is the place to look)
@@ -658,15 +658,15 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
 /// The world kept as mesh's rows, where this run evaluated one to keep so.
 fn keep_image() {
     let Some((p, note, named)) = IMAGE_DUE.lock().unwrap().take() else { return };
-    let Some(mut img) = crate::mesh::HANDED_ROWS.lock().unwrap().take() else {
+    let Some(mut img) = rofl::mesh::HANDED_ROWS.lock().unwrap().take() else {
         if named { eprintln!("{p} is not kept: the evaluation stopped at a wall, its answers partial"); }
         return;
     };
     img.note = note;
-    img.state = crate::mesh::HANDED_RESUME.lock().unwrap().take().unwrap_or_default();
+    img.state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().unwrap_or_default();
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
-    let words = crate::mesh::image::encode(&img.note, img.coned, &img.rows(), &img.state);
+    let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), &img.state);
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {n} bytes"),
         Ok(_) => {}
@@ -676,13 +676,13 @@ fn keep_image() {
 
 /// The record of the world kept as mesh's rows at `k`, or why it is refused.
 fn image_record(k: &str) -> Result<crate::kept::Record, String> {
-    let note = crate::mesh::image::note(k).map_err(|e| format!("{k}: {e}"))?;
+    let note = rofl::mesh::image::note(k).map_err(|e| format!("{k}: {e}"))?;
     crate::kept::parse(&note).ok_or_else(|| format!("{k}: not a world kept by `rofl --kept`"))
 }
 
 /// The world kept as mesh's rows at `k`, read when its files and walls are this run's and nothing it was kept from
 /// has moved; else refused.
-fn open_image(o: &Opts, world: &[String], k: &str) -> crate::mesh::image::Image {
+fn open_image(o: &Opts, world: &[String], k: &str) -> rofl::mesh::image::Image {
     let json = o.json;
     let r = image_record(k).unwrap_or_else(|e| fail(json, FILE_REFUSED, &e));
     if rofl::brk!("kept_stale_args" => false; r.args != world) {
@@ -691,26 +691,26 @@ fn open_image(o: &Opts, world: &[String], k: &str) -> crate::mesh::image::Image 
     if let Some(m) = crate::kept::moved(&r, true) {
         fail(json, FILE_REFUSED, &format!("{k} is stale: {m}; run again with --anew to compute it anew"));
     }
-    crate::mesh::image::read(k).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
+    rofl::mesh::image::read(k).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
 }
 
 /// The questions answered from the rows of a kept world, where each is one they answer.
-fn ask_image(o: &Opts, img: &crate::mesh::image::Image) -> bool {
+fn ask_image(o: &Opts, img: &rofl::mesh::image::Image) -> bool {
     if o.qs.is_empty() || !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) {
         return false;
     }
     let rels = img.rows();
     if o.state {
         let all: Vec<(&str, usize, usize, &[u64])> = rels.iter().map(|r| (r.name, r.arity, r.n, r.rows)).collect();
-        *crate::mesh::HANDED_STATE.lock().unwrap() = Some(crate::mesh::state_text(&all));
+        *rofl::mesh::HANDED_STATE.lock().unwrap() = Some(rofl::mesh::state_text(&all));
     }
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
-        let Some(a) = crate::mesh::ask::answer(&rels, img.coned, false, l) else { return false };
-        let at = crate::mesh::ask::places(&rels, &a);
+        let Some(a) = rofl::mesh::ask::answer(&rels, img.coned, false, l) else { return false };
+        let at = rofl::mesh::ask::places(&rels, &a);
         told.push((l.to_string(), a, at));
     }
-    *crate::mesh::HANDED_ASK.lock().unwrap() = told;
+    *rofl::mesh::HANDED_ASK.lock().unwrap() = told;
     true
 }
 
@@ -916,7 +916,7 @@ fn state_on_mesh(o: &Opts) -> ! {
     for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
     for b in &o.below { args.extend(["--below".into(), b.clone()]); }
     args.extend(o.files.iter().cloned());
-    crate::mesh::main(args);
+    rofl::mesh::main(args);
     std::process::exit(0)
 }
 
@@ -947,7 +947,7 @@ fn image_path(slot: &str) -> String {
 /// them from its rows; false where the world is to be evaluated.
 fn from_image(o: &Opts, slot: &str) -> bool {
     let p = image_path(slot);
-    let Ok(note) = crate::mesh::image::note(&p) else { return false };
+    let Ok(note) = rofl::mesh::image::note(&p) else { return false };
     match crate::kept::parse(&note).map(|r| crate::kept::moved(&r, true)) {
         Some(None) => {}
         Some(Some(m)) => {
@@ -960,7 +960,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
         }
         None => return false,
     }
-    let img = match crate::mesh::image::read(&p) {
+    let img = match rofl::mesh::image::read(&p) {
         Ok(i) => i,
         Err(e) => {
             eprintln!("{p} is damaged: {e}; computed anew");
@@ -985,7 +985,7 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
             continue;
         }
         let path = p.to_string_lossy().into_owned();
-        let Some(r) = crate::mesh::image::note(&path).ok().and_then(|n| crate::kept::parse(&n)) else { continue };
+        let Some(r) = rofl::mesh::image::note(&path).ok().and_then(|n| crate::kept::parse(&n)) else { continue };
         if r.walls() != walls {
             continue;
         }
@@ -1056,14 +1056,14 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             _ => {}
         }
     }
-    let s = crate::mesh::evaluate(asked);
-    match (crate::mesh::RESUMED.lock().unwrap().take(), resume) {
+    let s = rofl::mesh::evaluate(asked);
+    match (rofl::mesh::RESUMED.lock().unwrap().take(), resume) {
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
         (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
         _ => {}
     }
     if excises {
-        *KEYS.lock().unwrap() = crate::mesh::HANDED_KEYS.lock().unwrap().take();
+        *KEYS.lock().unwrap() = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
     }
     s
 }
@@ -1091,7 +1091,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && crate::mesh::image::note(&img).is_ok() => {
+        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => {
             let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
@@ -1147,7 +1147,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
         told.push((l.to_string(), answer, at));
     }
-    *crate::mesh::HANDED_ASK.lock().unwrap() = told;
+    *rofl::mesh::HANDED_ASK.lock().unwrap() = told;
     true
 }
 
@@ -1171,14 +1171,14 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     }
     let hide = s.ledgers();
     let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
-    let told = crate::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
+    let told = rofl::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
     if let Some((removed, added)) = told {
         return Some(Ok((removed.iter().filter(shown).cloned().collect(), added.iter().filter(shown).cloned().collect())));
     }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
-    crate::mesh::evaluate(args);
-    let after = crate::mesh::HANDED_KEYS.lock().unwrap().take()?;
+    rofl::mesh::evaluate(args);
+    let after = rofl::mesh::HANDED_KEYS.lock().unwrap().take()?;
     Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
 }
 
@@ -1295,7 +1295,7 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
 
 /// The read-only structure report, which replaces the dump as a question does.
 fn propose_report(s: &mut Session, min_rows: usize) {
-    if let Some(t) = crate::mesh::HANDED_PROPOSE.lock().unwrap().take() {
+    if let Some(t) = rofl::mesh::HANDED_PROPOSE.lock().unwrap().take() {
         print!("{t}");
         return;
     }
@@ -1306,7 +1306,7 @@ fn propose_report(s: &mut Session, min_rows: usize) {
 
 /// The state of the world, as the dump: printed when there are no questions or `--state` asks for it.
 fn print_state(o: &Opts, s: &mut Session, cut: bool) {
-    if let Some(t) = crate::mesh::HANDED_STATE.lock().unwrap().take() {
+    if let Some(t) = rofl::mesh::HANDED_STATE.lock().unwrap().take() {
         if o.json { println!("{}", serde_json::json!({ "ok": true, "state": t, "partial": cut })) } else { print!("{t}") }
         return;
     }
@@ -1410,7 +1410,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
 
 /// An answer mesh gave of the world it evaluated in this run, and where its values are placed.
 fn told_ask(l: &str) -> Option<(rofl::session::Answer, Vec<(String, Vec<String>)>)> {
-    let mut w = crate::mesh::HANDED_ASK.lock().unwrap();
+    let mut w = rofl::mesh::HANDED_ASK.lock().unwrap();
     let i = w.iter().position(|(q, _, _)| q == l)?;
     let (_, a, at) = w.remove(i);
     Some((a, at))
@@ -1418,14 +1418,14 @@ fn told_ask(l: &str) -> Option<(rofl::session::Answer, Vec<(String, Vec<String>)
 
 /// A whynot mesh walked over the world it evaluated in this run: whether the fact holds, and the text.
 fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
-    let w = crate::mesh::HANDED_WHYNOT.lock().unwrap();
+    let w = rofl::mesh::HANDED_WHYNOT.lock().unwrap();
     let (text, holds) = w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1.clone()?;
     Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.
 fn told(l: &str, all: bool) -> Option<Result<String, String>> {
-    let w = crate::mesh::HANDED_WHY.lock().unwrap();
+    let w = rofl::mesh::HANDED_WHY.lock().unwrap();
     let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
     // (a fact that does not hold is refused by the session, in the words of the question as it was typed)
     holds.then(|| Ok(text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()))
@@ -1474,8 +1474,8 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
         args.push(f.to_string_lossy().into_owned());
     }
     args.extend(o.files.iter().cloned());
-    let s = crate::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
-    let profile = crate::mesh::PROFILED.lock().unwrap().take();
+    let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
+    let profile = rofl::mesh::PROFILED.lock().unwrap().take();
     let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
     (s, texts, stopped, profile)
 }

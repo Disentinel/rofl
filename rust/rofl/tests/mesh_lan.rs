@@ -1,4 +1,4 @@
-//! THE PROCESSES OF ONE WORLD FIND EACH OTHER ON UDP BROADCAST (`ROFL_STORE=lan`, src/bin/rofl/lan.rs): three
+//! THE PROCESSES OF ONE WORLD FIND EACH OTHER ON UDP BROADCAST (`ROFL_STORE=lan`, src/lan.rs): three
 //! processes given no addresses, each with a key of its own, find each other, number themselves by their keys and
 //! answer as one process does; a process that says its run has another number of nodes is refused.
 //! Every run is bounded and kills what it started. The run's name is this test's process id, so that two runs of the

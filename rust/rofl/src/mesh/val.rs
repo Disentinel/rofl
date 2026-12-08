@@ -139,10 +139,10 @@ impl Shard {
             return 0;
         }
         let moved = self.hot.len();
-        let mut run: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(moved));
+        let mut run: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(moved));
         for (v, e) in self.hot.drain() {
             if self.words.capacity() < self.words.len() + 64 {
-                rofl::arena::appended(|| self.words.reserve(self.words.len().max(1 << 12)));
+                crate::arena::appended(|| self.words.reserve(self.words.len().max(1 << 12)));
             }
             run.push([v, self.words.len() as u64]);
             match e {
@@ -170,7 +170,7 @@ impl Shard {
                 break;
             }
             let (b, a) = (self.runs.pop().unwrap(), self.runs.pop().unwrap());
-            let mut out: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(a.len() + b.len()));
+            let mut out: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(a.len() + b.len()));
             let (mut i, mut j) = (0, 0);
             while i < a.len() && j < b.len() {
                 if a[i] <= b[j] {
@@ -374,7 +374,7 @@ impl Dict {
         }
         match self.get(v) {
             Some(Entry::Atom(s)) => out.push_str(&s),
-            Some(Entry::Str(s)) => rofl::term::json_string(&s, out),
+            Some(Entry::Str(s)) => crate::term::json_string(&s, out),
             Some(Entry::Func(n, args)) => {
                 self.show(n, out);
                 out.push('(');

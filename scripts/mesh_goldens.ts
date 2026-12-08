@@ -1,4 +1,4 @@
-// The new engine (`rofl mesh --world`, rust/rofl/src/bin/rofl/mesh) over every world `npm test` checks, against the golden census:
+// The new engine (`rofl mesh --world`, rust/rofl/src/mesh) over every world `npm test` checks, against the golden census:
 // rows per relation as facts/goldens.rofl pins them. The engine's own bookkeeping ([$kernel], witnesses, cells) is
 // not the new engine's and is left out. Writes a table to stdout: world, verdict, seconds, what moved.
 //   node --experimental-strip-types scripts/mesh_goldens.ts [--jobs N] [--bin PATH] [--only W...]

@@ -17,7 +17,7 @@ pub struct Why<'a> {
     out: String,
     heights: HashMap<u64, u32>,
     /// The current engine's world with what was derived, which says why a negated fact does not hold.
-    session: Option<&'a mut rofl::session::Session>,
+    session: Option<&'a mut crate::session::Session>,
     /// Where only asked which relations its negations name: those, and no negation's text.
     negs: Option<std::rc::Rc<std::cell::RefCell<Vec<usize>>>>,
     /// The aggregate about to be told, as its rule reads it here.
@@ -203,11 +203,11 @@ fn normal(ask: &str) -> String {
 }
 
 impl<'a> Why<'a> {
-    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
+    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why::with(prog, sets, At::of(sets), session)
     }
 
-    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
+    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false }
     }
 
@@ -285,10 +285,10 @@ impl<'a> Why<'a> {
         let say = |r: &[val::Val; 3]| -> String {
             let reason = d.text(r[1]).unwrap_or_default();
             let mut meta = pretty(r[2]);
-            if let Some(t) = d.text(r[2]).as_deref().and_then(rofl::shrug::cause_text) {
+            if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
                 meta = format!("{meta}, {t}");
             }
-            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), rofl::shrug::reason_text(&reason).unwrap_or(""))
+            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
         };
         let mut out = say(row) + "\n";
         out.push_str(&self.widened_lines(row[0], "  "));
@@ -2530,7 +2530,7 @@ impl At {
     pub fn of(sets: &[Vec<Set>]) -> std::sync::Arc<At> {
         let n: usize = sets.iter().flat_map(|sh| sh.iter().map(|s| s.n)).sum();
         // a value held live somewhere stands for its superseded copies: sorted before them, the first kept
-        let mut v: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(n));
+        let mut v: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(n));
         for (w, sh) in sets.iter().enumerate() {
             for (rel, set) in sh.iter().enumerate() {
                 for i in 0..set.n {

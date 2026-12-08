@@ -1,4 +1,4 @@
-//! A WORLD LARGER THAN ITS MEMORY FINISHES BY SPILLING (bin/rofl/mesh/spill.rs). With the budget forced far below
+//! A WORLD LARGER THAN ITS MEMORY FINISHES BY SPILLING (mesh/spill.rs). With the budget forced far below
 //! what the world needs (`ROFL_MEMORY`), `rofl mesh` puts its columns on disk and answers whole: the rows of the
 //! unbudgeted run, byte for byte, no `memory_exhausted`, and spill bytes said on stderr. The gate can say no: the
 //! same world with the spill off (`ROFL_SPILL=0`, the engine as it was before the spill) stops at the memory wall,

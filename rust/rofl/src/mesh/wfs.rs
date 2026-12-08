@@ -136,8 +136,8 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
     let dir = std::env::temp_dir();
     let (a, o) = (dir.join(format!("mesh{flag}-{}-{n}-in", std::process::id())), dir.join(format!("mesh{flag}-{}-{n}-out", std::process::id())));
     std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
-    let mut cmd = super::me();
     // a world below is fed with the rest of what a round is given, not evaluated again
+    let mut argv: Vec<String> = Vec::new();
     let mut args = super::argv();
     while let Some(x) = args.next() {
         match x.as_str() {
@@ -148,20 +148,18 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
                 args.next();
                 args.next();
             }
-            _ => {
-                cmd.arg(x);
-            }
+            _ => argv.push(x),
         }
     }
-    cmd.arg(flag).arg(&a).arg(&o);
+    argv.extend([flag.to_string(), a.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
     if lower {
-        cmd.arg("--wfs-lower");
+        argv.push("--wfs-lower".into());
     }
-    let st = cmd.stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    let ok = super::round_run(argv);
     let out = std::fs::read_to_string(&o).unwrap_or_default();
     let _ = std::fs::remove_file(&a);
     let _ = std::fs::remove_file(&o);
-    if !st.success() {
+    if let Err(st) = ok {
         return Err(format!("a round {flag} failed ({st})"));
     }
     Ok(rows_of(&out))
@@ -296,20 +294,20 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
     std::fs::write(&r, texts.join("\n")).map_err(|e| e.to_string())?;
     let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
-    let mut cmd = super::me();
+    let mut cmd: Vec<String> = Vec::new();
     let mut args = super::argv();
     // (under the run's walls)
     while let Some(a) = args.next() {
         if matches!(a.as_str(), "-w" | "--space" | "--budget") {
-            cmd.arg(&a).arg(args.next().unwrap_or_default());
+            cmd.extend([a, args.next().unwrap_or_default()]);
         }
     }
-    cmd.arg("--world").arg(&boot).arg(f).arg("--below-of").arg(&r).arg(&o);
-    let st = cmd.stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    cmd.extend(["--world".to_string(), boot, f.to_string(), "--below-of".into(), r.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
+    let st = super::round_run(cmd);
     let out = std::fs::read_to_string(&o).unwrap_or_default();
     let _ = std::fs::remove_file(&r);
     let _ = std::fs::remove_file(&o);
-    if !st.success() {
+    if let Err(st) = st {
         return Err(format!("the world below did not evaluate ({st})"));
     }
     // each relation fed is input here, declared so

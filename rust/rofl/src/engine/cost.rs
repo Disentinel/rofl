@@ -748,7 +748,7 @@ impl Eval {
     /// are not censused; safety.rofl's own are, under the book `safety`.
     pub fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
         use std::fmt::Write;
-        let mut out = match (POLICY_PROFILE.get(), unrun) {
+        let mut out = match (policy_profile(), unrun) {
             (Some(f), Some(u)) => {
                 let mut sub = (*u).clone();
                 sub.h = std::mem::take(&mut self.h);
@@ -888,7 +888,7 @@ pub fn resident_peak() -> Option<i64> {
     None
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "old_engine"))]
 mod tests {
     use crate::session::Session;
 

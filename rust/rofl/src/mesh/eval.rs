@@ -110,7 +110,7 @@ pub fn ustore(prog: &Program, rel: usize) -> usize {
     prog.stores.len() + rel
 }
 
-/// THE MEMORY WALL met (`rofl::engine::MEMORY_FULL`, set by the watcher) is answered by the spill (mesh/spill.rs):
+/// THE MEMORY WALL met (`crate::engine::MEMORY_FULL`, set by the watcher) is answered by the spill (mesh/spill.rs):
 /// the world goes on with its columns on disk. Only where the spill cannot (the disk full too, or `ROFL_SPILL=0`)
 /// is no fact derived after it, and the world ends as at a step wall, its answers partial, with the hole
 /// `memory_exhausted`.
@@ -126,15 +126,15 @@ pub fn mem_walled() -> bool {
     if crate::mesh::INNER.load(Relaxed) > 0 {
         return false;
     }
-    if rofl::engine::MEMORY_FULL.load(Relaxed) {
+    if crate::engine::MEMORY_FULL.load(Relaxed) {
         if crate::mesh::spill::press() {
             return false;
         }
-        if rofl::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
-            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", rofl::engine::spill_dir().display());
+        if crate::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
+            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", crate::engine::spill_dir().display());
         }
         MEM_WALL.store(true, Relaxed);
-        rofl::engine::MEMORY_STOPPED.store(true, Relaxed);
+        crate::engine::MEMORY_STOPPED.store(true, Relaxed);
         return true;
     }
     false
@@ -3587,8 +3587,7 @@ impl Worker {
             }
             // SAFETY: every worker starts this layer only past this lock, and none reads the tree below it
             if let Err(why) = unsafe { tree.get_mut() }.update(e, &out, &add) {
-                eprintln!("refused: the tree {} is broken: {why}", prog.rels[d.of].name);
-                std::process::exit(2);
+                super::quit(2, format!("refused: the tree {} is broken: {why}", prog.rels[d.of].name));
             }
         }
     }
@@ -4080,7 +4079,7 @@ impl Worker {
         let tot: usize = by.iter().map(|b| b.0 + b.1).sum();
         let rss = std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10;
         by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
-        let (used, spilled) = (rofl::engine::MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed) >> 20, rofl::engine::SPILL_HELD.load(std::sync::atomic::Ordering::Relaxed) >> 20);
+        let (used, spilled) = (crate::engine::MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed) >> 20, crate::engine::SPILL_HELD.load(std::sync::atomic::Ordering::Relaxed) >> 20);
         eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
         for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
             let set = &self.cx.sets[b.2];
@@ -4751,7 +4750,7 @@ impl Worker {
     /// Insert records that arrived for round `r`.
     pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
         // a round's inserts are held until it is sealed: past the wall, on disk
-        rofl::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
+        crate::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
     }
 
     /// The values this process made that worker `o` was not yet told of, as a message for it.

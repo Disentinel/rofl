@@ -25,7 +25,6 @@ mod explain;
 mod kept;
 mod load;
 mod memory;
-mod mesh;
 mod progress;
 mod nb;
 mod place;
@@ -34,8 +33,6 @@ mod render;
 mod seed;
 mod serve;
 mod wire;
-#[cfg(feature = "net")]
-mod lan;
 
 const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
@@ -113,7 +110,7 @@ fn run(args: Vec<String>) {
             load::verb(args)
         }
         "explain" => explain::main(args),
-        "mesh" => mesh::main(args),
+        "mesh" => rofl::mesh::main(args),
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),
@@ -162,18 +159,28 @@ fn main() {
     #[cfg(unix)]
     let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
     #[cfg(unix)]
+    let _ = rofl::engine::ON_DISK.set(seed::on_disk);
+    #[cfg(unix)]
     seed::init_spill();
     // the kernel's policy is evaluated on mesh, as every world is
     if std::env::var_os("ROFL_OLD_ENGINE").is_none() {
-        let _ = rofl::engine::POLICY_EVAL.set(mesh::policy);
-        let _ = rofl::engine::POLICY_PROFILE.set(mesh::policy_profile);
+        let _ = rofl::engine::POLICY_EVAL.set(rofl::mesh::policy);
+        let _ = rofl::engine::POLICY_PROFILE.set(rofl::mesh::policy_profile);
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
-    // a panic is the engine's own fault, never a refusal
-    if std::panic::catch_unwind(|| run(args)).is_err() {
-        std::process::exit(load::DEFECT);
+    // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how
+    if let Err(p) = std::panic::catch_unwind(|| run(args)) {
+        match p.downcast::<rofl::mesh::Quit>() {
+            Ok(q) => {
+                if !q.1.is_empty() {
+                    eprintln!("{}", q.1);
+                }
+                std::process::exit(q.0);
+            }
+            Err(_) => std::process::exit(load::DEFECT),
+        }
     }
 }

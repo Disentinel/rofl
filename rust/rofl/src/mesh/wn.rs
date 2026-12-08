@@ -1,13 +1,13 @@
-//! The facts whynot's walk (`rofl::wn`) reads, off the workers' rows: no store of the current engine filled.
+//! The facts whynot's walk (`crate::wn`) reads, off the workers' rows: no store of the current engine filled.
 
 use crate::mesh::plan::Program;
 use crate::mesh::store::Set;
 use crate::mesh::val::{self, Val};
 use crate::mesh::HashMap;
-use rofl::engine::{ERule, Eval};
-use rofl::reflect::{Clause, Lit, Temporal, Vocab};
-use rofl::term::*;
-use rofl::wn::{Beyond, Facts};
+use crate::engine::{ERule, Eval};
+use crate::reflect::{Clause, Lit, Temporal, Vocab};
+use crate::term::*;
+use crate::wn::{Beyond, Facts};
 use std::sync::Arc;
 
 pub struct Rows<'a> {
@@ -265,7 +265,7 @@ impl Facts for Rows<'_> {
         None
     }
 
-    fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<rofl::wn::Cell>, Beyond> {
+    fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<crate::wn::Cell>, Beyond> {
         let (name, book) = (self.e.h.name(rel), self.e.h.name(persp));
         if self.rels.contains_key(&format!("{name}@count[{book}]")) {
             return Err(Beyond("a counting tag".into()));
@@ -276,12 +276,12 @@ impl Facts for Rows<'_> {
         }
         let Some(&r) = self.rels.get(&full) else { return Ok(None) };
         let Some(op) = &self.prog.rels[r].lat else { return Ok(None) };
-        let Some(op) = rofl::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
-        let tag = crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| rofl::cell::TagAlg::from_name(t)).map(|t| t.name());
-        Ok(Some(rofl::wn::Cell { op, arity: self.prog.rels[r].arity, tag }))
+        let Some(op) = crate::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
+        let tag = crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| crate::cell::TagAlg::from_name(t)).map(|t| t.name());
+        Ok(Some(crate::wn::Cell { op, arity: self.prog.rels[r].arity, tag }))
     }
 
-    fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<std::sync::Arc<rofl::engine::Sub>>, Beyond> {
+    fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<std::sync::Arc<crate::engine::Sub>>, Beyond> {
         let Some(sub) = self.e.lat.algebra(rel).sub.clone() else { return Ok(None) };
         if self.holed.contains(&format!("{}[{}]", self.e.h.name(rel), self.e.h.name(persp))) {
             return Err(Beyond("a subsumption cell with a hole".into()));
@@ -289,7 +289,7 @@ impl Facts for Rows<'_> {
         Ok(Some(sub))
     }
 
-    fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<rofl::wn::AggCells, Beyond> {
+    fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<crate::wn::AggCells, Beyond> {
         let d = val::dict();
         let id = d.atom(self.e.h.name(rid));
         let Some(ag) = self.prog.aggs.iter().find(|a| a.cell.as_ref().is_some_and(|c| c.0 == id && c.1 == k as i64 + 1)) else {
@@ -314,7 +314,7 @@ impl Facts for Rows<'_> {
             }
         }
         let empty = ag.empty.map(|v| crate::mesh::whynot::term_in(h, v));
-        Ok(rofl::wn::AggCells { rows, empty })
+        Ok(crate::wn::AggCells { rows, empty })
     }
 
     fn unloaded(&mut self, rel: Sym) -> String {
