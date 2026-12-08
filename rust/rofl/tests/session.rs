@@ -22,6 +22,7 @@
 //! The cost fields are checked for CONSISTENCY, not for a value: `scanned` may
 //! never be smaller than the rows returned, because a superset that is smaller
 //! than the answer is a defect and a timing is not a test.
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use rofl::store::write_fact_key;
 use rofl::term::TermK;

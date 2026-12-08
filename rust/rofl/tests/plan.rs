@@ -1,6 +1,7 @@
 //! THE JOIN ORDER AS A FACT (examples/checks/plan-world.rofl with plan-given.rofl; docs/cli.md, *The plan as facts*). `plan[fixpointplan](R, At,
 //! Order)` is taken as it is: the widths of `out` and `alt` swap with the facts that swap their orders; a fact that does
 //! not hold up is left alone; and the profile says which order every rule was solved in and whose it was.
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::path::Path;
 

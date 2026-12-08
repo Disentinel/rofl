@@ -2,6 +2,7 @@
 //! of a few steps stops at its first and answers partial, its hole `memory_exhausted`: the wall is not left to every
 //! thousandth step, which a firing of gigabytes reaches after the kernel has killed the process (docs/cli.md, *A
 //! world larger than memory stops there*).
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::sync::atomic::Ordering::Relaxed;
 

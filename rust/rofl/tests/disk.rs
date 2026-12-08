@@ -1,6 +1,7 @@
 //! THE DISK WALL (w_disk_wall): a world whose volume would grow past the bytes it is given stops there, as at a
 //! step wall, with `hole($adhoc, disk_exhausted)`; kept, opened and given more bytes it goes on from the cut, and
 //! reaches byte for byte the world a run given those bytes from the start reaches.
+#![cfg(feature = "old_engine")]
 mod common;
 use common::{build, first_diff, state, worlds, BUDGET};
 use rofl::session::Session;

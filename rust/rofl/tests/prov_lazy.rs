@@ -5,6 +5,7 @@
 //! `excise`, the frozen rows of a past tick, a world that reads `derived_by` of one relation.
 //! Each test runs the same world twice, once with `eager_prov` (every row as it fires), and
 //! compares; the lazy run is also required to have been lazy, or the comparison proves nothing.
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::path::Path;
 

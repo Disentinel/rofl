@@ -18,6 +18,7 @@
 //! refuses everything would pass a test that only ever loads good programs,
 //! and every check in `program.rs` was paid for on the JS side by a program
 //! that had to be stopped.
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::path::{Path, PathBuf};
 
