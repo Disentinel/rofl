@@ -983,6 +983,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.qs.is_empty() || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
         asked.push("--fill".into());
     }
+    if o.state { asked.push("--hand-state".into()); }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
     for q in &o.qs {
         match q {
@@ -1236,6 +1237,10 @@ fn propose_report(s: &mut Session, min_rows: usize) {
 
 /// The state of the world, as the dump: printed when there are no questions or `--state` asks for it.
 fn print_state(o: &Opts, s: &mut Session, cut: bool) {
+    if let (false, Some(t)) = (o.json, crate::mesh::HANDED_STATE.lock().unwrap().take()) {
+        print!("{t}");
+        return;
+    }
     if o.json { println!("{}", serde_json::json!({ "ok": true, "state": s.eval.canonical_state(), "partial": cut })) } else { print!("{}", s.eval.canonical_state()) }
 }
 
@@ -1306,6 +1311,8 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
         },
         Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_))).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
+            // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
+            Err(e) if s.eval.store.partial_eval && e.contains(" does not hold") => { partial = true; (e.clone(), serde_json::json!({ "ok": false, "error": e, "partial": true })) }
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
         Q::Whynot(l) | Q::WhynotAll(l) if within.is_some() => {

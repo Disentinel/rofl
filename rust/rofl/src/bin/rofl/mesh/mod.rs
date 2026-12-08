@@ -161,6 +161,33 @@ impl Scope {
     }
 }
 
+/// A relation's rows as the state says them: a fact a line, sorted; none for mesh's own relations.
+fn state_lines(r: &plan::Rel, n: usize, rows: &[u64]) -> Vec<String> {
+    if r.name.contains('@') || r.name.starts_with('$') {
+        return Vec::new();
+    }
+    if r.arity == 0 {
+        return if n > 0 { vec![format!("{}()", r.name)] } else { Vec::new() };
+    }
+    let d = val::dict();
+    let mut lines: Vec<String> = rows.chunks(r.arity).map(|row| {
+        let mut s = format!("{}(", r.name);
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                s.push(',');
+            }
+            d.canon(*v, &mut s);
+        }
+        s.push(')');
+        s
+    }).collect();
+    lines.sort();
+    lines
+}
+
+/// The state of a world handed back where the run asks for it beside its questions (`rofl load --state`).
+pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
 pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
@@ -423,6 +450,7 @@ pub fn main(args: Vec<String>) {
     // `--ticks N`: N boundaries crossed, each tick's `@next` conclusions the next one's facts, as `rofl load --ticks`;
     // the last is evaluated as the harness's tickAdvance leaves it
     let mut ticks = 0u32;
+    let mut hand_state = false;
     let mut staged: Option<String> = None;
     let mut carried: Option<String> = None;
     let mut last_evaluated = false;
@@ -460,6 +488,7 @@ pub fn main(args: Vec<String>) {
             "--world" => use_world = true,
             "--keys" => keys = true,
             // every row of the world, as `rofl load` prints it, in place of the census
+            "--hand-state" => hand_state = true,
             "--state" => {
                 state = true;
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -2143,6 +2172,13 @@ pub fn main(args: Vec<String>) {
         wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))).chain(std::iter::once(("$ds_cycle", 1, cyc.len(), &cyc))));
         std::process::exit(0);
     }
+    if let (Some((_, out)), true) = (&below_of, cut_by_wall(&prog)) {
+        // a world below the run's walls cut feeds no row: each relation it feeds is named, left out
+        let d = val::dict();
+        let names: Vec<u64> = fed.iter().map(|n| d.atom(n)).collect();
+        wfs::write(out, std::iter::once((wfs::BELOW_CUT, 1, names.len(), &names)));
+        std::process::exit(0);
+    }
     if let Some((_, out)) = &below_of {
         // and what it has no answer for: a fed relation's unknown tuples, as `?rel`
         let unk = unk_rows.lock().unwrap();
@@ -2236,28 +2272,7 @@ pub fn main(args: Vec<String>) {
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];
         if state {
-            if r.name.contains('@') || r.name.starts_with('$') {
-                continue;
-            }
-            if r.arity == 0 {
-                if *n > 0 {
-                    println!("{}()", r.name);
-                }
-                continue;
-            }
-            let mut lines: Vec<String> = rows.chunks(r.arity.max(1)).map(|row| {
-                let mut s = format!("{}(", r.name);
-                for (j, v) in row.iter().enumerate().take(r.arity) {
-                    if j > 0 {
-                        s.push(',');
-                    }
-                    d.canon(*v, &mut s);
-                }
-                s.push(')');
-                s
-            }).collect();
-            lines.sort();
-            lines.iter().for_each(|l| println!("{l}"));
+            state_lines(r, *n, rows).iter().for_each(|l| println!("{l}"));
             continue;
         }
         println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
@@ -2392,6 +2407,19 @@ pub fn main(args: Vec<String>) {
             *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
+        if hand_state {
+            let mut by: Vec<usize> = (0..prog.rels.len()).filter(|&i| !prog.rels[i].name.starts_with("$lat") && !prog.rels[i].name.contains("$wfs[")).collect();
+            by.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
+            let mut text = String::new();
+            for i in by {
+                let (n, _, rows) = &results[prog.rels[i].fin.unwrap_or(i)];
+                for l in state_lines(&prog.rels[i], *n, rows) {
+                    text.push_str(&l);
+                    text.push('\n');
+                }
+            }
+            *HANDED_STATE.lock().unwrap() = Some(text);
+        }
         if !cut {
             *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
         }
