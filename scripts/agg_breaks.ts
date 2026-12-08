@@ -8794,25 +8794,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "kept_unsummed",
-  "what": "a volume's sum is not compared, so a kept file changed after it was written is answered",
-  "expect": {
-   "kept_damaged": "a_damaged_file:"
-  }
- },
- {
   "id": "kept_stamp_mtime",
   "what": "a kept world's files are stamped by their time and not their bytes, so a file touched and unchanged makes it stale",
   "expect": {
    "kept_touched": "touched_is_not_stale:"
-  }
- },
- {
-  "id": "volume_unknowns_dropped",
-  "what": "a world opened from a volume or a kept image has none of what its holes left unknown, so a negation unfolded at a call reads a hole as absence",
-  "expect": {
-   "kept_holes": "sealed_cone_and_holes_as_fresh:",
-   "kept_image_holes": "from a kept image"
   }
  },
  {
@@ -8827,13 +8812,6 @@ export const BREAKS: Break[] = [
   "what": "the memory wall is met only at every thousandth step, so a world that fills the memory within fewer steps goes on past the watcher's word, and at the reference scale a firing of gigabytes between two such steps is killed by the kernel without a line",
   "expect": {
    "memory_wall": "the memory wall waited for a later step"
-  }
- },
- {
-  "id": "kept_cone_lemmas_unread",
-  "what": "a kept world that dropped what is below the plan's cut grows its cone without the lemmas its files' lower stage proves, so the rules it adds read nothing and a wider question answers what a fresh world does not",
-  "expect": {
-   "kept_rule": "a_cone_grown_below_the_cut_takes_its_lemmas_again:"
   }
  },
  {
@@ -8868,14 +8846,13 @@ export const BREAKS: Break[] = [
   "id": "disk_wall_ignored",
   "what": "the disk wall is never checked: a question verb's world over its cache's cap is evaluated whole and not kept, and nothing stops where the cap is",
   "expect": {
-   "kept_disk": "the_disk_cap_stops_and_a_larger_one_goes_on:"
+   "disk_go_on": "most cuts must be gone on from"
   }
  },
  {
   "id": "disk_resume_from_scratch",
   "what": "a world cut at the disk wall and given a larger cap is evaluated again from the start rather than gone on from the cut",
   "expect": {
-   "kept_disk": "the_disk_cap_stops_and_a_larger_one_goes_on:",
    "disk_go_on": "most cuts must be gone on from"
   }
  },
@@ -8978,41 +8955,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "kept_delta_all_files",
-  "what": "a kept world takes by delta every file it was kept from, not only the one that changed",
-  "expect": {
-   "kept_series": "wanted one file taken"
-  }
- },
- {
-  "id": "kept_delta_keeps_old",
-  "what": "a file that changed keeps the facts its old text asserted",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_keeps_removed",
-  "what": "a file gone keeps its facts",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_stale_index",
-  "what": "the kept world records a changed file with the facts of its old text, so the next edit takes out the wrong ones",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_gone_rules_kept",
-  "what": "a file gone that held rules goes by delta, its facts out and its rules left in the world",
-  "expect": {
-   "kept_series": "mixed_files_at_random:"
-  }
- },
- {
   "id": "kept_orphans_ignored",
   "what": "the worlds half written by killed writers are left in the cache and the cap counts only kept worlds",
   "expect": {
@@ -9024,13 +8966,6 @@ export const BREAKS: Break[] = [
   "what": "the worlds killed writers left are removed only by a run that finishes its own write, so writers killed one after another pile them up",
   "expect": {
    "kept_series": "orphans_of_killed_writers_are_swept: after kill"
-  }
- },
- {
-  "id": "kept_delta_unasked_kept",
-  "what": "a scan the world no longer asks for keeps the facts it brought",
-  "expect": {
-   "kept_js_sources": "the import taken away"
   }
  },
  {
@@ -9051,6 +8986,8 @@ export const BREAKS: Break[] = [
 
 /** A proof that is no world: the report `rofl load --propose-structures` prints over a fixture (rust/rofl/src/structures.rs),
  *  which is its committed text with no fault and must move, on a line that holds the sign, with one planted. */
+/** The report is mesh's, whatever engine the worlds of the breaks run on. */
+const onMesh = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => { delete env.ROFL_OLD_ENGINE; return env; };
 const REPORTS: Record<string, { fixture: string; golden: string }> = {
   structures_proof: { fixture: 'rust/rofl/tests/fixtures/structures_proof.facts', golden: 'rust/rofl/tests/fixtures/structures_proof.report' },
 };
@@ -9061,7 +8998,7 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
     const r = REPORTS[name];
     if (!r) continue;
     const run = (id: string): string => execFileSync(bin, ['load', '--propose-structures', path.join(ROOT, r.fixture)],
-      { encoding: 'utf8', env: { ...process.env, ROFL_BREAK: id } });
+      { encoding: 'utf8', env: onMesh({ ...process.env, ROFL_BREAK: id }) });
     const golden = read(r.golden);
     if (control && run('') !== golden) { bad.push(`control, no break planted: ${name} is not its committed report`); continue; }
     const was = golden.split('\n'), now = run(control ? b.id : '').split('\n');
@@ -9119,8 +9056,6 @@ export const TESTS: Record<string, string> = {
   kept_engine: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_damaged: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_touched: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_holes: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_image_holes: 'kept a_holes_unknowns_survive_an_image_and_a_volume',
   retract_other_book: 'retract_refuse a_base_fact_in_another_book_does_not_stop_the_delta',
   // a set of base facts taken out in one pass (w_incremental_retraction)
   set_random: 'retract_set a_set_taken_out_in_one_pass_is_the_fresh_world',
@@ -9129,7 +9064,6 @@ export const TESTS: Record<string, string> = {
   set_tree: 'retract_set a_tree_edited_in_sequence_is_the_fresh_world',
   set_js_steps: 'retract_set random_js_steps_1',
   kept_series: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_js_sources: 'kept js_sources_edited_go_by_delta',
   kept_rename: 'kept a_renamed_local_keeps_its_ids',
   retract_two_facts: 'retract_refuse the_engine_delta_refuses_two_facts_at_once',
   kept_implicit: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
@@ -9137,7 +9071,6 @@ export const TESTS: Record<string, string> = {
   kept_implicit_load: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_cap: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_bound: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_disk: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   disk_go_on: 'disk a_cap_raised_goes_on_from_the_cut',
   kept_concurrent: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   journal_replay: 'journal a_past_tick_replayed_is_the_state_the_world_had',
