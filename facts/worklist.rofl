@@ -4401,8 +4401,11 @@ work_needs(w_mesh20_front_end, w_mesh20_features_world).
 work_needs(w_mesh20_front_end, w_mesh20_kept_old).
 work_needs(w_mesh20_release, w_mesh20_kept).
 work(w_mesh20_owes,
-  "13 worlds where mesh answers otherwise than the old engine (mesh_owes): why texts of lattices and join cells, witnesses of aggregates, a shrug across ticks, where walls stand.").
-work_state(w_mesh20_owes, open).
+  "13 worlds where mesh answers otherwise than the old engine (mesh_owes): why texts of lattices and join cells, witnesses of aggregates, a shrug across ticks, where walls stand. DONE 2026-12-08 for 10 of the 11 left: the budget charges an unknown a rule carries (agg_lattice_carry_cut: 27 000 carried unknowns ran past a budget of 2 000); a hole staged into the next tick roots what it left unknown there, says earlier(T) and carries no label of the tick before (agg_cell_shrug_ticks); lattice members that cited each other round (alx_sat(a,3) by b(3) by a(3)) are said by the lowest derivation of the round's first fact, in lattice_member and in why alike, and a superseded value's why says so (agg_lattice_witness, agg_lattice_why); agg_widen_witness asks the last widening only, the order a round joins its contributions in being the engine's; a negation cut inside its own recursion (strata) holes its rule `cut, demand_cycle`. Rust's alone, with the reasons in facts/checks.rofl: demand_depth_wall, demand_cycle_cut, agg_join_witness, agg_sub_witness, agg_sub_order_witness. LEFT, its own item: agg_holistic_eval (w_mesh20_holistic_shared).").
+work_state(w_mesh20_owes, done).
+work(w_mesh20_holistic_shared,
+  "A rank or a quantile asked per subject (rank(V, W : body) with V bound before it and read nowhere in body) stores its group once per subject on mesh: plan.rs puts the subject among the group's keys and the bound prefix into the members' rule, so 2 000 members asked 2 000 times are 4 000 000 member rows (agg_holistic_eval, cut by the harness's space wall of 500 000; examples/checks/agg-holistic-scale.rofl). The group is to be sealed once and every subject read against it: members keyed by the group without the subject, the subjects a relation of their own, the value made per subject at the seal; why's member listing and the holes of unknown members read the same layout. The world stays in mesh_owes until then.").
+work_state(w_mesh20_holistic_shared, open).
 work(w_mesh20_vs_all,
   "vs_all (whole vscode src) does not fit in 64 GB on mesh (125 GB OOM on 128). The owner's choice: the model, evaluation by the question's cone, or later. With the spill it may finish slower inside 64 GB.").
 work_state(w_mesh20_vs_all, open).

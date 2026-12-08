@@ -908,6 +908,9 @@ pub fn main(args: Vec<String>) {
             false
         };
         let mut cut: BTreeMap<String, usize> = BTreeMap::new();
+        // the rule whose negation came round is the root of what rests on it: `cut`, its cause `demand_cycle`
+        let mut holes: Vec<u64> = Vec::new();
+        let d = val::dict();
         for r in rules.iter_mut() {
             for b in r.body.iter_mut() {
                 if let plan::RB::Neg(l) = b {
@@ -915,6 +918,10 @@ pub fn main(args: Vec<String>) {
                         let name = format!("$cut|{}", l.rel);
                         cut.insert(name.clone(), l.args.len());
                         *b = plan::RB::Pos(plan::RawLit { rel: name, args: l.args.clone() });
+                        let h = [d.func(d.atom("$rule"), &[plan::rule_id(&r.text)]), d.atom("demand_cycle")];
+                        if !holes.chunks(2).any(|x| x == h) {
+                            holes.extend(h);
+                        }
                     }
                 }
             }
@@ -922,6 +929,7 @@ pub fn main(args: Vec<String>) {
         for (n, a) in cut {
             facts.push((format!("?{n}"), a, vec![eval::unk(); a]));
         }
+        facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
@@ -2488,7 +2496,10 @@ pub fn main(args: Vec<String>) {
         // what a hole left unknown of the next tick's facts: a hole there, named by the tick it is of
         let at = eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
         let mut holes: Vec<u64> = Vec::new();
+        // a label is a name in this tick's firings: past it, the value is plainly not known
+        let plain_row = |row: &[u64]| -> Vec<u64> { row.iter().map(|&v| if label::wild(v) { eval::unk() } else { v }).collect() };
         for (rel, row, fault) in next_holes.lock().unwrap().iter() {
+            let row = &plain_row(row);
             let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
             // a lattice's staged value is its cell's: the key
             let plain = format!("{name}[{book}]");
@@ -2524,7 +2535,7 @@ pub fn main(args: Vec<String>) {
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
         for (rel, row, _) in next_holes.lock().unwrap().iter() {
             if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
-                unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(row);
+                unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(&plain_row(row));
             }
         }
         wfs::write(

@@ -1,10 +1,12 @@
 -- examples/checks/demand-depth-wall.rofl — demand_depth_wall: SIX HUNDRED CALLS DEEP,
--- EACH OF ANOTHER KEY, END AT THE DEPTH WALL in both engines, never at the stack of
--- the host (the review of 13a742e: each call answered on demand held more of the
--- stack, and the TypeScript engine died of "Maximum call stack size exceeded" where
--- it had stopped at budget,spent(depth,513,512); the frames held through each call are
--- kept small, f_a_cycle_of_open_calls_iterated_call_by_call). dd_c leaves W open, so
--- it is answered on demand, each call from the next node.
+-- EACH OF ANOTHER KEY. dd_c leaves W open, so it is answered on demand, each call
+-- from the next node. The mesh engine answers the calls by rules over the calls'
+-- facts and holds no frame of the host per call, so it has no depth wall to meet:
+-- every node is reached (2.0, w_mesh20_owes). The old engine and the TypeScript
+-- engine unfold each call on the host's stack and stop at their depth wall,
+-- budget,spent(depth,513,512) (the review of 13a742e,
+-- f_a_cycle_of_open_calls_iterated_call_by_call): walls move, so the world is
+-- Rust's alone.
 edb(dd_e).
 dd_e(n0, n1).
 dd_e(n1, n2).
@@ -610,4 +612,4 @@ dd_c(X, Y, W) :- dd_e(X, Y).
 dd_c(X, Z, W) :- dd_e(X, Y), dd_c(Y, Z, W).
 dd_r(Z) :- dd_c(n0, Z, a).
 
--- expect-row: shrug[$kernel]($adhoc,budget,spent(depth,513,512))
+-- expect-row: dd_r[main](n600)
