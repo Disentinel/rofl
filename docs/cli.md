@@ -700,7 +700,10 @@ threw away at every firing are made once, by a key. `--ask L` evaluates only the
 does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
 
-Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by. A rule holed by a
+The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
+asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the facts it concluded.
+Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
+the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
 unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose

@@ -41,6 +41,10 @@ pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasher
 /// began them: what a wall's sentence says the budget went to.
 pub static CARRIED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static RULE_HOLES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// The rules a hole cut, each with why (`rofl explain` names them where they are written).
+pub static RULE_HOLED: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+/// What CARRIED counts, by the relation each unknown row is of.
+pub static CARRIED_BY: std::sync::Mutex<std::collections::BTreeMap<String, u64>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 /// The facts by id the whys of this evaluation are told from, made once for all of them.
 static WHY_AT: std::sync::Mutex<Option<std::sync::Arc<why::At>>> = std::sync::Mutex::new(None);
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -102,6 +106,8 @@ struct Scope {
     req_round: u32,
     carried: u64,
     rule_holes: Vec<String>,
+    rule_holed: Vec<(String, String)>,
+    carried_by: std::collections::BTreeMap<String, u64>,
     why_at: Option<std::sync::Arc<why::At>>,
     kernel_heads: Option<std::sync::Arc<crate::mesh::HashSet<String>>>,
     refused: bool,
@@ -135,6 +141,8 @@ impl Scope {
             std::mem::swap(&mut *HANDED_EXCISE.lock().unwrap(), &mut x.handed_excise);
             std::mem::swap(&mut *HANDED_ROWS.lock().unwrap(), &mut x.handed_rows);
             std::mem::swap(&mut *RULE_HOLES.lock().unwrap(), &mut x.rule_holes);
+            std::mem::swap(&mut *RULE_HOLED.lock().unwrap(), &mut x.rule_holed);
+            std::mem::swap(&mut *CARRIED_BY.lock().unwrap(), &mut x.carried_by);
             std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
             std::mem::swap(&mut *eval::CELL_TAILS.lock().unwrap(), &mut x.cell_tails);
             std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
@@ -351,7 +359,7 @@ pub fn policy(e: rofl::engine::Eval) -> rofl::engine::Eval {
 }
 
 /// The profile of an evaluation handed back (`--profile-hand`).
-static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// The kernel's policy evaluated again on mesh and profiled: its profile's facts, the relations of its own book
 /// censused under the book `safety` (engine/cost.rs, `kernel_profile_text`).
@@ -1759,6 +1767,12 @@ pub fn main(args: Vec<String>) {
                                         asked.lock().unwrap().extend(std::mem::take(&mut wk.cx.asked));
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
                                         CARRIED.fetch_add(wk.cx.usets.iter().map(|u| u.n as u64).sum(), std::sync::atomic::Ordering::Relaxed);
+                                        {
+                                            let mut by = CARRIED_BY.lock().unwrap();
+                                            for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
+                                                *by.entry(wk.prog.rels[i].name.clone()).or_default() += u.n as u64;
+                                            }
+                                        }
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
                                         wit_bytes.fetch_add(wk.cx.sets.iter().map(|s| s.wit_bytes()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
@@ -2356,6 +2370,15 @@ pub fn main(args: Vec<String>) {
         holes.sort_unstable();
         holes.dedup();
         *RULE_HOLES.lock().unwrap() = holes;
+        let mut holed: Vec<(String, String)> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| {
+            let Some(val::Entry::Func(_, args)) = d.get(r[0]) else { return None };
+            let mut id = String::new();
+            d.show(*args.first()?, &mut id);
+            Some((id, d.text(r[1])?))
+        }).collect();
+        holed.sort_unstable();
+        holed.dedup();
+        *RULE_HOLED.lock().unwrap() = holed;
     }
     // (a world of ticks is handed back as its last tick left it)
     if hand && ticks == 0 {

@@ -1369,8 +1369,11 @@ fn read(json: bool, f: &str) -> String {
 
 /// `rofl explain`: the world of the files and walls given, evaluated fresh with its meters, and its files' texts; with
 /// what stopped it, where a wall did.
-pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(String, String)>, Option<String>) {
+pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
     let o = parse(json, args, true);
+    if std::env::var_os("ROFL_OLD_ENGINE").is_none() {
+        return explain_on_mesh(&o);
+    }
     let mut s = Session::fresh(o.budget);
     set_walls(&o, &mut s);
     let sources = load_sources(&o);
@@ -1384,5 +1387,26 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
         Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
         Ok(_) => None,
     };
-    (s, texts, stopped)
+    (s, texts, stopped, None)
+}
+
+/// The world `rofl explain` reads evaluated on mesh, profiled: the session holds its rules, the profile what each
+/// rule and premise cost.
+fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
+    let sources = load_sources(o);
+    let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| std::fs::read_to_string(f).unwrap_or_default()))).collect();
+    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--profile-hand".to_string()];
+    if o.strata { args.push("--strata".into()); }
+    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    if let Some(rels) = question_rels(o) {
+        let f = std::env::temp_dir().join(format!("explain-asks-{}.rofl", std::process::id()));
+        std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
+        args.push(f.to_string_lossy().into_owned());
+    }
+    args.extend(o.files.iter().cloned());
+    let s = crate::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
+    let profile = crate::mesh::PROFILED.lock().unwrap().take();
+    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
+    (s, texts, stopped, profile)
 }
