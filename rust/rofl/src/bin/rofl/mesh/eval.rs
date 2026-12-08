@@ -316,7 +316,9 @@ pub struct Cx {
     nbroken: crate::mesh::HashMap<u64, u32>,
     /// A fact of a recursion stands on one derivation whose premises stood before it, each so in turn: its first,
     /// or the one a change held it by. It may go only when that one breaks.
-    founded: crate::mesh::HashMap<u64, u64>,
+    pub founded: crate::mesh::HashMap<u64, u64>,
+    /// The rows a derivation of which this change found gone: at its end each keeps only its derivations that stand.
+    touched: Vec<(u32, u32)>,
     pub gone_rows: Vec<(u32, u32)>,
     pub negseed: bool,
     /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
@@ -503,6 +505,50 @@ fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
 pub type Shards = Arc<Vec<RwLock<Vec<Arrangement>>>>;
+
+/// A worker's sets before any row: one a relation, a lattice's ordered by its operation.
+pub fn fresh_sets(prog: &Program) -> Vec<Set> {
+    prog.rels
+        .iter()
+        .map(|r| match r.lat.as_deref() {
+            None => Set::new(r.arity),
+            Some("min") => Set::lattice(r.arity, Order::Min),
+            Some("max") => Set::lattice(r.arity, Order::Max),
+            Some("dom") => Set::new(r.arity),
+            Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
+            Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
+        })
+        .collect()
+}
+
+/// The arrangements of one process made again from the rows its workers' sets hold (a world kept and taken on,
+/// mesh/resume.rs): each row in every store of its relation, at the worker its key is kept by, sealed as the
+/// fixpoint's.
+pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
+    let peers = shards.len();
+    let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
+    let mut row = Vec::new();
+    for sh in sets {
+        for (rel, set) in sh.iter().enumerate() {
+            for r in set.held() {
+                for &st in &prog.rels[rel].stores {
+                    row.clear();
+                    row.extend(prog.stores[st].perm.iter().map(|&c| r[c]));
+                    let o = owner_key(prog, st, &row, peers);
+                    if row.is_empty() {
+                        g[o][st].pending.push(0);
+                    } else {
+                        g[o][st].pending.extend_from_slice(&row);
+                    }
+                }
+            }
+        }
+    }
+    let tag = time(prog.strata as u64, 0, 0);
+    for a in g.iter_mut().flat_map(|x| x.iter_mut()) {
+        a.seal(tag);
+    }
+}
 
 pub struct Worker {
     pub prog: Arc<Program>,
@@ -1389,14 +1435,7 @@ impl Cx {
             repl: (0..prog.stores.len()).map(|st| prog.trees.iter().any(|t| prog.arrs[t.arr].store == st)).collect(),
             me,
             peers,
-            sets: prog.rels.iter().map(|r| match r.lat.as_deref() {
-                None => Set::new(r.arity),
-                Some("min") => Set::lattice(r.arity, Order::Min),
-                Some("max") => Set::lattice(r.arity, Order::Max),
-                Some("dom") => Set::new(r.arity),
-                Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
-                Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
-            }).collect(),
+            sets: fresh_sets(prog),
             gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
             epoch_n: Vec::new(),
@@ -1410,6 +1449,7 @@ impl Cx {
             counted: Default::default(),
             nbroken: Default::default(),
             founded: Default::default(),
+            touched: Vec::new(),
             gone_rows: Vec::new(),
             negseed: false,
             folded: Default::default(),
@@ -1543,6 +1583,7 @@ impl Cx {
             if self.negseed {
                 self.broken.insert(broken_key(f, wit));
             }
+            self.touched.push((rel as u32, i as u32));
             if self.over.contains(&f) {
                 return;
             }
@@ -1622,6 +1663,23 @@ impl Cx {
             j += 1;
         }
         true
+    }
+
+    /// At the end of a change, a row held after all keeps only the derivations that stand: one a change broke is no
+    /// support for the next (a fact of no recursion goes when its last standing derivation breaks).
+    pub fn prune_witnesses(&mut self, prog: &Program) {
+        for (rel, i) in std::mem::take(&mut self.touched) {
+            let (rel, i) = (rel as usize, i as usize);
+            if self.sets[rel].superseded(i) {
+                continue;
+            }
+            let f = fid(rel, if self.sets[rel].w == 0 { &[] } else { self.sets[rel].row(i) });
+            let cx = &*self;
+            let keep: Vec<bool> = cx.sets[rel].witnesses(i).iter().map(|w| cx.supported(prog, f, w)).collect();
+            let mut k = keep.into_iter().rev();
+            // (the chain is walked from its last derivation: `witnesses` gives them first to last)
+            self.sets[rel].retain_witnesses(i, |_| k.next().unwrap_or(true));
+        }
     }
 
     /// What of layer `s` may go and is not held goes, from its set and (sealed in the next round) its arrangements.
@@ -3573,6 +3631,10 @@ impl Worker {
             // the rows of a relation fired together, by their first value: the plans' reads of alike keys follow
             // each other while what they read is still at hand
             let first = |&(rel, i): &(u32, u32)| {
+                // (a closure's pair a change moved is no row of a set)
+                if rel & PNEWS != 0 {
+                    return 0;
+                }
                 let r = (rel & !UNEWS & !NNEWS) as usize;
                 let set = if rel & UNEWS != 0 { &self.cx.usets[r] } else { &self.cx.sets[r] };
                 if set.w == 0 { 0 } else { set.row(i as usize)[0] }

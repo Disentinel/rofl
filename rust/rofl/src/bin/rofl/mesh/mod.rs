@@ -9,6 +9,7 @@ mod dscycle;
 mod label;
 mod live;
 mod plan;
+mod resume;
 mod prof;
 mod shrug;
 mod spill;
@@ -170,16 +171,16 @@ impl Scope {
 }
 
 /// A relation's rows as the state says them: a fact a line, sorted; none for mesh's own relations.
-fn state_lines(r: &plan::Rel, n: usize, rows: &[u64]) -> Vec<String> {
-    if r.name.contains('@') || r.name.starts_with('$') {
+fn state_lines(name: &str, arity: usize, n: usize, rows: &[u64]) -> Vec<String> {
+    if name.contains('@') || name.starts_with('$') {
         return Vec::new();
     }
-    if r.arity == 0 {
-        return if n > 0 { vec![format!("{}()", r.name)] } else { Vec::new() };
+    if arity == 0 {
+        return if n > 0 { vec![format!("{name}()")] } else { Vec::new() };
     }
     let d = val::dict();
-    let mut lines: Vec<String> = rows.chunks(r.arity).map(|row| {
-        let mut s = format!("{}(", r.name);
+    let mut lines: Vec<String> = rows.chunks(arity).map(|row| {
+        let mut s = format!("{name}(");
         for (j, v) in row.iter().enumerate() {
             if j > 0 {
                 s.push(',');
@@ -193,10 +194,28 @@ fn state_lines(r: &plan::Rel, n: usize, rows: &[u64]) -> Vec<String> {
     lines
 }
 
+/// The state of a world as `rofl load` prints it: every relation's rows, one a line, by relation and then by text.
+pub fn state_text(rels: &[(&str, usize, usize, &[u64])]) -> String {
+    let mut by: Vec<&(&str, usize, usize, &[u64])> = rels.iter().filter(|r| !r.0.starts_with("$lat") && !r.0.contains("$wfs[")).collect();
+    by.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+    let mut text = String::new();
+    for (name, arity, n, rows) in by {
+        for l in state_lines(name, *arity, *n, rows) {
+            text.push_str(&l);
+            text.push('\n');
+        }
+    }
+    text
+}
+
 /// The state of a world handed back where the run asks for it beside its questions (`rofl load --state`).
 pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+/// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
+pub static HANDED_RESUME: std::sync::Mutex<Option<Vec<u64>>> = std::sync::Mutex::new(None);
+/// Whether a world kept was taken on by delta (`--resume`), and if not, why.
+pub static RESUMED: std::sync::Mutex<Option<Result<(), String>>> = std::sync::Mutex::new(None);
 
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
@@ -475,6 +494,9 @@ pub fn main(args: Vec<String>) {
     let mut fill = false;
     // `--then F`: the facts F adds given after the fixpoint, evaluated by delta (a check's oracle)
     let mut then: Option<String> = None;
+    let mut resume_from: Option<String> = None;
+    let mut keep_state = false;
+    let mut resumed: Option<resume::State> = None;
     let mut then_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut gone_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
     let mut hold = 0u64;
@@ -555,6 +577,10 @@ pub fn main(args: Vec<String>) {
             // the session handed is to hold every fact: a question mesh does not answer yet reads it
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
+            // `--resume F`: the world kept at F, its state taken on by delta where its rules are this run's
+            "--resume" => resume_from = Some(args.next().expect("--resume F")),
+            // the workers' state handed back, for the world kept to hold
+            "--keep-state" => keep_state = true,
             "--live" => {
                 resident = true;
                 use_world = true;
@@ -680,6 +706,10 @@ pub fn main(args: Vec<String>) {
                     }
                     then = Some(String::new());
                     plan::LIVE.store(!drop_fresh, std::sync::atomic::Ordering::Relaxed);
+                }
+                if keep_state || resume_from.is_some() {
+                    base0 = w.facts.clone();
+                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
                 if resident {
                     live_base = w.facts.clone();
@@ -1046,6 +1076,8 @@ pub fn main(args: Vec<String>) {
                 // a world whose rules read the shrug rows is judged for a shrug read too early (shrug::late) on the
                 // facts it let go, which only a witnessed run keeps (agg-shrug-late-withdrawn.rofl)
                 || propose.is_some()
+                || keep_state
+                || resume_from.is_some()
                 || shrug::judged(&rules);
             p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
             p.set_widen(&widens);
@@ -1210,6 +1242,39 @@ pub fn main(args: Vec<String>) {
         prog.stores.len(),
         prog.strata
     ); }
+    // a world kept with its state is taken on by delta: what its files give now against what it was given
+    if let Some(f) = resume_from.as_deref() {
+        let r = (|| -> Result<resume::State, String> {
+            if let Some(why) = resume::refused(&prog) {
+                return Err(why.into());
+            }
+            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || node().is_some() {
+                return Err("the run has a wall, ticks or a question that walks the world".into());
+            }
+            if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
+                return Err("the world says what it does not know".into());
+            }
+            let img = image::read(f)?;
+            let st = resume::decode(&prog, workers, &img.state)?;
+            for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
+                match prog.rel_ix.get(&(n.clone(), *a)) {
+                    Some(&r) if !shapes(n) && delta::can_add(&prog, &[r], false) => {}
+                    _ => return Err(format!("{n} shapes the program or reaches what a delta cannot change")),
+                }
+            }
+            Ok(st)
+        })();
+        match r {
+            Ok(st) => {
+                then_rows = added(&st.base, &facts);
+                gone_rows = added(&facts, &st.base);
+                then = Some(String::new());
+                resumed = Some(st);
+                *RESUMED.lock().unwrap() = Some(Ok(()));
+            }
+            Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
+        }
+    }
     let mut requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
@@ -1323,7 +1388,7 @@ pub fn main(args: Vec<String>) {
         let count = |rs: &[(String, usize, Vec<u64>)]| rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
         if churn > 0 {
             eprintln!("then: {} changes, {} facts taken out and given back", changes.len(), changes.iter().map(|c| count(&c[0])).sum::<usize>());
-        } else {
+        } else if !HAND.load(std::sync::atomic::Ordering::Relaxed) {
             eprintln!("then: {} facts held, {} taken out", count(&then_rows), count(&gone_rows));
         }
         if !delta::can_add(&prog, &rels, false) {
@@ -1410,6 +1475,9 @@ pub fn main(args: Vec<String>) {
     let wit_n = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let wit_n2 = Arc::clone(&wit_n);
     let kept_sets: Arc<Mutex<Vec<Vec<store::Set>>>> = Arc::new(Mutex::new((0..workers).map(|_| Vec::new()).collect()));
+    // each worker's founded derivations (eval::Cx::founded), kept with its sets for the state of a world kept
+    let kept_founded: Arc<Mutex<Vec<resume::Founded>>> = Arc::new(Mutex::new(vec![Default::default(); workers]));
+    let kept_founded2 = Arc::clone(&kept_founded);
     let kept_sets2 = Arc::clone(&kept_sets);
     // a widening round's cells: (relation, key, value, raised ends) widened, (relation, key, value) gathered
     type Cells = Vec<(usize, Vec<u64>, u64, u64)>;
@@ -1428,6 +1496,11 @@ pub fn main(args: Vec<String>) {
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
+    let resumed = resumed.map(|st| {
+        eval::rebuild(&prog, &st.sets, &shards2);
+        st.sets.into_iter().zip(st.founded).map(Mutex::new).collect::<Vec<_>>()
+    });
+    let resumed2 = Arc::new(resumed);
     let shards_end = Arc::clone(&shards2);
     let debug: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(vec![String::new(); workers]));
     if std::env::var("MESH_DEBUG").is_ok() {
@@ -1543,6 +1616,8 @@ pub fn main(args: Vec<String>) {
         let shards = Arc::clone(&shards2);
         let debug = Arc::clone(&debug2);
         let resid = Arc::clone(&res2);
+        let resumed = Arc::clone(&resumed2);
+        let kept_founded = Arc::clone(&kept_founded2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
             let sc = scope;
@@ -1559,6 +1634,15 @@ pub fn main(args: Vec<String>) {
                     let mut facts = Some(facts);
                     let mut fed = (0, 0);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
+                    // a world kept and taken on: its sets as the fixpoint left them, the layers already gone
+                    if let Some((sets, founded)) = resumed.as_ref().as_ref().map(|v| std::mem::take(&mut *v[me].lock().unwrap())) {
+                        wk.cx.sets = sets;
+                        wk.cx.founded = founded;
+                        facts = None;
+                        if let Some(c) = layer.as_mut() {
+                            c.downgrade(&time(wk.prog.strata as u64, 0, 0));
+                        }
+                    }
                     let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
                     // a round's inserts that came from others: held until this worker has put them in
                     let mut seal_caps: BTreeMap<u64, Capability<u64>> = BTreeMap::new();
@@ -1707,6 +1791,10 @@ pub fn main(args: Vec<String>) {
                                         continue;
                                     }
                                     if s == end {
+                                        if epoch_of(t) > 0 {
+                                            let p = Arc::clone(&wk.prog);
+                                            wk.cx.prune_witnesses(&p);
+                                        }
                                         if epoch_of(t) > 0 && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
                                             declined("the change made unknowns");
                                         }
@@ -1828,6 +1916,7 @@ pub fn main(args: Vec<String>) {
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
+                                            kept_founded.lock().unwrap()[me] = std::mem::take(&mut wk.cx.founded);
                                         }
                                         if resident {
                                             parked = true;
@@ -2337,7 +2426,7 @@ pub fn main(args: Vec<String>) {
         }
         let (n, h, rows) = &results[r.fin.unwrap_or(i)];
         if state {
-            state_lines(r, *n, rows).iter().for_each(|l| println!("{l}"));
+            state_lines(&r.name, r.arity, *n, rows).iter().for_each(|l| println!("{l}"));
             continue;
         }
         println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
@@ -2482,21 +2571,18 @@ pub fn main(args: Vec<String>) {
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
         if hand_state {
-            let mut by: Vec<usize> = (0..prog.rels.len()).filter(|&i| !prog.rels[i].name.starts_with("$lat") && !prog.rels[i].name.contains("$wfs[")).collect();
-            by.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
-            let mut text = String::new();
-            for i in by {
-                let (n, _, rows) = &results[prog.rels[i].fin.unwrap_or(i)];
-                for l in state_lines(&prog.rels[i], *n, rows) {
-                    text.push_str(&l);
-                    text.push('\n');
-                }
-            }
-            *HANDED_STATE.lock().unwrap() = Some(text);
+            let rels: Vec<(&str, usize, usize, &[u64])> = prog.rels.iter().enumerate().map(|(i, r)| {
+                let (n, _, rows) = &results[r.fin.unwrap_or(i)];
+                (r.name.as_str(), r.arity, *n, &rows[..])
+            }).collect();
+            *HANDED_STATE.lock().unwrap() = Some(state_text(&rels));
         }
         if let (Some(min_rows), Some(s)) = (propose, session.as_mut()) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
             *HANDED_PROPOSE.lock().unwrap() = Some(rofl::structures::propose(&census, &s.eval.h, &rofl::structures::Options { min_rows }).render(min_rows));
+        }
+        if keep_state && !cut && resume::refused(&prog).is_none() {
+            *HANDED_RESUME.lock().unwrap() = Some(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap()));
         }
         if !cut {
             *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));

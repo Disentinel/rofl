@@ -1,0 +1,42 @@
+//! A WORLD KEPT TAKES AN EDIT BY DELTA INTO ITS FILE (mesh/resume.rs): a question verb keeps its world with the
+//! workers' state; a file edited since is taken on from that state by delta (`took 1 file by delta: F`), answered
+//! as the world evaluated whole from the files as they are, and kept again. Edits one after another, each taking
+//! facts out and giving others, under a negation and through a recursion: a derivation a change broke is no
+//! support for the next (two edits in a row once left `live(zebra)` standing on one).
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const STEPS: [&str; 4] = [
+    "calls(a, b).\ncalls(b, c).\ncalls(c, zebra).\n",
+    "calls(a, b).\ncalls(c, zebra).\n",
+    "calls(a, b).\ncalls(b, c).\n",
+    "calls(a, b).\ncalls(b, c).\ncalls(c, zebra).\ncalls(zebra, gnu).\n",
+];
+const RULES: &str = "edb(calls).\nedb(down).\ndown(c).\nreaches(A, B) :- calls(A, B).\nreaches(A, C) :- reaches(A, B), calls(B, C).\nlive(X) :- reaches(_, X), not down(X).\n";
+
+fn rofl(dir: &Path, cache: &Path, args: &[&str]) -> (String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", cache).env_remove("ROFL_OLD_ENGINE").output().unwrap();
+    assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+}
+
+#[test]
+fn edits_in_a_row_are_taken_by_delta_into_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), RULES).unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in STEPS.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        for q in ["live(X)", "reaches(a, X)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "rules.rofl", "facts.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "rules.rofl", "facts.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "live(X)" {
+                assert!(said.contains("took 1 file by delta: facts.rofl"), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

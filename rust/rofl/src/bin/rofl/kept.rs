@@ -696,6 +696,25 @@ pub fn moved(r: &Record, this_build: bool) -> Option<String> {
     (!changed.is_empty()).then(|| format!("{} changed since it was kept", list(changed)))
 }
 
+/// The files read by a kept world whose text changed since, where nothing else it was kept from moved (no file
+/// gone, the engine, its environment and the directory the same): what a delta takes. None where something else moved.
+pub fn changed(r: &Record) -> Option<Vec<String>> {
+    if r.engine_env_hold(true).is_some() {
+        return None;
+    }
+    if r.cwd.as_ref().is_some_and(|cwd| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default() != *cwd) {
+        return None;
+    }
+    let mut out = Vec::new();
+    for (p, _) in r.read.iter().filter(|(p, s)| !holds(p, s)) {
+        if stamp(Path::new(p)) == "gone" {
+            return None;
+        }
+        out.push(shown(p));
+    }
+    Some(out)
+}
+
 /// Whether what `moved` said is a file gone: a run computing anew would only fail to read it.
 pub fn missing(said: &str) -> bool {
     said.ends_with(" missing")
