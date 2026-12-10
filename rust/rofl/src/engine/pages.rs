@@ -2219,7 +2219,7 @@ impl Eval {
             BodyElem::Neg(l) if f.closure[i].is_some() => {
                 let ci = f.closure[i].unwrap();
                 let held = !self.vmatch(ci, l, &f.subst(b)).is_empty();
-                if brk!("vclosure_neg_inverted" => !held; held) {
+                if held {
                     return Ok(());
                 }
                 prems[i] = PremRef::Neg(0);
@@ -2531,8 +2531,6 @@ impl Eval {
     fn edit_citers(&mut self, pg: &mut Pages, fired: &[Vec<Fired>], xs: &[FactId], sc: &mut Scratch) -> Result<Vec<FactId>, String> {
         let mut ys: Vec<FactId> = if !self.prov.no_witness || self.lat.has_cells() {
             xs.iter().flat_map(|&x| self.store.citers_one(x)).collect()
-        } else if brk!("sealed_edit_blind" => true; false) {
-            Vec::new()
         } else {
             pg.round += 1;
             pg.file(&self.h, &self.store, 1, xs, &[]);
@@ -3082,7 +3080,7 @@ fn solve_ro(h: &Heap, v: &Ro, store: &Store, pg: &Pages, f: &Fired, steps: &[Ste
                 undo(b, trail, mark);
                 ok
             });
-            if brk!("vclosure_neg_inverted" => held; !held) {
+            if !held {
                 prems[i] = PremRef::Neg(0);
                 solve_ro(h, v, store, pg, f, rest, b, trail, prems, out);
             }

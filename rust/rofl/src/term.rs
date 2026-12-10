@@ -876,7 +876,7 @@ impl Heap {
             TermK::Str(s) => json_string(self.name(s), out),
             TermK::Atom(a) => {
                 let n = self.name(a);
-                out.push_str(if n == DS_ANY && brk!("ds_any_printed_raw" => false; true) { "_" } else { n })
+                out.push_str(if n == DS_ANY { "_" } else { n })
             }
             TermK::Func(i) => {
                 out.push_str(self.name(self.fname(i)));
@@ -1018,14 +1018,14 @@ pub fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
                 return true;
             }
         }
-        if b.is_func() && occurs(h, va, b, s) && brk!("unify_no_occurs_check" => false; true) {
+        if b.is_func() && occurs(h, va, b, s) {
             return false;
         }
         s.push((va, b));
         return true;
     }
     if let TermK::Var(vb) = b.kind() {
-        if a.is_func() && occurs(h, vb, a, s) && brk!("unify_no_occurs_check" => false; true) {
+        if a.is_func() && occurs(h, vb, a, s) {
             return false;
         }
         s.push((vb, a));

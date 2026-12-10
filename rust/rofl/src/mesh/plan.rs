@@ -975,7 +975,7 @@ impl Program {
                     let of = self.rel_ix[&(of_name, of_rule.head.args.len())];
                     let into = self.rel(&into_name, by.len() + 1);
                     let arr = self.arr(of, (0..by.len()).collect());
-                    let empty = (group.is_empty() && (a.op == "count" || a.op == "sum")).then_some(val::int(0));
+                    let empty = (group.is_empty() && (a.op == "count" || a.op == "sum") && brk!("empty_none" => false; true)).then_some(val::int(0));
                     let nth = r.body[..k].iter().filter(|b| matches!(b, RB::Agg(g) if g.op == a.op)).count();
                     let text = agg_text(&r.text, &a.op, nth);
                     let mut shared = Vec::new();
@@ -1306,7 +1306,7 @@ impl Program {
                 }
                 // a component with a lattice or a threshold in it is no sheet the data can order
                 let comp: Vec<usize> = (0..n).filter(|&x| reaches(r.head.rel, x) && reaches(x, r.head.rel)).collect();
-                if comp.iter().any(|&x| self.rels[x].lat.is_some() || self.rels[x].fin.is_some() || self.rels[x].thr.is_some() || self.doms.contains_key(&x)) {
+                if comp.iter().any(|&x| self.rels[x].lat.is_some() || self.rels[x].fin.is_some() || self.rels[x].thr.is_some() || self.doms.contains_key(&x)) && brk!("ds_barred_ignored" => false; true) {
                     return Err(e);
                 }
                 // one cell over every group reads what it concludes itself: a cycle in any data
@@ -1354,13 +1354,13 @@ impl Program {
                 match b {
                     B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
                     B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
-                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, 1)),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, brk!("no_agg_edge" => 0; 1))),
                     B::Op(..) => {}
                 }
             }
         }
         for a in &self.aggs {
-            edges.push((a.into, a.of, 1));
+            edges.push((a.into, a.of, brk!("no_agg_edge" => 0; 1)));
         }
         for t in &self.trees {
             edges.push((t.rel, t.of, 1));
@@ -1583,7 +1583,7 @@ impl Program {
                 let a = &self.aggs[*i];
                 let head = base(r.head.rel);
                 for inner in reads_of(a.into).keys().map(|y| base(*y)) {
-                    if cyc(&head, &inner) {
+                    if cyc(&head, &inner) && brk!("agg_recursion_admitted" => false; true) {
                         let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
                         return format!(
                             "program rejected: {} in rule {rid} reads {inner}, which depends on the rule's own conclusion {head}: an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",

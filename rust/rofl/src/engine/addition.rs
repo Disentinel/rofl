@@ -262,7 +262,7 @@ impl Eval {
             lattices: sorted(self.lat.cell_rels().collect()),
             // (a dominance rule added to a relation already subsumptive is a declaration changed too)
             subs: {
-                let mut v: Vec<(Sym, Vec<Sym>)> = self.lat.subs().map(|(r, x)| (r, sorted(x.doms.iter().filter(|_| brk!("add_dominance_rule_unmarked" => false; true)).map(|(d, _)| d.id).collect()))).collect();
+                let mut v: Vec<(Sym, Vec<Sym>)> = self.lat.subs().map(|(r, x)| (r, sorted(x.doms.iter().map(|(d, _)| d.id).collect()))).collect();
                 v.sort_unstable();
                 v
             },
@@ -404,7 +404,7 @@ impl Eval {
     /// WHY AN ADDITION IS NOT WORKED OUT for this world: every reason that holds, in a fixed order (empty where it is).
     fn addition_refusals(&mut self) -> Vec<&'static str> {
         let mut out = self.world_refusals();
-        if brk!("add_seal_hole_refused" => self.store.rel_count(self.v.hole); self.holes_beyond_faults()) > 0 {
+        if self.holes_beyond_faults() > 0 {
             out.push("the world holds a hole or reads a shrug");
         }
         if !self.demand.rels.is_empty() && self.lat.has_cells() {
@@ -520,9 +520,6 @@ impl Eval {
         }
         let from: HashSet<Sym> = facts.iter().map(|f| self.store.rec(*f).rel).collect();
         // an edge of a tree that goes is taken out of the tree at its level (`vretract_edges`)
-        if brk!("retract_tree_refused" => from.iter().any(|r| self.vedges_reached(*r)); false) {
-            why.push("the fact reaches the edges of a closure answered from its tree, which a retraction builds again");
-        }
         if from.iter().any(|r| self.demand.on(*r)) {
             why.push("read on demand");
         }
@@ -539,7 +536,7 @@ impl Eval {
         }
         let grown = self.lattices_untouched(facts, &from, grown);
         // A REFUSAL TOUCHES NOTHING: the delta is decided before a fact is taken out
-        if let Some(why) = brk!("retract_decided_late" => None; self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged)) {
+        if let Some(why) = self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged) {
             return Err(why);
         }
         let mut all: Vec<FactId> = facts.to_vec();
@@ -867,7 +864,7 @@ impl Eval {
                 over_base.insert(x);
                 continue;
             }
-            if !self.store.alive(x) && !brk!("add_lost_unseeded" => false; lost.contains(&x)) {
+            if !self.store.alive(x) && !lost.contains(&x) {
                 continue;
             }
             reach.insert(x);
@@ -882,7 +879,7 @@ impl Eval {
             }
             let (store, seed) = (&self.store, lost.contains(&x));
             let proved = store.firings(x).iter().any(|(_, _, ps)| ps.iter().all(|p| match p.kind() {
-                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && brk!("overdelete_kept_by_own_component" => true; !reach.contains(&g) || stands.contains(&g)),
+                Prem::Fact(g) => store.alive(g) && !over.contains(&g) && !reach.contains(&g) || stands.contains(&g),
                 Prem::Neg(_) | Prem::Bi(_) => true,
                 Prem::Cell(_) | Prem::VRow(_) => !seed,
             }));
@@ -919,7 +916,7 @@ impl Eval {
                 Prem::Fact(g) if !store.alive(g) || over.contains(&g) => Some(g),
                 _ => None,
             }).collect();
-            if brk!("overdelete_judged_kept" => true; dead.is_empty()) {
+            if dead.is_empty() {
                 continue;
             }
             self.withdraw_unswept(&[x], |_, ps| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if dead.contains(&g))));
@@ -1225,12 +1222,7 @@ impl Eval {
         self.add.refired.extend(seeds.iter().copied().filter(|f| self.store.alive(*f)));
         for &f in removed {
             st.over.insert(f);
-            if brk!("retract_set_unpropagated" => false; true) {
-                seeds.extend(self.store.citers_one(f).into_iter().filter(|y| self.store.alive(*y) && self.store.cites(*y, PremRef::Fact(f))));
-            }
-        }
-        if brk!("retract_rederive_all" => true; false) {
-            seeds.extend(self.store.live_ids().into_iter().filter(|f| !self.store.rec(*f).base()));
+            seeds.extend(self.store.citers_one(f).into_iter().filter(|y| self.store.alive(*y) && self.store.cites(*y, PremRef::Fact(f))));
         }
         self.meter_seeds("removed", &seeds);
         self.overdelete(seeds, &mut st.over, &mut st.over_base, d);
@@ -1424,15 +1416,10 @@ impl Eval {
         let ids: HashSet<Sym> = level.here.iter().map(|r| r.id).collect();
         d.stacked_cells += self.reset_cells(&ids);
         self.store.arrivals = Some(Vec::new());
-        let r = if brk!("add_threshold_closed_early" => true; false) {
-            self.refire(&level.into, &[])
-        } else {
-            let saved = std::mem::take(&mut self.active);
-            let (strat, plain): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = level.into.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
-            let r = self.activate(&plain).and_then(|_| self.activate(&strat));
-            self.active = saved;
-            r
-        };
+        let saved = std::mem::take(&mut self.active);
+        let (strat, plain): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = level.into.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
+        let r = self.activate(&plain).and_then(|_| self.activate(&strat));
+        self.active = saved;
         let came = self.store.arrivals.take().unwrap_or_default();
         r?;
         let derived_by = self.v.derived_by;
@@ -1465,9 +1452,6 @@ impl Eval {
         again.sort_unstable();
         let mut out = Front::default();
         let mut orders: HashMap<Sym, Option<Vec<usize>>> = HashMap::new();
-        if brk!("retract_unrederived" => st.retracting; false) {
-            return Ok(out);
-        }
         for x in again {
             self.meter_rel(x, Count::Tries);
             self.rederive_one(x, &st.by_head, &mut orders, &mut out)?;
@@ -1654,7 +1638,7 @@ impl Eval {
         }
         let mut facts: Vec<FactId> = news.by_rel.iter().filter(|(rel, _)| rels.contains(rel)).flat_map(|(_, ids)| ids.iter()).collect();
         facts.extend(changed.iter().copied().filter(|f| rels.contains(&self.store.rec(*f).rel)));
-        if !lower.is_empty() && brk!("add_lower_unfollowed" => false; true) {
+        if !lower.is_empty() {
             facts.extend(self.resting_on(r, lower).into_iter().filter(|f| rels.contains(&self.store.rec(*f).rel)));
         }
         facts.sort_unstable();
@@ -1754,9 +1738,7 @@ impl Eval {
                 self.memo.reach_memo.retain(|k, _| !fits(k));
                 self.cells.agg_opened.retain(|k| !fits(k));
                 let base: Box<[Term]> = corr.iter().copied().filter(|t| h.is_ground(*t)).collect();
-                if brk!("add_hol_shared_kept" => false; true) {
-                    self.memo.hol_shared.remove(&(r.id, a.at, base));
-                }
+                self.memo.hol_shared.remove(&(r.id, a.at, base));
             }
         }
         self.kill_cells(&cells);
@@ -1802,7 +1784,7 @@ impl Eval {
         let heads: HashSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
         self.store.rel_all(&self.h, self.v.hole).into_iter().filter(|id| {
             let a = self.store.args(*id);
-            a.get(1) != Some(&sealed) && (brk!("add_fault_hole_refused" => matches!(a[0].kind(), TermK::Func(i) if self.h.fname(i) == self.v.s_rule_hole); false) || !self.named_by(&[*id]).iter().any(|r| heads.contains(r)))
+            a.get(1) != Some(&sealed) && (!self.named_by(&[*id]).iter().any(|r| heads.contains(r)))
         }).count()
     }
 
@@ -1922,7 +1904,7 @@ impl Eval {
         // widening and a counting tag read their history, none of which a firing of a fact cites)
         let order = |a: &super::algebra::RelAlgebra| a.tag.is_none() && a.sub.is_none() && a.join.is_none() && a.join_of.is_none() && a.widen.is_none() && a.count_of.is_none() && a.count.is_none() && a.cell.is_some_and(|(_, op)| matches!(op.class(), Class::IdempotentOrder | Class::PartialOrder));
         let lats: HashSet<Sym> = grown.iter().copied().filter(|r| self.lat.is_cell(*r) && order(self.lat.algebra(*r))).collect();
-        if lats.is_empty() || brk!("retract_lattice_cut_off" => true; false) {
+        if lats.is_empty() {
             return grown;
         }
         // what a negation or an aggregate over what changed concludes, and what reads that
@@ -1958,8 +1940,8 @@ impl Eval {
             let a = self.lat.algebra(*l);
             let op = a.cell.unwrap().1;
             // (a dominance is derived again whole by key as an order is, where its rules compare by the values alone)
-            let dom = op == AggOp::Dominance && brk!("add_dominance_refused" => true; a.sub.as_ref().is_none_or(|x| !x.reads.is_empty()));
-            let join = brk!("add_join_refused" => false; op.class() == Class::IdempotentJoin);
+            let dom = op == AggOp::Dominance && a.sub.as_ref().is_none_or(|x| !x.reads.is_empty());
+            let join = op.class() == Class::IdempotentJoin;
             if !(matches!(op.class(), Class::IdempotentOrder | Class::PartialOrder) || join) || dom || a.count_of.is_some() || a.widen.is_some() {
                 return Err("a join, a widening, a counting tag or a dominance is reached by what changed");
             }
@@ -1982,7 +1964,7 @@ impl Eval {
             .copied()
             .chain(self.demand.rels.iter().map(|(d, _)| *d).filter(|d| {
                 let one = HashSet::from([*d]);
-                brk!("add_demand_unreached_dropped" => false; grown.contains(d) || fresh.iter().any(|f| self.rule_of(*f).is_some_and(|r| reads(&r, &one).0)) || self.rules.iter().any(|r| reads(r, &one).0 && reads(r, grown).0))
+                grown.contains(d) || fresh.iter().any(|f| self.rule_of(*f).is_some_and(|r| reads(&r, &one).0)) || self.rules.iter().any(|r| reads(r, &one).0 && reads(r, grown).0)
             }))
             .collect()
     }
@@ -2012,13 +1994,13 @@ impl Eval {
             if fresh.contains(&r.id) {
                 // an added rule concludes nothing yet: one that negates fires whole at its level, after what it reads
                 let whole = !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict;
-                if stratified(r) && !brk!("add_fresh_negation_reset" => false; whole) {
+                if stratified(r) && !whole {
                     plan.reset.insert(r.id);
                 } else {
                     plan.new_plain.push(r.clone());
                 }
             } else if any {
-                let fine = || !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict && brk!("add_negation_reset" => false; true);
+                let fine = || !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict;
                 // (an aggregate over what did not change is a value of the firing; a holistic one's group is shared across firings)
                 let held = r.clause.body.iter().all(|b| !matches!(b, BodyElem::Agg(a) if a.op.class() == Class::Holistic));
                 if !inner && !r.has_thr && (!r.has_agg || held) {
@@ -2039,7 +2021,7 @@ impl Eval {
     fn ledger_readers(&self, reset: &mut HashSet<Sym>) -> HashSet<Sym> {
         let ledger = HashSet::from([self.v.derived_by]);
         let mut heads: HashSet<Sym> = HashSet::new();
-        for r in self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next && r.safe && reads(r, &ledger).0 && brk!("add_ledger_reader_kept" => false; true)) {
+        for r in self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next && r.safe && reads(r, &ledger).0) {
             reset.insert(r.id);
             heads.insert(r.clause.head.rel);
         }
@@ -2053,13 +2035,11 @@ impl Eval {
         let mut dirty: HashSet<Sym> = self
             .rules
             .iter()
-            .filter(|r| plan.reset.contains(&r.id) && (plan.lats.contains(&r.clause.head.rel) || ledger_heads.contains(&r.clause.head.rel) || brk!("add_reset_after" => true; false)))
+            .filter(|r| plan.reset.contains(&r.id) && (plan.lats.contains(&r.clause.head.rel) || ledger_heads.contains(&r.clause.head.rel)))
             .map(|r| r.clause.head.rel)
             .collect();
         dirty.extend(plan.joins.iter().copied());
-        if brk!("add_demand_kept" => false; true) {
-            dirty.extend(plan.call_rels.iter().copied());
-        }
+        dirty.extend(plan.call_rels.iter().copied());
         // a closure is walked whole from its base rule and its step fires nothing: a closure the change reaches is
         // walked again, after what it reads, and so is what reads it
         loop {
@@ -2095,7 +2075,7 @@ impl Eval {
                 continue;
             }
             let (any, inner) = reads(r, &plan.dirty);
-            if brk!("add_dirty_negation_kept" => false; inner || (any && (r.has_agg || r.has_thr))) {
+            if inner || (any && (r.has_agg || r.has_thr)) {
                 plan.reset.insert(r.id);
             }
         }
@@ -2126,7 +2106,7 @@ impl Eval {
         for c in self.clo.closures.iter().filter(|c| !plan.dirty.contains(&c.rel)) {
             let pair: Vec<Rc<ERule>> = [c.base, c.step].iter().filter_map(|id| self.rule_of(*id)).collect();
             let has = |v: &[Rc<ERule>], id: Sym| v.iter().any(|r| r.id == id);
-            if brk!("add_closure_unpaired" => false; has(&plan.new_plain, c.base) || has(&plan.new_plain, c.step)) {
+            if has(&plan.new_plain, c.base) || has(&plan.new_plain, c.step) {
                 plan.mono.retain(|r| r.id != c.base && r.id != c.step);
                 plan.new_plain.retain(|r| r.id != c.base && r.id != c.step);
                 plan.new_plain.extend(pair.iter().cloned());
@@ -2160,7 +2140,7 @@ impl Eval {
         for r in plan.mono.iter().chain(&plan.new_plain).chain(&plan.again).chain(&plan.recompute).chain(plan.negs.iter().map(|(r, _)| r)) {
             let head = r.clause.head.rel;
             // (a counting tag's derivations are facts of their own, one per firing, summed by the tag's rule as any sum)
-            if (self.lat.is_cell(head) && !plan.lats.contains(&head)) || brk!("add_tag_count_refused" => self.lat.algebra(head).count_of.is_some(); false) || self.v.is_reserved(head) {
+            if (self.lat.is_cell(head) && !plan.lats.contains(&head)) || self.v.is_reserved(head) {
                 return Err("a lattice, a tag or a ledger is concluded from what changed");
             }
             // late is an order only the stock evaluator reads its strata between
@@ -2186,9 +2166,7 @@ impl Eval {
     fn forced_facts(&mut self, plan: &Plan) -> Vec<FactId> {
         let mut forced: Vec<FactId> = Vec::new();
         let mut gone: HashSet<Sym> = self.rules.iter().filter(|r| plan.reset_after.contains(&r.id)).map(|r| r.clause.head.rel).collect();
-        if brk!("add_demand_kept" => false; true) {
-            gone.extend(plan.call_rels.iter().copied());
-        }
+        gone.extend(plan.call_rels.iter().copied());
         for rel in gone {
             for id in self.store.rel_all(&self.h, rel) {
                 if !self.store.rec(id).base() {
@@ -2213,7 +2191,7 @@ impl Eval {
         self.lat.pass.join_contribs.retain(|k, _| !plan.joins.contains(&k.0));
         for rel in plan.joins.iter().filter_map(|l| self.lat.algebra(*l).join).collect::<Vec<_>>() {
             for id in self.store.rel_all(&self.h, rel) {
-                if brk!("add_join_contribs_kept" => false; self.store.alive(id)) {
+                if self.store.alive(id) {
                     self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, id);
                 }
             }
@@ -2226,7 +2204,7 @@ impl Eval {
         for rel in &plan.dirty {
             based.extend(self.store.rel_all(&self.h, *rel).into_iter().filter(|id| self.store.rec(*id).base() && self.store.support_count(*id) > 0));
         }
-        if brk!("add_base_firings_kept" => false; !based.is_empty()) {
+        if !based.is_empty() {
             self.withdraw_firings(&based, |_, _| true);
         }
     }
@@ -2249,7 +2227,7 @@ impl Eval {
         self.staged.retain(|_, f| !plan.unstage.contains(&f.rule));
         // a staged rule that aggregates what changed stages again over cells sealed again
         let staged_cells: HashSet<Sym> = plan.staged.iter().filter(|r| plan.unstage.contains(&r.id) && (r.has_agg || r.has_thr)).map(|r| r.id).collect();
-        if brk!("add_staged_cells_kept" => false; !staged_cells.is_empty()) {
+        if !staged_cells.is_empty() {
             d.stacked_cells += self.reset_cells(&staged_cells);
             self.support_ix = None;
         }

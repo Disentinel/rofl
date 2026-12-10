@@ -64,12 +64,13 @@ impl Order {
         match self {
             Order::Bool(top) => a == top && b != top,
             Order::Join(_) => false,
+            Order::Max if brk!("lattice_max_stuck" => true; false) => false,
             Order::Min | Order::Max => {
                 let (x, y) = match (crate::mesh::val::as_int(a), crate::mesh::val::as_int(b)) {
                     (Some(x), Some(y)) => (x as i128, y as i128),
                     _ => (a as i128, b as i128),
                 };
-                if matches!(self, Order::Min) { x < y } else { x > y }
+                if matches!(self, Order::Min) || brk!("max" => true; false) { x < y } else { x > y }
             }
         }
     }
@@ -186,6 +187,9 @@ impl Set {
             return true;
         }
         let Some(_) = self.lat else { return false };
+        if brk!("lattice_no_retire" => true; false) {
+            return false;
+        }
         let w = self.w;
         let key = &self.rows[i * w..i * w + w - 1];
         let rows = &self.rows;
@@ -336,7 +340,7 @@ impl Set {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
             if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
-                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
+                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) {
                     return Ins::Worse;
                 }
             }

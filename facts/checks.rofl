@@ -4584,6 +4584,26 @@ check_opt("agg_join_witness", one_engine, rust).
 check_opt("agg_sub_witness", one_engine, rust).
 check_opt("agg_sub_order_witness", one_engine, rust).
 
+-- WHAT THE PLANTED FAULTS CANNOT TURN RED ON MESH (scripts/agg_breaks.ts): a world the ledger closes a cell with whose
+-- proof mesh's judge does not read, so no fault in mesh is seen there; the census reds a world here that a fault now
+-- reds, so the list only shrinks (examples/checks/agg-breaks-census-check.rofl).
+mesh_blind("agg_carry_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_carry_plain_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_carry_space", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_cell_shrug_given_cut", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_cell_shrug_given_cut_agg", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_count_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_empty_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_holistic_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_minmax_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_sum_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_lattice_cut_fallback", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_lattice_carry_cut", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_lattice_plain_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_lattice_plain_space", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_empty_strata", "a zero sealed before its relation closes: mesh seals a count only after the stratum it reads, and no fault planted in the planner leaves a world that ends").
+mesh_blind("agg_widen_ticks", "its proof is the explanation of a cell carried one tick, which no fault planted in mesh's widening or carry moves").
+
 check_world("asof_seek").
 check_file("asof_seek", "examples/checks/asof-seek.rofl").
 check_world("graph_ts").

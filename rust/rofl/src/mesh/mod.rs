@@ -493,7 +493,7 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
 
 /// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
-    eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget
+    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
 }
 
 fn wall_name(prog: &plan::Program) -> &'static str {
@@ -1013,7 +1013,7 @@ pub fn main(args: Vec<String>) {
     if !fed_below.is_empty() && rules.iter().any(|r| r.text.contains("asserted_by")) {
         let d = val::dict();
         let mut rows = Vec::new();
-        for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]") {
+        for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]" && x.0 != "hole[$kernel]") {
             let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
             for row in rs.chunks(*a.max(&1)).filter(|_| *a > 0) {
                 let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
@@ -2980,8 +2980,8 @@ pub fn main(args: Vec<String>) {
             cf.to_str().unwrap(),
             [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past), ("$past_holes", 2, past.len() / 2, &past)]
                 .into_iter()
-                .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
-                .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
+                .chain(next_cells.iter().filter(|_| brk!("carried_cells_unreflected" => false; true)).map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
+                .chain(unknown.iter().filter(|_| brk!("carry_drops_hole" => false; true)).map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
         let next = ["--ticks".to_string(), (ticks - 1).to_string(), "--staged".into(), f.to_string_lossy().into_owned(), "--tick-at".into(), (at + 1).to_string(), "--carried".into(), cf.to_string_lossy().into_owned()];
         if hand {

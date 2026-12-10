@@ -71,7 +71,7 @@ impl Eval {
 
     fn index_cell(store: &Store, c: CellId, ix: &mut Support) {
         for m in store.cell_members(c) {
-            for p in store.member_derivs(m).take(brk!("retract_alts_unindexed" => 1; usize::MAX)).flatten() {
+            for p in store.member_derivs(m).take(usize::MAX).flatten() {
                 if let Prem::Fact(g) = p.kind() {
                     let v = ix.entry(g).or_default();
                     if !v.contains(&c) {
@@ -102,7 +102,7 @@ impl Eval {
 
     /// The cells a retraction of `f` reaches, from the back-index.
     pub fn supported_cells(&mut self, f: FactId) -> Vec<CellId> {
-        let mut v = brk!("retract_index_off" => Vec::new(); self.support_index().get(&f).cloned().unwrap_or_default());
+        let mut v = self.support_index().get(&f).cloned().unwrap_or_default();
         v.retain(|c| !self.store.cell_dead(*c) && !self.aside_cell(*c));
         v.sort_unstable();
         v
@@ -127,9 +127,6 @@ impl Eval {
 
     /// The cells of the rules read again whole, gone with their reflection.
     pub(super) fn reset_cells(&mut self, reset: &HashSet<Sym>) -> usize {
-        if brk!("retract_stacked_cells_kept" => true; false) {
-            return 0;
-        }
         let cells: Vec<CellId> = self.store.live_cells().into_iter().filter(|c| {
             let CellOwner::Body { rule, .. } = self.store.cell(*c).owner;
             reset.contains(&rule)
@@ -149,10 +146,10 @@ impl Eval {
     /// THEM: those that neither negate nor aggregate at once, the others by
     /// level, each level over what the levels below concluded.
     pub(super) fn refire(&mut self, rules: &[Rc<ERule>], comps: &[Rc<DsComp>]) -> Result<(), Halt> {
-        let (strat, mono): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rules.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || brk!("demand_strict_refire" => false; r.demand_strict));
+        let (strat, mono): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rules.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
         let mut levels: std::collections::BTreeMap<i64, Vec<Rc<ERule>>> = std::collections::BTreeMap::new();
         for r in strat {
-            let lv = brk!("retract_stacked_one_level" => 0; self.rule_level(&r));
+            let lv = self.rule_level(&r);
             levels.entry(lv).or_default().push(r);
         }
         // a component stratified by its data is run as the evaluation runs it: its correlations held, then
@@ -166,16 +163,16 @@ impl Eval {
         let r = (|| -> Result<(), Halt> {
             self.activate(&mono)?;
             for (lv, rs) in levels {
-                brk!("retract_thr_unclosed" => (); self.close_thresholds_below(lv, true)?);
+                self.close_thresholds_below(lv, true)?;
                 // an order lattice fired again closes at its level, as an evaluation closes it
-                brk!("refire_lattice_unclosed" => (); self.close_lattices_below(lv)?);
+                self.close_lattices_below(lv)?;
                 let (ds, rs): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.into_iter().partition(|r| self.ds.ds_owner(r));
                 self.activate(&rs)?;
                 self.run_data_comps(comps, lv, &ds)?;
             }
-            brk!("refire_lattice_unclosed" => (); self.close_lattices_below(i64::MAX)?);
+            self.close_lattices_below(i64::MAX)?;
             while !rules.is_empty() && !self.memo.thr_open.is_empty() {
-                brk!("retract_thr_unclosed" => break; self.close_thresholds_below(i64::MAX, true)?);
+                self.close_thresholds_below(i64::MAX, true)?;
                 self.close_lattices_below(i64::MAX)?;
             }
             Ok(())
@@ -281,10 +278,8 @@ impl Eval {
             .collect();
         let mut rels: HashSet<Sym> = affected.iter().map(|r| r.clause.head.rel).collect();
         rels.extend(dead.iter().map(|k| k.0));
-        if brk!("restage_dead_kept" => false; true) {
-            for k in &dead {
-                self.staged.remove(k);
-            }
+        for k in &dead {
+            self.staged.remove(k);
         }
         d.restaged += dead.len();
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.clause.head.temporal == Temporal::Next && rels.contains(&r.clause.head.rel)).cloned().collect();
@@ -333,7 +328,7 @@ impl Eval {
                     }
                 }
                 self.store.drop_firings(id);
-                rows.extend(brk!("withdraw_all_rows_kept" => Vec::new(); last).into_iter().map(|(r, tick)| [ft, Term::atom(r), Term::int(tick as i64)]));
+                rows.extend(last.into_iter().map(|(r, tick)| [ft, Term::atom(r), Term::int(tick as i64)]));
             } else {
                 for (r, tick, prems) in firings {
                     if cited(r, &prems) && self.store.remove_firing(id, r, &prems) && !self.store.fired_by(id, r) {
@@ -369,7 +364,7 @@ impl Eval {
             if let Some(ix) = self.support_ix.as_mut() {
                 Self::unindex_cell(&self.store, c, ix);
             }
-            if self.store.cell(c).op == AggOp::AtLeast && brk!("retract_thr_cells_kept" => false; true) {
+            if self.store.cell(c).op == AggOp::AtLeast {
                 let rec = self.store.cell(c);
                 self.memo.thr_cells.remove(&(rule, at, rec.key.clone()));
                 self.memo.thr_fresh.remove(&c);

@@ -397,8 +397,7 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     // what writers killed before this one left goes before this one writes: it may be killed too
     let orphans = rofl::brk!("kept_orphans_ignored" => false; true);
-    let late = rofl::brk!("kept_orphans_swept_late" => true; false);
-    if orphans && !late {
+    if orphans {
         sweep_orphans(dir);
     }
     let (cap, ignored) = (cap(), rofl::brk!("kept_cap_ignored" => true; false));
@@ -429,9 +428,6 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
         let _ = std::fs::remove_file(&new);
         return Err(format!("the world is larger than {}, the most it may take: the cap is {} (ROFL_CACHE_GB)", size(most), size(cap)));
     }
-    if orphans && late {
-        sweep_orphans(dir);
-    }
     make_room(dir, kept, &new, bytes, chain, orphans).inspect_err(|_| {
         let _ = std::fs::remove_file(&new);
     })?;
@@ -446,8 +442,10 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
     let dir = Path::new(kept).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let bytes = words.len() as u64 * 8;
-    if capped {
+    if capped && rofl::brk!("kept_orphans_ignored" => false; true) {
         sweep_orphans(dir);
+    }
+    if capped {
         fits(kept, bytes)?;
     }
     let new = rofl::brk!("kept_shared_temp" => format!("{kept}.part"); format!("{kept}.{}.part", std::process::id()));

@@ -876,7 +876,7 @@ impl Session {
         }
         let doomed = self.doomed_of_set(&facts);
         // a row a rule reads (a mark, an `asserted_by`) goes as a fact of the set, and what rests on it with it
-        let read: HashSet<Sym> = doomed.iter().map(|&f| self.eval.store.rec(f).rel).filter(|m| brk!("retract_edb_unread" => false; true) && self.eval.rules.iter().any(|r| r.clause.body.iter().any(|b| b.lits_deep().iter().any(|l| l.rel == *m)))).collect();
+        let read: HashSet<Sym> = doomed.iter().map(|&f| self.eval.store.rec(f).rel).filter(|m| self.eval.rules.iter().any(|r| r.clause.body.iter().any(|b| b.lits_deep().iter().any(|l| l.rel == *m)))).collect();
         let (marks, rows): (Vec<FactId>, Vec<FactId>) = doomed.into_iter().partition(|&f| read.contains(&self.eval.store.rec(f).rel));
         let mut facts = facts;
         facts.extend(marks);
@@ -884,7 +884,7 @@ impl Session {
             Ok(d) => match self.eval.check_promises_added() {
                 Ok(_) => Ok(Ok(d)),
                 Err(e) => {
-                    brk!("function_retract_clean" => (); self.eval.store.dirty = true);
+                    self.eval.store.dirty = true;
                     Err(crate::describe(&e))
                 }
             },
@@ -1054,7 +1054,7 @@ impl Session {
             .iter()
             .filter(|r| !mine.contains(b.h.name(r.id)))
             .map(|r| r.clause.head.rel)
-            .filter(|r| brk!("below_feeds_declarations" => true; !declared.contains(r)))
+            .filter(|r| !declared.contains(r))
             .collect();
         if brk!("below_drops_unknown" => false; true) {
             fed.insert(b.v.unknown);
@@ -1062,7 +1062,7 @@ impl Session {
         let mut keys: Vec<String> = Vec::new();
         for id in b.store.all_facts() {
             let r = b.store.rec(id);
-            if !b.store.alive(id) || !fed.contains(&r.rel) || is_kernel_ledger(&b.h, r.persp) || brk!("below_drops_concluded_input" => r.base(); false) {
+            if !b.store.alive(id) || !fed.contains(&r.rel) || is_kernel_ledger(&b.h, r.persp) {
                 continue;
             }
             keys.push(fact_key(&b.h, r.rel, r.persp, b.store.args(id)));
@@ -1098,7 +1098,7 @@ impl Session {
                 TermK::Func(i) => (b.h.fname(i), b.h.fargs(i).to_vec()),
                 _ => continue,
             };
-            if brk!("below_drops_shrugs" => false; fed.contains(&rel) && !b.h.name(rel).starts_with('$')) {
+            if fed.contains(&rel) && !b.h.name(rel).starts_with('$') {
                 open.push((rel, Some(persp), args));
             }
         }
@@ -1272,7 +1272,7 @@ impl Session {
         let lit = &cs[0].head;
         let (rel, persp, args) = self.lit_terms(lit)?;
         // ASKING A SEALED BODY REFUSES, as src/api.ts `query` does: a hole named for the question, and a partial answer
-        if crate::program::sealed_rels(&mut self.eval).contains(&rel) && brk!("ask_sealed_answers" => false; true) {
+        if crate::program::sealed_rels(&mut self.eval).contains(&rel) {
             return Ok(self.sealed_answer(&args, t0));
         }
         // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
@@ -1297,7 +1297,7 @@ impl Session {
         let found = if self.eval.is_view(rel) {
             let sols = self.eval.view_answer(rel, persp_opt, &question.args).map_err(|h| describe(&h))?;
             self.found_of(&question, &sols)
-        } else if self.eval.demand.answers_open(rel) && brk!("ask_store_only" => false; true) {
+        } else if self.eval.demand.answers_open(rel) {
             let (found, unnamed) = self.answer_demanded(&question)?;
             partial |= unnamed;
             found
@@ -1324,11 +1324,11 @@ impl Session {
         // A WALL MET ANSWERING is a hole named for the question, and the answer is partial
         let (sols, unnamed) = match self.eval.answer_on_demand(&el) {
             Ok(got) => got,
-            Err(Halt::Budget(wall, _)) if brk!("ask_wall_errors" => false; true) => {
+            Err(Halt::Budget(wall, _)) => {
                 let q = self.eval.h.intern("$q");
                 let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
                 // the hole says which wall fell: steps or rows
-                let reason = Term::atom(brk!("ask_wall_unnamed" => self.eval.v.budget_reason; self.eval.h.intern(wall)));
+                let reason = Term::atom(self.eval.h.intern(wall));
                 self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
                 (Vec::new(), true)
             }
@@ -1354,7 +1354,7 @@ impl Session {
                 })
                 .collect();
             let text = if vars.is_empty() { "true".to_string() } else { named.iter().map(|&i| format!("{} = {}", vars[i], row[i])).collect::<Vec<_>>().join(", ") };
-            let seen = brk!("ask_dedup_scan" => got.iter().any(|g| g.0 == text); !texts.insert(text.clone()));
+            let seen = !texts.insert(text.clone());
             if seen {
                 continue;
             }
@@ -1594,7 +1594,7 @@ impl Session {
         let asks = rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some());
         self.eval.store.remove_many(&doomed);
         self.eval.store.dirty = true;
-        if brk!("asks_retract_unread" => false; asks) {
+        if asks {
             self.eval.reprepare();
         }
         Ok(())
@@ -2062,8 +2062,7 @@ impl Session {
             };
             let text = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err)).and_then(|l| match kind.as_atom() {
                 Some(k) if k == why => self.eval.why_text(&l, None),
-                Some(k) if k == why_all => brk!("why_all_digest" => self.eval.why_text(&l, None);
-                    self.eval.why_text_with(&l, &WhyOpts { members: usize::MAX, query: String::new() }, None)),
+                Some(k) if k == why_all => self.eval.why_text_with(&l, &WhyOpts { members: usize::MAX, query: String::new() }, None),
                 Some(k) if k == whynot => self.eval.whynot_text(&l, &EXPLAIN_WHYNOT_BOUNDS, None).map(|(_, t)| t).map_err(|h| describe(&h)),
                 _ => Err("the kinds of explanation are why, why_all and whynot".to_string()),
             });

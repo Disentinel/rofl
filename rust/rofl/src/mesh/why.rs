@@ -658,17 +658,18 @@ impl<'a> Why<'a> {
                             let c = term_key(x).cmp(&term_key(y));
                             if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
                         });
-                        a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4)))).then(a.4.cmp(&b.4))
+                        brk!("order_proj" => std::cmp::Ordering::Equal; a.0.cmp(&b.0)).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4)))).then(a.4.cmp(&b.4))
                     });
                     let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
                     if let Some(v) = v {
                         out[0].extend([c, *v, val::int(h as i64)]);
                     }
-                    for r in &ag.reads {
+                    for r in ag.reads.iter().filter(|_| brk!("no_seal" => false; true)) {
                         let n = self.stratum(r);
                         out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
                     }
-                    for (k, (h, _, proj, f, wi)) in ms.into_iter().enumerate() {
+                    let keep = brk!("one_member" => 1; usize::MAX);
+                    for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
                         let n = val::int(k as i64 + 1);
                         let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
                         out[2].extend([c, n, list, val::int(h as i64)]);
@@ -685,7 +686,7 @@ impl<'a> Why<'a> {
                             k.sort();
                             k
                         };
-                        if let Some(ps) = pick.into_iter().min_by_key(sig) {
+                        if let Some(ps) = brk!("first_rep" => pick.into_iter().next(); pick.into_iter().min_by_key(sig)) {
                             for p in ps {
                                 out[3].extend([c, n, p]);
                             }

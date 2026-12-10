@@ -4,7 +4,8 @@
 -- stale). A break the loop turns on at run time is a `brk!` site in
 -- rust/rofl/src; a site no break names is a fault nobody runs; and a world
 -- the ledger closes a cell with must be one some fault turns red, or the
--- cell is proved by a world that may be blind.
+-- cell is proved by a world that may be blind, unless the ledger says why
+-- mesh cannot see a fault there (mesh_blind).
 has_site(B)  :- switch_site(B, _).
 expects(B)   :- brk_expects(B, _).
 broken(W)    :- brk_expects(_, W).
@@ -13,10 +14,13 @@ switch_unplanted(B)      :- brk_kind(B, switch), not has_site(B).
 site_orphan(B, F)        :- switch_site(B, F), not brk(B).
 site_not_switch(B, F)    :- switch_site(B, F), brk_kind(B, K), K != switch.
 brk_expects_nothing(B)   :- brk(B), not expects(B).
-proof_world_unbroken(W)  :- proof_world(W), not broken(W).
+proof_world_unbroken(W)  :- proof_world(W), not broken(W), not proof_world_blind(W).
+-- a world said blind on mesh (facts/checks.rofl mesh_blind) that a fault now turns red is blind no more
+blind_but_broken(W)      :- proof_world_blind(W), broken(W).
 
 alarm(switch_unplanted).
 alarm(site_orphan).
 alarm(site_not_switch).
 alarm(brk_expects_nothing).
 alarm(proof_world_unbroken).
+alarm(blind_but_broken).
