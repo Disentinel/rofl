@@ -344,6 +344,10 @@ pub struct Cx {
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
     pub inserts: BTreeMap<u64, Vec<u64>>,
+    /// A round's buffers of news and inserts once read, kept for the next round's: a buffer grown anew each round
+    /// is copied as it doubles, and faults its pages in again.
+    spare_ins: Vec<u64>,
+    spare_news: Vec<(u32, u32)>,
     /// The last ask of the spill to move columns to disk this worker answered (mesh/spill.rs).
     pub spill_seen: u64,
     pub out_hop: Vec<Vec<u64>>,
@@ -1456,7 +1460,7 @@ impl Cx {
     /// Whether worker `o` is of this process.
     #[inline]
     pub fn local(&self, o: usize) -> bool {
-        o / self.threads == self.me / self.threads
+        self.threads == self.peers || o / self.threads == self.me / self.threads
     }
 
     pub fn new(me: usize, peers: usize, prog: &Program) -> Cx {
@@ -1493,6 +1497,8 @@ impl Cx {
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
+            spare_ins: Vec::new(),
+            spare_news: Vec::new(),
             spill_seen: 0,
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
@@ -1681,7 +1687,7 @@ impl Cx {
                 }
             }
         }
-        self.news.entry(next_round(cur)).or_default().push((rel as u32, i as u32));
+        self.news.entry(next_round(cur)).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
     }
 
     /// A group of aggregate value `rel` a change moved: its value may go, and it is folded again.
@@ -1784,7 +1790,7 @@ impl Cx {
                     vec![o]
                 };
                 for o in owners {
-                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
                     buf.push(KIL | st as u64);
                     buf.extend_from_slice(&self.row);
                 }
@@ -1960,7 +1966,7 @@ impl Cx {
             return;
         }
         let r = next_round(cur);
-        self.news.entry(r).or_default().push((rel as u32, i as u32));
+        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
         for &st in &prog.rels[rel].stores {
             self.row.clear();
             self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
@@ -1968,20 +1974,20 @@ impl Cx {
             if self.threads < self.peers && (self.repl[st] || prog.stores[st].ks[0] == 0 || self.row.first().is_none_or(|v| val::home(*v).is_none())) {
                 for p in 0..self.peers / self.threads {
                     let o = p * self.threads + o % self.threads;
-                    let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+                    let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
                     buf.push(INS | st as u64);
                     buf.extend_from_slice(&self.row);
                 }
                 continue;
             }
-            let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+            let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
             buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
             // every other process learns that its keys have a row, so that it asks only where one may be
             if self.threads < self.peers {
                 for p in (0..self.peers / self.threads).filter(|&p| p != o / self.threads) {
                     let to = p * self.threads + o % self.threads;
-                    let buf = if to == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[to] };
+                    let buf = if to == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[to] };
                     buf.push(FAR | st as u64);
                     buf.extend(prog.stores[st].ks.iter().map(|&l| far_key(st, &self.row[..l])));
                 }
@@ -2097,13 +2103,13 @@ impl Cx {
             }
         }
         let r = next_round(cur);
-        self.news.entry(r).or_default().push((rel as u32 | UNEWS, i as u32));
+        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32 | UNEWS, i as u32));
         if let Some(f) = prog.unk_rows.get(rel) {
             f.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         let st = ustore(prog, rel);
         let o = owner_key(prog, st, &[], self.peers);
-        let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+        let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
         buf.push(INS | st as u64);
         buf.extend_from_slice(row);
     }
@@ -2471,7 +2477,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             let a = &arrs[o][st];
             let rel = prog.arrs[*arr].rel;
-            let open = prog.rels[rel].open;
+            let open = prog.arrs[*arr].open;
             let side = *neg || open || {
                 let (u, an) = (unk(), any());
                 kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
@@ -3806,6 +3812,12 @@ impl Worker {
                 }
                 i += 1 + w;
             }
+            // (a buffer kept is one this round filled: the first round's, all the given facts, is not kept past the next)
+            if recs.capacity() <= 4 * recs.len() && recs.capacity() > self.cx.spare_ins.capacity() {
+                let mut recs = recs;
+                recs.clear();
+                self.cx.spare_ins = recs;
+            }
             let t0 = std::time::Instant::now();
             for a in mine.iter_mut() {
                 a.seal(t);
@@ -3951,7 +3963,7 @@ impl Worker {
                     continue;
                 }
                 // the layer is told by `starts`; an aggregate's source in the first epoch is folded by group, not here
-                if epoch_of(r) == 0 && matches!(prog.rules[plan.rule].body[plan.src_at], B::Agg(..)) {
+                if plan.agg_src && epoch_of(r) == 0 {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
@@ -4000,6 +4012,10 @@ impl Worker {
         self.cx.ulabs.clear();
         self.cx.unsure = 0;
         self.cx.negseed = false;
+        if news.capacity() <= 4 * news.len() && news.capacity() > self.cx.spare_news.capacity() {
+            news.clear();
+            self.cx.spare_news = news;
+        }
         self.cx.resumed
     }
 

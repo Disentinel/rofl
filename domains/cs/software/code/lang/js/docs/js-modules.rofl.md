@@ -276,21 +276,24 @@ In the code:
 > name by table, because a rule cannot prefix a string. `dangling_import` is a
 > broken import, not a missing rule.
 
-A site
-
-- <a id="walk"></a>walks at 0 to a directory D if all of:
+<a id="walk"></a>A site walks at 0 to a directory D if all of:
   - [the site shape](#site_shape) of it is `relative`;
   - it [sits in](#site_file) a file F;
   - D [holds the file](#file_at) some text being F.
-- walks at a step K1 to a directory D if all of:
-  - it [walks](#walk) at a step K to D;
-  - [the source text](#site_source) of it is S;
-  - [`str_seg`](#str_seg)(S, K, ".");
-  - K1 is K + 1.
+
+> a site's segments by the site: a step of the walk reads its own segment by (I, K), not every source with `..` at K
+
+<a id="walk_seg"></a>`walk_seg`(I, K, Seg) if all of:
+  - [the site shape](#site_shape) of a site I is `relative`;
+  - [the source text](#site_source) of I is S;
+  - [`str_seg`](#str_seg)(S, K, Seg).
+
+A site
+
+- walks at a step K1 to a directory D if it [walks](#walk) at a step K to D, [`walk_seg`](#walk_seg)(it, K, "."), and K1 is K + 1.
 - walks at a step K1 to a directory P if all of:
   - it [walks](#walk) at a step K to a directory D;
-  - [the source text](#site_source) of it is S;
-  - [`str_seg`](#str_seg)(S, K, "..");
+  - [`walk_seg`](#walk_seg)(it, K, "..");
   - P [holds the directory](#dir_at) some text being D;
   - K1 is K + 1.
 
@@ -298,11 +301,7 @@ A site
 
 A site
 
-- walks at a step K1 to a directory D if all of:
-  - it [walks](#walk) at a step K to D;
-  - [the source text](#site_source) of it is S;
-  - [`str_seg`](#str_seg)(S, K, "");
-  - K1 is K + 1.
+- walks at a step K1 to a directory D if it [walks](#walk) at a step K to D, [`walk_seg`](#walk_seg)(it, K, ""), and K1 is K + 1.
 - walks at a step K1 to a directory C if all of:
   - it [walks](#walk) at a step K to a directory D;
   - [the source text](#site_source) of it is S;
