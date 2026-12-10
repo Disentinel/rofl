@@ -157,7 +157,8 @@ regional(C) :- sel(_, _, N), within(C, N), mark[value](C, call).
 graph plain_call(F, G) closure plain_reach.
 plain_call(F, G) :- fn_around[rust](F, C), mark[value](C, call), not regional(C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
 enters(D, Name, G) :- sel(D, Name, N), within(C, N), mark[value](C, call), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
-enters(D, Name, G) :- does_fn(D, Name, H), fn_around[rust](H, C), regional(C), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
+regional_in(H, C) :- regional(C), fn_around[rust](H, C).
+enters(D, Name, G) :- does_fn(D, Name, H), regional_in(H, C), not barred(D, Name, C), ran[rust](C, G), fn_item[rust](G), not test_fn[rust](G).
 does_fn(D, Name, G) :- enters(D, Name, G).
 does_fn(D, Name, H) :- enters(D, Name, G), plain_reach(G, H).
 does(D, Name, HQ)   :- does_fn(D, Name, H), fn_q[rust](H, HQ).
@@ -191,8 +192,8 @@ does_fn(D, Name, F) :- word_at(F, Name), fn_q[rust](F, D).
 
 -- ===================================================================== FEATURE
 differs(D, A, B) :- does(D, A, H), entry(D, B), not does(D, B, H).
-same_feature(D, A, B) :- entry(D, A), entry(D, B), A < B, does(D, A, _), does(D, B, _),
-                         not differs(D, A, B), not differs(D, B, A).
+does_some(D, Name) :- does(D, Name, _).
+same_feature(D, A, B) :- does_some(D, A), does_some(D, B), A < B, not differs(D, A, B), not differs(D, B, A).
 
 -- ===================================================================== CONTRACT
 -- the inputs of an entry: the entries of another dispatcher its behaviour reaches

@@ -4399,7 +4399,7 @@ work(w_mesh20_kept_old,
 work_state(w_mesh20_kept_old, done).
 work(w_mesh20_features_world,
   "scripts/features.sh's world (the engine's own Rust tree as roles, models/engine/features.rofl, --space 8e7 --budget 4e9, four asks) on mesh: the train of 2026-12-07 00:40Z ran it 17 minutes on 1 worker (a budget named then took 1 worker), spilled 1.6 GB and met the memory wall at 14.7 GB of a 15.6 GB runner, answering no keys; the old engine takes about a minute and 3 GB. features.sh runs it on ROFL_OLD_ENGINE until mesh does: find with rofl explain which rule explodes on mesh and not on the old engine, and say why.").
-work_state(w_mesh20_features_world, open).
+work_state(w_mesh20_features_world, done).
 work_needs(w_mesh20_front_end, w_mesh20_features_world).
 work_needs(w_mesh20_front_end, w_mesh20_kept_old).
 work_needs(w_mesh20_release, w_mesh20_kept).

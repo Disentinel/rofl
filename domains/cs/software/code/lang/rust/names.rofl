@@ -119,10 +119,10 @@ need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_o
 need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[rust](M).
 need[rust](M, Name) :- member[type](_, P, Name), denotes[rust](P, M), module[rust](M).
 found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B).
-found[rust](S, Name, B) :- need[rust](S, Name), not scope_has[rust](S, Name), not module[rust](S), in_scope[rust](P, S),
+found[rust](S, Name, B) :- in_scope[rust](P, S), need[rust](S, Name), not scope_has[rust](S, Name), not module[rust](S),
                            found[rust](P, Name, B).
 glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](_, W), in_scope[rust](S, W), denotes[rust](Q, M).
-found[rust](S, Name, B) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, M), found[rust](M, Name, B).
+found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).
 
 -- ===================================================================== WHAT A BINDING STANDS FOR
@@ -146,8 +146,8 @@ bind_decl[rust](V, V) :- has[type](E, V), decl[type](E, enum).
 bind_decl[rust](B, B) :- named[rust](B, _), not item_name[rust](B), not import_leaf[rust](B), not type_name[rust](B).
 
 -- ===================================================================== DENOTES
-denotes[rust](N, D) :- ref[value](N, Name), in_scope[rust](S, N), found[rust](S, Name, B), bind_decl[rust](B, D).
-denotes[rust](N, D) :- ref[type](N, Name), in_scope[rust](S, N), found[rust](S, Name, B), bind_decl[rust](B, D).
+denotes[rust](N, D) :- in_scope[rust](S, N), ref[value](N, Name), found[rust](S, Name, B), bind_decl[rust](B, D).
+denotes[rust](N, D) :- in_scope[rust](S, N), ref[type](N, Name), found[rust](S, Name, B), bind_decl[rust](B, D).
 denotes[rust](N, R) :- ref[value](N, "crate"), in_module[rust](M, N), crate_root[rust](M, R).
 denotes[rust](N, P) :- ref[value](N, "super"), in_module[rust](M, N), mod_parent[rust](M, P).
 denotes[rust](N, M) :- ref[value](N, "self"), not mark[value](N, this), in_module[rust](M, N).
@@ -155,7 +155,7 @@ denotes[rust](N, R) :- ref[value](N, Name), member[value](_, N, _), extern_crate
 -- a path: a name of a module, a variant of an enum, a function of a type's impls
 rs_member(N, P, Name) :- member[value](N, P, Name).
 rs_member(N, P, Name) :- member[type](N, P, Name).
-denotes[rust](N, D) :- rs_member(N, P, Name), denotes[rust](P, M), module[rust](M), found[rust](M, Name, B), bind_decl[rust](B, D).
+denotes[rust](N, D) :- module[rust](M), denotes[rust](P, M), rs_member(N, P, Name), found[rust](M, Name, B), bind_decl[rust](B, D).
 denotes[rust](N, V) :- rs_member(N, P, Name), denotes[rust](P, E), has[type](E, V), key[type](V, Name).
 denotes[rust](N, F) :- rs_member(N, P, Name), denotes[rust](P, T), assoc[rust](T, Name, F).
 -- a type applied or borrowed denotes what its head denotes
