@@ -551,14 +551,36 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 /// of its own inside the one being loaded, and handed back holding what it derives.
 pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
-    let (s, rows) = scoped(|| {
+    // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
+    let hold = cfg!(not(feature = "old_engine"));
+    let (s, mut held, rows) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
-        (evaluate(vec!["--world".into()]), HANDED_ROWS.lock().unwrap().take())
+        HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        (evaluate(vec!["--world".into()]), HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take())
     });
+    let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
     let (Some(mut s), Some(rows)) = (s, rows) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
     let mut args = Vec::new();
-    for r in rows.rows() {
+    let all = rows.rows();
+    // (a held world's shrugs are the kernel's, as the old evaluator kept them, and what they shrug at is no fact)
+    let mut shrugged: crate::mesh::HashSet<crate::term::Term> = Default::default();
+    if hold {
+        let (shrug, hole, kernel) = (s.eval.v.shrug, s.eval.v.hole, s.eval.v.kernel_persp);
+        for r in all.iter().filter(|r| r.arity > 0 && (r.name == "shrug[$kernel]" || r.name == "hole[$kernel]")) {
+            let rel = if r.name.starts_with("shrug") { shrug } else { hole };
+            for row in r.rows.chunks(r.arity) {
+                args.clear();
+                args.extend(row.iter().map(|v| whynot::term_in(&mut h, *v)));
+                if rel == shrug {
+                    shrugged.insert(args[0]);
+                }
+                s.eval.store.put(&h, rel, kernel, &args, 0);
+            }
+        }
+    }
+    let inn = h.intern("in");
+    for r in &all {
         let Some((rel, book)) = r.name.split_once('[') else { continue };
         if rel.contains(['$', '@']) {
             continue;
@@ -567,10 +589,21 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         for row in r.rows.chunks(r.arity.max(1)).take(if r.arity == 0 { r.n.min(1) } else { usize::MAX }) {
             args.clear();
             args.extend(row.iter().take(r.arity).map(|v| whynot::term_in(&mut h, *v)));
+            if !shrugged.is_empty() {
+                let f = if args.is_empty() { crate::term::Term::atom(rel) } else { h.mkf(rel, &args) };
+                let f = if persp == s.eval.v.main { f } else { h.mkf(inn, &[crate::term::Term::atom(persp), f]) };
+                if shrugged.contains(&f) {
+                    continue;
+                }
+            }
             s.eval.store.put(&h, rel, persp, &args, 0);
         }
     }
     s.eval.h = h;
+    s.eval.held = held.map(|mut h| {
+        h.rows = Some(rows);
+        Arc::new(h)
+    });
     s.eval
 }
 

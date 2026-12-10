@@ -2414,7 +2414,7 @@ impl Store {
     }
 
     /// The ids of this store's base and of its own layer: every id but those of the stretches it reads.
-    fn ids_here(&self) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
+    pub(crate) fn ids_here(&self) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
         let (mark, len) = (self.facts.recs.mark as FactId, self.facts.len() as FactId);
         (0..mark).chain(mark..len)
     }
