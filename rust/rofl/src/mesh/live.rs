@@ -295,14 +295,14 @@ impl Live {
                 (super::added(&after.facts, &self.base), super::added(&self.base, &after.facts))
             }
         };
-        let mut rels = Vec::new();
-        for (n, a, _) in out.iter().chain(&add) {
+        let mut rels: [Vec<usize>; 2] = Default::default();
+        for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
             match self.prog.rel_ix.get(&(n.clone(), *a)) {
-                Some(&r) if !super::shapes(n) => rels.push(r),
+                Some(&r) if !super::shapes(n) => rels[k].push(r),
                 _ => return serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") }),
             }
         }
-        if !delta::can_add(&self.prog, &rels, false) {
+        if !delta::can_add(&self.prog, &rels[1], &rels[0], false) {
             return serde_json::json!({ "ok": false, "error": "what it changes reaches what a delta cannot change" });
         }
         let w = self.res.workers;

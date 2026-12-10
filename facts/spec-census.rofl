@@ -195,6 +195,7 @@ check[checks]("rust/rofl/tests/kept.rs", "a_kept_world_answers_and_refuses_as_do
 check[checks]("rust/rofl/tests/kept_delta.rs", "edits_in_a_row_are_taken_by_delta_into_the_kept_world", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "an_aggregate_moved_by_an_edit_into_the_kept_world_drops_its_old_value", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "rules_come_and_gone_are_taken_by_delta_into_the_kept_world", test).
+check[checks]("rust/rofl/tests/kept_delta.rs", "a_lattice_and_a_threshold_are_taken_on_by_delta_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "single_source_shortest_paths_are_dijkstras_with_one_fact_per_node", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "all_pairs_shortest_and_widest_paths_are_floyds", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "without_the_declaration_a_cycle_enumerates_until_the_budget", test).
@@ -961,6 +962,7 @@ check[checks]("facts/goldens.rofl", "concat_builtin", world).
 check[checks]("facts/goldens.rofl", "concat_recursion", world).
 check[checks]("facts/goldens.rofl", "concat_value", world).
 check[checks]("facts/goldens.rofl", "cost_shapes_model", world).
+check[checks]("facts/goldens.rofl", "delta_declines", world).
 check[checks]("facts/goldens.rofl", "demand_asked_hole", world).
 check[checks]("facts/goldens.rofl", "demand_chain", world).
 check[checks]("facts/goldens.rofl", "demand_cycle", world).
