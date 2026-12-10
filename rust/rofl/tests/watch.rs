@@ -120,7 +120,7 @@ fn rows_of(v: &Value, rel: &str) -> (Vec<String>, Vec<String>) {
 /// serve on mesh evaluates the world whole on every change (`full` says so) until it takes changes by delta
 /// (facts/worklist.rofl w_mesh20_serve_delta, owner's card 2026-12-10): the delta's own promises wait for it, the
 /// rows held to the world evaluated whole do not.
-const BY_DELTA: bool = false;
+const BY_DELTA: bool = true;
 #[test]
 fn a_watch_is_told_what_came_and_went() {
     let (mut s, id) = world();

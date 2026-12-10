@@ -126,7 +126,7 @@ const DEFAULT_BUDGET: i64 = 200_000_000;
 static NEXT_DIR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const DEFAULT_SPACE: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX };
 /// What `full` says of a change to a world mesh evaluated.
-const WHOLE: &str = "mesh evaluated the world whole again: a change is not yet taken by delta on mesh";
+const WHOLE: &str = "mesh evaluated the world whole again";
 
 fn str_of<'a>(r: &'a Value, k: &str, missing: &'static str) -> Result<&'a str, &'static str> {
     r.get(k).and_then(|v| v.as_str()).ok_or(missing)
@@ -205,6 +205,10 @@ struct Ran {
     held: Option<rofl::mesh::held::Held>,
     keys: Option<BTreeSet<String>>,
     excised: Vec<rofl::mesh::Excised>,
+    /// the workers' state, for the next run to take a change on by delta
+    state: Option<Vec<u64>>,
+    /// whether the run took the world kept on by delta (Ok) or evaluated it whole, and why (Err)
+    resumed: Option<Result<String, String>>,
 }
 
 /// A session's world: what it was given, its program and base facts as the front end reads them and never evaluated,
@@ -221,11 +225,15 @@ struct World {
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
     version: u64,
+    /// the world as mesh last kept it with its workers' state, which a change is taken on from by delta
+    kept: Option<std::path::PathBuf>,
+    /// how the last change was taken: None by delta, else why the world was evaluated whole
+    whole: Option<String>,
 }
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0 }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, kept: None, whole: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
@@ -276,7 +284,37 @@ impl World {
     fn settle(&mut self) -> Result<&mut Session, String> {
         if self.seen.is_none() {
             let t = std::time::Instant::now();
-            let ran = self.run(&[])?;
+            let kept = self.kept.take().filter(|_| self.texts.is_some());
+            let mut extra = vec!["--keep-state".to_string()];
+            if let Some(k) = &kept {
+                extra.extend(["--resume".to_string(), k.to_string_lossy().into_owned()]);
+            }
+            // (a change mesh declines only as it evaluates it is evaluated again whole)
+            let ran = match self.run(&extra) {
+                Err(e) if kept.is_some() && e.contains("not by delta") => {
+                    let ran = self.run(&extra[..1]);
+                    ran.map(|mut r| {
+                        r.resumed = Some(Err(e.trim_start_matches("then: ").to_string()));
+                        r
+                    })
+                }
+                r => r,
+            };
+            if let Some(k) = &kept {
+                let _ = std::fs::remove_file(k);
+            }
+            let ran = ran?;
+            self.whole = match &ran.resumed {
+                Some(Ok(_)) => None,
+                Some(Err(e)) => Some(format!("{WHOLE}: {e}")),
+                None => Some(WHOLE.to_string()),
+            };
+            if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
+                let p = std::env::temp_dir().join(format!("rofl-serve-{}-{}.mesh", std::process::id(), NEXT_DIR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+                if h.keep(&p.to_string_lossy(), st) {
+                    self.kept = Some(p);
+                }
+            }
             let s = match ran.session {
                 Some(s) => s,
                 // (a world mesh evaluates again in a child of its own is the current engine's, as `rofl load` has it)
@@ -335,7 +373,9 @@ impl World {
                 let held = rofl::mesh::HELD.lock().unwrap().take();
                 let keys = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
                 let excised = std::mem::take(&mut *rofl::mesh::HANDED_EXCISE.lock().unwrap());
-                Ran { session, held, keys, excised }
+                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take();
+                let resumed = rofl::mesh::RESUMED.lock().unwrap().take();
+                Ran { session, held, keys, excised, state, resumed }
             })
         }));
         let _ = std::fs::remove_dir_all(&dir);
@@ -356,7 +396,7 @@ impl World {
 
     /// The front took an addition: a world evaluated is evaluated again now, one not yet is left to be. What
     /// `full` says.
-    fn added(&mut self) -> Result<Option<&'static str>, String> {
+    fn added(&mut self) -> Result<Option<String>, String> {
         if self.seen.is_none() {
             self.version += 1;
             return Ok(None);
@@ -365,12 +405,18 @@ impl World {
     }
 
     /// The front changed by a fact or rule out: the world evaluated again now. What `full` says.
-    fn changed(&mut self) -> Result<Option<&'static str>, String> {
+    fn changed(&mut self) -> Result<Option<String>, String> {
         self.version += 1;
         let was = self.seen.take().is_some();
         self.held = None;
         self.settle()?;
-        Ok(was.then_some(WHOLE))
+        Ok(if was { self.whole.clone() } else { None })
+    }
+
+    /// What a change answers of how it was taken: `full`, and the pass that took it.
+    fn told(&self, full: Option<String>) -> (Value, Value) {
+        let pass = if full.is_none() && self.whole.is_none() { json!("set") } else { Value::Null };
+        (json!(full), pass)
     }
 }
 
@@ -577,7 +623,8 @@ impl Server {
                 let w = self.world(r)?;
                 w.fact_out(&q)?;
                 let full = w.changed()?;
-                Ok(json!({ "full": full, "touched": 0, "pass": Value::Null }))
+                let (full, pass) = w.told(full);
+                Ok(json!({ "full": full, "touched": 0, "pass": pass }))
             }
             "edit" => self.op_edit(r),
             "tick" => {
@@ -672,7 +719,8 @@ impl Server {
         }
         let full = w.changed()?;
         let partial = w.seen.as_ref().is_some_and(|s| s.eval.store.partial_eval);
-        Ok(json!({ "out": n_out, "added": added, "touched": 0, "full": full, "pass": Value::Null, "partial": partial }))
+        let (full, pass) = w.told(full);
+        Ok(json!({ "out": n_out, "added": added, "touched": 0, "full": full, "pass": pass, "partial": partial }))
     }
 
     /// `watch` adds relations to what the session's watcher is told of, `unwatch` takes them out (all, without `rels`).
@@ -714,6 +762,7 @@ impl Server {
         if s.version == w.version {
             return;
         }
+        let by = if s.whole.is_none() { "delta" } else { "whole" };
         let now = rows_of(s.now(), &w.sel);
         w.version = s.version;
         let empty = BTreeSet::new();
@@ -730,7 +779,7 @@ impl Server {
         w.rows = now;
         if !changes.is_empty() {
             v["changes"] = json!(changes);
-            v["changes_by"] = json!("whole");
+            v["changes_by"] = json!(by);
         }
     }
 

@@ -439,6 +439,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
     let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
+    // (a retraction writes every `asserted_by` row a load left noted, to find the fact's: a world with a fact out
+    // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them)
+    let ab = s.eval.v.asserted_by;
+    let noted: Option<std::collections::HashSet<crate::store::FactId>> = (!retract.is_empty() && !s.eval.reads_assertions).then(|| s.eval.store.rel_all(&s.eval.h, ab).into_iter().collect());
     for q in retract {
         if let Ok(l) = s.eval.parse_lit(q) {
             let name = s.eval.h.name(l.rel).to_string();
@@ -456,6 +460,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         if !take_out(&mut s.eval, q, &mut by) {
             s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
         }
+    }
+    if let Some(noted) = noted {
+        let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
+        s.eval.store.remove_many(&written);
     }
     of_session(s, by, again, tick)
 }

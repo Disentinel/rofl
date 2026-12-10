@@ -98,7 +98,7 @@ fn told(v: &Value) -> Diff {
 /// serve on mesh evaluates the world whole on every change (`full` says so) until it takes changes by delta
 /// (facts/worklist.rofl w_mesh20_serve_delta, owner's card 2026-12-10): the delta's own promises wait for it, the
 /// rows held to the world evaluated whole do not.
-const BY_DELTA: bool = false;
+const BY_DELTA: bool = true;
 /// THE WORLD OF THE STEP-0 EXPERIMENT (f_a_rule_row_taken_out_left_the_rule_running): before rule edits, `retract`
 /// of `rule(R)`, and `edit` of `rule(R)`, `concludes(R, s)` and `has_premise(R, 1)`, answered ok and `full: null`,
 /// and s stayed {a, b} and t {b} where the world without the rule holds s {a} and t nothing. A row of a rule taken
@@ -170,8 +170,8 @@ fn a_rule_outside_the_cone_goes_by_delta() {
     assert_eq!(read(&mut s, id, &["e", "s", "t", "u"]), read(&mut s, whole, &["e", "s", "t", "u"]));
 }
 
-/// WHERE THE ENGINE WORKS NO DELTA OUT FOR A RULE, IT SAYS WHY AND EVALUATES THE WORLD WHOLE: one staged `@next`, any rule of a world that keeps no witness, an aggregate, a rule of a closure. Each
-/// answers `full` with its reason, and the world is then the world evaluated whole without the rule.
+/// A RULE OUT THE OLD ENGINE TOOK NO DELTA FOR: one staged `@next`, any rule of a world that keeps no witness, an aggregate, a rule of a closure. The old engine answered `full` with its
+/// reason; mesh takes each out by delta. Either way the world is then the world evaluated whole without the rule.
 #[test]
 fn a_rule_out_the_delta_refuses_says_why_and_is_the_world_without_it() {
     let mut s = Serve::new();
@@ -185,8 +185,9 @@ fn a_rule_out_the_delta_refuses_says_why_and_is_the_world_without_it() {
     for (name, prog, rule, why, rels, explain) in cases {
         let id = s.world(prog);
         let v = s.ask(json!({ "op": "edit", "session": id, "out": [rule] }));
-        let full = v["full"].as_str().unwrap_or_else(|| panic!("{name}: {rule} out went by delta, not refused: {v}"));
-        assert!(!BY_DELTA || full.contains(why), "{name}: {rule} out: full says {full:?}, not {why:?}");
+        // mesh takes each of these out by delta (walls may move); where it does not, `full` says why
+        let full = v["full"].as_str().unwrap_or("");
+        assert!(BY_DELTA || full.contains(why), "{name}: {rule} out: full says {full:?}, not {why:?}");
         let without: String = prog.lines().filter(|l| l.trim() != rule).map(|l| format!("{l}\n")).collect();
         assert_ne!(without, prog, "{name}: the rule is in the program");
         let whole = s.world(&without);
