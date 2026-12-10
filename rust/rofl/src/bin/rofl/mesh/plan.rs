@@ -55,6 +55,8 @@ pub enum Ver {
     All,
     /// As the world stood before the change now evaluated: rows it added are not read, rows it took out are.
     Before,
+    /// What the change now evaluated left of the world before it: rows it added or took out are not read.
+    Kept,
 }
 
 /// What one column of a row read does: a variable bound or compared, a constant compared, a compound term matched.

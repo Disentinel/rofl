@@ -5,8 +5,11 @@
 // With `--drop`, every base fact whose hash N divides is taken out after the fixpoint instead (`rofl mesh --drop N`),
 // against the world evaluated without them (`--drop-fresh N`). With `--churn`, four changes one after another: those
 // facts taken out and given back, then so by another hash (`rofl mesh --churn N`), against the world as it began.
-//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--jobs N] [--only W...]
+//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--jobs N] [--facts F] [--only W...]
+// `--facts F` writes what each world did as facts for models/engine/delta-declines.rofl, which says of each decline
+// whether it is right or what it waits for.
 import { spawn } from 'node:child_process';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { worlds, declared, placed, parse, expectedRefusal, type World } from './goldens.ts';
 
@@ -36,6 +39,10 @@ function run(a: string[]): Promise<[number, string, string]> {
 
 const counts: Record<string, number> = {};
 const reasons: Record<string, number> = {};
+// the worlds where facts a delta cannot take were left in the world, by what bars them
+const leftBy: Record<string, number> = {};
+const mode = drop ? 'drop' : churn ? 'churn' : 'hold';
+const facts: string[] = [];
 let bad = 0;
 async function one(w: World) {
   if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
@@ -48,8 +55,15 @@ async function one(w: World) {
     v = 'declined';
     const why = (e1.match(/then: not by delta: ([^\n]*)/)?.[1] ?? '').replace(/\(.*$/, '').trim();
     reasons[why] = (reasons[why] || 0) + 1;
+    facts.push(`declined_by(${mode}, "${w.name}", "${why}").`);
   }
-  else if (c1 === 0 && o0 === o1) v = 'same';
+  else if (c1 === 0 && o0 === o1) {
+    v = 'same';
+    const left = [...e1.matchAll(/then: (\d+) facts left as they are, not by delta: ([^\n]*)/g)];
+    if (left.length) counts['same, some left'] = (counts['same, some left'] || 0) + 1;
+    for (const m of left) leftBy[m[2]] = (leftBy[m[2]] || 0) + 1;
+    for (const m of left) facts.push(`left_by(${mode}, "${w.name}", "${m[2]}", ${m[1]}).`);
+  }
   else {
     v = 'DIFFERENT';
     bad++;
@@ -57,9 +71,12 @@ async function one(w: World) {
     console.log(`${w.name}: exit ${c1}, missing ${JSON.stringify([...a].filter((x) => !b.has(x)).slice(0, 3))}, extra ${JSON.stringify([...b].filter((x) => !a.has(x)).slice(0, 3))}`);
   }
   counts[v] = (counts[v] || 0) + 1;
+  facts.push(`swept(${mode}, "${w.name}", ${v === 'DIFFERENT' ? 'different' : v}).`);
 }
 let i = 0;
 await Promise.all(Array.from({ length: jobs }, async () => { while (i < all.length) await one(all[i++]); }));
 if (Object.keys(reasons).length) console.error('declined because:', JSON.stringify(reasons));
+if (Object.keys(leftBy).length) console.error('facts left as they are because:', JSON.stringify(leftBy));
 console.log(JSON.stringify(counts));
+if (args.includes('--facts')) fs.writeFileSync(opt('--facts', ''), facts.sort().join('\n') + '\n');
 process.exit(bad ? 1 : 0);

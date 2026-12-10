@@ -4396,7 +4396,7 @@ work(w_mesh20_kept_old,
 work_state(w_mesh20_kept_old, done).
 work(w_mesh20_features_world,
   "scripts/features.sh's world (the engine's own Rust tree as roles, models/engine/features.rofl, --space 8e7 --budget 4e9, four asks) on mesh: the train of 2026-12-07 00:40Z ran it 17 minutes on 1 worker (a budget named then took 1 worker), spilled 1.6 GB and met the memory wall at 14.7 GB of a 15.6 GB runner, answering no keys; the old engine takes about a minute and 3 GB. features.sh runs it on ROFL_OLD_ENGINE until mesh does: find with rofl explain which rule explodes on mesh and not on the old engine, and say why.").
-work_state(w_mesh20_features_world, open).
+work_state(w_mesh20_features_world, done).
 work_needs(w_mesh20_front_end, w_mesh20_features_world).
 work_needs(w_mesh20_front_end, w_mesh20_kept_old).
 work_needs(w_mesh20_release, w_mesh20_kept).
@@ -4417,8 +4417,8 @@ work(w_mesh20_cargo_test,
   "cargo test: 5 tests fail, the same as on the base. Fix them or say why. PROGRESS 2026-12-06: 4 of the 5 were engine::tests reading facts/port-corpus/, which a fresh tree does not hold (node --experimental-strip-types scripts/port_corpus.ts makes it; they pass then); the fifth, agg_worlds rofl_serve_opens_a_snapshot_under_the_walls_it_is_given, wanted the space wall 500000 that #307 took away: it now wants none.").
 work_state(w_mesh20_cargo_test, done).
 work(w_mesh20_delta_declines,
-  "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew.").
-work_state(w_mesh20_delta_declines, open).
+  "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew. DONE 2026-12-08: aggregates by group, lattices (join cells killed and re-seeded, RSD), thresholds (counts re-emitted) go by delta; a change is gated by what it reaches (delta::Gate, adds and removes walked apart), not by what the program holds. Sweeps hold 3 / drop 3: 420 same + 9 same with some left, 143 declined, 0 different (base: 396 + 57, 24 crashed on PNEWS). Each decline left is said right or owed in models/engine/delta-declines.rofl (world delta_declines): owed = unknowns, dominance, dom lattices, derived_by read as facts, and the worlds evaluated in rounds of their own processes.").
+work_state(w_mesh20_delta_declines, done).
 work(w_mesh20_speed4,
   "Speed round 4 (owner 2026-12-05: after 2.0): a key filter per index, fewer batches. 2026-12-08: the key filter built (an arrangement's Bloom filter over all its batches) with the round's buffers kept: vs_platform 1 thread 412.5 -> 376.7 s (-8.7%, paired run), 6.19 -> 6.38 GB, same answer; fewer batches gives nothing (they pile up inside the one recursive layer, merging more costs more than it saves). Then: exec reads a relation's open flag beside its key and divides nothing on one process (-2.5%), and 8 rules of the JS model join their selective premise first (walk_seg, sel_param, rest_obj, spread_src, merge_src, enum_obj; -10.1%), found by counting looks per plan step: the planner's tie-break by constants read str_seg(S, K, dotdot) and may_be(P, lit, Key) first, 330 M looks with almost nothing found. All together against the base, paired: 491.0 -> 400.9 s (-18.3%), 6.17 -> 6.44 GB, same answer. Done, f_mesh_one_thread_looks_miss.").
 work_state(w_mesh20_speed4, done).
