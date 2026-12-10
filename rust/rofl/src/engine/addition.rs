@@ -604,7 +604,7 @@ impl Eval {
             if r.clause.head.temporal == Temporal::Next {
                 why.push("a rule taken out stages @next");
             }
-            if brk!("rule_out_agg_unrefused" => false; r.has_agg || r.has_thr) {
+            if r.has_agg || r.has_thr {
                 why.push("a rule taken out aggregates");
             }
             if self.lat.is_cell(head) || self.demand.on(head) || self.clo.closures.iter().any(|c| c.rel == head) || self.vc.vclosures.iter().any(|c| c.rel == head) {
@@ -629,14 +629,10 @@ impl Eval {
         }
         lost.sort_unstable();
         lost.dedup();
-        if brk!("rule_out_firings_kept" => false; true) {
-            self.withdraw_unswept(&lost, |r, _| gone.contains(&r));
-        } else {
-            lost.clear();
-        }
+        self.withdraw_unswept(&lost, |r, _| gone.contains(&r));
         let before = self.rules.clone();
         self.store.remove_many(rows);
-        if brk!("rule_out_unprepared" => false; true) && !self.reprepare_keeping_trees() {
+        if !self.reprepare_keeping_trees() {
             self.store.dirty = true;
             return Err("a closure answered from its tree is declared, dropped or answered another way".into());
         }

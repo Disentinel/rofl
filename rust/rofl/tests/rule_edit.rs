@@ -3,7 +3,7 @@
 //! relation, every book, and the `why` of each row), its watch's `changes` are the diff of `rows` before and after, and
 //! a rule taken out and loaded again comes back by delta. The programs read a rule's head under a negation, conclude a
 //! relation by two rules, and move the strata when a rule goes. A run in which a rule went by delta fewer than half the
-//! times fails. Planted: `rule_out_firings_kept` and `rule_out_unprepared` turn it red.
+//! times fails. Planted: `rule_out_unprepared` (the rule left in the text mesh is given) turns it red.
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Write};
