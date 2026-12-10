@@ -176,6 +176,11 @@ impl Set {
         self.frozen.iter().map(Vec::len).sum()
     }
 
+    /// Whether row `i` was taken out by a change.
+    pub fn dead(&self, i: usize) -> bool {
+        bit(&self.dead, i)
+    }
+
     /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.
     pub fn superseded(&self, i: usize) -> bool {
         if bit(&self.dead, i) {

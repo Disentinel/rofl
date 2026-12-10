@@ -273,7 +273,7 @@ impl<'a> Why<'a> {
     /// The shrug rows, `[target, reason, meta]`.
     fn shrugs(&self) -> Vec<[val::Val; 3]> {
         let Some(&rel) = self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return Vec::new() };
-        self.sets.iter().flat_map(|sh| (0..sh[rel].n).map(move |i| {
+        self.sets.iter().flat_map(|sh| (0..sh[rel].n).filter(move |&i| !sh[rel].dead(i)).map(move |i| {
             let r = sh[rel].row(i);
             [r[0], r[1], r[2]]
         })).collect()
@@ -403,6 +403,9 @@ impl<'a> Why<'a> {
         for sh in self.sets {
             let set = &sh[ag.of];
             for j in 0..set.n {
+                if set.dead(j) {
+                    continue;
+                }
                 let row = if set.w == 0 { &[][..] } else { set.row(j) };
                 if &row[..ag.group] == g {
                     let mut s = String::from("(");
@@ -541,6 +544,9 @@ impl<'a> Why<'a> {
             for sh in self.sets {
                 let set = &sh[ag.of];
                 for j in 0..set.n {
+                    if set.dead(j) {
+                        continue;
+                    }
                     let row = if set.w == 0 { &[][..] } else { set.row(j) };
                     members.push((row.to_vec(), crate::mesh::eval::fid(ag.of, row)));
                 }
@@ -551,6 +557,9 @@ impl<'a> Why<'a> {
             for sh in self.sets {
                 let set = &sh[ag.into];
                 for i in 0..set.n {
+                    if set.dead(i) {
+                        continue;
+                    }
                     let key = set.row(i);
                     if seen.insert(key[..ag.group].to_vec()) {
                         groups.push((key[..ag.group].to_vec(), Some(key[ag.group]).filter(|&v| v != crate::mesh::eval::unk())));
@@ -1280,6 +1289,9 @@ impl<'a> Why<'a> {
         for sh in self.sets {
             let set = &sh[of];
             for j in 0..set.n {
+                if set.dead(j) {
+                    continue;
+                }
                 let row = set.row(j);
                 if &row[..n] == g {
                     ms.push((0, row[n..].to_vec(), crate::mesh::eval::fid(of, row)));
@@ -1357,6 +1369,9 @@ impl<'a> Why<'a> {
             for sh in sets {
                 let s = &sh[of];
                 for j in 0..s.n {
+                    if s.dead(j) {
+                        continue;
+                    }
                     let r = if s.w == 0 { &[][..] } else { s.row(j) };
                     by.entry(r[..n].to_vec()).or_default().push(crate::mesh::eval::fid(of, r));
                 }
@@ -1671,7 +1686,7 @@ impl<'a> Why<'a> {
             let g = self.sets[w as usize][rel as usize].row(i as usize)[..ag.group].to_vec();
             let fs: Vec<u64> = self.sets.iter().flat_map(|sh| {
                 let set = &sh[ag.of];
-                (0..set.n).map(move |j| if set.w == 0 { &[][..] } else { set.row(j) }).filter(|r| r[..ag.group] == g[..]).map(|r| crate::mesh::eval::fid(ag.of, r)).collect::<Vec<_>>()
+                (0..set.n).filter(|&j| !set.dead(j)).map(move |j| if set.w == 0 { &[][..] } else { set.row(j) }).filter(|r| r[..ag.group] == g[..]).map(|r| crate::mesh::eval::fid(ag.of, r)).collect::<Vec<_>>()
             }).collect();
             let h = fs.into_iter().map(|f| self.height(f)).max().unwrap_or(0);
             self.heights.insert(f, h);
@@ -1994,6 +2009,9 @@ impl<'a> Why<'a> {
         for sh in self.sets {
             let set = &sh[ag.of];
             for j in 0..set.n {
+                if set.dead(j) {
+                    continue;
+                }
                 let r = set.row(j);
                 if r.len() > g.len() && r[..g.len()] == *g {
                     // the member is the fact of `p@count` its projection was read from
@@ -2034,6 +2052,9 @@ impl<'a> Why<'a> {
         for sh in self.sets {
             let set = &sh[fin];
             for j in 0..set.n {
+                if set.dead(j) {
+                    continue;
+                }
                 let r = set.row(j);
                 if r[..k] == row[..k] {
                     front.push(text(prog, rel, r));
