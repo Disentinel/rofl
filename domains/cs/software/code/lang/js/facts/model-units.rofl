@@ -236,7 +236,9 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", rest_a
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", rest_src).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", obj_rest).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", arr_rest).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", rest_obj).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", spread_of).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", spread_src).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", valued).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", call_like).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", nearest_v).
@@ -283,6 +285,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", merges
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", merge_member).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", merge_fn).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", merge_call).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", merge_src).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", sx_mwrite).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", keyed_store).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", keyed_obj).
@@ -468,6 +471,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", keylit
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", kxlit).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", kxkey).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", sel_sum).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", sel_param).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", mwrite_sum).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", mwrite_k).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", pf_keyed).
@@ -668,6 +672,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", gen_st
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", walked).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", iter_elem).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", walks).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", enum_obj).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", key_walk).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", plain_assign).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", bin_op).
@@ -1299,6 +1304,7 @@ unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", src_sha
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", site_shape).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", has_shape).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", walk).
+unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", walk_seg).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", resolved_import).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", builtin_canonical).
 unit_concludes("domains/cs/software/code/lang/js/rules/js-modules.rofl", resolved_builtin).
