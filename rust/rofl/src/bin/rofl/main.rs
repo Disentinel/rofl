@@ -163,6 +163,11 @@ fn main() {
     let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
     #[cfg(unix)]
     seed::init_spill();
+    // the kernel's policy is evaluated on mesh, as every world is
+    if std::env::var_os("ROFL_OLD_ENGINE").is_none() {
+        let _ = rofl::engine::POLICY_EVAL.set(mesh::policy);
+        let _ = rofl::engine::POLICY_PROFILE.set(mesh::policy_profile);
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));

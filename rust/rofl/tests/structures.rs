@@ -9,27 +9,38 @@
 //! lacking a pair or its diagonal). The report must
 //! propose exactly the right declarations and must list the near misses; the
 //! full text is `fixtures/structures_proof.report`, rewritten by
-//! `ROFL_BLESS_STRUCTURES=1 cargo test --test structures`.
+//! `ROFL_BLESS_STRUCTURES=1 cargo test --test structures`, over the rows of mesh.
 //!
 //! The same fixture is run by scripts/agg_breaks.ts with a fault planted in
 //! each check (`structures_*`), and the report must then differ.
-use rofl::session::Session;
-use rofl::structures::{propose, Options};
 use std::path::Path;
+use std::process::Command;
 
-fn report(file: &str, min_rows: usize) -> rofl::structures::Report {
-    let src = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(file)).unwrap();
-    let mut s = Session::fresh(200_000_000);
-    s.load(&src, None).unwrap();
-    s.evaluate().unwrap_or_else(|e| panic!("{}", rofl::describe(&e)));
-    s.eval.settle_provenance();
-    propose(&s.eval.store, &s.eval.h, &Options { min_rows })
+/// The report `rofl load --propose-structures` prints over a fixture.
+fn text(file: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(file);
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--propose-structures"]).arg(&path).env_remove("ROFL_OLD_ENGINE").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap()
+}
+
+struct Report {
+    proposals: Vec<String>,
+    near: Vec<String>,
+    saved: String,
+}
+
+fn report(file: &str) -> Report {
+    let t = text(file);
+    let after = |p: &str| t.lines().filter_map(|l| l.strip_prefix(p)).map(str::to_string).collect::<Vec<_>>();
+    let saved = t.lines().last().and_then(|l| l.split("the rows they stop storing: ").nth(1)).and_then(|l| l.split(", about").next()).unwrap_or("").to_string();
+    Report { proposals: after("propose "), near: after("near miss "), saved }
 }
 
 #[test]
 fn proposes_exactly_the_right_declarations() {
-    let r = report("structures_proof.facts", 2);
-    let decls: Vec<&str> = r.proposals.iter().map(|p| p.decl.as_str()).collect();
+    let r = report("structures_proof.facts");
+    let decls: Vec<&str> = r.proposals.iter().map(String::as_str).collect();
     let structures: Vec<&str> = decls.iter().copied().filter(|d| !d.starts_with("function ")).collect();
     assert_eq!(
         structures,
@@ -58,12 +69,12 @@ fn proposes_exactly_the_right_declarations() {
     for gone in ["tree link", "tree ring", "alias copy_miss", "function tag_of", "function link", "function owns", "ordered level", "sequence slot", "span trip", "span window(A, from B, to C) laminar", "equivalence buddy", "equivalence peer", "dag ring", "dag reach", "function reach", "tree prec", "function prec"] {
         assert!(!decls.iter().any(|d| d.starts_with(gone)), "{gone} proposed");
     }
-    assert_eq!((r.saved_rows, r.saved_firings), (37, 72));
+    assert_eq!(r.saved, "37 (72 derivations)");
 }
 
 #[test]
 fn lists_the_near_misses_with_their_facts() {
-    let r = report("structures_proof.facts", 2);
+    let r = report("structures_proof.facts");
     let has = |needle: &str| r.near.iter().any(|n| n.contains(needle));
     assert!(has("tree link(P, C). 1 child with two parents: d1 has parents b1 and c1"));
     assert!(has("tree ring(P, C). 1 cycle"));
@@ -81,7 +92,7 @@ fn lists_the_near_misses_with_their_facts() {
 
 #[test]
 fn the_text_is_the_committed_report() {
-    let text = report("structures_proof.facts", 2).render(2);
+    let text = text("structures_proof.facts");
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/structures_proof.report");
     if std::env::var("ROFL_BLESS_STRUCTURES").is_ok() {
         std::fs::write(&path, &text).unwrap();

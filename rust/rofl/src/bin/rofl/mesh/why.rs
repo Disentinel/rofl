@@ -111,7 +111,7 @@ pub fn text(prog: &Program, rel: usize, row: &[val::Val]) -> String {
 
 /// The asked fact in that text: spaces gone, `[main]` where it names no book.
 /// The why of each fact a past tick staged, as that tick said it: read where it is asked again.
-pub static PAST: std::sync::OnceLock<HashMap<String, String>> = std::sync::OnceLock::new();
+pub static PAST: crate::mesh::Slot<HashMap<String, String>> = crate::mesh::Slot::new();
 
 /// The relations a tag's order lattice holds, by their semiring: a why names the tag.
 pub static TAGS: std::sync::Mutex<std::collections::BTreeMap<String, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
@@ -1891,9 +1891,9 @@ impl<'a> Why<'a> {
     }
 
     /// The past tick's why of a fact it staged into a join.
-    fn staged(name: &str, book: &str, row: &[val::Val]) -> Option<&'static String> {
+    fn staged(name: &str, book: &str, row: &[val::Val]) -> Option<String> {
         let fact = format!("{name}[{book}]({})", row.iter().map(|x| canon_text(*x)).collect::<Vec<_>>().join(","));
-        PAST.get()?.get(&fact)
+        PAST.get()?.get(&fact).cloned()
     }
 
     /// A contribution to a join, `L@join`, by its least firing.
@@ -2041,7 +2041,7 @@ impl<'a> Why<'a> {
                 }
                 if (wt[0] & 0xffff_ffff) == AXIOM {
                     // a member a past tick staged, as that tick said it
-                    if let Some(t) = PAST.get().and_then(|m| m.get(&head)) {
+                    if let Some(t) = PAST.get().and_then(|m| m.get(&head).cloned()) {
                         let name = head.split('[').next().unwrap_or(&head).to_string();
                         self.line(depth + 1, &format!("#{} h=1 <= {name}@next @tick 0", k + 1));
                         for (j, l) in t.trim_end().lines().enumerate() {
@@ -2104,7 +2104,7 @@ impl<'a> Why<'a> {
         }
         // a fact a past tick staged, as that tick said it
         if (first[0] & 0xffff_ffff) == AXIOM {
-            if let Some(t) = PAST.get().and_then(|m| m.get(&head)) {
+            if let Some(t) = PAST.get().and_then(|m| m.get(&head).cloned()) {
                 // a leaf of the past is said again where it is read again
                 if !self.seen.insert(f) && t.trim_end().contains('\n') {
                     return self.line(depth, &format!("{head} [above]"));

@@ -19,18 +19,36 @@ struct Written {
 pub fn main(args: Vec<String>) {
     let json = args.iter().any(|a| a == "--json");
     let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
-    let (mut s, sources, stopped) = load::evaluate_for_explain(json, &args);
-    let all = s.eval.rule_costs(usize::MAX);
-    let mut all = all;
+    let (mut s, sources, stopped, profile) = load::evaluate_for_explain(json, &args);
+    let mut all = match &profile {
+        Some(p) => s.eval.rule_costs_of_profile(p),
+        None => s.eval.rule_costs(usize::MAX),
+    };
+    // on mesh the budget counts the facts a rule derived and the unknowns carried into what it concludes
+    let on_mesh = profile.is_some();
+    if on_mesh {
+        let by = crate::mesh::CARRIED_BY.lock().unwrap().clone();
+        let heads: Vec<(Sym, String)> = all.iter().filter_map(|c| s.eval.rules.iter().find(|r| r.id == c.rule).map(|r| (c.rule, format!("{}[{}]", s.eval.h.name(r.clause.head.rel), s.eval.h.canon(r.clause.head.persp))))).collect();
+        for c in all.iter_mut() {
+            let Some((_, head)) = heads.iter().find(|h| h.0 == c.rule) else { continue };
+            let share = heads.iter().filter(|h| &h.1 == head).count().max(1) as u64;
+            c.budget = c.new + by.get(head).copied().unwrap_or(0) / share;
+        }
+    }
+    let carried: i64 = if on_mesh { crate::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 } else { s.eval.carried_steps() };
     if stopped.is_some() {
         // (at a wall, the rules that ran the world into it first: by the steps the budget counted for them)
         all.sort_by(|a, b| b.budget.cmp(&a.budget).then(b.work.cmp(&a.work)));
-    } else if s.eval.carried_steps() > 0 {
+    } else if carried > 0 {
         // (a carry of what is not known reads no rows the premises count: its steps are the budget's alone)
         all.sort_by_key(|c| std::cmp::Reverse(c.work + c.budget));
     }
     // (a carry of what is not known begins where a rule was holed: a builtin's fault, a promise withdrawn)
-    let holes: Vec<(Sym, Sym)> = s.eval.rule_holes().into_iter().filter(|_| s.eval.carried_steps() > 0).collect();
+    let holes: Vec<(Sym, Sym)> = if on_mesh {
+        crate::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).filter(|_| carried > 0).collect()
+    } else {
+        s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
+    };
     let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).collect();
     let at = written(&mut s, &sources, &named);
     let total: u64 = all.iter().map(|c| c.work).sum();
@@ -38,7 +56,7 @@ pub fn main(args: Vec<String>) {
     let made: u64 = all.iter().map(|c| c.new).sum();
     let rules: Vec<serde_json::Value> = all.iter().take(5).map(|c| said(&s.eval.h, c, at.get(&c.rule), c.work * made.max(1) > total * c.new.max(1))).collect();
     let facts = s.eval.store.len_ids();
-    let (budget, carried): (u64, i64) = (all.iter().map(|c| c.budget).sum(), s.eval.carried_steps());
+    let budget: u64 = all.iter().map(|c| c.budget).sum();
     if json {
         let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
         println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules }));

@@ -414,7 +414,7 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
         (Some(b), Some(p)) => Some(b.min(p as usize)),
         (b, p) => b.or(p.map(|p| p as usize)),
     };
-    let new = rofl::brk!("kept_shared_temp" => format!("{kept}.new"); format!("{kept}.{}.new", std::process::id()));
+    let new = format!("{kept}.{}.new", std::process::id());
     let bytes = match s.keep_volume_as(&new, note, bound, chain) {
         Ok(n) => n as u64,
         Err(e) if part.is_some() && e.to_string() == rofl::arena::TOO_LARGE => return Err(rofl::arena::TOO_LARGE.into()),
@@ -450,7 +450,7 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
         sweep_orphans(dir);
         fits(kept, bytes)?;
     }
-    let new = format!("{kept}.{}.part", std::process::id());
+    let new = rofl::brk!("kept_shared_temp" => format!("{kept}.part"); format!("{kept}.{}.part", std::process::id()));
     crate::mesh::image::write_words(&new, words).map_err(|e| {
         let _ = std::fs::remove_file(&new);
         format!("{kept}: {e}")
@@ -694,6 +694,25 @@ pub fn moved(r: &Record, this_build: bool) -> Option<String> {
         return Some(format!("{} {} missing", list(missing.clone()), if missing.len() == 1 { "is" } else { "are" }));
     }
     (!changed.is_empty()).then(|| format!("{} changed since it was kept", list(changed)))
+}
+
+/// The files read by a kept world whose text changed since, where nothing else it was kept from moved (no file
+/// gone, the engine, its environment and the directory the same): what a delta takes. None where something else moved.
+pub fn changed(r: &Record, keep: impl Fn(&str) -> bool) -> Option<Vec<String>> {
+    if r.engine_env_hold(true).is_some() {
+        return None;
+    }
+    if r.cwd.as_ref().is_some_and(|cwd| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default() != *cwd) {
+        return None;
+    }
+    let mut out = Vec::new();
+    for (p, _) in r.read.iter().filter(|(p, s)| keep(p) && !holds(p, s)) {
+        if stamp(Path::new(p)) == "gone" {
+            return None;
+        }
+        out.push(shown(p));
+    }
+    Some(out)
 }
 
 /// Whether what `moved` said is a file gone: a run computing anew would only fail to read it.
