@@ -22,7 +22,7 @@ pub struct Why<'a> {
     out: String,
     heights: HashMap<u64, u32>,
     /// The current engine's world with what was derived, which says why a negated fact does not hold.
-    session: Option<&'a mut rofl::session::Session>,
+    session: Option<&'a mut crate::session::Session>,
     /// Where only asked which relations its negations name: those, and no negation's text.
     negs: Option<std::rc::Rc<std::cell::RefCell<Vec<usize>>>>,
     /// The aggregate about to be told, as its rule reads it here.
@@ -48,6 +48,8 @@ pub struct Why<'a> {
     settled: HashSet<u64>,
     /// Every fact's height settled at once.
     whole: bool,
+    /// Where the plan's `site[fixpointplan]` places each value: `File:Line`.
+    sites: Option<HashMap<val::Val, String>>,
     /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
     lowered: HashSet<u64>,
 }
@@ -212,12 +214,12 @@ fn normal(ask: &str) -> String {
 }
 
 impl<'a> Why<'a> {
-    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
+    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why::with(prog, sets, At::of(sets), session)
     }
 
-    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut rofl::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, lowered: HashSet::default() }
+    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -237,7 +239,9 @@ impl<'a> Why<'a> {
 
     /// The answer, and whether the fact holds.
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
-        let want = normal(ask);
+        // (a set is asked by its value: the world holds it in one spelling)
+        let spelled = if ask.contains("set(") { self.session.as_deref_mut().and_then(|s| s.spelled(ask)) } else { None };
+        let want = normal(spelled.as_deref().unwrap_or(ask));
         self.query = want.clone();
         if let Some(s) = self.session.as_deref_mut() {
             s.eval.renames_from(0);
@@ -294,10 +298,10 @@ impl<'a> Why<'a> {
         let say = |r: &[val::Val; 3]| -> String {
             let reason = d.text(r[1]).unwrap_or_default();
             let mut meta = pretty(r[2]);
-            if let Some(t) = d.text(r[2]).as_deref().and_then(rofl::shrug::cause_text) {
+            if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
                 meta = format!("{meta}, {t}");
             }
-            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), rofl::shrug::reason_text(&reason).unwrap_or(""))
+            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
         };
         let mut out = say(row) + "\n";
         out.push_str(&self.widened_lines(row[0], "  "));
@@ -2118,6 +2122,32 @@ impl<'a> Why<'a> {
     }
 
     /// The pair of a walked closure a question names.
+    /// Where the plan's `site[fixpointplan](Rel, Book)` places a value: the other places of the first row of
+    /// `Rel[Book]` it is the first of, joined by `:` (`at[tree](N, File, Line)`: `File:Line`).
+    fn site(&mut self, v: val::Val) -> Option<String> {
+        if self.sites.is_none() {
+            let d = val::dict();
+            let text = |v: val::Val| {
+                let mut s = String::new();
+                d.show(v, &mut s);
+                s.trim_matches('"').to_string()
+            };
+            let rows = |name: &str, arity: usize| -> Vec<val::Val> {
+                let Some(r) = self.prog.rels.iter().position(|r| r.name == name && r.arity == arity) else { return Vec::new() };
+                self.sets.iter().flat_map(|w| w[r].rows[..w[r].n * w[r].w].to_vec()).collect()
+            };
+            let mut at: HashMap<val::Val, String> = HashMap::default();
+            for s in rows("site[fixpointplan]", 2).chunks(2) {
+                let name = format!("{}[{}]", text(s[0]), text(s[1]));
+                for r in rows(&name, 3).chunks(3) {
+                    at.entry(r[0]).or_insert_with(|| format!("{}:{}", text(r[1]), text(r[2])));
+                }
+            }
+            self.sites = Some(at);
+        }
+        self.sites.as_ref().and_then(|m| m.get(&v).cloned())
+    }
+
     fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
         let name = want.split('(').next()?;
         let (t, def) = self.prog.trees.iter().enumerate().find(|(_, d)| self.prog.rels[d.rel].name == name)?;
@@ -2181,6 +2211,11 @@ impl<'a> Why<'a> {
             }
         }
         let head = self.show(f);
+        // a fact of a book the plan cuts is a lemma: its proof is the lower stage's, told by `why all`
+        if !all && self.prog.lemma.get(rel as usize).copied().unwrap_or(false) {
+            let at = self.row(f).unwrap_or_default().into_iter().find_map(|v| self.site(v));
+            return self.line(depth, &format!("{head} [lemma{}]", at.map(|a| format!(" {a}")).unwrap_or_default()));
+        }
         let mut wits = self.wits(f);
         // a fact given and derived is told by a derivation that does not rest on itself, as the current engine's
         // firings are
@@ -2716,7 +2751,7 @@ impl At {
     pub fn of(sets: &[Vec<Set>]) -> std::sync::Arc<At> {
         let n: usize = sets.iter().flat_map(|sh| sh.iter().map(|s| s.n)).sum();
         // a value held live somewhere stands for its superseded copies: sorted before them, the first kept
-        let mut v: Vec<[u64; 2]> = rofl::arena::appended(|| Vec::with_capacity(n));
+        let mut v: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(n));
         for (w, sh) in sets.iter().enumerate() {
             for (rel, set) in sh.iter().enumerate() {
                 for i in 0..set.n {

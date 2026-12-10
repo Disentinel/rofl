@@ -27,7 +27,7 @@ pub fn main(args: Vec<String>) {
     // on mesh the budget counts the facts a rule derived and the unknowns carried into what it concludes
     let on_mesh = profile.is_some();
     if on_mesh {
-        let by = crate::mesh::CARRIED_BY.lock().unwrap().clone();
+        let by = rofl::mesh::CARRIED_BY.lock().unwrap().clone();
         let heads: Vec<(Sym, String)> = all.iter().filter_map(|c| s.eval.rules.iter().find(|r| r.id == c.rule).map(|r| (c.rule, format!("{}[{}]", s.eval.h.name(r.clause.head.rel), s.eval.h.canon(r.clause.head.persp))))).collect();
         for c in all.iter_mut() {
             let Some((_, head)) = heads.iter().find(|h| h.0 == c.rule) else { continue };
@@ -35,7 +35,7 @@ pub fn main(args: Vec<String>) {
             c.budget = c.new + by.get(head).copied().unwrap_or(0) / share;
         }
     }
-    let carried: i64 = if on_mesh { crate::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 } else { s.eval.carried_steps() };
+    let carried: i64 = if on_mesh { rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 } else { s.eval.carried_steps() };
     if stopped.is_some() {
         // (at a wall, the rules that ran the world into it first: by the steps the budget counted for them)
         all.sort_by(|a, b| b.budget.cmp(&a.budget).then(b.work.cmp(&a.work)));
@@ -45,7 +45,7 @@ pub fn main(args: Vec<String>) {
     }
     // (a carry of what is not known begins where a rule was holed: a builtin's fault, a promise withdrawn)
     let holes: Vec<(Sym, Sym)> = if on_mesh {
-        crate::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).filter(|_| carried > 0).collect()
+        rofl::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).filter(|_| carried > 0).collect()
     } else {
         s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
     };

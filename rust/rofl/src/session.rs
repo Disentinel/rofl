@@ -790,10 +790,7 @@ impl Session {
     /// `retract_set_delta` of the base facts `queries` name, each a ground literal. Refused whole, the world untouched,
     /// when one names no fact or a derived one.
     pub fn retract_queries_delta(&mut self, queries: &[&str]) -> Result<Result<crate::engine::AddDelta, String>, String> {
-        let mut ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
-        if brk!("edit_last_kept" => true; false) {
-            ids.pop();
-        }
+        let ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
         self.retract_set_delta(&ids)
     }
 
@@ -1219,6 +1216,25 @@ impl Session {
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
     pub fn tick(&mut self) -> Result<TickOutcome, Halt> {
+        // (on mesh a tick is the world run for one tick more, as `rofl load --ticks` runs it; one that stages nothing
+        // does not advance)
+        #[cfg(not(feature = "old_engine"))]
+        {
+            if self.eval.store.dirty || self.eval.held.is_none() {
+                self.evaluate()?;
+            }
+            let at = self.eval.mesh_tick_at;
+            self.eval.mesh_ticks += 1;
+            self.eval.store.dirty = true;
+            let e = self.evaluate()?;
+            let advanced = self.eval.mesh_tick_at > at;
+            if !advanced {
+                self.eval.mesh_ticks -= 1;
+            }
+            self.eval.store.tick = self.eval.mesh_tick_at;
+            return Ok(TickOutcome { advanced, quiescent: !advanced, partial: e.partial });
+        }
+        #[allow(unreachable_code)]
         let r = self.eval.tick_advance();
         STEPS.fetch_add(self.eval.steps, std::sync::atomic::Ordering::Relaxed);
         r
@@ -1927,13 +1943,25 @@ impl Session {
     /// language, as `ask` is: a caller who can write a rule can write a why.
     pub fn why(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
+        if let Some(t) = self.held_why(query, false) {
+            return Ok(t);
+        }
         self.eval.why_text(&lit, Some(query))
+    }
+
+    /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
+    fn held_why(&mut self, query: &str, all: bool) -> Option<String> {
+        let h = self.eval.held.clone()?;
+        h.why(self, query, all).filter(|(_, holds)| *holds).map(|(t, _)| t)
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
     /// where `why` prints a digest of the first `WHY_MEMBERS`.
     pub fn why_all(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
+        if let Some(t) = self.held_why(query, true) {
+            return Ok(t);
+        }
         self.eval.store.lemma_cut = None;
         let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
         self.unfold_lemmas(text)
@@ -2177,6 +2205,12 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
+        let d = WhynotBounds::default();
+        if let Some(h) = self.eval.held.clone().filter(|_| b.max_depth == d.max_depth && b.max_nodes == d.max_nodes) {
+            if let Some(r) = h.whynot(self, query, b.all) {
+                return Ok(r);
+            }
+        }
         match self.eval.whynot_text(&lit, b, Some(query.trim())) {
             Ok(r) => Ok(r),
             Err(h @ Halt::Budget(..)) => Ok((false, describe(&h))),
@@ -2248,6 +2282,14 @@ impl Session {
 
     fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         self.eval.parse_lit(query)
+    }
+
+    /// A question's literal in its one spelling (a set's members in order, once each), as the world holds it.
+    pub fn spelled(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        let mut out = String::new();
+        reflect::canon_lit(&self.eval.h, &lit, &mut out);
+        Some(out.strip_suffix("@now").map(String::from).unwrap_or(out))
     }
 
     fn lit_terms(&mut self, l: &rofl_parse::Lit) -> Result<(Sym, Sym, Vec<Term>), String> {

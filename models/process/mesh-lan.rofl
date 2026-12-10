@@ -1,5 +1,5 @@
 -- models/process/mesh-lan.rofl — whether the nodes of one world find each other in the local network (ROFL_STORE=lan,
--- src/bin/rofl/lan.rs), and where not, which node does not hear which and why. Each node says on UDP broadcast that
+-- src/lan.rs), and where not, which node does not hear which and why. Each node says on UDP broadcast that
 -- it listens; a node that hears a broadcast answers it straight to the node that said it. A machine is on a network;
 -- what stands in the way is said of it: its firewall closed to what comes in, a network address it sits behind (WSL2
 -- without mirrored networking), broadcasts it does not take in (a phone with its screen off). A setup is a set of

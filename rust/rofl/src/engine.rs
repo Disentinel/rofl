@@ -696,6 +696,13 @@ pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// `arena::appended`) lies on disk, its pages the system's to write back and read again; the tables, written
 /// anywhere, stay in the heap.
 pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
+
+/// Whether the block at a pointer lives in a file on disk; set by the binary that owns the allocator (bin/rofl/seed.rs).
+pub static ON_DISK: std::sync::OnceLock<fn(*const u8) -> bool> = std::sync::OnceLock::new();
+
+pub fn on_disk(p: *const u8) -> bool {
+    ON_DISK.get().is_some_and(|f| f(p))
+}
 pub static DATA_ON_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The bytes of columns the wall moved to disk.
 pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -711,7 +718,7 @@ pub fn watch_every_ms() -> u64 {
     *MS.get_or_init(|| std::env::var("ROFL_WATCH_MS").ok().and_then(|v| v.parse().ok()).filter(|&m| m > 0).unwrap_or(20))
 }
 
-/// THE SPILL (the mesh engine; bin/rofl/seed.rs, bin/rofl/mesh/spill.rs). Past the memory it may use, a world is not
+/// THE SPILL (the mesh engine; bin/rofl/seed.rs, mesh/spill.rs). Past the memory it may use, a world is not
 /// stopped while there is disk: what it wrote once and only reads after (a column, `arena::appended`) goes to files
 /// of the spill directory mapped shared, whose pages the system writes back, drops and reads again, and the heap
 /// keeps the rest. The bytes the spill ever wrote, the bytes on disk now and at most.
@@ -958,6 +965,13 @@ pub struct Eval {
     whole: Option<Rc<layer::Whole>>,
     /// What the last whole evaluation left unknown, for the full pass under way to carry on from what it keeps.
     kept_carry: Option<Rc<layer::Carried>>,
+    /// the world mesh evaluated, kept for the questions asked of it (`why`, `whynot`), until the next evaluation
+    pub held: Option<std::sync::Arc<crate::mesh::held::Held>>,
+    /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
+    pub mesh_ticks: u32,
+    pub mesh_tick_at: u32,
+    /// handed to mesh as a world of its own (not the kernel's policy): its walls and mode go with it
+    pub mesh_world: bool,
     /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
     stage_pass: StagePass,
     /// The component of relations a pages pass is in, and the one a resumed pass starts from.
@@ -2550,6 +2564,10 @@ impl Eval {
             shrug_readers: HashSet::new(),
             whole: None,
             kept_carry: None,
+            held: None,
+            mesh_ticks: 0,
+            mesh_tick_at: 0,
+            mesh_world: false,
             stage_pass: StagePass::Whole,
             pages_at: 0,
             pages_mark: None,
@@ -3401,12 +3419,25 @@ impl Eval {
             Ok(sub) => (sub, Ok(false)),
             Err(h) => {
                 let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
-                match POLICY_EVAL.get() {
+                match policy_eval() {
                     Some(f) => {
                         let h = std::mem::take(&mut sub.h);
                         self.kernel_unrun = Some(Rc::new(sub.clone()));
-                        sub.h = h;
-                        (f(sub), Ok(false))
+                        // (without the old evaluator the refusal of the policy's world is the program's, said as a
+                        // diagnostic: the caller is a library's, not a process mesh may end)
+                        #[cfg(not(feature = "old_engine"))]
+                        {
+                            sub.h = h.clone();
+                            match handed(f, sub) {
+                                Ok(e) => (e, Ok(false)),
+                                Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
+                            }
+                        }
+                        #[cfg(feature = "old_engine")]
+                        {
+                            sub.h = h;
+                            (f(sub), Ok(false))
+                        }
                     }
                     None => {
                         let res = sub.run().map(|o| o.partial);
@@ -3420,6 +3451,8 @@ impl Eval {
         let err = match res {
             Ok(false) => None,
             Ok(true) => Some(format!("safety.rofl did not settle: its budget of {POLICY_BUDGET} steps ran out")),
+            #[cfg(not(feature = "old_engine"))]
+            Err(Halt::Strat(m, _)) => Some(m),
             Err(e) => Some(format!("safety.rofl did not settle: {e:?}")),
         };
         if let Some(e) = &err {
@@ -3429,7 +3462,7 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() && POLICY_EVAL.get().is_none() {
+        if err.is_none() && policy_eval().is_none() {
             self.safety_kept = Some(sub);
         }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
@@ -3848,6 +3881,20 @@ impl Eval {
     /// descending pass that narrows them (`narrow_descend`) and the
     /// evaluation again with what it found.
     pub fn run(&mut self) -> Result<Outcome, Halt> {
+        // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
+        #[cfg(not(feature = "old_engine"))]
+        if let Some(f) = policy_eval() {
+            // (what mesh handed back before is its answer, not the world's facts: the world is given again without it)
+            let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+            self.store.remove_many(&derived);
+            // (the names stay with the caller, for what it says of a refusal)
+            let h = self.h.clone();
+            let mut given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
+            given.mesh_world = true;
+            *self = handed(f, given)?;
+            self.store.dirty = false;
+            return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
+        }
         let (kept, again) = self.finished_layer();
         self.kept_carry = self.whole.take().and_then(|w| w.carry.clone());
         self.again = again;
@@ -3907,6 +3954,8 @@ impl Eval {
     }
 
     fn run_pass(&mut self) -> Result<Outcome, Halt> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
         // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
         // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
         if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
@@ -5356,6 +5405,8 @@ impl Eval {
     /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
     /// then advance if not quiescent.
     pub fn tick_advance(&mut self) -> Result<TickOutcome, Halt> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
         if self.ensure()? {
             return Ok(TickOutcome {
                 advanced: false,
@@ -14983,10 +15034,41 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 /// hands it back holding what the policy derives. Unset, this engine evaluates it.
 pub type PolicyEval = fn(Eval) -> Eval;
 pub static POLICY_EVAL: std::sync::OnceLock<PolicyEval> = std::sync::OnceLock::new();
+
+/// What a path of the old engine's evaluator says in a build without it (cargo feature `old_engine`).
+pub const OLD_ENGINE_ABSENT: &str = "the old engine's evaluator is not in this build (cargo feature old_engine): this path is to evaluate on mesh";
 /// That engine's profile of the policy, evaluated again: the profile's facts, censused under the book `safety`, and
 /// the store handed back.
 pub type PolicyProfile = fn(Eval) -> (Eval, String);
 pub static POLICY_PROFILE: std::sync::OnceLock<PolicyProfile> = std::sync::OnceLock::new();
+
+/// `e` evaluated by `f` (mesh): a world it refuses is the refusal, as the run of a process of its own says it.
+#[cfg(not(feature = "old_engine"))]
+fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(e))) {
+        Ok(e) => Ok(e),
+        Err(p) => match p.downcast::<crate::mesh::Quit>() {
+            Ok(q) if q.0 == 70 => Err(Halt::Bug(q.1)),
+            Ok(q) => Err(Halt::Strat(q.1.strip_prefix("refused: ").unwrap_or(&q.1).to_string(), String::new())),
+            Err(p) => std::panic::resume_unwind(p),
+        },
+    }
+}
+
+/// The engine that evaluates: mesh, unless the old evaluator is built in and the binary did not hand mesh over.
+pub fn policy_eval() -> Option<PolicyEval> {
+    #[cfg(not(feature = "old_engine"))]
+    return Some(crate::mesh::policy);
+    #[cfg(feature = "old_engine")]
+    POLICY_EVAL.get().copied()
+}
+
+pub fn policy_profile() -> Option<PolicyProfile> {
+    #[cfg(not(feature = "old_engine"))]
+    return Some(crate::mesh::policy_profile);
+    #[cfg(feature = "old_engine")]
+    POLICY_PROFILE.get().copied()
+}
 
 pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
     let clauses = dense_clauses(h, src).expect("kernel dense program");

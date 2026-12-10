@@ -1,6 +1,7 @@
 //! WHAT CROSSES A TICK, AT SCALE: the provenance a boundary keeps for a cell
 //! and `why` of a carried cell cost what the cells and their members are, not
 //! their product with the firings that cite them or the rows `why` reads.
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::path::Path;
 

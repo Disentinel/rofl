@@ -5,8 +5,8 @@ use crate::mesh::plan::Program;
 use crate::mesh::HashMap;
 use crate::mesh::store::Set;
 use crate::mesh::val::{self, Entry, Val};
-use rofl::session::Session;
-use rofl::term::{Heap, Term};
+use crate::session::Session;
+use crate::term::{Heap, Term};
 
 pub fn term(s: &mut Session, v: Val) -> Term {
     term_in(&mut s.eval.h, v)
@@ -226,9 +226,9 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
     for (id, rel, row) in carried {
         let Some(&p) = nexts.get(&(rel.clone(), row)) else { continue };
         let rule = s.eval.h.intern(&format!("{}@next", rel.split('[').next().unwrap_or(&rel)));
-        s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems: vec![rofl::store::PremRef::Fact(p)] });
+        s.eval.store.support(id, crate::store::Witness { rule, tick: 0, prems: vec![crate::store::PremRef::Fact(p)] });
     }
-    let rule_syms: Vec<rofl::term::Sym> = prog.rules.iter().map(|r| s.eval.h.intern(r.text.split_whitespace().next().unwrap_or("?"))).collect();
+    let rule_syms: Vec<crate::term::Sym> = prog.rules.iter().map(|r| s.eval.h.intern(r.text.split_whitespace().next().unwrap_or("?"))).collect();
     let support = |s: &mut Session, id: u32, skip: usize, w: &[u64]| {
         if ((w[0] & 0xffff_ffff) as usize) >= prog.rules.len() {
             return;
@@ -245,14 +245,14 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
             }
             if n >= skip {
                 if let Some(&p) = ids.get(&w[k]) {
-                    prems.push(rofl::store::PremRef::Fact(p));
+                    prems.push(crate::store::PremRef::Fact(p));
                 }
-                prems.extend(members.get(&w[k]).into_iter().flatten().map(|&p| rofl::store::PremRef::Fact(p)));
+                prems.extend(members.get(&w[k]).into_iter().flatten().map(|&p| crate::store::PremRef::Fact(p)));
             }
             k += 1;
             n += 1;
         }
-        s.eval.store.support(id, rofl::store::Witness { rule, tick: 0, prems });
+        s.eval.store.support(id, crate::store::Witness { rule, tick: 0, prems });
     };
     for (id, skip, w) in member_firings {
         support(s, id, skip, &w);
@@ -299,7 +299,7 @@ pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) 
         Ok(l) => l,
         Err(e) => return (format!("refused: {e}\n"), false),
     };
-    let b = rofl::engine::WhynotBounds { all, max_depth: depth, ..Default::default() };
+    let b = crate::engine::WhynotBounds { all, max_depth: depth, ..Default::default() };
     match s.eval.whynot_text(&lit, &b, Some(q.trim())) {
         Ok((holds, text)) => (format!("{text}\n\n"), holds),
         Err(h) => (format!("{h:?}\n\n"), false),

@@ -5,6 +5,7 @@
 //! `shape_verdict[main]` beside the derived `shape_verdict[audit]`) does not stop the delta. And A REFUSAL TOUCHES
 //! NOTHING: the set's pass decides it cannot hold the delta before it takes a fact out, so the store, its version and
 //! a watch on it are as they were (planted: `retract_decided_late`).
+#![cfg(feature = "old_engine")]
 use rofl::session::{Retraction, Session};
 
 const BUDGET: i64 = 200_000_000;

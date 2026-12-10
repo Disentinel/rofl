@@ -5,6 +5,7 @@
 //! own piece, on four threads. The two must agree byte for byte, `canonical_state`, the staged facts and the steps,
 //! and a world cut by a wall must be cut where it was. The premises the threads took are counted, so a path that
 //! quietly stopped taking them fails here too.
+#![cfg(feature = "old_engine")]
 mod common;
 use common::{build, first_diff, state, worlds, BUDGET};
 use rofl::engine::Split;

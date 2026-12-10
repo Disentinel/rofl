@@ -429,6 +429,12 @@ impl Eval {
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
+        // (on mesh the world is evaluated again; what refuses the addition still refuses it, and says so)
+        #[cfg(not(feature = "old_engine"))]
+        return Err(match self.check_wants() {
+            Err(h) => crate::describe(&h),
+            Ok(_) => crate::engine::OLD_ENGINE_ABSENT.into(),
+        });
         let fresh: HashSet<Sym> = new_rules.iter().copied().collect();
         let added = &self.kernel_declared(added, &fresh);
         let mut from: HashSet<Sym> = added.iter().map(|f| self.store.rec(*f).rel).collect();
@@ -503,6 +509,8 @@ impl Eval {
     /// negation over it hold; a cell a member of which went is asked again at its key. Nothing is fired whole that
     /// the change does not reach. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn retract_set(&mut self, facts: &[FactId], doomed: &[FactId]) -> Result<AddDelta, String> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
         if facts.is_empty() {
             return Ok(AddDelta::default());
         }
@@ -581,6 +589,8 @@ impl Eval {
     /// the program is prepared again before the levels run, so nothing fires the rules again. The rows always go;
     /// `Err(reason)` leaves the store dirty, and the caller evaluates again.
     pub fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
+        #[cfg(not(feature = "old_engine"))]
+        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| gone.contains(&r.id)).cloned().collect();
         let mut why = self.addition_refusals();
         if self.prov.no_witness {
@@ -594,7 +604,7 @@ impl Eval {
             if r.clause.head.temporal == Temporal::Next {
                 why.push("a rule taken out stages @next");
             }
-            if brk!("rule_out_agg_unrefused" => false; r.has_agg || r.has_thr) {
+            if r.has_agg || r.has_thr {
                 why.push("a rule taken out aggregates");
             }
             if self.lat.is_cell(head) || self.demand.on(head) || self.clo.closures.iter().any(|c| c.rel == head) || self.vc.vclosures.iter().any(|c| c.rel == head) {
@@ -619,14 +629,10 @@ impl Eval {
         }
         lost.sort_unstable();
         lost.dedup();
-        if brk!("rule_out_firings_kept" => false; true) {
-            self.withdraw_unswept(&lost, |r, _| gone.contains(&r));
-        } else {
-            lost.clear();
-        }
+        self.withdraw_unswept(&lost, |r, _| gone.contains(&r));
         let before = self.rules.clone();
         self.store.remove_many(rows);
-        if brk!("rule_out_unprepared" => false; true) && !self.reprepare_keeping_trees() {
+        if !self.reprepare_keeping_trees() {
             self.store.dirty = true;
             return Err("a closure answered from its tree is declared, dropped or answered another way".into());
         }

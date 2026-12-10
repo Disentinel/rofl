@@ -337,6 +337,8 @@ check[checks]("rust/rofl/tests/threshold.rs", "a_member_founded_by_its_other_der
 check[checks]("rust/rofl/tests/threshold.rs", "a_deep_recursive_quorum_costs_steps_linear_in_its_depth", test).
 check[checks]("rust/rofl/tests/tick_scale.rs", "a_cell_cited_by_many_firings_is_walked_once_at_the_boundary", test).
 check[checks]("rust/rofl/tests/tick_scale.rs", "why_of_a_carried_cell_reads_the_past_rows_once", test).
+check[checks]("rust/rofl/tests/ticks.rs", "a_session_ticks_until_nothing_new_is_staged", test).
+check[checks]("rust/rofl/tests/ticks.rs", "load_runs_the_ticks_a_fact_of_no_arguments_staged", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_closure_answered_from_its_tree_concludes_what_its_rules_conclude", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_closure_that_keeps_witnesses_is_answered_from_its_tree_and_says_what_its_rules_say", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_leaves_the_world_a_fresh_evaluation_holds", test).
@@ -367,6 +369,7 @@ check[checks]("rust/rofl/tests/why_bins.rs", "serve_clamps_whynot_bounds_and_ref
 check[checks]("rust/rofl/tests/why_bins.rs", "load_bounds_every_whynot_and_refuses_a_bound_that_is_not_an_integer", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "load_refuses_a_numeric_flag_that_does_not_parse", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "the_question_verbs_answer_as_load_does", test).
+check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
@@ -1200,6 +1203,7 @@ test_file[checks]("rust/rofl/tests/sub_scale.rs").
 test_file[checks]("rust/rofl/tests/tag_scale.rs").
 test_file[checks]("rust/rofl/tests/threshold.rs").
 test_file[checks]("rust/rofl/tests/tick_scale.rs").
+test_file[checks]("rust/rofl/tests/ticks.rs").
 test_file[checks]("rust/rofl/tests/tree.rs").
 test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").

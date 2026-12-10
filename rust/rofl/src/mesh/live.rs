@@ -153,8 +153,7 @@ impl Live {
             Some(p) => self.listen(p, idle, &mut temps),
             #[cfg(not(unix))]
             Some(_) => {
-                eprintln!("live: a socket is a Unix one");
-                std::process::exit(2);
+                super::quit(2, "live: a socket is a Unix one".into());
             }
         }
         for t in temps {
@@ -168,8 +167,7 @@ impl Live {
         let l = match std::os::unix::net::UnixListener::bind(p) {
             Ok(l) => l,
             Err(e) => {
-                eprintln!("live: {p}: {e}");
-                std::process::exit(2);
+                super::quit(2, format!("live: {p}: {e}"));
             }
         };
         let _ = l.set_nonblocking(true);

@@ -451,7 +451,7 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
         fits(kept, bytes)?;
     }
     let new = rofl::brk!("kept_shared_temp" => format!("{kept}.part"); format!("{kept}.{}.part", std::process::id()));
-    crate::mesh::image::write_words(&new, words).map_err(|e| {
+    rofl::mesh::image::write_words(&new, words).map_err(|e| {
         let _ = std::fs::remove_file(&new);
         format!("{kept}: {e}")
     })?;

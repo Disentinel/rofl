@@ -4,8 +4,8 @@
 
 use crate::mesh::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
 use crate::mesh::val::{self, Val};
-use rofl::reflect::{BodyElem, Lit, Temporal};
-use rofl::term::{Heap, TermK};
+use crate::reflect::{BodyElem, Lit, Temporal};
+use crate::term::{Heap, TermK};
 use std::collections::{BTreeMap, BTreeSet};
 use crate::mesh::HashMap;
 
@@ -18,10 +18,12 @@ pub struct World {
     /// The order lattices: relation, arity, operation.
     pub lattices: Vec<(String, usize, String)>,
     /// The current engine's world, loaded and not evaluated: a whynot walks its rules over what was derived.
-    pub session: rofl::session::Session,
+    pub session: crate::session::Session,
     /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
     /// reads: the current engine lets them go with the book, so the world's answer has none of them.
     pub let_go: BTreeSet<String>,
+    /// The relations the lower stage concludes: their facts are lemmas, as the current engine says them in a why.
+    pub lemmas: BTreeSet<String>,
     /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
     pub wfs: Option<Wfs>,
     /// The dominance rules of the subsumptive relations.
@@ -56,7 +58,7 @@ pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
-/// THE PROMISES BROKEN, as the current engine words the first (`rofl::structure`): a function's key with two values,
+/// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
 /// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
 /// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
 fn tree_holds(rows: &[&[Val]]) -> bool {
@@ -196,7 +198,7 @@ fn lits<'a>(b: &'a [BodyElem], out: &mut Vec<&'a Lit>) {
 
 /// A head whose book is a variable no premise's book binds, but a premise's argument of the base facts does: the
 /// variable, and the atoms that argument holds.
-fn data_books(h: &Heap, c: &rofl::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>, declared: &BTreeSet<String>) -> Option<(u32, BTreeSet<String>, bool)> {
+fn data_books(h: &Heap, c: &crate::reflect::Clause, by: &BTreeMap<(String, usize), Vec<Val>>, declared: &BTreeSet<String>) -> Option<(u32, BTreeSet<String>, bool)> {
     let hv = book_var(&c.head)?;
     let mut ls = Vec::new();
     lits(&c.body, &mut ls);
@@ -240,7 +242,7 @@ impl Conv<'_> {
         Ok(RawLit { rel: rel_name(self.h.name(l.rel), &book), args: l.args.iter().map(|a| term(self.h, *a, &mut self.vars, &self.fixed)).collect() })
     }
 
-    fn t(&mut self, t: rofl::term::Term) -> T {
+    fn t(&mut self, t: crate::term::Term) -> T {
         term(self.h, t, &mut self.vars, &self.fixed)
     }
 
@@ -288,8 +290,8 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                     let (k, v) = t.split_at(t.len().min(2));
                     table.push(match k {
                         "a " => d.atom(v),
-                        "s " => d.str(&rofl::rofl_parse::unescape_col(v)),
-                        "i " => v.parse::<i64>().ok().filter(|i| rofl::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
+                        "s " => d.str(&crate::rofl_parse::unescape_col(v)),
+                        "i " => v.parse::<i64>().ok().filter(|i| crate::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
                         _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
                     });
                 }
@@ -307,7 +309,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                 ent.resize(at + rows * arity, 0);
                 for j in 0..arity {
                     let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
-                    let xs = rofl::rofl_parse::base36(col, rows).ok_or_else(|| bad(n, "a column holds numbers in base 36"))?;
+                    let xs = crate::rofl_parse::base36(col, rows).ok_or_else(|| bad(n, "a column holds numbers in base 36"))?;
                     if xs.len() != rows {
                         return Err(bad(n, "a column of another length than its block"));
                     }
@@ -326,7 +328,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
 }
 
 /// A ground fact taken out of the rows the column form gave, if it is one of them.
-fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
+fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
     let Ok(l) = e.parse_lit(q) else { return false };
     let h = &e.h;
     let book = match l.persp.kind() {
@@ -350,10 +352,19 @@ fn take_out(e: &mut rofl::engine::Eval, q: &str, by: &mut BTreeMap<(String, usiz
 
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
 /// A session handed in place of files: the next world loaded is its own (`policy`).
-pub static GIVEN: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
+pub static GIVEN: std::sync::Mutex<Option<crate::engine::Eval>> = std::sync::Mutex::new(None);
 
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
-    if let Some(s) = GIVEN.lock().unwrap().take() {
+    // (kept for a round of the same world made again in this process)
+    // (a tick's staged facts are a file of their own, never the world given)
+    let given = if tick == Some(true) { None } else { GIVEN.lock().unwrap().clone() };
+    if let Some(e) = given {
+        // (beside it, what a round of it wrote: the answers, the profile)
+        let mut s = crate::session::Session::of_eval(e);
+        for f in files {
+            let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+            s.load(&text, None).map_err(|e| format!("{f}: {}", e.join("; ")))?;
+        }
         return of_session(s, BTreeMap::new(), Vec::new(), tick);
     }
     let mut s;
@@ -368,7 +379,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             if file.metadata().is_ok_and(|m| m.len() > 0) {
                 let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| at(&e))?;
                 let src = std::str::from_utf8(&map).map_err(|e| at(&e))?;
-                if rofl::rofl_parse::is_columns(src) {
+                if crate::rofl_parse::is_columns(src) {
                     return columns(src, &mut by).map_err(|e| at(&e));
                 }
                 return Ok(src.to_string());
@@ -385,12 +396,12 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             names.push(f.clone());
             continue;
         }
-        for w in rofl::md::world_files(std::path::Path::new(f))? {
+        for w in crate::md::world_files(std::path::Path::new(f))? {
             match w {
-                rofl::md::Source::File(p) => texts.push(read(&p)?),
-                rofl::md::Source::Md(p) => {
-                    let r = rofl::md::read_world(&p)?;
-                    if let Some(u) = rofl::md::unread(&r.report) {
+                crate::md::Source::File(p) => texts.push(read(&p)?),
+                crate::md::Source::Md(p) => {
+                    let r = crate::md::read_world(&p)?;
+                    if let Some(u) = crate::md::unread(&r.report) {
                         eprintln!("{}: {u}", p.display());
                     }
                     texts.push(r.rofl);
@@ -404,7 +415,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a file refused is left out and said, the rest is the world, as `rofl load` does
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
     loop {
-        let mut s1 = rofl::session::Session::fresh(i64::MAX);
+        let mut s1 = crate::session::Session::fresh(i64::MAX);
         match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
             Ok(_) => {
                 s = s1;
@@ -414,7 +425,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
                 REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
                 if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
-                    std::process::exit(2);
+                    super::quit(2, String::new());
                 }
                 refs.remove(i);
             }
@@ -423,23 +434,23 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a world the kernel's evaluation cut at the memory wall as it was loaded (the disk full too: else it spills)
     // is not the world: what mesh derives from it is partial, and said so
     if s.eval.memory_hit() {
-        eprintln!("the world was cut at the memory wall as it was loaded: {}", rofl::engine::memory_said());
+        eprintln!("the world was cut at the memory wall as it was loaded: {}", crate::engine::memory_said());
         super::eval::MEM_WALL.store(true, std::sync::atomic::Ordering::Relaxed);
     }
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
-    let mut again: Vec<[rofl::term::Term; 2]> = Vec::new();
+    let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
     for q in retract {
         if let Ok(l) = s.eval.parse_lit(q) {
             let name = s.eval.h.name(l.rel).to_string();
             if (name == "asks" || name == "explain_request") && s.eval.h.is_ground(l.persp) {
                 let h = &mut s.eval.h;
                 let (fact, nil, cons, rt) = (h.intern("$fact"), h.intern("$nil"), h.intern("$cons"), h.intern("retract"));
-                let list = l.args.iter().rev().fold(rofl::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
-                let rel = rofl::term::Term::atom(l.rel);
+                let list = l.args.iter().rev().fold(crate::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
+                let rel = crate::term::Term::atom(l.rel);
                 let f = h.mkf(fact, &[rel, l.persp, list]);
                 let req = h.mkf(rt, &[f]);
-                let why = rofl::term::Term::str(h.intern("asks names the rules the world runs"));
+                let why = crate::term::Term::str(h.intern("asks names the rules the world runs"));
                 again.push([req, why]);
             }
         }
@@ -452,7 +463,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
 /// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
-pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[rofl::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
+pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }
@@ -461,7 +472,7 @@ pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize
     let mut dom_refused = Vec::new();
     let dom_rules = if !own { Vec::new() } else {
         let ev = &mut s.eval;
-        rofl::reflect::decode_dominances(&mut ev.h, &ev.v, &mut ev.store, &mut dom_refused)
+        crate::reflect::decode_dominances(&mut ev.h, &ev.v, &mut ev.store, &mut dom_refused)
     };
     let e = &s.eval;
     let h = &e.h;
@@ -470,7 +481,7 @@ pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize
     for f in e.store.all_facts() {
         let r = e.store.rec(f);
         // past a tick's boundary only the timeless facts stay
-        if tick.is_some_and(|t| t != (r.flags() & rofl::store::F_TICK != 0)) {
+        if tick.is_some_and(|t| t != (r.flags() & crate::store::F_TICK != 0)) {
             continue;
         }
         let args = e.store.args(f);
@@ -650,8 +661,8 @@ pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize
     let demand_names: BTreeSet<&str> = on_demand.iter().filter(|r| !e.demand.of(**r).closed).map(|r| h.name(*r)).collect();
     // an alias the current engine reads from its source where no witness is kept: its rule, kept aside, is a rule here
     struct Of<'a> {
-        id: rofl::term::Sym,
-        clause: &'a rofl::reflect::Clause,
+        id: crate::term::Sym,
+        clause: &'a crate::reflect::Clause,
         canon: &'a str,
         safe: bool,
     }
@@ -799,9 +810,9 @@ pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize
         }
         w
     });
-    let let_go = match s.eval.cut_stage() {
-        Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
-        None => BTreeSet::new(),
+    let (let_go, lemmas) = match s.eval.cut_stage() {
+        Some(st) => (st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(), st.heads.iter().map(|r| s.eval.h.name(*r).to_string()).collect()),
+        None => (BTreeSet::new(), BTreeSet::new()),
     };
     // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
     let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
@@ -824,7 +835,7 @@ pub fn of_session(mut s: rofl::session::Session, mut by: BTreeMap<(String, usize
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms, widens })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

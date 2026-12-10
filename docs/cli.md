@@ -280,7 +280,7 @@ system that is not Unix the wall cools at once.
 
 **The mesh engine spills past the wall and goes on** (owner, 2026-12-06: a world that needs 128 GB finishes on 16 GB,
 slower). `rofl mesh` and every verb that evaluates on it do not stop at the memory wall while there is disk
-(bin/rofl/mesh/spill.rs): from the first wall on, every column a worker makes (a relation's rows and derivations, a
+(mesh/spill.rs): from the first wall on, every column a worker makes (a relation's rows and derivations, a
 sealed batch and its sorted rows, a round's inserts and the messages waiting for their round) is a file of the
 temporary directory (`TMPDIR`; `/var/tmp` where that is in memory) mapped shared and unlinked at once; the columns
 made before are moved by their own worker at its next seal; a relation's dedup table and the dictionary's values go
@@ -569,7 +569,7 @@ through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or
 `ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
 their pages and words to one another instead of polling a store, and a run waits until every engine has connected
 (src/bin/rofl/wire.rs). **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
-src/bin/rofl/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
+src/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
 (Ed25519, made at the first run and kept in `~/.config/rofl/node.key`) listens at a free port, signed, and answers
 each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
 screen off) still hears the others. `ROFL_NODE=*/n/run` numbers the n nodes by their keys, `i/n/run` as given (said

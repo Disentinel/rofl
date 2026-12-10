@@ -7,6 +7,7 @@
 //! no fewer steps (a pages pass goes on by firing its component again). A wall the engine cannot go on from evaluates the world
 //! again, which must also be equal; those are counted, so a resume that
 //! quietly stopped going on fails as much as one that went on wrongly.
+#![cfg(feature = "old_engine")]
 mod common;
 use common::{build, first_diff, state, worlds, BUDGET};
 use rofl::session::Session;

@@ -1,5 +1,5 @@
 //! THE SPILL (owner, 2026-12-06: "if the whole world does not fit in memory, spill to disk and go on counting: slower,
-//! but an engine that needs 128 GB finishes on 16 GB"). Past the memory it may use (`rofl::engine::MEMORY_FULL`, the
+//! but an engine that needs 128 GB finishes on 16 GB"). Past the memory it may use (`crate::engine::MEMORY_FULL`, the
 //! watcher's word, bin/rofl/memory.rs; `ROFL_MEMORY` forces the budget) the mesh engine does not stop while there is
 //! disk. What a worker wrote once and only reads after goes to files mapped shared (bin/rofl/seed.rs, `large`):
 //! - every sealed batch of an arrangement, its rows sorted: read by a binary search over those rows once on disk,
@@ -44,7 +44,7 @@ pub fn off() -> bool {
 /// The memory wall met: true where the spill answers it and the world goes on, false where it cannot (no spill, or
 /// the disk is full too) and the world must stop.
 pub fn press() -> bool {
-    use rofl::engine::{DATA_ON_DISK, SPILL_DISK_FULL};
+    use crate::engine::{DATA_ON_DISK, SPILL_DISK_FULL};
     if off() || SPILL_DISK_FULL.load(Relaxed) || cfg!(not(unix)) {
         return false;
     }
@@ -55,12 +55,12 @@ pub fn press() -> bool {
         ASKED_AT.store(now, Relaxed);
         EPOCH.fetch_add(1, Relaxed);
         if !SAID.swap(true, Relaxed) && crate::mesh::eval::trace() {
-            eprintln!("spill: the memory wall met ({}): columns go to disk from here", rofl::engine::memory_said());
+            eprintln!("spill: the memory wall met ({}): columns go to disk from here", crate::engine::memory_said());
         }
         return true;
     }
     let at = ASKED_AT.load(Relaxed);
-    if now >= at + 5 * rofl::engine::watch_every_ms() && ASKED_AT.compare_exchange(at, now, Relaxed, Relaxed).is_ok() {
+    if now >= at + 5 * crate::engine::watch_every_ms() && ASKED_AT.compare_exchange(at, now, Relaxed, Relaxed).is_ok() {
         EPOCH.fetch_add(1, Relaxed);
     }
     true
@@ -79,17 +79,17 @@ pub fn due(seen: &mut u64) -> bool {
 
 #[cfg(unix)]
 fn on_disk<T>(v: &[T]) -> bool {
-    crate::seed::on_disk(v.as_ptr() as *const u8)
+    crate::engine::on_disk(v.as_ptr() as *const u8)
 }
 
 /// `v` moved to a column made now: on disk where it is large enough and the disk has room.
 #[cfg(unix)]
 fn moved<T: Copy>(v: &mut Vec<T>) {
     let bytes = v.capacity() * std::mem::size_of::<T>();
-    if v.is_empty() || bytes < rofl::engine::spill_min() || on_disk(v) {
+    if v.is_empty() || bytes < crate::engine::spill_min() || on_disk(v) {
         return;
     }
-    let mut n: Vec<T> = rofl::arena::appended(|| Vec::with_capacity(v.len()));
+    let mut n: Vec<T> = crate::arena::appended(|| Vec::with_capacity(v.len()));
     if !on_disk(&n) {
         return;
     }
@@ -123,7 +123,7 @@ pub fn dictionary() {
     let e = EPOCH.load(Relaxed);
     let d = DONE.load(Relaxed);
     if d < e && DONE.compare_exchange(d, e, Relaxed, Relaxed).is_ok() {
-        let n = crate::mesh::val::dict().freeze((rofl::engine::spill_min() / 64).max(16));
+        let n = crate::mesh::val::dict().freeze((crate::engine::spill_min() / 64).max(16));
         DICT_MOVED.fetch_add(n as u64, Relaxed);
     }
 }
@@ -143,7 +143,7 @@ pub fn sets(_: &mut [Set]) {}
 pub fn unindexed(rows: &[u64]) -> bool {
     #[cfg(unix)]
     {
-        rofl::engine::DATA_ON_DISK.load(Relaxed) && crate::seed::on_disk(rows.as_ptr() as *const u8)
+        crate::engine::DATA_ON_DISK.load(Relaxed) && crate::engine::on_disk(rows.as_ptr() as *const u8)
     }
     #[cfg(not(unix))]
     {
@@ -155,14 +155,14 @@ pub fn unindexed(rows: &[u64]) -> bool {
 /// `f`, whose new or grown vector is a column, on disk past the wall.
 #[inline]
 pub fn column<R>(f: impl FnOnce() -> R) -> R {
-    rofl::arena::appended(f)
+    crate::arena::appended(f)
 }
 
 /// What the spill did, said once at the end on stderr where it did anything: the bytes written to disk, moved
 /// there by the workers, on disk at most.
 pub fn report() {
     static SAID_END: AtomicBool = AtomicBool::new(false);
-    let w = rofl::engine::SPILL_WRITTEN.load(Relaxed);
+    let w = crate::engine::SPILL_WRITTEN.load(Relaxed);
     // the policy's own run (scoped) ends before the world's: the world's end says it
     if w == 0 || crate::mesh::INNER.load(Relaxed) > 0 || SAID_END.swap(true, Relaxed) {
         return;
@@ -173,9 +173,9 @@ pub fn report() {
         mb(w),
         w,
         MOVED.load(Relaxed),
-        mb(rofl::engine::SPILL_PEAK.load(Relaxed).max(0) as u64),
-        rofl::engine::spill_dir().display(),
-        if rofl::engine::SPILL_DISK_FULL.load(Relaxed) { "; the disk filled" } else { "" }
+        mb(crate::engine::SPILL_PEAK.load(Relaxed).max(0) as u64),
+        crate::engine::spill_dir().display(),
+        if crate::engine::SPILL_DISK_FULL.load(Relaxed) { "; the disk filled" } else { "" }
     );
     if let Some((r, w)) = device_io() {
         eprintln!("spill: the device read {} and wrote {} for this process (what a file let go before its pages were written back never reaches the disk)", mb(r), mb(w));

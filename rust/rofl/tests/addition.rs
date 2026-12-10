@@ -16,6 +16,7 @@
 //! are mixed in. An addition the path refuses says why, and the reasons and
 //! the rate are counted, so a path that quietly stopped taking the delta fails
 //! here as much as one that took it wrongly.
+#![cfg(feature = "old_engine")]
 use rofl::engine::AddDelta;
 use rofl::session::{Addition, Retraction, Session};
 use std::collections::{BTreeMap, BTreeSet};

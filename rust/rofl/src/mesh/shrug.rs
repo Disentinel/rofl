@@ -130,7 +130,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         Some((val::as_int(a[2])?, target(&rel, &crate::mesh::label::unlist(a[3]))))
     };
     let staged_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter_map(|(t, _)| staged(*t).map(|(_, x)| (x, *t))).collect();
-    let roots = sorted(holes.iter().filter(|(t, c)| (rofl::shrug::reason_of(c) != Some("inherited") || staged(*t).is_some()) && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
+    let roots = sorted(holes.iter().filter(|(t, c)| (crate::shrug::reason_of(c) != Some("inherited") || staged(*t).is_some()) && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
     let from_all = d.func(d.atom("from"), &[list(&roots)]);
     let internal = |x: Val| -> Option<String> {
         let Some(val::Entry::Func(n, _)) = d.get(x) else { return None };
@@ -210,7 +210,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         d.func(d.atom("from"), &[list(&sorted(sinks))])
     };
     for (t, c) in &holes {
-        let Some(reason) = rofl::shrug::reason_of(c) else { continue };
+        let Some(reason) = crate::shrug::reason_of(c) else { continue };
         let meta = match reason {
             "inherited" => match staged(*t) {
                 Some((at, _)) => d.func(d.atom("earlier"), &[val::int(at - 1)]),
@@ -219,7 +219,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::mesh::label::LABEL_REGIONS)]),
             "budget" if c == "memory_exhausted" => {
                 use std::sync::atomic::Ordering::Relaxed;
-                d.func(d.atom("spent"), &[d.atom("bytes"), val::int(rofl::engine::MEMORY_USED.load(Relaxed)), val::int(rofl::engine::MEMORY_LIMIT.load(Relaxed))])
+                d.func(d.atom("spent"), &[d.atom("bytes"), val::int(crate::engine::MEMORY_USED.load(Relaxed)), val::int(crate::engine::MEMORY_LIMIT.load(Relaxed))])
             }
             "budget" => d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)]),
             "divergence" => d.func(d.atom("cycle"), &[list(&[*t])]),

@@ -1,3 +1,4 @@
+#![cfg_attr(not(feature = "old_engine"), allow(unreachable_code, unused_variables, dead_code))]
 //! A Rust implementation of the ROFL evaluator.
 //!
 //! The contract is three lines long and mechanically checkable:
@@ -28,6 +29,10 @@ pub mod corpus;
 pub mod dense;
 pub mod dict;
 pub mod engine;
+#[cfg(feature = "net")]
+pub mod lan;
+/// The engine: a world evaluated on Timely workers (version 2.0).
+pub mod mesh;
 pub mod wn;
 pub mod forest;
 pub mod graph;

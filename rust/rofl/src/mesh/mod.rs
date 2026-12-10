@@ -8,6 +8,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
+pub mod held;
 mod plan;
 mod resume;
 mod prof;
@@ -34,8 +35,8 @@ use timely::dataflow::operators::generic::operator::Operator;
 use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
 
 /// Maps and sets that iterate in one order on every run, so that an evaluation on one thread is the same each time.
-pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<rofl::store::Fx>>;
-pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<rofl::store::Fx>>;
+pub(crate) type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<crate::store::Fx>>;
+pub(crate) type HashSet<K> = std::collections::HashSet<K, std::hash::BuildHasherDefault<crate::store::Fx>>;
 
 /// The world handed to the caller in place of printed: `evaluate` sets it, and takes the session it leaves.
 /// The unknowns the evaluation carried (rows a hole left unknown, and their readers'), and the holes of rules that
@@ -49,7 +50,7 @@ pub static CARRIED_BY: std::sync::Mutex<std::collections::BTreeMap<String, u64>>
 /// The facts by id the whys of this evaluation are told from, made once for all of them.
 static WHY_AT: std::sync::Mutex<Option<std::sync::Arc<why::At>>> = std::sync::Mutex::new(None);
 static HAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-static HANDED: std::sync::Mutex<Option<rofl::session::Session>> = std::sync::Mutex::new(None);
+static HANDED: std::sync::Mutex<Option<crate::session::Session>> = std::sync::Mutex::new(None);
 /// The whys asked of a world handed, told from what mesh derived: (the fact, all) to its text and whether it holds.
 /// The whynots walked over the rows in this run, by question: the text and whether the fact holds; none where the walk
 /// could not read the world.
@@ -59,7 +60,7 @@ pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> =
 pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
 /// The questions asked of a world handed that mesh answered from its rows: the question, its answer and where its
 /// values are placed.
-pub type Told = (String, rofl::session::Answer, Vec<(String, Vec<String>)>);
+pub type Told = (String, crate::session::Answer, Vec<(String, Vec<String>)>);
 pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::new());
 /// The rows of the world handed, for the caller to keep (image.rs).
 /// The excises asked of a world handed, taken by delta where mesh's witnesses say what goes: the fact, and the
@@ -67,9 +68,12 @@ pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::
 pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
+/// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
+pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
-pub struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
+pub(crate) struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
 
 impl<T> Slot<T> {
     pub const fn new() -> Slot<T> {
@@ -96,8 +100,10 @@ impl<T> Slot<T> {
 #[derive(Default)]
 struct Scope {
     argv: Vec<String>,
+    given: Option<crate::engine::Eval>,
+    again: std::collections::BTreeMap<&'static str, String>,
     hand: bool,
-    handed: Option<rofl::session::Session>,
+    handed: Option<crate::session::Session>,
     handed_whynot: Vec<((String, bool), Option<(String, bool)>)>,
     handed_why: Vec<((String, bool), (String, bool))>,
     handed_keys: Option<std::collections::BTreeSet<String>>,
@@ -126,6 +132,8 @@ struct Scope {
     past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
     tags: std::collections::BTreeMap<String, String>,
     sealed: bool,
+    hold: bool,
+    held: Option<held::Held>,
 }
 
 impl Scope {
@@ -134,6 +142,8 @@ impl Scope {
         use std::sync::atomic::Ordering::Relaxed;
         let m = |x: &mut Scope| {
             std::mem::swap(&mut *ARGV.lock().unwrap(), &mut x.argv);
+            std::mem::swap(&mut *world::GIVEN.lock().unwrap(), &mut x.given);
+            std::mem::swap(&mut *AGAIN.lock().unwrap(), &mut x.again);
             std::mem::swap(&mut *HANDED.lock().unwrap(), &mut x.handed);
             std::mem::swap(&mut *HANDED_WHYNOT.lock().unwrap(), &mut x.handed_whynot);
             std::mem::swap(&mut *HANDED_WHY.lock().unwrap(), &mut x.handed_why);
@@ -144,6 +154,8 @@ impl Scope {
             std::mem::swap(&mut *RULE_HOLES.lock().unwrap(), &mut x.rule_holes);
             std::mem::swap(&mut *RULE_HOLED.lock().unwrap(), &mut x.rule_holed);
             std::mem::swap(&mut *CARRIED_BY.lock().unwrap(), &mut x.carried_by);
+            x.hold = HOLD.swap(x.hold, Relaxed);
+            std::mem::swap(&mut *HELD.lock().unwrap(), &mut x.held);
             std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
             std::mem::swap(&mut *eval::CELL_TAILS.lock().unwrap(), &mut x.cell_tails);
             std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
@@ -222,10 +234,113 @@ pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync
 pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
     let outer = Scope::swap(Scope { procs: 1, ..Scope::default() });
     INNER.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let r = f();
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
     INNER.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
     Scope::swap(outer);
-    r
+    match r {
+        Ok(r) => r,
+        // a worker's quit reaches here as the join's own panic: the quit is what goes on
+        Err(p) => {
+            let q = QUIT.lock().unwrap_or_else(|e| e.into_inner()).take();
+            std::panic::resume_unwind(q.map_or(p, |q| Box::new(q) as Box<dyn std::any::Any + Send>))
+        }
+    }
+}
+
+/// One evaluation handed to mesh at a time in this process (threads of a library caller, tests): what a run keeps
+/// process-wide is one run's. A run inside one under way is that run's own and does not wait.
+fn alone() -> Option<Alone> {
+    static RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    if HOLDS.get() {
+        return None;
+    }
+    let g = RUN.lock().unwrap_or_else(|e| e.into_inner());
+    HOLDS.set(true);
+    Some(Alone(g))
+}
+
+thread_local! {
+    /// Whether this thread holds the run (`alone`).
+    static HOLDS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+struct Alone(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+
+impl Drop for Alone {
+    fn drop(&mut self) {
+        HOLDS.set(false);
+    }
+}
+
+/// What a run made again in this process is told, as a process of its own is told it in its environment.
+static AGAIN: std::sync::Mutex<std::collections::BTreeMap<&'static str, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// A setting of a round: the environment's, or the one this process made the run again with.
+pub(crate) fn knob(k: &'static str) -> Option<String> {
+    std::env::var(k).ok().or_else(|| AGAIN.lock().unwrap().get(k).cloned())
+}
+
+/// The world evaluated again in this process with `args` and the setting `k` (a verb's run, handed back).
+fn again(args: Vec<String>, k: Option<(&'static str, String)>) {
+    if let Some((k, v)) = k {
+        AGAIN.lock().unwrap().insert(k, v);
+    }
+    main(args);
+}
+
+/// A round of this run (`rofl mesh ARGS`, its stdout dropped): a process of its own, or in this process inside a run
+/// inside another (a library's, the kernel's policy) or a live world. Err says how it ended.
+pub(crate) fn round_run(args: Vec<String>) -> Result<(), String> {
+    // (a live world, which a process of its own could not hand back, also makes its rounds here)
+    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 || plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
+        let code = inside(args);
+        return (code == 0).then_some(()).ok_or_else(|| format!("exit status: {code}"));
+    }
+    let st = me("a round").args(args).stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    st.success().then_some(()).ok_or_else(|| st.to_string())
+}
+
+/// A round run inside this one as a process of its own would run (`rofl mesh ARGS`): its exit code.
+pub(crate) fn inside(args: Vec<String>) -> i32 {
+    let given = world::GIVEN.lock().unwrap().clone();
+    let again = AGAIN.lock().unwrap().clone();
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        scoped(|| {
+            *world::GIVEN.lock().unwrap() = given;
+            *AGAIN.lock().unwrap() = again;
+            main(args)
+        })
+    }));
+    match r {
+        Ok(()) => 0,
+        Err(p) => match p.downcast::<Quit>() {
+            Ok(q) => {
+                if !q.1.is_empty() {
+                    eprintln!("{}", q.1);
+                }
+                q.0
+            }
+            Err(p) => std::panic::resume_unwind(p),
+        },
+    }
+}
+
+/// A run inside another (`scoped`) that ended as a process would have: its exit code and what it said.
+#[derive(Debug)]
+pub struct Quit(pub i32, pub String);
+
+static QUIT: std::sync::Mutex<Option<Quit>> = std::sync::Mutex::new(None);
+
+/// The run ends with `code`, having said `msg`; inside `scoped` it unwinds to the caller instead (`Quit`).
+pub(crate) fn quit(code: i32, msg: String) -> ! {
+    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+        QUIT.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(Quit(code, msg.clone()));
+        std::panic::resume_unwind(Box::new(Quit(code, msg)));
+    }
+    if !msg.is_empty() {
+        eprintln!("{msg}");
+    }
+    std::process::exit(code)
 }
 
 /// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
@@ -235,7 +350,7 @@ pub(crate) static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::Ato
 /// them; None where the delta declines.
 /// The rows of every relation as the detection report reads them: a fact given when the world gave it, its
 /// derivations those its rules found, the bytes the workers' tables hold.
-fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut rofl::term::Heap) -> rofl::structures::Census {
+fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut crate::term::Heap) -> crate::structures::Census {
     let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
     let order = whynot::TextOrder::new(prog, sets, None);
     let mut facts = Vec::new();
@@ -270,11 +385,11 @@ fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec
                 ws.dedup();
                 let firings = ws.len();
                 let args = row.iter().map(|v| whynot::term_in(h, *v)).collect();
-                facts.push(rofl::structures::Fact { rel: rs, persp: ps, args, base: given.contains(&(r.name.as_str(), row)), firings });
+                facts.push(crate::structures::Fact { rel: rs, persp: ps, args, base: given.contains(&(r.name.as_str(), row)), firings });
             }
         }
     }
-    rofl::structures::Census::new(facts, Vec::new(), bytes)
+    crate::structures::Census::new(facts, Vec::new(), bytes)
 }
 
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
@@ -406,28 +521,76 @@ pub fn declined(why: &str) -> ! {
         let st = std::process::Command::new(std::env::current_exe().expect("the binary")).args(std::env::args().skip(1)).env("ROFL_MESH_ANEW", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
-    eprintln!("then: not by delta: {why}");
-    std::process::exit(3);
+    quit(3, format!("then: not by delta: {why}"));
 }
 
 /// The world evaluated on mesh and handed back as a session holding every fact and derivation, for the question
 /// verbs to answer and keep; `None` where mesh would evaluate it again in a child (the old engine then evaluates it),
 /// and the process ended where the evaluation refused it.
-pub fn evaluate(args: Vec<String>) -> Option<rofl::session::Session> {
+pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
+    AGAIN.lock().unwrap().clear();
     main(args);
     HANDED.lock().unwrap().take()
 }
 
+/// A world evaluated on mesh in this process (`rofl serve`), of its files or, given, of a session loaded and not
+/// evaluated: the session handed back filled, and with `HOLD` set, the world kept in `HELD` for the questions asked
+/// of it after. A run mesh would evaluate again in a child is run again here, the session given again. (A round
+/// mesh runs in a child, `wfs::round_by`, reads the files: a world given has none.)
+pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<String>) -> Option<crate::session::Session> {
+    if let Some(f) = front {
+        *world::GIVEN.lock().unwrap() = Some(f.fork().eval);
+    }
+    let r = evaluate(args);
+    world::GIVEN.lock().unwrap().take();
+    r
+}
+
 /// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
 /// of its own inside the one being loaded, and handed back holding what it derives.
-pub fn policy(e: rofl::engine::Eval) -> rofl::engine::Eval {
-    *world::GIVEN.lock().unwrap() = Some(rofl::session::Session::of_eval(e));
-    let (s, rows) = scoped(|| (evaluate(vec!["--world".into()]), HANDED_ROWS.lock().unwrap().take()));
-    let (Some(mut s), Some(rows)) = (s, rows) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
+pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
+    let _one = alone();
+    // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
+    let hold = cfg!(not(feature = "old_engine"));
+    let ticks = e.mesh_ticks;
+    // (a world's walls and mode, as `rofl serve` gives them: one worker below the serve default, so a wall falls alike)
+    let mut walls: Vec<String> = Vec::new();
+    if e.mesh_world {
+        if e.budget < i64::MAX {
+            if e.budget < 200_000_000 {
+                walls.extend(["-w".into(), "1".into()]);
+            }
+            walls.extend(["--budget".into(), e.budget.to_string()]);
+        }
+        if e.space < i64::MAX {
+            walls.extend(["--space".into(), e.space.to_string()]);
+        }
+        if matches!(e.mode, crate::engine::Mode::Strata) {
+            walls.push("--strata".into());
+        }
+    }
+    let (s, mut held, rows, at) = scoped(|| {
+        *world::GIVEN.lock().unwrap() = Some(e);
+        HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        let mut args = walls;
+        args.push("--world".into());
+        if hold {
+            // (the store filled as a question mesh cannot answer from its rows fills it: what the session asks on demand reads it)
+            args.push("--fill".into());
+        }
+        if ticks > 0 {
+            args.extend(["--ticks".to_string(), ticks.to_string()]);
+        }
+        let s = evaluate(args);
+        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed))
+    });
+    let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
+    // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
+    let (Some(mut s), true) = (s, rows.is_some() || hold) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
     let mut args = Vec::new();
-    for r in rows.rows() {
+    for r in rows.iter().flat_map(|r| r.rows()) {
         let Some((rel, book)) = r.name.split_once('[') else { continue };
         if rel.contains(['$', '@']) {
             continue;
@@ -440,6 +603,11 @@ pub fn policy(e: rofl::engine::Eval) -> rofl::engine::Eval {
         }
     }
     s.eval.h = h;
+    (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
+    s.eval.held = held.map(|mut h| {
+        h.rows = rows;
+        Arc::new(h)
+    });
     s.eval
 }
 
@@ -448,9 +616,12 @@ pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(No
 
 /// The kernel's policy evaluated again on mesh and profiled: its profile's facts, the relations of its own book
 /// censused under the book `safety` (engine/cost.rs, `kernel_profile_text`).
-pub fn policy_profile(e: rofl::engine::Eval) -> (rofl::engine::Eval, String) {
-    *world::GIVEN.lock().unwrap() = Some(rofl::session::Session::of_eval(e));
-    let (s, text) = scoped(|| (evaluate(vec!["--world".into(), "--profile-hand".into()]), PROFILED.lock().unwrap().take()));
+pub fn policy_profile(e: crate::engine::Eval) -> (crate::engine::Eval, String) {
+    let _one = alone();
+    let (s, text) = scoped(|| {
+        *world::GIVEN.lock().unwrap() = Some(e);
+        (evaluate(vec!["--world".into(), "--profile-hand".into()]), PROFILED.lock().unwrap().take())
+    });
     let (Some(s), Some(text)) = (s, text) else { panic!("the kernel's policy was handed to mesh and not profiled there") };
     // a relation's census names its book second: the policy's own are the book `safety`
     let mut out = String::with_capacity(text.len());
@@ -486,6 +657,9 @@ fn me(kind: &str) -> std::process::Command {
     if plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
         declined(&format!("it is evaluated in rounds of processes of its own: {kind}"));
     }
+    if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+        quit(70, format!("a run inside another went to a round of its own process ({:?})", ARGV.lock().unwrap()));
+    }
     let mut c = std::process::Command::new(std::env::current_exe().unwrap());
     c.arg("mesh");
     c
@@ -498,7 +672,7 @@ pub fn main(args: Vec<String>) {
     *ARGV.lock().unwrap() = args;
     // past the memory wall this process spills, the kernel's evaluation of the world it loads included
     if !spill::off() {
-        rofl::engine::WALL_SPILLS.store(true, std::sync::atomic::Ordering::Relaxed);
+        crate::engine::WALL_SPILLS.store(true, std::sync::atomic::Ordering::Relaxed);
     }
     let mut workers = 1usize;
     let mut print: Vec<String> = Vec::new();
@@ -576,7 +750,7 @@ pub fn main(args: Vec<String>) {
     let mut below: Vec<String> = Vec::new();
     let mut below_of: Option<(String, String)> = None;
     let mut wfs: Option<world::Wfs> = None;
-    let mut session: Option<rofl::session::Session> = None;
+    let mut session: Option<crate::session::Session> = None;
     let mut files = Vec::new();
     let mut args = argv();
     while let Some(a) = args.next() {
@@ -665,11 +839,10 @@ pub fn main(args: Vec<String>) {
                 survey::survey(&rest);
                 return;
             }
-            _ if a.starts_with('@') => match rofl::md::libraries(&[a[1..].to_string()]) {
+            _ if a.starts_with('@') => match crate::md::libraries(&[a[1..].to_string()]) {
                 Ok(fs) => files.extend(fs.into_iter().map(|f| f.to_string_lossy().into_owned())),
                 Err(e) => {
-                    eprintln!("{e}");
-                    std::process::exit(2);
+                    quit(2, e.to_string());
                 }
             },
             _ => files.push(a),
@@ -678,6 +851,7 @@ pub fn main(args: Vec<String>) {
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut lemmas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
     let mut widens: Vec<(String, u64)> = Vec::new();
@@ -783,6 +957,7 @@ pub fn main(args: Vec<String>) {
                 doms = w.doms;
                 widens = w.widens;
                 let_go = w.let_go;
+                lemmas = w.lemmas;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
@@ -807,8 +982,7 @@ pub fn main(args: Vec<String>) {
                 (w.facts, w.rules)
             }
             Err(e) => {
-                eprintln!("refused: {e}");
-                std::process::exit(2);
+                quit(2, format!("refused: {e}"));
             }
         }
     } else {
@@ -830,8 +1004,7 @@ pub fn main(args: Vec<String>) {
         match wfs::below(&files, f, &rules) {
             Ok(more) => fed_below.extend(more),
             Err(e) => {
-                eprintln!("refused: below: {f}: {e}");
-                std::process::exit(2);
+                quit(2, format!("refused: below: {f}: {e}"));
             }
         }
     }
@@ -889,8 +1062,7 @@ pub fn main(args: Vec<String>) {
                     facts.extend(more)
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    quit(2, format!("refused: {e}"));
                 }
             },
         }
@@ -910,8 +1082,7 @@ pub fn main(args: Vec<String>) {
             match wfs::shrug_round() {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    quit(2, format!("refused: {e}"));
                 }
             }
         }
@@ -930,12 +1101,18 @@ pub fn main(args: Vec<String>) {
     if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
         let out = std::env::temp_dir().join(format!("mesh-profile-{}.rofl", std::process::id()));
         if hand {
+            let code = inside(argv().chain(["--profile-round".to_string(), out.to_string_lossy().into_owned()]).collect());
+            if code != 0 {
+                let _ = std::fs::remove_file(&out);
+                quit(code, "refused: the evaluation to be profiled failed".into());
+            }
+            again(argv().chain([out.to_string_lossy().into_owned()]).collect(), None);
+            let _ = std::fs::remove_file(&out);
             return;
         }
         let st = me("--profile-round").args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
         if !st.as_ref().is_ok_and(|s| s.success()) {
-            eprintln!("refused: the evaluation to be profiled failed ({st:?})");
-            std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+            quit(st.as_ref().ok().and_then(|s| s.code()).unwrap_or(70), format!("refused: the evaluation to be profiled failed ({st:?})"));
         }
         if hand {
             return;
@@ -964,8 +1141,7 @@ pub fn main(args: Vec<String>) {
                     }
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    quit(2, format!("refused: {e}"));
                 }
             }
         }
@@ -1022,7 +1198,7 @@ pub fn main(args: Vec<String>) {
     }
     // the stock evaluator over a stratum table the program gives: a negation inside its own recursion is cut, its
     // answer undecided, and what rests on it unknown
-    if strata && std::env::var("MESH_CUT_NEG").is_ok() {
+    if strata && knob("MESH_CUT_NEG").is_some() {
         let mut reads: BTreeMap<String, Vec<String>> = BTreeMap::new();
         fn lits(b: &[plan::RB], out: &mut Vec<String>) {
             for x in b {
@@ -1089,6 +1265,7 @@ pub fn main(args: Vec<String>) {
                 (p.budget, p.wall) = (budget, "budget_exhausted");
             }
             p.asked_cells = cells_child.is_some();
+            p.lemma = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| lemmas.contains(n))).collect();
             // provenance is kept unless the world seals it away
             let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;
@@ -1113,7 +1290,7 @@ pub fn main(args: Vec<String>) {
                 || keep_state
                 || resume_from.is_some()
                 || shrug::judged(&rules);
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -1122,9 +1299,9 @@ pub fn main(args: Vec<String>) {
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
         // the current engine, unfolding each call, has not: such readers are evaluated on what the calls answered
-        Err(e) if e.contains("can be settled first") && std::env::var("MESH_DEMAND_PLAIN").is_err() => {
+        Err(e) if e.contains("can be settled first") && knob("MESH_DEMAND_PLAIN").is_none() => {
             if hand {
-                return;
+                return again(argv().collect(), Some(("MESH_DEMAND_PLAIN", "1".into())));
             }
             let st = me("demand plain").args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
@@ -1132,16 +1309,16 @@ pub fn main(args: Vec<String>) {
         Err(e) => {
             // the stock evaluator judges the program by its table before it orders anything
             let mut e = e;
-            if strata && e.contains("can be settled first") && std::env::var("MESH_CUT_NEG").is_err() {
+            if strata && e.contains("can be settled first") && knob("MESH_CUT_NEG").is_none() {
                 if hand {
-                    return;
+                    return again(argv().collect(), Some(("MESH_CUT_NEG", "1".into())));
                 }
                 let st = me("a cut negation").args(argv()).env("MESH_CUT_NEG", "1").status();
                 std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
             }
             if let (true, Some(s)) = (strata, session.as_mut()) {
                 let d = val::dict();
-                let table: Vec<(rofl::term::Sym, i64)> = facts
+                let table: Vec<(crate::term::Sym, i64)> = facts
                     .iter()
                     .filter(|(n, a, _)| n.starts_with("stratum[") && *a == 2)
                     .flat_map(|(_, _, rows)| rows.chunks(2).filter_map(|r| Some((d.text(r[0])?, val::as_int(r[1])?))).collect::<Vec<_>>())
@@ -1151,8 +1328,7 @@ pub fn main(args: Vec<String>) {
                     e = m;
                 }
             }
-            eprintln!("refused: {e}");
-            std::process::exit(2);
+            quit(2, format!("refused: {e}"));
         }
     };
     let mut prog = prog;
@@ -1216,8 +1392,7 @@ pub fn main(args: Vec<String>) {
                     }
                 }
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    quit(2, format!("refused: {e}"));
                 }
             },
         }
@@ -1236,8 +1411,7 @@ pub fn main(args: Vec<String>) {
             None => match wfs::ds_drive(&pairs, &prog.ds_refusal) {
                 Ok(more) => facts.extend(more),
                 Err(e) => {
-                    eprintln!("refused: {e}");
-                    std::process::exit(2);
+                    quit(2, format!("refused: {e}"));
                 }
             },
         }
@@ -1267,7 +1441,7 @@ pub fn main(args: Vec<String>) {
         eprintln!("rss after reading: {} MB", rss_mb());
     }
     // (a verb's answer is its stdout alone: what the evaluation took is `rofl mesh`'s to say)
-    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "read: {:.2} s, {} relations, {} rules, {} plans, {} arrangements, {} layers",
         t0.elapsed().as_secs_f64(),
         prog.rels.len(),
@@ -1279,7 +1453,7 @@ pub fn main(args: Vec<String>) {
     // a world kept with its state is taken on by delta: what its files give now against what it was given
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
-        rofl::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
+        crate::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
         let r = (|| -> Result<resume::State, String> {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
@@ -1342,8 +1516,7 @@ pub fn main(args: Vec<String>) {
     let node = node(threads);
     let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
     if node.is_some() && (!whys.is_empty() || !whynots.is_empty() || explain) {
-        eprintln!("refused: a why of a world on several processes is not built yet");
-        std::process::exit(3);
+        quit(3, "refused: a why of a world on several processes is not built yet".into());
     }
     let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
@@ -1477,7 +1650,7 @@ pub fn main(args: Vec<String>) {
     // they read
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
     // a declared function's rows are set against its promise as they are let go; a tree's are kept for its walk
-    let keep_promises = std::env::var("MESH_KEEP_PROMISES").is_ok();
+    let keep_promises = knob("MESH_KEEP_PROMISES").is_some();
     let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
@@ -1638,7 +1811,7 @@ pub fn main(args: Vec<String>) {
                 eprintln!("process {i} of {n} stopped on a panic: where another process of the world went away, its connection broke");
             }
             // a panic is the engine's own fault, never a refusal, as `main` has it
-            std::process::exit(crate::load::DEFECT);
+            std::process::exit(70);
         }));
         std::thread::spawn(move || {
             let t0 = Instant::now();
@@ -1651,8 +1824,7 @@ pub fn main(args: Vec<String>) {
                     eprintln!("process {i} of {n}: not connected to the others after {} s", t0.elapsed().as_secs());
                 }
             }
-            eprintln!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs());
-            std::process::exit(3);
+            quit(3, format!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs()));
         });
     }
     let guards = timely::execute(config, move |w| {
@@ -1734,7 +1906,7 @@ pub fn main(args: Vec<String>) {
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
                                 } else {
                                     // what waits for its round is held as a column: past the wall, on disk
-                                    let data = if m.data.len() >= 1 << 13 && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { rofl::arena::appended(|| m.data.to_vec()) } else { m.data };
+                                    let data = if m.data.len() >= 1 << 13 && crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { crate::arena::appended(|| m.data.to_vec()) } else { m.data };
                                     held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Default::default())).1.push_back((data, 0));
                                 }
                             }
@@ -2052,7 +2224,7 @@ pub fn main(args: Vec<String>) {
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
         let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
         live.serve(socket.as_deref(), idle);
-        std::process::exit(0);
+        quit(0, String::new());
     }
     drop(guards);
     #[cfg(unix)]
@@ -2091,7 +2263,8 @@ pub fn main(args: Vec<String>) {
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
-    if !HAND.load(std::sync::atomic::Ordering::Relaxed) { eprintln!(
+    let fired = sum(|s| s.firings) as i64;
+    if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
         workers,
@@ -2114,7 +2287,7 @@ pub fn main(args: Vec<String>) {
                 text.push_str(&s.eval.kernel_profile());
             }
             std::fs::write(out, text).expect("--profile-round OUT");
-            std::process::exit(0);
+            quit(0, String::new());
         }
     }
     if eval::trace() {
@@ -2228,8 +2401,7 @@ pub fn main(args: Vec<String>) {
             // past a wall the rows are the cut's: a dominance the cut left half-applied refuses nothing
             let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
             if !walled {
-                eprintln!("refused: {m}");
-                std::process::exit(3);
+                quit(3, format!("refused: {m}"));
             }
         }
     }
@@ -2238,7 +2410,7 @@ pub fn main(args: Vec<String>) {
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
         let cells = lattice_holes(&prog, &results);
-        let round: u32 = std::env::var("MESH_HOLED_ROUND").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        let round: u32 = knob("MESH_HOLED_ROUND").and_then(|x| x.parse().ok()).unwrap_or(0);
         let cells: crate::mesh::HashSet<(usize, Vec<u64>)> = cells.into_iter().filter(|c| !moot.contains(c)).collect();
         if round < 4 && prog.widen.is_empty() && (cells.iter().any(|c| !prog.held_holes.contains(c)) || moot.iter().any(|c| !prog.moot.contains(c))) {
             let mut all: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
@@ -2265,6 +2437,9 @@ pub fn main(args: Vec<String>) {
             }
             drop(results);
             if hand {
+                args.extend(["--holed".to_string(), f.to_string_lossy().into_owned()]);
+                again(args, Some(("MESH_HOLED_ROUND", (round + 1).to_string())));
+                let _ = std::fs::remove_file(&f);
                 return;
             }
             let st = me("holes").args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
@@ -2295,21 +2470,19 @@ pub fn main(args: Vec<String>) {
         if let Some(v) = results[i].2.first() {
             let mut t = String::new();
             val::dict().show(*v, &mut t);
-            eprintln!("refused: a head's book named by the value {t}, which the world names as no book");
-            std::process::exit(2);
+            quit(2, format!("refused: a head's book named by the value {t}, which the world names as no book"));
         }
     }
     // a declared function or tree that the evaluation broke refuses the world
-    if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && std::env::var("MESH_KEEP_PROMISES").is_err() {
+    if eval::PROMISE_BROKE.load(std::sync::atomic::Ordering::Relaxed) && knob("MESH_KEEP_PROMISES").is_none() {
         if hand {
-            return;
+            return again(argv().collect(), Some(("MESH_KEEP_PROMISES", "1".into())));
         }
         let st = me("promises kept").args(argv()).env("MESH_KEEP_PROMISES", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
-        eprintln!("refused: {e}");
-        std::process::exit(2);
+        quit(2, format!("refused: {e}"));
     }
     // a closure walked holds no rows: its census is read off its tree
     {
@@ -2352,7 +2525,7 @@ pub fn main(args: Vec<String>) {
             (format!("?{}", r.name), r.arity, 1, x.1.clone())
         }).collect();
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| w.derived.contains(&r.name)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, c, rows)| (n.as_str(), *a, *c, rows))));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     if let Some((_, out)) = &widen_child {
         let w = wide.lock().unwrap();
@@ -2368,7 +2541,7 @@ pub fn main(args: Vec<String>) {
             .collect();
         let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
         wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);
-        std::process::exit(0);
+        quit(0, String::new());
     }
     if let Some((_, out)) = &cells_child {
         let sets = kept_sets.lock().unwrap();
@@ -2378,21 +2551,20 @@ pub fn main(args: Vec<String>) {
         let lat = w.lattice_members();
         let next = w.cells(true, &asked);
         wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     if let Some((_, out)) = &shrug_child {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
         wfs::write(out, std::iter::once(("shrug[$kernel]", 3, rows.len() / 3, &rows)));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     // past a wall the rows are the cut's, which its hole says: nothing is refused over them
     let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
     if judge_shrug && !walled {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         if let Some(e) = shrug::late(&prog, &rules, &results, &unk, &wfs_undefined, &stated, &given_shrugs) {
-            eprintln!("refused: {e}");
-            std::process::exit(2);
+            quit(2, format!("refused: {e}"));
         }
     }
     if let Some((_, out)) = &ds_child {
@@ -2402,21 +2574,21 @@ pub fn main(args: Vec<String>) {
         let rows = |i: usize| (results[i].0, &results[i].2[..]);
         let cyc: Vec<u64> = if ds_first { dscycle::cycle(&prog, &ds_comp, &rows).map(|c| vec![val::dict().str(&c)]).unwrap_or_default() } else { Vec::new() };
         wfs::write(out, prog.rels.iter().enumerate().filter(|(i, _)| into.contains(i)).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))).chain(std::iter::once(("$ds_cycle", 1, cyc.len(), &cyc))));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     if let (Some((_, out)), true) = (&below_of, cut_by_wall(&prog)) {
         // a world below the run's walls cut feeds no row: each relation it feeds is named, left out
         let d = val::dict();
         let names: Vec<u64> = fed.iter().map(|n| d.atom(n)).collect();
         wfs::write(out, std::iter::once((wfs::BELOW_CUT, 1, names.len(), &names)));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     if let Some((_, out)) = &below_of {
         // and what it has no answer for: a fed relation's unknown tuples, as `?rel`
         let unk = unk_rows.lock().unwrap();
         let unk: Vec<(String, usize, Vec<u64>)> = prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name)).map(|(i, r)| (format!("?{}", r.name), r.arity, unk.iter().filter(|x| x.0 == i | 1 << 42).flat_map(|x| x.1.iter().map(|&v| if label::wild(v) { eval::unk() } else { v })).collect::<Vec<u64>>())).filter(|x| !x.2.is_empty()).collect();
         wfs::write(out, prog.rels.iter().enumerate().filter(|(_, r)| fed.contains(&r.name) || r.name.starts_with("unknown[")).map(|(i, r)| (r.name.as_str(), r.arity, results[i].0, &results[i].2)).chain(unk.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a.max(&1), rows))));
-        std::process::exit(0);
+        quit(0, String::new());
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
     if asks_out && ticks == 0 {
@@ -2429,7 +2601,7 @@ pub fn main(args: Vec<String>) {
                 }
                 let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
                 for row in results[r.fin.unwrap_or(i)].2.chunks(r.arity) {
-                    let args: Vec<rofl::term::Term> = row.iter().map(|v| whynot::term(s, *v)).collect();
+                    let args: Vec<crate::term::Term> = row.iter().map(|v| whynot::term(s, *v)).collect();
                     let h = std::mem::take(&mut s.eval.h);
                     s.eval.store.put(&h, rs, ps, &args, 0);
                     s.eval.h = h;
@@ -2465,8 +2637,7 @@ pub fn main(args: Vec<String>) {
                 }
                 Ok(_) => {}
                 Err(m) => {
-                    eprintln!("refused: {m}");
-                    std::process::exit(3);
+                    quit(3, format!("refused: {m}"));
                 }
             }
         }
@@ -2484,8 +2655,7 @@ pub fn main(args: Vec<String>) {
                 }
             }
             if let Some(m) = s.eval.strata_refusal(&table) {
-                eprintln!("refused: {m}");
-                std::process::exit(3);
+                quit(3, format!("refused: {m}"));
             }
         }
     }
@@ -2542,7 +2712,7 @@ pub fn main(args: Vec<String>) {
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
-            let lits: Vec<Option<rofl::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
+            let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
             let sets = kept_sets.lock().unwrap();
             let open = !prog.conflicts.lock().unwrap().is_empty();
             let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
@@ -2550,8 +2720,8 @@ pub fn main(args: Vec<String>) {
             let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
-                let b = rofl::engine::WhynotBounds { all: *all, ..Default::default() };
-                let r = rofl::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
+                let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
+                let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
                 if let Ok((holds, text)) = r {
                     native[i] = Some((format!("{text}\n\n"), holds));
                 }
@@ -2608,6 +2778,9 @@ pub fn main(args: Vec<String>) {
             }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
+            if cfg!(not(feature = "old_engine")) {
+                s.eval.steps = fired;
+            }
             // and whatever the session evaluates after holds the same walls
             if prog.budget > 0 {
                 s.eval.budget = prog.budget as i64;
@@ -2657,13 +2830,17 @@ pub fn main(args: Vec<String>) {
         }
         if let (Some(min_rows), Some(s)) = (propose, session.as_mut()) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
-            *HANDED_PROPOSE.lock().unwrap() = Some(rofl::structures::propose(&census, &s.eval.h, &rofl::structures::Options { min_rows }).render(min_rows));
+            *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
         if keep_state && !cut && resume::refused(&prog).is_none() {
             *HANDED_RESUME.lock().unwrap() = Some(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap()));
         }
-        if !cut {
-            *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
+        let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
+            let unk = unk_rows.lock().unwrap().clone();
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img });
+        } else {
+            *HANDED_ROWS.lock().unwrap() = img;
         }
 
         *HANDED.lock().unwrap() = session.take();
@@ -2671,7 +2848,7 @@ pub fn main(args: Vec<String>) {
     }
     if cut_by_wall(&prog) {
         if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", rofl::engine::memory_said());
+            eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", crate::engine::memory_said());
         } else {
             eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
         }
@@ -2685,8 +2862,7 @@ pub fn main(args: Vec<String>) {
     if !hand && !whys.is_empty() {
         let sets = kept_sets.lock().unwrap();
         if !prog.wit {
-            eprintln!("refused: the world seals its provenance away, so no derivation is kept to tell");
-            std::process::exit(4);
+            quit(4, "refused: the world seals its provenance away, so no derivation is kept to tell".into());
         }
         let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
         for (f, all) in &whys {
@@ -2699,11 +2875,10 @@ pub fn main(args: Vec<String>) {
     }
     if !hand && !whynots.is_empty() {
         let Some(s) = session.as_mut() else {
-            eprintln!("refused: a whynot needs --world");
-            std::process::exit(4);
+            quit(4, "refused: a whynot needs --world".into());
         };
         for (i, (f, all)) in whynots.iter().enumerate() {
-            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, rofl::engine::WhynotBounds::default().max_depth));
+            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, crate::engine::WhynotBounds::default().max_depth));
             print!("{text}");
             if holds {
                 code = 4;
@@ -2718,7 +2893,7 @@ pub fn main(args: Vec<String>) {
             let Some(name) = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}")) else { continue };
             if r.arity == 0 {
                 if results[i].0 > 0 {
-                    out.push_str(&format!("{name}.\n"));
+                    out.push_str(&format!("{name}().\n"));
                 }
                 continue;
             }
@@ -2845,7 +3020,7 @@ pub fn main(args: Vec<String>) {
                     "why" | "why_all" => (why::Why::new(&prog, &sets, session.as_mut()).ask(&q, kind == "why_all").0, true),
                     "whynot" => match session.as_mut() {
                         Some(s) => {
-                            let b = rofl::engine::EXPLAIN_WHYNOT_BOUNDS;
+                            let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
                             (whynot::ask(s, &q, b.all, b.max_depth).0, true)
                         }
                         None => ("a whynot needs --world".to_string(), false),
@@ -2869,6 +3044,9 @@ pub fn main(args: Vec<String>) {
             args.extend(["--asked".to_string(), q.split('(').next().unwrap_or("").trim().to_string()]);
         }
         if hand {
+            args.extend(["--explained".to_string(), f.to_string_lossy().into_owned()]);
+            again(args, None);
+            let _ = std::fs::remove_file(&f);
             return;
         }
         let st = me("explained").args(&args).arg("--explained").arg(&f).status();
@@ -2896,10 +3074,10 @@ fn kernel_heads(f: &str, rules: &[plan::RRule]) -> crate::mesh::HashSet<String> 
     let base = |r: &str| r.split('[').next().unwrap_or_default().to_string();
     let text = std::fs::read_to_string(f).unwrap_or_default();
     let mut boot = Vec::new();
-    for chunk in rofl::rofl_parse::pieces(&text, 1 << 18) {
-        let mut h = rofl::term::Heap::default();
+    for chunk in crate::rofl_parse::pieces(&text, 1 << 18) {
+        let mut h = crate::term::Heap::default();
         let mut piece = Piece::default();
-        if let Ok(cs) = rofl::rofl_parse::parse(&mut h, chunk) {
+        if let Ok(cs) = crate::rofl_parse::parse(&mut h, chunk) {
             let _ = plan::read(&h, &cs, &mut piece);
         }
         boot.extend(piece.rules);
@@ -2913,7 +3091,7 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
     let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"))).collect();
     let mut chunks: Vec<&str> = Vec::new();
     for t in &texts {
-        chunks.extend(rofl::rofl_parse::pieces(t, 1 << 18));
+        chunks.extend(crate::rofl_parse::pieces(t, 1 << 18));
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let pieces: Vec<Mutex<Option<Piece>>> = chunks.iter().map(|_| Mutex::new(None)).collect();
@@ -2926,9 +3104,9 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
                 if i >= chunks.len() {
                     break;
                 }
-                let mut h = rofl::term::Heap::default();
+                let mut h = crate::term::Heap::default();
                 let mut piece = Piece::default();
-                let r = rofl::rofl_parse::parse(&mut h, chunks[i]).and_then(|cs| plan::read(&h, &cs, &mut piece));
+                let r = crate::rofl_parse::parse(&mut h, chunks[i]).and_then(|cs| plan::read(&h, &cs, &mut piece));
                 if let Err(e) = r {
                     *failed.lock().unwrap() = Some(e);
                 }
@@ -2937,8 +3115,7 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
         }
     });
     if let Some(e) = failed.into_inner().unwrap() {
-        eprintln!("refused: {e}");
-        std::process::exit(2);
+        quit(2, format!("refused: {e}"));
     }
     let pieces: Vec<Piece> = pieces.into_iter().map(|p| p.into_inner().unwrap().unwrap()).collect();
     let refused: Vec<&String> = pieces.iter().flat_map(|p| p.refused.iter()).collect();
@@ -2946,8 +3123,7 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
         for r in &refused {
             eprintln!("refused: {r}");
         }
-        eprintln!("refused: {} clauses", refused.len());
-        std::process::exit(2);
+        quit(2, format!("refused: {} clauses", refused.len()));
     }
     let mut facts: std::collections::BTreeMap<String, (usize, Vec<u64>)> = std::collections::BTreeMap::new();
     let mut rules = Vec::new();
@@ -3240,22 +3416,19 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
         return match crate::lan::find(me, k, threads, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
             Err(e) => {
-                eprintln!("refused: {e}");
-                std::process::exit(2);
+                quit(2, format!("refused: {e}"));
             }
         };
         #[cfg(not(feature = "net"))]
         {
             let _ = (me, seeds, threads);
-            eprintln!("refused: ROFL_STORE=lan needs the engine built with its `net` feature");
-            std::process::exit(2);
+            quit(2, "refused: ROFL_STORE=lan needs the engine built with its `net` feature".into());
         }
     }
     let i: usize = i.parse().ok()?;
     let addresses: Vec<String> = store.strip_prefix("tcp://").unwrap_or("").split(',').filter(|a| !a.is_empty()).map(str::to_string).collect();
     if addresses.len() != k || i >= k {
-        eprintln!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len());
-        std::process::exit(2);
+        quit(2, format!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len()));
     }
     Some((i, addresses))
 }
@@ -3301,12 +3474,11 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         while t0.elapsed() < node_wait() {
             if let Ok(mut c) = std::net::TcpStream::connect(port(&addresses[0])) {
                 c.write_all(&(i as u64).to_le_bytes()).and_then(|_| c.write_all(&bytes)).expect("the first process went away");
-                std::process::exit(0);
+                quit(0, String::new());
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        eprintln!("refused: the first process was not reached to give it what this one concluded");
-        std::process::exit(3);
+        quit(3, "refused: the first process was not reached to give it what this one concluded".into());
     }
     let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
     l.set_nonblocking(true).expect("the first process's port + 1");
@@ -3318,24 +3490,21 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
                 Ok((c, _)) => break c,
                 Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
                 Err(e) => {
-                    eprintln!("refused: {} of {} processes gave what they concluded ({e})", got - 1, addresses.len() - 1);
-                    std::process::exit(3);
+                    quit(3, format!("refused: {} of {} processes gave what they concluded ({e})", got - 1, addresses.len() - 1));
                 }
             }
         };
         let mut buf = Vec::new();
         let read = c.set_nonblocking(false).and_then(|_| c.set_read_timeout(Some(node_wait()))).and_then(|_| c.read_to_end(&mut buf));
         if let Err(e) = read {
-            eprintln!("refused: a process's results were cut short ({e})");
-            std::process::exit(3);
+            quit(3, format!("refused: a process's results were cut short ({e})"));
         }
         let v: Vec<u64> = buf.chunks(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
         let mut k = 1;
         unknown |= v[k];
         // a process that dealt the homes otherwise read another world: its rows are not this one's
         if v[k + 1] != deal {
-            eprintln!("refused: process {} dealt the homes otherwise than this one: it read another world", v[0]);
-            std::process::exit(3);
+            quit(3, format!("refused: process {} dealt the homes otherwise than this one: it read another world", v[0]));
         }
         k += 2;
         let nd = v[k] as usize;
@@ -3359,8 +3528,7 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         }
     }
     if unknown != 0 {
-        eprintln!("refused: unknowns of a world on several processes are not built yet");
-        std::process::exit(3);
+        quit(3, "refused: unknowns of a world on several processes are not built yet".into());
     }
 }
 

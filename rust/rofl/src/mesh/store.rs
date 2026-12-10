@@ -137,7 +137,7 @@ impl Set {
     /// The table's places put in a run on disk and the table let go (`spill::sets`); the runs merged while the
     /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
     pub fn freeze(&mut self) {
-        if self.table.capacity() * 5 < rofl::engine::spill_min() || self.lat.is_some() {
+        if self.table.capacity() * 5 < crate::engine::spill_min() || self.lat.is_some() {
             return;
         }
         let w = self.w;
