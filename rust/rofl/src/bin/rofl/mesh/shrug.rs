@@ -120,7 +120,17 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     let cause: HashSet<(Val, &str)> = holes.iter().map(|(t, c)| (*t, c.as_str())).collect();
     let onto_cell = |t: Val, c: &str| is(t, "$rule") && by.get(&t).is_some_and(|n| n.iter().any(|x| (is(*x, "$lattice") || is(*x, "$cell")) && cause.contains(&(*x, c))));
-    let roots = sorted(holes.iter().filter(|(t, c)| rofl::shrug::reason_of(c) != Some("inherited") && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
+    // a hole a tick before left on what it staged here: its root is in that tick, and what it left unknown here rests on it
+    let staged = |t: Val| -> Option<(i64, Val)> {
+        let Some(val::Entry::Func(n, a)) = d.get(t) else { return None };
+        if d.text(n).as_deref() != Some("$next") || a.len() != 4 || by.contains_key(&t) {
+            return None;
+        }
+        let rel = format!("{}[{}]", d.text(a[0])?, d.text(a[1])?);
+        Some((val::as_int(a[2])?, target(&rel, &crate::mesh::label::unlist(a[3]))))
+    };
+    let staged_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter_map(|(t, _)| staged(*t).map(|(_, x)| (x, *t))).collect();
+    let roots = sorted(holes.iter().filter(|(t, c)| (rofl::shrug::reason_of(c) != Some("inherited") || staged(*t).is_some()) && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
     let from_all = d.func(d.atom("from"), &[list(&roots)]);
     let internal = |x: Val| -> Option<String> {
         let Some(val::Entry::Func(n, _)) = d.get(x) else { return None };
@@ -191,7 +201,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
                 // a row of a relation the engine made for itself is no root of its own: the faults of the rules
                 // it rests on are
                 None if internal(x).is_some() => sinks.extend(rests_on(&internal(x).unwrap())),
-                None => sinks.push(x),
+                None => sinks.push(staged_of.get(&x).copied().unwrap_or(x)),
             }
         }
         if sinks.is_empty() {
@@ -202,7 +212,10 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     for (t, c) in &holes {
         let Some(reason) = rofl::shrug::reason_of(c) else { continue };
         let meta = match reason {
-            "inherited" => from_of(*t),
+            "inherited" => match staged(*t) {
+                Some((at, _)) => d.func(d.atom("earlier"), &[val::int(at - 1)]),
+                None => from_of(*t),
+            },
             "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::mesh::label::LABEL_REGIONS)]),
             "budget" if c == "memory_exhausted" => {
                 use std::sync::atomic::Ordering::Relaxed;

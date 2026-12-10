@@ -24,8 +24,9 @@ fn the_rule_that_spends_most_is_named_where_written_with_its_rewrite() {
 #[test]
 fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/carry/");
-    // (mesh's budget counts the facts derived and the unknowns carried, so its wall is lower than the old engine's steps)
-    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", "--budget", "1000", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    // (mesh's budget counts the facts derived and the unknowns carried: reach's 1 830 come first, then tagged's carry of
+    // as many, and past them far's, the widest)
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", "--budget", "8000", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
     assert_eq!(out.status.code(), Some(3), "{}", String::from_utf8_lossy(&out.stderr));
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(v["carried"].as_i64().unwrap() * 2 > v["budget"].as_i64().unwrap(), "{v:#}");
@@ -35,8 +36,9 @@ fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_
     let hole = &v["holes"][0];
     assert!(hole["where"].as_str().unwrap().ends_with("carry.rofl:5"), "{v:#}");
     assert_eq!(hole["hole"], "str_index_error", "{v:#}");
-    // (and the answer cut by it says so, and where to look: mesh counts the facts it derived, so its wall is lower)
-    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--budget", "1000", "--ask", "far(X, Y)", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
+    // (and the answer cut by it says so, and where to look: past the 1 830 steps of reach, which mesh takes first, the
+    // carry spends the rest)
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--budget", "5000", "--ask", "far(X, Y)", &format!("{dir}carry.rofl"), &format!("{dir}facts.rofl")]).output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout);
     assert!(said.contains("most of it carrying what a rule's hole (str_index_error) left unknown"), "{said}");
 }
