@@ -624,7 +624,7 @@ impl<'a> Why<'a> {
                         let n = self.stratum(r);
                         out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
                     }
-                    let keep = brk!("one_member" => 1, "trunc5" => 5; usize::MAX);
+                    let keep = brk!("one_member" => 1; usize::MAX);
                     for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
                         let n = val::int(k as i64 + 1);
                         let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));

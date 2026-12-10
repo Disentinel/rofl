@@ -71,7 +71,7 @@ const POLICY_BUDGET: i64 = 20_000_000;
 const NARROW_PASSES: usize = 4;
 /// What stands in a correlation's key for a group variable nothing bound (datastrat.rs).
 fn ds_any_name() -> &'static str {
-    brk!("ds_any_writable" => "$ds_any"; DS_ANY)
+    DS_ANY
 }
 
 #[derive(Debug)]
@@ -133,7 +133,7 @@ impl DemandCall {
 
     /// The first answer a read in the next pass of its set reads.
     fn window(&self) -> usize {
-        brk!("scc_window_late" => self.answers.len(); if self.seen == usize::MAX { self.began } else { self.seen })
+        if self.seen == usize::MAX { self.began } else { self.seen }
     }
 }
 
@@ -1235,7 +1235,6 @@ impl ClosureState {
         for (i, c) in self.closures.iter().enumerate() {
             let mut based = false;
             store.each_row(c.rel, |_, id| based |= store.rec(id).base());
-            let based = brk!("closure_base_walked" => false; based);
             if !based {
                 on.push((i, c));
             }
@@ -1367,11 +1366,11 @@ impl DsState {
         self.promise_broken = None;
         self.unjudged.clear();
         self.unjudged_trees.clear();
-        if (self.functions.is_empty() && self.trees.is_empty()) || brk!("function_tick_unchecked" => store.tick > 0; false) {
+        if self.functions.is_empty() && self.trees.is_empty() {
             return Ok(());
         }
         crate::structure::check_functions(h, store, &self.functions).and_then(|_| {
-            if brk!("tree_check_off" => true; false) || brk!("tree_tick_unchecked" => store.tick > 0; false) {
+            if brk!("tree_check_off" => true; false) {
                 return Ok(());
             }
             crate::structure::check_trees(h, store, &self.trees, threads)
@@ -1404,7 +1403,7 @@ impl DsState {
         // A GROUP ONLY AN UNKNOWN COULD MAKE is a group of its own, with no
         // member known: a hole, so what reads it is unknown and not absent.
         let mut fresh: Vec<Vec<Term>> = Vec::new();
-        for p in reach.iter().filter(|p| p.exact() && brk!("agg_reach_fresh_off" => false; true)) {
+        for p in reach.iter().filter(|p| p.exact()) {
             let g: Vec<Term> = p.pat.iter().flatten().copied().collect();
             if !groups.iter().any(|(k, _)| *k == g) && !fresh.contains(&g) {
                 fresh.push(g);
@@ -1414,7 +1413,7 @@ impl DsState {
         groups.extend(fresh.into_iter().map(|g| (g, Vec::new())));
         // a group a narrower correlation of the element sealed already is its cell, listed here and not sealed again (`ds_bind`)
         let mut reuse: Vec<CellId> = Vec::new();
-        if keep && !plan.group.is_empty() && self.elems.contains(&(rid, a.at)) && brk!("ds_group_resealed" => false; true) {
+        if keep && !plan.group.is_empty() && self.elems.contains(&(rid, a.at)) {
             let owner = CellOwner::Body { rule: rid, at: a.at };
             let mut key: Vec<Term> = vec![Term::int(0); a.shared.len()];
             for (n, i) in plan.corr.iter().enumerate() {
@@ -1738,13 +1737,13 @@ impl LatticeState {
         let Some(n) = self.algebra(ck.0).widen else { return Ok(joined) };
         // a contribution from outside the cell's recursion is one of finitely
         // many: it is joined, and counts toward nothing
-        if !self.widen_rec.contains(&rid) && brk!("widen_counts_base" => false; true) {
+        if !self.widen_rec.contains(&rid) {
             return Ok(joined);
         }
         let steps = self.pass.steps.entry(ck.clone()).or_default();
         let due = brk!("widen_late" => *steps > n; *steps >= n);
         *steps += 1;
-        if brk!("widen_never" => true; !due) {
+        if !due {
             return Ok(joined);
         }
         let (Some(o), Some(j)) = (iv_bounds(&*hp, vo, old), iv_bounds(&*hp, vo, joined)) else {
@@ -1757,7 +1756,7 @@ impl LatticeState {
         }
         let first = !self.pass.widened.contains_key(ck);
         self.pass.widened.entry(ck.clone()).or_default().push([old, c, joined, wt]);
-        if first && brk!("widen_unmarked" => false; true) {
+        if first {
             self.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: None, reason: vo.widened_reason, facts: Vec::new() });
         }
         Ok(wt)
@@ -1766,9 +1765,6 @@ impl LatticeState {
     /// Did a rule that fired `x` fault on firing again, from facts that all
     /// stand, with a conclusion in x's relation?
     fn faulted_refire(&self, store: &Store, x: FactId) -> bool {
-        if brk!("refire_fault_unexcused" => true; false) {
-            return false;
-        }
         let rel = store.rec(x).rel;
         let rules: Vec<Sym> = store.firings(x).into_iter().map(|(r, _, _)| r).collect();
         self.pass.pending.iter().any(|f| {
@@ -1803,9 +1799,6 @@ impl LatticeState {
     /// which values are its front is not decided. The cell is a hole when its
     /// relation closes, `conflict`, its meta the parties.
     fn sub_conflict(&mut self, h: &mut Heap, ck: &LatKey, cause: &str, parties: Vec<Term>) {
-        if brk!("dominance_conflict_ignored" => true; false) {
-            return;
-        }
         let reason = h.intern(cause);
         let known = self.pass.sub_parties.contains_key(ck);
         let ps = self.pass.sub_parties.entry(ck.clone()).or_default();
@@ -2019,7 +2012,7 @@ impl DemandState {
                 }
             }
         }
-        calls.keys().copied().filter(|r| !twice.iter().any(|t| same(*r, *t)) || brk!("demand_nonlinear_window" => true; false)).collect()
+        calls.keys().copied().filter(|r| !twice.iter().any(|t| same(*r, *t))).collect()
     }
 
     /// THE CYCLIC DEMAND RELATIONS A COMPLETE CALL OF WHICH IS TABLED: every
@@ -2179,7 +2172,7 @@ impl DemandState {
     /// call iterating one by one, and only while no unknown was recorded since
     /// that call was made (the set would fall back to one by one, its passes lost).
     fn scc_keeps(&self, low: usize, now: &[u64]) -> bool {
-        self.demand_old == 0 && (self.calls[low].marks == now || brk!("scc_unit_gone" => true; false))
+        self.demand_old == 0 && (self.calls[low].marks == now)
     }
 
     /// The facts a question made, out of the store.
@@ -2276,7 +2269,7 @@ impl WhyState {
             ids.push(c);
             ids.len() - 1
         });
-        if at == 0 || brk!("why_cell_id_off" => true; false) { String::new() } else { format!(" (cell {})", at + 1) }
+        if at == 0 { String::new() } else { format!(" (cell {})", at + 1) }
     }
 }
 
@@ -2299,7 +2292,7 @@ struct ThrMember {
 /// A threshold cell's key: the shared values, then N. A cell is one group at
 /// one N, so a group reached at one N is never reached at another by it.
 fn thr_cell_key(mut shared: Vec<Term>, n: Term) -> Vec<Term> {
-    brk!("thr_key_no_n" => { let _ = n; }; shared.push(n));
+    shared.push(n);
     shared
 }
 
@@ -2767,7 +2760,7 @@ impl Eval {
                 Some((_, t)) => (format!("tag:{}", t.name()), Algebra::tag(t.idempotent())),
                 None => (op.name().to_string(), op.algebra()),
             };
-            if op.is_join() && brk!("widening_flag_off" => false; a.widen.is_some()) {
+            if op.is_join() && a.widen.is_some() {
                 alg = Algebra(alg.0 | Algebra::WIDENING);
             }
             if let Some(c) = a.join {
@@ -2840,7 +2833,7 @@ impl Eval {
         }
         let v = &self.v;
         let blind = [v.agg_cell, v.agg_member, v.agg_member_prem, v.agg_sealed, v.lattice_member, v.lattice_member_prem, v.dominated_by, v.shrug, v.unknown, v.stratum, v.unstratified, v.edb];
-        let asked_blind = brk!("asks_blind_asked" => &[][..]; &blind[..]);
+        let asked_blind = &blind[..];
         let asked_calls = brk!("asks_demand_asked" => &[][..]; &self.answer.demand_rels[..]);
         let asked_hole = brk!("asks_hole_asked" => None; Some(&v.hole));
         let mut hits: Vec<Sym> = asked_blind.iter().chain([&v.derived_by]).chain(asked_hole).chain(asked_calls).filter(|r| cone.contains(*r)).copied().collect();
@@ -2860,7 +2853,7 @@ impl Eval {
                 if !cone.contains(&head) && !kernel.contains(&head) {
                     continue;
                 }
-                if head == self.v.explain_request && brk!("asks_explain_rule_unasked" => false; true) {
+                if head == self.v.explain_request {
                     match r.clause.head.args.get(1).map(|t| t.kind()) {
                         Some(TermK::Atom(rel)) => {
                             cone.insert(rel);
@@ -3082,12 +3075,9 @@ impl Eval {
         let (closed, open) = self.demand.demand_closed_rels(&self.h, &mut self.v);
         self.demand.rels.clear();
         // a closed relation is read from the store: its readers fire on its news like any relation's
-        if brk!("demand_closed_refires" => false; true) {
-            for r in self.rules.iter_mut() {
-                let r = Rc::get_mut(r).expect("a rule shared before the demand grouping");
-                r.has_demand_prem = r.pos_rels.iter().any(|x| demand_names.contains(x) && !closed.contains(x));
-                brk!("demand_closed_news_unread" => r.trigger_rels.retain(|x| !closed.contains(x)); ());
-            }
+        for r in self.rules.iter_mut() {
+            let r = Rc::get_mut(r).expect("a rule shared before the demand grouping");
+            r.has_demand_prem = r.pos_rels.iter().any(|x| demand_names.contains(x) && !closed.contains(x));
         }
         // a rule that calls one not closed is planned again, each call after what binds its arguments
         for r in self.rules.iter_mut() {
@@ -3096,7 +3086,7 @@ impl Eval {
             }
             let r = Rc::get_mut(r).expect("a rule shared before the demand grouping");
             let plan = plan_body_calling(&self.h, &r.clause, self.plain, &open);
-            let np = if brk!("lattice_literal_order" => false; r.lat_close.is_some()) { sink_builtins(&self.h, &self.v, plan) } else { plan };
+            let np = if r.lat_close.is_some() { sink_builtins(&self.h, &self.v, plan) } else { plan };
             r.plan = np;
         }
         let refused: HashSet<Sym> = self.lat.cell_rels().chain(demand.iter().map(|(r, _)| *r)).collect();
@@ -3217,7 +3207,7 @@ impl Eval {
         }
         for r in kept.iter_mut() {
             r.has_demand_prem = r.pos_rels.iter().any(|x| demand_names.contains(x));
-            r.demand_strict = brk!("demand_strict_mono" => false; r.pos_rels.iter().any(|x| strict.contains(x)));
+            r.demand_strict = r.pos_rels.iter().any(|x| strict.contains(x));
             let mut trig: Vec<Sym> = Vec::new();
             for p in &r.pos_rels {
                 match self.answer.trigger.get(p) {
@@ -3294,7 +3284,7 @@ impl Eval {
             Some((n, _)) if head.temporal != Temporal::Next && head.args.len() == n => Some(head.rel),
             _ => pos_rels.iter().copied().find(|p| self.lat.is_cell(*p) && !lattice_outer.contains(p)),
         };
-        let plan = if brk!("lattice_literal_order" => false; lat_close.is_some()) { sink_builtins(&self.h, &self.v, plan) } else { plan };
+        let plan = if lat_close.is_some() { sink_builtins(&self.h, &self.v, plan) } else { plan };
         ERule {
             id: r.id,
             clause: r.clause,
@@ -3461,7 +3451,7 @@ impl Eval {
             self.v.reserved,
             self.v.lattice_decl,
             brk!("widen_row_unread" => self.v.lattice_decl; self.v.lattice_widen),
-            brk!("dominance_row_unread" => self.v.lattice_decl; self.v.dominance),
+            self.v.dominance,
             brk!("order_row_unread" => self.v.lattice_decl; self.v.order_comp),
         ] {
             for f in self.store.rel_all(h, rel) {
@@ -3480,7 +3470,7 @@ impl Eval {
             self.v.premise_lit, self.v.conclusion_lit, self.v.has_premise, self.v.concludes,
             self.v.conclusion_tense, self.v.premise_pos, self.v.premise_neg, self.v.premise_agg, self.v.uses_builtin,
         ];
-        for r in rules.iter().filter(|r| brk!("tag_judged_as_written" => false; self.tag_changed.contains(&r.id))) {
+        for r in rules.iter().filter(|r| self.tag_changed.contains(&r.id)) {
             let (enc, facts) = encode_rule(h, &self.v, &r.clause);
             let enc = h.intern(&enc);
             for f in facts.into_iter().filter(|f| seeded.contains(&f.rel)) {
@@ -3897,7 +3887,7 @@ impl Eval {
 
     fn run_whole(&mut self) -> Result<Outcome, Halt> {
         self.check_wants()?;
-        brk!("stale_holes_kept" => (); self.drop_stale_holes());
+        self.drop_stale_holes();
         self.lat.narrow_out.clear();
         let out = self.run_pass()?;
         if out.partial || self.well_founded || self.lat.pass.widened_x.is_empty() {
@@ -3907,11 +3897,11 @@ impl Eval {
         // or an evaluation that closes a cell on another value leaves the first pass standing
         match self.run_narrowed() {
             Ok(out) => Ok(out),
-            Err(_e) => brk!("descent_fatal" => Err(_e); {
+            Err(_e) => {
                 self.lat.narrowing = None;
                 self.lat.narrow_out.clear();
                 self.run_pass()
-            }),
+            },
         }
     }
 
@@ -3922,7 +3912,7 @@ impl Eval {
             return Err(Halt::Budget("budget_exhausted", None));
         }
         for (ck, (x, _, _)) in &self.lat.narrow_out {
-            if self.lat.pass.widened_x.get(ck) != Some(x) || brk!("descent_closes_other" => true; false) {
+            if self.lat.pass.widened_x.get(ck) != Some(x) {
                 return Err(Halt::Bug(format!("the widened cell {} closed on another value when evaluated again", self.h.name(ck.0))));
             }
         }
@@ -4002,10 +3992,10 @@ impl Eval {
         // (a pass that keeps a relation keeps its firings, which an index begun empty here would not list: it is built
         // over what stands, and kept by every firing of the pass)
         self.store.track_citers(self.lat.has_cells());
-        if self.lat.has_cells() && brk!("citers_begun_beside_kept" => false; !self.store.kept_layer.is_empty()) {
+        if self.lat.has_cells() && !self.store.kept_layer.is_empty() {
             self.store.index_citers();
         }
-        let steps = brk!("widen_steps_carried" => std::mem::take(&mut self.lat.pass.steps); HashMap::new());
+        let steps = HashMap::new();
         self.lat.pass = LatticePass { steps, plain_pending: self.carried_unknowns(self.store.tick), ..Default::default() };
         self.lat.carry = UnknownCarry::default();
         let carried = self.kept_carry.clone();
@@ -4029,16 +4019,14 @@ impl Eval {
         // fires once that relation is closed, at its level
         let compared: HashSet<Sym> = self.lat.subs().filter(|(_, x)| !x.reads.is_empty()).map(|(p, _)| p).collect();
         let stratified = |r: &Rc<ERule>| {
-            readers.contains(&r.id) || brk!("dominance_rules_early" => false; compared.contains(&r.clause.head.rel) && r.clause.head.temporal != Temporal::Next) || brk!("mono" => r.has_neg || !r.lattice_outer.is_empty(),
-                 "lattice_outer_mono" => r.has_neg || r.has_agg;
-                 r.has_neg || r.has_agg || !r.lattice_outer.is_empty()) || r.demand_strict
+            readers.contains(&r.id) || (compared.contains(&r.clause.head.rel) && r.clause.head.temporal != Temporal::Next) || r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict
         };
         let mono: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| !stratified(r)).cloned().collect();
         let strat_rules: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| stratified(r)).cloned().collect();
 
         if from.is_none() && !self.pages_declined {
             if let Some(out) = self.run_pages(&safe_rules, &mono, &strat_rules)? {
-                return self.end_pass(out, &strat_rules);
+                return self.end_pass(out);
             }
             if self.pages_declined {
                 let out = self.run_pass();
@@ -4089,7 +4077,7 @@ impl Eval {
             };
             self.run_levels(levels, 2, from)
         })();
-        self.end_pass(outcome, &strat_rules)
+        self.end_pass(outcome)
     }
 
     /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
@@ -4211,9 +4199,9 @@ impl Eval {
         self.rank_counting(&mut strat);
         let table = strat.clone();
         self.rank_unknown_cone(&mut strat);
-        brk!("strata_untabled" => (); self.check_agg_strata(&strat, strat_rules)?);
+        self.check_agg_strata(&strat, strat_rules)?;
         self.check_lattice_strata(&strat, strat_rules)?;
-        brk!("unranked_negation_runs" => (); self.check_unranked_negation(&table, strat_rules, mono)?);
+        self.check_unranked_negation(&table, strat_rules, mono)?;
         self.round_of = strat.iter().map(|(k, v)| (*k, (*v).max(0) as u32)).collect();
         Ok(level_split(strat_rules, |r| {
             if r.clause.head.temporal == Temporal::Next {
@@ -4225,7 +4213,7 @@ impl Eval {
     }
 
     #[cfg_attr(not(feature = "breaks"), allow(unused_variables))]
-    fn end_pass(&mut self, outcome: Result<(), Halt>, strat_rules: &[Rc<ERule>]) -> Result<Outcome, Halt> {
+    fn end_pass(&mut self, outcome: Result<(), Halt>) -> Result<Outcome, Halt> {
         let mut partial = false;
         self.ds.elems.clear();
         self.ds.done.clear();
@@ -4246,12 +4234,8 @@ impl Eval {
                         c.hole = self.store.eval_holes.get(n).copied();
                     }
                 }
-                brk!("agg_seal_at_wall" => {
-                    let aggs: Vec<Rc<ERule>> = strat_rules.iter().filter(|r| r.has_agg).cloned().collect();
-                    self.with_walls_lifted(|e| e.activate(&aggs))?;
-                }; ());
                 let why = if reason == "budget_exhausted" { self.v.budget_reason } else { self.v.space_reason };
-                if reason == "budget_exhausted" || brk!("lattice_space_uncut" => false; true) {
+                if reason == "budget_exhausted" || true {
                     self.lattice_cut(why)?;
                 }
                 // A QUORUM REACHED BEFORE THE CUT STANDS (its members exist),
@@ -4263,7 +4247,6 @@ impl Eval {
         }
         self.settle_staged();
         self.write_shrugs(partial)?;
-        brk!("function_dirty_cleared_first" => self.store.dirty = false; ());
         self.vc.vpublish(&mut self.store);
         self.vsettle_forests();
         // a thawed file's fork held its promises before it read the file and took nothing in since but the file
@@ -4307,7 +4290,7 @@ impl Eval {
             // the rules that own an element a stratification by data took run
             // last at their level, a layer at a time (`datastrat.rs`)
             let (ds, rs): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.into_iter().partition(|r| self.ds.ds_owner(r));
-            if brk!("shrug_snapshot_off" => false; self.shrug.shrug_snap.is_none() && rs.iter().any(|r| self.shrug_readers.contains(&r.id))) {
+            if self.shrug.shrug_snap.is_none() && rs.iter().any(|r| self.shrug_readers.contains(&r.id)) {
                 // what reads shrug fires after the rest of its level (a
                 // rule concluding `@next` shares the last one) and the rows
                 let (late, early): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.iter().cloned().partition(|r| self.shrug_readers.contains(&r.id));
@@ -4441,9 +4424,7 @@ impl Eval {
         // a relation answered on demand whose rules read shrug, directly or
         // through another, unfolds that read into each rule that reads it
         let mut via: HashSet<Sym> = HashSet::from([sh]);
-        if brk!("shrug_demand_unread" => false; true) {
-            via = readers_cone(via, self.demand.rels.iter().flat_map(|(_, rs)| rs), reads_any);
-        }
+        via = readers_cone(via, self.demand.rels.iter().flat_map(|(_, rs)| rs), reads_any);
         self.shrug_readers = self
             .rules
             .iter()
@@ -4573,7 +4554,7 @@ impl Eval {
     /// and what moved since the readers fired is the wall's, which its hole
     /// already says; no reader is refused over it.
     fn write_shrugs(&mut self, cut: bool) -> Result<(), Halt> {
-        if let Some(what) = self.shrug.meta_late.take().filter(|_| brk!("shrug_meta_late_unrefused" => false; true)) {
+        if let Some(what) = self.shrug.meta_late.take() {
             return Err(Halt::Strat(
                 format!("program rejected: unknown is read under not or in an aggregate of {what}, which itself reads unknown"),
                 "a shrug of a relation that reads unknown arrives after its readers fired; read it positively, or from a world above"
@@ -4581,7 +4562,7 @@ impl Eval {
             ));
         }
         let rows = self.shrug_rows()?;
-        let snap = self.shrug.shrug_snap.take().filter(|_| !cut || brk!("shrug_late_cut_refused" => true; false));
+        let snap = self.shrug.shrug_snap.take().filter(|_| !cut);
         if let Some(snap) = snap {
             let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.shrug_readers.contains(&r.id)).cloned().collect();
             // a row added since the readers fired, and one withdrawn since
@@ -4589,22 +4570,17 @@ impl Eval {
             // a reader read is not the final state
             let now: HashSet<[Term; 3]> = rows.iter().copied().collect();
             let mut moved: Vec<[Term; 3]> = rows.iter().filter(|r| !snap.contains(*r)).copied().collect();
-            if brk!("shrug_withdrawn_unrefused" => false; true) {
-                let mut gone: Vec<[Term; 3]> = snap.iter().filter(|r| !now.contains(*r)).copied().collect();
-                gone.sort_by_cached_key(|r| {
-                    let mut k = String::new();
-                    for t in r {
-                        self.h.canon_term(*t, &mut k);
-                        k.push('\0');
-                    }
-                    k
-                });
-                moved.extend(gone);
-            }
-            for row in &moved {
-                if !brk!("shrug_late_unrefused" => false; true) {
-                    continue;
+            let mut gone: Vec<[Term; 3]> = snap.iter().filter(|r| !now.contains(*r)).copied().collect();
+            gone.sort_by_cached_key(|r| {
+                let mut k = String::new();
+                for t in r {
+                    self.h.canon_term(*t, &mut k);
+                    k.push('\0');
                 }
+                k
+            });
+            moved.extend(gone);
+            for row in &moved {
                 // a reader could read it: its literal takes the row, and the
                 // rest of its body has a solution over the facts and the unknowns
                 let mut readable = false;
@@ -4668,7 +4644,7 @@ impl Eval {
     /// to the paradox's target. The carry's walls were paid for the carry;
     /// this reads it once more and is not charged to them.
     fn paradox_edges(&mut self) -> Result<(), Halt> {
-        if self.lat.carry.unknown.is_empty() || brk!("shrug_paradox_root_off" => true; false) {
+        if self.lat.carry.unknown.is_empty() {
             return Ok(());
         }
         let mut target_of: HashMap<Unknown, Term> = HashMap::new();
@@ -4731,7 +4707,7 @@ impl Eval {
     /// Does `l` under `s` read an atom the alternation left undefined, while
     /// `paradox_edges` solves over them?
     fn reads_undefined(&mut self, l: &Lit, s: &Subst) -> bool {
-        if self.wfs.undef_atoms.as_ref().is_none_or(|m| !m.contains_key(&l.rel)) || brk!("shrug_paradox_neg_off" => true; false) {
+        if self.wfs.undef_atoms.as_ref().is_none_or(|m| !m.contains_key(&l.rel)) {
             return false;
         }
         let lu = self.lit_unknown(l, s);
@@ -4754,7 +4730,7 @@ impl Eval {
         for f in self.store.rel_persp(&self.h, self.v.hole, self.v.kernel_persp) {
             let a = self.store.args(f);
             let Some(c) = a[1].as_atom() else { continue };
-            if crate::shrug::reason_of(self.h.name(c)) == Some("federation") && brk!("shrug_standing_off" => false; true) && seen_holes.insert((a[0], c)) {
+            if crate::shrug::reason_of(self.h.name(c)) == Some("federation") && seen_holes.insert((a[0], c)) {
                 holes.push((a[0], c));
             }
         }
@@ -4844,7 +4820,7 @@ impl Eval {
             "widened" => {
                 // the value the cell closed on: its least value lies within it
                 let val = match self.lat.pass.widened_marks.get(&target) {
-                    Some((v, _, _)) => brk!("widen_meta_first" => self.lat.pass.widened_marks[&target].1.first().map_or(*v, |w| w[3]); *v),
+                    Some((v, _, _)) => *v,
                     None => return Err(Halt::Bug(format!("the widened hole {} kept no value", self.shown(target)))),
                 };
                 let f = self.h.intern("within");
@@ -4859,7 +4835,7 @@ impl Eval {
                 ps.dedup();
                 let l = self.h.list(&ps);
                 let f = self.h.intern("parties");
-                brk!("shrug_conflict_parties_off" => Term::atom(cause); self.h.mkf(f, &[l]))
+                self.h.mkf(f, &[l])
             }
             "federation" => {
                 let arg = match target.kind() {
@@ -4905,15 +4881,15 @@ impl Eval {
                 };
                 // asserted or concluded by a book of its own, and no
                 // alternation left it undefined: the book's word, not a paradox
-                let wfs = brk!("shrug_given_wfs_unread" => false; self.wfs.written.contains(&id));
-                let mine = brk!("shrug_given_base_only" => self.store.rec(id).base(); true);
+                let wfs = self.wfs.written.contains(&id);
+                let mine = true;
                 if !fed && !wfs && mine && brk!("shrug_given_off" => false; true) {
                     let how = if self.store.rec(id).base() { "stated" } else { "concluded" };
                     let (given, how) = (self.h.atom("given"), self.h.atom(how));
                     rows.push([target, given, how]);
                     continue;
                 }
-                let meta = if fed && brk!("below_paradox_meta_off" => false; true) {
+                let meta = if fed {
                     self.h.atom("below")
                 } else {
                     let cyc: Vec<Term> = neg_cycles.get_or_insert_with(|| self.negative_cycles()).of(&self.h, rel).into_iter().map(Term::atom).collect();
@@ -4975,7 +4951,7 @@ impl Eval {
                 roots.dedup();
                 // a cycle nothing outside reached is self-supporting: its roots are the holes that
                 // began it (a fault), or failing those every hole it holds
-                if roots.is_empty() && brk!("roots_of_cycle_off" => false; true) {
+                if roots.is_empty() {
                     let holes: Vec<usize> = ms.iter().copied().filter(|&m| matches!(nodes[m], Node::Hole(_))).collect();
                     let began: Vec<usize> = holes.iter().copied().filter(|&m| matches!(&nodes[m], Node::Hole(t) if begun.contains(t))).collect();
                     roots = if began.is_empty() { holes } else { began };
@@ -5079,7 +5055,7 @@ impl Eval {
                 for (l, n) in lits {
                     let t = id(l.rel, &mut rels, &mut succ);
                     succ[h].push(t);
-                    if brk!("shrug_paradox_any_cycle" => true; n || strict) {
+                    if n || strict {
                         neg.push((h, t));
                     }
                 }
@@ -5260,7 +5236,7 @@ impl Eval {
         }
         let oldest = self.store.tick as i64 + 1 - n as i64;
         let db = self.v.derived_by;
-        let cited = brk!("retain_prunes_cited" => HashSet::new(); self.cited_past(staged));
+        let cited = self.cited_past(staged);
         Some(Box::new(move |rec: &FactRec, args: &[Term]| {
             if rec.rel != db {
                 return true;
@@ -5289,7 +5265,7 @@ impl Eval {
         let mut read: HashSet<(FactId, u32)> = HashSet::new();
         // a row of a closure answered from its tree, read in a past tick, is named by its key
         let mut vread: HashSet<(Sym, u32)> = HashSet::new();
-        let vrows = !brk!("cited_past_vrow_skipped" => true; false);
+        let vrows = true;
         let mut walked: HashSet<CellId> = HashSet::new();
         self.why.past_walks = 0;
         for (rel, rule, t, prems) in firings {
@@ -5300,7 +5276,7 @@ impl Eval {
                         let tick = self.store.cell(c).tick;
                         for m in self.store.cell_members(c) {
                             self.why.past_walks += 1;
-                            for q in self.store.member_derivs(m).take(brk!("cited_past_canonical_only" => 1; usize::MAX)).flatten() {
+                            for q in self.store.member_derivs(m).take(usize::MAX).flatten() {
                                 match q.kind() {
                                     Prem::Fact(f) => {
                                         read.insert((f, tick));
@@ -5390,7 +5366,7 @@ impl Eval {
                 partial: true,
             });
         }
-        brk!("prov_tick_unsettled" => (); self.settle_provenance());
+        self.settle_provenance();
         let staged = self.staged_sorted();
         // a tuple staged for certain is no unknown of the next tick, whatever else reached it
         let certain: HashSet<(Sym, Sym, &[Term])> = staged.iter().map(|(_, f)| (f.rel, f.persp, &f.args[..])).collect();
@@ -5439,7 +5415,7 @@ impl Eval {
         // A FACT STAGED AGAIN holds at T+1 for what staged it at T, and for
         // nothing it was staged by before: its firings are the new tick's.
         // A plain program keeps the reference's (src/store.ts advanceTick).
-        let restage = brk!("restaged_keeps_old_firing" => false; true);
+        let restage = true;
         for (_, f) in &staged {
             let id = self.store.get(f.rel, f.persp, &f.args).unwrap();
             if restage {
@@ -5573,7 +5549,7 @@ impl Eval {
     /// evaluator too (`peel_rounds`): the table ranks it among the rest, so
     /// its relations are lifted, in their order, above every other.
     fn rank_unknown_cone(&self, strat: &mut HashMap<Sym, i64>) {
-        if self.unknown_cone.is_empty() || brk!("shrug_unknown_unranked" => true; false) {
+        if self.unknown_cone.is_empty() {
             return;
         }
         let mut top = strat.iter().filter(|(r, _)| !self.unknown_cone.contains(r)).map(|(_, n)| *n).max().unwrap_or(0) + 1;
@@ -5904,7 +5880,7 @@ impl Eval {
                 fired?;
                 // NEWS READ INSIDE A THRESHOLD: the rule fires again, and its
                 // thresholds solve only the groups the news reaches.
-                if brk!("thr_no_refire" => false; r.thr_rels.iter().any(|rel| cur.by_rel.contains_key(rel))) {
+                if r.thr_rels.iter().any(|rel| cur.by_rel.contains_key(rel)) {
                     let focus = self.thr_focus_of(r, cur)?;
                     self.thr.focus = Some(Rc::new(focus));
                     let f = self.fire_rule(r, None);
@@ -6110,7 +6086,7 @@ impl Eval {
                 let stood = self.add.adding && id < self.add.mark && !self.store.rec(id).base() && self.add.heights.contains(&c.rel);
                 for (rule, prems) in firings {
                     if self.store.support(id, Witness { rule, tick, prems }) {
-                        if stood && brk!("add_closure_lowered_unnoted" => false; true) {
+                        if stood {
                             self.add.refired.push(id);
                         }
                         self.bump_steps()?;
@@ -6278,7 +6254,6 @@ impl Eval {
     /// alternatives a lattice may fall back on.
     fn stage(&mut self, rid: Sym, rel0: Sym, persp: Sym, args: Vec<Term>, prems: &[PremRef]) -> Result<(), Halt> {
         let rel = self.carried.iter().find(|(_, l)| **l == rel0).map_or(rel0, |(c, _)| *c);
-        let rel = brk!("carry_into_lattice" => rel0; rel);
         let k = self.fkey(rel, persp, &args);
         let staged_key = k.clone();
         match self.staged.entry(k) {
@@ -6298,7 +6273,7 @@ impl Eval {
             }
             std::collections::hash_map::Entry::Occupied(slot) => {
                 if let Some(many) = self.staged_watch.as_mut() {
-                    *many |= brk!("restage_first_wins" => false; slot.get().rule != rid || slot.get().prems != prems);
+                    *many |= slot.get().rule != rid || slot.get().prems != prems;
                 }
                 // a lattice can withdraw what a firing read; another may stand
                 if self.lat.has_cells() {
@@ -6389,7 +6364,7 @@ impl Eval {
             STEPS_DONE.fetch_add(0x400, std::sync::atomic::Ordering::Relaxed);
         }
         self.memory_met()?;
-        if self.disk != i64::MAX && self.budget != i64::MAX && brk!("disk_wall_ignored" => false; true) {
+        if self.disk != i64::MAX && self.budget != i64::MAX {
             let b = self.disk_bytes();
             if b > self.disk {
                 self.disk_hit = true;
@@ -6441,7 +6416,7 @@ impl Eval {
     /// steps, which the kernel would take back by killing the process before the next one.
     pub(crate) fn memory_met(&mut self) -> Result<(), Halt> {
         use std::sync::atomic::Ordering::Relaxed;
-        if !MEMORY_FULL.load(Relaxed) || brk!("memory_wall_sparse" => self.steps == 0 || self.steps & 0x3ff != 0; false) {
+        if !MEMORY_FULL.load(Relaxed) {
             return Ok(());
         }
         // (the data goes to disk first, where the binary gives large blocks there; the watcher looks again before
@@ -6485,7 +6460,7 @@ impl Eval {
             self.peak_rows = now;
         }
         if now > self.space {
-            if brk!("delta_first_overrun_holes" => false; self.plan_trial) {
+            if self.plan_trial {
                 return Err(Halt::Overrun);
             }
             self.wall.spent.set(Some(("rows", now, self.space)));
@@ -6606,7 +6581,7 @@ impl Eval {
                                         self.lattice_fault(rule_id, &a.s, &a.prems)?;
                                     }
                                     if depth == 0 {
-                                        brk!("plain_rule_hole_unspread" => (); self.plain_fault(rule_id, &a.s, b));
+                                        self.plain_fault(rule_id, &a.s, b);
                                     }
                                     self.demand_fault(depth, &a.s);
                                 }
@@ -6663,13 +6638,13 @@ impl Eval {
         let holds = holds?;
         let below = self.fault_count > faults || self.demand.trail.len() > unknowns;
         // a match found decides the negation whatever the unknowns beside it
-        if !holds && brk!("demand_neg_failed_unknown" => false; true) {
+        if !holds {
             self.demand.trail.truncate(unknowns);
             self.fault_count = faults;
             self.demand.asked.truncate(asked);
             return Ok(());
         }
-        if below && depth > 0 && (self.firing || brk!("asked_unholed" => false; self.demand.asking)) {
+        if below && depth > 0 && (self.firing || self.demand.asking) {
             // below a call: the solution is not known, nor the head it would give
             self.demand_below(depth, l, &a.s, faults, unknowns);
             return Ok(());
@@ -6681,9 +6656,9 @@ impl Eval {
         // decide leaves the call's head under it unknown, as a fault would;
         // outside a firing too (a body solved again at the flush), where no
         // head is marked but the answer is no answer, and is not stored
-        let unfired = !self.firing && !self.demand.asking && brk!("unfired_neg_decides" => false; true);
-        if holds && depth > 0 && (self.firing || brk!("asked_unholed" => false; self.demand.asking) || unfired) && !self.demand.heads.is_empty() && !self.lat.carry.spread.is_empty() {
-            if let Some(u) = brk!("demand_neg_unholed" => None; self.read_unknown(l, &a.s, true)) {
+        let unfired = !self.firing && !self.demand.asking;
+        if holds && depth > 0 && (self.firing || self.demand.asking || unfired) && !self.demand.heads.is_empty() && !self.lat.carry.spread.is_empty() {
+            if let Some(u) = self.read_unknown(l, &a.s, true) {
                 self.demand_unknown_read(depth, &a.s, u);
                 return Ok(());
             }
@@ -6704,7 +6679,7 @@ impl Eval {
                 self.lat.carry.undecided.push((rid, i, a.s.clone(), Rc::from([u])));
                 return Ok(());
             }
-            let read = self.undecided_read(depth, rule_id, |e| brk!("lattice_neg_decides" => None; e.read_unknown(l, &a.s, brk!("plain_neg_decides" => false; true))));
+            let read = self.undecided_read(depth, rule_id, |e| e.read_unknown(l, &a.s, brk!("plain_neg_decides" => false; true)));
             self.carry_check(0)?;
             if let Some(Some(u)) = read {
                 self.lat.carry.undecided.push((rule_id.unwrap(), i, a.s.clone(), Rc::from([u])));
@@ -6725,7 +6700,7 @@ impl Eval {
     fn solve_agg(&mut self, ag: &Agg, a: &Sol, i: usize, depth: usize, rule_id: Option<Sym>, next: &mut Vec<Sol>) -> Result<(), Halt> {
         let rid = rule_id.ok_or_else(|| Halt::Bug("an aggregate solved outside a rule".into()))?;
         let sols = if ag.op == AggOp::AtLeast {
-            if depth == 0 && self.firing && !self.lat.carry.spread.is_empty() && brk!("shrug_thr_neg_decides" => false; true) {
+            if depth == 0 && self.firing && !self.lat.carry.spread.is_empty() {
                 for (sg, u) in self.thr_uncertain(rid, ag, &a.s)? {
                     self.lat.carry.undecided.push((rid, i, sg, Rc::from([u])));
                 }
@@ -6748,9 +6723,9 @@ impl Eval {
                 return Ok(());
             }
             let reads = self.undecided_read(depth, rule_id, |_| ()).is_some();
-            let memo = if reads { brk!("agg_reach_unmemo" => None; self.memo.reach_memo.get(&mk).cloned()) } else { None };
+            let memo = if reads { self.memo.reach_memo.get(&mk).cloned() } else { None };
             let ps: Vec<Possible> = match &memo {
-                None if reads => brk!("lattice_agg_decides" => Vec::new(); self.agg_possibles(rid, ag, &a.s)?),
+                None if reads => self.agg_possibles(rid, ag, &a.s)?,
                 _ => Vec::new(),
             };
             let sealing = !self.memo.agg_memo.contains_key(&mk);
@@ -6762,7 +6737,7 @@ impl Eval {
             let sols = sols?;
             if reads {
                 let m = match memo {
-                    Some(m) => brk!("agg_reach_first_only" => None; Some(m)),
+                    Some(m) => Some(m),
                     None => {
                         let m = Rc::new(self.reach_memo_of(rid, ag, &a.s, &mk, ps, sealing)?);
                         self.memo.reach_memo.insert(mk, m.clone());
@@ -6890,7 +6865,7 @@ impl Eval {
         let (plan, corr) = self.agg_corr(rid, a, s)?;
         let mk = (rid, a.at, corr.clone().into_boxed_slice());
         let cells: Vec<CellId> = match self.memo.agg_memo.get(&mk) {
-            Some(cs) if brk!("memo" => keep && false; keep) => cs.to_vec(),
+            Some(cs) if keep => cs.to_vec(),
             _ => match self.seal_cells(rid, a, &plan, s, &corr, depth, keep)? {
                 Sealed::Kept(cs) => {
                     self.memo.agg_memo.insert(mk, cs.clone().into());
@@ -6977,8 +6952,7 @@ impl Eval {
         }
         let key = self.h.list(corr);
         let tick = Term::int(self.store.tick as i64);
-        let marker = brk!("cell_untimed" => self.h.mkf(self.v.s_cell, &[Term::atom(rid), Term::int(a.at as i64), key]);
-                          self.h.mkf(self.v.s_cell, &[Term::atom(rid), Term::int(a.at as i64), tick, key]));
+        let marker = self.h.mkf(self.v.s_cell, &[Term::atom(rid), Term::int(a.at as i64), tick, key]);
         self.cell_hole(marker, reason);
         Sealed::Kept(Vec::new())
     }
@@ -7034,7 +7008,7 @@ impl Eval {
             let ak = (rid, a.at, shared.into_boxed_slice());
             let round = self.thr.round;
             let grown: Vec<Vec<(Vec<Term>, Vec<ThrMember>)>> = match self.memo.thr_acc.get(&ak) {
-                Some(acc) if brk!("thr_acc_frozen" => true; acc.round == round) => Vec::new(),
+                Some(acc) if (acc.round == round) => Vec::new(),
                 Some(_) => {
                     let mut gr = Vec::with_capacity(f.news.len());
                     for (k, keys) in &f.news {
@@ -7205,7 +7179,7 @@ impl Eval {
                 let r = self.v.agg_type_reason;
                 let mut key = corr.to_vec();
                 key.push(n);
-                brk!("thr_no_hole" => { let _ = (key, keep); }; { self.open_correlation(rid, a, &key, keep, r); });
+                { self.open_correlation(rid, a, &key, keep, r); };
                 Err(r)
             }
         }
@@ -7291,7 +7265,7 @@ impl Eval {
             for x in groups.iter_mut() {
                 x.3 = None;
             }
-        } else if groups.is_empty() && brk!("shrug_thr_empty_undecided" => false; true) {
+        } else if groups.is_empty() {
             // no member under any completion: the group `s` names (the
             // correlation's, or none at all) is short of any N above zero
             groups.push((Vec::new(), base.clone(), HashSet::new(), Some(HashSet::new())));
@@ -7324,7 +7298,6 @@ impl Eval {
                 continue;
             }
             let us = self.thr_member_unknowns(rid, a, &sg, &known, true)?;
-            let us = brk!("shrug_thr_first_root" => { let mut us = us; us.truncate(1); us }; us);
             out.extend(us.into_iter().map(|u| (sg.clone(), u)));
         }
         Ok(out)
@@ -7433,7 +7406,7 @@ impl Eval {
             }
             for m in &mut ms {
                 m.derivs.sort_by(|x, y| cmp_js(&x.0, &y.0));
-                brk!("thr_one_deriv" => m.derivs.truncate(1); m.derivs.dedup_by(|x, y| x.0 == y.0));
+                m.derivs.dedup_by(|x, y| x.0 == y.0);
             }
             ms.sort_by(|x, y| cmp_js(&x.text, &y.text));
             groups.push((group, ms));
@@ -7490,7 +7463,7 @@ impl Eval {
             }
             let group: Vec<Term> = plan.group.iter().map(|i| resolve(&mut self.h, Term::var(a.shared[*i]), &sol.s)).collect();
             // quantile's percent and rank's subject are read, not projected
-            let mut proj: Vec<Term> = a.vals[brk!("hol_param_projected" => 0; a.params())..].iter().map(|t| resolve(&mut self.h, *t, &sol.s)).collect();
+            let mut proj: Vec<Term> = a.vals[a.params()..].iter().map(|t| resolve(&mut self.h, *t, &sol.s)).collect();
             proj.extend(a.keys.iter().map(|t| resolve(&mut self.h, *t, &sol.s)).collect::<Vec<_>>());
             let proj = a.plain_keys(&self.h, proj);
             if !group.iter().chain(proj.iter()).all(|t| self.h.is_ground(*t)) {
@@ -7585,13 +7558,12 @@ impl Eval {
                     // the least derivation at the member's least height
                     let (j, h, d) = found[*k];
                     let m = &all[i][j];
-                    let others = brk!("keep_first_derivation" => Vec::new();
-                        m.derivs.iter().enumerate().filter(|(e, _)| *e != d).map(|(_, x)| x.1.clone()).collect());
+                    let others = m.derivs.iter().enumerate().filter(|(e, _)| *e != d).map(|(_, x)| x.1.clone()).collect();
                     NewMember { proj: m.proj.clone().into_boxed_slice(), value: Term::int(1), height: h, prems: m.derivs[d].1.clone(), others }
                 })
                 .collect();
             let height = members.iter().map(|m| m.height).max().unwrap_or(0);
-            brk!("thr_no_close" => { let _ = (members, height); }; self.store.reseal_cell(*c, members, height));
+            self.store.reseal_cell(*c, members, height);
             self.reflect_cell(*c)?;
         }
         self.memo.thr_open = rest;
@@ -7633,7 +7605,7 @@ impl Eval {
             None => {}
         }
         let (found, fault) = self.inner_cands(rid, a, plan, s, depth, keep, None, true)?;
-        if let Some(reason) = brk!("inner_fault" => fault.filter(|_| false); fault) {
+        if let Some(reason) = fault {
             if keep {
                 self.cells.agg_opened.insert((rid, a.at, corr.to_vec().into_boxed_slice()));
             }
@@ -7649,7 +7621,7 @@ impl Eval {
         if plan.empty_zero && !plan.group.is_empty() {
             return Err(Halt::Bug("safety.rofl says empty-zero for a grouping aggregate".into()));
         }
-        let dedup = brk!("solutions" => false, "min_by_value" => true; plan.op.dedup_by_projection());
+        let dedup = plan.op.dedup_by_projection();
         let mut sealed: Vec<(Vec<Term>, NewCell)> = Vec::new();
         let mut sorts: Vec<(Box<[Term]>, Result<Sorted, Sym>)> = Vec::new();
         let cx = AggCtx { rid, a, s, plan, corr, reach: &reach, index: &index, cands: &cands, values: &values, withdrawn };
@@ -7672,7 +7644,7 @@ impl Eval {
         // a possible whose group is not known could make a group of any key
         // it leaves open: a hole on the correlation, beside its sealed groups
         let mut open: Vec<Unknown> = Vec::new();
-        for p in reach.iter().filter(|p| !p.exact() && brk!("label_open_correlation" => true; !p.labeled_open())) {
+        for p in reach.iter().filter(|p| !p.exact() && !p.labeled_open()) {
             if !open.contains(&p.u) {
                 open.push(p.u.clone());
             }
@@ -7688,9 +7660,7 @@ impl Eval {
                 sorts.into_iter().zip(ids.iter()).map(|((g, x), c)| (g, *c, x)).collect();
             self.memo.hol_shared.insert(k, HolShared::Groups(gs.into()));
         }
-        if brk!("ds_wide_unlisted" => false; true) {
-            ids.extend(reuse);
-        }
+        ids.extend(reuse);
         self.keyed_cells(ids)
     }
 
@@ -7703,7 +7673,7 @@ impl Eval {
             let mut by_proj: HashMap<Vec<Term>, usize> = HashMap::new();
             let mut all: HashMap<Vec<Term>, Vec<usize>> = HashMap::new();
             for i in idxs {
-                let id = brk!("sum_by_value" => cands[i].proj[..1].to_vec(); cands[i].proj.clone());
+                let id = cands[i].proj.clone();
                 all.entry(id.clone()).or_default().push(i);
                 match by_proj.get(&id) {
                     Some(&j) if least(j, i) => {}
@@ -7751,7 +7721,7 @@ impl Eval {
         } else {
             Vec::new()
         };
-        if a.rank_tuple() && brk!("rank_members_unordered" => false; katoms.iter().all(|k| k.is_ok())) {
+        if a.rank_tuple() && katoms.iter().all(|k| k.is_ok()) {
             order.sort_by(|x, y| {
                 let (kx, ky) = (katoms[*x].as_ref().unwrap(), katoms[*y].as_ref().unwrap());
                 rank_cmp(&rdesc, kx, ky).then_with(|| hs[*x].cmp(&hs[*y])).then_with(|| cmp_js(&keys[*x], &keys[*y]))
@@ -7807,7 +7777,7 @@ impl Eval {
                 Err(r) => poison = Some(r),
             }
             sorted_out = Some(sorted);
-            kept = brk!("hol_best_only" => order.iter().copied().filter(|o| acc.is_some_and(|x| plan.op.lift(&self.v, values[reps[*o]]) == Ok(x))).collect(); order.clone());
+            kept = order.clone();
         }
         for o in order.iter().filter(|_| !holistic) {
             let x = match plan.op.lift(&self.v, values[reps[*o]]) {
@@ -7824,15 +7794,14 @@ impl Eval {
                 }
                 Ok(Step::Improved(n)) => {
                     acc = Some(n);
-                    brk!("best_all" => ();
-                    if plan.op.class() == Class::IdempotentOrder {
+                    (if plan.op.class() == Class::IdempotentOrder {
                         kept.clear();
                     });
                     kept.push(*o);
                 }
                 Ok(Step::Tied) | Ok(Step::Unchanged) if plan.op.class() == Class::Invertible => kept.push(*o),
                 Ok(Step::Tied) => kept.push(*o),
-                Ok(Step::Unchanged) => brk!("best_all" => kept.push(*o); {}),
+                Ok(Step::Unchanged) => {},
             }
         }
         if poison.is_none() {
@@ -7879,7 +7848,7 @@ impl Eval {
             if !us.is_empty() {
                 // where every unknown it rests on is a label and exists for certain, the group is decided by
                 // what each value the labels could be gives it ("Labeled unknowns")
-                let regions = if rk.is_none() && matches!(value, CellValue::Value(_) | CellValue::Empty) && brk!("label_regions_off" => false; true) {
+                let regions = if rk.is_none() && matches!(value, CellValue::Value(_) | CellValue::Empty) {
                     self.region_decide(plan.op, param, a, gkey, &projs, &vals, &mine)
                 } else {
                     labeled::Regions::No
@@ -7914,12 +7883,9 @@ impl Eval {
     fn group_members(cx: &AggCtx, reps: &[usize], hs: &[u32], alts: &HashMap<usize, Vec<usize>>, kept: Vec<usize>, value: &CellValue) -> (Vec<NewMember>, u32) {
         let AggCtx { cands, values, .. } = *cx;
         let mut members: Vec<NewMember> = Vec::with_capacity(kept.len());
-        brk!("phantom" => if kept.is_empty() && matches!(value, CellValue::Value(_)) {
-            members.push(NewMember { proj: vec![Term::int(0)].into_boxed_slice(), value: Term::int(0), height: 0, prems: Vec::new(), others: Vec::new() });
-        }; { let _ = value; });
+        { let _ = value; };
         let mut height = 0u32;
-        let kept: Vec<usize> = brk!("trunc5" => kept.into_iter().take(5).collect(),
-                                    "one_member" => kept.into_iter().take(1).collect(); kept);
+        let kept: Vec<usize> = brk!("one_member" => kept.into_iter().take(1).collect(); kept);
         for o in kept {
             let c = &cands[reps[o]];
             height = height.max(hs[o]);
@@ -7928,8 +7894,7 @@ impl Eval {
                 value: values[reps[o]],
                 height: hs[o],
                 prems: c.prems.clone(),
-                others: brk!("keep_first_derivation" => Vec::new();
-                    alts.get(&reps[o]).map(|v| v.iter().map(|i| cands[*i].prems.clone()).collect()).unwrap_or_default()),
+                others: alts.get(&reps[o]).map(|v| v.iter().map(|i| cands[*i].prems.clone()).collect()).unwrap_or_default(),
             });
         }
         (members, height)
@@ -7949,7 +7914,7 @@ impl Eval {
         for r in &plan.rels {
             let round = match self.round_of.get(r) {
                 Some(n) => *n,
-                None if brk!("strata_untabled" => self.derived_rels.contains(r) && false; self.derived_rels.contains(r)) => {
+                None if self.derived_rels.contains(r) => {
                     return Err(Halt::Bug(format!("{} is derived and has no round to be sealed at", self.h.name(*r))))
                 }
                 None => 0,
@@ -8043,7 +8008,7 @@ impl Eval {
         for p in &subject {
             ats.push(plan.corr.iter().position(|i| a.shared[*i] == *p)?);
         }
-        let base: Vec<Term> = corr.iter().enumerate().filter(|(n, _)| brk!("rank_share_coarse" => false; !ats.contains(n))).map(|(_, t)| *t).collect();
+        let base: Vec<Term> = corr.iter().enumerate().filter(|(n, _)| !ats.contains(n)).map(|(_, t)| *t).collect();
         Some((rid, a.at, base.into_boxed_slice()))
     }
 
@@ -8083,7 +8048,7 @@ impl Eval {
             let height = self.store.cell(*like).height;
             let seals = self.store.cell_seals(*like).to_vec();
             let cell = NewCell { owner, op: plan.op, key, value, height, tick: self.store.tick, desc, members: Vec::new(), seals };
-            let id = brk!("hol_shared_bare" => self.store.add_cell(cell); self.store.add_cell_sharing(cell, *like));
+            let id = self.store.add_cell_sharing(cell, *like);
             if let CellValue::Hole(r) = value {
                 let marker = self.store.cell_key_term(&mut self.h, id);
                 self.cell_hole(marker, r);
@@ -8173,7 +8138,7 @@ impl Eval {
                 Some(f) => op.join(&mut self.h, &self.v, &mut self.lat.pass.join_keys, f, c).map_err(|_| off_carrier(op))?,
             };
             if let Some(nr) = self.lat.narrowing.as_mut() {
-                nr.fresh.insert(ck, brk!("narrow_fresh_first" => held.unwrap_or(f); f));
+                nr.fresh.insert(ck, f);
             }
             return Ok(());
         }
@@ -8198,7 +8163,7 @@ impl Eval {
             None => (c, vec![PremRef::Fact(cid)]),
             Some(old) => {
                 let v = *self.store.args(old).last().unwrap();
-                if brk!("join_leq_reversed" => self.join_leq(op, v, c)? && v != c; self.join_leq(op, c, v)?) {
+                if self.join_leq(op, c, v)? {
                     return Ok(());
                 }
                 let joined = op.join(&mut self.h, &self.v, &mut self.lat.pass.join_keys, v, c).map_err(|_| off_carrier(op))?;
@@ -8207,7 +8172,7 @@ impl Eval {
                 }
                 let new = self.lat.widened(&mut self.h, &self.v, &ck, rid, v, c, joined)?;
                 let prems = if new == c { vec![PremRef::Fact(cid)] } else { vec![PremRef::Fact(old), PremRef::Fact(cid)] };
-                brk!("join_no_retire" => (); self.supersede(old, &ck));
+                self.supersede(old, &ck);
                 self.lat.pass.improved.push(old);
                 self.lat.pass.improvements += 1;
                 (new, prems)
@@ -8305,7 +8270,7 @@ impl Eval {
             raised: (bool, bool),
             steps: Vec<[Term; 3]>,
         }
-        brk!("narrow_off" => return Ok(()), "descent_wall" => return Err(Halt::Budget("budget_exhausted", None)), "descent_fatal" => return Err(Halt::Bug("descent".into())); ());
+        brk!("narrow_off" => return Ok(()); ());
         let mut cells: Vec<Cell> = Vec::new();
         for (ck, &x) in &self.lat.pass.widened_x {
             let Some(cur) = iv_bounds(&self.h, &self.v, x) else { continue };
@@ -8317,7 +8282,7 @@ impl Eval {
             }
             cells.push(Cell { ck: ck.clone(), x, cur, raised, steps: Vec::new() });
         }
-        for _ in 0..brk!("narrow_once" => 1, "narrow_more" => NARROW_PASSES + 1; NARROW_PASSES) {
+        for _ in 0..NARROW_PASSES {
             let frozen: HashMap<LatKey, Term> = cells.iter().map(|c| (c.ck.clone(), mk_iv(&mut self.h, &self.v, c.cur.0, c.cur.1))).collect();
             let left: HashSet<Sym> = cells.iter().map(|c| c.ck.0).collect();
             self.lat.narrowing = Some(Narrowing { frozen, fresh: HashMap::new(), left, faulted: HashSet::new() });
@@ -8392,7 +8357,7 @@ impl Eval {
             let deps = self.rel_deps();
             let faulted: Vec<Sym> = frozen
                 .into_iter()
-                .filter(|&p| met.iter().any(|&c| brk!("narrow_fault_ignored" => false; c == p || reaches_in(&deps, p, c))))
+                .filter(|&p| met.iter().any(|&c| c == p || reaches_in(&deps, p, c)))
                 .collect();
             // A FAULT THAT FEEDS A WIDENED CELL FROM OUTSIDE ITS RECURSION never meets a descent: the first pass
             // left the cell a hole (what a hole's rule reads is unknown, so the cell inherits it) and it is not
@@ -8489,7 +8454,7 @@ impl Eval {
         // contribution to compare: what it would have contributed is
         // unknown, and the close holes the cell for it. Not cached: the fault
         // answers only while every fact its firing read still stands.
-        open.retain(|r| brk!("join_fault_unexcused" => true; !self.lat.fault_stands(&self.store, *r, &ck)));
+        open.retain(|r| !self.lat.fault_stands(&self.store, *r, &ck));
         Ok(open.is_empty())
     }
 
@@ -8625,7 +8590,7 @@ impl Eval {
                         Prem::Cell(x) => self.store.cell(x).height >= hc,
                         Prem::Neg(_) | Prem::Bi(_) | Prem::VRow(_) => false,
                     });
-                    if brk!("join_self_firing_kept" => false; high) {
+                    if high {
                         self.store.remove_firing(c, rule, &prems);
                         if !self.store.fired_by(c, rule) {
                             self.prov.retire_derived_by(&mut self.h, &mut self.store, &self.v, c, rule);
@@ -8860,7 +8825,7 @@ impl Eval {
                 self.lat.sub_conflict(&mut self.h, &ck, "dominance_cycle", vec![f]);
                 return Ok(None);
             }
-            v => brk!("dominance_self_fault_ignored" => (); self.sub_undecided(&ck, v)),
+            v => self.sub_undecided(&ck, v),
         }
         let standing: Vec<FactId> = self.lat.pass.sub_cur.get(&ck).map(|v| v.iter().copied().filter(|f| self.store.alive(*f)).collect()).unwrap_or_default();
         let standing: Vec<(FactId, u32, Vec<Term>)> = standing
@@ -8944,7 +8909,7 @@ impl Eval {
             }
         }
         // a subsumptive cell with no known front has none of its values
-        for f in brk!("dominance_hole_keeps_front" => Vec::new(); self.lat.pass.sub_cur.remove(&ck).unwrap_or_default()) {
+        for f in self.lat.pass.sub_cur.remove(&ck).unwrap_or_default() {
             if self.store.alive(f) {
                 self.drop_live(f);
             }
@@ -8959,7 +8924,7 @@ impl Eval {
                 let steps = self.lat.pass.widened.get(&ck).cloned().unwrap_or_default();
                 self.lat.pass.widened_x.insert(ck.clone(), val);
                 let (shown, narrowed) = match self.lat.narrow_out.get(&ck) {
-                    Some((_, to, ns)) => (brk!("narrow_meta_stale" => val; *to), ns.clone()),
+                    Some((_, to, ns)) => ((*to), ns.clone()),
                     None => (val, Vec::new()),
                 };
                 self.lat.pass.widened_marks.insert(marker, (shown, steps, narrowed));
@@ -8976,7 +8941,7 @@ impl Eval {
     /// A join cell with no value has no Cover: its contributions go with it.
     fn withdraw_contributions(&mut self, ck: &LatKey) {
         for c in self.lat.pass.join_contribs.remove(ck).unwrap_or_default() {
-            if brk!("join_hole_keeps_contributions" => false; self.store.alive(c)) {
+            if self.store.alive(c) {
                 self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, c);
             }
         }
@@ -9095,7 +9060,7 @@ impl Eval {
             return Ok(());
         }
         let improved: HashSet<FactId> = std::mem::take(&mut self.lat.pass.improved).into_iter().collect();
-        if !cut && brk!("dominance_consequences_kept" => false; true) {
+        if !cut {
             self.sub_withdraw(&improved)?;
         }
         for x in self.store.citers_of(&improved) {
@@ -9174,7 +9139,6 @@ impl Eval {
                 }
                 // the hole a withdrawn cell becomes rests on what it cited, not
                 // on whatever the carry last worked from
-                let src = brk!("withdrawn_cell_stale_src" => self.shrug.carry_src.clone(); src);
                 let saved = (std::mem::replace(&mut self.shrug.carry_src, src), std::mem::take(&mut self.wfs.carry_more));
                 self.withdraw(f, withdrawn);
                 (self.shrug.carry_src, self.wfs.carry_more) = saved;
@@ -9236,7 +9200,7 @@ impl Eval {
                 for p in ps {
                     if let Prem::Fact(g) = p.kind() {
                         if stale.contains(&g) && !ups.contains_key(&g) {
-                            let d = brk!("dominance_history_unfounded" => HashSet::new(); self.sub_dominators(g));
+                            let d = self.sub_dominators(g);
                             ups.insert(g, d);
                         }
                     }
@@ -9316,9 +9280,6 @@ impl Eval {
     /// what it read and what dominated it. None when no dominated value is
     /// what `x` read.
     fn sub_nonmonotone(&mut self, x: FactId) -> Option<String> {
-        if brk!("dominance_nonmonotone_is_bug" => true; false) {
-            return None;
-        }
         for (rule, _, prems) in self.store.firings(x) {
             for p in prems {
                 let Prem::Fact(g) = p.kind() else { continue };
@@ -9440,19 +9401,10 @@ impl Eval {
         let pending = std::mem::take(&mut self.lat.pass.pending);
         let (mine, rest): (Vec<_>, Vec<_>) = pending.into_iter().partition(|x| rels.contains(&x.close));
         self.lat.pass.pending = rest;
-        let seeds = brk!("lattice_holes_in_order" => {
-            let mut seeds = Vec::new();
-            for x in mine {
-                if x.facts.iter().all(|f| self.store.alive(*f)) {
-                    seeds.extend(self.apply_faults(vec![x]));
-                }
-            }
-            seeds
-        }; {
-            let standing: Vec<LatFault> = brk!("lattice_alive_unchecked" => mine;
-                mine.into_iter().filter(|x| x.facts.iter().all(|f| self.store.alive(*f))).collect());
+        let seeds = {
+            let standing: Vec<LatFault> = mine.into_iter().filter(|x| x.facts.iter().all(|f| self.store.alive(*f))).collect();
             self.apply_faults(standing)
-        });
+        };
         self.poison(seeds, rels, cut)
     }
 
@@ -9463,15 +9415,14 @@ impl Eval {
         // reason, and a widening of it is no hole of its own.
         let widened = self.v.widened_reason;
         let faulted: Vec<Unknown> = faults.iter().filter(|x| x.reason != widened).filter_map(|x| x.what.clone()).collect();
-        let faults: Vec<LatFault> = brk!("widen_fault_both" => faults;
-            faults.into_iter().filter(|x| {
+        let faults: Vec<LatFault> = faults.into_iter().filter(|x| {
                 x.reason != widened
                     || !faulted.iter().any(|u| match (u, &x.what) {
                         (Unknown::Cell(a), Some(Unknown::Cell(b))) => a == b,
                         (Unknown::Rel(p), Some(w)) => *p == w.rel(),
                         _ => false,
                     })
-            }).collect());
+            }).collect();
         let mut seeds = Vec::new();
         for x in faults {
             match &x.what {
@@ -9514,7 +9465,6 @@ impl Eval {
         if self.lat.carry.undecided.is_empty() && (readers.is_empty() || self.lat.carry.spread.is_empty()) {
             return Ok(());
         }
-        let readers = brk!("lattice_outer_unpoisoned" => &[]; readers);
         self.carrying(|e| {
             e.poison_with(Vec::new(), readers, &[], false)?;
             e.drain_poison()
@@ -9663,7 +9613,7 @@ impl Eval {
                 let neg = plain && matches!(r.plan[i], BodyElem::Neg(_));
                 for s2 in &sols {
                     if let Some(v) = self.reached_conclusion(&r, s2, plain) {
-                        if neg && brk!("plain_neg_unholed" => false; !self.unknown_holds(&v)) {
+                        if neg && !self.unknown_holds(&v) {
                             self.arith_hole(rid, withdrawn);
                         }
                         reached.push((v, u.clone(), rid));
@@ -9696,7 +9646,6 @@ impl Eval {
             }
             self.lattice_settle(cut)?;
             let mut gone = std::mem::take(&mut self.lat.carry.withdrawn);
-            brk!("lattice_withdrawn_unspread" => gone.clear(); ());
             gone.sort_unstable_by_key(|g| g.0);
             for (f, rules, cited) in gone {
                 let u = self.lat.unknown_of(&self.store, f);
@@ -9791,9 +9740,6 @@ impl Eval {
         for r in &fresh {
             self.lat.carry.plain_closed.insert(r.id);
         }
-        if brk!("plain_reader_unclosed" => true; false) {
-            return Ok(());
-        }
         self.poison_readers(&fresh)
     }
 
@@ -9814,7 +9760,7 @@ impl Eval {
                 self.lat.pass.pending.push(LatFault { close: u.rel(), what: Some(u.clone()), rule: None, reason, facts: Vec::new() });
                 false
             }
-            Unknown::Tuple(..) if brk!("lattice_tuple_unspread" => true; self.unknown_holds(u)) => false,
+            Unknown::Tuple(..) if self.unknown_holds(u) => false,
             _ => {
                 self.arith_hole(rule, reason);
                 true
@@ -9845,7 +9791,7 @@ impl Eval {
         // A RULE ANSWERED ON DEMAND fires at no level: an unknown reaches its
         // head through a positive premise as through a bottom-up rule's, and its
         // readers from there (a negation in it reads holes at each call)
-        if only.is_none() && brk!("demand_poison_skipped" => false; true) {
+        if only.is_none() {
             let open: Vec<Rc<ERule>> = self.demand.rels.iter()
                 .filter(|(rel, _)| self.demand.answers_open(*rel))
                 .flat_map(|(_, rs)| rs.iter().filter(|r| r.plan.iter().any(|b| matches!(b, BodyElem::Pos(l) if l.rel == rel))).cloned())
@@ -9896,7 +9842,7 @@ impl Eval {
                                 if let Some(v) = self.reached_conclusion(r, &s, plain) {
                                     // an open group rests on every member not
                                     // certain, whichever unknown arrived last
-                                    let also = brk!("shrug_thr_cosource_off" => Vec::new(); self.thr_open_unknowns(r.id, &ag, &s)?);
+                                    let also = self.thr_open_unknowns(r.id, &ag, &s)?;
                                     for w in also.into_iter().filter(|w| w != u) {
                                         out.push((v.clone(), r.id, w));
                                     }
@@ -9968,7 +9914,7 @@ impl Eval {
     /// alone concluded), or it is an unknown of T+1 as it would be had the
     /// hole reached it before it was staged (`stage_unknown`).
     fn settle_staged(&mut self) {
-        if !self.lat.has_cells() || brk!("staged_keeps_withdrawn" => true; false) {
+        if !self.lat.has_cells() {
             return;
         }
         let store = &self.store;
@@ -10074,10 +10020,10 @@ impl Eval {
     /// Something unknown a literal could read under `s`, of those carried;
     /// `plain`, what a plain hole left too.
     fn read_unknown(&mut self, l: &Lit, s: &Subst, plain: bool) -> Option<Unknown> {
-        let cands = brk!("neg_unknown_unbound" => self.lat.carry.lat_unknown_rel.get(&l.rel).cloned().unwrap_or_default(); self.unknown_cands(l, s));
+        let cands = self.unknown_cands(l, s);
         cands
             .into_iter()
-            .find(|u| self.lat.carry.spread.contains(u) && (plain || !self.lat.carry.plain.contains(u)) && brk!("neg_unknown_unbound" => true; self.unknown_binds(l, u, s).is_some()))
+            .find(|u| self.lat.carry.spread.contains(u) && (plain || !self.lat.carry.plain.contains(u)) && self.unknown_binds(l, u, s).is_some())
     }
 
     /// The unknowns `l` could read under `s`, in the order they were noted:
@@ -10100,7 +10046,7 @@ impl Eval {
             }
         }
         let all = &self.lat.carry.lat_unknown_rel[&l.rel];
-        let Some((i, k, _)) = brk!("unknown_scan" => None; best) else {
+        let Some((i, k, _)) = best else {
             self.wfs.carry_steps += all.len() as i64;
             return all.clone();
         };
@@ -10164,7 +10110,7 @@ impl Eval {
                 let Some(s0) = self.unknown_binds(l, &u, s) else { continue };
                 let s0 = if !neg && self.sure_unknown(&u) { s0 } else { self.unsure(s0) };
                 for ps in self.poison_solve_plan(&inner, &outer, k, s0)? {
-                    if neg && brk!("agg_reach_neg_fact_ignored" => false; self.neg_decided(l, &ps, &free)?) {
+                    if neg && self.neg_decided(l, &ps, &free)? {
                         continue;
                     }
                     let mut pat = Vec::with_capacity(plan.group.len());
@@ -10172,7 +10118,7 @@ impl Eval {
                     for i in &plan.group {
                         let t = resolve(&mut self.h, Term::var(a.shared[*i]), &ps);
                         let known = self.h.is_ground(t) && !self.unk.holds_unknown(&self.h, &self.v, t);
-                        pat.push(brk!("agg_reach_whole" => None; known.then_some(t)));
+                        pat.push(known.then_some(t));
                         lab.push(if known { None } else { self.unk_parts(t).map(|(_, ex, _)| (t, ex)) });
                     }
                     let mut proj = Vec::with_capacity(a.vals.len() + a.keys.len());
@@ -10239,7 +10185,7 @@ impl Eval {
             return self.reach_of_rank(k, projs, value, ps);
         }
         let mut us: Vec<Unknown> = Vec::new();
-        if brk!("agg_reach_fault_relabel" => false; self.fault_certain(op, &param, vals, value, ps)) {
+        if self.fault_certain(op, &param, vals, value, ps) {
             return us;
         }
         let held: HashSet<&[Term]> = if op.dedup_by_projection() { projs.iter().copied().collect() } else { HashSet::new() };
@@ -10250,11 +10196,11 @@ impl Eval {
             match &p.proj {
                 Some(proj) if !p.neg => {
                     if op.dedup_by_projection() {
-                        if brk!("agg_reach_dedup_any" => true; held.contains(proj.as_slice())) {
+                        if held.contains(proj.as_slice()) {
                             continue;
                         }
                         if let Some(k) = at_proj.get(proj.as_slice()) {
-                            brk!("agg_reach_alias_first" => (); fresh[*k].1.push(&p.u));
+                            fresh[*k].1.push(&p.u);
                             continue;
                         }
                         at_proj.insert(proj.as_slice(), fresh.len());
@@ -10275,7 +10221,7 @@ impl Eval {
         let all: Vec<usize> = (0..fresh.len()).collect();
         let moved: Vec<usize> = match op.class() {
             _ if fresh.is_empty() => Vec::new(),
-            Class::Invertible if op == AggOp::Sum && brk!("agg_reach_sum_empty" => true; !matches!(value, CellValue::Empty)) => {
+            Class::Invertible if op == AggOp::Sum && !matches!(value, CellValue::Empty) => {
                 all.into_iter().filter(|k| brk!("agg_reach_sum_zero" => false; fresh[*k].0 != Ok(Val::Int(0)))).collect()
             }
             Class::IdempotentOrder => match now {
@@ -10299,7 +10245,7 @@ impl Eval {
                     (Ok(adds), Some(v)) => {
                         let lo: Vec<Val> = adds.iter().copied().filter(|x| val_lt(x, &v)).collect();
                         let hi: Vec<Val> = adds.iter().copied().filter(|x| val_lt(&v, x)).collect();
-                        brk!("agg_reach_holistic_low_only" => at(&lo) == Ok(Some(v)); at(&lo) == Ok(Some(v)) && at(&hi) == Ok(Some(v)))
+                        at(&lo) == Ok(Some(v)) && at(&hi) == Ok(Some(v))
                     }
                     _ => false,
                 };
@@ -10332,9 +10278,6 @@ impl Eval {
         }
         if r != self.v.agg_overflow_reason || op != AggOp::Sum {
             return false;
-        }
-        if brk!("agg_reach_overflow_kept" => true; false) {
-            return true;
         }
         let mut total: i128 = 0;
         for t in vals {
@@ -10376,7 +10319,7 @@ impl Eval {
         let mut us: Vec<Unknown> = Vec::new();
         let known: Result<Vec<Vec<KeyAtom>>, Sym> = projs.iter().map(|p| key_atoms(&self.h, &self.v, p)).collect();
         if let CellValue::Hole(r) = value {
-            if brk!("agg_reach_fault_relabel" => false; r == self.v.agg_type_reason && (known.is_err() || k.subject.is_err())) {
+            if r == self.v.agg_type_reason && (known.is_err() || k.subject.is_err()) {
                 return us;
             }
         }
@@ -10386,11 +10329,11 @@ impl Eval {
         for p in ps {
             match &p.proj {
                 Some(proj) if !p.neg => {
-                    if brk!("agg_reach_dedup_any" => true; held.contains(proj.as_slice())) {
+                    if held.contains(proj.as_slice()) {
                         continue;
                     }
                     if let Some(i) = at_proj.get(proj.as_slice()) {
-                        brk!("agg_reach_alias_first" => (); fresh[*i].1.push(&p.u));
+                        fresh[*i].1.push(&p.u);
                         continue;
                     }
                     at_proj.insert(proj.as_slice(), fresh.len());
@@ -10418,7 +10361,7 @@ impl Eval {
             (Ok(adds), None) if matches!(value, CellValue::Empty) => at(&adds) == Ok(None),
             _ => false,
         };
-        if brk!("rank_reach_blind" => false; !stays) {
+        if !stays {
             for f in &fresh {
                 for u in &f.1 {
                     if !us.contains(u) {
@@ -10472,8 +10415,8 @@ impl Eval {
                 named[*n] = true;
             }
             let us: Rc<[Unknown]> = match self.memo.cell_reach.get(&c) {
-                Some(us) if brk!("agg_reach_redecide" => false; true) => us.clone(),
-                _ if sealed_now && brk!("agg_reach_redecide" => false; true) => continue,
+                Some(us) => us.clone(),
+                _ if sealed_now => continue,
                 _ => {
                     let (projs, vals): (Vec<Box<[Term]>>, Vec<Term>) = self.store.cell_members(c).iter().map(|m| (m.proj.clone(), m.value)).unzip();
                     let projs: Vec<&[Term]> = projs.iter().map(|p| &p[..]).collect();
@@ -10509,7 +10452,7 @@ impl Eval {
             }
             // a labeled position is the unknown, known not to be a group sealed
             let mut labs: Vec<Option<Term>> = vec![None; p.pat.len()];
-            if p.labeled_open() && brk!("label_new_anonymous" => false; true) {
+            if p.labeled_open() {
                 let at = p.pat.iter().position(|t| t.is_none()).unwrap();
                 if let Some((t, own)) = p.lab[at].clone() {
                     let (label, _, sure) = self.unk_parts(t).unwrap();
@@ -10572,12 +10515,12 @@ impl Eval {
     fn label_fault(&mut self, r: &ERule, s: &Subst, at: &BodyElem) -> Subst {
         let head = &r.clause.head;
         let ra: Vec<Term> = head.args.iter().map(|a| resolve(&mut self.h, *a, s)).collect();
-        if !ra.iter().any(|t| matches!(t.kind(), TermK::Var(_))) || brk!("label_off" => true; false) {
+        if !ra.iter().any(|t| matches!(t.kind(), TermK::Var(_))) {
             return s.clone();
         }
         let args: Vec<Term> = ra.iter().map(|t| if matches!(t.kind(), TermK::Var(_)) { self.unk.unknown_value } else { *t }).collect();
         let hd = self.h.mkf(head.rel, &args);
-        let sure = brk!("label_sure_always" => true; self.last_fault == Some(self.v.arith_overflow_reason) && self.fault_sure(r, s, at));
+        let sure = self.last_fault == Some(self.v.arith_overflow_reason) && self.fault_sure(r, s, at);
         // a tuple that exists is one unknown value for each firing; one that may not is judged as a possible, as
         // every unknown tuple is, and the firings that left the same head are one
         let mut firing: Vec<Term> = vec![Term::atom(r.id)];
@@ -10613,7 +10556,7 @@ impl Eval {
         // `at` may belong to a planned order of the same body: the same builtin, not the same address
         let BodyElem::Bi { op, l, r: rt } = last else { return false };
         let same = matches!(at, BodyElem::Bi { op: o2, l: l2, r: r2 } if o2 == op && l2 == l && r2 == rt);
-        if !same && brk!("label_fault_anywhere" => false; true) {
+        if !same {
             return false;
         }
         let (lv, rv) = (resolve(&mut self.h, *l, s), resolve(&mut self.h, *rt, s));
@@ -10667,7 +10610,7 @@ impl Eval {
     /// time, is each call that read it (the premise that called it faulted).
     #[inline(never)]
     fn demand_fault(&mut self, depth: usize, s: &Subst) {
-        if depth == 0 || !self.firing || brk!("demand_fault_unspread" => true; false) {
+        if depth == 0 || !self.firing {
             return;
         }
         let Some(head) = self.demand.heads.last().cloned() else { return };
@@ -10706,7 +10649,7 @@ impl Eval {
     /// The heads of calls to `rel` left unknown past `unknowns` on the trail,
     /// each once; every one past it when none is of `rel`.
     fn demand_called(&self, rel: Sym, unknowns: usize) -> Vec<Unknown> {
-        let past = brk!("demand_trail_last" => &self.demand.trail[self.demand.trail.len() - 1..]; &self.demand.trail[unknowns..]);
+        let past = &self.demand.trail[unknowns..];
         let mut out: Vec<Unknown> = Vec::new();
         for u in past.iter().filter(|u| u.rel() == rel) {
             if !out.contains(u) {
@@ -10884,7 +10827,7 @@ impl Eval {
     /// reached from what is not plain is marked as that is, and carried again.
     fn carry(&mut self, v: &Unknown, from: &Unknown, rule: Sym, reason: Sym, closing: &[Sym]) -> bool {
         brk!("shrug_edges_off" => (); self.shrug.unk_edges.push((Node::Unk(v.clone()), Node::Unk(from.clone()))));
-        let plain = brk!("plain_positive_holed" => false; self.lat.carry.plain.contains(from));
+        let plain = self.lat.carry.plain.contains(from);
         if !self.note_unknown(v.clone(), Some((from.clone(), rule))) {
             if !plain && self.lat.carry.plain.remove(v) {
                 self.lat.carry.unknown.insert(v.clone(), Some((from.clone(), rule)));
@@ -10939,18 +10882,18 @@ impl Eval {
     /// unknown value, whatever `a` has there stands for it; a structure
     /// around it must be `a`'s too (`unknown(win(_))` is not `unknown(lose(c))`).
     fn unify_unknown(&mut self, a: Term, t: Term, s: Subst) -> Option<Subst> {
-        if t == self.unk.unknown_value || brk!("shrug_structure_wild" => self.unk.holds_unknown(&self.h, &self.v, t); false) {
+        if t == self.unk.unknown_value {
             return self.unk.bind_unknown(&mut self.h, &[a], s);
         }
         if self.is_labeled(t) {
             let ra = resolve(&mut self.h, a, &s);
             if let Some((_, ex, _)) = self.unk_parts(t) {
-                if brk!("label_ex_ignored" => false; ex.contains(&ra) && self.h.is_ground(ra) && !self.unk.holds_unknown(&self.h, &self.v, ra)) {
+                if ex.contains(&ra) && self.h.is_ground(ra) && !self.unk.holds_unknown(&self.h, &self.v, ra) {
                     return None;
                 }
             }
             // a value that depends on a label is one of the values it has, and no other
-            if self.h.is_ground(ra) && !self.unk.holds_unknown(&self.h, &self.v, ra) && brk!("label_by_values_ignored" => false; self.by_values(t).is_some_and(|vs| !vs.contains(&ra))) {
+            if self.h.is_ground(ra) && !self.unk.holds_unknown(&self.h, &self.v, ra) && self.by_values(t).is_some_and(|vs| !vs.contains(&ra)) {
                 return None;
             }
             return match ra.kind() {
@@ -10959,7 +10902,7 @@ impl Eval {
                     // a value, or another unknown, against this one: it is that value, or it is that unknown, in the
                     // completions the tuple that reads it exists in, and in no other (unless it is this very one)
                     let same = ra == t || self.same_label(ra, t);
-                    let s = if same || !brk!("label_match_unconditional" => false; true) { s } else { self.unsure(s) };
+                    let s = if same { s } else { self.unsure(s) };
                     self.unk.bind_unknown(&mut self.h, &[ra], s)
                 }
             };
@@ -11053,7 +10996,7 @@ impl Eval {
     /// every value `t` is known not to be `a` is known not to be too.
     fn same_label(&self, a: Term, t: Term) -> bool {
         match (self.unk_parts(a), self.unk_parts(t)) {
-            (Some((x, xe, _)), Some((y, ye, _))) => x == y && (ye.iter().all(|e| xe.contains(e)) || brk!("label_join_ex_ignored" => true; false)),
+            (Some((x, xe, _)), Some((y, ye, _))) => x == y && (ye.iter().all(|e| xe.contains(e))),
             _ => false,
         }
     }
@@ -11114,7 +11057,7 @@ impl Eval {
                                 wild.push((i, t));
                             }
                         }
-                        let joined = !wild.is_empty() && brk!("label_join_certain" => false; true);
+                        let joined = !wild.is_empty();
                         let l = &lw;
                         for (s2, _) in self.match_premise(l, s, 0, None)? {
                             if lattice {
@@ -11189,7 +11132,6 @@ impl Eval {
                         } else {
                             !self.h.is_ground(lv) || !self.h.is_ground(rv)
                         };
-                        brk!("lattice_unknown_decides" => if unknown { continue }; ());
                         if unknown || open {
                             if let Some(s2) = self.unk.bind_unknown(&mut self.h, &[*l, *rt], s.clone()) {
                                 next.push(self.unsure(s2));
@@ -11284,9 +11226,7 @@ impl Eval {
         });
         let mut keep: Vec<FactId> = Vec::new();
         for f in cand {
-            if brk!("lattice_stale_firings" => false && memo.contains_key(&f),
-                    "lattice_history_dropped" => true;
-                    memo.contains_key(&f)) {
+            if brk!("lattice_stale_firings" => false && memo.contains_key(&f); memo.contains_key(&f)) {
                 let rules = self.store.drop_firings_of_citing(f, &sup);
                 self.forget_rules(f, &rules);
             } else {
@@ -11303,9 +11243,7 @@ impl Eval {
         // A FACT THAT READ A VALUE SINCE IMPROVED ON AND HAS NO OTHER FIRING keeps that value's history for every
         // lattice closing after this one too: drained here, it read nothing when its own lattice closed, and the
         // history its why walks was dropped (f_a_dominated_value_lost_its_history_when_another_lattice_closed_first)
-        if brk!("stale_kept_drained" => false; true) {
-            self.lat.pass.stale.extend(keep.iter().copied());
-        }
+        self.lat.pass.stale.extend(keep.iter().copied());
         for f in sup {
             if reach.contains(&f) || !due.contains(&self.store.rec(f).rel) {
                 self.lat.pass.superseded.insert(f);
@@ -11506,7 +11444,7 @@ impl Eval {
     /// dominated keeps the first member, in canonical order, that dominates
     /// it, and the rule that says so (`sub_by`).
     fn sub_check(&mut self, due: &[Sym]) -> Result<(), Halt> {
-        if self.lat.subs().next().is_none() || brk!("dominance_unchecked" => true; false) {
+        if self.lat.subs().next().is_none() {
             return Ok(());
         }
         let mut cells: Vec<(String, LatKey)> = self
@@ -11642,7 +11580,7 @@ impl Eval {
             e.lattice_cut_open(reason)
         });
         match cut {
-            Err(Halt::Budget(..)) if brk!("cut_fallback_off" => false; true) => self.with_walls_lifted(|e| {
+            Err(Halt::Budget(..)) => self.with_walls_lifted(|e| {
                 let mut open: Vec<Sym> = e.lat.cell_rels().filter(|p| !e.lat.pass.closed.contains(p)).collect();
                 open.sort_by(|a, b| cmp_js(e.h.name(*a), e.h.name(*b)));
                 for p in open {
@@ -11672,12 +11610,10 @@ impl Eval {
         for r in self.batch.iter().skip(self.batch_at) {
             unsettled.insert(r.clause.head.rel);
         }
-        if brk!("plain_unknown_settles" => false; true) {
-            unsettled.extend(self.lat.pass.plain_pending.iter().map(|(u, _)| u.rel()));
-            let undecided: Vec<Sym> = self.lat.pass.plain_undecided.iter().map(|x| x.0).chain(self.lat.carry.undecided.iter().map(|x| x.0)).collect();
-            for r in self.rules.iter().filter(|r| undecided.contains(&r.id)) {
-                unsettled.insert(r.clause.head.rel);
-            }
+        unsettled.extend(self.lat.pass.plain_pending.iter().map(|(u, _)| u.rel()));
+        let undecided: Vec<Sym> = self.lat.pass.plain_undecided.iter().map(|x| x.0).chain(self.lat.carry.undecided.iter().map(|x| x.0)).collect();
+        for r in self.rules.iter().filter(|r| undecided.contains(&r.id)) {
+            unsettled.insert(r.clause.head.rel);
         }
         let active: HashSet<Sym> = self.active.iter().map(|r| r.id).collect();
         let mut reads: HashMap<Sym, Vec<Sym>> = HashMap::new();
@@ -11708,7 +11644,7 @@ impl Eval {
                     }
                 }
             }
-            if brk!("lattice_settled_cut" => false; ok) {
+            if ok {
                 settled.push(p);
             }
         }
@@ -11742,7 +11678,7 @@ impl Eval {
             .into_iter()
             .filter(|x| x.facts.iter().all(|f| self.store.alive(*f)))
             .map(|mut x| {
-                if x.reason == widened && brk!("widen_cut_encloses" => false; true) {
+                if x.reason == widened {
                     x.reason = reason;
                 }
                 x
@@ -11750,14 +11686,14 @@ impl Eval {
             .collect();
         let mut seeds = self.apply_faults(standing);
         self.lattice_settle(true)?;
-        let cycling = brk!("lattice_cycle_unnamed" => Vec::new(); self.improving_cycles(&open));
+        let cycling = self.improving_cycles(&open);
         let improving = self.h.intern("improving_cycle");
         // a divergence names the cells of its own cycle: one component of
         // the graph of first firings
         let mut groups: HashMap<usize, usize> = HashMap::new();
         for (ck, c) in cycling {
             let marker = self.hole_lattice_cell(ck.clone(), improving);
-            let g = brk!("shrug_cycle_merged" => 0; c);
+            let g = c;
             let gi = *groups.entry(g).or_insert_with(|| {
                 self.shrug.cycle_groups.push(Vec::new());
                 self.shrug.cycle_groups.len() - 1
@@ -11835,11 +11771,11 @@ impl Eval {
             // a join value comes from its own earlier value by construction:
             // each step is a contribution, and a step's size is bounded by
             // what exists to contribute, so none of it is a divergence
-            if brk!("join_cycle_named" => false; self.lat.algebra(ck.0).join.is_some()) {
+            if self.lat.algebra(ck.0).join.is_some() {
                 continue;
             }
             if (size[&comp[i]] > 1 || succ[i].contains(&i))
-                && brk!("lattice_cycle_merged_cells" => true; self.reached_from_own(ck))
+                && self.reached_from_own(ck)
             {
                 out.push((self.unknown_text(n), ck.clone(), comp[i]));
             }
@@ -11851,8 +11787,7 @@ impl Eval {
     /// The fact premises of the firing `f` was first concluded by: each held
     /// before `f`, so the graph they make has no cycle.
     fn cycle_prems(&self, f: FactId) -> Option<Vec<FactId>> {
-        brk!("lattice_cycle_any_firing" => Some(self.store.fact_premises(f));
-            self.store.first_firing(f).map(|ps| fact_prems(&ps)))
+        self.store.first_firing(f).map(|ps| fact_prems(&ps))
     }
 
     /// Was some value of the cell first concluded from an earlier value of
@@ -12136,7 +12071,7 @@ impl Eval {
 
     /// A hole row of this evaluation; true if it was new.
     fn eval_hole(&mut self, args: &[Term]) -> bool {
-        if self.demand.asking && !self.firing && brk!("question_writes_holes" => false; true) {
+        if self.demand.asking && !self.firing {
             return false;
         }
         let (id, new) = self.store.put(&self.h, self.v.hole, self.v.kernel_persp, args, F_BASE | F_FROZEN);
@@ -12161,7 +12096,7 @@ impl Eval {
         // sealed for a conclusion `@next`: data in the tick that conclusion
         // arrives in, where every reader of the reflection can rank above it
         let CellOwner::Body { rule, .. } = r.owner;
-        if r.tick == self.store.tick && brk!("next_cells_reflected_early" => false; self.next_rules.contains(&rule)) {
+        if r.tick == self.store.tick && self.next_rules.contains(&rule) {
             return Ok(());
         }
         let key = self.store.cell_key_term(&mut self.h, c);
@@ -12285,7 +12220,7 @@ impl Eval {
         if self.demand.done.is_empty() {
             return None;
         }
-        if self.demand.done_at != (self.store.version, self.store.tick) && brk!("demand_done_stale" => false; true) {
+        if self.demand.done_at != (self.store.version, self.store.tick) {
             self.drop_done();
             return None;
         }
@@ -12320,7 +12255,7 @@ impl Eval {
             }
             let side = |i: usize| -> (&[usize], &[usize]) {
                 let (exact, open) = &t.by[&i];
-                let open: &[usize] = brk!("demand_done_open_dropped" => &[]; open);
+                let open: &[usize] = open;
                 (exact.get(&args[i]).map_or(&[][..], |v| &v[..]), open)
             };
             let first = *at.iter().min_by_key(|i| { let (e, o) = side(**i); e.len() + o.len() }).unwrap();
@@ -12328,13 +12263,13 @@ impl Eval {
             let mut picks: Vec<usize> = e.iter().chain(o.iter()).copied().collect();
             picks.sort_unstable();
             // an answer it can match has its value, or is open, at every place it binds
-            picks.retain(|n| at.iter().all(|i| { let v = t.answers[*n].0[*i]; v == args[*i] || (!self.h.is_ground(v) && brk!("demand_done_open_dropped" => false; true)) }));
+            picks.retain(|n| at.iter().all(|i| { let v = t.answers[*n].0[*i]; v == args[*i] || (!self.h.is_ground(v)) }));
             let picks: Vec<(Vec<Term>, PremRef)> = picks.into_iter().map(|n| t.answers[n].clone()).collect();
             // AN OPEN ANSWER THIS CALL GROUNDS is the stored fact its own unfolding names, or it unfolds
             let book = p.as_atom()?;
             let mut out = Vec::with_capacity(picks.len());
             for (a, r) in picks {
-                if matches!(r.kind(), Prem::Fact(_)) || brk!("demand_done_grounds_open" => true; false) {
+                if matches!(r.kind(), Prem::Fact(_)) {
                     out.push((a, r));
                     continue;
                 }
@@ -12358,7 +12293,7 @@ impl Eval {
     /// The tables dropped, and the rows they held given back.
     fn drop_done(&mut self) {
         let held = std::mem::take(&mut self.demand.done_rows);
-        self.give_rows(brk!("demand_table_rows_kept" => 0; held));
+        self.give_rows(held);
         self.demand.done.clear();
     }
 
@@ -12403,7 +12338,7 @@ impl Eval {
         let gone: Vec<SccMember> = self.demand.scc.drain(from..).flatten().collect();
         for m in gone {
             self.demand.scc_at.remove(&m.call.key);
-            self.give_rows(brk!("demand_rows_kept" => 0; m.call.rows));
+            self.give_rows(m.call.rows);
         }
     }
 
@@ -12431,12 +12366,12 @@ impl Eval {
         }
         let args: Vec<Term> = l.args.iter().map(|a| resolve(&mut self.h, *a, ms)).collect();
         // kept under canonical variables: a name renamed at each read never grows
-        let args = brk!("demand_answer_names_grow" => args; canon_vars(&mut self.h, &args));
+        let args = canon_vars(&mut self.h, &args);
         let c = self.demand.calls.last_mut().unwrap();
         c.keys.insert(tk);
         c.answers.push((args, mref));
         // an open answer kept is a row: no stored fact counts it
-        if !matches!(mref.kind(), Prem::Fact(_)) && brk!("demand_open_answer_free" => false; true) {
+        if !matches!(mref.kind(), Prem::Fact(_)) {
             c.rows += 1;
             self.charge_row(Some(rid), true)?;
         }
@@ -12503,7 +12438,7 @@ impl Eval {
     fn read_answers(&mut self, l: &Lit, s: &Subst, answers: Vec<(Vec<Term>, PremRef)>, seen_keys: &mut HashSet<String>, open: &mut Vec<(Subst, PremRef, String)>) -> Result<(), Halt> {
         for (args, mref) in answers {
             // every answer read is a step: a fixpoint that never stops growing meets the wall
-            brk!("demand_reread_free" => (); self.bump_steps()?);
+            self.bump_steps()?;
             let n = self.rename_counter;
             self.rename_counter += 1;
             let args: Vec<Term> = args.iter().map(|a| rename_term(&mut self.h, *a, n)).collect();
@@ -12632,25 +12567,25 @@ impl Eval {
         // A CLOSED RELATION'S ANSWERS ARE ALL IN THE STORE at its fixpoint (its
         // rules fire bottom-up and its news refires every reader): read, not unfolded
         let closed = self.demand.of(l.rel).closed;
-        let drs = drs.filter(|_| !closed || brk!("demand_recursion_unfolds" => true, "demand_closed_unfolds" => true; false));
+        let drs = drs.filter(|_| !closed);
         // A CALL MET AGAIN INSIDE ITS OWN UNFOLDING would unfold without end. It
         // reads the answers found so far, and the first call unfolds again until
         // they stop growing: the least fixpoint of a positive recursion. Met under
         // a negation opened inside the cycle, answers that may still grow decide
         // nothing: they are unknown past those found, and so is the call above.
-        let keyed = if closed { brk!("demand_closed_unfolds" => true; false) } else { self.demand.of(l.rel).cyclic };
+        let keyed = if closed { false } else { self.demand.of(l.rel).cyclic };
         let call = drs.as_ref().filter(|_| keyed).map(|_| self.anon_lit_key(l, s));
         let met = call.as_ref().and_then(|k| self.demand.calls.iter().position(|c| c.key == *k));
-        let again = met.filter(|_| !closed && brk!("demand_cycle_unfolds" => false; true));
-        let cut = again.is_some_and(|j| (self.demand.neg_level > self.demand.calls[j].neg && brk!("demand_neg_cycle_read" => false; true)) || brk!("demand_cycle_cut" => true; false));
+        let again = met.filter(|_| !closed);
+        let cut = again.is_some_and(|j| self.demand.neg_level > self.demand.calls[j].neg && brk!("demand_neg_cycle_read" => false; true));
         // the first call took the stored answers among its own: one met again reads them there
-        let reread = again.is_some() && !cut && brk!("demand_again_rereads_store" => false; true);
+        let reread = again.is_some() && !cut;
         // A CALL OF AN OPEN STRONGLY CONNECTED SET, kept when it ended, reads its
         // answers so far: the set's passes unfold it again, not each call of it
         let member = if met.is_none() && !closed { call.as_deref().and_then(|k| self.scc_member(k)) } else { None };
         // A CALL A COMPLETE ONE COVERS reads its answers: they were all found over this store, in a firing
         // (a question notes the unknowns it reads, which a firing leaves to the holes it writes)
-        let tabled = call.is_some() && met.is_none() && member.is_none() && only.is_none() && self.firing && !self.demand.asking && self.assume.is_none() && self.demand.of(l.rel).tabled && brk!("demand_done_off" => false; true);
+        let tabled = call.is_some() && met.is_none() && member.is_none() && only.is_none() && self.firing && !self.demand.asking && self.assume.is_none() && self.demand.of(l.rel).tabled;
         let served = if tabled { self.done_answers(l, s) } else { None };
         let out = if reread || member.is_some() || served.is_some() { Vec::new() } else { self.store_answers(l, s, only) };
         let mut open: Vec<(Subst, PremRef, String)> = Vec::new();
@@ -12665,7 +12600,7 @@ impl Eval {
         if let Some(j) = again {
             // every call above the one met again read answers that may still grow
             for c in self.demand.calls[j + 1..].iter_mut() {
-                c.low = c.low.min(brk!("demand_done_reads_outer" => c.low; j));
+                c.low = c.low.min(j);
             }
             if cut {
                 self.demand_cycle(l, s);
@@ -12678,7 +12613,7 @@ impl Eval {
             let low = self.demand.scc[i].as_ref().unwrap().call.low;
             // every call above the set's open call read answers that may still grow
             for c in self.demand.calls[low + 1..].iter_mut() {
-                c.low = c.low.min(brk!("scc_member_reads_free" => c.low; low));
+                c.low = c.low.min(low);
             }
             let answers = self.demand.scc[i].as_mut().unwrap().call.read_answers();
             self.read_answers(l, s, answers, &mut seen_keys, &mut open)?;
@@ -12687,7 +12622,7 @@ impl Eval {
         if let Some(answers) = served {
             self.read_answers(l, s, answers, &mut seen_keys, &mut open)?;
         }
-        let drs = drs.filter(|_| met.is_none() || brk!("demand_cycle_unfolds" => !closed; false));
+        let drs = drs.filter(|_| met.is_none());
         if let Some(drs) = drs {
             self.unfold(l, s, depth, only, drs, call, tabled, &out, &mut seen_keys, &mut open)?;
         }
@@ -12771,7 +12706,7 @@ impl Eval {
         let scc_from = self.demand.scc.len();
         let mut u = Unfolding { pushed: call.is_some(), p, scc_from, lr: None, pass: 0, scc: false, full: false, old: false, marks: Vec::new() };
         let Some(key) = call else { return u };
-        let linear = self.demand.of(l.rel).linear && brk!("demand_naive_passes" => false; true);
+        let linear = self.demand.of(l.rel).linear;
         let marks = self.unknown_marks();
         let mut c = DemandCall { key, neg: self.demand.neg_level, linear, low: p, marks, seen: usize::MAX, ..Default::default() };
         let stored = if only.is_some() { self.store_answers(l, s, None) } else { out.to_vec() };
@@ -12800,7 +12735,7 @@ impl Eval {
         if u.pass > 1 {
             let c = self.demand.calls.last_mut().unwrap();
             c.read = false;
-            c.from = if u.full { 0 } else if u.scc { c.window() } else { brk!("demand_window_late" => c.answers.len(); c.began) };
+            c.from = if u.full { 0 } else if u.scc { c.window() } else { c.began };
             c.began = c.answers.len();
             c.seen = usize::MAX;
             u.full = false;
@@ -12820,7 +12755,7 @@ impl Eval {
         let mut grew = false;
         for i in units {
             // a call kept again in this pass took the place of this one
-            if self.demand.scc[i].is_none() && brk!("scc_unit_gone" => false; true) {
+            if self.demand.scc[i].is_none() {
                 continue;
             }
             if self.solve_unit(i, u.p + 1)? {
@@ -12881,14 +12816,14 @@ impl Eval {
                 // an unknown met in a pass reaches the calls that read it only unfolded
                 true
             } else {
-                return grew && brk!("demand_fixpoint_once" => false; true);
+                return grew;
             }
         } else if u.pass == 1 && !u.old {
-            if low < p && quiet && self.demand.scc_keeps(low, &now) && brk!("scc_off" => false; true) {
+            if low < p && quiet && self.demand.scc_keeps(low, &now) {
                 // the lower call's set unfolds it again in its passes
                 return false;
             }
-            if low == p && units && self.demand.demand_old == 0 && self.demand.scc[u.scc_from..].iter().flatten().all(|m| m.at == now) && brk!("scc_off" => false; true) {
+            if low == p && units && self.demand.demand_old == 0 && self.demand.scc[u.scc_from..].iter().flatten().all(|m| m.at == now) {
                 u.scc = true;
                 return true;
             }
@@ -12913,7 +12848,7 @@ impl Eval {
             u.full = true;
             return true;
         }
-        read && grew && brk!("demand_fixpoint_once" => false; true)
+        read && grew
     }
 
     /// The call popped: kept for a lower call's set, tabled with its set, or dropped
@@ -12930,7 +12865,7 @@ impl Eval {
         let mut c = self.demand.calls.pop().unwrap();
         let now = self.unknown_marks();
         let quiet = c.marks == now;
-        if ok && c.low < p && quiet && self.demand.scc_keeps(c.low, &now) && brk!("scc_off" => false; true) {
+        if ok && c.low < p && quiet && self.demand.scc_keeps(c.low, &now) {
             // A CALL OF A LOWER CALL'S SET is kept with its answers, and so are those kept under it
             for m in self.demand.scc[scc_from..].iter_mut().flatten() {
                 if m.call.low >= p {
@@ -12955,7 +12890,7 @@ impl Eval {
             }
         } else {
             // AN ENDED CALL'S OPEN ANSWERS ARE DROPPED, and the rows they held with them, its set's too
-            self.give_rows(brk!("demand_rows_kept" => 0; c.rows));
+            self.give_rows(c.rows);
             self.scc_drop(scc_from);
         }
     }
@@ -13009,7 +12944,7 @@ impl Eval {
                 let p = persp.as_atom().unwrap();
                 // A QUESTION LEAVES THE WORLD AS IT FOUND IT: what it finds is held for
                 // the question (a why renders it) and taken out after (`forget_asked`)
-                if self.demand.asking && !self.firing && brk!("asked_answers_kept" => false; true) {
+                if self.demand.asking && !self.firing {
                     let version = self.store.version;
                     let (id, is_new) = self.store.put(&self.h, call.rel, p, &args, F_TICK);
                     self.store.version = version;
@@ -13024,7 +12959,7 @@ impl Eval {
                 // an answer unfolded at a call is one a complete call already holds: no table goes stale
                 let version = self.store.version;
                 let (id, is_new) = self.store.put(&self.h, call.rel, p, &args, F_TICK);
-                self.store.version = brk!("demand_put_moves_tables" => self.store.version; version);
+                self.store.version = version;
                 let tick = self.store.tick;
                 let new_firing = self.store.support(
                     id,
@@ -13163,7 +13098,7 @@ impl Eval {
         }
         if let Some(ci) = self.vc.vclosure_for(l.rel) {
             let found = self.vexists(ci, l, s);
-            return Ok(brk!("vclosure_neg_inverted" => found; !found));
+            return Ok(!found);
         }
         let persp_t = walk(&self.h, l.persp, s);
         let persp = persp_t.as_atom();
@@ -13325,12 +13260,12 @@ impl Eval {
             Some((AggOp::Hull, sv)) => {
                 let (lo, hi) = iv_bounds(&self.h, &self.v, sv).ok_or_else(|| off_carrier(AggOp::Hull))?;
                 // an infinite end has no last member to enumerate to
-                if brk!("in_iv_unbounded_walked" => false; lo == NINF || hi == PINF) {
+                if lo == NINF || hi == PINF {
                     self.builtin_failed(rule_id, UNBOUNDED);
                     return Ok(out);
                 }
                 for n in lo..=brk!("in_iv_open_high" => hi - 1; hi) {
-                    brk!("in_iv_uncharged" => (); self.bump_steps()?);
+                    self.bump_steps()?;
                     out.extend(unify(&self.h, lt, Term::int(n), s));
                 }
             }
@@ -13372,7 +13307,7 @@ impl Eval {
             }
             let e = match a.kind() {
                 TermK::Int(n) => Some((n, n)),
-                _ => iv_bounds(&self.h, &self.v, a).filter(|(lo, hi)| brk!("iv_operand_unchecked" => { let _ = (lo, hi); true }; lo <= hi)),
+                _ => iv_bounds(&self.h, &self.v, a).filter(|(lo, hi)| lo <= hi),
             };
             let Some(e) = e else {
                 *fail = ARITH_TYPE;
@@ -13391,7 +13326,7 @@ impl Eval {
                 Some(None)
             }
             Err(IvFault::Overflow) => {
-                *fail = brk!("iv_overflow_typed" => ARITH_TYPE; ARITH_OVERFLOW);
+                *fail = ARITH_OVERFLOW;
                 Some(None)
             }
         }
@@ -13404,7 +13339,7 @@ impl Eval {
     /// set are refused here as they are refused as values.
     fn join_read(&mut self, t: Term) -> Option<(AggOp, Term)> {
         let op = AggOp::join_carrier_of(&self.h, &self.v, t)?;
-        let c = brk!("join_read_unchecked" => Ok(t); self.lat.join_canon_of(&mut self.h, &self.v, op, t)).ok()?;
+        let c = self.lat.join_canon_of(&mut self.h, &self.v, op, t).ok()?;
         Some((op, c))
     }
 
@@ -13459,7 +13394,7 @@ impl Eval {
         if let Some(rid) = rule_id {
             // a rule a lattice decides writes its hole when the lattice
             // closes, if the failed derivation still stands (`lattice_fault`)
-            if brk!("lattice_rule_hole_early" => false; self.firing && self.rules.iter().any(|r| r.id == rid && r.lat_close.is_some())) {
+            if self.firing && self.rules.iter().any(|r| r.id == rid && r.lat_close.is_some()) {
                 return;
             }
             self.arith_hole(rid, reason);
@@ -13468,7 +13403,7 @@ impl Eval {
 
     fn arith_hole(&mut self, rule_id: Sym, reason: Sym) {
         // A QUESTION LEAVES THE WORLD AS IT FOUND IT: a wall or a fault it meets is its own, named by its hole
-        if self.demand.asking && !self.firing && brk!("question_writes_holes" => false; true) {
+        if self.demand.asking && !self.firing {
             return;
         }
         let marker = self.rule_marker(rule_id);
@@ -13579,7 +13514,7 @@ impl Eval {
         // undefined atoms are written, and it runs again with them fixed, so a
         // negation of `unknown` is judged where its rows exist
         // (f_a_negation_of_unknown_was_judged_before_unknown_was_written).
-        let two_levels = !self.unknown_cone.is_empty() && brk!("shrug_wfs_one_level" => false; true);
+        let two_levels = !self.unknown_cone.is_empty();
         self.wfs.skip_cone = two_levels;
         self.wfs.fixed.clear();
         let (g1, w1, m1) = self.alternate(None)?;
@@ -13621,7 +13556,7 @@ impl Eval {
             );
         }
         let admitted = |op: AggOp| match op {
-            AggOp::AtLeast => brk!("wfs_admits_threshold" => true; false),
+            AggOp::AtLeast => false,
             _ => brk!("wfs_admits_body_aggregate" => true; false),
         };
         let found = self.rules.iter().find_map(|r| {
@@ -13674,7 +13609,7 @@ impl Eval {
             let at = atom_term(&mut self.h, k.0, &args);
             let u = Unknown::Tuple(self.v.unknown, self.store.rec(*id).persp, vec![at].into());
             let lits: Vec<Lit> = self.rules.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).cloned().collect::<Vec<_>>()).filter(|l| l.rel == self.v.unknown).collect();
-            if lits.iter().any(|l| self.unknown_binds(l, &u, &Subst::new()).is_some()) && brk!("shrug_wfs_upper_unrefused" => false; true) {
+            if lits.iter().any(|l| self.unknown_binds(l, &u, &Subst::new()).is_some()) {
                 self.wfs.fixed.clear();
                 return Err(Halt::Strat(
                     format!("program rejected: unknown is read of {}, which the level that reads unknown leaves undefined", self.store.key(&self.h, *id)),
@@ -13794,7 +13729,7 @@ impl Eval {
             let (generous, wits, mean, n) = self.alternate_from(start.clone(), &carried, total)?;
             total += n;
             let moved = !restarted || start.as_ref().is_none_or(|s| !same_recs(s, &mean));
-            if self.lat.carry.unknown.is_empty() || !moved || brk!("shrug_wfs_history_kept" => true; false) {
+            if self.lat.carry.unknown.is_empty() || !moved {
                 self.diags.push(format!("well-founded fixpoint settled after {total} alternation(s)"));
                 return Ok((generous, wits, mean));
             }
@@ -13825,7 +13760,7 @@ impl Eval {
             None => Rc::new(self.assumption_of()),
         };
         self.wfs_carry_reset();
-        let cumulative = brk!("shrug_wfs_carry_reset" => false; true);
+        let cumulative = true;
         let mut i = 0usize;
         loop {
             self.lat.pass.plain_pending = carried.to_vec();
@@ -13836,9 +13771,9 @@ impl Eval {
             self.wfs_round(mean.clone())?;
             let generous = Rc::new(self.assumption_of());
             let generous_wits = self.all_witnesses();
-            brk!("wfs_unknowns_decide" => (); self.wfs_unknowns(mean.clone())?);
+            self.wfs_unknowns(mean.clone())?;
             self.wfs_round(generous.clone())?;
-            brk!("wfs_unknowns_decide" => (); self.wfs_unknowns(generous.clone())?);
+            self.wfs_unknowns(generous.clone())?;
             let next = Rc::new(self.assumption_of());
             let settled = same_recs(&next, &mean) && (!cumulative || self.lat.carry.unknown.len() == noted);
             mean = next;
@@ -14646,7 +14581,7 @@ pub fn peel_rounds<R: std::borrow::Borrow<ERule>>(rules: &[R], v: &Vocab, books:
     for (p, b) in dom_edges {
         g.heads.insert(*p);
         g.pos.entry(*p).or_default();
-        brk!("dominance_edge_positive" => { g.pos.entry(*p).or_default().insert(*b); }; { g.neg.entry(*p).or_default().insert(*b); });
+        ({ g.neg.entry(*p).or_default().insert(*b); });
     }
     g.lift_lattice_writes(v, lattices);
     g.lift_unknown_readers(v);
@@ -14704,7 +14639,7 @@ impl PeelGraph {
                     for h in reflected {
                         self.heads.insert(h);
                         self.pos.entry(h).or_default();
-                        brk!("thr_peel_cells" => { self.neg.entry(h).or_default(); }; { self.neg.entry(h).or_default().insert(hrel); });
+                        { self.neg.entry(h).or_default().insert(hrel); };
                     }
                 }
                 BodyElem::Agg(a) => {
@@ -14761,11 +14696,9 @@ impl PeelGraph {
             self.pos.entry(m).or_default();
             self.neg.entry(m).or_default().extend(lattices.iter().copied());
         }
-        if brk!("lattice_hole_unranked" => false; true) {
-            let hole_readers = self.grow(HashSet::from([v.hole]), &|h, set| self.reads(h, set));
-            let reached = self.grow(lattices.iter().copied().collect(), &|h, set| !hole_readers.contains(h) && self.reads(h, set));
-            self.neg.get_mut(&v.hole).unwrap().extend(reached.into_iter().filter(|h| !hole_readers.contains(h)));
-        }
+        let hole_readers = self.grow(HashSet::from([v.hole]), &|h, set| self.reads(h, set));
+        let reached = self.grow(lattices.iter().copied().collect(), &|h, set| !hole_readers.contains(h) && self.reads(h, set));
+        self.neg.get_mut(&v.hole).unwrap().extend(reached.into_iter().filter(|h| !hole_readers.contains(h)));
     }
 
     /// WHAT READS `unknown` SITS ABOVE EVERYTHING ELSE (docs/aggregates.md,
@@ -14774,7 +14707,7 @@ impl PeelGraph {
     /// known, before one that does fires
     fn lift_unknown_readers(&mut self, v: &Vocab) {
         let (un, sh) = (v.unknown, v.shrug);
-        if !brk!("shrug_unknown_unranked" => false; self.heads.iter().any(|h| self.reads(h, &HashSet::from([un, sh])))) {
+        if !self.heads.iter().any(|h| self.reads(h, &HashSet::from([un, sh]))) {
             return;
         }
         let cone = self.grow(HashSet::from([un, sh]), &|h, set| self.reads(h, set));
@@ -14993,11 +14926,10 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
         let a = store.args(f);
         match (a[0].as_atom(), a[1].as_int(), a[2].as_atom()) {
             (Some(r), Some(n), Some(op)) if n >= 1 => out.push((r, n as usize, op)),
-            _ if brk!("decl_row_skipped" => false; true) => refused.push(format!(
+            _ => refused.push(format!(
                 "{} declares nothing: a declaration is (relation, arity, operation), two atoms and an arity of one or more, the last argument the cell's value",
                 store.key(h, f)
             )),
-            _ => {}
         }
     }
     out
@@ -15909,7 +15841,7 @@ impl Eval {
         let trail = std::mem::take(&mut self.demand.trail);
         self.demand.forget_asked(&mut self.store);
         let sols: Vec<Subst> = got?.into_iter().map(|(s, _)| s).collect();
-        let partial = brk!("asked_partial_unnamed" => !asked.is_empty() && self.shrugs_of(lit).is_empty(); self.unknown_answers_unnamed(lit, &asked, &trail));
+        let partial = self.unknown_answers_unnamed(lit, &asked, &trail);
         Ok((sols, partial))
     }
 
@@ -15959,13 +15891,10 @@ impl Eval {
     /// A QUESTION RUNS UNDER ITS OWN BUDGET: the session's, counted from nothing,
     /// steps, rows and their peak and the wall it may meet put back as the world had them after.
     fn questioned<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
-        if brk!("question_spends_world" => true; false) {
-            return f(self);
-        }
         let saved = (std::mem::replace(&mut self.steps, 0), std::mem::replace(&mut self.rows, 0), self.peak_rows, self.wall.spent.get());
         let t = f(self);
         (self.steps, self.rows) = (saved.0, saved.1);
-        self.peak_rows = brk!("question_peak_kept" => self.peak_rows; saved.2);
+        self.peak_rows = saved.2;
         self.wall.spent.set(saved.3);
         t
     }
@@ -16019,7 +15948,7 @@ impl Eval {
     /// made, or, where it found none and read what a hole left unknown, the shrug's text (`Err(Ok)`),
     /// or the wall it met (`Err(Err)`).
     fn why_asked(&mut self, lit: &Lit, p: Sym, key: &str) -> Result<Option<FactId>, Result<String, String>> {
-        if !self.demand.answers_open(lit.rel) || brk!("why_unasked" => true; false) {
+        if !self.demand.answers_open(lit.rel) {
             return Ok(None);
         }
         let asking = std::mem::replace(&mut self.demand.asking, true);
@@ -16140,7 +16069,7 @@ impl Eval {
         let rel = self.store.rec(id).rel;
         if self.store.alive(id)
             && self.store.rec(id).base()
-            && !brk!("why_base_circle" => true; false)
+           
             && !self.staged_firing(rel, w.0, w.1, &w.2)
             && self.rests_on_itself(id, &w.2)
         {
@@ -16177,10 +16106,10 @@ impl Eval {
         // A FACT WRITTEN OUT ONCE IS REFERRED TO AFTER: the proof is a DAG, and
         // what a leaf says is as short as a reference
         let special = self.lat.is_cell(r.rel)
-            || brk!("count_why_plain" => false; self.lat.algebra(r.rel).count.is_some());
+            || self.lat.algebra(r.rel).count.is_some();
         let w = if special { None } else { self.why_witness(id) };
         let leaf = !special && w.is_none();
-        if !leaf && !brk!("why_dag_off" => true; self.why.done.insert((false, id))) {
+        if !leaf && !self.why.done.insert((false, id)) {
             next.push(WhyTask::Line(format!("{pad}{key} [above]")));
             return;
         }
@@ -16196,7 +16125,7 @@ impl Eval {
             next.push(WhyTask::Unsee(id));
             return;
         }
-        if brk!("count_why_plain" => false; self.lat.algebra(r.rel).count.is_some()) {
+        if self.lat.algebra(r.rel).count.is_some() {
             self.render_counting(id, &key, indent, o, next);
             next.push(WhyTask::Unsee(id));
             return;
@@ -16238,13 +16167,11 @@ impl Eval {
         if indent == 0 {
             let rest: Vec<_> = self.why_firings(id).into_iter().skip(usize::from(shown)).collect();
             if o.members == usize::MAX {
-                if !brk!("why_all_one_tree" => true; false) {
-                    for (k, (rule, tick, prems)) in rest.into_iter().enumerate() {
-                        next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", k + 2, self.h.name(rule)));
-                        self.push_firing(id, rule, tick, prems, indent + 2, o, next);
-                    }
+                for (k, (rule, tick, prems)) in rest.into_iter().enumerate() {
+                    next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", k + 2, self.h.name(rule)));
+                    self.push_firing(id, rule, tick, prems, indent + 2, o, next);
                 }
-            } else if !rest.is_empty() && !brk!("why_hint_missing" => true; false) {
+            } else if !rest.is_empty() {
                 let n = rest.len();
                 next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
             }
@@ -16258,7 +16185,7 @@ impl Eval {
         // a staged firing is stamped with the tick it arrived in and
         // read the tick before it: one that concludes a carried
         // lattice value, or cites a cell sealed before its tick
-        let past = brk!("carry_why_present" => false; self.staged_firing(self.store.rec(id).rel, rule, tick, &prems));
+        let past = self.staged_firing(self.store.rec(id).rel, rule, tick, &prems);
         for pr in prems {
             match pr.kind() {
                 // THE PLAIN EXPLAINER WRITES A NEGATION'S DEMONSTRATION
@@ -16373,7 +16300,7 @@ impl Eval {
             plural(n),
             if brk!("lattice_why_ghost_unmarked" => true; self.store.alive(id)) { "" } else { "; an earlier value, improved on since" }
         )));
-        let limit = if brk!("lattice_why_one_member" => true; indent == 0) { brk!("lattice_why_one_member" => 1; o.members) } else { 1 };
+        let limit = if indent == 0 { o.members } else { 1 };
         self.member_lines(members, limit, indent, o, next);
     }
 
@@ -16410,7 +16337,7 @@ impl Eval {
             Err(e) => return next.push(WhyTask::Line(format!("{pad}{key} [subsumption: {e:?}]"))),
         };
         let n = members.len();
-        let live = brk!("dominance_why_ghost_unmarked" => true; self.store.alive(id));
+        let live = self.store.alive(id);
         let place = if live {
             let front = self.lat.sub_front(&self.h, &mut self.store, rec.rel, rec.persp, &args[..k]);
             let at = front.iter().position(|f| *f == id).map_or(0, |i| i + 1);
@@ -16426,7 +16353,7 @@ impl Eval {
             }
         };
         next.push(WhyTask::Line(format!("{pad}{key} [subsumption: {n} member{}; {place}]", plural(n))));
-        let limit = if brk!("dominance_why_one_member" => true; indent == 0) { brk!("dominance_why_one_member" => 1; o.members) } else { 1 };
+        let limit = if indent == 0 { o.members } else { 1 };
         self.member_lines(members, limit, indent, o, next);
         if indent == 0 && live {
             let mut beat: Vec<(String, Sym)> = self
@@ -16441,7 +16368,7 @@ impl Eval {
                 })
                 .collect();
             beat.sort_by(|a, b| cmp_js(&a.0, &b.0));
-            let shown = brk!("dominance_why_beaten_off" => 0; o.members);
+            let shown = o.members;
             for (i, (t, r)) in beat.iter().enumerate() {
                 if i >= shown {
                     next.line(format!("{pad}  [{} more values it dominates: why all {}]", beat.len() - shown, o.query));
@@ -16457,7 +16384,7 @@ impl Eval {
         if op == AggOp::Dominance {
             return "subsumption".to_string();
         }
-        match brk!("tag_label_lattice" => None; self.lat.algebra(rel).tag) {
+        match self.lat.algebra(rel).tag {
             Some((_, a)) => format!("tag {}", a.name()),
             None => format!("lattice {}", op.name()),
         }
@@ -16516,7 +16443,7 @@ impl Eval {
         };
         let facts = fact_prems(&prems);
         let _ = self.store.heights(&facts, &mut self.memo.height_memo);
-        let live = brk!("join_why_ghost_unmarked" => true; self.store.alive(id));
+        let live = self.store.alive(id);
         let n = if live { facts.len() } else { facts.iter().filter(|f| self.lat.algebra(self.store.rec(**f).rel).join_of.is_some()).count() };
         let what = if live {
             format!("a cover of {n} contribution{}", plural(n))
@@ -16528,8 +16455,8 @@ impl Eval {
         next.push(WhyTask::Line(format!("{pad}{key} [lattice {}: {what}] <= {} @tick {tick}", op.name(), self.h.name(rule))));
         let limit = if !live {
             facts.len()
-        } else if brk!("join_why_one_member" => true; indent == 0) {
-            brk!("join_why_one_member" => 1; o.members)
+        } else if indent == 0 {
+            o.members
         } else {
             1
         };
@@ -16555,7 +16482,7 @@ impl Eval {
     /// cell sealed in an earlier tick
     /// (f_a_plain_staged_firing_is_explained_in_the_tick_it_arrived_in).
     fn staged_firing(&self, rel: Sym, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
-        brk!("plain_staged_why_present" => false; self.next_rules.contains(&rule))
+        self.next_rules.contains(&rule)
             || self.carried.contains_key(&rel)
             || prems.iter().any(|p| matches!(p.kind(), Prem::Cell(c) if self.store.cell(c).tick < tick))
     }
@@ -16568,7 +16495,7 @@ impl Eval {
     fn render_past(&mut self, pr: PremRef, t: u32, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
         // a row of a closure answered from its tree, read at T: named by its frozen `derived_by` rows as a stored row is
         let vrow = match pr.kind() {
-            Prem::VRow(k) if !brk!("vclosure_past_row_present" => true; false) => self.vrow_entry(k).map(|(ci, b, a, d)| (self.vc.vclosures[ci].rel, b, vec![a, d])),
+            Prem::VRow(k) => self.vrow_entry(k).map(|(ci, b, a, d)| (self.vc.vclosures[ci].rel, b, vec![a, d])),
             _ => None,
         };
         let row = match pr.kind() {
@@ -16580,10 +16507,8 @@ impl Eval {
             // read: the arrival tick's store (an undefined row, a whynot) says
             // nothing about it, so it is the bare claim, no demonstration.
             if let Prem::Neg(k) = pr.kind() {
-                if brk!("staged_neg_arrival" => false; true) {
-                    let key = self.h.name(k).to_string();
-                    return next.line(format!("{}not {key} [finite failure]", "  ".repeat(indent)));
-                }
+                let key = self.h.name(k).to_string();
+                return next.line(format!("{}not {key} [finite failure]", "  ".repeat(indent)));
             }
             return self.render_prem(pr, indent, o, next);
         };
@@ -16648,7 +16573,7 @@ impl Eval {
                 let r = self.store.cell(c).clone();
                 let head = self.h.name(r.desc).to_string();
                 let id = self.why.why_cell_id(&head, c);
-                if !brk!("why_dag_cell_off" => true; self.why.done.insert((true, c))) {
+                if !self.why.done.insert((true, c)) {
                     return next.line(format!("{}{head} [above]{id}", "  ".repeat(indent)));
                 }
                 let members = self.store.cell_members(c).to_vec();
@@ -16675,7 +16600,7 @@ impl Eval {
                 let value = self.store.cell_value_text(&self.h, c);
                 let head = format!("{} = {value}", self.h.name(r.desc));
                 let id = self.why.why_cell_id(&head, c);
-                if !brk!("why_dag_cell_off" => true; self.why.done.insert((true, c))) {
+                if !self.why.done.insert((true, c)) {
                     return next.line(format!("{}{head} [above]{id}", "  ".repeat(indent)));
                 }
                 let seals: Vec<String> =
@@ -16686,21 +16611,17 @@ impl Eval {
                     let known = if n == 0 { "no member known".to_string() } else { format!("{n} known member{}", plural(n)) };
                     format!("{known}, the same under every value of {by}")
                 } else if n == 0 {
-                    brk!("empty_text" => format!("{n} members"); "empty group".to_string())
+                    "empty group".to_string()
                 } else {
                     format!("{n} member{}", plural(n))
                 };
-                next.line(brk!("no_sealed_text" => format!(
-                    "{}{head} [aggregate: {what}]{}{id}",
-                    "  ".repeat(indent),
-                    seals.join(", ")
-                ); format!(
+                next.line(format!(
                     "{}{head} [aggregate: {what}, sealed {}]{id}",
                     "  ".repeat(indent),
                     seals.join(", ")
-                )));
+                ));
                 for (i, m) in members.iter().enumerate() {
-                    if brk!("digest_off" => false && i >= o.members; i >= o.members) {
+                    if i >= o.members {
                         next.line(format!("{}[{} more members: why all {}]", "  ".repeat(indent + 1), n - o.members, o.query));
                         break;
                     }
@@ -16717,7 +16638,7 @@ impl Eval {
     /// `why all`: the member's other derivations, each under its own line,
     /// after the canonical one `why` shows alone.
     fn render_alt_derivations(&mut self, c: CellId, m: &Member, i: usize, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
-        if o.members != usize::MAX || brk!("why_all_one_derivation" => true; false) {
+        if o.members != usize::MAX {
             return;
         }
         let alts: Vec<Vec<PremRef>> = self.store.member_derivs(m).skip(1).map(|d| d.to_vec()).collect();
@@ -16733,7 +16654,7 @@ impl Eval {
     /// sealed in, when a conclusion carried it across a boundary.
     fn render_member_prem(&mut self, c: CellId, p: PremRef, indent: usize, next: &mut Vec<WhyTask>) {
         let t = self.store.cell(c).tick;
-        if brk!("cell_why_present" => false; t < self.store.tick) {
+        if t < self.store.tick {
             next.push(WhyTask::Past(p, t, indent));
         } else {
             next.push(WhyTask::Prem(p, indent));
@@ -16937,7 +16858,7 @@ impl Eval {
                             lines.push(format!("  root {}", self.shrug_line(*r)));
                         }
                     }
-                    lines.extend(brk!("widen_why_root_bare" => Vec::new(); self.widened_lines(root, "    ")));
+                    lines.extend(self.widened_lines(root, "    "));
                     if let TermK::Func(j) = root.kind() {
                         if self.h.fname(j) == self.v.s_rule_hole {
                             if let Some(rid) = self.h.fargs(j)[0].as_atom() {

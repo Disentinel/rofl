@@ -602,7 +602,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             return not_wf(format!("lattice {t}"), "a cell improved under an assumption holds a value no model may have");
         }
         for r in &e.rules {
-            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).filter(|a| brk!("wfs_admits_body_aggregate" => format!("{:?}", a.op) == "AtLeast", "wfs_admits_threshold" => format!("{:?}", a.op) != "AtLeast"; true)) {
+            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).filter(|a| brk!("wfs_admits_body_aggregate" => format!("{:?}", a.op) == "AtLeast"; { let _ = a; true })) {
                 let op = match format!("{:?}", a.op).to_lowercase().as_str() {
                     "atleast" => "at_least".to_string(),
                     o => o.to_string(),

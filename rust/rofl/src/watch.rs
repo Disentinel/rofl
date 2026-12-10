@@ -98,7 +98,7 @@ impl Watch {
             for (&id, &before) in &t.seen {
                 let after = st.alive(id);
                 // a fact that holds as it held is no change, unless a store the world left saw it otherwise
-                if before == after && !left && !crate::brk!("watch_rederived_removed" => before; false) {
+                if before == after && !left {
                     continue;
                 }
                 match held.entry(st.key(h, id)) {
@@ -112,7 +112,7 @@ impl Watch {
         }
         let mut net: BTreeMap<String, (String, String, Value, i32)> = BTreeMap::new();
         for (key, (rel, book, args, before, after)) in held {
-            let removed = before && (!after || crate::brk!("watch_rederived_removed" => true; false));
+            let removed = before && (!after);
             if removed || (after && !before) {
                 net.insert(key, (rel, book, args, if removed { -1 } else { 1 }));
             }
@@ -145,9 +145,7 @@ impl Watch {
             match n {
                 1.. => g.0.push(args),
                 ..=-1 => {
-                    if crate::brk!("watch_removals_dropped" => false; true) {
-                        g.1.push(args)
-                    }
+                    g.1.push(args)
                 }
                 0 => {}
             }

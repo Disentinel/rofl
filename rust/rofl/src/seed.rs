@@ -677,7 +677,7 @@ impl<'a> Raw<'a> {
             r.obj(|r, k| {
                 let fresh = match &*k {
                     "ruleId" => rule.replace(r.str()?).is_none(),
-                    "tick" => tick.replace(brk!("snapshot_reads_no_tick" => 0 * r.int()?; r.int()?).max(0) as u64 as u32).is_none(),
+                    "tick" => tick.replace(r.int()?.max(0) as u64 as u32).is_none(),
                     "sig" => sig.replace(r.str()?).is_none(),
                     "prems" => {
                         let mut ps = Vec::new();
@@ -1007,7 +1007,7 @@ pub fn snapshot(h: &Heap, s: &Store) -> String {
         o.n(r#","tick":"#, t);
         o.raw("}");
     });
-    o.list(r#","facts":"#, brk!("snapshot_drops_a_fact" => &facts[facts.len().min(1)..]; &facts[..]), |o, (_, id)| stored(o, h, s, *id, None));
+    o.list(r#","facts":"#, &facts[..], |o, (_, id)| stored(o, h, s, *id, None));
     o.list(r#","firings":"#, &fired, |o, (k, id)| {
         let mut sup = s.supports_of(h, *id);
         sup.sort_by(|a, b| cmp_js(&a.0, &b.0));
@@ -1029,7 +1029,7 @@ pub fn snapshot(h: &Heap, s: &Store) -> String {
     // five ticks of history is worse than one that forgets a witness. An
     // unknown key is ignored there and read here, which is exactly what is
     // wanted: each host reads back everything it wrote.
-    o.list(r#","ghosts":"#, brk!("snapshot_drops_ghosts" => Vec::new(); s.dead_ids()), |o, id| stored(o, h, s, id, None));
+    o.list(r#","ghosts":"#, s.dead_ids(), |o, id| stored(o, h, s, id, None));
     if !s.lat_regs.is_empty() {
         o.list(r#","lattices":"#, &s.lat_regs, |o, r| {
             o.s(r#"{"alg":"#, &r.alg.text());

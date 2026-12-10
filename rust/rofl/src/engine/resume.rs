@@ -176,7 +176,7 @@ impl Eval {
     pub fn resume(&mut self, more: i64) -> Result<(Outcome, bool), Halt> {
         #[cfg(not(feature = "old_engine"))]
         return Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()));
-        let cut = self.wall.cut.take().filter(|_| brk!("disk_resume_from_scratch" => !self.disk_cut(); true)).filter(|c| {
+        let cut = self.wall.cut.take().filter(|c| {
             !self.store.dirty && self.store.partial_eval && c.facts == self.store.len_ids() as usize && c.tick == self.store.tick
         });
         let Some(cut) = cut else {

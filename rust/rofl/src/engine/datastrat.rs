@@ -116,7 +116,7 @@ impl Eval {
                 || self.rules.iter().any(|r| r.clause.head.rel == rel && (r.has_thr || r.lat_close.is_some() || !r.lattice_outer.is_empty())))
         };
         let (demote, mut comps) = data_demotable(stalled, &barred);
-        if brk!("ds_no_demote" => true; demote.is_empty()) {
+        if demote.is_empty() {
             return None;
         }
         let again = peel_rounds(&self.rules, &self.v, &self.books, lats, dom_edges, &demote);
@@ -133,7 +133,7 @@ impl Eval {
         let mut ordered: Vec<HashSet<Sym>> = Vec::new();
         while !comps.is_empty() {
             let reads_another = |i: usize| (0..comps.len()).any(|j| j != i && comps[i].iter().any(|a| comps[j].iter().any(|b| reaches_in(&deps, *a, *b))));
-            let first = brk!("ds_comps_unordered" => 0; (0..comps.len()).find(|i| !reads_another(*i)).unwrap_or(0));
+            let first = (0..comps.len()).find(|i| !reads_another(*i)).unwrap_or(0);
             ordered.push(comps.remove(first));
         }
         for rels in ordered {
@@ -176,14 +176,7 @@ impl Eval {
             let owners: Vec<Rc<ERule>> = rs.iter().filter(|r| layer.iter().any(|k| k.0 == r.id)).cloned().collect();
             self.ds.released.extend(layer.iter().cloned());
             self.ds.layer = layer.iter().cloned().collect();
-            if brk!("ds_layer_fires_whole" => true; false) {
-                self.ds.charge = true;
-                let fired = self.fire_all(owners.clone());
-                self.ds.charge = false;
-                fired?;
-            } else {
-                self.fire_keys(&layer)?;
-            }
+            self.fire_keys(&layer)?;
             self.ds.layer.clear();
             self.poison_readers(&owners)?;
         }
@@ -196,14 +189,6 @@ impl Eval {
         self.ds.check = false;
         fired?;
         self.ds_verify(comp)
-    }
-
-    /// Whether the correlation `k` leaves every group of its element open.
-    #[cfg_attr(not(feature = "breaks"), allow(dead_code))]
-    fn ds_whole(&mut self, k: &AggKey) -> bool {
-        let any = Term::atom(self.h.intern(ds_any_name()));
-        let groups = self.agg_plans.get(&(k.0, k.1)).map_or(0, |p| p.group.len());
-        k.2[k.2.len() - groups..].iter().all(|t| *t == any)
     }
 
     /// `s` with the shared variables of `a` bound as the key `key` of a correlation says: the correlation, then
@@ -226,7 +211,7 @@ impl Eval {
     /// The rules of `keys` fired over the instances that read each correlation, the news propagated after: a group
     /// the rule binds is read by no firing that leaves the group open, so it is fired with the group bound.
     fn fire_keys(&mut self, keys: &[AggKey]) -> Result<(), Halt> {
-        if brk!("ds_layer_unfired" => true; false) || keys.is_empty() {
+        if keys.is_empty() {
             return Ok(());
         }
         let mut owners: Vec<Rc<ERule>> = Vec::new();
@@ -258,7 +243,7 @@ impl Eval {
             // an element fired with its earlier ones held is read by the earlier one's firing only when no element is grouped
             let whole = self.ds.elems.iter().filter(|e| e.0 == r.id).all(|e| self.agg_plans.get(e).is_some_and(|p| p.group.is_empty()));
             for k in keys.iter().filter(|k| k.0 == r.id) {
-                self.ds.firing = brk!("ds_hold_grouped" => Some((k.0, k.1)); whole.then_some((k.0, k.1)));
+                self.ds.firing = whole.then_some((k.0, k.1));
                 let Some((a, plan)) = self.agg_of(r, k) else {
                     return Err(Halt::Bug("a correlation of no element".into()));
                 };
@@ -317,7 +302,7 @@ impl Eval {
     /// What a hole in the component left unknown, carried before the next layer
     /// reads it: the component is closed as far as the carry is concerned.
     fn ds_carry(&mut self, comp: &DsComp) -> Result<(), Halt> {
-        if brk!("ds_hole_uncarried" => true; self.lat.pass.plain_pending.is_empty() && self.lat.pass.plain_undecided.is_empty() && self.lat.carry.undecided.is_empty() && brk!("ds_spread_uncarried" => true; self.lat.carry.spread.is_empty())) {
+        if self.lat.pass.plain_pending.is_empty() && self.lat.pass.plain_undecided.is_empty() && self.lat.carry.undecided.is_empty() && self.lat.carry.spread.is_empty() {
             return Ok(());
         }
         self.close_plain_rules(comp.round + 1)?;
@@ -474,7 +459,7 @@ impl Eval {
                 for j in &g.succ[*i] {
                     let k = comp_of[*j];
                     if k != c {
-                        d = d.max(depth[k] + brk!("ds_layer_flat" => 0; usize::from(is_agg(*j))));
+                        d = d.max(depth[k] + usize::from(is_agg(*j)));
                     }
                 }
             }
@@ -482,7 +467,6 @@ impl Eval {
         }
         // every correlation the walk met is released, a group the rule binds as well as the rule's own
         let aggs: Vec<usize> = (0..n).filter(|i| is_agg(*i)).collect();
-        let aggs = brk!("ds_ground_unreleased" => { let mut a = aggs; a.retain(|i| matches!(&g.nodes[*i], Node::Agg(k) if self.ds_whole(k))); a }; aggs);
         let mut layers: Vec<Vec<AggKey>> = Vec::new();
         for i in aggs {
             let Node::Agg(k) = &g.nodes[i] else { continue };
@@ -564,7 +548,7 @@ impl Eval {
                     .iter()
                     .map(|a| {
                         let t = resolve(&mut self.h, *a, &s);
-                        self.h.is_ground(t).then_some(t).filter(|_| brk!("ds_wild_keys" => false; true))
+                        self.h.is_ground(t).then_some(t)
                     })
                     .collect();
                 out.push(Node::Pat(l.rel, args.into()));
@@ -579,13 +563,13 @@ impl Eval {
                 Ok(())
             }
             // a negation of what the component concludes reads it as a premise does: the cell waits for it
-            BodyElem::Neg(l) if comp.rels.contains(&l.rel) && brk!("ds_neg_invisible" => false; true) => {
+            BodyElem::Neg(l) if comp.rels.contains(&l.rel) => {
                 let args: Vec<Option<Term>> = l
                     .args
                     .iter()
                     .map(|a| {
                         let t = resolve(&mut self.h, *a, &s);
-                        self.h.is_ground(t).then_some(t).filter(|_| brk!("ds_wild_keys" => false; true))
+                        self.h.is_ground(t).then_some(t)
                     })
                     .collect();
                 out.push(Node::Pat(l.rel, args.into()));
@@ -617,12 +601,12 @@ impl Eval {
                     let any = Term::atom(self.h.intern(ds_any_name()));
                     for i in &plan.group {
                         let t = resolve(&mut self.h, Term::var(a.shared[*i]), &s);
-                        corr.push(brk!("ds_group_whole" => any; if self.h.is_ground(t) { t } else { any }));
+                        corr.push(if self.h.is_ground(t) { t } else { any });
                     }
                     out.push(Node::Agg((rid, a.at, corr.into())));
                 } else if !b.lits_deep().iter().any(|l| comp.rels.contains(&l.rel)) {
                     // an aggregate over closed relations only binds what the rest of the rule is keyed by
-                    for s2 in brk!("ds_closed_agg_unbound" => vec![s.clone()]; self.ds_agg_closed(rid, a, &s)?) {
+                    for s2 in self.ds_agg_closed(rid, a, &s)? {
                         self.ds_walk(comp, rid, rest.clone(), s2, out)?;
                     }
                     return Ok(());
@@ -637,7 +621,7 @@ impl Eval {
     /// the evaluation.
     fn ds_builtin(&mut self, op: Sym, l: Term, r: Term, s: &Subst) -> Result<Vec<Subst>, Halt> {
         if !self.ds_decides(op, l, r, s) {
-            return Ok(brk!("ds_builtin_dead" => Vec::new(); vec![s.clone()]));
+            return Ok(vec![s.clone()]);
         }
         let saved = (self.steps, self.fault, self.fault_count, self.last_fault, self.shrug.last_fault_rule);
         let out = self.eval_builtins(op, l, r, s, None);
@@ -665,7 +649,7 @@ impl Eval {
     fn ds_decides(&mut self, op: Sym, l: Term, r: Term, s: &Subst) -> bool {
         let (lt, rt) = (resolve(&mut self.h, l, s), resolve(&mut self.h, r, s));
         let (gl, gr) = (self.h.is_ground(lt), self.h.is_ground(rt));
-        if op == self.v.op_is || (op == self.v.op_in && brk!("ds_in_undecided" => false; true)) { gr } else if op == self.v.op_eq { true } else { gl && gr }
+        if op == self.v.op_is || (op == self.v.op_in) { gr } else if op == self.v.op_eq { true } else { gl && gr }
     }
 }
 
@@ -673,10 +657,10 @@ impl DsState {
     /// Whether the correlation `mk` of a data-stratified element may be read
     /// now: it has been released.
     pub(super) fn ds_gate(&self, h: &Heap, mk: &AggKey) -> Result<bool, Halt> {
-        if self.firing.is_some_and(|(r, at)| mk.0 == r && mk.1 < at) && self.layer.contains(mk) && brk!("ds_layer_refires" => false; true) {
+        if self.firing.is_some_and(|(r, at)| mk.0 == r && mk.1 < at) && self.layer.contains(mk) {
             return Ok(false);
         }
-        if brk!("ds_seal_early" => false; !self.released.contains(mk)) {
+        if !self.released.contains(mk) {
             if self.done.contains(&(mk.0, mk.1)) {
                 return Err(Halt::Bug(format!(
                     "a correlation of {} was met that the data walk never reached",

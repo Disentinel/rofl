@@ -83,7 +83,7 @@ impl Algebra {
     /// A semiring tag's cell: its ⊕ is idempotent (boolean, tropical) or
     /// invertible (counting).
     pub fn tag(idempotent: bool) -> Algebra {
-        Algebra(brk!("tag_flags_off" => 0; Self::TAG | if idempotent { Self::IDEMPOTENT | Self::LATTICE } else { Self::INVERTIBLE }))
+        Algebra(Self::TAG | if idempotent { Self::IDEMPOTENT | Self::LATTICE } else { Self::INVERTIBLE })
     }
     /// The strategy the flags give, in the order a delta engine prefers: an
     /// invertible cell subtracts, a holistic one recomputes its group, and
@@ -244,20 +244,15 @@ impl AggOp {
     pub fn insert(self, v: &Vocab, acc: Option<Val>, x: Val) -> Result<Step, Sym> {
         let Some(a) = acc else { return Ok(Step::Improved(x)) };
         match (self, a, x) {
-            (AggOp::Count | AggOp::Sum, Val::Int(a), Val::Int(b)) => match brk!("partial_check" => a.checked_add(b).filter(|s| (INT_MIN as i128..=INT_MAX as i128).contains(s));
-                a.checked_add(b)) {
+            (AggOp::Count | AggOp::Sum, Val::Int(a), Val::Int(b)) => match a.checked_add(b) {
                 Some(s) if s == a => Ok(Step::Unchanged),
                 Some(s) => Ok(Step::Improved(Val::Int(s))),
                 None => Err(v.agg_overflow_reason),
             },
             (AggOp::Min, Val::Int(a), Val::Int(b)) => Ok(order(b.cmp(&a), x)),
-            (AggOp::Max, Val::Int(a), Val::Int(b)) => brk!("max" => Ok(order(b.cmp(&a), x)),
-                "max_tie_last" => Ok(if a == b { Step::Improved(x) } else { order(a.cmp(&b), x) });
-                Ok(order(a.cmp(&b), x))),
-            (AggOp::Or, Val::Bool(a), Val::Bool(b)) => brk!("or_tie_last" => Ok(if a == b { Step::Improved(x) } else { order(a.cmp(&b), x) });
-                Ok(order(a.cmp(&b), x))),
-            (AggOp::And, Val::Bool(a), Val::Bool(b)) => brk!("and_tie_last" => Ok(if a == b { Step::Improved(x) } else { order(b.cmp(&a), x) });
-                Ok(order(b.cmp(&a), x))),
+            (AggOp::Max, Val::Int(a), Val::Int(b)) => brk!("max" => Ok(order(b.cmp(&a), x)); Ok(order(a.cmp(&b), x))),
+            (AggOp::Or, Val::Bool(a), Val::Bool(b)) => Ok(order(a.cmp(&b), x)),
+            (AggOp::And, Val::Bool(a), Val::Bool(b)) => Ok(order(b.cmp(&a), x)),
             _ => Err(v.agg_type_reason),
         }
     }
@@ -272,7 +267,7 @@ impl AggOp {
             Class::Holistic => Algebra::HOLISTIC,
             Class::PartialOrder => Algebra::IDEMPOTENT,
         };
-        Algebra(brk!("alg_flags_off" => 0; bits))
+        Algebra(bits)
     }
 
     /// The inverse of `insert` for the invertible class: what a retraction
@@ -859,7 +854,7 @@ impl TagAlg {
         TagAlg::ALL.into_iter().find(|a| a.times_name() == s)
     }
     pub fn idempotent(self) -> bool {
-        brk!("tag_counting_idempotent" => true; self != TagAlg::Counting)
+        self != TagAlg::Counting
     }
     /// The order lattice an idempotent tag is: the cell keeps the best
     /// firing, min for a cost, max for a probability or a trust.
@@ -976,8 +971,7 @@ pub fn fold(op: AggOp, v: &Vocab, xs: &[Val]) -> Result<Option<Val>, Sym> {
 /// are handed over in decides nothing, and a text given twice is one member.
 pub fn quorum(ms: &[(u32, String)], n: usize) -> Option<Vec<usize>> {
     let mut order: Vec<usize> = (0..ms.len()).collect();
-    brk!("thr_text_order" => order.sort_by(|a, b| crate::term::cmp_js(&ms[*a].1, &ms[*b].1).then(a.cmp(b)));
-        order.sort_by(|a, b| ms[*a].0.cmp(&ms[*b].0).then_with(|| crate::term::cmp_js(&ms[*a].1, &ms[*b].1)).then(a.cmp(b))));
+    order.sort_by(|a, b| ms[*a].0.cmp(&ms[*b].0).then_with(|| crate::term::cmp_js(&ms[*a].1, &ms[*b].1)).then(a.cmp(b)));
     order.dedup_by(|b, a| ms[*a].1 == ms[*b].1);
     if order.len() < n {
         return None;

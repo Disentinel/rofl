@@ -459,7 +459,7 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
         let (Some(n), Some(x), Some(f)) = (d.text(r[0]), interval(r[2]), val::as_int(r[3])) else { continue };
         cells.push((n, key_of(r[1]), x, (f & 1 != 0, f & 2 != 0)));
     }
-    for pass in 1..=brk!("narrow_off" => 0, "narrow_once" => 1, "narrow_more" => NARROW_PASSES + 1; NARROW_PASSES) {
+    for pass in 1..=brk!("narrow_off" => 0; NARROW_PASSES) {
         if cells.is_empty() {
             break;
         }

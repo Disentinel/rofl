@@ -2043,7 +2043,7 @@ impl Cx {
         let Some(o) = self.sets[rel].cell(&ck.1) else { return Some(None) };
         let Some(j) = join(Join::Hull, o, row[w - 1]).filter(|&j| j != o) else { return Some(None) };
         let s = self.wsteps.entry(ck.clone()).or_default();
-        let due = brk!("widen_late" => *s > *n, "widen_never" => false; *s >= *n);
+        let due = brk!("widen_late" => *s > *n; *s >= *n);
         *s += 1;
         let (Some(oi), Some(ji)) = (interval(o), interval(j)) else { return Some(None) };
         if !due {
@@ -4769,7 +4769,8 @@ impl Worker {
                             ks.dedup();
                             match ks.binary_search_by(|k| cmp(k, &sj)) {
                                 Ok(i) => val::int(i as i64 + 1),
-                                Err(i) => brk!("rank_tuple_insertion" => val::int(i as i64 + 1); { let _ = i; continue }),
+                                Err(i) if brk!("rank_tuple_insertion" => true; false) => val::int(i as i64 + 1),
+                                Err(_) => continue,
                             }
                         }
                         "median" | "quantile" | "rank" => {
@@ -4784,7 +4785,8 @@ impl Worker {
                                     ns.dedup();
                                     match ns.binary_search(&p) {
                                         Ok(i) => i as i64 + 1,
-                                        Err(i) => brk!("rank_insertion" => i as i64 + 1; { let _ = i; continue }),
+                                        Err(i) if brk!("rank_insertion" => true; false) => i as i64 + 1,
+                                        Err(_) => continue,
                                     }
                                 }
                             })

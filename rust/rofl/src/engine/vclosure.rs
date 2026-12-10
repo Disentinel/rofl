@@ -109,7 +109,7 @@ impl Eval {
                 why = "its edges are not declared a tree".to_string();
             } else if closure_rels.contains(&edge) {
                 why = "its edges are another closure".to_string();
-            } else if !brk!("vclosure_demand_unread" => true; false) && (self.demand.on(rel) || self.demand.on(edge)) {
+            } else if self.demand.on(rel) || self.demand.on(edge) {
                 why = "it is answered on demand".to_string();
             } else {
                 let book_of = |pick: &dyn Fn(&ERule) -> Option<Option<Sym>>| self.rules.iter().filter(|r| lowered.contains(&r.id)).find_map(|r| pick(r)).flatten();
@@ -198,7 +198,7 @@ impl Eval {
         let same = n <= self.vc.vclosures.len()
             && kept.0.iter().zip(&self.vc.vclosures).enumerate().all(|(ci, (a, b))| a.rel == b.rel && a.edge == b.edge && a.prov_read == b.prov_read && was_blocked.contains(&ci) == self.vc.vclosure_blocked.contains(&ci))
             && self.vc.vclosures[n..].iter().map(|c| c.rel).collect::<Vec<_>>().into_iter().all(|r| self.store.rel_all(&self.h, r).iter().all(|f| !self.store.alive(*f)));
-        if !same || brk!("add_trees_dropped" => true; false) {
+        if !same {
             return false;
         }
         let fresh: Vec<VClosure> = self.vc.vclosures.drain(n..).collect();
@@ -251,7 +251,7 @@ impl Eval {
     /// `derived_by` rows), with the forests forgotten.
     pub(super) fn vclosure_engage(&mut self) {
         let mode = !self.lat.has_cells() && self.assume.is_none() && !self.well_founded && !self.naive && self.lat.counts().next().is_none() && std::env::var_os("ROFL_NO_VCLOSURE").is_none();
-        let witnessed = !self.prov.no_witness && !brk!("vclosure_prov_read_ignored" => true; false);
+        let witnessed = !self.prov.no_witness;
         for ci in 0..self.vc.vclosures.len() {
             // a closure of a lemma stage's lower world: its rows are lemmas, given to the upper world as facts
             let (rel, base, step) = (self.store.virtuals[ci].rel, self.store.virtuals[ci].base_rule, self.store.virtuals[ci].step_rule);
@@ -293,33 +293,31 @@ impl Eval {
         if crate::structure::closures(&self.h, &self.v, &mut self.store).is_empty() && crate::structure::nearests(&self.h, &self.v, &mut self.store).is_empty() {
             return;
         }
-        if !brk!("vclosure_restore_unengaged" => true; false) {
-            self.vclosure_engage();
-            // the world was evaluated: every level was reached
-            for c in &mut self.vc.vclosures {
-                c.open = true;
+        self.vclosure_engage();
+        // the world was evaluated: every level was reached
+        for c in &mut self.vc.vclosures {
+            c.open = true;
+        }
+        // a volume brings the rows read and the forests built, published once they are read (`read_forests`)
+        if !self.store.vrow_of.only_texts() {
+            return;
+        }
+        self.vc.vpublish(&mut self.store);
+        self.vsettle_forests();
+        // the rows the snapshot's witnesses and members cite are named by their keys: read now, for their heights
+        let mut keys: Vec<Sym> = Vec::new();
+        for id in self.store.firing_keys() {
+            for (_, _, ps) in self.store.firings(id) {
+                keys.extend(ps.iter().filter_map(|p| if let Prem::VRow(k) = p.kind() { Some(k) } else { None }));
             }
-            // a volume brings the rows read and the forests built, published once they are read (`read_forests`)
-            if !self.store.vrow_of.only_texts() {
-                return;
+        }
+        for c in self.store.live_cells() {
+            for m in self.store.cell_members(c) {
+                keys.extend(self.store.member_derivs(m).flatten().filter_map(|p| if let Prem::VRow(k) = p.kind() { Some(k) } else { None }));
             }
-            self.vc.vpublish(&mut self.store);
-            self.vsettle_forests();
-            // the rows the snapshot's witnesses and members cite are named by their keys: read now, for their heights
-            let mut keys: Vec<Sym> = Vec::new();
-            for id in self.store.firing_keys() {
-                for (_, _, ps) in self.store.firings(id) {
-                    keys.extend(ps.iter().filter_map(|p| if let Prem::VRow(k) = p.kind() { Some(k) } else { None }));
-                }
-            }
-            for c in self.store.live_cells() {
-                for m in self.store.cell_members(c) {
-                    keys.extend(self.store.member_derivs(m).flatten().filter_map(|p| if let Prem::VRow(k) = p.kind() { Some(k) } else { None }));
-                }
-            }
-            for k in keys.into_iter().filter(|_| !brk!("vclosure_restore_keys_unread" => true; false)) {
-                self.vrow_entry(k);
-            }
+        }
+        for k in keys.into_iter() {
+            self.vrow_entry(k);
         }
     }
 
@@ -388,7 +386,7 @@ impl Eval {
                             continue;
                         }
                         let Some((c, b, a, dd)) = self.vrow_entry(k) else { continue };
-                        if c == ci && b == book && brk!("vclosure_gone_rows_kept" => false; !forest.is_ancestor(a, dd)) {
+                        if c == ci && b == book && !forest.is_ancestor(a, dd) {
                             out.push(y);
                         }
                     }
@@ -436,7 +434,7 @@ impl Eval {
             let Some(s2) = s2 else { continue };
             if let Some(s3) = unify_all(&self.h, &l.args, &[x, y], &s2) {
                 let key = if sorted { fact_key(&self.h, self.vc.vclosures[ci].rel, book, &[x, y]) } else { String::new() };
-                out.push((key, s3, brk!("vclosure_premise_untagged" => PremRef::Neg(0); PremRef::VRow(0))));
+                out.push((key, s3, PremRef::VRow(0)));
             }
         }
         if sorted {
@@ -463,7 +461,7 @@ impl Eval {
     /// row of the closure, its one firing at the tick evaluated, written when something observes the rows
     /// (`settle_provenance`) as the noted firings' are, and taken out again when the trees have changed since.
     pub(super) fn vsettle(&mut self) {
-        if !self.vc.any || self.prov.no_provenance || !self.store.vlisted || brk!("vclosure_prov_unsettled" => true; false) {
+        if !self.vc.any || self.prov.no_provenance || !self.store.vlisted {
             return;
         }
         let stamp = (self.store.tick, self.vc.builds);
@@ -986,7 +984,7 @@ impl Eval {
 
     /// The key of the row a question names, when the relation is a closure answered from its tree and the row holds.
     pub(super) fn vrow_held(&mut self, rel: Sym, book: Sym, args: &[Term]) -> Option<Sym> {
-        let ci = self.vc.vclosure_for(rel).filter(|_| !brk!("vclosure_why_absent" => true; false))?;
+        let ci = self.vc.vclosure_for(rel)?;
         let [a, d] = args else { return None };
         if self.vc.vrows(&mut self.store, ci, Some(book), Some(*a), Some(*d)).is_empty() {
             return None;
@@ -1001,7 +999,6 @@ impl Eval {
         let (ci, book, a, d) = self.vrow_entry(k)?;
         self.vc.vforests(&mut self.store, ci);
         let (rule, ps) = self.store.virtuals[ci].firing_prems(book, a, d)?;
-        let rule = brk!("vclosure_derive_always_step" => self.store.virtuals[ci].step_rule; rule);
         Some((rule, self.vprems(ci, book, ps)?))
     }
 
@@ -1045,7 +1042,7 @@ impl Eval {
         } else if self.vc.asked_row == Some(k) {
             return next.line(format!("{pad}{key} [cycle]"));
         }
-        if !self.vc.row_done.insert(k) && !brk!("vclosure_row_written_twice" => true; false) {
+        if !self.vc.row_done.insert(k) {
             return next.line(format!("{pad}{key} [above]"));
         }
         let Some((rule, prems)) = self.vderive(k) else { return next.line(format!("{pad}{key} [past tick]")) };
@@ -1054,13 +1051,11 @@ impl Eval {
         let rest = if indent == 0 { self.vderive_rest(k, &(rule, prems.clone())) } else { Vec::new() };
         next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
         if o.members == usize::MAX {
-            if !brk!("why_all_one_tree" => true; false) {
-                for (n, (rule, tick, prems)) in rest.into_iter().enumerate() {
-                    next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", n + 2, self.h.name(rule)));
-                    next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 2)));
-                }
+            for (n, (rule, tick, prems)) in rest.into_iter().enumerate() {
+                next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", n + 2, self.h.name(rule)));
+                next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 2)));
             }
-        } else if !rest.is_empty() && !brk!("why_hint_missing" => true; false) {
+        } else if !rest.is_empty() {
             let n = rest.len();
             next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
         }
@@ -1069,20 +1064,9 @@ impl Eval {
     /// Does a row of a closure answered from its tree hold, as the forests stand: what a stored row's presence says.
     pub(super) fn vrow_holds(&self, rel: Sym, book: Sym, args: &[Term]) -> bool {
         let (Some(ci), [a, d]) = (self.vc.vclosure_for(rel), args) else { return false };
-        !brk!("vclosure_unknown_row_absent" => true; false) && self.store.virtuals[ci].forests.iter().any(|(b, f)| *b == book && f.is_ancestor(*a, *d))
+        self.store.virtuals[ci].forests.iter().any(|(b, f)| *b == book && f.is_ancestor(*a, *d))
     }
 
-    /// Can a change of `rel` reach the edges of a closure answered from its tree, through the rules (a negation and an
-    /// aggregate included)? A retraction that cannot leaves every forest as it is, and is worked out as a delta.
-    // (read only by the planted fault `retract_tree_refused`)
-    #[cfg_attr(not(feature = "breaks"), allow(dead_code))]
-    pub(super) fn vedges_reached(&self, rel: Sym) -> bool {
-        if !self.vc.any {
-            return false;
-        }
-        let edges: HashSet<Sym> = self.vc.vclosures.iter().filter(|c| c.active).map(|c| c.src).collect();
-        readers_cone(HashSet::from([rel]), self.rules.iter(), reads_any).iter().any(|r| edges.contains(r))
-    }
 }
 
 /// The relations, each with its book (None: every book, as a variable names it), that `seed` reaches through `rules`: a
@@ -1184,7 +1168,7 @@ impl VClosureState {
         let edge = self.vclosures[ci].src;
         let near = store.virtuals[ci].near;
         let n = self.vseen(store, ci);
-        if self.vclosures[ci].built != Some(n) && !(self.vclosures[ci].built.is_some() && brk!("vclosure_stale_forest" => true; false)) {
+        if self.vclosures[ci].built != Some(n) && !(self.vclosures[ci].built.is_some() && false) {
             let t = std::time::Instant::now();
             let moved = if near.is_some() { self.vnear_moved(store, ci) } else { self.vextended(store, ci) };
             let forests = match moved {
@@ -1418,7 +1402,7 @@ impl VClosureState {
             c.internal = forests.iter().map(|f| f.1.internal as u64).sum();
         }
         // the trees changed: the rows' provenance is written again when next it is read (`vsettle`)
-        if !touched.is_empty() && brk!("vclosure_prov_unbuilt" => false; true) {
+        if !touched.is_empty() {
             self.builds += 1;
         }
     }
@@ -1465,7 +1449,7 @@ impl VClosureState {
             // (an ancestor bound by a join is drawn by its descendants: their second moment, not their mean)
             (true, false) if !konst(0) => (rows, (sq as f64 / rows).max(1.0)),
             (true, false) => (rows / internal, (rows / internal).max(1.0)),
-            (false, false) => brk!("vclosure_unbound_cheap" => (1.0, 1.0); (rows, rows)),
+            (false, false) => (rows, rows),
         }
     }
 
@@ -1495,7 +1479,7 @@ impl VClosureState {
     /// left them, each with its firing where the world keeps witnesses.
     pub(crate) fn vpublish(&mut self, store: &mut Store) {
         self.vrefresh(store);
-        store.vlisted = self.any && !brk!("vclosure_rows_unpublished" => true; false);
+        store.vlisted = self.any;
     }
 
     /// A rule that reads a closure is fired whole when news of the closure's edges reaches it, unless it has already fired since they last changed.
@@ -1553,7 +1537,7 @@ impl VClosureState {
     fn vseen(&self, store: &Store, ci: usize) -> usize {
         let near = store.virtuals[ci].near;
         // a count, and the deaths beside it: an edge put in and another taken out leave the count as it was
-        let deaths = |r: Sym| if brk!("vclosure_reader_seen_kept" => true; false) { 0 } else { store.deaths.get(&r).map_or(0, |d| *d as usize) };
+        let deaths = |r: Sym| if false { 0 } else { store.deaths.get(&r).map_or(0, |d| *d as usize) };
         let seen = |r: Sym| store.rel_len_est(r, None).wrapping_add(deaths(r).wrapping_mul(7_919));
         seen(self.vclosures[ci].src).wrapping_add(near.map_or(0, |s| seen(s.cond).wrapping_mul(1_000_003)))
     }
@@ -1590,7 +1574,7 @@ impl VClosureState {
 pub(super) fn rows_in(forests: &[(Sym, Rc<crate::forest::Forest>)], book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
     let mut out = Vec::new();
     for (b, f) in forests.iter() {
-        if book.is_some_and(|p| p != *b) && !brk!("vclosure_book_merged" => true; false) {
+        if book.is_some_and(|p| p != *b) {
             continue;
         }
         match (a, d) {
