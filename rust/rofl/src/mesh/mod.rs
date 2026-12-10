@@ -1226,6 +1226,9 @@ pub fn main(args: Vec<String>) {
             false
         };
         let mut cut: BTreeMap<String, usize> = BTreeMap::new();
+        // the rule whose negation came round is the root of what rests on it: `cut`, its cause `demand_cycle`
+        let mut holes: Vec<u64> = Vec::new();
+        let d = val::dict();
         for r in rules.iter_mut() {
             for b in r.body.iter_mut() {
                 if let plan::RB::Neg(l) = b {
@@ -1233,6 +1236,10 @@ pub fn main(args: Vec<String>) {
                         let name = format!("$cut|{}", l.rel);
                         cut.insert(name.clone(), l.args.len());
                         *b = plan::RB::Pos(plan::RawLit { rel: name, args: l.args.clone() });
+                        let h = [d.func(d.atom("$rule"), &[plan::rule_id(&r.text)]), d.atom("demand_cycle")];
+                        if !holes.chunks(2).any(|x| x == h) {
+                            holes.extend(h);
+                        }
                     }
                 }
             }
@@ -1240,6 +1247,7 @@ pub fn main(args: Vec<String>) {
         for (n, a) in cut {
             facts.push((format!("?{n}"), a, vec![eval::unk(); a]));
         }
+        facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
     let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
         Ok(mut p) => {
@@ -1450,7 +1458,7 @@ pub fn main(args: Vec<String>) {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
             }
-            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || node().is_some() {
+            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
                 return Err("the run has a wall, ticks or a question that walks the world".into());
             }
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
@@ -1504,8 +1512,8 @@ pub fn main(args: Vec<String>) {
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
     // one world on several processes, each `-w` workers: ROFL_NODE `i/n`, ROFL_STORE `tcp://HOST:PORT,...`
-    let node = node();
     let threads = workers;
+    let node = node(threads);
     let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
     if node.is_some() && (!whys.is_empty() || !whynots.is_empty() || explain) {
         quit(3, "refused: a why of a world on several processes is not built yet".into());
@@ -2137,11 +2145,14 @@ pub fn main(args: Vec<String>) {
                                         next_holes.lock().unwrap().extend(std::mem::take(&mut wk.cx.next_holes));
                                         asked.lock().unwrap().extend(std::mem::take(&mut wk.cx.asked));
                                         stats.lock().unwrap().push(wk.cx.stats.clone());
-                                        CARRIED.fetch_add(wk.cx.usets.iter().map(|u| u.n as u64).sum(), std::sync::atomic::Ordering::Relaxed);
+                                        CARRIED.fetch_add(wk.cx.stats.carried.max(wk.cx.usets.iter().map(|u| u.n as u64).sum()), std::sync::atomic::Ordering::Relaxed);
                                         {
                                             let mut by = CARRIED_BY.lock().unwrap();
-                                            for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
-                                                *by.entry(wk.prog.rels[i].name.clone()).or_default() += u.n as u64;
+                                            for (i, u) in wk.cx.usets.iter().enumerate() {
+                                                let n = (u.n as u64).max(wk.cx.stats.carried_by.get(i).copied().unwrap_or(0));
+                                                if n > 0 {
+                                                    *by.entry(wk.prog.rels[i].name.clone()).or_default() += n;
+                                                }
                                             }
                                         }
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
@@ -2923,7 +2934,10 @@ pub fn main(args: Vec<String>) {
         // what a hole left unknown of the next tick's facts: a hole there, named by the tick it is of
         let at = eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
         let mut holes: Vec<u64> = Vec::new();
+        // a label is a name in this tick's firings: past it, the value is plainly not known
+        let plain_row = |row: &[u64]| -> Vec<u64> { row.iter().map(|&v| if label::wild(v) { eval::unk() } else { v }).collect() };
         for (rel, row, fault) in next_holes.lock().unwrap().iter() {
+            let row = &plain_row(row);
             let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
             // a lattice's staged value is its cell's: the key
             let plain = format!("{name}[{book}]");
@@ -2959,7 +2973,7 @@ pub fn main(args: Vec<String>) {
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
         for (rel, row, _) in next_holes.lock().unwrap().iter() {
             if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
-                unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(row);
+                unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(&plain_row(row));
             }
         }
         wfs::write(
@@ -3386,7 +3400,7 @@ static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
 /// `tcp://HOST:PORT,...`; or ROFL_STORE `lan` (`lan:HOST,...`), where the processes find each other in the local network (lan.rs),
 /// ROFL_NODE `i/n/run` or `*/n/run` (numbered by their keys).
-fn node() -> Option<(usize, Vec<String>)> {
+fn node(threads: usize) -> Option<(usize, Vec<String>)> {
     if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
         return None;
     }
@@ -3399,7 +3413,7 @@ fn node() -> Option<(usize, Vec<String>)> {
         let seeds: Vec<String> = store.strip_prefix("lan:").unwrap_or("").split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
         let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k)?) };
         #[cfg(feature = "net")]
-        return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
+        return match crate::lan::find(me, k, threads, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
             Err(e) => {
                 quit(2, format!("refused: {e}"));
@@ -3407,7 +3421,7 @@ fn node() -> Option<(usize, Vec<String>)> {
         };
         #[cfg(not(feature = "net"))]
         {
-            let _ = (me, seeds);
+            let _ = (me, seeds, threads);
             quit(2, "refused: ROFL_STORE=lan needs the engine built with its `net` feature".into());
         }
     }

@@ -1199,8 +1199,6 @@ brk("ask_dedup_scan"). brk_kind("ask_dedup_scan", switch).
 brk_expects("ask_dedup_scan", "demand_query_ask").
 brk("demand_neg_cycle_read"). brk_kind("demand_neg_cycle_read", switch).
 brk_expects("demand_neg_cycle_read", "demand_cycle_cut").
-brk("ts_demand_neg_cycle_read"). brk_kind("ts_demand_neg_cycle_read", ts).
-brk_expects("ts_demand_neg_cycle_read", "demand_cycle_cut").
 brk("ask_sealed_answers"). brk_kind("ask_sealed_answers", switch).
 brk_expects("ask_sealed_answers", "demand_query_ask").
 brk("scc_window_late"). brk_kind("scc_window_late", switch).
