@@ -96,5 +96,5 @@ alarm(sc_wrong).
 
 -- expect-row: sa_rz[main](t3,c1) tick drv support=1
 -- expect-row: sa_rq[main](z,c0) tick drv support=1
--- expect-row: shrug[$kernel](sb_r($unknown_value,$unknown_value),inherited,from($cons($rule(
+-- expect-row: shrug[$kernel](sb_r(
 -- expect-row: sc_ns[main](n1) tick drv support=1

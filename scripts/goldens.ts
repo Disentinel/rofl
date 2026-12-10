@@ -425,9 +425,10 @@ function rowProblems(files: string[], state: string): string[] {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/^-- expect-(no-)?row: (.+)$/gm)) {
       // the mesh engine prints the row alone: the old engine's tick, support and witness lines are its bookkeeping
       const want = MESH ? m[2].trim().replace(/ (tick|timeless)( .*)?$/, '') : m[2].trim();
-      // and its rows of the model's relations alone: the kernel's books (shrug, hole, derived_by, explained, cells) are
-      // the old engine's records, which the TypeScript engine still checks; a wall is judged by the world's own rows
-      if (MESH && !/^[a-z_]+\[[a-z]+\]\(/.test(want)) continue;
+      // and its rows of the model's relations, and of shrug and hole, which mesh writes as the old engine did; the
+      // kernel's other books (derived_by, explained, cells) are the old engine's records, which the TypeScript engine
+      // still checks
+      if (MESH && !/^([a-z_]+\[[a-z]+\]|shrug\[\$kernel\]|hole\[\$kernel\])\(/.test(want)) continue;
       const has = lines.some((l) => l.startsWith(want));
       if (!m[1] && !has) out.push(`${path.basename(f)}: the state lacks the row ${want}`);
       if (m[1] && has) out.push(`${path.basename(f)}: the state holds the row ${want}`);

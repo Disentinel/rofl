@@ -1013,7 +1013,7 @@ pub fn main(args: Vec<String>) {
     if !fed_below.is_empty() && rules.iter().any(|r| r.text.contains("asserted_by")) {
         let d = val::dict();
         let mut rows = Vec::new();
-        for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]") {
+        for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]" && x.0 != "hole[$kernel]") {
             let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
             for row in rs.chunks(*a.max(&1)).filter(|_| *a > 0) {
                 let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));

@@ -4590,7 +4590,6 @@ check_opt("agg_sub_order_witness", one_engine, rust).
 mesh_blind("agg_carry_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_carry_plain_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_carry_space", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
-mesh_blind("agg_cell_shrug_given", "its proof is rows of the kernel's books (shrug[$kernel]), which mesh's judge does not read").
 mesh_blind("agg_cell_shrug_given_cut", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_cell_shrug_given_cut_agg", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_count_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").

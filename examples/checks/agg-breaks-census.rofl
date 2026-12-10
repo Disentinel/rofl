@@ -436,6 +436,7 @@ brk("shrug_edges_off"). brk_kind("shrug_edges_off", switch).
 brk_expects("shrug_edges_off", "agg_cell_shrug_why").
 brk_expects("shrug_edges_off", "agg_sub_shrug").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).
+brk_expects("shrug_given_off", "agg_cell_shrug_given").
 brk_expects("shrug_given_off", "agg_cell_shrug_given_agg").
 brk("ts_agg_shrug_given_off"). brk_kind("ts_agg_shrug_given_off", ts).
 brk_expects("ts_agg_shrug_given_off", "agg_cell_shrug_given_agg").
@@ -1833,7 +1834,6 @@ proof_world("agg_widen_witness").
 proof_world_blind("agg_carry_budget").
 proof_world_blind("agg_carry_plain_budget").
 proof_world_blind("agg_carry_space").
-proof_world_blind("agg_cell_shrug_given").
 proof_world_blind("agg_cell_shrug_given_cut").
 proof_world_blind("agg_cell_shrug_given_cut_agg").
 proof_world_blind("agg_count_budget").

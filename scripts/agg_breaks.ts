@@ -1463,6 +1463,7 @@ export const BREAKS: Break[] = [
   "id": "shrug_given_off",
   "what": "an unknown row a book writes itself is a paradox with no cycle, as the alternating fixpoint's are",
   "expect": {
+   "agg_cell_shrug_given": "agg-shrug-given.rofl: the state lacks the row shrug[$kernel](sg_said,given,stated)",
    "agg_cell_shrug_given_agg": "agg-shrug-given-count.rofl: the state lacks the row sgc_n_given[main](2)"
   }
  },

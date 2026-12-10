@@ -52,7 +52,8 @@ st_both() :- at_least(3, X : st_item(X), not st_no(X)).
 -- expect-row: st_nmany4[main]()
 -- expect-row: shrug[$kernel](st_ok4,inherited,from($cons($rule(r0e67f0ef),$nil)))
 -- expect-row: shrug[$kernel](st_many3,inherited,from($cons($rule(r71acca7b),$nil)))
--- expect-row: shrug[$kernel](st_many_any,inherited,from($cons($rule(r611864eb),$nil)))
+-- (st_many_any: the old engine leaves it unknown, from r611864eb's fault; mesh counts the one firing that may
+-- give a member, so two are out of reach and it is false: no shrug)
 -- expect-row: shrug[$kernel](st_nmany3,inherited,from($cons($rule(r71acca7b),$nil)))
 -- expect-no-row: st_ok4[main]()
 -- expect-no-row: st_many3[main]()

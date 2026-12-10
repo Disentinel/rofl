@@ -395,6 +395,8 @@ pub struct Cx {
     thr_moved: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each threshold group's members not known to be there.
     ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    /// The members of each group that may be there, as shrug nodes: what a count that may be rests on.
+    umembers: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
     fronts: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Vec<Val>>>,
     /// The values each cell's front dominated, as they came.
@@ -1532,6 +1534,7 @@ impl Cx {
             is_cnt: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.cnt == r)).collect(),
             thr_moved: Default::default(),
             ucounts: crate::mesh::HashMap::default(),
+            umembers: crate::mesh::HashMap::default(),
             fronts: crate::mesh::HashMap::default(),
             dom_seen: crate::mesh::HashMap::default(),
             dom_rows: DomRows::default(),
@@ -2008,6 +2011,7 @@ impl Cx {
             if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())).filter(|_| prog.rels[c].stratum <= prog.rels[rel].stratum) {
                 cnt[g] = val::int(n + u);
                 self.emit_unknown(prog, c, &cnt, cur);
+                self.count_rests(prog, rel, c, &cnt);
             }
         }
     }
@@ -2093,6 +2097,9 @@ impl Cx {
         if let Some(c) = prog.rels[rel].thr.filter(|_| brk!("shrug_thr_bound_off" => false; true)) {
             let g = prog.rels[rel].own.unwrap_or(0);
             if !row[..g].contains(&unk()) {
+                if prog.edges_on {
+                    self.umembers.entry((rel, row[..g].to_vec())).or_default().push(crate::mesh::shrug::node(prog, rel, row));
+                }
                 let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
                 *u += 1;
                 // read above: counted once the members are all in, so the known ones are counted first in any order
@@ -2105,8 +2112,13 @@ impl Cx {
                     let mut cnt = row[..g].to_vec();
                     cnt.push(val::int(n));
                     self.emit_unknown(prog, c, &cnt, cur);
+                    self.count_rests(prog, rel, c, &cnt);
                 }
             }
+        }
+        // an unknown row is held as a fact is: past the wall it starts nothing
+        if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+            return;
         }
         let r = next_round(cur);
         self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32 | UNEWS, i as u32));
@@ -2118,6 +2130,14 @@ impl Cx {
         let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
         buf.push(INS | st as u64);
         buf.extend_from_slice(row);
+    }
+
+    /// A count that may be: it rests on the members of its group that may be there.
+    fn count_rests(&self, prog: &Program, rel: usize, c: usize, cnt: &[Val]) {
+        if let Some(ms) = self.umembers.get(&(rel, cnt[..cnt.len() - 1].to_vec())) {
+            let n = crate::mesh::shrug::node(prog, c, cnt);
+            prog.edges.lock().unwrap().extend(ms.iter().map(|m| (n, *m)));
+        }
     }
 
     /// The budget counts steps, a carried unknown's as a firing's: past it a step derives nothing.
@@ -3203,11 +3223,14 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             });
         }
     }
-    // a key an unknown binds reads every row it could be: each what it gives, unknown
-    if kb[..n].contains(&unk()) {
+    // a key an unknown binds reads every row it could be: each what it gives, unknown (an open place of an unknown
+    // row is unknown too)
+    let unknown = |v: Val| v == unk() || v == any() && cx.unk > 0;
+    if kb[..n].iter().any(|v| unknown(*v)) {
+        let kn: Vec<bool> = kb[..n].iter().map(|v| unknown(*v)).collect();
         for shard in arrs.iter() {
             shard[st].look(0, &[], ver, cur, |row| {
-                if !(0..n).all(|i| kb[i] == unk() || row[i] == kb[i]) {
+                if !(0..n).all(|i| kn[i] || row[i] == kb[i]) {
                     return;
                 }
                 let mut s2 = [0u64; 64];
@@ -3215,7 +3238,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                 s2.copy_from_slice(slots);
                 // the unknown is, here, the value of the row it reads
                 for (i, t) in key.iter().enumerate() {
-                    if let (T::Var(v), true) = (t, kb[i] == unk()) {
+                    if let (T::Var(v), true) = (t, kn[i]) {
                         s2[*v as usize] = row[i];
                     }
                 }
@@ -3465,7 +3488,10 @@ impl Worker {
                 let staged = rel & STAGED_UNKNOWN != 0;
                 let rel = rel & !UNKNOWN_FACT & !STAGED_UNKNOWN;
                 let r = &prog.rels[rel];
-                for row in rows.chunks(r.arity.max(1)) {
+                // (a nullary relation given unknown is one row with no values)
+                let none: [&[Val]; 1] = [&[]];
+                let rows: Vec<&[Val]> = if r.arity == 0 { none.to_vec() } else { rows.chunks(r.arity).collect() };
+                for row in rows {
                     if let (true, Some(_), Some(_), Some(k)) = (staged, prog.hole, &r.lat, r.own) {
                         if k < row.len() && !row[..k].contains(&unk()) {
                             self.cx.hole_fact(&prog, lattice_term(&r.name, &row[..k]), "support_withdrawn", 0);
@@ -4118,6 +4144,7 @@ impl Worker {
                 let mut cnt = g.clone();
                 cnt.push(val::int(n + k));
                 self.cx.emit_unknown(&prog, c, &cnt, t);
+                self.cx.count_rests(&prog, rel, c, &cnt);
             }
         }
     }
@@ -4719,11 +4746,14 @@ impl Worker {
                     }
                     if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
                         bad.insert(k.clone(), "support_withdrawn");
-                        for row in rows {
+                        // the group rests on the members that move it, each alone, or on all where none does alone
+                        let alone: Vec<bool> = rows.iter().map(|r| moved(ag, g, std::slice::from_ref(r), m, xs.get(k), |r| !plain(&prog, ag.of, r))).collect();
+                        let any_alone = alone.contains(&true);
+                        for (row, alone) in rows.iter().zip(alone) {
                             if !plain(&prog, ag.of, row) {
                                 np_keys.insert((ai, k.clone()));
                             }
-                            if prog.edges_on {
+                            if prog.edges_on && (alone || !any_alone) {
                                 srcs.entry((ai, k.clone())).or_default().push(crate::mesh::shrug::node(&prog, ag.of, row));
                             }
                         }

@@ -278,6 +278,23 @@ pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize
         assumed = ga;
         unknown = union(&unknown, &unknown_rows(&more));
     }
+    // an undefined atom a negation reads is unknown to it, as a hole's is: what rests on it is left unknown too
+    for (rel, (_, rows)) in &unknown {
+        let book = rel.trim_start_matches("unknown[");
+        for row in rows {
+            let (name, args) = match val::dict().get(row[0]) {
+                Some(val::Entry::Func(n, a)) => (val::dict().text(n).unwrap_or_default(), a),
+                _ => (val::dict().text(row[0]).unwrap_or_default(), Vec::new()),
+            };
+            let n = format!("{name}[{book}");
+            let Some(a) = w.negated.get(&n) else { continue };
+            let wn = wfs_name(&n);
+            if let Some(x) = assumed.get_mut(&wn) {
+                x.1.remove(&args);
+            }
+            assumed.entry(format!("?{wn}")).or_insert((*a, BTreeSet::new())).1.insert(args);
+        }
+    }
     let mut out = facts_of(&union(&assumed, &unknown));
     out.push(("edb[main]".to_string(), 1, vec![val::dict().atom("unknown")]));
     Ok(out)
@@ -340,7 +357,20 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
             }
         }
     }
+    // each a hole here: what the world below left out, named by where it lives
     facts.extend(unknown.into_iter().map(|(n, (a, rows))| (n, a, rows)));
+    let mut holes: Vec<Val> = Vec::new();
+    for (n, a, rows) in facts.iter().filter(|x| x.0.starts_with('?') && !x.0.starts_with("??") && x.0.ends_with("[main]")) {
+        let rel = n.trim_start_matches('?').trim_end_matches("[main]");
+        for row in rows.chunks((*a).max(1)) {
+            let row = if *a == 0 { &[][..] } else { row };
+            let list = row.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+            holes.extend([d.func(d.atom("$below"), &[d.atom(rel), d.atom("main"), list]), d.atom("left_out_below")]);
+        }
+    }
+    if !holes.is_empty() {
+        facts.push(("hole[$kernel]".to_string(), 2, holes));
+    }
     facts.push(("edb[main]".to_string(), 1, names.into_iter().filter(|n| !n.starts_with('?')).map(|n| val::dict().atom(n)).collect()));
     Ok(facts)
 }
