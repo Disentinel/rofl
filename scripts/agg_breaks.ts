@@ -5942,7 +5942,7 @@ export const TESTS: Record<string, string> = {
 
 /** The faults are planted in the engine as it answers: the binary is mesh's without the old evaluator (cargo feature
  *  old_engine). The cargo tests are built as `cargo test` builds them, with the crate's default features: the library's
- *  in-process paths (adapters, dispatch, the journal) still evaluate on the old evaluator until w_mesh20_cargo_test; a
+ *  in-process paths (adapters, dispatch, the journal) still evaluate on the old evaluator until w_mesh20_breaks_cargo_tests; a
  *  test that runs the binary runs this one, built after them in the same place. */
 const FEATURES = '--no-default-features --features sql,net,breaks';
 
