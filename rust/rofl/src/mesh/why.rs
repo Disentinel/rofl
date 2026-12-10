@@ -173,6 +173,43 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
 /// The world seals its provenance and a why is answered all the same: the closure's rows have no height.
 pub static SEALED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// `f` run on a thread of a stack of `DEEP` bytes (reserved, not committed), its result handed back. The caller waits,
+/// so what `f` borrows is touched by one thread at a time.
+pub fn deep<R>(f: impl FnOnce() -> R) -> R {
+    struct Go<F>(F);
+    unsafe impl<F> Send for Go<F> {}
+    struct Back<R>(R);
+    unsafe impl<R> Send for Back<R> {}
+    let go = Go(f);
+    std::thread::scope(|sc| {
+        let mut go = Some(go);
+        let mut size = DEEP;
+        let h = loop {
+            let g = go.take().unwrap();
+            let slot = std::sync::Arc::new(std::sync::Mutex::new(Some(g)));
+            let there = slot.clone();
+            match std::thread::Builder::new().stack_size(size).spawn_scoped(sc, move || {
+                let go = there.lock().unwrap().take().unwrap();
+                Back((go.0)())
+            }) {
+                Ok(h) => break h,
+                Err(e) if size > 64 << 20 => {
+                    let _ = e;
+                    go = slot.lock().unwrap().take();
+                    size /= 4;
+                }
+                Err(e) => panic!("a stack for a deep derivation: {e}"),
+            }
+        };
+        match h.join() {
+            Ok(Back(r)) => r,
+            Err(e) => std::panic::resume_unwind(e),
+        }
+    })
+}
+
+const DEEP: usize = 16 << 30;
+
 fn normal(ask: &str) -> String {
     // spaces go, but not those inside a string
     let mut quoted = false;
@@ -228,8 +265,13 @@ impl<'a> Why<'a> {
         negs.take()
     }
 
-    /// The answer, and whether the fact holds.
-    pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
+    /// The answer, and whether the fact holds. A derivation is told by recursion, a frame per level, so it is told
+    /// on a thread whose stack is address space reserved and paid for only as deep as the derivation goes.
+    pub fn ask(self, ask: &str, all: bool) -> (String, bool) {
+        deep(move || self.ask_here(ask, all))
+    }
+
+    fn ask_here(mut self, ask: &str, all: bool) -> (String, bool) {
         // (a set is asked by its value: the world holds it in one spelling)
         let spelled = if ask.contains("set(") { self.session.as_deref_mut().and_then(|s| s.spelled(ask)) } else { None };
         let want = normal(spelled.as_deref().unwrap_or(ask));
