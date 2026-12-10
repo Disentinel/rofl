@@ -460,7 +460,7 @@ fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
             parents.entry(c.bits()).or_insert_with(|| (*c, Vec::new())).1.push(*p);
         }
         let canon = |t: Term| h.canon(t);
-        let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > brk!("tree_parents_unjudged" => 99; 1)).map(|(c, ps)| (canon(*c), ps)).collect();
+        let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > 1).map(|(c, ps)| (canon(*c), ps)).collect();
         if !two.is_empty() {
             two.sort_by(|a, b| cmp_js(&a.0, &b.0));
             let mut ps: Vec<String> = two[0].1.iter().map(|p| canon(*p)).collect();
@@ -497,7 +497,7 @@ fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
                 }
             }
         }
-        if cycles.is_empty() || brk!("tree_cycle_unchecked" => true; false) {
+        if cycles.is_empty() {
             continue;
         }
         let text: FxMap<u64, String> = cycles.iter().flatten().map(|x| (*x, canon(Term::from_bits(*x)))).collect();

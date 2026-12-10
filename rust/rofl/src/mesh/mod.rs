@@ -493,7 +493,7 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
 
 /// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
-    eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget
+    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
 }
 
 fn wall_name(prog: &plan::Program) -> &'static str {
@@ -2324,7 +2324,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
-    if let (true, Some(h)) = (hand && cut_by_wall(&prog) && brk!("space_uncut_world" => false; true), prog.hole) {
+    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
         let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
         let mut sets = kept_sets.lock().unwrap();

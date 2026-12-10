@@ -439,7 +439,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
     let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
-    for q in retract {
+    for q in retract.iter().filter(|_| brk!("retract_ignored" => false; true)) {
         if let Ok(l) = s.eval.parse_lit(q) {
             let name = s.eval.h.name(l.rel).to_string();
             if (name == "asks" || name == "explain_request") && s.eval.h.is_ground(l.persp) {
@@ -602,7 +602,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             return not_wf(format!("lattice {t}"), "a cell improved under an assumption holds a value no model may have");
         }
         for r in &e.rules {
-            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).filter(|a| brk!("wfs_admits_body_aggregate" => format!("{:?}", a.op) == "AtLeast"; { let _ = a; true })) {
+            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).filter(|a| brk!("wfs_admits_body_aggregate" => format!("{:?}", a.op) == "AtLeast", "wfs_admits_threshold" => format!("{:?}", a.op) != "AtLeast"; { let _ = a; true })) {
                 let op = match format!("{:?}", a.op).to_lowercase().as_str() {
                     "atleast" => "at_least".to_string(),
                     o => o.to_string(),

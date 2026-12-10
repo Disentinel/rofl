@@ -1561,7 +1561,7 @@ impl Program {
                 let a = &self.aggs[*i];
                 let head = base(r.head.rel);
                 for inner in reads_of(a.into).keys().map(|y| base(*y)) {
-                    if cyc(&head, &inner) {
+                    if cyc(&head, &inner) && brk!("agg_recursion_admitted" => false; true) {
                         let rid = crate::mesh::val::dict().text(r.rid).unwrap_or_default();
                         return format!(
                             "program rejected: {} in rule {rid} reads {inner}, which depends on the rule's own conclusion {head}: an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",

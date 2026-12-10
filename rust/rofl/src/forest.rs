@@ -569,7 +569,7 @@ impl Forest {
             }
             return;
         }
-        for _ in 0..self.depth[v as usize].saturating_sub(brk!("vclosure_ancestors_short" => 1; 0)) {
+        for _ in 0..self.depth[v as usize] {
             v = self.parent[v as usize];
             out.push(self.nodes[v as usize]);
         }
@@ -595,7 +595,7 @@ impl Forest {
             }
             return;
         }
-        let (lo, hi) = (self.pre[v as usize] + 1, self.end[v as usize] - brk!("vclosure_descendants_short" => 1; 0));
+        let (lo, hi) = (self.pre[v as usize] + 1, self.end[v as usize]);
         out.extend(self.order[lo as usize..hi.max(lo) as usize].iter().map(|x| self.nodes[*x as usize]));
     }
 

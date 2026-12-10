@@ -1098,6 +1098,14 @@ export function meshOwes(): Map<string, string> {
   return owed = new Map(r ? col(r, 'mesh_owes(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
 }
 
+let blind: Map<string, string> | undefined;
+/** The proof worlds no planted fault can turn red on mesh, and why (facts/checks.rofl mesh_blind). */
+export function meshBlind(): Map<string, string> {
+  if (blind) return blind;
+  const r = pack('facts/checks.rofl');
+  return blind = new Map(r ? col(r, 'mesh_blind(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
+}
+
 export function checkWorld(w: World, g: { hash: string; census: Map<string, number>; cost?: Cost } | undefined, rustMissing: boolean, engine: EngineChoice = 'both'): string | null {
   const gone = absent(w);
   if (gone) return gone;

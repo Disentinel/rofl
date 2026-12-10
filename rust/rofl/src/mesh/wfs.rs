@@ -312,7 +312,7 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     // each relation fed is input here, declared so
     let rows = rows_of(&out);
-    if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT && brk!("below_cut_unsaid" => false; true)) {
+    if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT) {
         // a world below cut by the walls: what it feeds is a hole here, each relation left out below
         let d = val::dict();
         let any = d.atom("$any");

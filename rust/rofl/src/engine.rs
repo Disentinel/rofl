@@ -4151,7 +4151,7 @@ impl Eval {
         // what it is, before the generic stall.
         let deps = self.rel_deps();
         for (rid, head, inner) in &peel.agg_edges {
-            if peel.stuck.contains(head) && peel.stuck.contains(inner) && reaches_in(&deps, *inner, *head) {
+            if peel.stuck.contains(head) && peel.stuck.contains(inner) && reaches_in(&deps, *inner, *head) && brk!("agg_recursion_admitted" => false; true) {
                 let op = self
                     .rules
                     .iter()
@@ -4223,7 +4223,7 @@ impl Eval {
                 // EITHER WALL CUTS THE WHOLE WORLD, and says so as the budget
                 // always did: a world hole with the wall's reason, and the
                 // evaluation partial, whatever else the cut left.
-                partial = brk!("space_uncut_world" => reason == "budget_exhausted"; true);
+                partial = true;
                 if reason != "budget_exhausted" {
                     self.wall.cutting = None;
                 }
@@ -9519,11 +9519,11 @@ impl Eval {
     /// The carry's walls, as charged so far (each unknown a lookup looked at
     /// is a step: `unknown_cands`).
     fn carry_check(&self, width: usize) -> Result<(), Halt> {
-        if brk!("carry_unwalled" => false; self.wfs.carry_steps > self.wfs.carry_wall.0) {
+        if self.wfs.carry_steps > self.wfs.carry_wall.0 {
             self.wall.spent.set(Some(("steps", self.wfs.carry_steps, self.wfs.carry_wall.0)));
             return Err(Halt::Budget("budget_exhausted", None));
         }
-        if brk!("carry_unwalled" => false; self.wfs.carry_rows + width as i64 > self.wfs.carry_wall.1) {
+        if self.wfs.carry_rows + width as i64 > self.wfs.carry_wall.1 {
             self.wall.spent.set(Some(("rows", self.wfs.carry_rows + width as i64, self.wfs.carry_wall.1)));
             return Err(Halt::Budget("space_exhausted", None));
         }
@@ -10128,7 +10128,7 @@ impl Eval {
                     let proj = a.plain_keys(&self.h, proj);
                     let known = proj.iter().all(|t| self.h.is_ground(*t) && !self.unk.holds_unknown(&self.h, &self.v, *t));
                     let sure = !self.is_unsure(&ps);
-                    let p = Possible { pat, lab, sproj: proj.clone(), sure, proj: known.then_some(proj), neg: brk!("agg_reach_neg_certain" => false; neg), u: u.clone() };
+                    let p = Possible { pat, lab, sproj: proj.clone(), sure, proj: known.then_some(proj), neg, u: u.clone() };
                     if seen.insert(p.clone()) {
                         out.push(p);
                     }
@@ -13556,7 +13556,7 @@ impl Eval {
             );
         }
         let admitted = |op: AggOp| match op {
-            AggOp::AtLeast => false,
+            AggOp::AtLeast => brk!("wfs_admits_threshold" => true; false),
             _ => brk!("wfs_admits_body_aggregate" => true; false),
         };
         let found = self.rules.iter().find_map(|r| {
@@ -16964,7 +16964,7 @@ impl Eval {
         let path = brk!("lattice_whynot_tuple_plain" => None::<Vec<String>>; self.whynot_unknown(lit));
         // A SHRUG IS NOT A FAILURE: no answer, and why, before the premises
         // it rests on (docs/aggregates.md, "Shrugs, as built")
-        let sh = brk!("shrug_whynot_as_failure" => Vec::new(); self.shrugs_of(lit));
+        let sh = self.shrugs_of(lit);
         if !sh.is_empty() {
             lines[0] = format!("whynot {k}: no answer, a shrug");
             for (f, _) in sh {

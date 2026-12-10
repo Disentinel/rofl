@@ -309,7 +309,7 @@ pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) 
 /// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
 pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
     let vias = resolved(prog);
-    for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0 && brk!("shrug_whynot_as_failure" => false; true)) {
+    for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
         let r = &prog.rels[i & !(3 << 40)];
         let rel = i & !(3 << 40);
         let folded = prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..))));

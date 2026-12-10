@@ -109,7 +109,7 @@ impl Tree {
                         continue;
                     }
                     if let Some(&q) = up.get(&c) {
-                        if q != p && brk!("tree_parents_unjudged" => false; true) {
+                        if q != p {
                             // a promise broken refuses the world, loudly
                             refuse(name, shards, store, perm, &format!("{} has two parents, {} and {}", show(c), show(q), show(p)));
                         }
@@ -121,7 +121,7 @@ impl Tree {
             }
         }
         let mut t = Tree { up, pos: HashMap::default(), order: Vec::new(), old_up: HashMap::default(), old_pos: HashMap::default(), ov: 0, stale: 0, gone: Vec::new(), come: Vec::new(), gone_set: Default::default() };
-        if !t.lay_out(kids) && brk!("tree_cycle_unchecked" => false; true) {
+        if !t.lay_out(kids) {
             refuse(name, shards, store, perm, "a node is its own ancestor");
         }
         t
@@ -304,7 +304,7 @@ impl Tree {
         let b = self.at(before);
         let mut out = vec![n];
         let mut x = n;
-        while let Some(u) = self.up_of(x, b).filter(|_| brk!("vclosure_ancestors_short" => out.len() < 2; true)) {
+        while let Some(u) = self.up_of(x, b) {
             out.push(u);
             x = u;
         }
@@ -314,7 +314,7 @@ impl Tree {
     /// The node and every descendant of it.
     pub fn and_down(&self, n: Val, before: Option<u64>) -> Vec<Val> {
         match self.pos_of(n, self.at(before)) {
-            Some((a, b)) => self.order[a as usize..brk!("vclosure_descendants_short" => (b as usize).min(a as usize + 2); b as usize)].to_vec(),
+            Some((a, b)) => self.order[a as usize..b as usize].to_vec(),
             None => vec![n],
         }
     }

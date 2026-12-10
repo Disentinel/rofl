@@ -7,37 +7,53 @@ edb(brk_kind).
 edb(brk_expects).
 edb(switch_site).
 edb(proof_world).
+edb(proof_world_blind).
 
-brk("prov_state_unsettled"). brk_kind("prov_state_unsettled", switch).
-brk_expects("prov_state_unsettled", "prov_lazy_retract").
+brk("agg_recursion_admitted"). brk_kind("agg_recursion_admitted", switch).
+brk_expects("agg_recursion_admitted", "agg_count_strata").
+brk_expects("agg_recursion_admitted", "agg_sum_strata").
+brk_expects("agg_recursion_admitted", "agg_minmax_strata").
+brk_expects("agg_recursion_admitted", "agg_holistic_strata").
+brk("wfs_admits_threshold"). brk_kind("wfs_admits_threshold", switch).
+brk_expects("wfs_admits_threshold", "agg_threshold_wfs").
+brk("tropical_times_max"). brk_kind("tropical_times_max", switch).
+brk_expects("tropical_times_max", "agg_tag_bounded").
+brk("wall_unsaid"). brk_kind("wall_unsaid", switch).
+brk_expects("wall_unsaid", "agg_join_budget").
+brk_expects("wall_unsaid", "agg_join_shrug_wall").
+brk_expects("wall_unsaid", "agg_join_span_budget").
+brk_expects("wall_unsaid", "agg_lattice_budget").
+brk_expects("wall_unsaid", "agg_lattice_shrug_wall").
+brk_expects("wall_unsaid", "agg_lattice_space").
+brk_expects("wall_unsaid", "agg_lattice_wall").
+brk_expects("wall_unsaid", "agg_sub_budget").
+brk_expects("wall_unsaid", "agg_sub_shrug_wall").
+brk_expects("wall_unsaid", "agg_widen_budget").
+brk("retract_ignored"). brk_kind("retract_ignored", switch).
+brk_expects("retract_ignored", "agg_incr_holistic").
+brk_expects("retract_ignored", "agg_incr_join").
+brk_expects("retract_ignored", "agg_incr_lattice").
+brk_expects("retract_ignored", "agg_incr_minmax").
+brk_expects("retract_ignored", "agg_incr_sub").
+brk_expects("retract_ignored", "agg_incr_sum").
+brk_expects("retract_ignored", "agg_incr_tag").
+brk_expects("retract_ignored", "agg_incr_tagc").
+brk_expects("retract_ignored", "agg_incr_widen").
+brk("plain_tuple_unspread"). brk_kind("plain_tuple_unspread", switch).
+brk_expects("plain_tuple_unspread", "agg_cell_holes_ticks").
+brk_expects("plain_tuple_unspread", "agg_count_holes").
+brk_expects("plain_tuple_unspread", "agg_empty_holes").
+brk_expects("plain_tuple_unspread", "agg_holistic_holes").
+brk_expects("plain_tuple_unspread", "agg_join_holes").
+brk_expects("plain_tuple_unspread", "agg_minmax_holes").
 brk("journal_closed_late"). brk_kind("journal_closed_late", switch).
 brk_expects("journal_closed_late", "journal_replay").
 brk("roflenox_unsigned"). brk_kind("roflenox_unsigned", switch).
 brk_expects("roflenox_unsigned", "roflenox_stranger").
-brk("watch_removals_dropped"). brk_kind("watch_removals_dropped", switch).
-brk_expects("watch_removals_dropped", "watch_told").
-brk("watch_rederived_removed"). brk_kind("watch_rederived_removed", switch).
-brk_expects("watch_rederived_removed", "watch_rederived").
-brk("edit_last_kept"). brk_kind("edit_last_kept", switch).
-brk_expects("edit_last_kept", "edit_whole").
 brk("rule_row_out_alone"). brk_kind("rule_row_out_alone", switch).
 brk_expects("rule_row_out_alone", "rule_row_out").
-brk("retract_lattice_cut_off"). brk_kind("retract_lattice_cut_off", switch).
-brk_expects("retract_lattice_cut_off", "lattice_history").
-brk("citers_begun_beside_kept"). brk_kind("citers_begun_beside_kept", switch).
-brk_expects("citers_begun_beside_kept", "mixed_fresh").
-brk("ds_comp_kept_in_delta"). brk_kind("ds_comp_kept_in_delta", switch).
-brk_expects("ds_comp_kept_in_delta", "agg_datastrat_retract").
-brk("retract_decided_late"). brk_kind("retract_decided_late", switch).
-brk_expects("retract_decided_late", "refusal_untouched").
 brk("rule_named_as_written_only"). brk_kind("rule_named_as_written_only", switch).
 brk_expects("rule_named_as_written_only", "rule_spelled").
-brk("rule_out_agg_unrefused"). brk_kind("rule_out_agg_unrefused", switch).
-brk_expects("rule_out_agg_unrefused", "rule_refused").
-brk("rule_out_firings_kept"). brk_kind("rule_out_firings_kept", switch).
-brk_expects("rule_out_firings_kept", "rule_out_whole").
-brk("rule_out_unprepared"). brk_kind("rule_out_unprepared", switch).
-brk_expects("rule_out_unprepared", "rule_out_whole").
 brk("served_other_session"). brk_kind("served_other_session", switch).
 brk_expects("served_other_session", "served_world").
 brk("login_verifier_dropped"). brk_kind("login_verifier_dropped", switch).
@@ -86,14 +102,6 @@ brk("want_answer_concluded"). brk_kind("want_answer_concluded", switch).
 brk_expects("want_answer_concluded", "want_answer_concluded").
 brk("want_shows_read"). brk_kind("want_shows_read", switch).
 brk_expects("want_shows_read", "want_shows_read").
-brk("prov_settle_keeps_dead"). brk_kind("prov_settle_keeps_dead", switch).
-brk_expects("prov_settle_keeps_dead", "prov_lazy_lattice").
-brk("prov_tick_unsettled"). brk_kind("prov_tick_unsettled", switch).
-brk_expects("prov_tick_unsettled", "prov_lazy").
-brk("prov_reader_deferred"). brk_kind("prov_reader_deferred", switch).
-brk_expects("prov_reader_deferred", "prov_lazy_reader").
-brk("prov_variable_reader_lazy"). brk_kind("prov_variable_reader_lazy", switch).
-brk_expects("prov_variable_reader_lazy", "provenance_relational").
 brk("asks_negation_cut"). brk_kind("asks_negation_cut", switch).
 brk_expects("asks_negation_cut", "asks_cone").
 brk("asks_aggregate_cut"). brk_kind("asks_aggregate_cut", switch).
@@ -108,16 +116,10 @@ brk("asks_explain_unasked"). brk_kind("asks_explain_unasked", switch).
 brk_expects("asks_explain_unasked", "asks_explained").
 brk("asks_dominance_reads"). brk_kind("asks_dominance_reads", switch).
 brk_expects("asks_dominance_reads", "asks_dominance").
-brk("asks_blind_asked"). brk_kind("asks_blind_asked", switch).
-brk_expects("asks_blind_asked", "asks_asked_cells").
 brk("asks_demand_asked"). brk_kind("asks_demand_asked", switch).
 brk_expects("asks_demand_asked", "asks_demand").
-brk("asks_retract_unread"). brk_kind("asks_retract_unread", switch).
-brk_expects("asks_retract_unread", "asks_retracted").
 brk("retract_keeps_edb"). brk_kind("retract_keeps_edb", switch).
 brk_expects("retract_keeps_edb", "retract_last").
-brk("retract_edb_unread"). brk_kind("retract_edb_unread", switch).
-brk_expects("retract_edb_unread", "retract_last_read").
 brk("ts_retract_keeps_edb"). brk_kind("ts_retract_keeps_edb", ts).
 brk_expects("ts_retract_keeps_edb", "retract_last").
 brk("ts_asks_derived_by_unnamed"). brk_kind("ts_asks_derived_by_unnamed", ts).
@@ -130,8 +132,6 @@ brk("ts_asks_dominance_reads"). brk_kind("ts_asks_dominance_reads", ts).
 brk_expects("ts_asks_dominance_reads", "asks_dominance").
 brk("asks_kernel_heads_cut"). brk_kind("asks_kernel_heads_cut", switch).
 brk_expects("asks_kernel_heads_cut", "asks_kernel_reads").
-brk("asks_explain_rule_unasked"). brk_kind("asks_explain_rule_unasked", switch).
-brk_expects("asks_explain_rule_unasked", "asks_explain_rule").
 brk("asks_refusals_cut"). brk_kind("asks_refusals_cut", switch).
 brk_expects("asks_refusals_cut", "asks_refused").
 brk("asks_hole_asked"). brk_kind("asks_hole_asked", switch).
@@ -140,54 +140,25 @@ brk("asks_derived_ignored"). brk_kind("asks_derived_ignored", switch).
 brk_expects("asks_derived_ignored", "asks_derived").
 brk("ts_asks_kernel_heads_cut"). brk_kind("ts_asks_kernel_heads_cut", ts).
 brk_expects("ts_asks_kernel_heads_cut", "asks_kernel_reads").
-brk("ts_asks_explain_rule_unasked"). brk_kind("ts_asks_explain_rule_unasked", ts).
-brk_expects("ts_asks_explain_rule_unasked", "asks_explain_rule").
 brk("ts_asks_refusals_cut"). brk_kind("ts_asks_refusals_cut", ts).
 brk_expects("ts_asks_refusals_cut", "asks_refused").
 brk("ts_asks_hole_asked"). brk_kind("ts_asks_hole_asked", ts).
 brk_expects("ts_asks_hole_asked", "asks_hole").
 brk("ts_asks_derived_ignored"). brk_kind("ts_asks_derived_ignored", ts).
 brk_expects("ts_asks_derived_ignored", "asks_derived").
-brk("stale_kept_drained"). brk_kind("stale_kept_drained", switch).
-brk_expects("stale_kept_drained", "sub_history_beside_lattice").
-brk("ts_stale_kept_drained"). brk_kind("ts_stale_kept_drained", ts).
-brk_expects("ts_stale_kept_drained", "sub_history_beside_lattice").
-brk("delta_first_off"). brk_kind("delta_first_off", switch).
-brk_expects("delta_first_off", "agg_join_delta_first_strata").
-brk("narrower_by_columns"). brk_kind("narrower_by_columns", switch).
-brk_expects("narrower_by_columns", "join_through_constants").
-brk("delta_first_spread"). brk_kind("delta_first_spread", switch).
-brk_expects("delta_first_spread", "agg_join_delta_first_hole").
-brk("delta_first_overrun_holes"). brk_kind("delta_first_overrun_holes", switch).
-brk_expects("delta_first_overrun_holes", "agg_join_delta_first_space_strata").
-brk("mono"). brk_kind("mono", switch).
-brk_expects("mono", "agg_life_demo").
-brk_expects("mono", "agg_critpath_demo").
-brk("memo"). brk_kind("memo", switch).
-brk_expects("memo", "agg_cell_eval").
 brk("max"). brk_kind("max", switch).
 brk_expects("max", "agg_cell_eval").
 brk_expects("max", "agg_minmax_eval").
 brk_expects("max", "agg_lattice_eval").
 brk_expects("max", "agg_critpath_demo").
 brk_expects("max", "agg_minimax_demo").
-brk("height_min"). brk_kind("height_min", switch).
-brk_expects("height_min", "agg_tag_witness").
-brk_expects("height_min", "agg_cell_witness").
 brk("order_proj"). brk_kind("order_proj", switch).
 brk_expects("order_proj", "agg_cell_witness").
-brk("trunc5"). brk_kind("trunc5", switch).
-brk_expects("trunc5", "agg_cell_witness").
 brk("refl_neg"). brk_kind("refl_neg", switch).
 brk_expects("refl_neg", "agg_holistic_reflect").
 brk_expects("refl_neg", "agg_cell_reflect").
 brk("no_seal"). brk_kind("no_seal", switch).
 brk_expects("no_seal", "agg_cell_reflect").
-brk("digest_off"). brk_kind("digest_off", switch).
-brk_expects("digest_off", "agg_holistic_why").
-brk_expects("digest_off", "agg_cell_why").
-brk("why_all_digest"). brk_kind("why_all_digest", switch).
-brk_expects("why_all_digest", "agg_cell_why").
 brk("swap"). brk_kind("swap", switch).
 brk_expects("swap", "agg_holistic_syntax").
 brk_expects("swap", "agg_count_syntax").
@@ -209,64 +180,29 @@ brk_expects("book", "agg_sum_reflect").
 brk_expects("book", "agg_minmax_reflect").
 brk("no_agg_edge"). brk_kind("no_agg_edge", switch).
 brk_expects("no_agg_edge", "agg_sugar_safety").
-brk_expects("no_agg_edge", "agg_holistic_strata").
-brk_expects("no_agg_edge", "agg_life_demo").
-brk_expects("no_agg_edge", "agg_count_eval").
-brk_expects("no_agg_edge", "agg_sum_eval").
-brk_expects("no_agg_edge", "agg_minmax_eval").
-brk_expects("no_agg_edge", "agg_empty_strata").
-brk_expects("no_agg_edge", "agg_count_strata").
-brk_expects("no_agg_edge", "agg_sum_strata").
-brk_expects("no_agg_edge", "agg_minmax_strata").
-brk_expects("no_agg_edge", "agg_minimax_demo").
+brk_expects("no_agg_edge", "agg_cell_strata").
 brk("no_unbound"). brk_kind("no_unbound", kernel).
 brk_expects("no_unbound", "agg_count_safety").
 brk("no_agg_binds"). brk_kind("no_agg_binds", kernel).
 brk_expects("no_agg_binds", "agg_count_safety").
 brk_expects("no_agg_binds", "agg_sum_safety").
 brk_expects("no_agg_binds", "agg_minmax_safety").
-brk("solutions"). brk_kind("solutions", switch).
-brk_expects("solutions", "agg_holistic_eval").
-brk_expects("solutions", "agg_count_eval").
 brk("first_rep"). brk_kind("first_rep", switch).
 brk_expects("first_rep", "agg_count_witness").
 brk("one_member"). brk_kind("one_member", switch).
 brk_expects("one_member", "agg_holistic_witness").
 brk_expects("one_member", "agg_count_witness").
 brk_expects("one_member", "agg_sum_witness").
-brk_expects("one_member", "agg_minimax_demo").
-brk("no_sealed_text"). brk_kind("no_sealed_text", switch).
-brk_expects("no_sealed_text", "agg_holistic_why").
-brk_expects("no_sealed_text", "agg_count_why").
-brk_expects("no_sealed_text", "agg_sum_why").
-brk_expects("no_sealed_text", "agg_minmax_why").
-brk_expects("no_sealed_text", "agg_empty_why").
-brk("sum_by_value"). brk_kind("sum_by_value", switch).
-brk_expects("sum_by_value", "agg_holistic_eval").
-brk_expects("sum_by_value", "agg_slo_demo").
-brk_expects("sum_by_value", "agg_voting_demo").
-brk_expects("sum_by_value", "agg_sum_eval").
-brk_expects("sum_by_value", "agg_sum_witness").
+brk_expects("one_member", "agg_cell_witness").
+brk_expects("one_member", "agg_minmax_witness").
 brk("wrap"). brk_kind("wrap", switch).
 brk_expects("wrap", "agg_sugar_holes").
 brk_expects("wrap", "agg_sum_eval").
 brk_expects("wrap", "agg_sum_holes").
 brk("no_sum_key"). brk_kind("no_sum_key", kernel).
 brk_expects("no_sum_key", "agg_sum_safety").
-brk("best_all"). brk_kind("best_all", switch).
-brk_expects("best_all", "agg_minmax_witness").
-brk("min_by_value"). brk_kind("min_by_value", switch).
-brk_expects("min_by_value", "agg_minmax_witness").
-brk_expects("min_by_value", "agg_minimax_demo").
 brk("no_idem_key"). brk_kind("no_idem_key", kernel).
 brk_expects("no_idem_key", "agg_minmax_safety").
-brk("no_empty_zero"). brk_kind("no_empty_zero", kernel).
-brk_expects("no_empty_zero", "agg_empty_safety").
-brk_expects("no_empty_zero", "agg_empty_eval").
-brk_expects("no_empty_zero", "agg_minimax_demo").
-brk_expects("no_empty_zero", "agg_quorum_demo").
-brk("zero_ignores_groups"). brk_kind("zero_ignores_groups", kernel).
-brk_expects("zero_ignores_groups", "agg_empty_safety").
 brk("empty_none"). brk_kind("empty_none", switch).
 brk_expects("empty_none", "agg_life_demo").
 brk_expects("empty_none", "agg_voting_demo").
@@ -275,35 +211,17 @@ brk_expects("empty_none", "agg_minimax_demo").
 brk_expects("empty_none", "agg_quorum_demo").
 brk_expects("empty_none", "agg_linter_demo").
 brk_expects("empty_none", "agg_prose").
-brk("phantom"). brk_kind("phantom", switch).
-brk_expects("phantom", "agg_empty_witness").
-brk("empty_text"). brk_kind("empty_text", switch).
-brk_expects("empty_text", "agg_empty_why").
-brk("partial_check"). brk_kind("partial_check", switch).
-brk_expects("partial_check", "agg_sum_eval").
-brk("inner_fault"). brk_kind("inner_fault", switch).
-brk_expects("inner_fault", "agg_sum_eval").
-brk_expects("inner_fault", "agg_sum_why").
+brk_expects("empty_none", "agg_empty_holes").
+brk_expects("empty_none", "agg_empty_safety").
+brk_expects("empty_none", "agg_empty_shrug").
+brk_expects("empty_none", "agg_empty_ticks").
+brk_expects("empty_none", "agg_empty_wfs").
+brk_expects("empty_none", "agg_empty_witness").
 brk("whynot_hole_empty"). brk_kind("whynot_hole_empty", switch).
 brk_expects("whynot_hole_empty", "agg_sugar_why").
 brk_expects("whynot_hole_empty", "agg_holistic_why").
 brk_expects("whynot_hole_empty", "agg_sum_why").
 brk_expects("whynot_hole_empty", "agg_minmax_why").
-brk("max_tie_last"). brk_kind("max_tie_last", switch).
-brk_expects("max_tie_last", "agg_minmax_witness").
-brk_expects("max_tie_last", "agg_minmax_why").
-brk_expects("max_tie_last", "agg_minimax_demo").
-brk("or_tie_last"). brk_kind("or_tie_last", switch).
-brk_expects("or_tie_last", "agg_minmax_witness").
-brk_expects("or_tie_last", "agg_minmax_why").
-brk("and_tie_last"). brk_kind("and_tie_last", switch).
-brk_expects("and_tie_last", "agg_minmax_witness").
-brk("cell_untimed"). brk_kind("cell_untimed", switch).
-brk_expects("cell_untimed", "agg_cell_ticks").
-brk("strata_untabled"). brk_kind("strata_untabled", switch).
-brk_expects("strata_untabled", "agg_count_strata_untabled").
-brk("unranked_negation_runs"). brk_kind("unranked_negation_runs", switch).
-brk_expects("unranked_negation_runs", "strata_unranked_negation").
 brk("ts_unranked_negation_runs"). brk_kind("ts_unranked_negation_runs", ts).
 brk_expects("ts_unranked_negation_runs", "strata_unranked_negation").
 brk("boot_rank_deleted"). brk_kind("boot_rank_deleted", file).
@@ -328,8 +246,6 @@ brk_expects("lattice_arity_short", "agg_join_reflect").
 brk_expects("lattice_arity_short", "agg_lattice_reflect").
 brk("lattice_gate_open"). brk_kind("lattice_gate_open", kernel).
 brk_expects("lattice_gate_open", "agg_lattice_strata").
-brk("lattice_inner_as_outer"). brk_kind("lattice_inner_as_outer", kernel).
-brk_expects("lattice_inner_as_outer", "agg_lattice_strata").
 brk("lattice_two_ops"). brk_kind("lattice_two_ops", kernel).
 brk_expects("lattice_two_ops", "agg_lattice_safety").
 brk("lattice_asserted"). brk_kind("lattice_asserted", switch).
@@ -337,7 +253,6 @@ brk_expects("lattice_asserted", "agg_lattice_safety").
 brk("lattice_keep_dominated"). brk_kind("lattice_keep_dominated", switch).
 brk_expects("lattice_keep_dominated", "agg_lattice_eval").
 brk("lattice_no_retire"). brk_kind("lattice_no_retire", switch).
-brk_expects("lattice_no_retire", "agg_lattice_eval").
 brk_expects("lattice_no_retire", "agg_critpath_demo").
 brk("lattice_self_support"). brk_kind("lattice_self_support", switch).
 brk_expects("lattice_self_support", "agg_lattice_witness").
@@ -352,25 +267,10 @@ brk("lattice_lt_as_gt"). brk_kind("lattice_lt_as_gt", kernel).
 brk_expects("lattice_lt_as_gt", "agg_cell_safety").
 brk("lattice_two_algebras"). brk_kind("lattice_two_algebras", kernel).
 brk_expects("lattice_two_algebras", "agg_cell_safety").
-brk("lattice_outer_mono"). brk_kind("lattice_outer_mono", switch).
-brk_expects("lattice_outer_mono", "agg_cell_strata").
-brk("lattice_negation_unnamed"). brk_kind("lattice_negation_unnamed", kernel).
-brk_expects("lattice_negation_unnamed", "agg_cell_strata").
-brk("lattice_history_dropped"). brk_kind("lattice_history_dropped", switch).
-brk_expects("lattice_history_dropped", "agg_lattice_eval").
-brk_expects("lattice_history_dropped", "agg_lattice_witness").
 brk("lattice_self_cite"). brk_kind("lattice_self_cite", switch).
 brk_expects("lattice_self_cite", "agg_lattice_witness").
 brk("lattice_existence_ignored"). brk_kind("lattice_existence_ignored", switch).
 brk_expects("lattice_existence_ignored", "agg_lattice_witness").
-brk("lattice_literal_order"). brk_kind("lattice_literal_order", switch).
-brk_expects("lattice_literal_order", "agg_lattice_eval").
-brk("lattice_holes_in_order"). brk_kind("lattice_holes_in_order", switch).
-brk_expects("lattice_holes_in_order", "agg_lattice_eval").
-brk("lattice_alive_unchecked"). brk_kind("lattice_alive_unchecked", switch).
-brk_expects("lattice_alive_unchecked", "agg_lattice_eval").
-brk("lattice_rule_hole_early"). brk_kind("lattice_rule_hole_early", switch).
-brk_expects("lattice_rule_hole_early", "agg_lattice_eval").
 brk("lattice_max_stuck"). brk_kind("lattice_max_stuck", switch).
 brk_expects("lattice_max_stuck", "agg_lattice_eval").
 brk_expects("lattice_max_stuck", "agg_critpath_demo").
@@ -382,69 +282,25 @@ brk("lattice_poison_off"). brk_kind("lattice_poison_off", switch).
 brk_expects("lattice_poison_off", "agg_join_shrug").
 brk_expects("lattice_poison_off", "agg_join_holes").
 brk_expects("lattice_poison_off", "agg_lattice_eval").
-brk_expects("lattice_poison_off", "agg_lattice_wall").
-brk("lattice_unknown_decides"). brk_kind("lattice_unknown_decides", switch).
-brk_expects("lattice_unknown_decides", "agg_lattice_eval").
-brk("lattice_tuple_unspread"). brk_kind("lattice_tuple_unspread", switch).
-brk_expects("lattice_tuple_unspread", "agg_lattice_eval").
-brk("lattice_withdrawn_unspread"). brk_kind("lattice_withdrawn_unspread", switch).
-brk_expects("lattice_withdrawn_unspread", "agg_lattice_eval").
-brk("lattice_space_uncut"). brk_kind("lattice_space_uncut", switch).
-brk_expects("lattice_space_uncut", "agg_lattice_space").
-brk("lattice_cycle_unnamed"). brk_kind("lattice_cycle_unnamed", switch).
-brk_expects("lattice_cycle_unnamed", "agg_lattice_wall").
-brk_expects("lattice_cycle_unnamed", "agg_lattice_space").
-brk("lattice_cycle_any_firing"). brk_kind("lattice_cycle_any_firing", switch).
-brk_expects("lattice_cycle_any_firing", "agg_lattice_wall").
-brk("lattice_cycle_merged_cells"). brk_kind("lattice_cycle_merged_cells", switch).
-brk_expects("lattice_cycle_merged_cells", "agg_lattice_wall").
-brk_expects("lattice_cycle_merged_cells", "agg_lattice_space").
-brk("lattice_outer_unpoisoned"). brk_kind("lattice_outer_unpoisoned", switch).
-brk_expects("lattice_outer_unpoisoned", "agg_lattice_eval").
-brk("lattice_neg_decides"). brk_kind("lattice_neg_decides", switch).
-brk_expects("lattice_neg_decides", "agg_lattice_eval").
-brk("lattice_agg_decides"). brk_kind("lattice_agg_decides", switch).
-brk_expects("lattice_agg_decides", "agg_lattice_eval").
+brk_expects("lattice_poison_off", "agg_lattice_shrug").
+brk_expects("lattice_poison_off", "agg_sub_holes").
+brk_expects("lattice_poison_off", "agg_sub_shrug").
+brk_expects("lattice_poison_off", "agg_widen_shrug").
 brk("lattice_whynot_tuple_plain"). brk_kind("lattice_whynot_tuple_plain", switch).
 brk_expects("lattice_whynot_tuple_plain", "agg_lattice_why").
-brk("lattice_hole_unranked"). brk_kind("lattice_hole_unranked", switch).
-brk_expects("lattice_hole_unranked", "agg_lattice_eval").
 brk("lattice_whynot_no_path"). brk_kind("lattice_whynot_no_path", switch).
 brk_expects("lattice_whynot_no_path", "agg_lattice_why").
-brk("lattice_why_one_member"). brk_kind("lattice_why_one_member", switch).
-brk_expects("lattice_why_one_member", "agg_tag_why").
-brk_expects("lattice_why_one_member", "agg_lattice_why").
-brk_expects("lattice_why_one_member", "agg_critpath_demo").
 brk("lattice_why_ghost_unmarked"). brk_kind("lattice_why_ghost_unmarked", switch).
 brk_expects("lattice_why_ghost_unmarked", "agg_lattice_why").
 brk("thr_n_minus_one"). brk_kind("thr_n_minus_one", switch).
 brk_expects("thr_n_minus_one", "agg_threshold_eval").
 brk_expects("thr_n_minus_one", "agg_threshold_witness").
 brk_expects("thr_n_minus_one", "agg_quorum_demo").
-brk("thr_no_refire"). brk_kind("thr_no_refire", switch).
-brk_expects("thr_no_refire", "agg_threshold_eval").
-brk_expects("thr_no_refire", "agg_threshold_strata").
-brk_expects("thr_no_refire", "agg_quorum_demo").
-brk("thr_text_order"). brk_kind("thr_text_order", switch).
-brk_expects("thr_text_order", "agg_threshold_witness").
-brk_expects("thr_text_order", "agg_threshold_why").
-brk_expects("thr_text_order", "agg_quorum_demo").
-brk("thr_first_height"). brk_kind("thr_first_height", switch).
-brk_expects("thr_first_height", "agg_threshold_witness").
-brk_expects("thr_first_height", "agg_threshold_why").
-brk("thr_no_close"). brk_kind("thr_no_close", switch).
-brk_expects("thr_no_close", "agg_threshold_witness").
-brk_expects("thr_no_close", "agg_threshold_why").
-brk_expects("thr_no_close", "agg_quorum_demo").
 brk("thr_whynot_reached"). brk_kind("thr_whynot_reached", switch).
 brk_expects("thr_whynot_reached", "agg_threshold_why").
 brk_expects("thr_whynot_reached", "agg_quorum_demo").
-brk("thr_no_hole"). brk_kind("thr_no_hole", switch).
-brk_expects("thr_no_hole", "agg_threshold_eval").
 brk("thr_reflect_agg"). brk_kind("thr_reflect_agg", switch).
 brk_expects("thr_reflect_agg", "agg_threshold_reflect").
-brk("thr_peel_cells"). brk_kind("thr_peel_cells", switch).
-brk_expects("thr_peel_cells", "agg_threshold_strata").
 brk("thr_table_cells"). brk_kind("thr_table_cells", file).
 brk_expects("thr_table_cells", "agg_threshold_strata").
 brk("thr_key_parse"). brk_kind("thr_key_parse", switch).
@@ -453,14 +309,6 @@ brk("thr_lattice_live"). brk_kind("thr_lattice_live", kernel).
 brk_expects("thr_lattice_live", "agg_threshold_safety").
 brk("thr_door_n"). brk_kind("thr_door_n", switch).
 brk_expects("thr_door_n", "agg_threshold_safety").
-brk("thr_key_no_n"). brk_kind("thr_key_no_n", switch).
-brk_expects("thr_key_no_n", "agg_threshold_eval").
-brk_expects("thr_key_no_n", "agg_threshold_witness").
-brk("thr_one_deriv"). brk_kind("thr_one_deriv", switch).
-brk_expects("thr_one_deriv", "agg_threshold_witness").
-brk("thr_acc_frozen"). brk_kind("thr_acc_frozen", switch).
-brk_expects("thr_acc_frozen", "agg_threshold_eval").
-brk_expects("thr_acc_frozen", "agg_quorum_demo").
 brk("median_upper"). brk_kind("median_upper", switch).
 brk_expects("median_upper", "agg_holistic_eval").
 brk("quantile_floor"). brk_kind("quantile_floor", switch).
@@ -482,42 +330,14 @@ brk("hol_unshared"). brk_kind("hol_unshared", switch).
 brk_expects("hol_unshared", "agg_holistic_eval").
 brk("hol_share_body"). brk_kind("hol_share_body", switch).
 brk_expects("hol_share_body", "agg_holistic_eval").
-brk("hol_shared_bare"). brk_kind("hol_shared_bare", switch).
-brk_expects("hol_shared_bare", "agg_holistic_witness").
-brk("plain_rule_hole_unspread"). brk_kind("plain_rule_hole_unspread", switch).
-brk_expects("plain_rule_hole_unspread", "agg_holistic_eval").
-brk_expects("plain_rule_hole_unspread", "agg_count_holes").
-brk_expects("plain_rule_hole_unspread", "agg_empty_holes").
 brk("plain_cell_hole_unspread"). brk_kind("plain_cell_hole_unspread", switch).
 brk_expects("plain_cell_hole_unspread", "agg_holistic_eval").
-brk("plain_positive_holed"). brk_kind("plain_positive_holed", switch).
-brk_expects("plain_positive_holed", "agg_holistic_eval").
-brk_expects("plain_positive_holed", "agg_cell_holes").
-brk("plain_unknown_settles"). brk_kind("plain_unknown_settles", switch).
-brk_expects("plain_unknown_settles", "agg_lattice_plain_budget").
-brk_expects("plain_unknown_settles", "agg_lattice_plain_space").
-brk("carry_unwalled"). brk_kind("carry_unwalled", switch).
-brk_expects("carry_unwalled", "agg_carry_budget").
-brk_expects("carry_unwalled", "agg_carry_space").
-brk_expects("carry_unwalled", "agg_carry_plain_budget").
 brk("carry_broken_settles"). brk_kind("carry_broken_settles", switch).
 brk_expects("carry_broken_settles", "agg_lattice_carry_cut").
 brk("cut_carry_unrenewed"). brk_kind("cut_carry_unrenewed", switch).
 brk_expects("cut_carry_unrenewed", "agg_lattice_carry_cut").
-brk("cut_fallback_off"). brk_kind("cut_fallback_off", switch).
-brk_expects("cut_fallback_off", "agg_lattice_cut_fallback").
-brk("unknown_scan"). brk_kind("unknown_scan", switch).
-brk_expects("unknown_scan", "agg_cell_holes_scale").
-brk("neg_unknown_unbound"). brk_kind("neg_unknown_unbound", switch).
-brk_expects("neg_unknown_unbound", "agg_cell_holes").
 brk("plain_alive_unknown"). brk_kind("plain_alive_unknown", switch).
 brk_expects("plain_alive_unknown", "agg_holistic_eval").
-brk("hol_param_projected"). brk_kind("hol_param_projected", switch).
-brk_expects("hol_param_projected", "agg_holistic_eval").
-brk_expects("hol_param_projected", "agg_holistic_witness").
-brk("hol_best_only"). brk_kind("hol_best_only", switch).
-brk_expects("hol_best_only", "agg_holistic_witness").
-brk_expects("hol_best_only", "agg_holistic_why").
 brk("whynot_unranked_empty"). brk_kind("whynot_unranked_empty", switch).
 brk_expects("whynot_unranked_empty", "agg_holistic_why").
 brk("hol_no_key"). brk_kind("hol_no_key", kernel).
@@ -534,44 +354,12 @@ brk_expects("wfs_admits_body_aggregate", "agg_sum_wfs").
 brk_expects("wfs_admits_body_aggregate", "agg_minmax_wfs").
 brk_expects("wfs_admits_body_aggregate", "agg_holistic_wfs").
 brk_expects("wfs_admits_body_aggregate", "agg_empty_wfs").
-brk("wfs_admits_threshold"). brk_kind("wfs_admits_threshold", switch).
-brk_expects("wfs_admits_threshold", "agg_threshold_wfs").
 brk("wfs_admits_lattice"). brk_kind("wfs_admits_lattice", switch).
 brk_expects("wfs_admits_lattice", "agg_join_wfs").
 brk_expects("wfs_admits_lattice", "agg_lattice_wfs").
 brk_expects("wfs_admits_lattice", "agg_widen_wfs").
-brk("below_feeds_declarations"). brk_kind("below_feeds_declarations", switch).
-brk_expects("below_feeds_declarations", "agg_cell_wfs").
 brk("below_drops_unknown"). brk_kind("below_drops_unknown", switch).
-brk_expects("below_drops_unknown", "agg_count_wfs").
-brk_expects("below_drops_unknown", "agg_sum_wfs").
-brk_expects("below_drops_unknown", "agg_minmax_wfs").
-brk_expects("below_drops_unknown", "agg_holistic_wfs").
-brk_expects("below_drops_unknown", "agg_threshold_wfs").
-brk_expects("below_drops_unknown", "agg_empty_wfs").
-brk_expects("below_drops_unknown", "agg_lattice_wfs").
-brk("carry_into_lattice"). brk_kind("carry_into_lattice", switch).
-brk_expects("carry_into_lattice", "agg_join_ticks").
-brk_expects("carry_into_lattice", "agg_lattice_ticks").
-brk("carry_why_present"). brk_kind("carry_why_present", switch).
-brk_expects("carry_why_present", "agg_join_ticks").
-brk_expects("carry_why_present", "agg_lattice_ticks").
-brk("cell_why_present"). brk_kind("cell_why_present", switch).
-brk_expects("cell_why_present", "agg_cell_ticks").
-brk_expects("cell_why_present", "agg_count_ticks").
-brk_expects("cell_why_present", "agg_sum_ticks").
-brk_expects("cell_why_present", "agg_minmax_ticks").
-brk_expects("cell_why_present", "agg_holistic_ticks").
-brk_expects("cell_why_present", "agg_threshold_ticks").
-brk("retain_prunes_cited"). brk_kind("retain_prunes_cited", switch).
-brk_expects("retain_prunes_cited", "agg_join_ticks").
-brk_expects("retain_prunes_cited", "agg_cell_ticks").
-brk_expects("retain_prunes_cited", "agg_count_ticks").
-brk_expects("retain_prunes_cited", "agg_sum_ticks").
-brk_expects("retain_prunes_cited", "agg_minmax_ticks").
-brk_expects("retain_prunes_cited", "agg_holistic_ticks").
-brk_expects("retain_prunes_cited", "agg_threshold_ticks").
-brk_expects("retain_prunes_cited", "agg_lattice_ticks").
+brk_expects("below_drops_unknown", "agg_cell_wfs").
 brk("carried_cells_unreflected"). brk_kind("carried_cells_unreflected", switch).
 brk_expects("carried_cells_unreflected", "agg_cell_ticks").
 brk_expects("carried_cells_unreflected", "agg_count_ticks").
@@ -580,14 +368,6 @@ brk_expects("carried_cells_unreflected", "agg_minmax_ticks").
 brk_expects("carried_cells_unreflected", "agg_holistic_ticks").
 brk_expects("carried_cells_unreflected", "agg_threshold_ticks").
 brk_expects("carried_cells_unreflected", "agg_empty_ticks").
-brk("next_cells_reflected_early"). brk_kind("next_cells_reflected_early", switch).
-brk_expects("next_cells_reflected_early", "agg_cell_ticks").
-brk_expects("next_cells_reflected_early", "agg_count_ticks").
-brk_expects("next_cells_reflected_early", "agg_sum_ticks").
-brk_expects("next_cells_reflected_early", "agg_minmax_ticks").
-brk_expects("next_cells_reflected_early", "agg_holistic_ticks").
-brk_expects("next_cells_reflected_early", "agg_threshold_ticks").
-brk_expects("next_cells_reflected_early", "agg_empty_ticks").
 brk("carry_drops_hole"). brk_kind("carry_drops_hole", switch).
 brk_expects("carry_drops_hole", "agg_count_ticks").
 brk_expects("carry_drops_hole", "agg_sum_ticks").
@@ -596,10 +376,8 @@ brk_expects("carry_drops_hole", "agg_holistic_ticks").
 brk_expects("carry_drops_hole", "agg_threshold_ticks").
 brk_expects("carry_drops_hole", "agg_empty_ticks").
 brk_expects("carry_drops_hole", "agg_lattice_ticks").
-brk("restaged_keeps_old_firing"). brk_kind("restaged_keeps_old_firing", switch).
-brk_expects("restaged_keeps_old_firing", "agg_cell_ticks").
-brk("below_drops_concluded_input"). brk_kind("below_drops_concluded_input", switch).
-brk_expects("below_drops_concluded_input", "agg_cell_wfs").
+brk_expects("carry_drops_hole", "agg_cell_holes_ticks").
+brk_expects("carry_drops_hole", "agg_join_ticks").
 brk("plain_neg_decides"). brk_kind("plain_neg_decides", switch).
 brk_expects("plain_neg_decides", "agg_sugar_holes").
 brk_expects("plain_neg_decides", "agg_cell_holes").
@@ -609,18 +387,11 @@ brk_expects("plain_neg_decides", "agg_minmax_holes").
 brk_expects("plain_neg_decides", "agg_holistic_holes").
 brk_expects("plain_neg_decides", "agg_threshold_holes").
 brk_expects("plain_neg_decides", "agg_empty_holes").
-brk("plain_neg_unholed"). brk_kind("plain_neg_unholed", switch).
-brk_expects("plain_neg_unholed", "agg_cell_holes").
-brk("plain_reader_unclosed"). brk_kind("plain_reader_unclosed", switch).
-brk_expects("plain_reader_unclosed", "agg_cell_holes").
-brk("space_uncut_world"). brk_kind("space_uncut_world", switch).
-brk_expects("space_uncut_world", "agg_lattice_space").
-brk("agg_seal_at_wall"). brk_kind("agg_seal_at_wall", switch).
-brk_expects("agg_seal_at_wall", "agg_count_budget").
-brk_expects("agg_seal_at_wall", "agg_sum_budget").
-brk_expects("agg_seal_at_wall", "agg_minmax_budget").
-brk_expects("agg_seal_at_wall", "agg_holistic_budget").
-brk_expects("agg_seal_at_wall", "agg_empty_budget").
+brk_expects("plain_neg_decides", "agg_cell_holes_scale").
+brk_expects("plain_neg_decides", "agg_cell_holes_ticks").
+brk_expects("plain_neg_decides", "agg_cell_holes_wfs").
+brk_expects("plain_neg_decides", "agg_join_holes").
+brk_expects("plain_neg_decides", "agg_sub_holes").
 brk("arith_wraps"). brk_kind("arith_wraps", switch).
 brk_expects("arith_wraps", "agg_cell_holes").
 brk_expects("arith_wraps", "agg_lattice_holes").
@@ -641,21 +412,8 @@ brk("ts_literal_range"). brk_kind("ts_literal_range", ts).
 brk_expects("ts_literal_range", "agg_int_range").
 brk("ts_mod_floor"). brk_kind("ts_mod_floor", ts).
 brk_expects("ts_mod_floor", "agg_int_range").
-brk("lattice_settled_cut"). brk_kind("lattice_settled_cut", switch).
-brk_expects("lattice_settled_cut", "agg_lattice_budget").
-brk_expects("lattice_settled_cut", "agg_lattice_wall").
-brk_expects("lattice_settled_cut", "agg_lattice_space").
-brk("plain_staged_why_present"). brk_kind("plain_staged_why_present", switch).
-brk_expects("plain_staged_why_present", "agg_cell_ticks").
-brk("staged_neg_arrival"). brk_kind("staged_neg_arrival", switch).
-brk_expects("staged_neg_arrival", "staged_neg_why").
-brk_expects("staged_neg_arrival", "staged_neg_why_agg").
 brk("ts_staged_neg_arrival_agg"). brk_kind("ts_staged_neg_arrival_agg", ts).
 brk_expects("ts_staged_neg_arrival_agg", "staged_neg_why_agg").
-brk("wfs_unknowns_decide"). brk_kind("wfs_unknowns_decide", switch).
-brk_expects("wfs_unknowns_decide", "agg_cell_holes_wfs").
-brk("demand_fault_unspread"). brk_kind("demand_fault_unspread", switch).
-brk_expects("demand_fault_unspread", "agg_cell_holes_ticks").
 brk("shrug_meta_off"). brk_kind("shrug_meta_off", switch).
 brk_expects("shrug_meta_off", "agg_cell_shrug").
 brk_expects("shrug_meta_off", "agg_count_shrug").
@@ -664,89 +422,31 @@ brk_expects("shrug_meta_off", "agg_unknown_beside_hole_strata").
 brk_expects("shrug_meta_off", "agg_sum_shrug").
 brk_expects("shrug_meta_off", "agg_minmax_shrug").
 brk_expects("shrug_meta_off", "agg_holistic_shrug").
+brk_expects("shrug_meta_off", "agg_cell_shrug_why").
+brk_expects("shrug_meta_off", "agg_join_shrug").
+brk_expects("shrug_meta_off", "agg_lattice_shrug").
 brk("shrug_rows_off"). brk_kind("shrug_rows_off", switch).
 brk_expects("shrug_rows_off", "agg_sugar_shrug").
-brk_expects("shrug_rows_off", "agg_count_shrug").
-brk_expects("shrug_rows_off", "agg_lattice_shrug").
-brk_expects("shrug_rows_off", "agg_lattice_shrug_wall").
-brk_expects("shrug_rows_off", "agg_empty_shrug").
-brk_expects("shrug_rows_off", "agg_sum_shrug").
-brk_expects("shrug_rows_off", "agg_minmax_shrug").
-brk_expects("shrug_rows_off", "agg_holistic_shrug").
 brk_expects("shrug_rows_off", "agg_cell_shrug_ticks").
-brk("shrug_unknown_unranked"). brk_kind("shrug_unknown_unranked", switch).
-brk_expects("shrug_unknown_unranked", "agg_unknown_beside_hole").
-brk_expects("shrug_unknown_unranked", "agg_cell_shrug_strata").
-brk("shrug_structure_wild"). brk_kind("shrug_structure_wild", switch).
-brk_expects("shrug_structure_wild", "agg_cell_shrug").
-brk("shrug_wfs_one_level"). brk_kind("shrug_wfs_one_level", switch).
-brk_expects("shrug_wfs_one_level", "agg_cell_shrug_wfs").
-brk_expects("shrug_wfs_one_level", "wfs_unknown_negated").
-brk("shrug_wfs_carry_reset"). brk_kind("shrug_wfs_carry_reset", switch).
-brk_expects("shrug_wfs_carry_reset", "holes_negation_wfs").
-brk("shrug_thr_neg_decides"). brk_kind("shrug_thr_neg_decides", switch).
-brk_expects("shrug_thr_neg_decides", "agg_threshold_shrug").
+brk_expects("shrug_rows_off", "agg_cell_shrug_given_agg").
+brk_expects("shrug_rows_off", "agg_cell_shrug_why").
+brk_expects("shrug_rows_off", "agg_join_shrug").
+brk_expects("shrug_rows_off", "agg_sub_shrug").
+brk_expects("shrug_rows_off", "agg_threshold_shrug").
+brk_expects("shrug_rows_off", "agg_widen_shrug").
 brk("shrug_thr_bound_off"). brk_kind("shrug_thr_bound_off", switch).
 brk_expects("shrug_thr_bound_off", "agg_threshold_shrug").
 brk_expects("shrug_thr_bound_off", "agg_threshold_holes").
 brk("nullary_compound_term"). brk_kind("nullary_compound_term", switch).
 brk_expects("nullary_compound_term", "agg_cell_shrug_wfs").
-brk("shrug_paradox_root_off"). brk_kind("shrug_paradox_root_off", switch).
-brk_expects("shrug_paradox_root_off", "agg_cell_shrug_wfs").
-brk("shrug_paradox_neg_off"). brk_kind("shrug_paradox_neg_off", switch).
-brk_expects("shrug_paradox_neg_off", "agg_cell_shrug_wfs").
-brk("shrug_thr_cosource_off"). brk_kind("shrug_thr_cosource_off", switch).
-brk_expects("shrug_thr_cosource_off", "agg_threshold_shrug").
-brk("shrug_thr_first_root"). brk_kind("shrug_thr_first_root", switch).
-brk_expects("shrug_thr_first_root", "agg_threshold_shrug").
-brk("shrug_thr_empty_undecided"). brk_kind("shrug_thr_empty_undecided", switch).
-brk_expects("shrug_thr_empty_undecided", "agg_threshold_shrug").
-brk("shrug_cycle_merged"). brk_kind("shrug_cycle_merged", switch).
-brk_expects("shrug_cycle_merged", "agg_sub_shrug_wall").
-brk_expects("shrug_cycle_merged", "agg_lattice_shrug_wall").
-brk("shrug_paradox_any_cycle"). brk_kind("shrug_paradox_any_cycle", switch).
-brk_expects("shrug_paradox_any_cycle", "agg_cell_shrug_wfs").
-brk("shrug_wfs_history_kept"). brk_kind("shrug_wfs_history_kept", switch).
-brk_expects("shrug_wfs_history_kept", "agg_cell_shrug_wfs_history").
-brk("shrug_late_unrefused"). brk_kind("shrug_late_unrefused", switch).
-brk_expects("shrug_late_unrefused", "agg_cell_shrug").
-brk("shrug_withdrawn_unrefused"). brk_kind("shrug_withdrawn_unrefused", switch).
-brk_expects("shrug_withdrawn_unrefused", "agg_cell_shrug").
-brk("shrug_meta_late_unrefused"). brk_kind("shrug_meta_late_unrefused", switch).
-brk_expects("shrug_meta_late_unrefused", "agg_cell_shrug").
-brk("shrug_wfs_upper_unrefused"). brk_kind("shrug_wfs_upper_unrefused", switch).
-brk_expects("shrug_wfs_upper_unrefused", "agg_cell_shrug_wfs_upper").
 brk("shrug_edges_off"). brk_kind("shrug_edges_off", switch).
-brk_expects("shrug_edges_off", "agg_join_shrug").
-brk_expects("shrug_edges_off", "agg_cell_shrug").
-brk_expects("shrug_edges_off", "agg_lattice_shrug").
 brk_expects("shrug_edges_off", "agg_cell_shrug_ticks").
-brk("shrug_whynot_as_failure"). brk_kind("shrug_whynot_as_failure", switch).
-brk_expects("shrug_whynot_as_failure", "agg_cell_shrug_why").
-brk("below_drops_shrugs"). brk_kind("below_drops_shrugs", switch).
-brk_expects("below_drops_shrugs", "agg_cell_wfs").
+brk_expects("shrug_edges_off", "agg_cell_shrug_why").
+brk_expects("shrug_edges_off", "agg_sub_shrug").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).
-brk_expects("shrug_given_off", "agg_cell_shrug_given").
 brk_expects("shrug_given_off", "agg_cell_shrug_given_agg").
-brk("shrug_given_base_only"). brk_kind("shrug_given_base_only", switch).
-brk_expects("shrug_given_base_only", "agg_cell_shrug_given").
-brk_expects("shrug_given_base_only", "agg_cell_shrug_given_agg").
-brk("shrug_given_wfs_unread"). brk_kind("shrug_given_wfs_unread", switch).
-brk_expects("shrug_given_wfs_unread", "agg_cell_shrug_given").
-brk("shrug_late_cut_refused"). brk_kind("shrug_late_cut_refused", switch).
-brk_expects("shrug_late_cut_refused", "agg_cell_shrug_given_cut").
-brk_expects("shrug_late_cut_refused", "agg_cell_shrug_given_cut_agg").
-brk("ts_shrug_given_wfs_unread"). brk_kind("ts_shrug_given_wfs_unread", ts).
-brk_expects("ts_shrug_given_wfs_unread", "agg_cell_shrug_given").
 brk("ts_agg_shrug_given_off"). brk_kind("ts_agg_shrug_given_off", ts).
-brk_expects("ts_agg_shrug_given_off", "agg_cell_shrug_given").
 brk_expects("ts_agg_shrug_given_off", "agg_cell_shrug_given_agg").
-brk("below_paradox_meta_off"). brk_kind("below_paradox_meta_off", switch).
-brk_expects("below_paradox_meta_off", "agg_cell_wfs").
-brk("ts_shrug_paradox_root_off"). brk_kind("ts_shrug_paradox_root_off", ts).
-brk_expects("ts_shrug_paradox_root_off", "agg_cell_shrug_wfs").
-brk("ts_shrug_paradox_neg_off"). brk_kind("ts_shrug_paradox_neg_off", ts).
-brk_expects("ts_shrug_paradox_neg_off", "agg_cell_shrug_wfs").
 brk("ts_shrug_meta_off"). brk_kind("ts_shrug_meta_off", ts).
 brk_expects("ts_shrug_meta_off", "agg_cell_shrug").
 brk_expects("ts_shrug_meta_off", "agg_unknown_beside_hole").
@@ -765,8 +465,6 @@ brk_expects("ts_shrug_wfs_one_level", "agg_cell_shrug_wfs").
 brk_expects("ts_shrug_wfs_one_level", "wfs_unknown_negated").
 brk("ts_shrug_wfs_carry_reset"). brk_kind("ts_shrug_wfs_carry_reset", ts).
 brk_expects("ts_shrug_wfs_carry_reset", "holes_negation_wfs").
-brk("ts_shrug_paradox_any_cycle"). brk_kind("ts_shrug_paradox_any_cycle", ts).
-brk_expects("ts_shrug_paradox_any_cycle", "agg_cell_shrug_wfs").
 brk("ts_shrug_wfs_history_kept"). brk_kind("ts_shrug_wfs_history_kept", ts).
 brk_expects("ts_shrug_wfs_history_kept", "agg_cell_shrug_wfs_history").
 brk("ts_shrug_late_unrefused"). brk_kind("ts_shrug_late_unrefused", ts).
@@ -777,19 +475,10 @@ brk("ts_shrug_meta_late_unrefused"). brk_kind("ts_shrug_meta_late_unrefused", ts
 brk_expects("ts_shrug_meta_late_unrefused", "agg_cell_shrug").
 brk("ts_shrug_wfs_upper_unrefused"). brk_kind("ts_shrug_wfs_upper_unrefused", ts).
 brk_expects("ts_shrug_wfs_upper_unrefused", "agg_cell_shrug_wfs_upper").
-brk("ts_shrug_edges_off"). brk_kind("ts_shrug_edges_off", ts).
-brk_expects("ts_shrug_edges_off", "agg_cell_shrug").
 brk("ts_shrug_snapshot_off"). brk_kind("ts_shrug_snapshot_off", ts).
 brk_expects("ts_shrug_snapshot_off", "agg_cell_shrug").
-brk("shrug_snapshot_off"). brk_kind("shrug_snapshot_off", switch).
-brk_expects("shrug_snapshot_off", "agg_cell_shrug").
-brk_expects("shrug_snapshot_off", "agg_threshold_shrug").
-brk("shrug_standing_off"). brk_kind("shrug_standing_off", switch).
-brk_expects("shrug_standing_off", "agg_cell_shrug").
 brk("ts_shrug_standing_off"). brk_kind("ts_shrug_standing_off", ts).
 brk_expects("ts_shrug_standing_off", "agg_cell_shrug").
-brk("join_set_unsorted"). brk_kind("join_set_unsorted", switch).
-brk_expects("join_set_unsorted", "agg_join_eval").
 brk("join_iv_inverted"). brk_kind("join_iv_inverted", switch).
 brk_expects("join_iv_inverted", "agg_join_holes").
 brk("union_left"). brk_kind("union_left", switch).
@@ -800,39 +489,16 @@ brk("bitor_and"). brk_kind("bitor_and", switch).
 brk_expects("bitor_and", "agg_join_eval").
 brk("in_iv_open_high"). brk_kind("in_iv_open_high", switch).
 brk_expects("in_iv_open_high", "agg_join_eval").
-brk("in_iv_uncharged"). brk_kind("in_iv_uncharged", switch).
-brk_expects("in_iv_uncharged", "agg_join_span_budget").
 brk("in_first_only"). brk_kind("in_first_only", switch).
 brk_expects("in_first_only", "agg_join_eval").
-brk("join_read_unchecked"). brk_kind("join_read_unchecked", switch).
-brk_expects("join_read_unchecked", "agg_join_holes").
 brk("subset_iv_low_only"). brk_kind("subset_iv_low_only", switch).
 brk_expects("subset_iv_low_only", "agg_join_eval").
-brk("join_leq_reversed"). brk_kind("join_leq_reversed", switch).
-brk_expects("join_leq_reversed", "agg_join_eval").
-brk("join_no_retire"). brk_kind("join_no_retire", switch).
-brk_expects("join_no_retire", "agg_join_eval").
 brk("join_cover_text_order"). brk_kind("join_cover_text_order", switch).
 brk_expects("join_cover_text_order", "agg_join_witness").
 brk("join_cover_every"). brk_kind("join_cover_every", switch).
 brk_expects("join_cover_every", "agg_join_witness").
 brk("join_cover_redundant"). brk_kind("join_cover_redundant", switch).
 brk_expects("join_cover_redundant", "agg_join_witness").
-brk("join_self_firing_kept"). brk_kind("join_self_firing_kept", switch).
-brk_expects("join_self_firing_kept", "agg_join_why").
-brk("join_cycle_named"). brk_kind("join_cycle_named", switch).
-brk_expects("join_cycle_named", "agg_join_budget").
-brk_expects("join_cycle_named", "agg_join_shrug_wall").
-brk("join_hole_keeps_contributions"). brk_kind("join_hole_keeps_contributions", switch).
-brk_expects("join_hole_keeps_contributions", "agg_join_holes").
-brk("join_why_ghost_unmarked"). brk_kind("join_why_ghost_unmarked", switch).
-brk_expects("join_why_ghost_unmarked", "agg_join_why").
-brk("join_why_one_member"). brk_kind("join_why_one_member", switch).
-brk_expects("join_why_one_member", "agg_join_why").
-brk("set_literal_as_written"). brk_kind("set_literal_as_written", switch).
-brk_expects("set_literal_as_written", "agg_join_eval").
-brk_expects("set_literal_as_written", "agg_join_why").
-brk_expects("set_literal_as_written", "set_spelling").
 brk("set_pattern_admitted"). brk_kind("set_pattern_admitted", switch).
 brk_expects("set_pattern_admitted", "agg_join_safety").
 brk_expects("set_pattern_admitted", "set_spelling").
@@ -874,45 +540,16 @@ brk_expects("widen_row_unread", "agg_widen_strata").
 brk("widen_late"). brk_kind("widen_late", switch).
 brk_expects("widen_late", "agg_widen_eval").
 brk_expects("widen_late", "agg_widen_witness").
-brk("widen_never"). brk_kind("widen_never", switch).
-brk_expects("widen_never", "agg_widen_budget").
-brk("widen_unmarked"). brk_kind("widen_unmarked", switch).
-brk_expects("widen_unmarked", "agg_widen_eval").
-brk_expects("widen_unmarked", "agg_widen_holes").
 brk("widen_both_ends"). brk_kind("widen_both_ends", switch).
 brk_expects("widen_both_ends", "agg_widen_eval").
-brk("widen_meta_first"). brk_kind("widen_meta_first", switch).
-brk_expects("widen_meta_first", "agg_widen_shrug").
-brk_expects("widen_meta_first", "agg_widen_witness").
 brk("widen_why_one_step"). brk_kind("widen_why_one_step", switch).
 brk_expects("widen_why_one_step", "agg_widen_witness").
-brk("join_fault_unexcused"). brk_kind("join_fault_unexcused", switch).
-brk_expects("join_fault_unexcused", "agg_widen_holes").
-brk("refire_fault_unexcused"). brk_kind("refire_fault_unexcused", switch).
-brk_expects("refire_fault_unexcused", "agg_widen_holes").
-brk("widen_fault_both"). brk_kind("widen_fault_both", switch).
-brk_expects("widen_fault_both", "agg_widen_holes").
-brk("widen_cut_encloses"). brk_kind("widen_cut_encloses", switch).
-brk_expects("widen_cut_encloses", "agg_widen_cut").
-brk("widen_counts_base"). brk_kind("widen_counts_base", switch).
-brk_expects("widen_counts_base", "agg_widen_eval").
-brk("iv_operand_unchecked"). brk_kind("iv_operand_unchecked", switch).
-brk_expects("iv_operand_unchecked", "agg_widen_holes").
 brk("widen_whynot_bare"). brk_kind("widen_whynot_bare", switch).
 brk_expects("widen_whynot_bare", "agg_widen_why").
-brk("widen_why_root_bare"). brk_kind("widen_why_root_bare", switch).
-brk_expects("widen_why_root_bare", "agg_widen_why").
-brk_expects("widen_why_root_bare", "agg_widen_witness").
-brk("widen_steps_carried"). brk_kind("widen_steps_carried", switch).
-brk_expects("widen_steps_carried", "agg_widen_ticks").
 brk("ivsub_same_ends"). brk_kind("ivsub_same_ends", switch).
 brk_expects("ivsub_same_ends", "agg_widen_eval").
 brk("ivmeet_keeps_high"). brk_kind("ivmeet_keeps_high", switch).
 brk_expects("ivmeet_keeps_high", "agg_widen_eval").
-brk("iv_overflow_typed"). brk_kind("iv_overflow_typed", switch).
-brk_expects("iv_overflow_typed", "agg_widen_holes").
-brk("in_iv_unbounded_walked"). brk_kind("in_iv_unbounded_walked", switch).
-brk_expects("in_iv_unbounded_walked", "agg_widen_budget").
 brk("widen_cycle_unchecked"). brk_kind("widen_cycle_unchecked", kernel).
 brk_expects("widen_cycle_unchecked", "agg_widen_safety").
 brk("widen_any_lattice"). brk_kind("widen_any_lattice", kernel).
@@ -931,34 +568,16 @@ brk_expects("narrow_off", "agg_interval_demo").
 brk_expects("narrow_off", "agg_narrow_eval").
 brk_expects("narrow_off", "agg_narrow_why").
 brk_expects("narrow_off", "agg_widen_eval").
-brk("narrow_once"). brk_kind("narrow_once", switch).
-brk_expects("narrow_once", "agg_narrow_eval").
-brk("narrow_more"). brk_kind("narrow_more", switch).
-brk_expects("narrow_more", "agg_narrow_eval").
 brk("narrow_overshoot"). brk_kind("narrow_overshoot", switch).
 brk_expects("narrow_overshoot", "agg_narrow_eval").
-brk("narrow_fresh_first"). brk_kind("narrow_fresh_first", switch).
-brk_expects("narrow_fresh_first", "agg_narrow_eval").
-brk("narrow_meta_stale"). brk_kind("narrow_meta_stale", switch).
-brk_expects("narrow_meta_stale", "agg_narrow_eval").
 brk("narrow_why_bare"). brk_kind("narrow_why_bare", switch).
 brk_expects("narrow_why_bare", "agg_narrow_why").
-brk("narrow_fault_ignored"). brk_kind("narrow_fault_ignored", switch).
-brk_expects("narrow_fault_ignored", "agg_narrow_eval").
-brk("descent_wall"). brk_kind("descent_wall", switch).
-brk_expects("descent_wall", "agg_narrow_eval").
-brk("descent_closes_other"). brk_kind("descent_closes_other", switch).
-brk_expects("descent_closes_other", "agg_narrow_eval").
-brk("descent_fatal"). brk_kind("descent_fatal", switch).
-brk_expects("descent_fatal", "agg_narrow_eval").
 brk("ts_descent_wall"). brk_kind("ts_descent_wall", ts).
 brk_expects("ts_descent_wall", "agg_narrow_eval").
 brk("ts_descent_closes_other"). brk_kind("ts_descent_closes_other", ts).
 brk_expects("ts_descent_closes_other", "agg_narrow_eval").
 brk("ts_descent_fatal"). brk_kind("ts_descent_fatal", ts).
 brk_expects("ts_descent_fatal", "agg_narrow_eval").
-brk("roots_of_cycle_off"). brk_kind("roots_of_cycle_off", switch).
-brk_expects("roots_of_cycle_off", "agg_widen_holes").
 brk("ts_roots_of_cycle_off"). brk_kind("ts_roots_of_cycle_off", ts).
 brk_expects("ts_roots_of_cycle_off", "agg_widen_holes").
 brk("ts_narrow_off"). brk_kind("ts_narrow_off", ts).
@@ -978,12 +597,9 @@ brk("ts_narrow_why_bare"). brk_kind("ts_narrow_why_bare", ts).
 brk_expects("ts_narrow_why_bare", "agg_narrow_why").
 brk("ts_narrow_fault_ignored"). brk_kind("ts_narrow_fault_ignored", ts).
 brk_expects("ts_narrow_fault_ignored", "agg_narrow_eval").
-brk("tag_counting_idempotent"). brk_kind("tag_counting_idempotent", switch).
-brk_expects("tag_counting_idempotent", "agg_tagc_strata").
 brk("tropical_max"). brk_kind("tropical_max", switch).
 brk_expects("tropical_max", "agg_tag_shrug_wall").
 brk_expects("tropical_max", "agg_tag_budget").
-brk_expects("tropical_max", "agg_tag_bounded").
 brk("tag_carrier_open"). brk_kind("tag_carrier_open", switch).
 brk_expects("tag_carrier_open", "agg_tag_shrug").
 brk_expects("tag_carrier_open", "agg_tag_holes").
@@ -1010,9 +626,6 @@ brk_expects("count_firing_rule_only", "agg_tagc_witness").
 brk_expects("count_firing_rule_only", "agg_tagc_eval").
 brk("count_firing_premises_only"). brk_kind("count_firing_premises_only", switch).
 brk_expects("count_firing_premises_only", "agg_tagc_eval").
-brk("decl_row_skipped"). brk_kind("decl_row_skipped", switch).
-brk_expects("decl_row_skipped", "agg_lattice_safety").
-brk_expects("decl_row_skipped", "agg_tag_safety").
 brk("tag_alg_unknown_skipped"). brk_kind("tag_alg_unknown_skipped", switch).
 brk_expects("tag_alg_unknown_skipped", "agg_tag_safety").
 brk("count_demand_admitted"). brk_kind("count_demand_admitted", switch).
@@ -1022,8 +635,6 @@ brk_expects("count_folds_max", "agg_tagc_ticks").
 brk_expects("count_folds_max", "agg_tagc_witness").
 brk_expects("count_folds_max", "agg_tagc_eval").
 brk_expects("count_folds_max", "agg_tag_demo").
-brk("tag_judged_as_written"). brk_kind("tag_judged_as_written", switch).
-brk_expects("tag_judged_as_written", "agg_tag_eval").
 brk("tag_asserted"). brk_kind("tag_asserted", switch).
 brk_expects("tag_asserted", "agg_tag_safety").
 brk_expects("tag_asserted", "agg_tagc_safety").
@@ -1031,20 +642,12 @@ brk("counting_recursion_admitted"). brk_kind("counting_recursion_admitted", swit
 brk_expects("counting_recursion_admitted", "agg_tagc_strata").
 brk("wfs_admits_tag"). brk_kind("wfs_admits_tag", switch).
 brk_expects("wfs_admits_tag", "agg_tag_wfs").
-brk("why_cell_id_off"). brk_kind("why_cell_id_off", switch).
-brk_expects("why_cell_id_off", "agg_why_dag_cells").
-brk("why_dag_off"). brk_kind("why_dag_off", switch).
-brk_expects("why_dag_off", "agg_why_dag").
-brk("why_dag_cell_off"). brk_kind("why_dag_cell_off", switch).
-brk_expects("why_dag_cell_off", "agg_why_dag").
 brk("whynot_far_plan"). brk_kind("whynot_far_plan", switch).
 brk_expects("whynot_far_plan", "whynot_near").
 brk("whynot_unwalked_silent"). brk_kind("whynot_unwalked_silent", switch).
 brk_expects("whynot_unwalked_silent", "whynot_near").
 brk("whynot_dag_off"). brk_kind("whynot_dag_off", switch).
 brk_expects("whynot_dag_off", "agg_why_dag").
-brk("count_why_plain"). brk_kind("count_why_plain", switch).
-brk_expects("count_why_plain", "agg_tagc_why").
 brk("count_whynot_plain"). brk_kind("count_whynot_plain", switch).
 brk_expects("count_whynot_plain", "agg_tagc_why").
 brk("count_unranked"). brk_kind("count_unranked", switch).
@@ -1059,8 +662,6 @@ brk_expects("strata_counting_unranked", "agg_tagc_strata_stock").
 brk("count_carrier_open"). brk_kind("count_carrier_open", switch).
 brk_expects("count_carrier_open", "agg_tagc_holes").
 brk_expects("count_carrier_open", "agg_tagc_shrug").
-brk("tag_label_lattice"). brk_kind("tag_label_lattice", switch).
-brk_expects("tag_label_lattice", "agg_tag_why").
 brk("ts_tag_admitted"). brk_kind("ts_tag_admitted", ts).
 brk_expects("ts_tag_admitted", "agg_tag_ts").
 brk("dominance_unread"). brk_kind("dominance_unread", switch).
@@ -1068,239 +669,77 @@ brk_expects("dominance_unread", "agg_sub_syntax").
 brk("dominance_key_long"). brk_kind("dominance_key_long", switch).
 brk_expects("dominance_key_long", "agg_sub_reflect").
 brk_expects("dominance_key_long", "agg_sub_eval").
-brk("dominance_lits_swapped"). brk_kind("dominance_lits_swapped", switch).
-brk_expects("dominance_lits_swapped", "agg_sub_reflect").
-brk_expects("dominance_lits_swapped", "agg_sub_eval").
 brk("dominance_as_rule"). brk_kind("dominance_as_rule", switch).
 brk_expects("dominance_as_rule", "agg_sub_reflect").
-brk("dominance_row_unread"). brk_kind("dominance_row_unread", switch).
-brk_expects("dominance_row_unread", "agg_sub_safety").
-brk_expects("dominance_row_unread", "agg_sub_strata").
 brk("dominance_keep_dominated"). brk_kind("dominance_keep_dominated", switch).
-brk_expects("dominance_keep_dominated", "agg_sub_eval").
-brk_expects("dominance_keep_dominated", "agg_sub_demo").
+brk_expects("dominance_keep_dominated", "agg_sub_holes").
 brk("dominance_no_retire"). brk_kind("dominance_no_retire", switch).
 brk_expects("dominance_no_retire", "agg_sub_eval").
 brk_expects("dominance_no_retire", "agg_sub_demo").
-brk("dominance_consequences_kept"). brk_kind("dominance_consequences_kept", switch).
-brk_expects("dominance_consequences_kept", "agg_sub_eval").
-brk_expects("dominance_consequences_kept", "agg_sub_safety").
-brk("dominance_nonmonotone_is_bug"). brk_kind("dominance_nonmonotone_is_bug", switch).
-brk_expects("dominance_nonmonotone_is_bug", "agg_sub_safety").
-brk("dominance_unchecked"). brk_kind("dominance_unchecked", switch).
-brk_expects("dominance_unchecked", "agg_sub_shrug").
-brk_expects("dominance_unchecked", "agg_sub_witness").
 brk("dominance_by_last"). brk_kind("dominance_by_last", switch).
 brk_expects("dominance_by_last", "agg_sub_witness").
-brk("dominance_conflict_ignored"). brk_kind("dominance_conflict_ignored", switch).
-brk_expects("dominance_conflict_ignored", "agg_sub_shrug").
-brk("shrug_conflict_parties_off"). brk_kind("shrug_conflict_parties_off", switch).
-brk_expects("shrug_conflict_parties_off", "agg_sub_shrug").
 brk("dominance_fault_is_no"). brk_kind("dominance_fault_is_no", switch).
 brk_expects("dominance_fault_is_no", "agg_sub_holes").
 brk("dominance_unknown_decides"). brk_kind("dominance_unknown_decides", switch).
 brk_expects("dominance_unknown_decides", "agg_sub_holes").
-brk("dominance_hole_keeps_front"). brk_kind("dominance_hole_keeps_front", switch).
-brk_expects("dominance_hole_keeps_front", "agg_sub_budget").
-brk_expects("dominance_hole_keeps_front", "agg_sub_holes").
-brk_expects("dominance_hole_keeps_front", "agg_sub_shrug").
-brk("dominance_edge_positive"). brk_kind("dominance_edge_positive", switch).
-brk_expects("dominance_edge_positive", "agg_sub_strata").
-brk_expects("dominance_edge_positive", "agg_sub_eval").
-brk("dominance_rules_early"). brk_kind("dominance_rules_early", switch).
-brk_expects("dominance_rules_early", "agg_sub_strata").
-brk_expects("dominance_rules_early", "agg_sub_eval").
-brk("demand_strict_mono"). brk_kind("demand_strict_mono", switch).
-brk_expects("demand_strict_mono", "demand_neg_round").
 brk("ts_demand_strict_mono"). brk_kind("ts_demand_strict_mono", ts).
 brk_expects("ts_demand_strict_mono", "demand_neg_round").
-brk("demand_strict_refire"). brk_kind("demand_strict_refire", switch).
-brk_expects("demand_strict_refire", "demand_neg_retract_after").
-brk("shrug_demand_unread"). brk_kind("shrug_demand_unread", switch).
-brk_expects("shrug_demand_unread", "demand_shrug_read").
 brk("ts_shrug_demand_unread"). brk_kind("ts_shrug_demand_unread", ts).
 brk_expects("ts_shrug_demand_unread", "demand_shrug_read").
-brk("demand_neg_unholed"). brk_kind("demand_neg_unholed", switch).
-brk_expects("demand_neg_unholed", "demand_neg_hole").
 brk("ts_demand_neg_unholed"). brk_kind("ts_demand_neg_unholed", ts).
 brk_expects("ts_demand_neg_unholed", "demand_neg_hole").
-brk("asked_unholed"). brk_kind("asked_unholed", switch).
-brk_expects("asked_unholed", "demand_asked_hole").
-brk("ts_asked_unholed"). brk_kind("ts_asked_unholed", ts).
-brk_expects("ts_asked_unholed", "demand_asked_hole").
-brk("demand_trail_last"). brk_kind("demand_trail_last", switch).
-brk_expects("demand_trail_last", "demand_asked_hole").
-brk("ts_demand_trail_last"). brk_kind("ts_demand_trail_last", ts).
-brk_expects("ts_demand_trail_last", "demand_asked_hole").
-brk("demand_poison_skipped"). brk_kind("demand_poison_skipped", switch).
-brk_expects("demand_poison_skipped", "demand_pos_hole").
 brk("ts_demand_poison_skipped"). brk_kind("ts_demand_poison_skipped", ts).
 brk_expects("ts_demand_poison_skipped", "demand_pos_hole").
-brk("demand_recursion_unfolds"). brk_kind("demand_recursion_unfolds", switch).
-brk_expects("demand_recursion_unfolds", "demand_recursion").
 brk("ts_demand_recursion_unfolds"). brk_kind("ts_demand_recursion_unfolds", ts).
 brk_expects("ts_demand_recursion_unfolds", "demand_recursion").
-brk("demand_closed_unfolds"). brk_kind("demand_closed_unfolds", switch).
-brk_expects("demand_closed_unfolds", "demand_chain").
 brk("ts_demand_closed_unfolds"). brk_kind("ts_demand_closed_unfolds", ts).
 brk_expects("ts_demand_closed_unfolds", "demand_chain").
-brk("demand_closed_refires"). brk_kind("demand_closed_refires", switch).
-brk_expects("demand_closed_refires", "demand_scale").
-brk("demand_neg_failed_unknown"). brk_kind("demand_neg_failed_unknown", switch).
-brk_expects("demand_neg_failed_unknown", "demand_neg_decided").
 brk("ts_demand_neg_failed_unknown"). brk_kind("ts_demand_neg_failed_unknown", ts).
 brk_expects("ts_demand_neg_failed_unknown", "demand_neg_decided").
-brk("demand_closed_news_unread"). brk_kind("demand_closed_news_unread", switch).
-brk_expects("demand_closed_news_unread", "demand_chain").
 brk("ts_demand_closed_news_unread"). brk_kind("ts_demand_closed_news_unread", ts).
 brk_expects("ts_demand_closed_news_unread", "demand_chain").
-brk("demand_cycle_cut"). brk_kind("demand_cycle_cut", switch).
-brk_expects("demand_cycle_cut", "demand_cycle_fixpoint").
-brk_expects("demand_cycle_cut", "demand_cycle").
 brk("ts_demand_cycle_cut"). brk_kind("ts_demand_cycle_cut", ts).
 brk_expects("ts_demand_cycle_cut", "demand_cycle_fixpoint").
-brk_expects("ts_demand_cycle_cut", "demand_cycle").
-brk("demand_fixpoint_once"). brk_kind("demand_fixpoint_once", switch).
-brk_expects("demand_fixpoint_once", "demand_cycle_fixpoint").
 brk("ts_demand_fixpoint_once"). brk_kind("ts_demand_fixpoint_once", ts).
 brk_expects("ts_demand_fixpoint_once", "demand_cycle_fixpoint").
-brk("demand_window_late"). brk_kind("demand_window_late", switch).
-brk_expects("demand_window_late", "demand_cycle_fixpoint").
 brk("ts_demand_window_late"). brk_kind("ts_demand_window_late", ts).
 brk_expects("ts_demand_window_late", "demand_cycle_fixpoint").
-brk("demand_nonlinear_window"). brk_kind("demand_nonlinear_window", switch).
-brk_expects("demand_nonlinear_window", "demand_fixpoint_nonlinear").
 brk("ts_demand_nonlinear_window"). brk_kind("ts_demand_nonlinear_window", ts).
 brk_expects("ts_demand_nonlinear_window", "demand_fixpoint_nonlinear").
-brk("demand_done_stale"). brk_kind("demand_done_stale", switch).
-brk_expects("demand_done_stale", "demand_done").
 brk("ts_demand_done_stale"). brk_kind("ts_demand_done_stale", ts).
 brk_expects("ts_demand_done_stale", "demand_done").
-brk("demand_done_reads_outer"). brk_kind("demand_done_reads_outer", switch).
-brk_expects("demand_done_reads_outer", "demand_done").
 brk("ts_demand_done_reads_outer"). brk_kind("ts_demand_done_reads_outer", ts).
 brk_expects("ts_demand_done_reads_outer", "demand_done").
-brk("demand_done_open_dropped"). brk_kind("demand_done_open_dropped", switch).
-brk_expects("demand_done_open_dropped", "demand_done").
 brk("ts_demand_done_open_dropped"). brk_kind("ts_demand_done_open_dropped", ts).
 brk_expects("ts_demand_done_open_dropped", "demand_done").
-brk("demand_done_grounds_open"). brk_kind("demand_done_grounds_open", switch).
-brk_expects("demand_done_grounds_open", "demand_cycle_fixpoint").
-brk("ts_demand_done_grounds_open"). brk_kind("ts_demand_done_grounds_open", ts).
-brk_expects("ts_demand_done_grounds_open", "demand_cycle_fixpoint").
-brk("demand_put_moves_tables"). brk_kind("demand_put_moves_tables", switch).
-brk_expects("demand_put_moves_tables", "demand_fixpoint").
-brk("demand_done_off"). brk_kind("demand_done_off", switch).
-brk_expects("demand_done_off", "demand_fixpoint").
-brk("question_spends_world"). brk_kind("question_spends_world", switch).
-brk_expects("question_spends_world", "demand_question_budget").
-brk_expects("question_spends_world", "demand_query_ask").
-brk("ts_question_spends_world"). brk_kind("ts_question_spends_world", ts).
-brk_expects("ts_question_spends_world", "demand_question_budget").
-brk("ask_wall_errors"). brk_kind("ask_wall_errors", switch).
-brk_expects("ask_wall_errors", "demand_query_ask").
-brk("ask_dedup_scan"). brk_kind("ask_dedup_scan", switch).
-brk_expects("ask_dedup_scan", "demand_query_ask").
 brk("demand_neg_cycle_read"). brk_kind("demand_neg_cycle_read", switch).
 brk_expects("demand_neg_cycle_read", "demand_cycle_cut").
 brk("ts_demand_neg_cycle_read"). brk_kind("ts_demand_neg_cycle_read", ts).
 brk_expects("ts_demand_neg_cycle_read", "demand_cycle_cut").
-brk("ask_sealed_answers"). brk_kind("ask_sealed_answers", switch).
-brk_expects("ask_sealed_answers", "demand_query_ask").
-brk("scc_window_late"). brk_kind("scc_window_late", switch).
-brk_expects("scc_window_late", "demand_scc").
 brk("ts_scc_window_late"). brk_kind("ts_scc_window_late", ts).
 brk_expects("ts_scc_window_late", "demand_scc").
-brk("scc_member_reads_free"). brk_kind("scc_member_reads_free", switch).
-brk_expects("scc_member_reads_free", "demand_scc").
 brk("ts_scc_member_reads_free"). brk_kind("ts_scc_member_reads_free", ts).
 brk_expects("ts_scc_member_reads_free", "demand_scc").
-brk("scc_unit_gone"). brk_kind("scc_unit_gone", switch).
-brk_expects("scc_unit_gone", "demand_scc_unknown").
 brk("ts_scc_unit_gone"). brk_kind("ts_scc_unit_gone", ts).
 brk_expects("ts_scc_unit_gone", "demand_scc_unknown").
-brk("unify_no_occurs_check"). brk_kind("unify_no_occurs_check", switch).
-brk_expects("unify_no_occurs_check", "unify_occurs").
 brk("ts_unify_no_occurs_check"). brk_kind("ts_unify_no_occurs_check", ts).
 brk_expects("ts_unify_no_occurs_check", "unify_occurs").
-brk("scc_off"). brk_kind("scc_off", switch).
-brk_expects("scc_off", "demand_fixpoint").
-brk("demand_rows_kept"). brk_kind("demand_rows_kept", switch).
-brk_expects("demand_rows_kept", "demand_scc_rows").
-brk("ts_demand_rows_kept"). brk_kind("ts_demand_rows_kept", ts).
-brk_expects("ts_demand_rows_kept", "demand_scc_rows").
-brk("demand_table_rows_kept"). brk_kind("demand_table_rows_kept", switch).
-brk_expects("demand_table_rows_kept", "demand_fixpoint_space").
-brk("ts_demand_table_rows_kept"). brk_kind("ts_demand_table_rows_kept", ts).
-brk_expects("ts_demand_table_rows_kept", "demand_fixpoint_space").
-brk("question_writes_holes"). brk_kind("question_writes_holes", switch).
-brk_expects("question_writes_holes", "demand_query_ask").
-brk("ask_wall_unnamed"). brk_kind("ask_wall_unnamed", switch).
-brk_expects("ask_wall_unnamed", "demand_query_ask").
-brk("question_peak_kept"). brk_kind("question_peak_kept", switch).
-brk_expects("question_peak_kept", "demand_query_ask").
-brk("unfired_neg_decides"). brk_kind("unfired_neg_decides", switch).
-brk_expects("unfired_neg_decides", "demand_neg_flush").
 brk("ts_unfired_neg_decides"). brk_kind("ts_unfired_neg_decides", ts).
 brk_expects("ts_unfired_neg_decides", "demand_neg_flush").
-brk("demand_naive_passes"). brk_kind("demand_naive_passes", switch).
-brk_expects("demand_naive_passes", "demand_fixpoint").
-brk("demand_again_rereads_store"). brk_kind("demand_again_rereads_store", switch).
-brk_expects("demand_again_rereads_store", "demand_fixpoint").
-brk("demand_answer_names_grow"). brk_kind("demand_answer_names_grow", switch).
-brk_expects("demand_answer_names_grow", "demand_fixpoint").
-brk("demand_reread_free"). brk_kind("demand_reread_free", switch).
-brk_expects("demand_reread_free", "demand_fixpoint_steps").
-brk_expects("demand_reread_free", "demand_fixpoint").
-brk("ts_demand_reread_free"). brk_kind("ts_demand_reread_free", ts).
-brk_expects("ts_demand_reread_free", "demand_fixpoint_steps").
-brk("demand_open_answer_free"). brk_kind("demand_open_answer_free", switch).
-brk_expects("demand_open_answer_free", "demand_fixpoint_space").
-brk_expects("demand_open_answer_free", "demand_fixpoint").
-brk("ts_demand_open_answer_free"). brk_kind("ts_demand_open_answer_free", ts).
-brk_expects("ts_demand_open_answer_free", "demand_fixpoint_space").
-brk("asked_answers_kept"). brk_kind("asked_answers_kept", switch).
-brk_expects("asked_answers_kept", "demand_query_ask").
-brk("why_unasked"). brk_kind("why_unasked", switch).
-brk_expects("why_unasked", "demand_query").
-brk("ts_why_unasked"). brk_kind("ts_why_unasked", ts).
-brk_expects("ts_why_unasked", "demand_query").
-brk("ask_store_only"). brk_kind("ask_store_only", switch).
-brk_expects("ask_store_only", "demand_query_ask").
-brk("asked_partial_unnamed"). brk_kind("asked_partial_unnamed", switch).
-brk_expects("asked_partial_unnamed", "demand_query_ask").
-brk("demand_cycle_unfolds"). brk_kind("demand_cycle_unfolds", switch).
-brk_expects("demand_cycle_unfolds", "demand_cycle").
 brk("ts_demand_cycle_unfolds"). brk_kind("ts_demand_cycle_unfolds", ts).
 brk_expects("ts_demand_cycle_unfolds", "demand_cycle").
 brk("wfs_admits_subsumption"). brk_kind("wfs_admits_subsumption", switch).
 brk_expects("wfs_admits_subsumption", "agg_sub_wfs").
 brk_expects("wfs_admits_subsumption", "agg_sub_ts").
-brk("dominance_why_ghost_unmarked"). brk_kind("dominance_why_ghost_unmarked", switch).
-brk_expects("dominance_why_ghost_unmarked", "agg_sub_why").
-brk("dominance_why_one_member"). brk_kind("dominance_why_one_member", switch).
-brk_expects("dominance_why_one_member", "agg_sub_order_why").
-brk_expects("dominance_why_one_member", "agg_sub_why").
-brk("dominance_why_beaten_off"). brk_kind("dominance_why_beaten_off", switch).
-brk_expects("dominance_why_beaten_off", "agg_sub_order_why").
-brk_expects("dominance_why_beaten_off", "agg_sub_why").
 brk("dominance_whynot_plain"). brk_kind("dominance_whynot_plain", switch).
 brk_expects("dominance_whynot_plain", "agg_sub_order_why").
 brk_expects("dominance_whynot_plain", "agg_sub_why").
 brk_expects("dominance_whynot_plain", "agg_sub_ticks").
-brk("dominance_history_unfounded"). brk_kind("dominance_history_unfounded", switch).
-brk_expects("dominance_history_unfounded", "agg_sub_eval").
-brk("staged_keeps_withdrawn"). brk_kind("staged_keeps_withdrawn", switch).
-brk_expects("staged_keeps_withdrawn", "agg_sub_ticks").
-brk_expects("staged_keeps_withdrawn", "agg_lattice_ticks").
-brk("dominance_self_fault_ignored"). brk_kind("dominance_self_fault_ignored", switch).
-brk_expects("dominance_self_fault_ignored", "agg_sub_holes").
 brk("dominance_whynot_unasked"). brk_kind("dominance_whynot_unasked", switch).
 brk_expects("dominance_whynot_unasked", "agg_sub_why").
 brk("dominance_body_unordered"). brk_kind("dominance_body_unordered", switch).
 brk_expects("dominance_body_unordered", "agg_sub_safety").
 brk("dominance_sub_rel_off"). brk_kind("dominance_sub_rel_off", kernel).
-brk_expects("dominance_sub_rel_off", "agg_sub_strata").
 brk_expects("dominance_sub_rel_off", "agg_sub_safety").
 brk("dominance_two_keys_admitted"). brk_kind("dominance_two_keys_admitted", kernel).
 brk_expects("dominance_two_keys_admitted", "agg_sub_safety").
@@ -1543,36 +982,16 @@ brk("ts_whynot_hole_empty"). brk_kind("ts_whynot_hole_empty", ts).
 brk_expects("ts_whynot_hole_empty", "agg_sugar_why").
 brk_expects("ts_whynot_hole_empty", "agg_sum_why").
 brk_expects("ts_whynot_hole_empty", "agg_minmax_why").
-brk("withdrawn_cell_stale_src"). brk_kind("withdrawn_cell_stale_src", switch).
-brk_expects("withdrawn_cell_stale_src", "agg_lattice_shrug").
-brk("ts_withdrawn_cell_stale_src"). brk_kind("ts_withdrawn_cell_stale_src", ts).
-brk_expects("ts_withdrawn_cell_stale_src", "agg_lattice_shrug").
 brk("why_depth_cut"). brk_kind("why_depth_cut", switch).
 brk_expects("why_depth_cut", "agg_lattice_why").
 brk("ts_why_depth_cut"). brk_kind("ts_why_depth_cut", ts).
 brk_expects("ts_why_depth_cut", "agg_lattice_why").
-brk("agg_reach_whole"). brk_kind("agg_reach_whole", switch).
-brk_expects("agg_reach_whole", "agg_precise_oracle").
-brk_expects("agg_reach_whole", "agg_precise_holes").
-brk("agg_reach_neg_certain"). brk_kind("agg_reach_neg_certain", switch).
-brk_expects("agg_reach_neg_certain", "agg_precise_oracle").
-brk_expects("agg_reach_neg_certain", "agg_precise_holes").
-brk("agg_reach_dedup_any"). brk_kind("agg_reach_dedup_any", switch).
-brk_expects("agg_reach_dedup_any", "agg_precise_oracle").
-brk_expects("agg_reach_dedup_any", "agg_precise_holes").
 brk("agg_reach_bound_any"). brk_kind("agg_reach_bound_any", switch).
 brk_expects("agg_reach_bound_any", "agg_precise_oracle").
 brk_expects("agg_reach_bound_any", "agg_precise_holes").
 brk("agg_reach_sum_zero"). brk_kind("agg_reach_sum_zero", switch).
 brk_expects("agg_reach_sum_zero", "agg_precise_oracle").
 brk_expects("agg_reach_sum_zero", "agg_precise_holes").
-brk("agg_reach_holistic_low_only"). brk_kind("agg_reach_holistic_low_only", switch).
-brk_expects("agg_reach_holistic_low_only", "agg_precise_oracle").
-brk_expects("agg_reach_holistic_low_only", "agg_precise_holes").
-brk("agg_reach_fresh_off"). brk_kind("agg_reach_fresh_off", switch).
-brk_expects("agg_reach_fresh_off", "agg_precise_holes").
-brk("agg_reach_first_only"). brk_kind("agg_reach_first_only", switch).
-brk_expects("agg_reach_first_only", "agg_precise_holes").
 brk("ts_agg_reach_whole"). brk_kind("ts_agg_reach_whole", ts).
 brk_expects("ts_agg_reach_whole", "agg_precise_holes").
 brk("ts_agg_reach_neg_certain"). brk_kind("ts_agg_reach_neg_certain", ts).
@@ -1587,55 +1006,16 @@ brk("ts_agg_reach_holistic_low_only"). brk_kind("ts_agg_reach_holistic_low_only"
 brk_expects("ts_agg_reach_holistic_low_only", "agg_precise_holes").
 brk("ts_agg_reach_fresh_off"). brk_kind("ts_agg_reach_fresh_off", ts).
 brk_expects("ts_agg_reach_fresh_off", "agg_precise_holes").
-brk("ts_agg_reach_first_only"). brk_kind("ts_agg_reach_first_only", ts).
-brk_expects("ts_agg_reach_first_only", "agg_precise_holes").
-brk("agg_reach_neg_fact_ignored"). brk_kind("agg_reach_neg_fact_ignored", switch).
-brk_expects("agg_reach_neg_fact_ignored", "agg_precise_oracle").
-brk_expects("agg_reach_neg_fact_ignored", "agg_precise_holes").
 brk("ts_agg_reach_neg_fact_ignored"). brk_kind("ts_agg_reach_neg_fact_ignored", ts).
 brk_expects("ts_agg_reach_neg_fact_ignored", "agg_precise_holes").
-brk("agg_reach_fault_relabel"). brk_kind("agg_reach_fault_relabel", switch).
-brk_expects("agg_reach_fault_relabel", "agg_precise_holes").
 brk("ts_agg_reach_fault_relabel"). brk_kind("ts_agg_reach_fault_relabel", ts).
 brk_expects("ts_agg_reach_fault_relabel", "agg_precise_holes").
-brk("agg_reach_overflow_kept"). brk_kind("agg_reach_overflow_kept", switch).
-brk_expects("agg_reach_overflow_kept", "agg_precise_holes").
 brk("ts_agg_reach_overflow_kept"). brk_kind("ts_agg_reach_overflow_kept", ts).
 brk_expects("ts_agg_reach_overflow_kept", "agg_precise_holes").
-brk("agg_reach_sum_empty"). brk_kind("agg_reach_sum_empty", switch).
-brk_expects("agg_reach_sum_empty", "agg_precise_oracle").
-brk_expects("agg_reach_sum_empty", "agg_precise_holes").
 brk("ts_agg_reach_sum_empty"). brk_kind("ts_agg_reach_sum_empty", ts).
 brk_expects("ts_agg_reach_sum_empty", "agg_precise_holes").
-brk("agg_reach_alias_first"). brk_kind("agg_reach_alias_first", switch).
-brk_expects("agg_reach_alias_first", "agg_precise_holes").
-brk("ts_agg_reach_alias_first"). brk_kind("ts_agg_reach_alias_first", ts).
-brk_expects("ts_agg_reach_alias_first", "agg_precise_holes").
-brk("agg_reach_redecide"). brk_kind("agg_reach_redecide", switch).
-brk_expects("agg_reach_redecide", "agg_precise_holes").
 brk("ts_agg_reach_redecide"). brk_kind("ts_agg_reach_redecide", ts).
 brk_expects("ts_agg_reach_redecide", "agg_precise_holes").
-brk("agg_reach_unmemo"). brk_kind("agg_reach_unmemo", switch).
-brk_expects("agg_reach_unmemo", "agg_precise_scale").
-brk("ts_agg_reach_unmemo"). brk_kind("ts_agg_reach_unmemo", ts).
-brk_expects("ts_agg_reach_unmemo", "agg_precise_scale").
-brk("label_off"). brk_kind("label_off", switch).
-brk_expects("label_off", "agg_label_holes").
-brk_expects("label_off", "agg_precise_holes").
-brk("label_ex_ignored"). brk_kind("label_ex_ignored", switch).
-brk_expects("label_ex_ignored", "agg_label_holes").
-brk("label_regions_off"). brk_kind("label_regions_off", switch).
-brk_expects("label_regions_off", "agg_label_holes").
-brk("label_correlation_lost"). brk_kind("label_correlation_lost", switch).
-brk_expects("label_correlation_lost", "agg_label_holes").
-brk("label_cap_ignored"). brk_kind("label_cap_ignored", switch).
-brk_expects("label_cap_ignored", "agg_label_cap").
-brk("label_open_correlation"). brk_kind("label_open_correlation", switch).
-brk_expects("label_open_correlation", "agg_precise_holes").
-brk("label_new_anonymous"). brk_kind("label_new_anonymous", switch).
-brk_expects("label_new_anonymous", "agg_precise_holes").
-brk("label_sure_always"). brk_kind("label_sure_always", switch).
-brk_expects("label_sure_always", "agg_label_holes").
 brk("ts_label_off"). brk_kind("ts_label_off", ts).
 brk_expects("ts_label_off", "agg_label_holes").
 brk("ts_label_ex_ignored"). brk_kind("ts_label_ex_ignored", ts).
@@ -1652,124 +1032,18 @@ brk("ts_label_new_anonymous"). brk_kind("ts_label_new_anonymous", ts).
 brk_expects("ts_label_new_anonymous", "agg_precise_holes").
 brk("ts_label_sure_always"). brk_kind("ts_label_sure_always", ts).
 brk_expects("ts_label_sure_always", "agg_label_holes").
-brk("label_by_values_ignored"). brk_kind("label_by_values_ignored", switch).
-brk_expects("label_by_values_ignored", "agg_label_holes").
-brk("ts_label_by_values_ignored"). brk_kind("ts_label_by_values_ignored", ts).
-brk_expects("ts_label_by_values_ignored", "agg_label_holes").
-brk("label_match_unconditional"). brk_kind("label_match_unconditional", switch).
-brk_expects("label_match_unconditional", "agg_label_oracle").
 brk("ts_label_match_unconditional"). brk_kind("ts_label_match_unconditional", ts).
 brk_expects("ts_label_match_unconditional", "agg_label_oracle").
-brk("keep_first_derivation"). brk_kind("keep_first_derivation", switch).
-brk_expects("keep_first_derivation", "agg_member_derivs_state").
-brk_expects("keep_first_derivation", "agg_member_derivs_retract").
-brk_expects("keep_first_derivation", "agg_member_derivs_why").
-brk("retract_alts_unindexed"). brk_kind("retract_alts_unindexed", switch).
-brk_expects("retract_alts_unindexed", "agg_incr_staged_cell").
-brk("why_all_one_derivation"). brk_kind("why_all_one_derivation", switch).
-brk_expects("why_all_one_derivation", "agg_member_derivs_why").
-brk("ts_keep_first_derivation"). brk_kind("ts_keep_first_derivation", ts).
-brk_expects("ts_keep_first_derivation", "agg_member_derivs_state").
 brk("ts_why_all_one_derivation"). brk_kind("ts_why_all_one_derivation", ts).
 brk_expects("ts_why_all_one_derivation", "agg_member_derivs_why").
-brk("cited_past_canonical_only"). brk_kind("cited_past_canonical_only", switch).
-brk_expects("cited_past_canonical_only", "agg_member_derivs_ticks").
 brk("ts_cited_past_canonical_only"). brk_kind("ts_cited_past_canonical_only", ts).
 brk_expects("ts_cited_past_canonical_only", "agg_member_derivs_ticks").
-brk("retract_index_off"). brk_kind("retract_index_off", switch).
-brk_expects("retract_index_off", "agg_incr_staged_cell").
-brk("member_id_position"). brk_kind("member_id_position", switch).
-brk_expects("member_id_position", "agg_incr_sum").
-brk("alg_flags_off"). brk_kind("alg_flags_off", switch).
-brk_expects("alg_flags_off", "agg_incr_sum").
-brk_expects("alg_flags_off", "agg_incr_minmax").
-brk_expects("alg_flags_off", "agg_incr_holistic").
-brk_expects("alg_flags_off", "agg_incr_lattice").
-brk_expects("alg_flags_off", "agg_incr_join").
-brk_expects("alg_flags_off", "agg_incr_sub").
-brk("firing_id_tickless"). brk_kind("firing_id_tickless", switch).
-brk_expects("firing_id_tickless", "agg_incr_lattice").
-brk_expects("firing_id_tickless", "agg_incr_tagc").
-brk("fir_superseded_live"). brk_kind("fir_superseded_live", switch).
-brk_expects("fir_superseded_live", "agg_incr_lattice").
-brk("tag_flags_off"). brk_kind("tag_flags_off", switch).
-brk_expects("tag_flags_off", "agg_incr_tag").
-brk_expects("tag_flags_off", "agg_incr_tagc").
-brk("tag_cell_flag_off"). brk_kind("tag_cell_flag_off", switch).
-brk_expects("tag_cell_flag_off", "agg_incr_tagc").
-brk("widening_flag_off"). brk_kind("widening_flag_off", switch).
-brk_expects("widening_flag_off", "agg_incr_widen").
 brk("ts_stock_stale_holes_kept"). brk_kind("ts_stock_stale_holes_kept", ts).
 brk_expects("ts_stock_stale_holes_kept", "agg_incr_stockholes").
-brk("retract_stacked_cells_kept"). brk_kind("retract_stacked_cells_kept", switch).
-brk_expects("retract_stacked_cells_kept", "agg_incr_stacked").
-brk("retract_stacked_one_level"). brk_kind("retract_stacked_one_level", switch).
-brk_expects("retract_stacked_one_level", "agg_incr_stacked").
-brk("stale_holes_kept"). brk_kind("stale_holes_kept", switch).
-brk_expects("stale_holes_kept", "agg_incr_stale").
-brk("ds_seal_early"). brk_kind("ds_seal_early", switch).
-brk_expects("ds_seal_early", "agg_datastrat_eval").
-brk_expects("ds_seal_early", "agg_datastrat_tree").
-brk_expects("ds_seal_early", "agg_datastrat_tick").
-brk_expects("ds_seal_early", "agg_datastrat_holes").
-brk("ds_layer_flat"). brk_kind("ds_layer_flat", switch).
-brk_expects("ds_layer_flat", "agg_datastrat_eval").
-brk_expects("ds_layer_flat", "agg_datastrat_tree").
 brk("ds_cycle_unseen"). brk_kind("ds_cycle_unseen", switch).
 brk_expects("ds_cycle_unseen", "agg_datastrat_cycle").
-brk("ds_no_demote"). brk_kind("ds_no_demote", switch).
-brk_expects("ds_no_demote", "agg_datastrat_eval").
-brk_expects("ds_no_demote", "agg_datastrat_tree").
 brk("ds_barred_ignored"). brk_kind("ds_barred_ignored", switch).
 brk_expects("ds_barred_ignored", "agg_datastrat_cycle").
-brk("ds_wild_keys"). brk_kind("ds_wild_keys", switch).
-brk_expects("ds_wild_keys", "agg_datastrat_eval").
-brk_expects("ds_wild_keys", "agg_datastrat_tree").
-brk("ds_builtin_dead"). brk_kind("ds_builtin_dead", switch).
-brk_expects("ds_builtin_dead", "agg_datastrat_eval").
-brk("ds_hole_uncarried"). brk_kind("ds_hole_uncarried", switch).
-brk_expects("ds_hole_uncarried", "agg_datastrat_holes").
-brk("ds_comps_unordered"). brk_kind("ds_comps_unordered", switch).
-brk_expects("ds_comps_unordered", "agg_datastrat_two").
-brk("ds_neg_invisible"). brk_kind("ds_neg_invisible", switch).
-brk_expects("ds_neg_invisible", "agg_datastrat_neg").
-brk_expects("ds_neg_invisible", "agg_datastrat_cycle").
-brk("ds_closed_agg_unbound"). brk_kind("ds_closed_agg_unbound", switch).
-brk_expects("ds_closed_agg_unbound", "agg_datastrat_keys").
-brk("ds_in_undecided"). brk_kind("ds_in_undecided", switch).
-brk_expects("ds_in_undecided", "agg_datastrat_keys").
-brk("ds_group_whole"). brk_kind("ds_group_whole", switch).
-brk_expects("ds_group_whole", "agg_datastrat_groups").
-brk_expects("ds_group_whole", "agg_datastrat_cycle").
-brk("ds_group_resealed"). brk_kind("ds_group_resealed", switch).
-brk_expects("ds_group_resealed", "agg_datastrat_groups").
-brk("ds_ground_unreleased"). brk_kind("ds_ground_unreleased", switch).
-brk_expects("ds_ground_unreleased", "agg_datastrat_groups").
-brk("ds_layer_fires_whole"). brk_kind("ds_layer_fires_whole", switch).
-brk_expects("ds_layer_fires_whole", "agg_datastrat_chain").
-brk("ds_layer_refires"). brk_kind("ds_layer_refires", switch).
-brk_expects("ds_layer_refires", "agg_datastrat_budget").
-brk("ds_wide_unlisted"). brk_kind("ds_wide_unlisted", switch).
-brk_expects("ds_wide_unlisted", "agg_datastrat_wide").
-brk("ds_hold_grouped"). brk_kind("ds_hold_grouped", switch).
-brk_expects("ds_hold_grouped", "agg_datastrat_elems").
-brk("ds_any_writable"). brk_kind("ds_any_writable", switch).
-brk_expects("ds_any_writable", "agg_datastrat_wide").
-brk("ds_layer_unfired"). brk_kind("ds_layer_unfired", switch).
-brk_expects("ds_layer_unfired", "agg_datastrat_eval").
-brk("ds_any_printed_raw"). brk_kind("ds_any_printed_raw", switch).
-brk_expects("ds_any_printed_raw", "agg_datastrat_mark").
-brk("ds_spread_uncarried"). brk_kind("ds_spread_uncarried", switch).
-brk_expects("ds_spread_uncarried", "agg_datastrat_below").
-brk_expects("ds_spread_uncarried", "agg_datastrat_below_sum").
-brk("retract_thr_cells_kept"). brk_kind("retract_thr_cells_kept", switch).
-brk_expects("retract_thr_cells_kept", "agg_incr_thr").
-brk("retract_thr_unclosed"). brk_kind("retract_thr_unclosed", switch).
-brk_expects("retract_thr_unclosed", "agg_incr_thr_after").
-brk("restage_dead_kept"). brk_kind("restage_dead_kept", switch).
-brk_expects("restage_dead_kept", "agg_incr_staged").
-brk("restage_first_wins"). brk_kind("restage_first_wins", switch).
-brk_expects("restage_first_wins", "agg_incr_staged").
 brk("ts_ds_seal_early"). brk_kind("ts_ds_seal_early", ts).
 brk_expects("ts_ds_seal_early", "agg_datastrat_eval").
 brk_expects("ts_ds_seal_early", "agg_datastrat_tree").
@@ -1801,8 +1075,6 @@ brk("ts_ds_group_resealed"). brk_kind("ts_ds_group_resealed", ts).
 brk_expects("ts_ds_group_resealed", "agg_datastrat_groups").
 brk("ts_ds_ground_unreleased"). brk_kind("ts_ds_ground_unreleased", ts).
 brk_expects("ts_ds_ground_unreleased", "agg_datastrat_groups").
-brk("ts_ds_layer_fires_whole"). brk_kind("ts_ds_layer_fires_whole", ts).
-brk_expects("ts_ds_layer_fires_whole", "agg_datastrat_chain").
 brk("ts_ds_layer_refires"). brk_kind("ts_ds_layer_refires", ts).
 brk_expects("ts_ds_layer_refires", "agg_datastrat_budget").
 brk("ts_ds_wide_unlisted"). brk_kind("ts_ds_wide_unlisted", ts).
@@ -1820,7 +1092,6 @@ brk_expects("ts_ds_spread_uncarried", "agg_datastrat_below").
 brk_expects("ts_ds_spread_uncarried", "agg_datastrat_below_sum").
 brk("rank_dir_ignored"). brk_kind("rank_dir_ignored", switch).
 brk_expects("rank_dir_ignored", "agg_rank_tuple_eval").
-brk_expects("rank_dir_ignored", "agg_rank_tuple_witness").
 brk_expects("rank_dir_ignored", "agg_rank_tuple_holes").
 brk("rank_first_key_only"). brk_kind("rank_first_key_only", switch).
 brk_expects("rank_first_key_only", "agg_rank_tuple_eval").
@@ -1829,12 +1100,6 @@ brk_expects("rank_kind_order", "agg_rank_tuple_eval").
 brk("rank_tuple_insertion"). brk_kind("rank_tuple_insertion", switch).
 brk_expects("rank_tuple_insertion", "agg_rank_tuple_eval").
 brk_expects("rank_tuple_insertion", "agg_rank_tuple_witness").
-brk("rank_members_unordered"). brk_kind("rank_members_unordered", switch).
-brk_expects("rank_members_unordered", "agg_rank_tuple_witness").
-brk("rank_share_coarse"). brk_kind("rank_share_coarse", switch).
-brk_expects("rank_share_coarse", "agg_rank_tuple_eval").
-brk("rank_reach_blind"). brk_kind("rank_reach_blind", switch).
-brk_expects("rank_reach_blind", "agg_rank_tuple_holes").
 brk("rank_compound_key"). brk_kind("rank_compound_key", switch).
 brk_expects("rank_compound_key", "agg_rank_tuple_eval").
 brk("rank_door_subject_wrapped"). brk_kind("rank_door_subject_wrapped", switch).
@@ -1843,9 +1108,6 @@ brk("rank_door_key_compound"). brk_kind("rank_door_key_compound", switch).
 brk_expects("rank_door_key_compound", "agg_rank_tuple_safety").
 brk("phrase_rank_dir_dropped"). brk_kind("phrase_rank_dir_dropped", switch).
 brk_expects("phrase_rank_dir_dropped", "agg_rank_tuple_phrase").
-brk("rank_arity_unchecked"). brk_kind("rank_arity_unchecked", kernel).
-brk_expects("rank_arity_unchecked", "agg_rank_tuple_safety").
-brk_expects("rank_arity_unchecked", "agg_holistic_safety").
 brk("ts_rank_dir_ignored"). brk_kind("ts_rank_dir_ignored", ts).
 brk_expects("ts_rank_dir_ignored", "agg_rank_tuple_eval").
 brk("ts_rank_kind_order"). brk_kind("ts_rank_kind_order", ts).
@@ -1862,40 +1124,17 @@ brk("ts_rank_share_coarse"). brk_kind("ts_rank_share_coarse", ts).
 brk_expects("ts_rank_share_coarse", "agg_rank_tuple_eval").
 brk("reader_rank_dir_dropped"). brk_kind("reader_rank_dir_dropped", file).
 brk_expects("reader_rank_dir_dropped", "agg_rank_tuple_phrase").
-brk("witness_by_signature"). brk_kind("witness_by_signature", switch).
-brk_expects("witness_by_signature", "why_height").
-brk_expects("witness_by_signature", "why_forest").
 brk("ts_witness_by_signature"). brk_kind("ts_witness_by_signature", ts).
 brk_expects("ts_witness_by_signature", "why_height").
 brk_expects("ts_witness_by_signature", "why_forest").
-brk("why_all_one_tree"). brk_kind("why_all_one_tree", switch).
-brk_expects("why_all_one_tree", "why_height").
-brk_expects("why_all_one_tree", "why_forest").
 brk("ts_why_all_one_tree"). brk_kind("ts_why_all_one_tree", ts).
 brk_expects("ts_why_all_one_tree", "why_height").
 brk_expects("ts_why_all_one_tree", "why_forest").
-brk("why_hint_missing"). brk_kind("why_hint_missing", switch).
-brk_expects("why_hint_missing", "why_height").
-brk_expects("why_hint_missing", "why_forest").
 brk("ts_why_hint_missing"). brk_kind("ts_why_hint_missing", ts).
 brk_expects("ts_why_hint_missing", "why_height").
 brk_expects("ts_why_hint_missing", "why_forest").
-brk("why_base_circle"). brk_kind("why_base_circle", switch).
-brk_expects("why_base_circle", "why_base").
 brk("ts_why_base_circle"). brk_kind("ts_why_base_circle", ts).
 brk_expects("ts_why_base_circle", "why_base").
-brk("label_known_apart"). brk_kind("label_known_apart", switch).
-brk_expects("label_known_apart", "agg_label_sound").
-brk("label_join_certain"). brk_kind("label_join_certain", switch).
-brk_expects("label_join_certain", "agg_label_sound").
-brk("label_join_ex_ignored"). brk_kind("label_join_ex_ignored", switch).
-brk_expects("label_join_ex_ignored", "agg_label_sound").
-brk("label_ex_elsewhere_ignored"). brk_kind("label_ex_elsewhere_ignored", switch).
-brk_expects("label_ex_elsewhere_ignored", "agg_label_sound").
-brk("label_fault_anywhere"). brk_kind("label_fault_anywhere", switch).
-brk_expects("label_fault_anywhere", "agg_label_sound").
-brk("label_holistic_off"). brk_kind("label_holistic_off", switch).
-brk_expects("label_holistic_off", "agg_label_holes").
 brk("ts_label_holistic_off"). brk_kind("ts_label_holistic_off", ts).
 brk_expects("ts_label_holistic_off", "agg_label_holes").
 brk("ts_label_known_apart"). brk_kind("ts_label_known_apart", ts).
@@ -1911,20 +1150,9 @@ brk_expects("ts_label_fault_anywhere", "agg_label_sound").
 brk("function_unread"). brk_kind("function_unread", switch).
 brk_expects("function_unread", "ds_function_syntax").
 brk_expects("function_unread", "ds_function_holds").
-brk("function_value_unread"). brk_kind("function_value_unread", switch).
-brk_expects("function_value_unread", "ds_function_holds").
-brk_expects("function_value_unread", "ds_function_tick").
 brk("function_check_off"). brk_kind("function_check_off", switch).
 brk_expects("function_check_off", "ds_function_holds").
 brk_expects("function_check_off", "ds_function_tick").
-brk("function_book_ignored"). brk_kind("function_book_ignored", switch).
-brk_expects("function_book_ignored", "ds_function_holds").
-brk("function_tick_unchecked"). brk_kind("function_tick_unchecked", switch).
-brk_expects("function_tick_unchecked", "ds_function_tick").
-brk("function_dirty_cleared_first"). brk_kind("function_dirty_cleared_first", switch).
-brk_expects("function_dirty_cleared_first", "ds_function_holds").
-brk("function_retract_clean"). brk_kind("function_retract_clean", switch).
-brk_expects("function_retract_clean", "ds_function_retract").
 brk("ts_function_dirty_cleared"). brk_kind("ts_function_dirty_cleared", ts).
 brk_expects("ts_function_dirty_cleared", "ds_function_holds").
 brk_expects("ts_function_dirty_cleared", "ds_function_tick").
@@ -1983,72 +1211,11 @@ brk("tree_arity_unchecked"). brk_kind("tree_arity_unchecked", switch).
 brk_expects("tree_arity_unchecked", "ds_tree_syntax").
 brk("tree_closure_head_open"). brk_kind("tree_closure_head_open", switch).
 brk_expects("tree_closure_head_open", "ds_tree_syntax").
-brk("tree_lowering_base_only"). brk_kind("tree_lowering_base_only", switch).
-brk_expects("tree_lowering_base_only", "ds_tree_holds").
-brk_expects("tree_lowering_base_only", "ds_tree_syntax").
 brk("tree_check_off"). brk_kind("tree_check_off", switch).
 brk_expects("tree_check_off", "ds_tree_holds").
 brk_expects("tree_check_off", "ds_tree_tick").
 brk_expects("tree_check_off", "ds_tree_retract").
 brk_expects("tree_check_off", "ds_tree_wall").
-brk("tree_parents_unjudged"). brk_kind("tree_parents_unjudged", switch).
-brk_expects("tree_parents_unjudged", "ds_tree_holds").
-brk("tree_cycle_unchecked"). brk_kind("tree_cycle_unchecked", switch).
-brk_expects("tree_cycle_unchecked", "ds_tree_holds").
-brk("tree_book_ignored"). brk_kind("tree_book_ignored", switch).
-brk_expects("tree_book_ignored", "ds_tree_holds").
-brk("tree_tick_unchecked"). brk_kind("tree_tick_unchecked", switch).
-brk_expects("tree_tick_unchecked", "ds_tree_tick").
-brk("vclosure_nonstrict"). brk_kind("vclosure_nonstrict", switch).
-brk_expects("vclosure_nonstrict", "ds_tree_sealed").
-brk("vclosure_descendants_short"). brk_kind("vclosure_descendants_short", switch).
-brk_expects("vclosure_descendants_short", "ds_tree_sealed").
-brk("vclosure_ancestors_short"). brk_kind("vclosure_ancestors_short", switch).
-brk_expects("vclosure_ancestors_short", "ds_tree_sealed").
-brk("vclosure_stale_forest"). brk_kind("vclosure_stale_forest", switch).
-brk_expects("vclosure_stale_forest", "ds_tree_sealed").
-brk("vclosure_book_merged"). brk_kind("vclosure_book_merged", switch).
-brk_expects("vclosure_book_merged", "ds_tree_sealed").
-brk("vclosure_premise_untagged"). brk_kind("vclosure_premise_untagged", switch).
-brk_expects("vclosure_premise_untagged", "ds_tree_explain").
-brk_expects("vclosure_premise_untagged", "ds_tree_sealed").
-brk("vclosure_why_absent"). brk_kind("vclosure_why_absent", switch).
-brk_expects("vclosure_why_absent", "ds_tree_explain").
-brk("vclosure_derive_always_step"). brk_kind("vclosure_derive_always_step", switch).
-brk_expects("vclosure_derive_always_step", "ds_tree_explain").
-brk("sealed_edit_blind"). brk_kind("sealed_edit_blind", switch).
-brk_expects("sealed_edit_blind", "sealed_retract").
-brk("vclosure_row_written_twice"). brk_kind("vclosure_row_written_twice", switch).
-brk_expects("vclosure_row_written_twice", "ds_tree_explain").
-brk("vclosure_demand_unread"). brk_kind("vclosure_demand_unread", switch).
-brk_expects("vclosure_demand_unread", "ds_tree_demand_edge").
-brk("vclosure_restore_unengaged"). brk_kind("vclosure_restore_unengaged", switch).
-brk_expects("vclosure_restore_unengaged", "ds_tree_sealed").
-brk_expects("vclosure_restore_unengaged", "ds_tree_explain").
-brk("vclosure_neg_inverted"). brk_kind("vclosure_neg_inverted", switch).
-brk_expects("vclosure_neg_inverted", "ds_tree_sealed").
-brk("vclosure_unbound_cheap"). brk_kind("vclosure_unbound_cheap", switch).
-brk_expects("vclosure_unbound_cheap", "ds_tree_plan_strata").
-brk("vclosure_rows_unpublished"). brk_kind("vclosure_rows_unpublished", switch).
-brk_expects("vclosure_rows_unpublished", "ds_tree_sealed").
-brk("vclosure_prov_read_ignored"). brk_kind("vclosure_prov_read_ignored", switch).
-brk_expects("vclosure_prov_read_ignored", "ds_tree_prov_read").
-brk("vclosure_wit_unwritten"). brk_kind("vclosure_wit_unwritten", switch).
-brk_expects("vclosure_wit_unwritten", "ds_tree_holds").
-brk_expects("vclosure_wit_unwritten", "ds_tree_explain_kept").
-brk("vclosure_prov_unsettled"). brk_kind("vclosure_prov_unsettled", switch).
-brk_expects("vclosure_prov_unsettled", "ds_tree_holds").
-brk_expects("vclosure_prov_unsettled", "ds_tree_explain_kept").
-brk("vclosure_height_zero"). brk_kind("vclosure_height_zero", switch).
-brk_expects("vclosure_height_zero", "ds_tree_explain_kept").
-brk("vclosure_past_row_present"). brk_kind("vclosure_past_row_present", switch).
-brk_expects("vclosure_past_row_present", "ds_tree_tick_staged").
-brk("cited_past_vrow_skipped"). brk_kind("cited_past_vrow_skipped", switch).
-brk_expects("cited_past_vrow_skipped", "ds_tree_tick_staged_retain").
-brk("vclosure_unknown_row_absent"). brk_kind("vclosure_unknown_row_absent", switch).
-brk_expects("vclosure_unknown_row_absent", "ds_tree_unknown_edge").
-brk("vclosure_restore_keys_unread"). brk_kind("vclosure_restore_keys_unread", switch).
-brk_expects("vclosure_restore_keys_unread", "ds_tree_explain_kept").
 brk("phrase_tree_closure_lost"). brk_kind("phrase_tree_closure_lost", switch).
 brk_expects("phrase_tree_closure_lost", "ds_tree_phrase").
 brk("ring1_tree_unread"). brk_kind("ring1_tree_unread", file).
@@ -2071,60 +1238,6 @@ brk("ts_tree_arity_unchecked"). brk_kind("ts_tree_arity_unchecked", ts).
 brk_expects("ts_tree_arity_unchecked", "ds_tree_syntax").
 brk("ts_tree_closure_row_unwritten"). brk_kind("ts_tree_closure_row_unwritten", ts).
 brk_expects("ts_tree_closure_row_unwritten", "ds_tree_syntax").
-brk("add_demand_kept"). brk_kind("add_demand_kept", switch).
-brk_expects("add_demand_kept", "addition_demand").
-brk("add_closure_unpaired"). brk_kind("add_closure_unpaired", switch).
-brk_expects("add_closure_unpaired", "addition_closure").
-brk("promoted_tick_scope_kept"). brk_kind("promoted_tick_scope_kept", switch).
-brk_expects("promoted_tick_scope_kept", "addition_promoted").
-brk("add_base_firings_kept"). brk_kind("add_base_firings_kept", switch).
-brk_expects("add_base_firings_kept", "addition_base").
-brk("refire_lattice_unclosed"). brk_kind("refire_lattice_unclosed", switch).
-brk_expects("refire_lattice_unclosed", "addition_lattice").
-brk("add_negation_reset"). brk_kind("add_negation_reset", switch).
-brk_expects("add_negation_reset", "addition_negation").
-brk("add_fresh_negation_reset"). brk_kind("add_fresh_negation_reset", switch).
-brk_expects("add_fresh_negation_reset", "addition_negation").
-brk("add_lost_unseeded"). brk_kind("add_lost_unseeded", switch).
-brk_expects("add_lost_unseeded", "addition_negation").
-brk("add_reset_after"). brk_kind("add_reset_after", switch).
-brk_expects("add_reset_after", "addition_reads_agg").
-brk("add_dirty_negation_kept"). brk_kind("add_dirty_negation_kept", switch).
-brk_expects("add_dirty_negation_kept", "addition_lattice").
-brk("add_demand_unreached_dropped"). brk_kind("add_demand_unreached_dropped", switch).
-brk_expects("add_demand_unreached_dropped", "addition_demand").
-brk("add_seal_hole_refused"). brk_kind("add_seal_hole_refused", switch).
-brk_expects("add_seal_hole_refused", "addition_sealed").
-brk("closure_base_walked"). brk_kind("closure_base_walked", switch).
-brk_expects("closure_base_walked", "closure_base_fact_strata").
-brk("add_staged_cells_kept"). brk_kind("add_staged_cells_kept", switch).
-brk_expects("add_staged_cells_kept", "addition_staged_agg").
-brk("add_closure_lowered_unnoted"). brk_kind("add_closure_lowered_unnoted", switch).
-brk_expects("add_closure_lowered_unnoted", "addition_closure_row").
-brk("add_lower_unfollowed"). brk_kind("add_lower_unfollowed", switch).
-brk_expects("add_lower_unfollowed", "addition_lower_member").
-brk("add_hol_shared_kept"). brk_kind("add_hol_shared_kept", switch).
-brk_expects("add_hol_shared_kept", "addition_holistic").
-brk("add_ledger_reader_kept"). brk_kind("add_ledger_reader_kept", switch).
-brk_expects("add_ledger_reader_kept", "addition_derived_by").
-brk("add_fault_hole_refused"). brk_kind("add_fault_hole_refused", switch).
-brk_expects("add_fault_hole_refused", "addition_fault").
-brk("add_dominance_refused"). brk_kind("add_dominance_refused", switch).
-brk_expects("add_dominance_refused", "addition_dominance").
-brk("add_dominance_rule_unmarked"). brk_kind("add_dominance_rule_unmarked", switch).
-brk_expects("add_dominance_rule_unmarked", "addition_dominance").
-brk("add_join_refused"). brk_kind("add_join_refused", switch).
-brk_expects("add_join_refused", "addition_join").
-brk("add_join_contribs_kept"). brk_kind("add_join_contribs_kept", switch).
-brk_expects("add_join_contribs_kept", "addition_join").
-brk("add_tag_count_refused"). brk_kind("add_tag_count_refused", switch).
-brk_expects("add_tag_count_refused", "addition_tagc").
-brk("add_promoted_unnoted"). brk_kind("add_promoted_unnoted", switch).
-brk_expects("add_promoted_unnoted", "addition_promoted").
-brk("add_threshold_closed_early"). brk_kind("add_threshold_closed_early", switch).
-brk_expects("add_threshold_closed_early", "addition_threshold").
-brk("add_trees_dropped"). brk_kind("add_trees_dropped", switch).
-brk_expects("add_trees_dropped", "addition_tree").
 brk("concat_deep"). brk_kind("concat_deep", file).
 brk_expects("concat_deep", "concat_value").
 brk("concat_cap_wide"). brk_kind("concat_cap_wide", file).
@@ -2153,12 +1266,6 @@ brk("concat_summary_leaks"). brk_kind("concat_summary_leaks", file).
 brk_expects("concat_summary_leaks", "concat_value").
 brk("concat_untextable_part"). brk_kind("concat_untextable_part", file).
 brk_expects("concat_untextable_part", "concat_value").
-brk("snapshot_drops_a_fact"). brk_kind("snapshot_drops_a_fact", switch).
-brk_expects("snapshot_drops_a_fact", "snapshot_round_trip").
-brk("snapshot_drops_ghosts"). brk_kind("snapshot_drops_ghosts", switch).
-brk_expects("snapshot_drops_ghosts", "snapshot_round_trip").
-brk("snapshot_reads_no_tick"). brk_kind("snapshot_reads_no_tick", switch).
-brk_expects("snapshot_reads_no_tick", "snapshot_round_trip").
 brk("kept_stale_files"). brk_kind("kept_stale_files", switch).
 brk_expects("kept_stale_files", "kept_rule").
 brk_expects("kept_stale_files", "kept_boot").
@@ -2178,8 +1285,6 @@ brk("kept_stamp_mtime"). brk_kind("kept_stamp_mtime", switch).
 brk_expects("kept_stamp_mtime", "kept_touched").
 brk("kept_key_ignores_walls"). brk_kind("kept_key_ignores_walls", switch).
 brk_expects("kept_key_ignores_walls", "kept_implicit_walls").
-brk("memory_wall_sparse"). brk_kind("memory_wall_sparse", switch).
-brk_expects("memory_wall_sparse", "memory_wall").
 brk("kept_verbs_compute"). brk_kind("kept_verbs_compute", switch).
 brk_expects("kept_verbs_compute", "kept_implicit").
 brk("kept_load_reads_cache"). brk_kind("kept_load_reads_cache", switch).
@@ -2188,42 +1293,10 @@ brk("kept_cap_ignored"). brk_kind("kept_cap_ignored", switch).
 brk_expects("kept_cap_ignored", "kept_cap").
 brk("kept_write_unbounded"). brk_kind("kept_write_unbounded", switch).
 brk_expects("kept_write_unbounded", "kept_bound").
-brk("disk_wall_ignored"). brk_kind("disk_wall_ignored", switch).
-brk_expects("disk_wall_ignored", "disk_go_on").
-brk("disk_resume_from_scratch"). brk_kind("disk_resume_from_scratch", switch).
-brk_expects("disk_resume_from_scratch", "disk_go_on").
 brk("kept_shared_temp"). brk_kind("kept_shared_temp", switch).
 brk_expects("kept_shared_temp", "kept_concurrent").
-brk("retract_unrederived"). brk_kind("retract_unrederived", switch).
-brk_expects("retract_unrederived", "set_base_made").
-brk("overdelete_judged_kept"). brk_kind("overdelete_judged_kept", switch).
-brk_expects("overdelete_judged_kept", "set_random").
-brk("overdelete_kept_by_own_component"). brk_kind("overdelete_kept_by_own_component", switch).
-brk_expects("overdelete_kept_by_own_component", "set_random").
-brk("withdraw_all_rows_kept"). brk_kind("withdraw_all_rows_kept", switch).
-brk_expects("withdraw_all_rows_kept", "set_tree").
-brk("retract_set_unpropagated"). brk_kind("retract_set_unpropagated", switch).
-brk_expects("retract_set_unpropagated", "set_random").
-brk("retract_rederive_all"). brk_kind("retract_rederive_all", switch).
-brk_expects("retract_rederive_all", "set_js_steps").
-brk("citers_unkept"). brk_kind("citers_unkept", switch).
-brk_expects("citers_unkept", "set_js_steps").
-brk("vciters_unkept"). brk_kind("vciters_unkept", switch).
-brk_expects("vciters_unkept", "set_tree").
-brk("vclosure_prov_unbuilt"). brk_kind("vclosure_prov_unbuilt", switch).
-brk_expects("vclosure_prov_unbuilt", "set_js_steps").
-brk("vclosure_gone_rows_kept"). brk_kind("vclosure_gone_rows_kept", switch).
-brk_expects("vclosure_gone_rows_kept", "set_tree").
-brk("vclosure_removed_edge_kept"). brk_kind("vclosure_removed_edge_kept", switch).
-brk_expects("vclosure_removed_edge_kept", "set_tree").
-brk("vclosure_reader_seen_kept"). brk_kind("vclosure_reader_seen_kept", switch).
-brk_expects("vclosure_reader_seen_kept", "set_tree").
-brk("retract_tree_refused"). brk_kind("retract_tree_refused", switch).
-brk_expects("retract_tree_refused", "set_js").
 brk("kept_orphans_ignored"). brk_kind("kept_orphans_ignored", switch).
 brk_expects("kept_orphans_ignored", "kept_series").
-brk("kept_orphans_swept_late"). brk_kind("kept_orphans_swept_late", switch).
-brk_expects("kept_orphans_swept_late", "kept_series").
 brk("scan_previous_ignored"). brk_kind("scan_previous_ignored", switch).
 brk_expects("scan_previous_ignored", "kept_rename").
 brk("scan_inherited_answers_fresh"). brk_kind("scan_inherited_answers_fresh", switch).
@@ -2231,265 +1304,121 @@ brk_expects("scan_inherited_answers_fresh", "kept_rename").
 
 switch_site("adapter_lost_answered", "rust/rofl/src/adapter.rs").
 switch_site("adapter_one_call_per_want", "rust/rofl/src/adapter.rs").
-switch_site("add_base_firings_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_closure_lowered_unnoted", "rust/rofl/src/engine.rs").
-switch_site("add_closure_unpaired", "rust/rofl/src/engine/addition.rs").
-switch_site("add_demand_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_demand_unreached_dropped", "rust/rofl/src/engine/addition.rs").
-switch_site("add_dirty_negation_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_dominance_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("add_dominance_rule_unmarked", "rust/rofl/src/engine/addition.rs").
-switch_site("add_fault_hole_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("add_fresh_negation_reset", "rust/rofl/src/engine/addition.rs").
-switch_site("add_hol_shared_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_join_contribs_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_join_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("add_ledger_reader_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_lost_unseeded", "rust/rofl/src/engine/addition.rs").
-switch_site("add_lower_unfollowed", "rust/rofl/src/engine/addition.rs").
-switch_site("add_negation_reset", "rust/rofl/src/engine/addition.rs").
-switch_site("add_promoted_unnoted", "rust/rofl/src/store.rs").
-switch_site("add_reset_after", "rust/rofl/src/engine/addition.rs").
-switch_site("add_seal_hole_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("add_staged_cells_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("add_tag_count_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("add_threshold_closed_early", "rust/rofl/src/engine/addition.rs").
-switch_site("add_trees_dropped", "rust/rofl/src/engine/vclosure.rs").
-switch_site("agg_reach_alias_first", "rust/rofl/src/engine.rs").
 switch_site("agg_reach_bound_any", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_dedup_any", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_fault_relabel", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_first_only", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_fresh_off", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_holistic_low_only", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_neg_certain", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_neg_fact_ignored", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_overflow_kept", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_redecide", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_sum_empty", "rust/rofl/src/engine.rs").
+switch_site("agg_reach_bound_any", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_reach_sum_zero", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_unmemo", "rust/rofl/src/engine.rs").
-switch_site("agg_reach_whole", "rust/rofl/src/engine.rs").
-switch_site("agg_seal_at_wall", "rust/rofl/src/engine.rs").
-switch_site("alg_flags_off", "rust/rofl/src/cell.rs").
-switch_site("and_tie_last", "rust/rofl/src/cell.rs").
+switch_site("agg_reach_sum_zero", "rust/rofl/src/mesh/eval.rs").
+switch_site("agg_recursion_admitted", "rust/rofl/src/engine.rs").
+switch_site("agg_recursion_admitted", "rust/rofl/src/mesh/plan.rs").
 switch_site("args_are_expressions", "rust/rofl/src/rofl_parse.rs").
 switch_site("arith_wraps", "rust/rofl/src/engine.rs").
-switch_site("ask_dedup_scan", "rust/rofl/src/session.rs").
-switch_site("ask_sealed_answers", "rust/rofl/src/session.rs").
-switch_site("ask_store_only", "rust/rofl/src/session.rs").
-switch_site("ask_wall_errors", "rust/rofl/src/session.rs").
-switch_site("ask_wall_unnamed", "rust/rofl/src/session.rs").
-switch_site("asked_answers_kept", "rust/rofl/src/engine.rs").
-switch_site("asked_partial_unnamed", "rust/rofl/src/engine.rs").
-switch_site("asked_unholed", "rust/rofl/src/engine.rs").
+switch_site("arith_wraps", "rust/rofl/src/mesh/eval.rs").
 switch_site("asks_aggregate_cut", "rust/rofl/src/engine.rs").
-switch_site("asks_blind_asked", "rust/rofl/src/engine.rs").
 switch_site("asks_blind_reflection", "rust/rofl/src/engine.rs").
 switch_site("asks_demand_asked", "rust/rofl/src/engine.rs").
 switch_site("asks_derived_by_plain", "rust/rofl/src/engine.rs").
 switch_site("asks_derived_by_unnamed", "rust/rofl/src/engine.rs").
 switch_site("asks_derived_ignored", "rust/rofl/src/engine.rs").
 switch_site("asks_dominance_reads", "rust/rofl/src/engine.rs").
-switch_site("asks_explain_rule_unasked", "rust/rofl/src/engine.rs").
 switch_site("asks_explain_unasked", "rust/rofl/src/engine.rs").
 switch_site("asks_hole_asked", "rust/rofl/src/engine.rs").
 switch_site("asks_kernel_heads_cut", "rust/rofl/src/engine.rs").
 switch_site("asks_negation_cut", "rust/rofl/src/engine.rs").
 switch_site("asks_refusals_cut", "rust/rofl/src/engine.rs").
-switch_site("asks_retract_unread", "rust/rofl/src/session.rs").
-switch_site("below_drops_concluded_input", "rust/rofl/src/session.rs").
-switch_site("below_drops_shrugs", "rust/rofl/src/session.rs").
+switch_site("below_drops_unknown", "rust/rofl/src/mesh/wfs.rs").
 switch_site("below_drops_unknown", "rust/rofl/src/session.rs").
-switch_site("below_feeds_declarations", "rust/rofl/src/session.rs").
-switch_site("below_paradox_meta_off", "rust/rofl/src/engine.rs").
-switch_site("best_all", "rust/rofl/src/engine.rs").
 switch_site("bitor_and", "rust/rofl/src/cell.rs").
+switch_site("bitor_and", "rust/rofl/src/mesh/join.rs").
 switch_site("book", "rust/rofl/src/reflect.rs").
 switch_site("carried_cells_unreflected", "rust/rofl/src/engine.rs").
+switch_site("carried_cells_unreflected", "rust/rofl/src/mesh/mod.rs").
 switch_site("carry_broken_settles", "rust/rofl/src/engine.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/engine.rs").
-switch_site("carry_into_lattice", "rust/rofl/src/engine.rs").
-switch_site("carry_unwalled", "rust/rofl/src/engine.rs").
-switch_site("carry_why_present", "rust/rofl/src/engine.rs").
-switch_site("cell_untimed", "rust/rofl/src/engine.rs").
-switch_site("cell_untimed", "rust/rofl/src/store.rs").
-switch_site("cell_why_present", "rust/rofl/src/engine.rs").
-switch_site("cited_past_canonical_only", "rust/rofl/src/engine.rs").
-switch_site("cited_past_vrow_skipped", "rust/rofl/src/engine.rs").
-switch_site("citers_begun_beside_kept", "rust/rofl/src/engine.rs").
-switch_site("citers_unkept", "rust/rofl/src/store.rs").
-switch_site("closure_base_walked", "rust/rofl/src/engine.rs").
+switch_site("carry_drops_hole", "rust/rofl/src/mesh/eval.rs").
+switch_site("carry_drops_hole", "rust/rofl/src/mesh/mod.rs").
 switch_site("count_carrier_open", "rust/rofl/src/cell.rs").
+switch_site("count_carrier_open", "rust/rofl/src/mesh/eval.rs").
 switch_site("count_demand_admitted", "rust/rofl/src/engine.rs").
 switch_site("count_firing_premises_only", "rust/rofl/src/tag.rs").
 switch_site("count_firing_rule_only", "rust/rofl/src/tag.rs").
 switch_site("count_folds_max", "rust/rofl/src/tag.rs").
 switch_site("count_unranked", "rust/rofl/src/engine.rs").
-switch_site("count_why_plain", "rust/rofl/src/engine.rs").
 switch_site("count_whynot_plain", "rust/rofl/src/engine.rs").
 switch_site("counting_recursion_admitted", "rust/rofl/src/engine.rs").
+switch_site("counting_recursion_admitted", "rust/rofl/src/mesh/world.rs").
 switch_site("cut_carry_unrenewed", "rust/rofl/src/engine.rs").
-switch_site("cut_fallback_off", "rust/rofl/src/engine.rs").
-switch_site("decl_row_skipped", "rust/rofl/src/engine.rs").
-switch_site("delta_first_off", "rust/rofl/src/engine/joinplan.rs").
-switch_site("delta_first_overrun_holes", "rust/rofl/src/engine.rs").
-switch_site("delta_first_spread", "rust/rofl/src/engine/joinplan.rs").
-switch_site("demand_again_rereads_store", "rust/rofl/src/engine.rs").
-switch_site("demand_answer_names_grow", "rust/rofl/src/engine.rs").
-switch_site("demand_closed_news_unread", "rust/rofl/src/engine.rs").
-switch_site("demand_closed_refires", "rust/rofl/src/engine.rs").
-switch_site("demand_closed_unfolds", "rust/rofl/src/engine.rs").
-switch_site("demand_cycle_cut", "rust/rofl/src/engine.rs").
-switch_site("demand_cycle_unfolds", "rust/rofl/src/engine.rs").
-switch_site("demand_done_grounds_open", "rust/rofl/src/engine.rs").
-switch_site("demand_done_off", "rust/rofl/src/engine.rs").
-switch_site("demand_done_open_dropped", "rust/rofl/src/engine.rs").
-switch_site("demand_done_reads_outer", "rust/rofl/src/engine.rs").
-switch_site("demand_done_stale", "rust/rofl/src/engine.rs").
-switch_site("demand_fault_unspread", "rust/rofl/src/engine.rs").
-switch_site("demand_fixpoint_once", "rust/rofl/src/engine.rs").
-switch_site("demand_naive_passes", "rust/rofl/src/engine.rs").
 switch_site("demand_neg_cycle_read", "rust/rofl/src/engine.rs").
-switch_site("demand_neg_failed_unknown", "rust/rofl/src/engine.rs").
-switch_site("demand_neg_unholed", "rust/rofl/src/engine.rs").
-switch_site("demand_nonlinear_window", "rust/rofl/src/engine.rs").
-switch_site("demand_open_answer_free", "rust/rofl/src/engine.rs").
-switch_site("demand_poison_skipped", "rust/rofl/src/engine.rs").
-switch_site("demand_put_moves_tables", "rust/rofl/src/engine.rs").
-switch_site("demand_recursion_unfolds", "rust/rofl/src/engine.rs").
-switch_site("demand_reread_free", "rust/rofl/src/engine.rs").
-switch_site("demand_rows_kept", "rust/rofl/src/engine.rs").
-switch_site("demand_strict_mono", "rust/rofl/src/engine.rs").
-switch_site("demand_strict_refire", "rust/rofl/src/engine/delta.rs").
-switch_site("demand_table_rows_kept", "rust/rofl/src/engine.rs").
-switch_site("demand_trail_last", "rust/rofl/src/engine.rs").
-switch_site("demand_window_late", "rust/rofl/src/engine.rs").
-switch_site("descent_closes_other", "rust/rofl/src/engine.rs").
-switch_site("descent_fatal", "rust/rofl/src/engine.rs").
-switch_site("descent_wall", "rust/rofl/src/engine.rs").
-switch_site("digest_off", "rust/rofl/src/engine.rs").
-switch_site("disk_resume_from_scratch", "rust/rofl/src/engine/resume.rs").
-switch_site("disk_wall_ignored", "rust/rofl/src/engine.rs").
 switch_site("div_floor", "rust/rofl/src/engine.rs").
+switch_site("div_floor", "rust/rofl/src/mesh/eval.rs").
 switch_site("does_journal_ignored", "rust/rofl/src/adapter.rs").
 switch_site("does_unpermitted_sent", "rust/rofl/src/adapter.rs").
 switch_site("dominance_as_rule", "rust/rofl/src/reflect.rs").
 switch_site("dominance_body_unordered", "rust/rofl/src/program.rs").
 switch_site("dominance_by_last", "rust/rofl/src/engine.rs").
-switch_site("dominance_conflict_ignored", "rust/rofl/src/engine.rs").
-switch_site("dominance_consequences_kept", "rust/rofl/src/engine.rs").
-switch_site("dominance_edge_positive", "rust/rofl/src/engine.rs").
 switch_site("dominance_fault_is_no", "rust/rofl/src/engine.rs").
-switch_site("dominance_history_unfounded", "rust/rofl/src/engine.rs").
-switch_site("dominance_hole_keeps_front", "rust/rofl/src/engine.rs").
+switch_site("dominance_fault_is_no", "rust/rofl/src/mesh/eval.rs").
 switch_site("dominance_keep_dominated", "rust/rofl/src/engine.rs").
+switch_site("dominance_keep_dominated", "rust/rofl/src/mesh/eval.rs").
 switch_site("dominance_key_long", "rust/rofl/src/program.rs").
-switch_site("dominance_lits_swapped", "rust/rofl/src/reflect.rs").
 switch_site("dominance_no_retire", "rust/rofl/src/engine.rs").
-switch_site("dominance_nonmonotone_is_bug", "rust/rofl/src/engine.rs").
-switch_site("dominance_row_unread", "rust/rofl/src/engine.rs").
-switch_site("dominance_rules_early", "rust/rofl/src/engine.rs").
-switch_site("dominance_self_fault_ignored", "rust/rofl/src/engine.rs").
-switch_site("dominance_unchecked", "rust/rofl/src/engine.rs").
+switch_site("dominance_no_retire", "rust/rofl/src/mesh/eval.rs").
 switch_site("dominance_unknown_decides", "rust/rofl/src/engine.rs").
+switch_site("dominance_unknown_decides", "rust/rofl/src/mesh/eval.rs").
 switch_site("dominance_unread", "rust/rofl/src/rofl_parse.rs").
-switch_site("dominance_why_beaten_off", "rust/rofl/src/engine.rs").
-switch_site("dominance_why_ghost_unmarked", "rust/rofl/src/engine.rs").
-switch_site("dominance_why_one_member", "rust/rofl/src/engine.rs").
 switch_site("dominance_whynot_plain", "rust/rofl/src/engine.rs").
 switch_site("dominance_whynot_unasked", "rust/rofl/src/engine.rs").
-switch_site("ds_any_printed_raw", "rust/rofl/src/term.rs").
-switch_site("ds_any_writable", "rust/rofl/src/engine.rs").
 switch_site("ds_barred_ignored", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_builtin_dead", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_closed_agg_unbound", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_comp_kept_in_delta", "rust/rofl/src/engine/layer.rs").
-switch_site("ds_comps_unordered", "rust/rofl/src/engine/datastrat.rs").
+switch_site("ds_barred_ignored", "rust/rofl/src/mesh/plan.rs").
 switch_site("ds_cycle_unseen", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_ground_unreleased", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_group_resealed", "rust/rofl/src/engine.rs").
-switch_site("ds_group_whole", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_hold_grouped", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_hole_uncarried", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_in_undecided", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_layer_fires_whole", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_layer_flat", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_layer_refires", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_layer_unfired", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_neg_invisible", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_no_demote", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_seal_early", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_spread_uncarried", "rust/rofl/src/engine/datastrat.rs").
-switch_site("ds_wide_unlisted", "rust/rofl/src/engine.rs").
-switch_site("ds_wild_keys", "rust/rofl/src/engine/datastrat.rs").
-switch_site("edit_last_kept", "rust/rofl/src/session.rs").
+switch_site("ds_cycle_unseen", "rust/rofl/src/mesh/dscycle.rs").
 switch_site("empty_none", "rust/rofl/src/engine.rs").
-switch_site("empty_text", "rust/rofl/src/engine.rs").
+switch_site("empty_none", "rust/rofl/src/mesh/plan.rs").
 switch_site("event_time_raw", "rust/rofl/src/adapter.rs").
 switch_site("facts_agg_unwritten", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("facts_decl_as_fact", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("facts_dom_unwritten", "rust/rofl/src/bin/rofl/render.rs").
-switch_site("fir_superseded_live", "rust/rofl/src/store.rs").
-switch_site("firing_id_tickless", "rust/rofl/src/store.rs").
 switch_site("first_rep", "rust/rofl/src/engine.rs").
+switch_site("first_rep", "rust/rofl/src/mesh/why.rs").
 switch_site("function_arity_short", "rust/rofl/src/program.rs").
-switch_site("function_book_ignored", "rust/rofl/src/structure.rs").
+switch_site("function_check_off", "rust/rofl/src/mesh/eval.rs").
+switch_site("function_check_off", "rust/rofl/src/mesh/world.rs").
 switch_site("function_check_off", "rust/rofl/src/structure.rs").
-switch_site("function_dirty_cleared_first", "rust/rofl/src/engine.rs").
-switch_site("function_retract_clean", "rust/rofl/src/session.rs").
 switch_site("function_roles_unread", "rust/rofl/src/program.rs").
-switch_site("function_tick_unchecked", "rust/rofl/src/engine.rs").
 switch_site("function_twice_admitted", "rust/rofl/src/structure.rs").
 switch_site("function_unread", "rust/rofl/src/rofl_parse.rs").
-switch_site("function_value_unread", "rust/rofl/src/structure.rs").
-switch_site("height_min", "rust/rofl/src/store.rs").
-switch_site("hol_best_only", "rust/rofl/src/engine.rs").
 switch_site("hol_door_param", "rust/rofl/src/program.rs").
 switch_site("hol_door_percent_range", "rust/rofl/src/program.rs").
-switch_site("hol_param_projected", "rust/rofl/src/engine.rs").
 switch_site("hol_share_body", "rust/rofl/src/engine.rs").
-switch_site("hol_shared_bare", "rust/rofl/src/engine.rs").
 switch_site("hol_unshared", "rust/rofl/src/engine.rs").
 switch_site("holistic_unsorted", "rust/rofl/src/cell.rs").
+switch_site("holistic_unsorted", "rust/rofl/src/mesh/eval.rs").
 switch_site("http_key_ignored", "rust/rofl/src/adapter.rs").
 switch_site("hull_low_only", "rust/rofl/src/cell.rs").
+switch_site("hull_low_only", "rust/rofl/src/mesh/join.rs").
 switch_site("in_first_only", "rust/rofl/src/engine.rs").
+switch_site("in_first_only", "rust/rofl/src/mesh/eval.rs").
 switch_site("in_iv_open_high", "rust/rofl/src/engine.rs").
-switch_site("in_iv_unbounded_walked", "rust/rofl/src/engine.rs").
-switch_site("in_iv_uncharged", "rust/rofl/src/engine.rs").
-switch_site("inner_fault", "rust/rofl/src/engine.rs").
+switch_site("in_iv_open_high", "rust/rofl/src/mesh/eval.rs").
 switch_site("inner_pos", "rust/rofl/src/reflect.rs").
 switch_site("int_literal_wide", "rust/rofl/src/rofl_parse.rs").
-switch_site("iv_operand_unchecked", "rust/rofl/src/engine.rs").
-switch_site("iv_overflow_typed", "rust/rofl/src/engine.rs").
 switch_site("ivmeet_keeps_high", "rust/rofl/src/cell.rs").
+switch_site("ivmeet_keeps_high", "rust/rofl/src/mesh/join.rs").
 switch_site("ivsub_same_ends", "rust/rofl/src/cell.rs").
+switch_site("ivsub_same_ends", "rust/rofl/src/mesh/join.rs").
 switch_site("join_cover_every", "rust/rofl/src/engine.rs").
 switch_site("join_cover_redundant", "rust/rofl/src/engine.rs").
 switch_site("join_cover_text_order", "rust/rofl/src/engine.rs").
-switch_site("join_cycle_named", "rust/rofl/src/engine.rs").
-switch_site("join_fault_unexcused", "rust/rofl/src/engine.rs").
-switch_site("join_hole_keeps_contributions", "rust/rofl/src/engine.rs").
 switch_site("join_iv_inverted", "rust/rofl/src/cell.rs").
-switch_site("join_leq_reversed", "rust/rofl/src/engine.rs").
-switch_site("join_no_retire", "rust/rofl/src/engine.rs").
-switch_site("join_read_unchecked", "rust/rofl/src/engine.rs").
-switch_site("join_self_firing_kept", "rust/rofl/src/engine.rs").
-switch_site("join_set_unsorted", "rust/rofl/src/cell.rs").
+switch_site("join_iv_inverted", "rust/rofl/src/mesh/join.rs").
 switch_site("join_value_unchecked", "rust/rofl/src/engine.rs").
-switch_site("join_why_ghost_unmarked", "rust/rofl/src/engine.rs").
-switch_site("join_why_one_member", "rust/rofl/src/engine.rs").
 switch_site("join_whynot_below", "rust/rofl/src/engine.rs").
 switch_site("journal_closed_late", "rust/rofl/src/journal.rs").
-switch_site("keep_first_derivation", "rust/rofl/src/engine.rs").
 switch_site("kept_blind_scans", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_cap_ignored", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_key_ignores_walls", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_load_reads_cache", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_md_unread", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_orphans_ignored", "rust/rofl/src/bin/rofl/kept.rs").
-switch_site("kept_orphans_swept_late", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_scans_unread", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_shared_temp", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stale_args", "rust/rofl/src/bin/rofl/load.rs").
@@ -2498,104 +1427,63 @@ switch_site("kept_stale_files", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stamp_mtime", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_verbs_compute", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_write_unbounded", "rust/rofl/src/bin/rofl/kept.rs").
-switch_site("label_by_values_ignored", "rust/rofl/src/engine.rs").
-switch_site("label_cap_ignored", "rust/rofl/src/engine/labeled.rs").
-switch_site("label_correlation_lost", "rust/rofl/src/engine/labeled.rs").
-switch_site("label_ex_elsewhere_ignored", "rust/rofl/src/engine/labeled.rs").
-switch_site("label_ex_ignored", "rust/rofl/src/engine.rs").
-switch_site("label_fault_anywhere", "rust/rofl/src/engine.rs").
-switch_site("label_holistic_off", "rust/rofl/src/engine/labeled.rs").
-switch_site("label_join_certain", "rust/rofl/src/engine.rs").
-switch_site("label_join_ex_ignored", "rust/rofl/src/engine.rs").
-switch_site("label_known_apart", "rust/rofl/src/engine/labeled.rs").
-switch_site("label_match_unconditional", "rust/rofl/src/engine.rs").
-switch_site("label_new_anonymous", "rust/rofl/src/engine.rs").
-switch_site("label_off", "rust/rofl/src/engine.rs").
-switch_site("label_open_correlation", "rust/rofl/src/engine.rs").
-switch_site("label_regions_off", "rust/rofl/src/engine.rs").
-switch_site("label_sure_always", "rust/rofl/src/engine.rs").
-switch_site("lattice_agg_decides", "rust/rofl/src/engine.rs").
-switch_site("lattice_alive_unchecked", "rust/rofl/src/engine.rs").
 switch_site("lattice_arity_short", "rust/rofl/src/program.rs").
 switch_site("lattice_asserted", "rust/rofl/src/engine.rs").
-switch_site("lattice_cycle_any_firing", "rust/rofl/src/engine.rs").
-switch_site("lattice_cycle_merged_cells", "rust/rofl/src/engine.rs").
-switch_site("lattice_cycle_unnamed", "rust/rofl/src/engine.rs").
 switch_site("lattice_existence_ignored", "rust/rofl/src/engine.rs").
-switch_site("lattice_history_dropped", "rust/rofl/src/engine.rs").
-switch_site("lattice_hole_unranked", "rust/rofl/src/engine.rs").
-switch_site("lattice_holes_in_order", "rust/rofl/src/engine.rs").
 switch_site("lattice_join_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_keep_dominated", "rust/rofl/src/engine.rs").
-switch_site("lattice_literal_order", "rust/rofl/src/engine.rs").
+switch_site("lattice_keep_dominated", "rust/rofl/src/mesh/store.rs").
 switch_site("lattice_max_stuck", "rust/rofl/src/engine.rs").
-switch_site("lattice_neg_decides", "rust/rofl/src/engine.rs").
+switch_site("lattice_max_stuck", "rust/rofl/src/mesh/store.rs").
 switch_site("lattice_no_retire", "rust/rofl/src/engine.rs").
+switch_site("lattice_no_retire", "rust/rofl/src/mesh/store.rs").
 switch_site("lattice_op_min", "rust/rofl/src/program.rs").
-switch_site("lattice_outer_mono", "rust/rofl/src/engine.rs").
-switch_site("lattice_outer_unpoisoned", "rust/rofl/src/engine.rs").
 switch_site("lattice_poison_off", "rust/rofl/src/engine.rs").
-switch_site("lattice_rule_hole_early", "rust/rofl/src/engine.rs").
+switch_site("lattice_poison_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("lattice_self_cite", "rust/rofl/src/engine.rs").
 switch_site("lattice_self_support", "rust/rofl/src/engine.rs").
-switch_site("lattice_settled_cut", "rust/rofl/src/engine.rs").
-switch_site("lattice_space_uncut", "rust/rofl/src/engine.rs").
 switch_site("lattice_stale_firings", "rust/rofl/src/engine.rs").
 switch_site("lattice_stale_solution", "rust/rofl/src/engine/resume.rs").
-switch_site("lattice_tuple_unspread", "rust/rofl/src/engine.rs").
-switch_site("lattice_unknown_decides", "rust/rofl/src/engine.rs").
 switch_site("lattice_value_dropped", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_why_ghost_unmarked", "rust/rofl/src/engine.rs").
-switch_site("lattice_why_one_member", "rust/rofl/src/engine.rs").
 switch_site("lattice_whynot_no_path", "rust/rofl/src/engine.rs").
 switch_site("lattice_whynot_plain", "rust/rofl/src/engine.rs").
 switch_site("lattice_whynot_tuple_plain", "rust/rofl/src/engine.rs").
-switch_site("lattice_withdrawn_unspread", "rust/rofl/src/engine.rs").
 switch_site("login_verifier_dropped", "rust/rofl/src/login.rs").
 switch_site("max", "rust/rofl/src/cell.rs").
-switch_site("max_tie_last", "rust/rofl/src/cell.rs").
+switch_site("max", "rust/rofl/src/mesh/eval.rs").
+switch_site("max", "rust/rofl/src/mesh/store.rs").
 switch_site("max_wants_ignored", "rust/rofl/src/adapter.rs").
 switch_site("mcp_book_digest", "rust/rofl/src/mcp.rs").
 switch_site("mcp_does_sent", "rust/rofl/src/adapter.rs").
 switch_site("median_upper", "rust/rofl/src/cell.rs").
-switch_site("member_id_position", "rust/rofl/src/store.rs").
-switch_site("memo", "rust/rofl/src/engine.rs").
-switch_site("memory_wall_sparse", "rust/rofl/src/engine.rs").
-switch_site("min_by_value", "rust/rofl/src/engine.rs").
+switch_site("median_upper", "rust/rofl/src/mesh/eval.rs").
 switch_site("mod_floor", "rust/rofl/src/engine.rs").
-switch_site("mono", "rust/rofl/src/engine.rs").
-switch_site("narrow_fault_ignored", "rust/rofl/src/engine.rs").
-switch_site("narrow_fresh_first", "rust/rofl/src/engine.rs").
-switch_site("narrow_meta_stale", "rust/rofl/src/engine.rs").
-switch_site("narrow_more", "rust/rofl/src/engine.rs").
+switch_site("mod_floor", "rust/rofl/src/mesh/eval.rs").
 switch_site("narrow_off", "rust/rofl/src/engine.rs").
-switch_site("narrow_once", "rust/rofl/src/engine.rs").
+switch_site("narrow_off", "rust/rofl/src/mesh/wfs.rs").
 switch_site("narrow_overshoot", "rust/rofl/src/cell.rs").
+switch_site("narrow_overshoot", "rust/rofl/src/mesh/join.rs").
 switch_site("narrow_why_bare", "rust/rofl/src/engine.rs").
-switch_site("narrower_by_columns", "rust/rofl/src/store.rs").
-switch_site("neg_unknown_unbound", "rust/rofl/src/engine.rs").
-switch_site("next_cells_reflected_early", "rust/rofl/src/engine.rs").
 switch_site("no_agg_edge", "rust/rofl/src/engine.rs").
+switch_site("no_agg_edge", "rust/rofl/src/mesh/plan.rs").
 switch_site("no_seal", "rust/rofl/src/engine.rs").
-switch_site("no_sealed_text", "rust/rofl/src/engine.rs").
+switch_site("no_seal", "rust/rofl/src/mesh/why.rs").
 switch_site("nullary_compound_term", "rust/rofl/src/rofl_parse.rs").
 switch_site("one_member", "rust/rofl/src/engine.rs").
+switch_site("one_member", "rust/rofl/src/mesh/why.rs").
 switch_site("openapi_book_digest", "rust/rofl/src/openapi.rs").
 switch_site("openapi_does_get", "rust/rofl/src/openapi.rs").
-switch_site("or_tie_last", "rust/rofl/src/cell.rs").
 switch_site("order_head_unseeded", "rust/rofl/src/engine.rs").
 switch_site("order_lex_as_pareto", "rust/rofl/src/program.rs").
 switch_site("order_max_as_min", "rust/rofl/src/program.rs").
 switch_site("order_pareto_weak", "rust/rofl/src/program.rs").
 switch_site("order_proj", "rust/rofl/src/engine.rs").
+switch_site("order_proj", "rust/rofl/src/mesh/why.rs").
 switch_site("order_row_rule_first", "rust/rofl/src/program.rs").
 switch_site("order_row_unread", "rust/rofl/src/engine.rs").
 switch_site("order_unread", "rust/rofl/src/rofl_parse.rs").
-switch_site("overdelete_judged_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("overdelete_kept_by_own_component", "rust/rofl/src/engine/addition.rs").
-switch_site("partial_check", "rust/rofl/src/cell.rs").
 switch_site("permit_unguarded", "rust/rofl/src/adapter.rs").
-switch_site("phantom", "rust/rofl/src/engine.rs").
 switch_site("phrase_apart_copy_bound", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_apart_first_bound", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_apart_takes_only", "rust/rofl/src/bin/rofl/render.rs").
@@ -2622,117 +1510,51 @@ switch_site("phrase_widen_off_by_one", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("plain_alive_unknown", "rust/rofl/src/engine.rs").
 switch_site("plain_cell_hole_unspread", "rust/rofl/src/engine.rs").
 switch_site("plain_neg_decides", "rust/rofl/src/engine.rs").
-switch_site("plain_neg_unholed", "rust/rofl/src/engine.rs").
-switch_site("plain_positive_holed", "rust/rofl/src/engine.rs").
-switch_site("plain_reader_unclosed", "rust/rofl/src/engine.rs").
-switch_site("plain_rule_hole_unspread", "rust/rofl/src/engine.rs").
-switch_site("plain_staged_why_present", "rust/rofl/src/engine.rs").
-switch_site("plain_unknown_settles", "rust/rofl/src/engine.rs").
+switch_site("plain_neg_decides", "rust/rofl/src/mesh/eval.rs").
+switch_site("plain_tuple_unspread", "rust/rofl/src/mesh/eval.rs").
 switch_site("post_resends_flying", "rust/rofl/src/adapter.rs").
-switch_site("promoted_tick_scope_kept", "rust/rofl/src/store.rs").
-switch_site("prov_reader_deferred", "rust/rofl/src/engine/prov.rs").
-switch_site("prov_settle_keeps_dead", "rust/rofl/src/engine/prov.rs").
-switch_site("prov_state_unsettled", "rust/rofl/src/engine/prov.rs").
-switch_site("prov_tick_unsettled", "rust/rofl/src/engine.rs").
-switch_site("prov_variable_reader_lazy", "rust/rofl/src/engine/prov.rs").
 switch_site("quantile_domain", "rust/rofl/src/cell.rs").
+switch_site("quantile_domain", "rust/rofl/src/mesh/eval.rs").
 switch_site("quantile_floor", "rust/rofl/src/cell.rs").
-switch_site("question_peak_kept", "rust/rofl/src/engine.rs").
-switch_site("question_spends_world", "rust/rofl/src/engine.rs").
-switch_site("question_writes_holes", "rust/rofl/src/engine.rs").
+switch_site("quantile_floor", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_compound_key", "rust/rofl/src/cell.rs").
+switch_site("rank_compound_key", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_dir_ignored", "rust/rofl/src/cell.rs").
+switch_site("rank_dir_ignored", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_door_key_compound", "rust/rofl/src/program.rs").
 switch_site("rank_door_subject_wrapped", "rust/rofl/src/program.rs").
 switch_site("rank_first_key_only", "rust/rofl/src/cell.rs").
+switch_site("rank_first_key_only", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_insertion", "rust/rofl/src/cell.rs").
+switch_site("rank_insertion", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_kind_order", "rust/rofl/src/cell.rs").
-switch_site("rank_members_unordered", "rust/rofl/src/engine.rs").
-switch_site("rank_reach_blind", "rust/rofl/src/engine.rs").
-switch_site("rank_share_coarse", "rust/rofl/src/engine.rs").
+switch_site("rank_kind_order", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_tuple_insertion", "rust/rofl/src/cell.rs").
-switch_site("refire_fault_unexcused", "rust/rofl/src/engine.rs").
-switch_site("refire_lattice_unclosed", "rust/rofl/src/engine/delta.rs").
+switch_site("rank_tuple_insertion", "rust/rofl/src/mesh/eval.rs").
 switch_site("refl_neg", "rust/rofl/src/reflect.rs").
-switch_site("restage_dead_kept", "rust/rofl/src/engine/delta.rs").
-switch_site("restage_first_wins", "rust/rofl/src/engine.rs").
-switch_site("restaged_keeps_old_firing", "rust/rofl/src/engine.rs").
-switch_site("retain_prunes_cited", "rust/rofl/src/engine.rs").
-switch_site("retract_alts_unindexed", "rust/rofl/src/engine/delta.rs").
-switch_site("retract_decided_late", "rust/rofl/src/engine/addition.rs").
-switch_site("retract_edb_unread", "rust/rofl/src/session.rs").
-switch_site("retract_index_off", "rust/rofl/src/engine/delta.rs").
+switch_site("retract_ignored", "rust/rofl/src/mesh/world.rs").
 switch_site("retract_keeps_edb", "rust/rofl/src/session.rs").
-switch_site("retract_lattice_cut_off", "rust/rofl/src/engine/addition.rs").
-switch_site("retract_rederive_all", "rust/rofl/src/engine/addition.rs").
-switch_site("retract_set_unpropagated", "rust/rofl/src/engine/addition.rs").
-switch_site("retract_stacked_cells_kept", "rust/rofl/src/engine/delta.rs").
-switch_site("retract_stacked_one_level", "rust/rofl/src/engine/delta.rs").
-switch_site("retract_thr_cells_kept", "rust/rofl/src/engine/delta.rs").
-switch_site("retract_thr_unclosed", "rust/rofl/src/engine/delta.rs").
-switch_site("retract_tree_refused", "rust/rofl/src/engine/addition.rs").
-switch_site("retract_unrederived", "rust/rofl/src/engine/addition.rs").
 switch_site("roflenox_unsigned", "rust/rofl/src/roflenox.rs").
-switch_site("roots_of_cycle_off", "rust/rofl/src/engine.rs").
 switch_site("rounds_budget_each", "rust/rofl/src/session.rs").
 switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
-switch_site("rule_out_agg_unrefused", "rust/rofl/src/engine/addition.rs").
-switch_site("rule_out_firings_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("rule_out_unprepared", "rust/rofl/src/engine/addition.rs").
 switch_site("rule_row_out_alone", "rust/rofl/src/session.rs").
 switch_site("scan_inherited_answers_fresh", "rust/rofl/src/session.rs").
 switch_site("scan_previous_ignored", "rust/rofl/src/session.rs").
-switch_site("scc_member_reads_free", "rust/rofl/src/engine.rs").
-switch_site("scc_off", "rust/rofl/src/engine.rs").
-switch_site("scc_unit_gone", "rust/rofl/src/engine.rs").
-switch_site("scc_window_late", "rust/rofl/src/engine.rs").
-switch_site("sealed_edit_blind", "rust/rofl/src/engine/pages.rs").
 switch_site("served_other_session", "rust/rofl/src/adapter.rs").
-switch_site("set_literal_as_written", "rust/rofl/src/cell.rs").
 switch_site("set_pattern_admitted", "rust/rofl/src/engine.rs").
 switch_site("set_pattern_admitted", "rust/rofl/src/program.rs").
-switch_site("shrug_conflict_parties_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_cycle_merged", "rust/rofl/src/engine.rs").
-switch_site("shrug_demand_unread", "rust/rofl/src/engine.rs").
 switch_site("shrug_edges_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_given_base_only", "rust/rofl/src/engine.rs").
+switch_site("shrug_edges_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_given_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_given_wfs_unread", "rust/rofl/src/engine.rs").
-switch_site("shrug_late_cut_refused", "rust/rofl/src/engine.rs").
-switch_site("shrug_late_unrefused", "rust/rofl/src/engine.rs").
-switch_site("shrug_meta_late_unrefused", "rust/rofl/src/engine.rs").
+switch_site("shrug_given_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_meta_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_paradox_any_cycle", "rust/rofl/src/engine.rs").
-switch_site("shrug_paradox_neg_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_paradox_root_off", "rust/rofl/src/engine.rs").
+switch_site("shrug_meta_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("shrug_rows_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_snapshot_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_standing_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_structure_wild", "rust/rofl/src/engine.rs").
+switch_site("shrug_rows_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_thr_bound_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_thr_cosource_off", "rust/rofl/src/engine.rs").
-switch_site("shrug_thr_empty_undecided", "rust/rofl/src/engine.rs").
-switch_site("shrug_thr_first_root", "rust/rofl/src/engine.rs").
-switch_site("shrug_thr_neg_decides", "rust/rofl/src/engine.rs").
-switch_site("shrug_unknown_unranked", "rust/rofl/src/engine.rs").
-switch_site("shrug_wfs_carry_reset", "rust/rofl/src/engine.rs").
-switch_site("shrug_wfs_history_kept", "rust/rofl/src/engine.rs").
-switch_site("shrug_wfs_one_level", "rust/rofl/src/engine.rs").
-switch_site("shrug_wfs_upper_unrefused", "rust/rofl/src/engine.rs").
-switch_site("shrug_whynot_as_failure", "rust/rofl/src/engine.rs").
-switch_site("shrug_withdrawn_unrefused", "rust/rofl/src/engine.rs").
-switch_site("snapshot_drops_a_fact", "rust/rofl/src/seed.rs").
-switch_site("snapshot_drops_ghosts", "rust/rofl/src/seed.rs").
-switch_site("snapshot_reads_no_tick", "rust/rofl/src/seed.rs").
-switch_site("solutions", "rust/rofl/src/engine.rs").
-switch_site("space_uncut_world", "rust/rofl/src/engine.rs").
+switch_site("shrug_thr_bound_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
-switch_site("staged_keeps_withdrawn", "rust/rofl/src/engine.rs").
-switch_site("staged_neg_arrival", "rust/rofl/src/engine.rs").
-switch_site("stale_holes_kept", "rust/rofl/src/engine.rs").
-switch_site("stale_kept_drained", "rust/rofl/src/engine.rs").
-switch_site("strata_untabled", "rust/rofl/src/engine.rs").
 switch_site("structures_alias_subset_accepted", "rust/rofl/src/structures.rs").
 switch_site("structures_dag_cycle_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_declared_ignored", "rust/rofl/src/structures.rs").
@@ -2743,134 +1565,74 @@ switch_site("structures_sequence_gap_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_span_crossing_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_tree_two_parents_ignored", "rust/rofl/src/structures.rs").
 switch_site("subset_iv_low_only", "rust/rofl/src/engine.rs").
-switch_site("sum_by_value", "rust/rofl/src/engine.rs").
+switch_site("subset_iv_low_only", "rust/rofl/src/mesh/join.rs").
 switch_site("swap", "rust/rofl/src/rofl_parse.rs").
 switch_site("tag_alg_unknown_skipped", "rust/rofl/src/tag.rs").
 switch_site("tag_arity_short", "rust/rofl/src/program.rs").
 switch_site("tag_asserted", "rust/rofl/src/engine.rs").
 switch_site("tag_carrier_open", "rust/rofl/src/cell.rs").
-switch_site("tag_cell_flag_off", "rust/rofl/src/store.rs").
-switch_site("tag_counting_idempotent", "rust/rofl/src/cell.rs").
-switch_site("tag_flags_off", "rust/rofl/src/cell.rs").
-switch_site("tag_judged_as_written", "rust/rofl/src/engine.rs").
-switch_site("tag_label_lattice", "rust/rofl/src/engine.rs").
+switch_site("tag_carrier_open", "rust/rofl/src/mesh/eval.rs").
 switch_site("tag_lattice_admitted", "rust/rofl/src/tag.rs").
 switch_site("tag_times_skipped", "rust/rofl/src/tag.rs").
 switch_site("tag_unread", "rust/rofl/src/rofl_parse.rs").
-switch_site("thr_acc_frozen", "rust/rofl/src/engine.rs").
 switch_site("thr_door_n", "rust/rofl/src/program.rs").
-switch_site("thr_first_height", "rust/rofl/src/store.rs").
-switch_site("thr_key_no_n", "rust/rofl/src/engine.rs").
 switch_site("thr_key_parse", "rust/rofl/src/rofl_parse.rs").
 switch_site("thr_n_minus_one", "rust/rofl/src/engine.rs").
-switch_site("thr_no_close", "rust/rofl/src/engine.rs").
-switch_site("thr_no_hole", "rust/rofl/src/engine.rs").
-switch_site("thr_no_refire", "rust/rofl/src/engine.rs").
-switch_site("thr_one_deriv", "rust/rofl/src/engine.rs").
-switch_site("thr_peel_cells", "rust/rofl/src/engine.rs").
+switch_site("thr_n_minus_one", "rust/rofl/src/mesh/eval.rs").
 switch_site("thr_reflect_agg", "rust/rofl/src/reflect.rs").
-switch_site("thr_text_order", "rust/rofl/src/cell.rs").
 switch_site("thr_whynot_reached", "rust/rofl/src/engine.rs").
 switch_site("token_kept_refused", "rust/rofl/src/openapi.rs").
 switch_site("tree_arity_unchecked", "rust/rofl/src/structure.rs").
-switch_site("tree_book_ignored", "rust/rofl/src/structure.rs").
 switch_site("tree_check_off", "rust/rofl/src/engine.rs").
+switch_site("tree_check_off", "rust/rofl/src/mesh/world.rs").
 switch_site("tree_closure_dropped", "rust/rofl/src/rofl_parse.rs").
 switch_site("tree_closure_head_open", "rust/rofl/src/structure.rs").
 switch_site("tree_closure_row_unwritten", "rust/rofl/src/program.rs").
-switch_site("tree_cycle_unchecked", "rust/rofl/src/structure.rs").
-switch_site("tree_lowering_base_only", "rust/rofl/src/structure.rs").
-switch_site("tree_parents_unjudged", "rust/rofl/src/structure.rs").
-switch_site("tree_tick_unchecked", "rust/rofl/src/engine.rs").
 switch_site("tree_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("tropical_max", "rust/rofl/src/cell.rs").
-switch_site("trunc5", "rust/rofl/src/engine.rs").
+switch_site("tropical_max", "rust/rofl/src/mesh/world.rs").
+switch_site("tropical_times_max", "rust/rofl/src/mesh/eval.rs").
 switch_site("trust_max", "rust/rofl/src/cell.rs").
+switch_site("trust_max", "rust/rofl/src/mesh/eval.rs").
 switch_site("unclosed", "rust/rofl/src/rofl_parse.rs").
-switch_site("unfired_neg_decides", "rust/rofl/src/engine.rs").
-switch_site("unify_no_occurs_check", "rust/rofl/src/term.rs").
 switch_site("union_left", "rust/rofl/src/cell.rs").
-switch_site("unknown_scan", "rust/rofl/src/engine.rs").
-switch_site("unranked_negation_runs", "rust/rofl/src/engine.rs").
-switch_site("vciters_unkept", "rust/rofl/src/store.rs").
-switch_site("vclosure_ancestors_short", "rust/rofl/src/forest.rs").
-switch_site("vclosure_book_merged", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_demand_unread", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_derive_always_step", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_descendants_short", "rust/rofl/src/forest.rs").
-switch_site("vclosure_gone_rows_kept", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_height_zero", "rust/rofl/src/store.rs").
-switch_site("vclosure_neg_inverted", "rust/rofl/src/engine/pages.rs").
-switch_site("vclosure_neg_inverted", "rust/rofl/src/engine.rs").
-switch_site("vclosure_nonstrict", "rust/rofl/src/forest.rs").
-switch_site("vclosure_past_row_present", "rust/rofl/src/engine.rs").
-switch_site("vclosure_premise_untagged", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_prov_read_ignored", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_prov_unbuilt", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_prov_unsettled", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_reader_seen_kept", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_removed_edge_kept", "rust/rofl/src/forest.rs").
-switch_site("vclosure_restore_keys_unread", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_restore_unengaged", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_row_written_twice", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_rows_unpublished", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_stale_forest", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_unbound_cheap", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_unknown_row_absent", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_why_absent", "rust/rofl/src/engine/vclosure.rs").
-switch_site("vclosure_wit_unwritten", "rust/rofl/src/store.rs").
+switch_site("union_left", "rust/rofl/src/mesh/join.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/cell.rs").
+switch_site("viterbi_rounds_up", "rust/rofl/src/mesh/eval.rs").
+switch_site("wall_unsaid", "rust/rofl/src/mesh/mod.rs").
 switch_site("want_answer_concluded", "rust/rofl/src/engine/want.rs").
 switch_site("want_arity_off_by_one", "rust/rofl/src/engine/want.rs").
 switch_site("want_capability_unchecked", "rust/rofl/src/engine/want.rs").
 switch_site("want_shows_read", "rust/rofl/src/engine/want.rs").
 switch_site("want_types_unchecked", "rust/rofl/src/engine/want.rs").
-switch_site("watch_rederived_removed", "rust/rofl/src/watch.rs").
-switch_site("watch_removals_dropped", "rust/rofl/src/watch.rs").
 switch_site("wfs_admits_body_aggregate", "rust/rofl/src/engine.rs").
+switch_site("wfs_admits_body_aggregate", "rust/rofl/src/mesh/world.rs").
 switch_site("wfs_admits_lattice", "rust/rofl/src/engine.rs").
+switch_site("wfs_admits_lattice", "rust/rofl/src/mesh/world.rs").
 switch_site("wfs_admits_subsumption", "rust/rofl/src/engine.rs").
+switch_site("wfs_admits_subsumption", "rust/rofl/src/mesh/world.rs").
 switch_site("wfs_admits_tag", "rust/rofl/src/engine.rs").
+switch_site("wfs_admits_tag", "rust/rofl/src/mesh/world.rs").
 switch_site("wfs_admits_threshold", "rust/rofl/src/engine.rs").
-switch_site("wfs_unknowns_decide", "rust/rofl/src/engine.rs").
-switch_site("why_all_digest", "rust/rofl/src/session.rs").
-switch_site("why_all_one_derivation", "rust/rofl/src/engine.rs").
-switch_site("why_all_one_tree", "rust/rofl/src/engine/vclosure.rs").
-switch_site("why_all_one_tree", "rust/rofl/src/engine.rs").
-switch_site("why_base_circle", "rust/rofl/src/engine.rs").
-switch_site("why_cell_id_off", "rust/rofl/src/engine.rs").
-switch_site("why_dag_cell_off", "rust/rofl/src/engine.rs").
-switch_site("why_dag_off", "rust/rofl/src/engine.rs").
+switch_site("wfs_admits_threshold", "rust/rofl/src/mesh/world.rs").
 switch_site("why_depth_cut", "rust/rofl/src/engine.rs").
-switch_site("why_hint_missing", "rust/rofl/src/engine/vclosure.rs").
-switch_site("why_hint_missing", "rust/rofl/src/engine.rs").
-switch_site("why_unasked", "rust/rofl/src/engine.rs").
 switch_site("whynot_dag_off", "rust/rofl/src/engine.rs").
 switch_site("whynot_far_plan", "rust/rofl/src/engine.rs").
 switch_site("whynot_hole_empty", "rust/rofl/src/engine.rs").
 switch_site("whynot_unranked_empty", "rust/rofl/src/engine.rs").
 switch_site("whynot_unwalked_silent", "rust/rofl/src/engine.rs").
 switch_site("widen_both_ends", "rust/rofl/src/cell.rs").
-switch_site("widen_counts_base", "rust/rofl/src/engine.rs").
-switch_site("widen_cut_encloses", "rust/rofl/src/engine.rs").
-switch_site("widen_fault_both", "rust/rofl/src/engine.rs").
+switch_site("widen_both_ends", "rust/rofl/src/mesh/join.rs").
 switch_site("widen_late", "rust/rofl/src/engine.rs").
-switch_site("widen_meta_first", "rust/rofl/src/engine.rs").
-switch_site("widen_never", "rust/rofl/src/engine.rs").
+switch_site("widen_late", "rust/rofl/src/mesh/eval.rs").
 switch_site("widen_row_late", "rust/rofl/src/program.rs").
 switch_site("widen_row_unread", "rust/rofl/src/engine.rs").
-switch_site("widen_steps_carried", "rust/rofl/src/engine.rs").
-switch_site("widen_unmarked", "rust/rofl/src/engine.rs").
 switch_site("widen_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("widen_why_one_step", "rust/rofl/src/engine.rs").
-switch_site("widen_why_root_bare", "rust/rofl/src/engine.rs").
 switch_site("widen_whynot_bare", "rust/rofl/src/engine.rs").
-switch_site("widening_flag_off", "rust/rofl/src/engine.rs").
-switch_site("withdraw_all_rows_kept", "rust/rofl/src/engine/delta.rs").
-switch_site("withdrawn_cell_stale_src", "rust/rofl/src/engine.rs").
-switch_site("witness_by_signature", "rust/rofl/src/store.rs").
 switch_site("word_ops_is_only", "rust/rofl/src/rofl_parse.rs").
 switch_site("wrap", "rust/rofl/src/cell.rs").
+switch_site("wrap", "rust/rofl/src/mesh/eval.rs").
 
 proof_world("agg_carry_budget").
 proof_world("agg_carry_plain_budget").
@@ -3100,3 +1862,19 @@ proof_world("agg_widen_ticks").
 proof_world("agg_widen_wfs").
 proof_world("agg_widen_why").
 proof_world("agg_widen_witness").
+proof_world_blind("agg_carry_budget").
+proof_world_blind("agg_carry_plain_budget").
+proof_world_blind("agg_carry_space").
+proof_world_blind("agg_cell_shrug_given").
+proof_world_blind("agg_cell_shrug_given_cut").
+proof_world_blind("agg_cell_shrug_given_cut_agg").
+proof_world_blind("agg_count_budget").
+proof_world_blind("agg_empty_budget").
+proof_world_blind("agg_empty_strata").
+proof_world_blind("agg_holistic_budget").
+proof_world_blind("agg_lattice_cut_fallback").
+proof_world_blind("agg_lattice_plain_budget").
+proof_world_blind("agg_lattice_plain_space").
+proof_world_blind("agg_minmax_budget").
+proof_world_blind("agg_sum_budget").
+proof_world_blind("agg_widen_ticks").

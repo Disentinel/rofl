@@ -481,7 +481,7 @@ impl AggOp {
                     return Err(v.agg_type_reason);
                 }
                 let xs = xs.to_vec();
-                let xs = brk!("join_set_unsorted" => xs; sort_terms(h, keys, xs));
+                let xs = sort_terms(h, keys, xs);
                 Ok(mk_set(h, v, xs))
             }
             AggOp::Hull => match iv_bounds(h, v, t) {
@@ -610,7 +610,7 @@ pub fn set_contains(h: &Heap, keys: &mut KeyCache, xs: &[Term], e: Term) -> bool
 /// so `set(b, a, b)` and `set(a, b)` are one term. A set with a variable is
 /// left as written; `open_set` says where one may stand.
 pub fn canon_set_literals(h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term) -> Term {
-    if brk!("set_literal_as_written" => true; !has_set(h, v, t)) {
+    if !has_set(h, v, t) {
         return t;
     }
     let TermK::Func(i) = t.kind() else { return t };

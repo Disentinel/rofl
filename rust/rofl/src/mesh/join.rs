@@ -39,10 +39,8 @@ pub fn members(v: Val) -> Option<Vec<Val>> {
 /// The set of these elements, spelled once.
 pub fn set(mut xs: Vec<Val>) -> Val {
     let mut keyed: Vec<(String, Val)> = xs.drain(..).map(|x| (text(x), x)).collect();
-    if brk!("join_set_unsorted" => false; true) {
-        keyed.sort();
-        keyed.dedup_by(|a, b| a.1 == b.1);
-    }
+    keyed.sort();
+    keyed.dedup_by(|a, b| a.1 == b.1);
     let d = val::dict();
     d.func(d.atom("set"), &keyed.into_iter().map(|x| x.1).collect::<Vec<_>>())
 }
@@ -53,7 +51,7 @@ pub fn canon(v: Val) -> Val {
     match d.get(v) {
         Some(Entry::Func(n, args)) => {
             let args: Vec<Val> = args.into_iter().map(canon).collect();
-            if d.text(n).as_deref() == Some("set") && !args.is_empty() && brk!("set_literal_as_written" => false; true) {
+            if d.text(n).as_deref() == Some("set") && !args.is_empty() {
                 set(args)
             } else {
                 d.func(n, &args)

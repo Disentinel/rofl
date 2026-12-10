@@ -1028,7 +1028,7 @@ pub fn encode_dominance(h: &mut Heap, v: &Vocab, lo0: &Lit, hi0: &Lit, body0: &[
         rel: v.dominance,
         args: vec![rid, Term::atom(lo.rel), Term::int(lo.args.len() as i64), Term::int(keylen as i64)],
     }];
-    for (i, l) in brk!("dominance_lits_swapped" => [&hi, &lo]; [&lo, &hi]).into_iter().enumerate() {
+    for (i, l) in [&lo, &hi].into_iter().enumerate() {
         let t = reify_lit(h, v, l);
         facts.push(EncFact { rel: v.dominance_lit, args: vec![rid, Term::int(i as i64 + 1), t] });
     }

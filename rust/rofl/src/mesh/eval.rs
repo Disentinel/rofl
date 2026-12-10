@@ -1065,7 +1065,7 @@ fn tag_times(alg: &str, a: Val, b: Val) -> Result<Val, &'static str> {
     };
     let (x, y) = (on(a)?, on(b)?);
     let r = match alg {
-        "tropical" => x + y,
+        "tropical" => brk!("tropical_times_max" => x.max(y); x + y),
         "viterbi" => brk!("viterbi_rounds_up" => (x * y + 999_999) / 1_000_000; x * y / 1_000_000),
         "trust" => brk!("trust_max" => x.max(y); x.min(y)),
         _ => x * y,
@@ -1271,7 +1271,7 @@ fn by_projection(op: &str) -> bool {
 /// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
 /// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
 fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
-    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r) && brk!("agg_reach_neg_certain" => false; true)) {
+    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r)) {
         return true;
     }
     if !ag.desc.is_empty() {
@@ -1656,7 +1656,7 @@ impl Cx {
                 let mut ks: Vec<u64> = self.sets[rel].witnesses(i).iter().map(|w| broken_key(f, w)).collect();
                 ks.sort_unstable();
                 ks.dedup();
-                if (*n as usize) < ks.len() && brk!("retract_at_first_derivation" => false; true) {
+                if (*n as usize) < ks.len() {
                     return;
                 }
             }
@@ -1696,7 +1696,7 @@ impl Cx {
     /// True where the group had no value: what read it as empty may go.
     fn refold_old(&mut self, prog: &Program, rel: usize, key: Vec<Val>, cur: u64) -> bool {
         let old = self.folded.get(&(rel, key.clone())).cloned();
-        if !self.refold.insert((rel, key)) || brk!("refold_skipped" => true; false) {
+        if !self.refold.insert((rel, key)) {
             return false;
         }
         match old {
@@ -1809,7 +1809,7 @@ impl Cx {
             return;
         }
         // the budget counts steps: past it a firing derives nothing
-        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && !(unknown && brk!("carry_unwalled" => true; false)) && brk!("budget_uncharged" => false; true) {
+        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
             use std::sync::atomic::Ordering::Relaxed;
             self.stats.charged += 1;
             if self.stats.charged == 64 {
@@ -2643,8 +2643,6 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     Some(Err(why)) => hole(prog, arrs, cx, p, k, slots, cur, why),
                     None if is_value(r, slots).is_none() => hole(prog, arrs, cx, p, k, slots, cur, fault(r, slots)),
                     None => {}
-                }
-                if false {
                 }
             } else if op == "in" && member(build(l, slots), build(r, slots)).is_none()
                 || op == "subset" && crate::mesh::join::below(build(l, slots), build(r, slots)).is_none()
