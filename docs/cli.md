@@ -574,8 +574,8 @@ src/bin/rofl/lan.rs): no addresses are given; each says on UDP broadcast, port 2
 each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
 screen off) still hears the others. `ROFL_NODE=*/n/run` numbers the n nodes by their keys, `i/n/run` as given (said
 on all or none); the run's name keeps two runs on one network apart. Once a node has heard the n of its run it says
-on stderr `lan: node i of n:` and the list, and goes on as with `tcp://`. Another n for the same run, or two keys for
-one number, is refused. Between two networks a router keeps broadcasts from (two Wi-Fi networks, a router behind
+on stderr `lan: node i of n:` and the list, and goes on as with `tcp://`. Another n for the same run, another `-w` (every node runs as
+many workers), or two keys for one number, is refused. Between two networks a router keeps broadcasts from (two Wi-Fi networks, a router behind
 another), `ROFL_STORE=lan:HOST,...` says the same also straight to those hosts; a node behind a NAT names the
 other side and is answered back through it. On Windows a WSL2 node is seen in the network only with `networkingMode=mirrored` in
 `.wslconfig`; a firewall must let `rofl` take UDP 21066 and TCP in. models/process/mesh-lan.rofl says, of a set of

@@ -1,6 +1,6 @@
 //! THE NODES OF ONE WORLD FIND EACH OTHER IN THE LOCAL NETWORK (`ROFL_STORE=lan`, `ROFL_NODE=i/n/run` or `*/n/run`):
 //! instead of a list of addresses, each node says on UDP broadcast, port `PORT`, "the node of key K of run R, one of
-//! n, listens at port P", signed by K, and answers what comes to that port from a node of the same run with the same
+//! n, each of w workers, listens at port P", signed by K, and answers what comes to that port from a node of the same run with the same
 //! words straight to the node that said it, so that a node whose broadcasts are not delivered to it (a phone with its
 //! screen off) still hears the others.
 //! `ROFL_STORE=lan:HOST,...` says the same also straight to those hosts, for nodes in other networks that a router
@@ -16,7 +16,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 pub const PORT: u16 = 21066;
-const TAG: &str = "rofl-lan 1";
+const TAG: &str = "rofl-lan 2";
 
 struct Heard {
     key: String,
@@ -25,12 +25,12 @@ struct Heard {
 }
 
 /// The addresses of the `n` nodes of `run`, this node's own as `0.0.0.0:port` (where it listens), and its number.
-pub fn find(me: Option<usize>, n: usize, run: &str, seeds: &[String], wait: Duration) -> Result<(usize, Vec<String>), String> {
+pub fn find(me: Option<usize>, n: usize, threads: usize, run: &str, seeds: &[String], wait: Duration) -> Result<(usize, Vec<String>), String> {
     let key = node_key()?;
     let mine = hex(key.public_key().as_ref());
     let port = free_port()?;
     let words = {
-        let said = format!("{TAG} {run} {n} {} {port} {mine}", me.map_or("*".to_string(), |i| i.to_string()));
+        let said = format!("{TAG} {run} {n} {threads} {} {port} {mine}", me.map_or("*".to_string(), |i| i.to_string()));
         format!("{said} {}", hex(key.sign(said.as_bytes()).as_ref()))
     };
     let hear = socket(PORT)?;
@@ -58,7 +58,7 @@ pub fn find(me: Option<usize>, n: usize, run: &str, seeds: &[String], wait: Dura
             }
             for (asked, s) in [(true, &hear), (false, &say)] {
                 let Ok((len, from)) = s.recv_from(&mut buf) else { continue };
-                let Some(h) = read(&buf[..len], from, &run, n) else { continue };
+                let Some(h) = read(&buf[..len], from, &run, n, threads) else { continue };
                 let h = match h {
                     Ok(h) => h,
                     Err(e) => {
@@ -113,11 +113,11 @@ fn order(me: Option<usize>, mine: &str, port: u16, heard: &BTreeMap<String, Hear
 }
 
 /// What a node said, if it is of this run and signed by its key; Err where it is of this run and cannot be.
-fn read(b: &[u8], from: SocketAddr, run: &str, n: usize) -> Option<Result<Heard, String>> {
+fn read(b: &[u8], from: SocketAddr, run: &str, n: usize, threads: usize) -> Option<Result<Heard, String>> {
     let text = std::str::from_utf8(b).ok()?;
     let rest = text.strip_prefix(TAG)?.strip_prefix(' ')?;
     let p: Vec<&str> = rest.split(' ').collect();
-    let [r, k, i, port, key, sig] = p[..] else { return None };
+    let [r, k, w, i, port, key, sig] = p[..] else { return None };
     if r != run {
         return None;
     }
@@ -125,6 +125,10 @@ fn read(b: &[u8], from: SocketAddr, run: &str, n: usize) -> Option<Result<Heard,
     UnparsedPublicKey::new(&ED25519, unhex(key)?).verify(said.as_bytes(), &unhex(sig)?).ok()?;
     if k.parse::<usize>().ok() != Some(n) {
         return Some(Err(format!("ROFL_STORE=lan: a node at {} says run {run} has {k} nodes, and this one {n}", from.ip())));
+    }
+    // every process of a world runs as many workers: the channels number them alike on every side
+    if w.parse::<usize>().ok() != Some(threads) {
+        return Some(Err(format!("ROFL_STORE=lan: the node at {} runs {w} workers and this one {threads}; give every node of the run the same -w", from.ip())));
     }
     let i = if i == "*" { None } else { Some(i.parse().ok()?) };
     Some(Ok(Heard { key: key.to_string(), i, at: SocketAddr::new(from.ip(), port.parse().ok()?) }))
