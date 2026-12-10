@@ -371,7 +371,7 @@ golden_state("agg_incr_partial", "2d93e7a9cb864a8e", 709).
 golden_state("agg_incr_readers", "e763f77ea85d0eb7", 835).
 golden_state("agg_incr_stacked", "110da2dd53b85f23", 978).
 golden_state("agg_incr_staged", "ff5535dc496f6bb0", 752).
-golden_state("agg_incr_staged_cell", "26c0b87985a4dde9", 587).
+golden_state("agg_incr_staged_cell", "da5695d2ff047688", 565).
 golden_state("agg_incr_stale", "981a272847c75b01", 688).
 golden_state("agg_incr_stockholes", "a2ba6b0d05a0bd82", 726).
 golden_state("agg_incr_sub", "f2179f9c37c5071c", 746).
@@ -747,13 +747,13 @@ golden_state("readiness_atlas", "1309005100b386dc", 1995).
 golden_state("readiness_rofl", "ffd5b05d9b78d008", 2352).
 golden_state("refactoring_queue", "ae10390456f5ba03", 4904).
 golden_state("refused", "a6b0fb000465ef2b", 664).
-golden_state("retract_again", "0030cf7ac2b7074c", 551).
+golden_state("retract_again", "1dcf62b77bcbb9ef", 532).
 golden_state("retract_last", "ab9799b26928c8c0", 683).
 golden_state("retract_last_read", "c0e39b99126cff68", 711).
 golden_state("roles_oxc", "62ef61b797973876", 16125).
 golden_state("scan_requests", "6ea3848106d7e494", 101842).
 golden_state("sealed_provenance", "09cfc3daf0e67184", 682).
-golden_state("sealed_retract", "f3e03a4172272fb6", 679).
+golden_state("sealed_retract", "ecb16ec913531fb1", 656).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
 golden_state("services", "6616eed01679a6a7", 122303).
 golden_state("set_spelling", "2c0e27df434362a2", 808).
@@ -18096,7 +18096,6 @@ golden_rel("agg_incr_staged", "sg_seen[main]", 1).
 golden_rel("agg_incr_staged", "sg_top[main]", 2).
 golden_rel("agg_incr_staged", "uses_builtin[$kernel]", 3).
 golden_rel("agg_incr_staged", "writes_to[$kernel]", 41).
-golden_rel("agg_incr_staged_cell", "asserted_by[$kernel]", 22).
 golden_rel("agg_incr_staged_cell", "authority[main]", 5).
 golden_rel("agg_incr_staged_cell", "boot_rank[main]", 10).
 golden_rel("agg_incr_staged_cell", "concludes[$kernel]", 37).
@@ -48551,7 +48550,6 @@ golden_rel("refused", "stratum[main]", 10).
 golden_rel("refused", "uses_builtin[$kernel]", 3).
 golden_rel("refused", "writes_to[$kernel]", 32).
 golden_rel("retract_again", "asks[main]", 1).
-golden_rel("retract_again", "asserted_by[$kernel]", 19).
 golden_rel("retract_again", "authority[main]", 5).
 golden_rel("retract_again", "boot_rank[main]", 10).
 golden_rel("retract_again", "concludes[$kernel]", 34).
@@ -49346,7 +49344,6 @@ golden_rel("sealed_provenance", "shrug[$kernel]", 1).
 golden_rel("sealed_provenance", "stratum[main]", 10).
 golden_rel("sealed_provenance", "uses_builtin[$kernel]", 3).
 golden_rel("sealed_provenance", "writes_to[$kernel]", 36).
-golden_rel("sealed_retract", "asserted_by[$kernel]", 23).
 golden_rel("sealed_retract", "authority[main]", 5).
 golden_rel("sealed_retract", "boot_rank[main]", 10).
 golden_rel("sealed_retract", "concludes[$kernel]", 37).
