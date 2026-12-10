@@ -385,6 +385,20 @@ fn wall_name(prog: &plan::Program) -> &'static str {
     if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) { "memory_exhausted" } else { prog.wall }
 }
 
+/// Says on stderr, by what bars them, the facts a `--hold` or `--drop` leaves in the world because a delta could not
+/// take them: the declines a sweep would otherwise not see.
+fn given_at_once(prog: &plan::Program, rows: &[(String, usize, Vec<u64>)], removes: bool) {
+    let gate = delta::Gate::new(prog, false);
+    let mut by: std::collections::BTreeMap<&str, usize> = Default::default();
+    for (n, a, r) in rows {
+        let Some(why) = prog.rel_ix.get(&(n.clone(), *a)).and_then(|&x| if removes { gate.blocked(&[], &[x]) } else { gate.blocked(&[x], &[]) }) else { continue };
+        *by.entry(why).or_default() += r.len().checked_div(*a).unwrap_or(1);
+    }
+    for (why, k) in by {
+        eprintln!("then: {k} facts left as they are, not by delta: {why}");
+    }
+}
+
 pub fn declined(why: &str) -> ! {
     // a verb's kept world taken on by delta, declined only as the change is evaluated: the run is made again anew
     if HAND.load(std::sync::atomic::Ordering::Relaxed) && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) {
@@ -468,9 +482,9 @@ fn argv() -> std::vec::IntoIter<String> {
 }
 
 /// this binary as `rofl mesh`, for a round run in a child
-fn me() -> std::process::Command {
+fn me(kind: &str) -> std::process::Command {
     if plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
-        declined("it is evaluated in rounds of processes of its own");
+        declined(&format!("it is evaluated in rounds of processes of its own: {kind}"));
     }
     let mut c = std::process::Command::new(std::env::current_exe().unwrap());
     c.arg("mesh");
@@ -918,7 +932,7 @@ pub fn main(args: Vec<String>) {
         if hand {
             return;
         }
-        let st = me().args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
+        let st = me("--profile-round").args(argv()).arg("--profile-round").arg(&out).stdout(std::process::Stdio::null()).status();
         if !st.as_ref().is_ok_and(|s| s.success()) {
             eprintln!("refused: the evaluation to be profiled failed ({st:?})");
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
@@ -926,7 +940,7 @@ pub fn main(args: Vec<String>) {
         if hand {
             return;
         }
-        let st = me().args(argv()).arg(&out).status();
+        let st = me("--profile-round").args(argv()).arg(&out).status();
         let _ = std::fs::remove_file(&out);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
@@ -1104,7 +1118,7 @@ pub fn main(args: Vec<String>) {
             if hand {
                 return;
             }
-            let st = me().args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
+            let st = me("demand plain").args(argv()).env("MESH_DEMAND_PLAIN", "1").status();
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
         Err(e) => {
@@ -1114,7 +1128,7 @@ pub fn main(args: Vec<String>) {
                 if hand {
                     return;
                 }
-                let st = me().args(argv()).env("MESH_CUT_NEG", "1").status();
+                let st = me("a cut negation").args(argv()).env("MESH_CUT_NEG", "1").status();
                 std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
             }
             if let (true, Some(s)) = (strata, session.as_mut()) {
@@ -1286,7 +1300,7 @@ pub fn main(args: Vec<String>) {
                 let said = n.ends_with("[$kernel]") || n.starts_with("edb[") || n.starts_with("authority[");
                 match prog.rel_ix.get(&(n.clone(), *a)) {
                     None => {}
-                    Some(&r) if (said || !shapes(n)) && delta::can_add(&prog, &[r], false) => {}
+                    Some(&r) if (said || !shapes(n)) && delta::can_add(&prog, &[r], &[r], false) => {}
                     _ => return Err(format!("{n} shapes the program or reaches what a delta cannot change")),
                 }
             }
@@ -1325,14 +1339,18 @@ pub fn main(args: Vec<String>) {
     }
     let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
+    let gate = delta::Gate::new(&prog, false);
     if hold > 0 {
-        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut then_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_none_or(|&r| !delta::can_add(&prog, &[r], false)));
+        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut then_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_none_or(|&r| gate.blocked(&[r], &[]).is_some()));
         then_rows = later;
+        given_at_once(&prog, &now, false);
         facts.extend(now);
     }
     // what is dropped where a delta can take it out; `--drop-fresh N` the world evaluated without it, for the check
     if drop_n > 0 {
-        gone_rows.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| delta::can_add(&prog, &[r], false)));
+        let (keep, now): (Vec<_>, Vec<_>) = std::mem::take(&mut gone_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| gate.blocked(&[], &[r]).is_none()));
+        gone_rows = keep;
+        given_at_once(&prog, &now, true);
         if drop_fresh {
             let gone: std::collections::HashSet<(String, Vec<u64>)> = gone_rows.iter().flat_map(|(n, a, rows)| rows.chunks(*a).map(|r| (n.clone(), r.to_vec()))).collect();
             for (n, a, rows) in facts.iter_mut().filter(|(_, a, _)| *a > 0) {
@@ -1345,7 +1363,7 @@ pub fn main(args: Vec<String>) {
     }
     for c in churned.iter_mut() {
         for side in c.iter_mut() {
-            side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| delta::can_add(&prog, &[r], false)));
+            side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| gate.blocked(&[r], &[r]).is_none()));
         }
     }
     // the homes are dealt to the processes by what the world gives of each, the same in every process
@@ -1406,13 +1424,13 @@ pub fn main(args: Vec<String>) {
         if unknowns_given || !prog.ds.is_empty() {
             declined("the world says what it does not know");
         }
-        let mut rels = Vec::new();
+        let mut rels: [Vec<usize>; 2] = Default::default();
         for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
             if shapes(name) && !(resumed.is_some() && (name.ends_with("[$kernel]") || name.starts_with("edb[") || name.starts_with("authority["))) {
                 declined(&format!("{name} shapes the program"));
             }
             let Some(&rel) = prog.rel_ix.get(&(name.clone(), *ar)) else { declined(&format!("{name} is no relation of the world")) };
-            rels.push(rel);
+            rels[k].push(rel);
             let n = rows.len().checked_div(*ar).unwrap_or(1);
             let per = n.div_ceil(workers).max(1);
             for (i, w) in then_by.iter_mut().enumerate() {
@@ -1428,13 +1446,15 @@ pub fn main(args: Vec<String>) {
         } else if !HAND.load(std::sync::atomic::Ordering::Relaxed) {
             eprintln!("then: {} facts held, {} taken out", count(&then_rows), count(&gone_rows));
         }
-        if !delta::can_add(&prog, &rels, false) {
-            declined("what it changes reaches a negation, an aggregate, a lattice or a closure");
+        if let Some(why) = gate.blocked(&rels[1], &rels[0]) {
+            declined(&format!("what it changes reaches {why}"));
         }
-        if !prog.wit {
+        // what goes is found by the derivations kept: a change that only adds needs none
+        let takes_out = gate.takes_out(&rels[1], &rels[0]);
+        if !prog.wit && takes_out {
             declined("the world keeps no derivations");
         }
-        if prog.derived_by.is_some() && (changes.iter().any(|c| !c[0].is_empty()) || !delta::can_add(&prog, &rels, true)) {
+        if prog.derived_by.is_some() && takes_out {
             declined("the world reads its derivations as facts");
         }
     }
@@ -1676,6 +1696,7 @@ pub fn main(args: Vec<String>) {
                         wk.cx.sets = sets;
                         wk.cx.founded = held.founded;
                         wk.cx.folded = held.folded;
+                        wk.cx.counts = held.counts;
                         wk.cx.removed = held.removed;
                         wk.cx.fresh_plans = held.fresh;
                         facts = None;
@@ -1956,7 +1977,13 @@ pub fn main(args: Vec<String>) {
                                         wit_n.fetch_add(wk.cx.sets.iter().map(|s| s.wit_n()).sum::<usize>(), std::sync::atomic::Ordering::Relaxed);
                                         if keep_sets {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
-                                            kept_founded.lock().unwrap()[me] = resume::Held { founded: std::mem::take(&mut wk.cx.founded), folded: std::mem::take(&mut wk.cx.folded), ..Default::default() };
+                                            // (a world kept live reads them again at its next change: copied, not taken)
+                                            let c = &mut wk.cx;
+                                            kept_founded.lock().unwrap()[me] = if resident {
+                                                resume::Held { founded: c.founded.clone(), folded: c.folded.clone(), counts: c.counts.clone(), ..Default::default() }
+                                            } else {
+                                                resume::Held { founded: std::mem::take(&mut c.founded), folded: std::mem::take(&mut c.folded), counts: std::mem::take(&mut c.counts), ..Default::default() }
+                                            };
                                         }
                                         if resident {
                                             parked = true;
@@ -2229,7 +2256,7 @@ pub fn main(args: Vec<String>) {
             if hand {
                 return;
             }
-            let st = me().args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
+            let st = me("holes").args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
             let _ = std::fs::remove_file(&f);
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
         }
@@ -2266,7 +2293,7 @@ pub fn main(args: Vec<String>) {
         if hand {
             return;
         }
-        let st = me().args(argv()).env("MESH_KEEP_PROMISES", "1").status();
+        let st = me("promises kept").args(argv()).env("MESH_KEEP_PROMISES", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     if let Some(e) = world::broken(&prog.rels.iter().zip(results.iter()).map(|(r, e)| (r.name.as_str(), r.arity, e.2.as_slice())).collect::<Vec<_>>()) {
@@ -2421,7 +2448,7 @@ pub fn main(args: Vec<String>) {
                         }
                         return;
                     }
-                    let st = me().args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
+                    let st = me("a scan request").args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
                     let _ = std::fs::remove_file(&f);
                     std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
                 }
@@ -2776,7 +2803,7 @@ pub fn main(args: Vec<String>) {
             let _ = std::fs::remove_file(&f);
             return;
         }
-        let st = me()
+        let st = me("ticks")
             .args(&args)
             .arg("--ticks")
             .arg((ticks - 1).to_string())
@@ -2830,7 +2857,7 @@ pub fn main(args: Vec<String>) {
         if hand {
             return;
         }
-        let st = me().args(&args).arg("--explained").arg(&f).status();
+        let st = me("explained").args(&args).arg("--explained").arg(&f).status();
         let _ = std::fs::remove_file(&f);
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
