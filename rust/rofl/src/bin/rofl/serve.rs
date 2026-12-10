@@ -287,7 +287,7 @@ impl World {
                 }
             };
             self.held = ran.held;
-            let space = s.eval.space;
+            let space = self.front.eval.space;
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": 0, "peakRows": s.eval.store.fact_count(),
                 "space": (space != i64::MAX).then_some(space), "flying": 0, "again": [], "hot": [],
@@ -728,7 +728,7 @@ impl Server {
         w.rows = now;
         if !changes.is_empty() {
             v["changes"] = json!(changes);
-            v["changes_by"] = json!("diff");
+            v["changes_by"] = json!("whole");
         }
     }
 
