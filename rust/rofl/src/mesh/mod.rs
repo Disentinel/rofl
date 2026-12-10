@@ -8,6 +8,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
+pub mod held;
 mod plan;
 mod resume;
 mod prof;
@@ -67,6 +68,9 @@ pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::
 pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
+/// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
+pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
 pub(crate) struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
@@ -128,6 +132,8 @@ struct Scope {
     past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
     tags: std::collections::BTreeMap<String, String>,
     sealed: bool,
+    hold: bool,
+    held: Option<held::Held>,
 }
 
 impl Scope {
@@ -148,6 +154,8 @@ impl Scope {
             std::mem::swap(&mut *RULE_HOLES.lock().unwrap(), &mut x.rule_holes);
             std::mem::swap(&mut *RULE_HOLED.lock().unwrap(), &mut x.rule_holed);
             std::mem::swap(&mut *CARRIED_BY.lock().unwrap(), &mut x.carried_by);
+            x.hold = HOLD.swap(x.hold, Relaxed);
+            std::mem::swap(&mut *HELD.lock().unwrap(), &mut x.held);
             std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
             std::mem::swap(&mut *eval::CELL_TAILS.lock().unwrap(), &mut x.cell_tails);
             std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
@@ -510,6 +518,19 @@ pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     AGAIN.lock().unwrap().clear();
     main(args);
     HANDED.lock().unwrap().take()
+}
+
+/// A world evaluated on mesh in this process (`rofl serve`), of its files or, given, of a session loaded and not
+/// evaluated: the session handed back filled, and with `HOLD` set, the world kept in `HELD` for the questions asked
+/// of it after. A run mesh would evaluate again in a child is run again here, the session given again. (A round
+/// mesh runs in a child, `wfs::round_by`, reads the files: a world given has none.)
+pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<String>) -> Option<crate::session::Session> {
+    if let Some(f) = front {
+        *world::GIVEN.lock().unwrap() = Some(f.fork().eval);
+    }
+    let r = evaluate(args);
+    world::GIVEN.lock().unwrap().take();
+    r
 }
 
 /// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
@@ -1207,7 +1228,7 @@ pub fn main(args: Vec<String>) {
                 || keep_state
                 || resume_from.is_some()
                 || shrug::judged(&rules);
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && reads_wit));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -2732,8 +2753,12 @@ pub fn main(args: Vec<String>) {
         if keep_state && !cut && resume::refused(&prog).is_none() {
             *HANDED_RESUME.lock().unwrap() = Some(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap()));
         }
-        if !cut {
-            *HANDED_ROWS.lock().unwrap() = Some(image::Image::of(&prog, std::mem::take(&mut *results)));
+        let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
+            let unk = unk_rows.lock().unwrap().clone();
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img });
+        } else {
+            *HANDED_ROWS.lock().unwrap() = img;
         }
 
         *HANDED.lock().unwrap() = session.take();
