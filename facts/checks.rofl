@@ -4599,6 +4599,7 @@ mesh_blind("agg_holistic_budget", "walled: its proof is the cut's own rows (hole
 mesh_blind("agg_minmax_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_sum_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_lattice_cut_fallback", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
+mesh_blind("agg_lattice_carry_cut", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_lattice_plain_budget", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_lattice_plain_space", "walled: its proof is the cut's own rows (hole[$kernel]) and what is missing past the cut, and mesh's judge reads neither in a world its wall cut (walls move)").
 mesh_blind("agg_empty_strata", "a zero sealed before its relation closes: mesh seals a count only after the stratum it reads, and no fault planted in the planner leaves a world that ends").

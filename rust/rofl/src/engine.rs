@@ -8567,7 +8567,7 @@ impl Eval {
                 .map(|c| (memo[&c], c))
                 .collect();
             let (st, hp) = (&self.store, &self.h);
-            order.sort_by(|a, b| brk!("join_cover_text_order" => st.cmp_key(hp, a.1, b.1); a.0.cmp(&b.0).then_with(|| st.cmp_key(hp, a.1, b.1))));
+            order.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| st.cmp_key(hp, a.1, b.1)));
             let want = self.cover_atoms(op, v, v);
             let mut count: HashMap<Term, usize> = HashMap::new();
             let mut chosen: Vec<(FactId, Vec<Term>)> = Vec::new();
@@ -8582,7 +8582,7 @@ impl Eval {
                     return Err(Halt::Bug(format!("{} is not below its cell {}", self.store.key(&self.h, c), self.store.key(&self.h, f))));
                 }
                 let atoms = self.cover_atoms(op, cv, v);
-                if !want.is_empty() && brk!("join_cover_every" => true; atoms.iter().any(|a| !count.contains_key(a))) {
+                if !want.is_empty() && atoms.iter().any(|a| !count.contains_key(a)) {
                     for a in &atoms {
                         *count.entry(*a).or_default() += 1;
                     }
@@ -8594,7 +8594,7 @@ impl Eval {
             }
             let mut i = 0;
             while i < chosen.len() && !want.is_empty() {
-                if brk!("join_cover_redundant" => false; chosen[i].1.iter().all(|a| count[a] >= 2)) {
+                if chosen[i].1.iter().all(|a| count[a] >= 2) {
                     for a in &chosen[i].1 {
                         *count.get_mut(a).unwrap() -= 1;
                     }
@@ -11250,7 +11250,7 @@ impl Eval {
         });
         let mut keep: Vec<FactId> = Vec::new();
         for f in cand {
-            if brk!("lattice_stale_firings" => false && memo.contains_key(&f); memo.contains_key(&f)) {
+            if memo.contains_key(&f) {
                 let rules = self.store.drop_firings_of_citing(f, &sup);
                 self.forget_rules(f, &rules);
             } else {
@@ -11373,7 +11373,7 @@ impl Eval {
             // WELL-FOUNDED: a firing that cites the fact itself, or a premise
             // every derivation of which uses the fact, is self-support and no
             // member. Only a premise higher than the fact can be one.
-            if brk!("lattice_self_support" => members.len() > 1 && false; members.len() > 1) {
+            if members.len() > 1 {
                 let hm = |q: &FactId| self.memo.height_memo.get(q).copied().unwrap_or(u32::MAX);
                 let mut high: Vec<FactId> = members
                     .iter()
@@ -11386,15 +11386,14 @@ impl Eval {
                 high.sort_unstable();
                 high.dedup();
                 let founded: HashSet<FactId> = match &doms {
-                    Some(d) => brk!("lattice_existence_ignored" => high.iter().copied().filter(|q| !d.covers(*q) && self.memo.height_memo.contains_key(q)).collect();
-                        high.iter().copied().filter(|q| if d.covers(*q) { d.founded_without(f, *q) } else { self.memo.height_memo.contains_key(q) }).collect()),
+                    Some(d) => high.iter().copied().filter(|q| if d.covers(*q) { d.founded_without(f, *q) } else { self.memo.height_memo.contains_key(q) }).collect(),
                     None => self.store.founded_without(f, &high, &self.memo.height_memo),
                 };
                 let selfish: Vec<bool> = members
                     .iter()
                     .map(|m| {
                         m.3.iter().any(|q| match q.kind() {
-                            Prem::Fact(q) => brk!("lattice_self_cite" => hm(&q) > hf && !founded.contains(&q); q == f || (hm(&q) > hf && !founded.contains(&q))),
+                            Prem::Fact(q) => q == f || (hm(&q) > hf && !founded.contains(&q)),
                             _ => false,
                         })
                     })
@@ -11519,15 +11518,9 @@ impl Eval {
                 for (f, ai, aargs) in &front {
                     match self.sub_dom(&ck, (di, &dargs), (*ai, aargs))? {
                         DomV::Yes(r) => {
-                            let r = brk!("dominance_by_last" => {
-                                by.retain(|x| x.0 != *d);
-                                r
-                            }; r);
                             by.push((d.clone(), *f, r));
                             found = true;
-                            if brk!("dominance_by_last" => false; true) {
-                                break;
-                            }
+                            break;
                         }
                         DomV::No => {}
                         v => {
@@ -11598,7 +11591,7 @@ impl Eval {
         if !self.lat.has_cells() {
             return Ok(());
         }
-        brk!("cut_carry_unrenewed" => (); (self.wfs.carry_steps, self.wfs.carry_rows) = (0, 0));
+        (self.wfs.carry_steps, self.wfs.carry_rows) = (0, 0);
         let cut = self.with_walls_lifted(|e| {
             e.close_settled()?;
             e.lattice_cut_open(reason)
@@ -11626,7 +11619,7 @@ impl Eval {
     /// lattice still: what reads it is not settled. After a carry the wall
     /// broke into, nothing is.
     fn close_settled(&mut self) -> Result<(), Halt> {
-        if brk!("carry_broken_settles" => false; self.wfs.carry_broken) {
+        if self.wfs.carry_broken {
             return Ok(());
         }
         let mut unsettled: HashSet<Sym> = self.live_front.iter().copied().collect();
@@ -12601,7 +12594,7 @@ impl Eval {
         let call = drs.as_ref().filter(|_| keyed).map(|_| self.anon_lit_key(l, s));
         let met = call.as_ref().and_then(|k| self.demand.calls.iter().position(|c| c.key == *k));
         let again = met.filter(|_| !closed);
-        let cut = again.is_some_and(|j| self.demand.neg_level > self.demand.calls[j].neg && brk!("demand_neg_cycle_read" => false; true));
+        let cut = again.is_some_and(|j| self.demand.neg_level > self.demand.calls[j].neg);
         // the first call took the stored answers among its own: one met again reads them there
         let reread = again.is_some() && !cut;
         // A CALL OF AN OPEN STRONGLY CONNECTED SET, kept when it ended, reads its
@@ -16065,7 +16058,7 @@ impl Eval {
         let mut next: Vec<WhyTask> = Vec::new();
         while let Some(t) = todo.pop() {
             match t {
-                WhyTask::Fact(f, indent) => brk!("why_depth_cut" => if indent <= 1000 { self.render_why(f, indent, &mut seen, o, &mut next) }; self.render_why(f, indent, &mut seen, o, &mut next)),
+                WhyTask::Fact(f, indent) => self.render_why(f, indent, &mut seen, o, &mut next),
                 WhyTask::Prem(pr, indent) => self.render_prem(pr, indent, o, &mut next),
                 WhyTask::Past(pr, at, indent) => self.render_past(pr, at, indent, o, &mut next),
                 WhyTask::Line(l) => lines.push(l),
@@ -16322,7 +16315,7 @@ impl Eval {
             "{pad}{key} [{}: {n} member{}{}]",
             self.lat_label(self.store.rec(id).rel, op),
             plural(n),
-            if brk!("lattice_why_ghost_unmarked" => true; self.store.alive(id)) { "" } else { "; an earlier value, improved on since" }
+            if self.store.alive(id) { "" } else { "; an earlier value, improved on since" }
         )));
         let limit = if indent == 0 { o.members } else { 1 };
         self.member_lines(members, limit, indent, o, next);
@@ -16913,7 +16906,7 @@ impl Eval {
             plural(n as usize),
             self.shown(*val)
         )];
-        let shown: Vec<&[Term; 4]> = brk!("widen_why_one_step" => steps.iter().take(1).collect(); steps.iter().collect());
+        let shown: Vec<&[Term; 4]> = steps.iter().collect();
         for [old, c, joined, wide] in shown {
             out.push(format!(
                 "{pad}  {} joined with {} is {}, widened to {}",

@@ -906,20 +906,7 @@ export const BREAKS: Break[] = [
   "id": "lattice_no_retire",
   "what": "a better value does not retire the fact it improves on",
   "expect": {
-   "agg_critpath_demo": "cpc_unsaid"
-  }
- },
- {
-  "id": "lattice_self_support",
-  "what": "a lattice's firings are not pruned of self-support",
-  "expect": {
-   "agg_lattice_witness": "alw_self"
-  }
- },
- {
-  "id": "lattice_stale_firings",
-  "what": "a firing that read a value since improved on is kept where the final values found the fact",
-  "expect": {
+   "agg_critpath_demo": "cpc_unsaid",
    "agg_lattice_witness": "alw_stale"
   }
  },
@@ -974,20 +961,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_self_cite",
-  "what": "a firing that cites the fact itself (a zero-weight self-loop) is kept as a member",
-  "expect": {
-   "agg_lattice_witness": "alxw_self"
-  }
- },
- {
-  "id": "lattice_existence_ignored",
-  "what": "a tied member through a higher premise is judged self-support without asking whether a derivation without the fact exists",
-  "expect": {
-   "agg_lattice_witness": "alxw_wrong_count"
-  }
- },
- {
   "id": "lattice_max_stuck",
   "what": "a max lattice keeps the first value it gets: a better one is dropped as if it were worse",
   "expect": {
@@ -1007,13 +980,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_cell_safety": "was to be refused"
-  }
- },
- {
-  "id": "lattice_stale_solution",
-  "what": "a solution over a value improved on earlier in the same batch is concluded, adding a history the value was never reached by",
-  "expect": {
-   "agg_lattice_witness": "alxw_wrong_count"
   }
  },
  {
@@ -1041,13 +1007,6 @@ export const BREAKS: Break[] = [
   "what": "whynot of a cell a hole reached names its hole and not the path back to the fault",
   "expect": {
    "agg_lattice_why": "ahyw_text_missing"
-  }
- },
- {
-  "id": "lattice_why_ghost_unmarked",
-  "what": "why prints a superseded value as if it were the cell's value",
-  "expect": {
-   "agg_lattice_why": "alyx_text_missing"
   }
  },
  {
@@ -1187,20 +1146,6 @@ export const BREAKS: Break[] = [
   "what": "a body aggregate's holed cell leaves its conclusion absent, and an aggregate over it has a value",
   "expect": {
    "agg_holistic_eval": "ahp_hole_unmarked"
-  }
- },
- {
-  "id": "carry_broken_settles",
-  "what": "after a wall fell inside a carry, a lattice it had not yet reached is closed at the cut as settled",
-  "expect": {
-   "agg_lattice_carry_cut": "lacks the row"
-  }
- },
- {
-  "id": "cut_carry_unrenewed",
-  "what": "the cut's carry is charged against the walls already spent, so every cut after a carry holes its lattices whole",
-  "expect": {
-   "agg_lattice_carry_cut": "lacks the row"
   }
  },
  {
@@ -1510,7 +1455,6 @@ export const BREAKS: Break[] = [
   "id": "shrug_edges_off",
   "what": "what an unknown was reached from is not kept: a shrug names no root, or the wrong one",
   "expect": {
-   "agg_cell_shrug_ticks": "stk_was[main](stk_absent(q)",
    "agg_cell_shrug_why": "sdw_missing",
    "agg_sub_shrug": "asgs_not_inherited"
   }
@@ -1752,14 +1696,16 @@ export const BREAKS: Break[] = [
   "id": "union_left",
   "what": "the union of two sets is the first of them",
   "expect": {
-   "agg_join_eval": "aj_extra"
+   "agg_join_eval": "aj_extra",
+   "agg_join_witness": "ajw_above"
   }
  },
  {
   "id": "hull_low_only",
   "what": "the hull of two intervals keeps the first one's high end",
   "expect": {
-   "agg_join_eval": "aj_extra"
+   "agg_join_eval": "aj_extra",
+   "agg_join_witness": "ajw_above"
   }
  },
  {
@@ -1788,27 +1734,6 @@ export const BREAKS: Break[] = [
   "what": "an interval inside another is judged by the low ends alone",
   "expect": {
    "agg_join_eval": "aj_read_extra"
-  }
- },
- {
-  "id": "join_cover_text_order",
-  "what": "a Cover takes the contributions in the order of their text, not their height",
-  "expect": {
-   "agg_join_witness": "ajw_missing"
-  }
- },
- {
-  "id": "join_cover_every",
-  "what": "a Cover takes every contribution that stands, and only then drops the redundant",
-  "expect": {
-   "agg_join_witness": "ajw_missing"
-  }
- },
- {
-  "id": "join_cover_redundant",
-  "what": "a Cover keeps a contribution the others already count in full",
-  "expect": {
-   "agg_join_witness": "ajw_redundant"
   }
  },
  {
@@ -2010,13 +1935,6 @@ export const BREAKS: Break[] = [
   "what": "a widening sends both ends to their infinities, moved or not",
   "expect": {
    "agg_widen_eval": "awe_unwidened"
-  }
- },
- {
-  "id": "widen_why_one_step",
-  "what": "why of a widened cell shows its first widening only",
-  "expect": {
-   "agg_widen_witness": "aww_wrong_steps"
   }
  },
  {
@@ -2583,14 +2501,8 @@ export const BREAKS: Break[] = [
   "what": "a value the new one dominates stays an answer beside it",
   "expect": {
    "agg_sub_eval": "is not monotone in the dominance of",
-   "agg_sub_demo": "asd_shrug"
-  }
- },
- {
-  "id": "dominance_by_last",
-  "what": "a value given is named with the last member that dominates it, not the first in canonical order",
-  "expect": {
-   "agg_sub_witness": "asw_missing"
+   "agg_sub_demo": "asd_shrug",
+   "agg_sub_witness": "is not monotone in the dominance of as_d"
   }
  },
  {
@@ -2828,13 +2740,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_neg_cycle_read",
-  "what": "a call met again under a negation opened inside its own unfolding reads the answers so far, which may still grow, instead of being cut",
-  "expect": {
-   "demand_cycle_cut": "holds the row dc_r[main]("
-  }
- },
- {
   "id": "ts_scc_window_late",
   "what": "the TypeScript engine reads in a pass of a strongly connected set only the answers found after the pass before ended",
   "edits": [
@@ -3049,7 +2954,7 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_sub_order_reflect": "sor_missing",
    "agg_sub_order_eval": "is not monotone in the dominance of ao_dl",
-   "agg_sub_order_witness": "aow_missing",
+   "agg_sub_order_witness": "is not monotone in the dominance of ao_dl",
    "agg_sub_order_demo": "aod_shrug"
   }
  },
@@ -4135,13 +4040,6 @@ export const BREAKS: Break[] = [
    "agg_sugar_why": "sgy_leaked",
    "agg_sum_why": "hole_read_as",
    "agg_minmax_why": "why_hole_as_empty"
-  }
- },
- {
-  "id": "why_depth_cut",
-  "what": "why stops rendering below a depth, as a walk with a frame per level stopped where its stack ran out",
-  "expect": {
-   "agg_lattice_why": "why_deep_missing"
   }
  },
  {

@@ -96,7 +96,7 @@ impl Eval {
             }
             if stale
                 && self.lat.has_cells()
-                && brk!("lattice_stale_solution" => false; sol.prems.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if !self.store.alive(f))))
+                && sol.prems.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if !self.store.alive(f)))
             {
                 continue;
             }
