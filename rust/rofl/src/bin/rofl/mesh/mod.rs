@@ -1955,8 +1955,11 @@ pub fn main(args: Vec<String>) {
                                         CARRIED.fetch_add(wk.cx.stats.carried.max(wk.cx.usets.iter().map(|u| u.n as u64).sum()), std::sync::atomic::Ordering::Relaxed);
                                         {
                                             let mut by = CARRIED_BY.lock().unwrap();
-                                            for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0) {
-                                                *by.entry(wk.prog.rels[i].name.clone()).or_default() += u.n as u64;
+                                            for (i, u) in wk.cx.usets.iter().enumerate() {
+                                                let n = (u.n as u64).max(wk.cx.stats.carried_by.get(i).copied().unwrap_or(0));
+                                                if n > 0 {
+                                                    *by.entry(wk.prog.rels[i].name.clone()).or_default() += n;
+                                                }
                                             }
                                         }
                                         sets_bytes.lock().unwrap().extend(wk.cx.sets.iter().enumerate().map(|(i, s)| (i, s.bytes().0, s.bytes().1)));
