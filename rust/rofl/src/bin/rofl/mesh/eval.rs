@@ -41,6 +41,8 @@ const UNEWS: u32 = 1 << 31;
 const NNEWS: u32 = 1 << 30;
 /// In a round's news, a pair of a tree's closure a change took out or brought, by its place in the tree's `gone` then `come`.
 const PNEWS: u32 = 1 << 29;
+/// A row a rule come since the world was kept fires: only that rule's plan reads it.
+const FNEWS: u32 = 1 << 28;
 
 /// The tick this evaluation is of, as a hole names a cell or a staged conclusion.
 pub static TICK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -120,6 +122,10 @@ pub fn mem_walled() -> bool {
     if MEM_WALL.load(Relaxed) {
         return true;
     }
+    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall
+    if crate::mesh::INNER.load(Relaxed) > 0 {
+        return false;
+    }
     if rofl::engine::MEMORY_FULL.load(Relaxed) {
         if crate::mesh::spill::press() {
             return false;
@@ -179,7 +185,7 @@ pub fn rule_layer(t: u64) -> u64 {
     }
 }
 /// A derivation of fact `f` a negation broke, by the fact and the derivation.
-fn broken_key(f: u64, w: &[u64]) -> u64 {
+pub fn broken_key(f: u64, w: &[u64]) -> u64 {
     val::hash_row(11, w).rotate_left(17) ^ f
 }
 
@@ -314,11 +320,17 @@ pub struct Cx {
     nbroken: crate::mesh::HashMap<u64, u32>,
     /// A fact of a recursion stands on one derivation whose premises stood before it, each so in turn: its first,
     /// or the one a change held it by. It may go only when that one breaks.
-    founded: crate::mesh::HashMap<u64, u64>,
+    pub founded: crate::mesh::HashMap<u64, u64>,
+    /// The rows a derivation of which this change found gone: at its end each keeps only its derivations that stand.
+    touched: Vec<(u32, u32)>,
     pub gone_rows: Vec<(u32, u32)>,
     pub negseed: bool,
     /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
     pub folded: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
+    /// A world kept and taken on by other rules: the rows a derivation of which a rule gone made, and a plan of
+    /// each rule come, which reads every row of its source once.
+    pub removed: Vec<(u32, u32)>,
+    pub fresh_plans: Vec<usize>,
     /// The groups a change moved, folded again as the layer takes what comes.
     pub refold: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// The groups a change gave members to, and those it left with none: what reads them empty goes, or comes, in
@@ -444,6 +456,8 @@ pub fn fid(rel: usize, row: &[Val]) -> u64 {
 /// The rule of a fact that was given, and of one an aggregate folded.
 pub const AXIOM: u64 = u32::MAX as u64;
 pub const FOLDED: u64 = u32::MAX as u64 - 1;
+/// The rule of a derivation by a rule gone since the world was kept: it no longer stands.
+pub const REMOVED: u64 = u32::MAX as u64 - 2;
 /// In a witness, a pair of tree `t`'s closure: `PAIR | t`, then the ancestor and the descendant.
 pub const PAIR: u64 = 1 << 63;
 /// In a witness, a premise of no fact: an aggregate's empty group.
@@ -501,6 +515,50 @@ fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
 pub type Shards = Arc<Vec<RwLock<Vec<Arrangement>>>>;
+
+/// A worker's sets before any row: one a relation, a lattice's ordered by its operation.
+pub fn fresh_sets(prog: &Program) -> Vec<Set> {
+    prog.rels
+        .iter()
+        .map(|r| match r.lat.as_deref() {
+            None => Set::new(r.arity),
+            Some("min") => Set::lattice(r.arity, Order::Min),
+            Some("max") => Set::lattice(r.arity, Order::Max),
+            Some("dom") => Set::new(r.arity),
+            Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
+            Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
+        })
+        .collect()
+}
+
+/// The arrangements of one process made again from the rows its workers' sets hold (a world kept and taken on,
+/// mesh/resume.rs): each row in every store of its relation, at the worker its key is kept by, sealed as the
+/// fixpoint's.
+pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
+    let peers = shards.len();
+    let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
+    let mut row = Vec::new();
+    for sh in sets {
+        for (rel, set) in sh.iter().enumerate() {
+            for r in set.held() {
+                for &st in &prog.rels[rel].stores {
+                    row.clear();
+                    row.extend(prog.stores[st].perm.iter().map(|&c| r[c]));
+                    let o = owner_key(prog, st, &row, peers);
+                    if row.is_empty() {
+                        g[o][st].pending.push(0);
+                    } else {
+                        g[o][st].pending.extend_from_slice(&row);
+                    }
+                }
+            }
+        }
+    }
+    let tag = time(prog.strata as u64, 0, 0);
+    for a in g.iter_mut().flat_map(|x| x.iter_mut()) {
+        a.seal(tag);
+    }
+}
 
 pub struct Worker {
     pub prog: Arc<Program>,
@@ -672,6 +730,18 @@ fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
     }
 }
 #[inline]
+/// The worker that holds fact `row` of `rel`, and the one that folds group `key` of aggregate value `rel`.
+pub fn fact_owner(prog: &Program, rel: usize, row: &[Val], peers: usize) -> usize {
+    owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], peers)
+}
+
+pub fn group_owner(prog: &Program, rel: usize, key: &[Val], peers: usize) -> Option<usize> {
+    let a = prog.aggs.iter().find(|a| a.into == rel)?;
+    let st = prog.arrs[a.arr].store;
+    let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| key.get(c).copied().unwrap_or(0)).collect();
+    Some(owner_key(prog, st, &srow, peers))
+}
+
 fn owner_fact(rel: usize, row: &[Val], peers: usize) -> usize {
     if peers == 1 {
         return 0;
@@ -1387,14 +1457,7 @@ impl Cx {
             repl: (0..prog.stores.len()).map(|st| prog.trees.iter().any(|t| prog.arrs[t.arr].store == st)).collect(),
             me,
             peers,
-            sets: prog.rels.iter().map(|r| match r.lat.as_deref() {
-                None => Set::new(r.arity),
-                Some("min") => Set::lattice(r.arity, Order::Min),
-                Some("max") => Set::lattice(r.arity, Order::Max),
-                Some("dom") => Set::new(r.arity),
-                Some(op) if crate::mesh::join::Join::of(op).is_some() => Set::lattice(r.arity, Order::Join(crate::mesh::join::Join::of(op).unwrap())),
-                Some(op) => Set::lattice(r.arity, Order::Bool(val::dict().atom(if op == "or" { "true" } else { "false" }))),
-            }).collect(),
+            sets: fresh_sets(prog),
             gone: vec![None; prog.rels.len()],
             news: BTreeMap::new(),
             epoch_n: Vec::new(),
@@ -1408,9 +1471,12 @@ impl Cx {
             counted: Default::default(),
             nbroken: Default::default(),
             founded: Default::default(),
+            touched: Vec::new(),
             gone_rows: Vec::new(),
             negseed: false,
             folded: Default::default(),
+            removed: Vec::new(),
+            fresh_plans: Vec::new(),
             refold: Default::default(),
             empty_gone: Vec::new(),
             empty_come: Vec::new(),
@@ -1541,6 +1607,7 @@ impl Cx {
             if self.negseed {
                 self.broken.insert(broken_key(f, wit));
             }
+            self.touched.push((rel as u32, i as u32));
             if self.over.contains(&f) {
                 return;
             }
@@ -1598,6 +1665,9 @@ impl Cx {
     /// Whether derivation `w` of fact `f` still stands: given and not taken out, or no premise of it gone.
     fn supported(&self, prog: &Program, f: u64, w: &[u64]) -> bool {
         let r = w[0] & 0xffff_ffff;
+        if r == REMOVED {
+            return false;
+        }
         if r == AXIOM || r as usize >= prog.rules.len() {
             return !self.retracted.contains(&f);
         }
@@ -1620,6 +1690,23 @@ impl Cx {
             j += 1;
         }
         true
+    }
+
+    /// At the end of a change, a row held after all keeps only the derivations that stand: one a change broke is no
+    /// support for the next (a fact of no recursion goes when its last standing derivation breaks).
+    pub fn prune_witnesses(&mut self, prog: &Program) {
+        for (rel, i) in std::mem::take(&mut self.touched) {
+            let (rel, i) = (rel as usize, i as usize);
+            if self.sets[rel].superseded(i) {
+                continue;
+            }
+            let f = fid(rel, if self.sets[rel].w == 0 { &[] } else { self.sets[rel].row(i) });
+            let cx = &*self;
+            let keep: Vec<bool> = cx.sets[rel].witnesses(i).iter().map(|w| cx.supported(prog, f, w)).collect();
+            let mut k = keep.into_iter().rev();
+            // (the chain is walked from its last derivation: `witnesses` gives them first to last)
+            self.sets[rel].retain_witnesses(i, |_| k.next().unwrap_or(true));
+        }
     }
 
     /// What of layer `s` may go and is not held goes, from its set and (sealed in the next round) its arrangements.
@@ -3305,6 +3392,15 @@ impl Worker {
     pub fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
         let prog = Arc::clone(&self.prog);
         self.enter_epoch(e);
+        // a derivation by a rule gone is broken as one by a fact taken out
+        for (rel, i) in std::mem::take(&mut self.cx.removed) {
+            let set = &self.cx.sets[rel as usize];
+            let row = if set.w == 0 { Vec::new() } else { set.row(i as usize).to_vec() };
+            let gone: Vec<Vec<u64>> = set.witnesses(i as usize).into_iter().filter(|w| w[0] & 0xffff_ffff == REMOVED).map(<[u64]>::to_vec).collect();
+            for w in gone {
+                self.cx.derive_gone(&prog, rel as usize, &row, e << 56, &w);
+            }
+        }
         for (rel, rows) in facts {
             for row in rows.chunks(prog.rels[*rel].arity.max(1)) {
                 self.cx.emit(&prog, *rel, if prog.rels[*rel].arity == 0 { &[] } else { row }, e << 56, &[AXIOM]);
@@ -3426,7 +3522,13 @@ impl Worker {
                     return false;
                 }
                 _ => {
-                    // what comes: the facts given, then what came below, and what a negation no longer blocks
+                    // what comes: the facts given, the rows a rule come reads, then what came below, and what a
+                    // negation no longer blocks
+                    let fresh: Vec<usize> = self.cx.fresh_plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
+                    for p in fresh {
+                        let r = prog.plans[p].src.as_ref().unwrap().0;
+                        news.extend((0..self.cx.sets[r].n).filter(|&i| !self.cx.sets[r].superseded(i)).map(|i| (r as u32 | FNEWS, i as u32)));
+                    }
                     if s == 0 {
                         if let Some(fs) = adds.take() {
                             for (rel, rows) in &fs {
@@ -3435,7 +3537,11 @@ impl Worker {
                                 }
                             }
                         }
-                        return false;
+                        if news.is_empty() {
+                            return false;
+                        }
+                        self.cx.news.insert(t, news);
+                        return self.fire(t);
                     }
                     news.extend(added(&self.cx, s, false));
                     news.extend(self.cx.gone_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum < s && fires(r as usize, true)).map(|&(r, i)| (r | NNEWS, i)));
@@ -3584,7 +3690,11 @@ impl Worker {
             // the rows of a relation fired together, by their first value: the plans' reads of alike keys follow
             // each other while what they read is still at hand
             let first = |&(rel, i): &(u32, u32)| {
-                let r = (rel & !UNEWS & !NNEWS) as usize;
+                // (a closure's pair a change moved is no row of a set)
+                if rel & PNEWS != 0 {
+                    return 0;
+                }
+                let r = (rel & !UNEWS & !NNEWS & !FNEWS) as usize;
                 let set = if rel & UNEWS != 0 { &self.cx.usets[r] } else { &self.cx.sets[r] };
                 if set.w == 0 { 0 } else { set.row(i as usize)[0] }
             };
@@ -3601,7 +3711,7 @@ impl Worker {
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
             for (rel, _) in &news {
-                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS) as usize].name).or_default() += 1;
+                *by.entry(if *rel & UNEWS != 0 { "?" } else { "" }.to_string() + &prog.rels[(*rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS) as usize].name).or_default() += 1;
             }
             let mut v: Vec<_> = by.into_iter().collect();
             v.sort_by_key(|x| std::cmp::Reverse(x.1));
@@ -3646,7 +3756,8 @@ impl Worker {
             let unknown = rel & UNEWS != 0;
             self.cx.negseed = rel & NNEWS != 0;
             let pair = rel & PNEWS != 0;
-            let rel = (rel & !UNEWS & !NNEWS & !PNEWS) as usize;
+            let fresh = rel & FNEWS != 0;
+            let rel = (rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS) as usize;
             let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
             if plans.is_empty() {
                 continue;
@@ -3664,6 +3775,17 @@ impl Worker {
                 row.extend([a, d]);
             } else {
                 row.extend_from_slice(if unknown { self.cx.usets[rel].row(i as usize) } else { self.cx.sets[rel].row(i as usize) });
+            }
+            if fresh {
+                let ps: Vec<usize> = self.cx.fresh_plans.iter().copied().filter(|&p| prog.plans[p].src.as_ref().is_some_and(|x| x.0 == rel) && prog.rules[prog.plans[p].rule].stratum == s).collect();
+                for p in ps {
+                    let (_, src) = prog.plans[p].src.as_ref().unwrap();
+                    if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
+                        self.cx.prem[prog.plans[p].src_at] = Prem::Row(row.as_ptr(), u32::MAX, rel as u32);
+                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, r);
+                    }
+                }
+                continue;
             }
             self.cx.unk = unknown as u32;
             self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };

@@ -27,10 +27,10 @@
 //! scanner fault found is worth as much as a gain missed.
 //!
 //! Every judgement is exact: membership is asked of the store's own key table
-//! (`Store::get`) or of a set of the terms themselves, and a hash only groups
+//! (`Census::get`) or of a set of the terms themselves, and a hash only groups
 //! candidates, never decides.
 use crate::session::Session;
-use crate::store::{FactId, Fx, FxMap, FxSet, Store};
+use crate::store::{Fx, FxMap, FxSet, Store};
 use crate::term::{Heap, Sym, Term};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::Hasher;
@@ -121,17 +121,59 @@ fn kernel_relations() -> BTreeSet<String> {
     s.eval.store.all_facts().into_iter().map(|i| s.eval.h.name(s.eval.store.rec(i).rel).to_string()).collect()
 }
 
-pub fn propose(store: &Store, h: &Heap, o: &Options) -> Report {
+/// What the report reads of an evaluated world: its live facts, each with whether it was given and how many
+/// derivations it has, the rows of aliases read from their source, and what the world's tables take.
+#[derive(Default)]
+pub struct Census {
+    pub facts: Vec<Fact>,
+    /// The rows of a declared alias: its source's, projected; stored nowhere.
+    pub virt: Vec<(Sym, Sym, Vec<Term>)>,
+    pub bytes: usize,
+    index: FxMap<(Sym, Sym, Vec<Term>), u32>,
+}
+
+pub struct Fact {
+    pub rel: Sym,
+    pub persp: Sym,
+    pub args: Vec<Term>,
+    pub base: bool,
+    pub firings: usize,
+}
+
+impl Census {
+    pub fn new(facts: Vec<Fact>, virt: Vec<(Sym, Sym, Vec<Term>)>, bytes: usize) -> Census {
+        let index = facts.iter().enumerate().map(|(i, f)| ((f.rel, f.persp, f.args.clone()), i as u32)).collect();
+        Census { facts, virt, bytes, index }
+    }
+
+    /// The old engine's store, read as it holds its world.
+    pub fn of_store(store: &Store, h: &Heap) -> Census {
+        let facts = store
+            .all_facts()
+            .into_iter()
+            .map(|id| {
+                let r = store.rec(id);
+                Fact { rel: r.rel, persp: r.persp, args: store.args(id).to_vec(), base: r.base(), firings: store.support_count(id) }
+            })
+            .collect();
+        let virt = store.aliases.iter().flat_map(|a| store.alias_rows(h, a).into_iter().map(|(p, row)| (a.rel, p, row))).collect();
+        Census::new(facts, virt, store.bytes().iter().map(|(_, b)| *b).sum())
+    }
+
+    fn get(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<u32> {
+        self.index.get(&(rel, persp, args.to_vec())).copied()
+    }
+}
+
+pub fn propose(store: &Census, h: &Heap, o: &Options) -> Report {
     let kernel = kernel_relations();
     // the trees the program already declares, each with its closure: reported as declared, never proposed
     let mut declared: BTreeMap<String, Option<String>> = BTreeMap::new();
     let mut closure_of: BTreeMap<String, String> = BTreeMap::new();
     // a declared alias is read as its rows and proposed as nothing; a declared function is not proposed again
     let (mut aliases_decl, mut functions_decl) = (BTreeSet::new(), BTreeSet::new());
-    for id in store.all_facts() {
-        let r = store.rec(id);
-        let a = store.args(id);
-        match (h.name(r.rel), a) {
+    for f in &store.facts {
+        match (h.name(f.rel), f.args.as_slice()) {
             ("structure_decl", [t, _, k]) if k.as_atom().is_some_and(|k| h.name(k) == "tree") => {
                 declared.entry(h.canon(*t)).or_default();
             }
@@ -154,22 +196,18 @@ pub fn propose(store: &Store, h: &Heap, o: &Options) -> Report {
     // a declared closure is the declaration's, stored or answered from its tree: no proposal and no near miss reads it
     let closures: BTreeSet<String> = declared.values().flatten().cloned().collect();
 
-    // an alias read from its source has no row in the store: its rows are the source's, projected
-    let virt: Vec<(Sym, Sym, Vec<Term>)> = store.aliases.iter().flat_map(|a| store.alias_rows(h, a).into_iter().map(|(p, row)| (a.rel, p, row))).collect();
     let mut groups: FxMap<(Sym, Sym, usize), (Vec<&[Term]>, usize, usize)> = FxMap::default();
-    let mut facts = 0;
-    for id in store.all_facts() {
-        let r = store.rec(id);
-        facts += 1;
-        if h.name(r.persp).starts_with('$') || kernel.contains(h.name(r.rel)) || closures.contains(h.name(r.rel)) {
+    let facts = store.facts.len();
+    for f in &store.facts {
+        if h.name(f.persp).starts_with('$') || kernel.contains(h.name(f.rel)) || closures.contains(h.name(f.rel)) {
             continue;
         }
-        let g = groups.entry((r.rel, r.persp, store.arity(id))).or_default();
-        g.0.push(store.args(id));
-        g.1 += r.base() as usize;
-        g.2 += store.support_count(id);
+        let g = groups.entry((f.rel, f.persp, f.args.len())).or_default();
+        g.0.push(&f.args);
+        g.1 += f.base as usize;
+        g.2 += f.firings;
     }
-    for (rel, persp, row) in &virt {
+    for (rel, persp, row) in &store.virt {
         groups.entry((*rel, *persp, row.len())).or_default().0.push(row);
     }
     let mut keyed: Vec<((String, String, usize), (Sym, Sym), (Vec<&[Term]>, usize, usize))> = groups
@@ -189,7 +227,7 @@ pub fn propose(store: &Store, h: &Heap, o: &Options) -> Report {
             Rel { rel, persp, name, book, arity, rows, base, firings, dc }
         })
         .collect();
-    let total: usize = store.bytes().iter().map(|(_, b)| *b).sum();
+    let total = store.bytes;
     let bytes_per_fact = if facts == 0 { 0.0 } else { total as f64 / facts as f64 };
 
     let mut proposals = Vec::new();
@@ -236,7 +274,7 @@ pub fn propose(store: &Store, h: &Heap, o: &Options) -> Report {
 impl Report {
     pub fn render(&self, min_rows: usize) -> String {
         let mut out = format!(
-            "structures: {} relations of at least {} rows scanned over {} live facts, about {} per fact (store tables over live facts)\n",
+            "structures: {} relations of at least {} rows scanned over {} live facts, about {} per fact (the tables over live facts)\n",
             self.relations, min_rows, self.facts, size(self.bytes_per_fact)
         );
         for (verb, p) in self.declared.iter().map(|p| ("declared", p)).chain(self.proposals.iter().map(|p| ("propose", p))) {
@@ -721,7 +759,7 @@ fn perms(m: usize, n: usize, ok: &dyn Fn(usize, usize) -> bool) -> Vec<Vec<usize
 }
 
 /// Rows of `a` whose image under `to` is no fact of `b`, up to `limit` (one more is enough to refuse).
-fn missing<'a>(store: &Store, a: &Rel<'a>, b: &Rel, to: &dyn Fn(&[Term], &mut Vec<Term>), limit: usize) -> Vec<&'a [Term]> {
+fn missing<'a>(store: &Census, a: &Rel<'a>, b: &Rel, to: &dyn Fn(&[Term], &mut Vec<Term>), limit: usize) -> Vec<&'a [Term]> {
     let mut buf = Vec::new();
     let mut out = Vec::new();
     for row in &a.rows {
@@ -766,7 +804,7 @@ enum Pair<'a> {
     Apart,
 }
 
-fn pair_verdict<'a>(store: &Store, a: &Rel<'a>, b: &Rel<'a>, t: usize) -> Pair<'a> {
+fn pair_verdict<'a>(store: &Census, a: &Rel<'a>, b: &Rel<'a>, t: usize) -> Pair<'a> {
     let ok = |c: usize, k: usize| a.dc[c].abs_diff(b.dc[k]) <= t;
     let mut best: Option<(usize, Vec<usize>, Vec<&[Term]>, Vec<&[Term]>)> = None;
     for s in perms(a.arity, a.arity, &ok) {
@@ -818,7 +856,7 @@ fn miss_of(h: &Heap, (i, j): (usize, usize), (a, b): (&Rel, &Rel), s: Vec<usize>
 }
 
 /// Every pair of relations of one arity that are equal (`equal`, keyed by the pair) or near (their misses pushed to `misses`).
-fn equal_relations(rels: &[Rel], store: &Store, h: &Heap, declared: &BTreeSet<String>, misses: &mut Vec<(usize, String)>) -> BTreeMap<(usize, usize), Vec<usize>> {
+fn equal_relations(rels: &[Rel], store: &Census, h: &Heap, declared: &BTreeSet<String>, misses: &mut Vec<(usize, String)>) -> BTreeMap<(usize, usize), Vec<usize>> {
     let mut equal: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
     for i in 0..rels.len() {
         for j in i + 1..rels.len() {
@@ -881,7 +919,7 @@ fn class_aliases(rels: &[Rel], closures: &BTreeSet<usize>, equal: &BTreeMap<(usi
 }
 
 /// The smallest larger relation of which `b` is the distinct columns, with the column order, if every row of `b` is one of its rows.
-fn projection_source(rels: &[Rel], store: &Store, b: &Rel, aliased: &BTreeSet<usize>, declared: &BTreeSet<String>) -> Option<(usize, Vec<usize>)> {
+fn projection_source(rels: &[Rel], store: &Census, b: &Rel, aliased: &BTreeSet<usize>, declared: &BTreeSet<String>) -> Option<(usize, Vec<usize>)> {
     let mut best: Option<(usize, Vec<usize>)> = None;
     for (ai, a) in rels.iter().enumerate() {
         if !alias_ok(a, declared) || a.arity <= b.arity || a.rows.len() < b.rows.len() {
@@ -896,7 +934,7 @@ fn projection_source(rels: &[Rel], store: &Store, b: &Rel, aliased: &BTreeSet<us
             if !missing(store, a, b, &a_to_b, 0).is_empty() {
                 continue;
             }
-            let mut hit: FxSet<FactId> = FxSet::default();
+            let mut hit: FxSet<u32> = FxSet::default();
             let mut buf = Vec::new();
             for row in &a.rows {
                 buf.clear();
@@ -912,7 +950,7 @@ fn projection_source(rels: &[Rel], store: &Store, b: &Rel, aliased: &BTreeSet<us
     best
 }
 
-fn aliases(rels: &[Rel], store: &Store, h: &Heap, closures: &BTreeSet<usize>, declared: &BTreeSet<String>, found: &mut Vec<Proposal>, out: &mut Vec<Proposal>, near: &mut Vec<String>) -> BTreeSet<usize> {
+fn aliases(rels: &[Rel], store: &Census, h: &Heap, closures: &BTreeSet<usize>, declared: &BTreeSet<String>, found: &mut Vec<Proposal>, out: &mut Vec<Proposal>, near: &mut Vec<String>) -> BTreeSet<usize> {
     declared_aliases(rels, declared, found);
     let mut misses: Vec<(usize, String)> = Vec::new();
     let equal = equal_relations(rels, store, h, declared, &mut misses);
@@ -1416,7 +1454,7 @@ fn cycles(n: usize, edges: &[(u32, u32)]) -> Vec<Vec<u32>> {
 
 /// Whether `c`, read with the ancestor at `ac`, is exactly the strict transitive closure of the acyclic edges `g`: it
 /// holds g, it is closed under one more g step, and each of its rows is a g row or one g step past another of its rows.
-fn dag_closure(store: &Store, g: &[(Term, Term)], c: &Rel, ac: usize) -> bool {
+fn dag_closure(store: &Census, g: &[(Term, Term)], c: &Rel, ac: usize) -> bool {
     let dc = 1 - ac;
     let mut buf = [g.first().map_or(Term::int(0), |e| e.0); 2];
     // the edges first, asked of the store's own key table, so that a relation that is no closure costs no set
@@ -1438,7 +1476,7 @@ fn dag_closure(store: &Store, g: &[(Term, Term)], c: &Rel, ac: usize) -> bool {
 }
 
 /// The transitive reduction of the acyclic `c` (the rows no two others compose to), if `c` is its closure.
-fn dag_reduction(store: &Store, c: &Rel) -> Option<Vec<(Term, Term)>> {
+fn dag_reduction(store: &Census, c: &Rel) -> Option<Vec<(Term, Term)>> {
     let set: FxSet<(Term, Term)> = c.rows.iter().map(|r| (r[0], r[1])).collect();
     let mut pred: FxMap<Term, Vec<Term>> = FxMap::default();
     for r in &c.rows {
@@ -1450,7 +1488,7 @@ fn dag_reduction(store: &Store, c: &Rel) -> Option<Vec<(Term, Term)>> {
 
 /// `dag r(A, B)`: a binary relation with no cycle that is no forest, and `closure` when another relation is exactly its
 /// strict transitive closure.
-fn dags(rels: &[Rel], store: &Store, h: &Heap, skip: &BTreeSet<usize>, out: &mut Vec<Proposal>, near: &mut Vec<String>) -> BTreeSet<usize> {
+fn dags(rels: &[Rel], store: &Census, h: &Heap, skip: &BTreeSet<usize>, out: &mut Vec<Proposal>, near: &mut Vec<String>) -> BTreeSet<usize> {
     let mut acyclic: Vec<usize> = Vec::new();
     for (ri, r) in rels.iter().enumerate() {
         if r.arity != 2 || skip.contains(&ri) || !shared_nodes(r) {

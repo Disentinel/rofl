@@ -258,7 +258,7 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(o.staged);
         eval.after_open(o.lattices);
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
         Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
@@ -380,7 +380,7 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(std::mem::take(&mut o.staged));
         eval.after_open(std::mem::take(&mut o.lattices));
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(std::mem::take(&mut o.unknowns))?;
         }
         eval.read_notes(&mut o.cut)?;
@@ -489,7 +489,7 @@ impl Session {
         let mut out = String::new();
         for id in low.eval.store.all_facts() {
             let r = low.eval.store.rec(id);
-            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) && crate::brk!("kept_cone_lemmas_unread" => false; true) {
+            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) {
                 low.eval.store.write_key(&low.eval.h, id, &mut out);
                 out.push_str(".\n");
             }
@@ -2111,7 +2111,8 @@ impl Session {
         let runs: Vec<_> = todo.iter().map(|((kind, _), path)| {
             let cmd = scanners.get(kind).cloned();
             let path = path.clone();
-            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, false))
+            let inherit = SCANS_INHERIT.load(std::sync::atomic::Ordering::Relaxed);
+            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, inherit))
         }).collect();
         // while the scanners run, the world goes cold
         self.cool_round()?;
@@ -2282,6 +2283,9 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let cwd = std::env::current_dir().ok()?;
     Some(home.join("rofl/scans").join(format!("{}.rofl", crate::store::fnv64(&format!("{}\0{cmd}\0{path}", cwd.display())))))
 }
+
+/// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
+pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {
