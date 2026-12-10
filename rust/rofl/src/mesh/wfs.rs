@@ -343,6 +343,8 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     let names: BTreeSet<&str> = rows.keys().filter_map(|n| n.split_once('[')).map(|x| x.0).collect();
     let mut facts = facts_of(&rows);
+    // (what the world below left unknown, as it says it, is not carried)
+    facts.retain(|x| !x.0.starts_with('?') || brk!("below_drops_unknown" => false; true));
     // a fact the world below left unknown crosses as an unknown tuple of its relation
     let d = val::dict();
     let mut unknown: std::collections::BTreeMap<String, (usize, Vec<Val>)> = Default::default();
