@@ -92,3 +92,36 @@ fn rules_come_and_gone_are_taken_by_delta_into_the_kept_world() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A lattice's cells and a threshold's counts kept with the workers' state: an edit that takes a cell's best
+/// value out, lowers a group under its threshold and raises another is taken on by delta and answers as the world
+/// evaluated whole.
+#[test]
+fn a_lattice_and_a_threshold_are_taken_on_by_delta_from_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-lat-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("rules.rofl"),
+        "edb(cost). edb(backs).\nlattice best(A, min C).\nlattice most(A, max C).\nbest(A, C) :- cost(A, C).\nmost(A, C) :- cost(A, C).\nheld(X) :- backs(_, X), at_least(2, S : backs(S, X)).\n",
+    )
+    .unwrap();
+    let cache = dir.join("cache");
+    let steps = [
+        "cost(a, 3). cost(a, 5). cost(b, 2).\nbacks(s1, x). backs(s2, x). backs(s1, y).\n",
+        "cost(a, 5). cost(b, 2). cost(b, 1).\nbacks(s1, x). backs(s1, y). backs(s2, y).\n",
+        "cost(a, 5). cost(a, 3). cost(a, 7).\nbacks(s1, x). backs(s2, x). backs(s3, x).\n",
+    ];
+    for (i, facts) in steps.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        for q in ["best(A, C)", "most(A, C)", "held(X)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "rules.rofl", "facts.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "rules.rofl", "facts.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "best(A, C)" {
+                assert!(said.contains("took 1 file by delta: facts.rofl"), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

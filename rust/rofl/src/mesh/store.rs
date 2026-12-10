@@ -42,6 +42,8 @@ pub struct Set {
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
+    /// Per row of a lattice, the row its cell held before it (`u32::MAX` for none): every value a cell held.
+    prev: Vec<u32>,
     /// The rows a change took out, by their place: a bit each.
     dead: Vec<u64>,
     pub dead_n: usize,
@@ -228,6 +230,29 @@ impl Set {
         out
     }
 
+    /// Every row the cell of lattice row `i` held and still holds, the value now first.
+    pub fn key_rows(&self, i: usize) -> Vec<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        let key = &rows[i * w..i * w + w - 1];
+        let mut at = self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map_or(u32::MAX, |&j| j);
+        let mut out = Vec::new();
+        while at != u32::MAX {
+            if !bit(&self.dead, at as usize) {
+                out.push(at as usize);
+            }
+            at = self.prev.get(at as usize).copied().unwrap_or(u32::MAX);
+        }
+        out
+    }
+
+    /// The row of a lattice cell's value now.
+    pub fn cell_row(&self, key: &[Val]) -> Option<usize> {
+        let w = self.w;
+        let rows = &self.rows;
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
+    }
+
     /// The derivations of row `i` that `keep` says still stand, the rest unlinked from its chain.
     pub fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut(&[u64]) -> bool) {
         let mut places = Vec::new();
@@ -259,7 +284,7 @@ impl Set {
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map(|&j| rows[j as usize * w + w - 1])
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| rows[j as usize * w + w - 1])
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
@@ -305,7 +330,7 @@ impl Set {
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
-            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
                 if !order.better(row[w - 1], rows[j as usize * w + w - 1]) {
                     return Ins::Worse;
                 }
@@ -320,7 +345,11 @@ impl Set {
         if let Some(hk) = cell {
             let key = &rows[i * w..i * w + w - 1];
             match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-                Some(j) => *j = i as u32,
+                Some(j) => {
+                    let was = std::mem::replace(j, i as u32);
+                    self.prev.resize(i + 1, u32::MAX);
+                    self.prev[i] = was;
+                }
                 None => {
                     self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
                 }
@@ -339,6 +368,12 @@ impl Set {
             out.extend_from_slice(v);
         }
         out.extend([self.n as u64, self.wit_n as u64, self.dead_n as u64]);
+        // a lattice's cells as they stand, a dead value too, and each value's one before
+        let cells: Vec<u64> = self.cells.iter().map(|&j| j as u64).collect();
+        for v in [cells, self.prev.iter().map(|&j| j as u64).collect()] {
+            out.push(v.len() as u64);
+            out.extend(v);
+        }
     }
 
     /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
@@ -359,23 +394,26 @@ impl Set {
         if self.rows.len() != self.n * self.w {
             return None;
         }
+        at += 3;
         let w = self.w;
         for i in (0..self.n).filter(|&i| !bit(&self.dead, i)) {
             let rows = &self.rows;
             let row = &rows[i * w..(i + 1) * w];
             self.table.insert_unique(crate::mesh::val::hash_row(0, row), i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-            if self.lat.is_some() {
-                let key = &row[..w - 1];
-                let hk = crate::mesh::val::hash_row(2, key);
-                match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-                    Some(j) => *j = i as u32,
-                    None => {
-                        self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
-                    }
-                }
-            }
         }
-        Some(at + 3)
+        let cells = take(&mut at)?;
+        self.prev = take(&mut at)?.into_iter().map(|j| j as u32).collect();
+        if self.lat.is_some() {
+            let rows = &self.rows;
+            for &i in &cells {
+                let i = i as usize;
+                let key = rows.get(i * w..i * w + w - 1)?;
+                self.cells.insert_unique(crate::mesh::val::hash_row(2, key), i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+            }
+        } else if !cells.is_empty() {
+            return None;
+        }
+        Some(at)
     }
 }
 
@@ -387,7 +425,7 @@ impl Set {
         let key = &row[..w - 1];
         let hk = crate::mesh::val::hash_row(2, key);
         let rows = &self.rows;
-        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied();
+        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied().filter(|&i| !bit(&self.dead, i as usize));
         let old = at.map(|i| rows[i as usize * w + w - 1]);
         let v = match old {
             None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
@@ -418,12 +456,64 @@ impl Set {
         self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         let key = &rows[i * w..i * w + w - 1];
         match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-            Some(j) => *j = i as u32,
+            Some(j) => {
+                let was = std::mem::replace(j, i as u32);
+                self.prev.resize(i + 1, u32::MAX);
+                self.prev[i] = was;
+            }
             None => {
                 self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
             }
         }
         Ins::New(i)
+    }
+}
+
+/// The keys an arrangement holds by one key length, in all its batches, as a Bloom filter of a cache line a key: a
+/// look for a key not there costs one line read, not a probe of every batch's index. Grown to twice the keys when
+/// they pass what it was made for; a key taken out stays in it, read then as any key it holds by chance.
+#[derive(Default)]
+pub struct Keys {
+    lines: Vec<[u64; 8]>,
+    n: usize,
+}
+
+impl Keys {
+    #[inline]
+    fn line(&self, h: u64) -> usize {
+        (((h >> 32) * self.lines.len() as u64) >> 32) as usize
+    }
+
+    #[inline]
+    fn bits(h: u64) -> [u32; 4] {
+        let x = h.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        [(x >> 55) as u32, (x >> 46) as u32 & 511, (x >> 37) as u32 & 511, (x >> 28) as u32 & 511]
+    }
+
+    #[inline]
+    pub fn may(&self, h: u64) -> bool {
+        if self.lines.is_empty() {
+            return true;
+        }
+        let l = &self.lines[self.line(h)];
+        Self::bits(h).iter().all(|&b| l[b as usize / 64] >> (b % 64) & 1 == 1)
+    }
+
+    fn add(&mut self, h: u64) {
+        let i = self.line(h);
+        let l = &mut self.lines[i];
+        for b in Self::bits(h) {
+            l[b as usize / 64] |= 1 << (b % 64);
+        }
+    }
+
+    /// Room for `n` keys at about 12 bits each.
+    fn of(n: usize) -> Keys {
+        Keys { lines: vec![[0; 8]; n.div_ceil(42).max(1)], n: 0 }
+    }
+
+    fn room(&self) -> usize {
+        self.lines.len() * 42
     }
 }
 
@@ -446,8 +536,24 @@ pub struct Batch {
 
 impl Batch {
     fn new(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize]) -> Batch {
+        Self::made(tag, rows, w, ks, None)
+    }
+
+    /// A batch of sorted rows, indexed by each key length; `hs`, where given, gets the hashes of its keys by length.
+    fn made(tag: u64, rows: Vec<Val>, w: usize, ks: &[usize], mut hs: Option<&mut Vec<Vec<u64>>>) -> Batch {
         let indexed = !crate::mesh::spill::unindexed(&rows);
-        let index = if indexed { ks.iter().map(|&k| Self::index(&rows, w, k)).collect() } else { Vec::new() };
+        if let Some(hs) = hs.as_deref_mut() {
+            hs.resize_with(ks.len(), Vec::new);
+        }
+        let mut index = Vec::new();
+        for (ki, &k) in ks.iter().enumerate() {
+            let h = hs.as_deref_mut().map(|hs| &mut hs[ki]);
+            if indexed {
+                index.push(Self::index(&rows, w, k, h));
+            } else if let Some(h) = h.filter(|_| k > 0 && w > 0) {
+                *h = key_hashes(&rows, w, k);
+            }
+        }
         Batch { tag, rows, index, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
     }
 
@@ -512,7 +618,7 @@ impl Batch {
         set_bit(&mut self.dying, i);
     }
 
-    fn index(rows: &[Val], w: usize, k: usize) -> HashTable<u32> {
+    fn index(rows: &[Val], w: usize, k: usize, mut hs: Option<&mut Vec<u64>>) -> HashTable<u32> {
         if k == 0 || w == 0 {
             return HashTable::new();
         }
@@ -523,7 +629,11 @@ impl Batch {
         let mut i = 0;
         while i < n {
             let key = &rows[i * w..i * w + k];
-            index.insert_unique(crate::mesh::val::hash_row(1, key), i as u32, |&j| crate::mesh::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
+            let h = crate::mesh::val::hash_row(1, key);
+            if let Some(hs) = hs.as_deref_mut() {
+                hs.push(h);
+            }
+            index.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(1, &rows[j as usize * w..j as usize * w + k]));
             let mut j = i + 1;
             while j < n && same(&rows[j * w..j * w + k], key) {
                 j += 1;
@@ -545,17 +655,19 @@ pub struct Arrangement {
     pub kills: Vec<Val>,
     /// The keys of its rows another process holds, by each key length: a key not here has no row there.
     pub far: std::collections::HashSet<u64, BuildHasherDefault<Same>>,
+    /// Per key length, the keys its batches hold.
+    keys: Vec<Keys>,
 }
 
 impl Arrangement {
     pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
-        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), kills: Vec::new(), far: Default::default() }
+        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), kills: Vec::new(), far: Default::default(), keys: Vec::new() }
     }
 
     /// Bytes held: (rows, indexes).
     pub fn bytes(&self) -> (usize, usize) {
         let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
-        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9)
+        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie
@@ -628,6 +740,9 @@ impl Arrangement {
         }
         let rows = std::mem::take(&mut self.pending);
         let rows = if w == 0 { rows } else { sort_rows(rows, w) };
+        let mut hs = Vec::new();
+        let batch = Batch::made(tag, rows, w, &self.ks, Some(&mut hs));
+        self.note_keys(hs);
         // merge what is older than the batch being added
         while self.batches.len() >= 2 {
             let n = self.batches.len();
@@ -645,7 +760,41 @@ impl Arrangement {
             let rows = if w == 0 { crate::mesh::spill::column(|| [ar, br].concat()) } else { merge(&ar, &br, w) };
             self.batches.push(Batch::new(tag, rows, w, &self.ks));
         }
-        self.batches.push(Batch::new(tag, rows, w, &self.ks));
+        self.batches.push(batch);
+    }
+
+    /// The hashes of a new batch's keys, by key length, put in the filters, grown first where they would pass their
+    /// room.
+    fn note_keys(&mut self, by: Vec<Vec<u64>>) {
+        let w = self.w;
+        if w == 0 {
+            return;
+        }
+        self.keys.resize_with(self.ks.len(), Keys::default);
+        for ((ki, &k), hs) in self.ks.iter().enumerate().zip(by) {
+            if k == 0 {
+                continue;
+            }
+            // (a relation of one batch is read by its index alone: the filter comes with the second)
+            if self.batches.is_empty() && self.keys[ki].lines.is_empty() {
+                continue;
+            }
+            let need = self.keys[ki].n + hs.len();
+            if need > self.keys[ki].room() {
+                let mut f = Keys::of(need * 3 / 2);
+                for b in &self.batches {
+                    for h in key_hashes(&b.rows, w, k) {
+                        f.add(h);
+                        f.n += 1;
+                    }
+                }
+                self.keys[ki] = f;
+            }
+            for &h in &hs {
+                self.keys[ki].add(h);
+            }
+            self.keys[ki].n += hs.len();
+        }
     }
 
     #[inline]
@@ -675,6 +824,9 @@ impl Arrangement {
             return;
         }
         let h = crate::mesh::val::hash_row(1, key);
+        if self.keys.get(ki).is_some_and(|f| !f.may(h)) {
+            return;
+        }
         for b in &self.batches {
             if !ok(b.tag, ver, cur) {
                 continue;
@@ -698,6 +850,9 @@ impl Arrangement {
         let (w, k) = (self.w, key.len());
         let before = matches!(ver, Ver::Before).then_some(cur >> 56);
         let h = crate::mesh::val::hash_row(1, key);
+        if k > 0 && self.keys.get(ki).is_some_and(|f| !f.may(h)) {
+            return;
+        }
         let vint = |r: &[Val]| crate::mesh::val::as_int(r[pv]).unwrap_or(i64::MAX);
         for b in &self.batches {
             if !ok(b.tag, ver, cur) {
@@ -735,6 +890,20 @@ impl Arrangement {
     }
 }
 
+/// The hash of each key of `k` columns in sorted rows, once each.
+fn key_hashes(rows: &[Val], w: usize, k: usize) -> Vec<u64> {
+    let mut out = Vec::new();
+    let mut last: Option<&[Val]> = None;
+    for r in rows.chunks_exact(w) {
+        let key = &r[..k];
+        if last.is_none_or(|l| !same(l, key)) {
+            out.push(crate::mesh::val::hash_row(1, key));
+            last = Some(key);
+        }
+    }
+    out
+}
+
 /// The number of leading places of `n` where `p` holds, `p` true then false.
 fn bound(n: usize, p: impl Fn(usize) -> bool) -> usize {
     let (mut a, mut b) = (0, n);
@@ -753,7 +922,7 @@ fn bound(n: usize, p: impl Fn(usize) -> bool) -> usize {
 fn ok(tag: u64, ver: Ver, cur: u64) -> bool {
     match ver {
         Ver::All => true,
-        Ver::Old | Ver::Before => tag < cur,
+        Ver::Old | Ver::Before | Ver::Kept => tag < cur,
         Ver::New => tag <= cur,
     }
 }
@@ -808,3 +977,4 @@ fn set_bit(bits: &mut Vec<u64>, i: usize) {
     }
     bits[i / 64] |= 1 << (i % 64);
 }
+
