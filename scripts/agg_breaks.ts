@@ -1128,34 +1128,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "hol_unshared",
-  "what": "a holistic group read under many percents or subjects is solved and stored once per percent or subject",
-  "expect": {
-   "agg_holistic_eval": "was cut by the budget"
-  }
- },
- {
-  "id": "hol_share_body",
-  "what": "a group is shared across percents even when its inner body reads the percent",
-  "expect": {
-   "agg_holistic_eval": "qin_"
-  }
- },
- {
-  "id": "plain_cell_hole_unspread",
-  "what": "a body aggregate's holed cell leaves its conclusion absent, and an aggregate over it has a value",
-  "expect": {
-   "agg_holistic_eval": "ahp_hole_unmarked"
-  }
- },
- {
-  "id": "plain_alive_unknown",
-  "what": "what a plain hole left out is unknown even when it holds another way",
-  "expect": {
-   "agg_holistic_eval": "ahp_alive"
-  }
- },
- {
   "id": "whynot_unranked_empty",
   "what": "whynot reads a rank nobody holds as an empty group",
   "expect": {

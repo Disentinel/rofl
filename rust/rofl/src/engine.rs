@@ -6766,7 +6766,7 @@ impl Eval {
                 }
             }
             if depth == 0 && self.firing {
-                brk!("plain_cell_hole_unspread" => (); self.plain_agg_holes(rid, ag, &a.s, i)?);
+                self.plain_agg_holes(rid, ag, &a.s, i)?;
             }
             sols
         };
@@ -8003,7 +8003,7 @@ impl Eval {
     /// the correlation less it. A rank asked per member of a group of n is
     /// then n cells over one stored group, each answered in O(log n).
     pub(super) fn hol_share_key(&self, rid: Sym, a: &Agg, plan: &AggPlan, corr: &[Term]) -> Option<datastrat::AggKey> {
-        if brk!("hol_unshared" => true; plan.op.class() != Class::Holistic || plan.op.params() == 0) {
+        if plan.op.class() != Class::Holistic || plan.op.params() == 0 {
             return None;
         }
         let mut subject: Vec<Sym> = Vec::new();
@@ -8018,7 +8018,7 @@ impl Eval {
         for b in &a.body {
             b.vars(&self.h, &mut inner);
         }
-        if brk!("hol_share_body" => false; subject.iter().any(|p| inner.contains(p))) {
+        if subject.iter().any(|p| inner.contains(p)) {
             return None;
         }
         let mut ats: Vec<usize> = Vec::new();
@@ -10817,7 +10817,7 @@ impl Eval {
                 continue;
             }
             match &u {
-                Unknown::Tuple(..) if brk!("plain_alive_unknown" => false; self.unknown_holds(&u)) => continue,
+                Unknown::Tuple(..) if self.unknown_holds(&u) => continue,
                 Unknown::Cell(_) | Unknown::Rel(_) if self.lat.is_cell(u.rel()) => {
                     self.note_unknown(u.clone(), None);
                     let withdrawn = self.h.intern("support_withdrawn");

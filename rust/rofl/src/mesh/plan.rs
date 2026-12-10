@@ -218,6 +218,9 @@ pub struct AggDef {
     pub read: usize,
     /// Its members are its body's solutions whole: a member both unknown and known is the one known.
     pub exact: bool,
+    /// A rank's subject or a quantile's percent that the members do not read: the group is sealed once, without it,
+    /// as its values sorted, and each cell that asks it answers from them (f_a_rank_per_member_stored_its_group_per_subject).
+    pub share: Option<(T, usize)>,
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -880,6 +883,24 @@ impl Program {
                             }
                         }
                     }
+                    // a subject or a percent the members do not read is no key of the group
+                    let share: Option<u16> = match (a.op.as_str(), a.vals.first()) {
+                        ("rank", Some(T::Var(v))) if a.keys.is_empty() && a.vals.len() == 2 => Some(*v),
+                        ("quantile", Some(T::Var(v))) => Some(*v),
+                        _ => None,
+                    }
+                    .filter(|v| corr.contains(v) && {
+                        let mut read = Vec::new();
+                        a.body.iter().for_each(|x| rb_vars(x, &mut read));
+                        a.vals[1..].iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut read));
+                        !read.contains(v)
+                    });
+                    // a cell is named by every shared variable, the subject too, in the order the aggregate writes them
+                    let named: Vec<u16> = corr.iter().chain(group.iter()).copied().collect();
+                    let share_at = share.and_then(|v| corr.iter().position(|x| *x == v));
+                    if let Some(v) = share {
+                        corr.retain(|x| *x != v);
+                    }
                     let by: Vec<T> = corr.iter().chain(group.iter()).map(|v| T::Var(*v)).collect();
                     if a.op == "atleast" {
                         // a threshold: its members by group, each group's count raised by each new one, read as
@@ -927,6 +948,7 @@ impl Program {
                         "count" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
                         "sum" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
                         "min" | "max" | "or" | "and" => of_args.extend(a.vals.iter().cloned()),
+                        "median" | "quantile" | "rank" if share.is_some() => of_args.extend(a.vals[1..].iter().chain(a.keys.iter()).cloned()),
                         "median" | "quantile" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
                         "rank" if a.keys.is_empty() && a.vals.len() == 2 => of_args.extend(a.vals.iter().cloned()),
                         "rank" if a.keys.len() == a.vals.len() => {
@@ -961,7 +983,7 @@ impl Program {
                     a.body.iter().for_each(|x| rb_vars(x, &mut shared));
                     let mut key: Vec<usize> = Vec::new();
                     for v in shared {
-                        if let Some(i) = corr.iter().chain(group.iter()).position(|x| *x == v) {
+                        if let Some(i) = named.iter().position(|x| *x == v) {
                             if !key.contains(&i) {
                                 key.push(i);
                             }
@@ -980,13 +1002,13 @@ impl Program {
                     let mut reads = Vec::new();
                     rb_rels(&a.body, &mut reads);
                     let desc: Vec<bool> = if a.op == "rank" { a.keys.iter().map(|k| key_dir(k).0).collect() } else { Vec::new() };
-                    let params = if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
+                    let params = if share.is_some() { 0 } else if desc.is_empty() { matches!(a.op.as_str(), "quantile" | "rank") as usize } else { desc.len() };
                     let (mut bv, mut hv) = (Vec::new(), Vec::new());
                     a.body.iter().for_each(|x| rb_vars(x, &mut bv));
                     of_rule.head.args.iter().for_each(|t| t.vars(&mut hv));
                     let exact = bv.iter().all(|v| hv.contains(v));
                     let after = r.body[..k].iter().any(|b| matches!(b, RB::Agg(_)));
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after });
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after, share: share.map(T::Var).zip(share_at) });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -1222,7 +1244,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false, share: None });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;
@@ -1815,7 +1837,7 @@ impl Program {
                         let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
                         steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None });
                     }
-                    B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) => {
+                    B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) && self.aggs[*i].share.as_ref().is_none_or(|(t, _)| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
                         let (into, group, empty) = (ag.read, ag.group, ag.empty);
                         let arr = self.arr(into, (0..group).collect());

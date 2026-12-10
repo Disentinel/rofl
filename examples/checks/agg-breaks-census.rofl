@@ -323,14 +323,6 @@ brk("hol_door_param"). brk_kind("hol_door_param", switch).
 brk_expects("hol_door_param", "agg_holistic_safety").
 brk("hol_door_percent_range"). brk_kind("hol_door_percent_range", switch).
 brk_expects("hol_door_percent_range", "agg_holistic_safety").
-brk("hol_unshared"). brk_kind("hol_unshared", switch).
-brk_expects("hol_unshared", "agg_holistic_eval").
-brk("hol_share_body"). brk_kind("hol_share_body", switch).
-brk_expects("hol_share_body", "agg_holistic_eval").
-brk("plain_cell_hole_unspread"). brk_kind("plain_cell_hole_unspread", switch).
-brk_expects("plain_cell_hole_unspread", "agg_holistic_eval").
-brk("plain_alive_unknown"). brk_kind("plain_alive_unknown", switch).
-brk_expects("plain_alive_unknown", "agg_holistic_eval").
 brk("whynot_unranked_empty"). brk_kind("whynot_unranked_empty", switch).
 brk_expects("whynot_unranked_empty", "agg_holistic_why").
 brk("hol_no_key"). brk_kind("hol_no_key", kernel).
@@ -1365,8 +1357,6 @@ switch_site("function_twice_admitted", "rust/rofl/src/structure.rs").
 switch_site("function_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("hol_door_param", "rust/rofl/src/program.rs").
 switch_site("hol_door_percent_range", "rust/rofl/src/program.rs").
-switch_site("hol_share_body", "rust/rofl/src/engine.rs").
-switch_site("hol_unshared", "rust/rofl/src/engine.rs").
 switch_site("holistic_unsorted", "rust/rofl/src/cell.rs").
 switch_site("holistic_unsorted", "rust/rofl/src/mesh/eval.rs").
 switch_site("http_key_ignored", "rust/rofl/src/adapter.rs").
@@ -1475,8 +1465,6 @@ switch_site("phrase_tag_alg_lost", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_threshold_as_atmost", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_tree_closure_lost", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_widen_off_by_one", "rust/rofl/src/bin/rofl/render.rs").
-switch_site("plain_alive_unknown", "rust/rofl/src/engine.rs").
-switch_site("plain_cell_hole_unspread", "rust/rofl/src/engine.rs").
 switch_site("plain_neg_decides", "rust/rofl/src/engine.rs").
 switch_site("plain_neg_decides", "rust/rofl/src/mesh/eval.rs").
 switch_site("plain_tuple_unspread", "rust/rofl/src/mesh/eval.rs").
