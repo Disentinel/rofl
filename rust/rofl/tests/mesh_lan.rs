@@ -1,6 +1,7 @@
 //! THE PROCESSES OF ONE WORLD FIND EACH OTHER ON UDP BROADCAST (`ROFL_STORE=lan`, src/bin/rofl/lan.rs): three
 //! processes given no addresses, each with a key of its own, find each other, number themselves by their keys and
-//! answer as one process does; a process that says its run has another number of nodes is refused.
+//! answer as one process does; a process that says its run has another number of nodes, or runs another number of
+//! workers, is refused.
 //! Every run is bounded and kills what it started. The run's name is this test's process id, so that two runs of the
 //! test on one network do not meet.
 use std::io::Read;
@@ -11,8 +12,12 @@ use std::time::{Duration, Instant};
 const LIMIT: Duration = Duration::from_secs(30);
 
 fn spawn(dir: &Path, node: Option<(usize, String)>) -> Child {
+    spawn_w(dir, node, 2)
+}
+
+fn spawn_w(dir: &Path, node: Option<(usize, String)>, w: usize) -> Child {
     let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
-    c.args(["mesh", "-w", "2", "--world", "--print", "path[main]"]).arg(dir.join("w.rofl")).stdout(Stdio::piped()).stderr(Stdio::piped());
+    c.args(["mesh", "-w", &w.to_string(), "--world", "--print", "path[main]"]).arg(dir.join("w.rofl")).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Some((k, node)) = node {
         c.env("XDG_CONFIG_HOME", dir.join(format!("key{k}"))).env("ROFL_STORE", "lan").env("ROFL_NODE", node).env("ROFL_NODE_WAIT", "20");
     }
@@ -80,5 +85,11 @@ fn processes_found_on_broadcast_answer_as_one() {
     // (the one that hears the other first leaves at once; the other may then hear no one and is refused at its wait)
     assert!(two.iter().all(|p| !p.0), "{:?}", two);
     assert!(two.iter().any(|p| p.2.contains("has 3 nodes") || p.2.contains("has 2 nodes")), "{:?}", two);
+
+    // another number of workers on one node: refused with what to do, not a panic in the channels
+    let run = format!("*/2/t{}w", std::process::id());
+    let two = finish(vec![spawn_w(&dir, Some((0, run.clone())), 2), spawn_w(&dir, Some((1, run)), 3)]);
+    assert!(two.iter().all(|p| !p.0), "{:?}", two);
+    assert!(two.iter().any(|p| p.2.contains("the same -w")), "{:?}", two);
     let _ = std::fs::remove_dir_all(&dir);
 }

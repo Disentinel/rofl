@@ -1276,7 +1276,7 @@ pub fn main(args: Vec<String>) {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
             }
-            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || node().is_some() {
+            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
                 return Err("the run has a wall, ticks or a question that walks the world".into());
             }
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
@@ -1330,8 +1330,8 @@ pub fn main(args: Vec<String>) {
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
     // each worker emits a share of every relation's rows
     // one world on several processes, each `-w` workers: ROFL_NODE `i/n`, ROFL_STORE `tcp://HOST:PORT,...`
-    let node = node();
     let threads = workers;
+    let node = node(threads);
     let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
     if node.is_some() && (!whys.is_empty() || !whynots.is_empty() || explain) {
         eprintln!("refused: a why of a world on several processes is not built yet");
@@ -3210,7 +3210,7 @@ static SHARE_HOMES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 /// The process this run is of a world on several, and every process's address: ROFL_NODE `i/n`, ROFL_STORE
 /// `tcp://HOST:PORT,...`; or ROFL_STORE `lan` (`lan:HOST,...`), where the processes find each other in the local network (lan.rs),
 /// ROFL_NODE `i/n/run` or `*/n/run` (numbered by their keys).
-fn node() -> Option<(usize, Vec<String>)> {
+fn node(threads: usize) -> Option<(usize, Vec<String>)> {
     if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
         return None;
     }
@@ -3223,7 +3223,7 @@ fn node() -> Option<(usize, Vec<String>)> {
         let seeds: Vec<String> = store.strip_prefix("lan:").unwrap_or("").split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
         let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k)?) };
         #[cfg(feature = "net")]
-        return match crate::lan::find(me, k, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
+        return match crate::lan::find(me, k, threads, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
             Err(e) => {
                 eprintln!("refused: {e}");
@@ -3232,7 +3232,7 @@ fn node() -> Option<(usize, Vec<String>)> {
         };
         #[cfg(not(feature = "net"))]
         {
-            let _ = (me, seeds);
+            let _ = (me, seeds, threads);
             eprintln!("refused: ROFL_STORE=lan needs the engine built with its `net` feature");
             std::process::exit(2);
         }
