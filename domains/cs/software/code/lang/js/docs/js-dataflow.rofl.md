@@ -1229,9 +1229,12 @@ In the flow:
 1. if some pattern [holds the object rest](#obj_rest) R taken from some node, N is `node`, and E is R;
 2. if some index [holds the array rest](#arr_rest) R taken from some node, N is `node`, and E is R.
 
+> the object a rest reads, kept: a new member is matched by its object in one read, not through every `node_of` of it
+
+<a id="rest_obj"></a>`rest_obj`(P, R, Obj) if a pattern P [holds the object rest](#obj_rest) R taken from a node Src and [`node_of`](#node_of)(Src, Obj).
+
 The member Key of a node R holds a node V if all of:
-  - a pattern P [holds the object rest](#obj_rest) R taken from a node Src;
-  - [`node_of`](#node_of)(Src, Obj);
+  - [`rest_obj`](#rest_obj)(P, R, Obj);
   - [the member](#member_value) Key of a node Obj holds V;
   - unless P [takes the key](#pattern_takes) Key.
 
@@ -1253,10 +1256,9 @@ In the code:
 
 In the flow:
 
-The member Key of a node O holds a node V if all of:
-  - [`spread_of`](#spread_of)(O, X);
-  - [`node_of`](#node_of)(X, Src);
-  - [the member](#member_value) Key of a node Src holds V.
+<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`node_of`](#node_of)(X, Src).
+
+The member Key of a node O holds a node V if [`spread_src`](#spread_src)(O, Src) and [the member](#member_value) Key of a node Src holds V.
 
 `valued` of E is read through its rules and never stored.
 
@@ -1856,14 +1858,15 @@ Declared as facts:
    - [`may_be`](js-api-effects.rofl.md#may_be)(T, `input`, O);
    - N is `input`.
 
-`sx_mwrite`(O, Key, V) if all of:
+<a id="merge_src"></a>`merge_src`(O, Src) if all of:
   - [`merge_call`](#merge_call)(C);
   - an invocation C [passes](#arg_at) a node T at 0;
   - [`node_of`](#node_of)(T, O);
   - C [passes](#arg_at) a node S at an index I;
   - I > 0;
-  - [`node_of`](#node_of)(S, Src);
-  - [the member](#member_value) Key of a node Src holds a node V.
+  - [`node_of`](#node_of)(S, Src).
+
+`sx_mwrite`(O, Key, V) if [`merge_src`](#merge_src)(O, Src) and [the member](#member_value) Key of a node Src holds a node V.
 
 Declared as facts:
 
@@ -3799,13 +3802,13 @@ In the flow:
 
 `keylit`(KT, K) if [`kxkey`](#kxkey)(KT, K).
 
-<a id="sel_sum"></a>`sel_sum`(N, Key) either:
+<a id="sel_sum"></a>`sel_sum`(N, Key) if N [selects](#selects) Key, unless [`key_param`](#key_param)(N, something).
 
-1. if N [selects](#selects) Key, unless [`key_param`](#key_param)(N, something);
-2. if all of:
-   - [`key_by_param`](#key_by_param)(N, P, something);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(P, `lit`, Key);
-   - N [selects](#selects) Key.
+> the selection paired with its key's param first: a new `may_be(P, lit, Key)` then reads it by (P, Key)
+
+<a id="sel_param"></a>`sel_param`(N, P, Key) if [`key_by_param`](#key_by_param)(N, P, something) and N [selects](#selects) Key.
+
+`sel_sum`(N, Key) if [`sel_param`](#sel_param)(N, P, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(P, `lit`, Key).
 
 <a id="mwrite_sum"></a>`mwrite_sum`(Obj, Key, V) either:
 
@@ -6344,10 +6347,13 @@ D takes its value from a node E if all of:
 
 > FOR-IN: the head takes the keys of the object
 
-<a id="key_walk"></a>`key_walk`(D, K) if all of:
-  - [`enumerates`](#enumerates)(S, V, X);
+<a id="enum_obj"></a>`enum_obj`(D, O) if all of:
+  - [`enumerates`](#enumerates)(something, V, X);
   - [`nth`](#nth)(V, 0, D);
-  - [`node_of`](#node_of)(X, O);
+  - [`node_of`](#node_of)(X, O).
+
+<a id="key_walk"></a>`key_walk`(D, K) if all of:
+  - [`enum_obj`](#enum_obj)(D, O);
   - [the member](#member_value) K of a node O holds some node;
   - `string` is type_of(K).
 
