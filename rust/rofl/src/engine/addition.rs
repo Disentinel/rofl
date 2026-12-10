@@ -1416,15 +1416,10 @@ impl Eval {
         let ids: HashSet<Sym> = level.here.iter().map(|r| r.id).collect();
         d.stacked_cells += self.reset_cells(&ids);
         self.store.arrivals = Some(Vec::new());
-        let r = if false {
-            self.refire(&level.into, &[])
-        } else {
-            let saved = std::mem::take(&mut self.active);
-            let (strat, plain): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = level.into.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
-            let r = self.activate(&plain).and_then(|_| self.activate(&strat));
-            self.active = saved;
-            r
-        };
+        let saved = std::mem::take(&mut self.active);
+        let (strat, plain): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = level.into.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
+        let r = self.activate(&plain).and_then(|_| self.activate(&strat));
+        self.active = saved;
         let came = self.store.arrivals.take().unwrap_or_default();
         r?;
         let derived_by = self.v.derived_by;

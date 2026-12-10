@@ -1168,7 +1168,7 @@ impl VClosureState {
         let edge = self.vclosures[ci].src;
         let near = store.virtuals[ci].near;
         let n = self.vseen(store, ci);
-        if self.vclosures[ci].built != Some(n) && !(self.vclosures[ci].built.is_some() && false) {
+        if self.vclosures[ci].built != Some(n) {
             let t = std::time::Instant::now();
             let moved = if near.is_some() { self.vnear_moved(store, ci) } else { self.vextended(store, ci) };
             let forests = match moved {
@@ -1537,7 +1537,7 @@ impl VClosureState {
     fn vseen(&self, store: &Store, ci: usize) -> usize {
         let near = store.virtuals[ci].near;
         // a count, and the deaths beside it: an edge put in and another taken out leave the count as it was
-        let deaths = |r: Sym| if false { 0 } else { store.deaths.get(&r).map_or(0, |d| *d as usize) };
+        let deaths = |r: Sym| store.deaths.get(&r).map_or(0, |d| *d as usize);
         let seen = |r: Sym| store.rel_len_est(r, None).wrapping_add(deaths(r).wrapping_mul(7_919));
         seen(self.vclosures[ci].src).wrapping_add(near.map_or(0, |s| seen(s.cond).wrapping_mul(1_000_003)))
     }

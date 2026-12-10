@@ -2531,8 +2531,6 @@ impl Eval {
     fn edit_citers(&mut self, pg: &mut Pages, fired: &[Vec<Fired>], xs: &[FactId], sc: &mut Scratch) -> Result<Vec<FactId>, String> {
         let mut ys: Vec<FactId> = if !self.prov.no_witness || self.lat.has_cells() {
             xs.iter().flat_map(|&x| self.store.citers_one(x)).collect()
-        } else if false {
-            Vec::new()
         } else {
             pg.round += 1;
             pg.file(&self.h, &self.store, 1, xs, &[]);

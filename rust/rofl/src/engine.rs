@@ -4259,9 +4259,7 @@ impl Eval {
                     }
                 }
                 let why = if reason == "budget_exhausted" { self.v.budget_reason } else { self.v.space_reason };
-                if reason == "budget_exhausted" || true {
-                    self.lattice_cut(why)?;
-                }
+                self.lattice_cut(why)?;
                 // A QUORUM REACHED BEFORE THE CUT STANDS (its members exist),
                 // and is closed over what was derived: canonical, with its
                 // heights. The walls are the evaluation's, spent.
@@ -4906,8 +4904,7 @@ impl Eval {
                 // asserted or concluded by a book of its own, and no
                 // alternation left it undefined: the book's word, not a paradox
                 let wfs = self.wfs.written.contains(&id);
-                let mine = true;
-                if !fed && !wfs && mine && brk!("shrug_given_off" => false; true) {
+                if !fed && !wfs && brk!("shrug_given_off" => false; true) {
                     let how = if self.store.rec(id).base() { "stated" } else { "concluded" };
                     let (given, how) = (self.h.atom("given"), self.h.atom(how));
                     rows.push([target, given, how]);
@@ -5289,7 +5286,6 @@ impl Eval {
         let mut read: HashSet<(FactId, u32)> = HashSet::new();
         // a row of a closure answered from its tree, read in a past tick, is named by its key
         let mut vread: HashSet<(Sym, u32)> = HashSet::new();
-        let vrows = true;
         let mut walked: HashSet<CellId> = HashSet::new();
         self.why.past_walks = 0;
         for (rel, rule, t, prems) in firings {
@@ -5305,7 +5301,7 @@ impl Eval {
                                     Prem::Fact(f) => {
                                         read.insert((f, tick));
                                     }
-                                    Prem::VRow(k) if vrows => {
+                                    Prem::VRow(k) => {
                                         vread.insert((k, tick));
                                     }
                                     _ => {}
@@ -5316,7 +5312,7 @@ impl Eval {
                     Prem::Fact(f) if staged => {
                         read.insert((f, t.saturating_sub(1)));
                     }
-                    Prem::VRow(k) if staged && vrows => {
+                    Prem::VRow(k) if staged => {
                         vread.insert((k, t.saturating_sub(1)));
                     }
                     _ => {}
@@ -5439,12 +5435,9 @@ impl Eval {
         // A FACT STAGED AGAIN holds at T+1 for what staged it at T, and for
         // nothing it was staged by before: its firings are the new tick's.
         // A plain program keeps the reference's (src/store.ts advanceTick).
-        let restage = true;
         for (_, f) in &staged {
             let id = self.store.get(f.rel, f.persp, &f.args).unwrap();
-            if restage {
-                self.store.drop_firings(id);
-            }
+            self.store.drop_firings(id);
             self.store.support(
                 id,
                 Witness {
@@ -13777,13 +13770,9 @@ impl Eval {
             None => Rc::new(self.assumption_of()),
         };
         self.wfs_carry_reset();
-        let cumulative = true;
         let mut i = 0usize;
         loop {
             self.lat.pass.plain_pending = carried.to_vec();
-            if !cumulative {
-                self.wfs_carry_reset();
-            }
             let noted = self.lat.carry.unknown.len();
             self.wfs_round(mean.clone())?;
             let generous = Rc::new(self.assumption_of());
@@ -13792,7 +13781,7 @@ impl Eval {
             self.wfs_round(generous.clone())?;
             self.wfs_unknowns(generous.clone())?;
             let next = Rc::new(self.assumption_of());
-            let settled = same_recs(&next, &mean) && (!cumulative || self.lat.carry.unknown.len() == noted);
+            let settled = same_recs(&next, &mean) && self.lat.carry.unknown.len() == noted;
             mean = next;
             if settled {
                 return Ok((generous, generous_wits, mean, i + 1));

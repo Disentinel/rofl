@@ -238,7 +238,7 @@ pub fn lower_closure(h: &Heap, c: &Clause) -> Vec<String> {
     let (rel, cl) = (h.name(c.head.rel), h.name(st.closure.expect("a closure")));
     let base = format!("{cl}[B](P, C) :- {rel}[B](P, C).");
     let step = format!("{cl}[B](P, D) :- {cl}[B](P, X), {rel}[B](X, D).");
-    if false { vec![base] } else { vec![base, step] }
+    vec![base, step]
 }
 
 /// THE LOWERING OF `alias` (`lowerAlias`, src/structure.ts): the rule the author would have written, in every book `B`
