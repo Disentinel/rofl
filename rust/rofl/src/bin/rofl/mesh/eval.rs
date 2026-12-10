@@ -1266,6 +1266,57 @@ fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
     std::cmp::Ordering::Equal
 }
 
+/// The key a cell of an aggregate's group is named by, from the group's key `kb` in its store's order: with the
+/// subject the group is shared over, where the aggregate writes it.
+fn cell_by(share: Option<&(T, usize)>, kb: &[Val], perm: &[usize], slots: &[Val]) -> Vec<Val> {
+    let mut by = vec![0; kb.len()];
+    (0..kb.len()).for_each(|i| by[perm[i]] = kb[i]);
+    if let Some((t, at)) = share {
+        by.insert(*at, build(t, slots));
+    }
+    by
+}
+
+/// A group its cells share, as its holes wait for them.
+fn group_key(agg: usize, key: &[Val]) -> Val {
+    let d = val::dict();
+    let mut args = vec![val::int(agg as i64)];
+    args.extend_from_slice(key);
+    d.func(d.atom("$group"), &args)
+}
+
+/// A group's values sorted, as its cells read them: `$sorted(X1, .., Xn)`.
+fn sorted(ns: &[i64]) -> Val {
+    let d = val::dict();
+    let vs: Vec<Val> = ns.iter().map(|&n| val::int(n)).collect();
+    d.func(d.atom("$sorted"), &vs)
+}
+
+/// The value at subject or percent `p` of a group its cells share (`sorted`): a rank by the distinct values, a
+/// quantile by the nearest rank; None where the subject is no member.
+pub fn shared_value(op: &str, group: Val, p: i64) -> Option<i64> {
+    static SEEN: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Arc<(Vec<i64>, Vec<i64>)>>>> = std::sync::LazyLock::new(Default::default);
+    let got = SEEN.lock().unwrap().get(&group).cloned();
+    let ns = match got {
+        Some(ns) => ns,
+        None => {
+            let Some(val::Entry::Func(_, a)) = val::dict().get(group) else { return None };
+            let all: Vec<i64> = a.iter().filter_map(|v| val::as_int(*v)).collect();
+            let mut distinct = all.clone();
+            distinct.dedup();
+            let ns = Arc::new((all, distinct));
+            SEEN.lock().unwrap().insert(group, Arc::clone(&ns));
+            ns
+        }
+    };
+    let n = ns.0.len() as i64;
+    match op {
+        "quantile" if n > 0 => Some(ns.0[(((p * n + 99) / 100).max(1).clamp(1, n) - 1) as usize]),
+        "rank" => ns.1.binary_search(&p).ok().map(|i| i as i64 + 1),
+        _ => None,
+    }
+}
+
 /// Whether the kind folds a set of projections: a member whose projection the group holds adds nothing.
 fn by_projection(op: &str) -> bool {
     matches!(op, "count" | "sum" | "median" | "quantile" | "rank")
@@ -1298,6 +1349,8 @@ fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(
                 _ => true,
             }
         }
+        // a group shared by its cells is read at each with its own subject: any unknown member may move one
+        "quantile" | "rank" if ag.share.is_some() => true,
         "median" | "quantile" | "rank" => {
             let (Some(vs), Some((p, known))) = (vals, xs) else { return true };
             let at = |extra: &[i64]| -> Option<i64> {
@@ -2800,18 +2853,28 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 if !val::as_int(build(pt, slots)).is_some_and(|x| (0..=100).contains(&x)) {
                     holed = true;
                     if let Some(c) = &ag.cell {
-                        let mut by = vec![0; n];
-                        (0..n).for_each(|i| by[perm[i]] = kb[i]);
-                        cx.hole_fact(prog, cell_term(c, &by), "agg_type_error", cur);
+                        cx.hole_fact(prog, cell_term(c, &cell_by(ag.share.as_ref(), &kb[..n], perm, slots)), "agg_type_error", cur);
                     }
                 }
             }
-            if prog.asked_cells {
-                let mut by = vec![0; n];
-                (0..n).for_each(|i| by[perm[i]] = kb[i]);
-                cx.asked.insert((*agg, by, holed));
+            let mut found = found.map(|f| f.0);
+            if let Some((t, _)) = &ag.share {
+                let p = val::as_int(build(t, slots));
+                if found.is_some() && (ag.op == "quantile" && !p.is_some_and(|x| (0..=100).contains(&x)) || p.is_none()) {
+                    // a percent outside 0..=100, or a subject no number: the cell is holed
+                    found = None;
+                    holed = true;
+                    if let Some(c) = &ag.cell {
+                        cx.hole_fact(prog, cell_term(c, &cell_by(ag.share.as_ref(), &kb[..n], perm, slots)), "agg_type_error", cur);
+                    }
+                } else {
+                    found = found.and_then(|g| shared_value(&ag.op, g, p?)).map(val::int);
+                }
             }
-            if let Some(v) = found.map(|f| f.0).or(if holed { None } else { *empty }) {
+            if prog.asked_cells {
+                cx.asked.insert((*agg, cell_by(ag.share.as_ref(), &kb[..n], perm, slots), holed));
+            }
+            if let Some(v) = found.or(if holed { None } else { *empty }) {
                 if matches(result, v, slots) {
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
@@ -2820,17 +2883,15 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 // what reads a holed group rests on its cell
                 let src = match (&ag.cell, prog.edges_on) {
                     (Some(c), true) => {
-                        let mut by = vec![0; n];
-                        (0..n).for_each(|i| by[perm[i]] = kb[i]);
-                        Some(cell_term(c, &by))
+                        Some(cell_term(c, &cell_by(ag.share.as_ref(), &kb[..n], perm, slots)))
                     }
                     _ => None,
                 };
                 if let Some(c) = &ag.cell {
-                    let mut by = vec![0; n];
-                    (0..n).for_each(|i| by[perm[i]] = kb[i]);
-                    let cell = cell_term(c, &by);
-                    let whys = prog.cell_holes.lock().unwrap().get(&cell).cloned().unwrap_or_default();
+                    let cell = cell_term(c, &cell_by(ag.share.as_ref(), &kb[..n], perm, slots));
+                    // a shared group's holes wait under the group for each cell that asks it
+                    let at = if ag.share.is_some() { group_key(*agg, &cell_by(None, &kb[..n], perm, slots)) } else { cell };
+                    let whys = prog.cell_holes.lock().unwrap().get(&at).cloned().unwrap_or_default();
                     for why in whys {
                         cx.hole_fact(prog, cell, &why, cur);
                     }
@@ -3332,8 +3393,23 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
     if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
         // in an aggregate's members the hole is its group's cell's, else the rule's
         let d = val::dict();
-        let at = match prog.aggs.iter().find(|a| a.of == rule.head.rel).and_then(|a| a.cell.as_ref().map(|c| (a, c))) {
-            Some((ag, c)) => {
+        let at = match prog.aggs.iter().enumerate().find(|(_, a)| a.of == rule.head.rel).and_then(|(i, a)| a.cell.as_ref().map(|c| (i, a, c))) {
+            // a shared group's cells are said where a rule asks them
+            Some((ai, ag, c)) if ag.share.is_some() => {
+                let group = group_key(ai, &row[..ag.group]);
+                {
+                    let mut m = prog.cell_holes.lock().unwrap();
+                    let v = m.entry(group).or_default();
+                    if !v.iter().any(|w| w == why) {
+                        v.push(why.to_string());
+                    }
+                }
+                let at = d.func(d.atom("$rule"), &[c.0]);
+                cx.hole_fact(prog, at, why, cur);
+                edges.push((at, group));
+                group
+            }
+            Some((_, ag, c)) => {
                 let cell = cell_term(c, &row[..n]);
                 cell_hole(prog, cx, ag, cell, why, cur);
                 let at = d.func(d.atom("$rule"), &[c.0]);
@@ -4471,7 +4547,7 @@ impl Worker {
                         match ag.op.as_str() {
                             "count" => e.0 += 1,
                             "median" | "quantile" | "rank" => {
-                                let (p, v) = if ag.op == "median" { (Some(0), row[g]) } else { (val::as_int(row[g]), row[g + 1]) };
+                                let (p, v) = if ag.op == "median" || ag.share.is_some() { (Some(0), row[g]) } else { (val::as_int(row[g]), row[g + 1]) };
                                 match (p, val::as_int(v)) {
                                     (Some(p), Some(x)) if ag.op != "quantile" || (0..=100).contains(&p) => {
                                         let h = xs.entry(key).or_insert((p, Vec::new()));
@@ -4576,7 +4652,7 @@ impl Worker {
                     // a group only unknowns could make: a rank there only where one is its subject, a correlated sum
                     // only where one is not 0
                     let makes = match ag.op.as_str() {
-                        "rank" if ag.desc.is_empty() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::mesh::label::holds(*v)),
+                        "rank" if ag.desc.is_empty() && ag.share.is_none() => row[g + 1] == row[g] || row[g..].iter().any(|v| crate::mesh::label::holds(*v)),
                         "sum" if ag.empty.is_some() => row[g] != val::int(0),
                         _ => true,
                     };
@@ -4609,7 +4685,7 @@ impl Worker {
                 // a group only unknowns make, decided by their labels' regions where they rest on labels alone
                 for (k, rows) in only.drain() {
                     let p0 = g + ag.params;
-                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
                         let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
@@ -4675,7 +4751,7 @@ impl Worker {
                     }
                     // members that exist in every completion and rest on labels alone: decided by the regions
                     let p0 = g + ag.params;
-                    if ag.desc.is_empty() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
                         let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
                         let mut known: Vec<Vec<Val>> = Vec::new();
                         let srow: Vec<Val> = store.perm.iter().filter(|&&c| c < g).map(|&c| k[c]).collect();
@@ -4781,6 +4857,11 @@ impl Worker {
                                 Err(_) => continue,
                             }
                         }
+                        "quantile" | "rank" if ag.share.is_some() => {
+                            let Some((_, mut ns)) = xs.remove(&key) else { continue };
+                            ns.sort_unstable();
+                            sorted(&ns)
+                        }
                         "median" | "quantile" | "rank" => {
                             let Some((p, mut ns)) = xs.remove(&key) else { continue };
                             ns.sort_unstable();
@@ -4829,7 +4910,14 @@ impl Worker {
         }
         for (ai, mut row, why) in holes {
             let ag = &prog.aggs[ai];
-            if let Some(c) = &ag.cell {
+            if let (Some(_), true) = (&ag.cell, ag.share.is_some()) {
+                // a shared group's cells are said where a rule asks them, each with its subject
+                let mut m = prog.cell_holes.lock().unwrap();
+                let v = m.entry(group_key(ai, &row)).or_default();
+                if !v.iter().any(|w| w == why) {
+                    v.push(why.to_string());
+                }
+            } else if let Some(c) = &ag.cell {
                 let cell = cell_term(c, &row);
                 // a member's own fault named the cell already
                 if why != "support_withdrawn" || !named.contains(&cell) && !prog.cell_holes.lock().unwrap().contains_key(&cell) {
@@ -4845,6 +4933,7 @@ impl Worker {
             }
             let np = np_keys.contains(&(ai, row.clone()));
             let rests: Vec<Val> = match &ag.cell {
+                Some(_) if ag.share.is_some() => vec![group_key(ai, &row)],
                 Some(c) => vec![cell_term(c, &row)],
                 None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
             };

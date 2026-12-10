@@ -4569,7 +4569,7 @@ check_opt("graph_php", one_engine, rust).
 -- WHAT THE MESH ENGINE STILL OWES (2.0, the engine is mesh): each world here answers otherwise on it than its golden,
 -- for the reason said; npm test prints it and keeps it green until the engine pays it, and reds a world owed that
 -- comes out right, so the list only shrinks (scripts/goldens.ts meshOwes).
-mesh_owes("agg_holistic_eval", "a rank or a quantile asked per subject stores its group once per subject: 4 000 000 member rows for 2 000 members, and the harness's space wall cuts it").
+-- (none left: agg_holistic_eval paid 2026-12-10, a group its cells share is sealed once, w_mesh20_holistic_shared)
 -- PAID (w_mesh20_owes, 2026-12-08). The engine now answers agg_lattice_carry_cut (the budget charges a carried
 -- unknown), agg_cell_shrug_ticks (a staged hole roots what it left unknown, earlier(T)), agg_lattice_witness and
 -- agg_lattice_why (members that cited each other round: the first of the round by its text is said by its lowest
