@@ -967,6 +967,11 @@ pub struct Eval {
     kept_carry: Option<Rc<layer::Carried>>,
     /// the world mesh evaluated, kept for the questions asked of it (`why`, `whynot`), until the next evaluation
     pub held: Option<std::sync::Arc<crate::mesh::held::Held>>,
+    /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
+    pub mesh_ticks: u32,
+    pub mesh_tick_at: u32,
+    /// handed to mesh as a world of its own (not the kernel's policy): its walls and mode go with it
+    pub mesh_world: bool,
     /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
     stage_pass: StagePass,
     /// The component of relations a pages pass is in, and the one a resumed pass starts from.
@@ -2553,6 +2558,9 @@ impl Eval {
             whole: None,
             kept_carry: None,
             held: None,
+            mesh_ticks: 0,
+            mesh_tick_at: 0,
+            mesh_world: false,
             stage_pass: StagePass::Whole,
             pages_at: 0,
             pages_mark: None,
@@ -3405,8 +3413,21 @@ impl Eval {
                     Some(f) => {
                         let h = std::mem::take(&mut sub.h);
                         self.kernel_unrun = Some(Rc::new(sub.clone()));
-                        sub.h = h;
-                        (f(sub), Ok(false))
+                        // (without the old evaluator the refusal of the policy's world is the program's, said as a
+                        // diagnostic: the caller is a library's, not a process mesh may end)
+                        #[cfg(not(feature = "old_engine"))]
+                        {
+                            sub.h = h.clone();
+                            match handed(f, sub) {
+                                Ok(e) => (e, Ok(false)),
+                                Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
+                            }
+                        }
+                        #[cfg(feature = "old_engine")]
+                        {
+                            sub.h = h;
+                            (f(sub), Ok(false))
+                        }
                     }
                     None => {
                         let res = sub.run().map(|o| o.partial);
@@ -3420,6 +3441,8 @@ impl Eval {
         let err = match res {
             Ok(false) => None,
             Ok(true) => Some(format!("safety.rofl did not settle: its budget of {POLICY_BUDGET} steps ran out")),
+            #[cfg(not(feature = "old_engine"))]
+            Err(Halt::Strat(m, _)) => Some(m),
             Err(e) => Some(format!("safety.rofl did not settle: {e:?}")),
         };
         if let Some(e) = &err {
@@ -3856,7 +3879,8 @@ impl Eval {
             self.store.remove_many(&derived);
             // (the names stay with the caller, for what it says of a refusal)
             let h = self.h.clone();
-            let given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
+            let mut given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
+            given.mesh_world = true;
             *self = handed(f, given)?;
             self.store.dirty = false;
             return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });

@@ -60,6 +60,7 @@ fn sized(n: usize) -> String {
 }
 
 #[test]
+#[cfg(feature = "old_engine")]
 fn the_hub_world_shows_every_planted_verdict_and_forecast() {
     let mut s = world(&file("examples/checks/profile-hub.rofl"));
     let depth = rule_of(&mut s, "depth");

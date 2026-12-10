@@ -15802,6 +15802,16 @@ recorded(f_a_verb_declined_rounds_of_its_own_processes, "2026-12-08").
 finding_note(f_a_verb_declined_rounds_of_its_own_processes,
   "A QUESTION VERB OVER A WORLD THAT SETTLES IN ROUNDS WAS REFUSED ON MESH. `rofl ask` keeps a live world, and mesh made the rounds of a world whose cells are stratified by their data (and of a well-founded world, the shrugs, a world below) as child processes, which a live world declines: `then: not by delta: it is evaluated in rounds of processes of its own`, exit 3, where `rofl load --ask` answered. In hand mode (a verb's run) the rounds that ran the world again (profile, demand, cut negation, holes, promises, explained) returned no world at all. Found while moving mesh into the library (w_mesh20_front_end): a run inside another (the kernel's policy, a library caller) makes every such round in its own process (mesh::round_run, inside, again; a setting by knob()), and so does a live world now.").
 addressed_by(f_a_verb_declined_rounds_of_its_own_processes, "rust/rofl/tests/why_bins.rs").
+finding(f_lattice_members_cited_each_other_round, engine).
+recorded(f_lattice_members_cited_each_other_round, "2026-12-08").
+finding_note(f_lattice_members_cited_each_other_round,
+  "MESH'S LATTICE MEMBERS CITED EACH OTHER ROUND (w_mesh20_owes). alx_sat over a two-node cycle (max, capped at 3): mesh's rounds raise a and b together, so each reaches 3 from the other's 2, and both are derived again from the other's 3. Members prefer a derivation over values that still stand, and a premise was judged not to rest on the fact by its lowest derivation, not by the member chosen for it: a(3) took b(3) and b(3) took a(3), a round with no foot (alxw_not_lower, why printing [above]). Now lattice_member (why.rs lattice_members) and why's lattice text (why.rs members) choose alike: where the members chosen cite round, the round's first fact by its text is said by its lowest derivation that does not read it (a(3) by b(2), an earlier value), and member #1's height is above its premises' own. agg_lattice_witness and agg_lattice_why answer as the old engine did.").
+addressed_by(f_lattice_members_cited_each_other_round, "rust/rofl/src/mesh/why.rs").
+
+finding(f_an_open_unknown_is_not_read_at_a_constant, defect).
+recorded(f_an_open_unknown_is_not_read_at_a_constant, "2026-12-08").
+finding_note(f_an_open_unknown_is_not_read_at_a_constant,
+  "OPEN. demand_cycle_cut on mesh: dc_w(X, Z) is unknown for every X, open at Z (dc_u leaves Z open, the negation is cut), and dc_r(X) :- dc_s(X), dc_w(X, 5) concludes nothing and no shrug: dc_r(1..4) read as false where the old engine said each a shrug inherited from the cut rule. A row unknown and open at a place is not matched by a premise that names a constant there. The world's own rows hold (no dc_r), so its golden does not see it; the kernel's shrug rows are not compared on mesh.").
 finding(f_features_world_on_mesh, engine).
 recorded(f_features_world_on_mesh, "2026-12-08").
 addressed_by(f_features_world_on_mesh, "models/engine/features.rofl").
@@ -15829,7 +15839,7 @@ addressed_by(f_mesh_one_thread_looks_miss, "domains/cs/software/code/lang/js/rul
 finding(f_the_train_took_an_unstackable_request_for_ever, defect).
 recorded(f_the_train_took_an_unstackable_request_for_ever, "2026-12-10").
 finding_note(f_the_train_took_an_unstackable_request_for_ever,
-  "From 2026-12-08 19:00Z to 2026-12-10 the merge train landed nothing with five requests labelled `queue`. #362 had gone green before #361 landed, then conflicted with main in rust/rofl/src/bin/rofl/mesh/mod.rs; it carried `train-red`, so every run took it alone, could not stack it, and stacked nothing; the steps that return a request (land, fail) run only when something stacked, so it kept both labels and was taken again for ever, the other four starving behind it. Now stack returns a request it cannot stack at once (unlabelled, with a comment naming the files), pick returns one GitHub says conflicts with main whatever its checks say, and the one taken alone after a red train is one that carries `train-red`, not merely the oldest ready.").
+  "From 2026-12-08 19:00Z to 2026-12-10 the merge train landed nothing with five requests labelled `queue`. #362 had gone green before #361 landed, then conflicted with main in rust/rofl/src/mesh/mod.rs; it carried `train-red`, so every run took it alone, could not stack it, and stacked nothing; the steps that return a request (land, fail) run only when something stacked, so it kept both labels and was taken again for ever, the other four starving behind it. Now stack returns a request it cannot stack at once (unlabelled, with a comment naming the files), pick returns one GitHub says conflicts with main whatever its checks say, and the one taken alone after a red train is one that carries `train-red`, not merely the oldest ready.").
 addressed_by(f_the_train_took_an_unstackable_request_for_ever, "scripts/merge_train.ts").
 finding(f_breaks_guarded_the_old_evaluator, defect).
 recorded(f_breaks_guarded_the_old_evaluator, "2026-12-10").

@@ -112,7 +112,7 @@ impl Watch {
         }
         let mut net: BTreeMap<String, (String, String, Value, i32)> = BTreeMap::new();
         for (key, (rel, book, args, before, after)) in held {
-            let removed = before && (!after);
+            let removed = before && !after;
             if removed || (after && !before) {
                 net.insert(key, (rel, book, args, if removed { -1 } else { 1 }));
             }
@@ -144,9 +144,7 @@ impl Watch {
             let g = groups.entry((rel, book)).or_default();
             match n {
                 1.. => g.0.push(args),
-                ..=-1 => {
-                    g.1.push(args)
-                }
+                ..=-1 => g.1.push(args),
                 0 => {}
             }
         }

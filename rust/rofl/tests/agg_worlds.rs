@@ -23,6 +23,8 @@
 //!     after the wall to say so;
 //!   * a file that names a world below it (`-- below: <path>`) is evaluated
 //!     over what that world concludes, fed as `rofl load --below` feeds it.
+// (the registry check is the old evaluator's; without it its helpers stand unused)
+#![cfg_attr(not(feature = "old_engine"), allow(dead_code, unused_imports))]
 use rofl::engine::Mode;
 use rofl::session::Session;
 use std::path::{Path, PathBuf};
@@ -54,6 +56,8 @@ struct World {
     sentences: bool,
     /// `check_opt(W, retract, F)`: base facts retracted after the evaluation, by the cell path
     retract: Vec<String>,
+    /// `check_opt(W, one_engine, rust)`: its rows are mesh's, which this test (the old engine's) does not run
+    mesh_rows: bool,
 }
 
 /// The worlds loaded together, read from the registry by this engine.
@@ -65,7 +69,7 @@ fn registry() -> Vec<World> {
     let rows = |s: &mut Session, q: &str| s.ask(q).unwrap().rows;
     let mut out: Vec<World> = Vec::new();
     for r in rows(&mut s, "check_opt(N, together, 1)") {
-        out.push(World { name: unquote(&r[0]), files: Vec::new(), strata: false, explain: false, ticks: 0, budget: None, space: None, retain: None, sentences: false, retract: Vec::new() });
+        out.push(World { name: unquote(&r[0]), files: Vec::new(), strata: false, explain: false, ticks: 0, budget: None, space: None, retain: None, sentences: false, retract: Vec::new(), mesh_rows: false });
     }
     for w in out.iter_mut() {
         let n = &w.name;
@@ -78,6 +82,7 @@ fn registry() -> Vec<World> {
         w.retain = rows(&mut s, &format!("check_opt(\"{n}\", retain, T)")).first().map(|r| r[0].parse().unwrap());
         w.sentences = !rows(&mut s, &format!("check_opt(\"{n}\", sentences, 1)")).is_empty();
         w.retract = rows(&mut s, &format!("check_opt(\"{n}\", retract, F)")).iter().map(|r| unquote(&r[0])).collect();
+        w.mesh_rows = !rows(&mut s, &format!("check_opt(\"{n}\", one_engine, rust)")).is_empty();
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
@@ -245,7 +250,7 @@ fn check_world(w: &World) -> Vec<String> {
         Ok(a) => !a.rows.is_empty(),
         Err(_) => st.contains("space_exhausted)"),
     };
-    for f in &w.files {
+    for f in w.files.iter().filter(|_| !w.mesh_rows) {
         for l in read(f).lines() {
             let (want, prefix) = match (l.strip_prefix("-- expect-row: "), l.strip_prefix("-- expect-no-row: ")) {
                 (Some(p), _) => (true, p.trim()),
@@ -340,6 +345,7 @@ fn check_world(w: &World) -> Vec<String> {
 }
 
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's state, snapshot and kept image; on mesh `npm test` checks every world
 fn every_world_loaded_together_holds_its_properties_and_its_state() {
     let ws = registry();
     assert!(ws.len() >= 31, "the registry names {} worlds loaded together", ws.len());
@@ -544,6 +550,7 @@ fn a_cut_never_publishes_a_lattice_value_a_hole_left_open() {
 /// earlier comparison. Opened without evaluating, the world must be the same
 /// world and explain itself the same way.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn a_cell_keeps_its_tick_through_a_snapshot() {
     let mut s = fresh(false);
     s.load(
@@ -577,6 +584,7 @@ fn a_cell_keeps_its_tick_through_a_snapshot() {
 /// firing cites outlives the tick it was sealed in; the state is read at the
 /// boundary, before any evaluation of the new tick could collect them.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn an_ended_tick_keeps_only_the_cells_it_carried() {
     let mut s = fresh(false);
     s.load(
@@ -618,6 +626,7 @@ fn an_ended_tick_keeps_only_the_cells_it_carried() {
 /// A SNAPSHOT'S CELL IS READ WHOLE OR REFUSED: a field missing, or a key that
 /// does not spell the cell's fields, is an error and never a default.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn a_damaged_cell_in_a_snapshot_is_refused() {
     let mut s = fresh(false);
     s.load("edb(q). q(1). q(2). n(N) :- N is count(B : q(B)).", None).unwrap();

@@ -181,6 +181,10 @@ impl Texts {
                     match id.as_deref() {
                         Some([(id, _)]) if self.rules_out.contains(front.eval.h.name(*id)) => {
                             found.insert(front.eval.h.name(*id).to_string());
+                            if rofl::brk!("rule_out_unprepared" => true; false) {
+                                kept.push_str(l);
+                                kept.push('\n');
+                            }
                         }
                         _ => {
                             kept.push_str(l);
@@ -635,7 +639,7 @@ impl Server {
             if !rules.is_empty() {
                 w.rules_out(&rules.join("\n"))?;
             }
-            for k in &keys {
+            for k in &keys[..keys.len() - usize::from(rofl::brk!("edit_last_kept" => !keys.is_empty(); false))] {
                 w.fact_out(k)?;
             }
             if let (Some(at), Some(t)) = (at, w.texts.as_mut()) {
@@ -659,7 +663,7 @@ impl Server {
             if !rules.is_empty() {
                 w.rules_out(&rules)?;
             }
-            for q in &queries {
+            for q in &queries[..queries.len() - usize::from(rofl::brk!("edit_last_kept" => !queries.is_empty(); false))] {
                 w.fact_out(q)?;
             }
             out.len()
@@ -722,7 +726,10 @@ impl Server {
         let mut changes = Vec::new();
         for k in keys {
             let (b, a) = (w.rows.get(k).unwrap_or(&empty), now.get(k).unwrap_or(&empty));
-            let (added, removed): (Vec<Value>, Vec<Value>) = (a.difference(b).map(parse).collect(), b.difference(a).map(parse).collect());
+            let added: Vec<Value> = a.difference(b).map(parse).collect();
+            let removed: Vec<Value> = rofl::brk!("watch_removals_dropped" => Vec::new(),
+                "watch_rederived_removed" => b.iter().map(parse).collect();
+                b.difference(a).map(parse).collect());
             if !added.is_empty() || !removed.is_empty() {
                 changes.push(json!({ "rel": k.0, "book": k.1, "added": added, "removed": removed }));
             }

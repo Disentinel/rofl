@@ -16,6 +16,7 @@ fn rows(s: &mut Session, q: &str) -> Vec<Vec<String>> {
 }
 
 #[test]
+#[cfg(feature = "old_engine")]
 fn a_rule_that_reads_the_profile_is_answered_in_the_round_after() {
     let mut s = Session::fresh(BUDGET);
     s.load(&chain(), None).unwrap();

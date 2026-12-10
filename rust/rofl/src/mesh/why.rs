@@ -7,6 +7,11 @@ use crate::mesh::store::Set;
 use crate::mesh::val;
 use crate::mesh::{HashMap, HashSet};
 
+/// A lattice fact's member: height, premises said and sorted, rule, premises as terms, the facts it read.
+type Member = (u32, Vec<String>, val::Val, Vec<val::Val>, Vec<u64>);
+/// A lattice fact with its members, and its lowest derivation.
+type Fact = (val::Val, u64, String, Vec<Member>, Option<Member>);
+
 pub struct Why<'a> {
     prog: &'a Program,
     sets: &'a [Vec<Set>],
@@ -43,6 +48,8 @@ pub struct Why<'a> {
     whole: bool,
     /// Where the plan's `site[fixpointplan]` places each value: `File:Line`.
     sites: Option<HashMap<val::Val, String>>,
+    /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
+    lowered: HashSet<u64>,
 }
 
 /// The join lattices' histories: each contribution a fact of its own (`L@join`) with its firings, each value taken
@@ -210,7 +217,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -230,7 +237,9 @@ impl<'a> Why<'a> {
 
     /// The answer, and whether the fact holds.
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
-        let want = normal(ask);
+        // (a set is asked by its value: the world holds it in one spelling)
+        let spelled = if ask.contains("set(") { self.session.as_deref_mut().and_then(|s| s.spelled(ask)) } else { None };
+        let want = normal(spelled.as_deref().unwrap_or(ask));
         self.query = want.clone();
         if let Some(s) = self.session.as_deref_mut() {
             s.eval.renames_from(0);
@@ -729,6 +738,7 @@ impl<'a> Why<'a> {
         let mut out: [Vec<val::Val>; 2] = Default::default();
         // a subsumptive value dominated is no member: its firings are the cell's history
         let beaten: HashSet<(usize, Vec<val::Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
+        let mut facts: Vec<Fact> = Vec::new();
         for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
             let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
             for w in 0..self.sets.len() {
@@ -803,29 +813,109 @@ impl<'a> Why<'a> {
                     } else {
                         fresh
                     };
-                    let mut ms: Vec<(u32, Vec<String>, val::Val, Vec<val::Val>)> = wits.iter().map(|wt| {
-                        let ps = self.prem_terms(0, wt);
-                        let mut sig: Vec<String> = ps.iter().map(|&p| {
-                            let mut s = String::new();
-                            d.show(p, &mut s);
-                            s
-                        }).collect();
-                        sig.sort();
-                        (self.wit_height(wt), sig, prog.rules[(wt[0] & 0xffff_ffff) as usize].rid, ps)
-                    }).collect();
+                    let mut ms: Vec<Member> = wits.iter().map(|wt| self.member(wt)).collect();
                     ms.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
                     ms.dedup_by(|a, b| a.1 == b.1 && a.2 == b.2);
-                    for (k, (h, _, rid, ps)) in ms.into_iter().enumerate() {
-                        let n = val::int(k as i64 + 1);
-                        out[0].extend([fact, n, val::int(h as i64), rid]);
-                        for p in ps {
-                            out[1].extend([fact, n, p]);
+                    // the lowest derivation that does not read the fact itself: where the members chosen above cite
+                    // each other round, one of them is said by it
+                    let mut all: Vec<Member> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED && !Self::prems(x).contains(&me)).map(|wt| self.member(&wt)).collect();
+                    all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+                    let mut shown = String::new();
+                    d.show(fact, &mut shown);
+                    facts.push((fact, me, shown, ms, all.into_iter().next()));
+                }
+            }
+        }
+        // member #1 of each fact cites no fact whose member #1 cites it back, down any chain
+        let ix: HashMap<u64, usize> = facts.iter().enumerate().map(|(k, f)| (f.1, k)).collect();
+        let mut order: Vec<usize> = (0..facts.len()).collect();
+        order.sort_by(|a, b| facts[*a].2.cmp(&facts[*b].2));
+        let mut lowered = vec![false; facts.len()];
+        loop {
+            let next = |k: usize| -> Vec<usize> { facts[k].3.first().map(|m| m.4.iter().filter_map(|p| ix.get(p).copied()).collect()).unwrap_or_default() };
+            let mut on_cycle: Option<usize> = None;
+            let mut state = vec![0u8; facts.len()];
+            for &s in &order {
+                if state[s] != 0 || on_cycle.is_some() {
+                    continue;
+                }
+                let mut stack: Vec<(usize, Vec<usize>)> = vec![(s, next(s))];
+                state[s] = 1;
+                while let Some((k, rest)) = stack.last_mut() {
+                    let k = *k;
+                    match rest.pop() {
+                        Some(n) if state[n] == 1 => {
+                            // the cycle's first fact by its text
+                            let at = stack.iter().position(|x| x.0 == n).unwrap_or(0);
+                            on_cycle = stack[at..].iter().map(|x| x.0).filter(|x| !lowered[*x]).min_by(|a, b| facts[*a].2.cmp(&facts[*b].2));
+                            break;
+                        }
+                        Some(n) if state[n] == 0 => {
+                            state[n] = 1;
+                            let nn = next(n);
+                            stack.push((n, nn));
+                        }
+                        Some(_) => {}
+                        None => {
+                            state[k] = 2;
+                            stack.pop();
                         }
                     }
                 }
             }
+            let Some(k) = on_cycle else { break };
+            lowered[k] = true;
+            // the members that cited round are no derivations of it
+            if let Some(low) = facts[k].4.clone() {
+                facts[k].3 = vec![low];
+            }
+        }
+        // a member's height is above its premises' own members'
+        let mut ch: HashMap<usize, u32> = HashMap::default();
+        fn height(k: usize, facts: &[Fact], ix: &HashMap<u64, usize>, ch: &mut HashMap<usize, u32>, seen: &mut HashSet<usize>) -> u32 {
+            if let Some(h) = ch.get(&k) {
+                return *h;
+            }
+            let Some(m) = facts[k].3.first() else { return 0 };
+            let mut h = m.0;
+            if seen.insert(k) {
+                for p in &m.4 {
+                    if let Some(&q) = ix.get(p) {
+                        h = h.max(height(q, facts, ix, ch, seen) + 1);
+                    }
+                }
+            }
+            ch.insert(k, h);
+            h
+        }
+        for k in 0..facts.len() {
+            height(k, &facts, &ix, &mut ch, &mut HashSet::default());
+        }
+        for (k, (fact, _, _, ms, _)) in facts.into_iter().enumerate() {
+            for (j, (h, _, rid, ps, _)) in ms.into_iter().enumerate() {
+                let n = val::int(j as i64 + 1);
+                let h = if j == 0 { ch[&k] } else { h };
+                out[0].extend([fact, n, val::int(h as i64), rid]);
+                for p in ps {
+                    out[1].extend([fact, n, p]);
+                }
+            }
         }
         out
+    }
+
+    /// A derivation as a lattice fact's member: its height, its premises said and sorted, its rule, its premises as
+    /// terms, and the facts it read.
+    fn member(&mut self, wt: &[u64]) -> Member {
+        let d = val::dict();
+        let ps = self.prem_terms(0, wt);
+        let mut sig: Vec<String> = ps.iter().map(|&p| {
+            let mut s = String::new();
+            d.show(p, &mut s);
+            s
+        }).collect();
+        sig.sort();
+        (self.wit_height(wt), sig, self.prog.rules[(wt[0] & 0xffff_ffff) as usize].rid, ps, Self::prems(wt))
     }
 
     /// A fact a better value of its lattice took the place of.
@@ -1685,6 +1775,59 @@ impl<'a> Why<'a> {
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
     /// a fact every derivation of which reads the cell itself.
     fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
+        // where the members chosen cite round, the first fact of the round by its text is said by its lowest derivation
+        while !self.lowered.contains(&f) {
+            let Some(round) = self.round_through(f) else { break };
+            let Some(k) = round.into_iter().filter(|x| !self.lowered.contains(x)).min_by_key(|x| self.show(*x)) else { break };
+            self.lowered.insert(k);
+        }
+        if self.lowered.contains(&f) {
+            return self.lowest(f).into_iter().collect();
+        }
+        self.chosen(f, wits)
+    }
+
+    /// The lowest derivation of a lattice fact that does not read it.
+    fn lowest(&mut self, f: u64) -> Option<Vec<u64>> {
+        let mut ws: Vec<(u32, String, Vec<u64>)> = self.wits(f).into_iter().filter(|wt| (wt[0] & 0xffff_ffff) < FOLDED && !Self::prems(wt).contains(&f)).map(|wt| {
+            let sig: String = Self::prems(&wt).into_iter().map(|p| format!("|fact:{}", self.show(p))).collect();
+            (self.wit_height(&wt), sig, wt)
+        }).collect();
+        ws.sort();
+        ws.into_iter().next().map(|x| x.2)
+    }
+
+    /// The lattice facts of a round of chosen members through `f`, if there is one.
+    fn round_through(&mut self, f: u64) -> Option<Vec<u64>> {
+        let mut path: Vec<(u64, Vec<u64>)> = vec![(f, self.cited(f))];
+        let mut done: HashSet<u64> = HashSet::default();
+        while let Some((_, next)) = path.last_mut() {
+            match next.pop() {
+                Some(n) if n == f => return Some(path.into_iter().map(|x| x.0).collect()),
+                Some(n) if done.contains(&n) || path.iter().any(|x| x.0 == n) => {}
+                Some(n) => {
+                    let c = self.cited(n);
+                    path.push((n, c));
+                }
+                None => {
+                    let (n, _) = path.pop().unwrap();
+                    done.insert(n);
+                }
+            }
+        }
+        None
+    }
+
+    /// The lattice facts a lattice fact's chosen members read.
+    fn cited(&mut self, f: u64) -> Vec<u64> {
+        let ms = if self.lowered.contains(&f) { self.lowest(f).into_iter().collect() } else { let w = self.wits(f); self.chosen(f, w) };
+        let mut out: Vec<u64> = ms.iter().flat_map(|wt| Self::prems(wt)).filter(|&p| self.at.get(p).is_some_and(|(_, rel, _)| self.prog.rels[rel as usize].lat.is_some())).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    fn chosen(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
         let hf = self.height(f);
         // a derivation that reads the cell back is none; a premise lower than the cell is founded without it
         let mut kept = Vec::new();
@@ -2063,7 +2206,8 @@ impl<'a> Why<'a> {
                 None => format!("lattice {op}"),
             };
             let place = if op == "dom" { self.place(rel as usize, f) } else { String::new() };
-            self.line(depth, &format!("{head} [{label}: {n} member{}{place}]", if n == 1 { "" } else { "s" }));
+            let gone = if self.superseded(f) { "; an earlier value, improved on since" } else { "" };
+            self.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
             let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
                 if k >= limit {

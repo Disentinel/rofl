@@ -1216,6 +1216,25 @@ impl Session {
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
     pub fn tick(&mut self) -> Result<TickOutcome, Halt> {
+        // (on mesh a tick is the world run for one tick more, as `rofl load --ticks` runs it; one that stages nothing
+        // does not advance)
+        #[cfg(not(feature = "old_engine"))]
+        {
+            if self.eval.store.dirty || self.eval.held.is_none() {
+                self.evaluate()?;
+            }
+            let at = self.eval.mesh_tick_at;
+            self.eval.mesh_ticks += 1;
+            self.eval.store.dirty = true;
+            let e = self.evaluate()?;
+            let advanced = self.eval.mesh_tick_at > at;
+            if !advanced {
+                self.eval.mesh_ticks -= 1;
+            }
+            self.eval.store.tick = self.eval.mesh_tick_at;
+            return Ok(TickOutcome { advanced, quiescent: !advanced, partial: e.partial });
+        }
+        #[allow(unreachable_code)]
         let r = self.eval.tick_advance();
         STEPS.fetch_add(self.eval.steps, std::sync::atomic::Ordering::Relaxed);
         r
@@ -2262,6 +2281,14 @@ impl Session {
 
     fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         self.eval.parse_lit(query)
+    }
+
+    /// A question's literal in its one spelling (a set's members in order, once each), as the world holds it.
+    pub fn spelled(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        let mut out = String::new();
+        reflect::canon_lit(&self.eval.h, &lit, &mut out);
+        Some(out.strip_suffix("@now").map(String::from).unwrap_or(out))
     }
 
     fn lit_terms(&mut self, l: &rofl_parse::Lit) -> Result<(Sym, Sym, Vec<Term>), String> {
