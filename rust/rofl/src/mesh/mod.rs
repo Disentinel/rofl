@@ -553,21 +553,44 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
     // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
     let hold = cfg!(not(feature = "old_engine"));
-    let (s, mut held, rows) = scoped(|| {
+    let ticks = e.mesh_ticks;
+    // (a world's walls and mode, as `rofl serve` gives them: one worker below the serve default, so a wall falls alike)
+    let mut walls: Vec<String> = Vec::new();
+    if e.mesh_world {
+        if e.budget < i64::MAX {
+            if e.budget < 200_000_000 {
+                walls.extend(["-w".into(), "1".into()]);
+            }
+            walls.extend(["--budget".into(), e.budget.to_string()]);
+        }
+        if e.space < i64::MAX {
+            walls.extend(["--space".into(), e.space.to_string()]);
+        }
+        if matches!(e.mode, crate::engine::Mode::Strata) {
+            walls.push("--strata".into());
+        }
+    }
+    let (s, mut held, rows, at) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
-        let mut args = vec!["--world".to_string()];
+        let mut args = walls;
+        args.push("--world".into());
         if hold {
             // (the store filled as a question mesh cannot answer from its rows fills it: what the session asks on demand reads it)
             args.push("--fill".into());
         }
-        (evaluate(args), HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take())
+        if ticks > 0 {
+            args.extend(["--ticks".to_string(), ticks.to_string()]);
+        }
+        let s = evaluate(args);
+        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed))
     });
     let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
-    let (Some(mut s), Some(rows)) = (s, rows) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
+    // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
+    let (Some(mut s), true) = (s, rows.is_some() || hold) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
     let mut args = Vec::new();
-    for r in rows.rows() {
+    for r in rows.iter().flat_map(|r| r.rows()) {
         let Some((rel, book)) = r.name.split_once('[') else { continue };
         if rel.contains(['$', '@']) {
             continue;
@@ -580,8 +603,9 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         }
     }
     s.eval.h = h;
+    (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
     s.eval.held = held.map(|mut h| {
-        h.rows = Some(rows);
+        h.rows = rows;
         Arc::new(h)
     });
     s.eval
@@ -2228,6 +2252,7 @@ pub fn main(args: Vec<String>) {
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
+    let fired = sum(|s| s.firings) as i64;
     if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
@@ -2742,6 +2767,9 @@ pub fn main(args: Vec<String>) {
             }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
+            if cfg!(not(feature = "old_engine")) {
+                s.eval.steps = fired;
+            }
             // and whatever the session evaluates after holds the same walls
             if prog.budget > 0 {
                 s.eval.budget = prog.budget as i64;
@@ -2854,7 +2882,7 @@ pub fn main(args: Vec<String>) {
             let Some(name) = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}")) else { continue };
             if r.arity == 0 {
                 if results[i].0 > 0 {
-                    out.push_str(&format!("{name}.\n"));
+                    out.push_str(&format!("{name}().\n"));
                 }
                 continue;
             }

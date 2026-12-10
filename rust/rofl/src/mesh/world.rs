@@ -356,7 +356,8 @@ pub static GIVEN: std::sync::Mutex<Option<crate::engine::Eval>> = std::sync::Mut
 
 pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<World, String> {
     // (kept for a round of the same world made again in this process)
-    let given = GIVEN.lock().unwrap().clone();
+    // (a tick's staged facts are a file of their own, never the world given)
+    let given = if tick == Some(true) { None } else { GIVEN.lock().unwrap().clone() };
     if let Some(e) = given {
         // (beside it, what a round of it wrote: the answers, the profile)
         let mut s = crate::session::Session::of_eval(e);

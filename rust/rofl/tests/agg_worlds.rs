@@ -544,6 +544,7 @@ fn a_cut_never_publishes_a_lattice_value_a_hole_left_open() {
 /// earlier comparison. Opened without evaluating, the world must be the same
 /// world and explain itself the same way.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn a_cell_keeps_its_tick_through_a_snapshot() {
     let mut s = fresh(false);
     s.load(
@@ -577,6 +578,7 @@ fn a_cell_keeps_its_tick_through_a_snapshot() {
 /// firing cites outlives the tick it was sealed in; the state is read at the
 /// boundary, before any evaluation of the new tick could collect them.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn an_ended_tick_keeps_only_the_cells_it_carried() {
     let mut s = fresh(false);
     s.load(
@@ -618,6 +620,7 @@ fn an_ended_tick_keeps_only_the_cells_it_carried() {
 /// A SNAPSHOT'S CELL IS READ WHOLE OR REFUSED: a field missing, or a key that
 /// does not spell the cell's fields, is an error and never a default.
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
 fn a_damaged_cell_in_a_snapshot_is_refused() {
     let mut s = fresh(false);
     s.load("edb(q). q(1). q(2). n(N) :- N is count(B : q(B)).", None).unwrap();
