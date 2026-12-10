@@ -1991,6 +1991,15 @@ impl Cx {
             }
             Ins::Worse => return,
         };
+        // a fact a change took out and derives again is back: what stands on it stands (prune_witnesses, supported),
+        // and it is founded on its derivation now, not on one of the fact it was before
+        if !self.over.is_empty() || !self.founded.is_empty() {
+            let f = fid(rel, row);
+            self.founded.remove(&f);
+            if self.over.contains(&f) && !self.held.contains(&f) {
+                self.mark(f, true);
+            }
+        }
         self.derived_by(prog, rel, row, cur, wit);
         if prog.wit {
             self.sets[rel].witness(i, wit);
