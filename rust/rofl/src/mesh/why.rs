@@ -27,6 +27,8 @@ pub struct Why<'a> {
     negs: Option<std::rc::Rc<std::cell::RefCell<Vec<usize>>>>,
     /// The aggregate about to be told, as its rule reads it here.
     agg_text: Option<String>,
+    /// A shared group's cells as the firings read them, by the group's row: the subject and its value, in order.
+    shared: HashMap<u64, std::collections::VecDeque<(val::Val, val::Val)>>,
     cyclic: bool,
     rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
@@ -217,7 +219,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -388,7 +390,15 @@ impl<'a> Why<'a> {
         let prog = self.prog;
         let Some(ag) = prog.aggs.iter().find(|a| a.into == rel) else { return };
         let key = self.sets[w as usize][rel].row(i).to_vec();
-        let (g, v) = (&key[..ag.group], key[ag.group]);
+        let (g, mut v) = (&key[..ag.group], key[ag.group]);
+        // a group its cells share is told per cell: its subject's
+        let mut id = crate::mesh::eval::fid(rel, &key);
+        if ag.share.is_some() {
+            if let Some((s, x)) = self.shared.get_mut(&id).and_then(|q| q.pop_front()) {
+                v = x;
+                id = val::hash_row(id, &[s]);
+            }
+        }
         let mut members: Vec<(String, u64)> = Vec::new();
         for sh in self.sets {
             let set = &sh[ag.of];
@@ -482,7 +492,6 @@ impl<'a> Why<'a> {
         let what = if n == 0 { "empty group".to_string() } else { format!("{n} member{}", if n == 1 { "" } else { "s" }) };
         let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
         let text = self.agg_text.take().unwrap_or_else(|| ag.text.clone());
-        let id = crate::mesh::eval::fid(rel, &key);
         let told = self.headers.entry(format!("{text} = {vs}")).or_default();
         let at = told.iter().position(|x| *x == id).unwrap_or_else(|| {
             told.push(id);
@@ -565,9 +574,17 @@ impl<'a> Why<'a> {
             // a group asked and found empty, or held by a hole, is a cell all the same
             let mut more: Vec<(&Vec<val::Val>, bool)> = asked.iter().filter(|a| a.0 == ai).map(|a| (&a.1, a.2)).collect();
             more.sort();
+            // a group its cells share is asked by each cell, the subject in its key
+            let rest = |k: &[val::Val]| -> Vec<val::Val> {
+                let mut k = k.to_vec();
+                if let Some((_, at)) = &ag.share {
+                    k.remove(*at);
+                }
+                k
+            };
             for (g, holed) in more {
-                if seen.insert(g.clone()) {
-                    groups.push((g.clone(), if holed { None } else { ag.empty }));
+                if seen.insert(rest(g)) {
+                    groups.push((rest(g), if holed { None } else { ag.empty }));
                 }
             }
             // an empty group has no row: the rules that read it say which, in the derivations that read none
@@ -589,8 +606,17 @@ impl<'a> Why<'a> {
             }
             {
                 for (g, v) in &groups {
-                    let g = &g[..];
-                    let c = crate::mesh::eval::cell_term(cell, g);
+                  let g = &g[..];
+                  let cells: Vec<(Vec<val::Val>, Option<val::Val>)> = match &ag.share {
+                      None => vec![(g.to_vec(), *v)],
+                      Some((_, at)) => more_of(asked, ai).into_iter().filter(|(k, _)| rest(k) == g).map(|(k, holed)| {
+                          let p = val::as_int(k[*at]);
+                          let v = if holed { None } else { v.zip(p).and_then(|(h, p)| crate::mesh::eval::shared_value(&ag.op, h, p)).map(val::int) };
+                          (k, v)
+                      }).collect(),
+                  };
+                  for (full, v) in &cells {
+                    let c = crate::mesh::eval::cell_term(cell, full);
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
                         let mut s = String::from("(");
@@ -665,6 +691,7 @@ impl<'a> Why<'a> {
                             }
                         }
                     }
+                  }
                 }
             }
         }
@@ -1145,7 +1172,17 @@ impl<'a> Why<'a> {
                     } else {
                         // an aggregate is said with its correlation's values, bound before it
                         let at = if let B::Agg(n, _) = b { Some(books(prog, rule, &subst(&prog.aggs[*n].text, &rule.names, &slots, &bound))) } else { None };
-                        if let Some(row) = self.row(p) {
+                        if let Some(mut row) = self.row(p) {
+                            // a group its cells share has the value of this cell's subject
+                            if let B::Agg(n, _) = b {
+                                let ag = &prog.aggs[*n];
+                                if let Some((t, _)) = &ag.share {
+                                    let s = crate::mesh::eval::build(t, &slots);
+                                    let v = val::as_int(s).and_then(|x| crate::mesh::eval::shared_value(&ag.op, row[ag.group], x)).map(val::int).unwrap_or(crate::mesh::eval::unk());
+                                    self.shared.entry(p).or_default().push_back((s, v));
+                                    row[ag.group] = v;
+                                }
+                            }
                             unify(args, &row, &mut slots, &mut bound);
                         }
                         // an open answer is said open, not walked, with the values the rest of the body gives it
@@ -2561,6 +2598,13 @@ fn fits(pat: &str, s: &str) -> bool {
 }
 
 /// The group of aggregate `ai` that a derivation read empty, if it read one.
+/// The cells of aggregate `ai` a rule asked, in key order: each key and whether it was holed.
+fn more_of(asked: &HashSet<(usize, Vec<val::Val>, bool)>, ai: usize) -> Vec<(Vec<val::Val>, bool)> {
+    let mut v: Vec<(Vec<val::Val>, bool)> = asked.iter().filter(|a| a.0 == ai).map(|a| (a.1.clone(), a.2)).collect();
+    v.sort();
+    v
+}
+
 fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<val::Val>> {
     let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
     let ps = &wit[1..];
