@@ -429,8 +429,12 @@ impl Eval {
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
+        // (on mesh the world is evaluated again; what refuses the addition still refuses it, and says so)
         #[cfg(not(feature = "old_engine"))]
-        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
+        return Err(match self.check_wants() {
+            Err(h) => crate::describe(&h),
+            Ok(_) => crate::engine::OLD_ENGINE_ABSENT.into(),
+        });
         let fresh: HashSet<Sym> = new_rules.iter().copied().collect();
         let added = &self.kernel_declared(added, &fresh);
         let mut from: HashSet<Sym> = added.iter().map(|f| self.store.rec(*f).rel).collect();

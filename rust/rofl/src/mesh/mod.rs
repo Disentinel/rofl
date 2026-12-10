@@ -551,10 +551,19 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 /// of its own inside the one being loaded, and handed back holding what it derives.
 pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
-    let (s, rows) = scoped(|| {
+    // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
+    let hold = cfg!(not(feature = "old_engine"));
+    let (s, mut held, rows) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
-        (evaluate(vec!["--world".into()]), HANDED_ROWS.lock().unwrap().take())
+        HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        let mut args = vec!["--world".to_string()];
+        if hold {
+            // (the store filled as a question mesh cannot answer from its rows fills it: what the session asks on demand reads it)
+            args.push("--fill".into());
+        }
+        (evaluate(args), HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take())
     });
+    let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
     let (Some(mut s), Some(rows)) = (s, rows) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
     let mut args = Vec::new();
@@ -571,6 +580,10 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         }
     }
     s.eval.h = h;
+    s.eval.held = held.map(|mut h| {
+        h.rows = Some(rows);
+        Arc::new(h)
+    });
     s.eval
 }
 

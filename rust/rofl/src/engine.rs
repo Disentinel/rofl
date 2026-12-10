@@ -965,6 +965,8 @@ pub struct Eval {
     whole: Option<Rc<layer::Whole>>,
     /// What the last whole evaluation left unknown, for the full pass under way to carry on from what it keeps.
     kept_carry: Option<Rc<layer::Carried>>,
+    /// the world mesh evaluated, kept for the questions asked of it (`why`, `whynot`), until the next evaluation
+    pub held: Option<std::sync::Arc<crate::mesh::held::Held>>,
     /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
     stage_pass: StagePass,
     /// The component of relations a pages pass is in, and the one a resumed pass starts from.
@@ -2557,6 +2559,7 @@ impl Eval {
             shrug_readers: HashSet::new(),
             whole: None,
             kept_carry: None,
+            held: None,
             stage_pass: StagePass::Whole,
             pages_at: 0,
             pages_mark: None,
@@ -3858,6 +3861,9 @@ impl Eval {
         // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
         #[cfg(not(feature = "old_engine"))]
         if let Some(f) = policy_eval() {
+            // (what mesh handed back before is its answer, not the world's facts: the world is given again without it)
+            let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+            self.store.remove_many(&derived);
             // (the names stay with the caller, for what it says of a refusal)
             let h = self.h.clone();
             let given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
