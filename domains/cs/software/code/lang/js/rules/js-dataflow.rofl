@@ -548,8 +548,9 @@ arr_rest[code](I, R, Src) :- rest_elems[value](P, I, R), pat_in[code](_, P, R), 
 may_be[flow](R, node, R) :- obj_rest[code](_, R, _).
 may_be[flow](R, node, R) :- arr_rest[code](_, R, _).
 
-member_value[flow](R, Key, V) :- obj_rest[code](P, R, Src), node_of[flow](Src, Obj),
-                                 member_value[flow](Obj, Key, V),
+-- the object a rest reads, kept: a new member is matched by its object in one read, not through every `node_of` of it
+rest_obj[flow](P, R, Obj) :- obj_rest[code](P, R, Src), node_of[flow](Src, Obj).
+member_value[flow](R, Key, V) :- rest_obj[flow](P, R, Obj), member_value[flow](Obj, Key, V),
                                  not pattern_takes[code](P, Key).
 member_plain[flow](R, Key, V) :- obj_rest[code](_, R, _), member_value[flow](R, Key, V).
 array_elem[flow](R, K, E) :- arr_rest[code](I, R, Src), node_of[flow](Src, A), array_elem[flow](A, J, E),
@@ -558,7 +559,8 @@ array_elem[flow](R, K, E) :- arr_rest[code](I, R, Src), node_of[flow](Src, A), a
 -- Spread copies the source's keys. `{ ...o, k: v }` keeps both `k`s — the safe
 -- direction; narrowing needs an order this layer has not got.
 spread_of[code](O, A) :- obj_lit[code](O), spread_props[value](O, _, A).
-member_value[flow](O, Key, V) :- spread_of[code](O, A), node_of[flow](A, Src), member_value[flow](Src, Key, V).
+spread_src[flow](O, Src) :- spread_of[code](O, A), node_of[flow](A, Src).
+member_value[flow](O, Key, V) :- spread_src[flow](O, Src), member_value[flow](Src, Key, V).
 
 view valued(E).
 valued[flow](E) :- has_lit[flow](E).
@@ -815,9 +817,9 @@ merge_call[flow](C) :- merge_fn[flow](X), node_of[flow](G, X), callee[value](C, 
 
 may_be[flow](C, node, O) :- merge_call[flow](C), arg_at[flow](C, 0, T), own_node[flow](T, O).
 may_be[flow](C, input, S) :- merge_call[flow](C), arg_at[flow](C, 0, T), may_be[flow](T, input, S).
-sx_mwrite[flow](O, Key, V) :- merge_call[flow](C), arg_at[flow](C, 0, T), node_of[flow](T, O),
-                                 arg_at[flow](C, I, S), I > 0, node_of[flow](S, Src),
-                                 member_value[flow](Src, Key, V).
+merge_src[flow](O, Src) :- merge_call[flow](C), arg_at[flow](C, 0, T), node_of[flow](T, O),
+                           arg_at[flow](C, I, S), I > 0, node_of[flow](S, Src).
+sx_mwrite[flow](O, Key, V) :- merge_src[flow](O, Src), member_value[flow](Src, Key, V).
 
 -- =========================================================================
 -- 7c. KEYED COLLECTIONS. A collection keeps a value under a key: `m.set(k, v)`
@@ -1547,7 +1549,9 @@ kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _),
 kxkey[flow](kx(P), K)     :- kxlit[flow](P, K).
 keylit[flow](KT, K)       :- kxkey[flow](KT, K).
 sel_sum[flow](N, Key)     :- selects[flow](N, Key), not key_param[flow](N, _).
-sel_sum[flow](N, Key)     :- key_by_param[code](N, P, _), may_be[flow](P, lit, Key), selects[flow](N, Key).
+-- the selection paired with its key's param first: a new `may_be(P, lit, Key)` then reads it by (P, Key)
+sel_param[flow](N, P, Key) :- key_by_param[code](N, P, _), selects[flow](N, Key).
+sel_sum[flow](N, Key)     :- sel_param[flow](N, P, Key), may_be[flow](P, lit, Key).
 mwrite_sum[flow](Obj, Key, V) :- object_of[code](L, Obj), sel_sum[flow](L, Key),
                                  assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
 mwrite_sum[flow](Obj, Key, A) :- object_of[code](L, Obj), sel_sum[flow](L, Key), open_write[code](A, L).
@@ -2618,8 +2622,8 @@ decl_value[flow](D, E) :- iterates[value](S, V, X), for_of[code](S),
 may_be[flow](U, VK, V) :- bare_binder[code](D, Name, File), decl_value[flow](D, E), may_be[flow](E, VK, V),
                       binder_read[code](D, Name, File, U).
 -- FOR-IN: the head takes the keys of the object
-key_walk[flow](D, K) :- enumerates[value](S, V, X), nth[tree](V, 0, D), node_of[flow](X, O), member_value[flow](O, K, _),
-                        string is type_of(K).
+enum_obj[flow](D, O) :- enumerates[value](_, V, X), nth[tree](V, 0, D), node_of[flow](X, O).
+key_walk[flow](D, K) :- enum_obj[flow](D, O), member_value[flow](O, K, _), string is type_of(K).
 -- a key used as a key again (`dst[k] = src[k]`) is each key with its own member, which a may-set does not keep
 -- together: read so, every key would take every member; there it is an open key
 may_be[flow](U, lit, K) :- bare_binder[code](D, Name, File), key_walk[flow](D, K),

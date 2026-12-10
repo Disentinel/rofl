@@ -3,7 +3,7 @@
 # (default 20, HEAD).
 # Each tree is scanned into the roles (domains/cs/software/code/lang/rust/scanner/rs_tree, domains/cs/software/code/lang/rust), asked for its features
 # (models/engine/features.rofl) and kept as [snap] facts under .cache/engine/features/;
-# models/engine/feature-diff.rofl reads two trees and a change's lines. A tree takes about a minute and 3 GB.
+# models/engine/feature-diff.rofl reads two trees and a change's lines. A tree takes about a minute and 7 GB.
 # A tree already kept is not asked again. Needs `cargo build --release` in rust/.
 # The worlds of each tree (scripts/worlds_scan.ts: their files, the entries' names they say, their goldens) and the
 # files a change wrote go beside them, for models/engine/feature-behaviour.rofl.
@@ -50,9 +50,7 @@ snap() { # the features of the tree at commit $1, and with $2 (the lines a chang
   fi
   git -C "$tree" checkout -q --detach "$1"
   $scan "$tree/rust/rofl" rust/rofl/ > $out/$1.rs.rofl
-  # (on the old engine until mesh takes this world: on mesh it spilled and met the memory wall of a 16 GB runner after
-  # 17 minutes, where the old engine takes about a minute and 3 GB; w_mesh20_features_world)
-  ROFL_OLD_ENGINE=1 $rofl load --json --space 80000000 --budget 4000000000 $asks ${2:+--ask 'touched_lines(F,K)' --ask 'outside_lines(File,K)' --ask 'hit(D,N,K)'} \
+  $rofl load --json --space 80000000 --budget 4000000000 $asks ${2:+--ask 'touched_lines(F,K)' --ask 'outside_lines(File,K)' --ask 'hit(D,N,K)'} \
     $model ${2:+models/engine/feature-hit.rofl $2} $out/$1.rs.rofl | keys "\"$1\"" "$3" > $out/$1.all
   grep -E '^(wrote|wrote_outside|hit)\[' $out/$1.all > $out/$1.wrote.tmp || true
   grep -vE '^(wrote|wrote_outside|hit)\[' $out/$1.all > $out/$1.rofl

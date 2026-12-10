@@ -5100,3 +5100,10 @@ check_file("graph_effects", "examples/graph/effects/ex/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/lua/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/zig/facts.rofl").
 check_opt("graph_effects", one_engine, rust).
+
+-- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
+-- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
+-- there, right or owed, or taken.
+check_world("delta_declines").
+check_file("delta_declines", "models/engine/delta-declines.rofl").
+check_file("delta_declines", "models/engine/found-2026-12-08/delta-sweep.rofl").

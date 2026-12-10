@@ -136,15 +136,15 @@ has_shape[code](I)       :- site_shape[code](I, _).
 walk[code](I, 0, D) :- site_shape[code](I, relative),
                        site_file[code](I, F), file_at[code](D, _, F).
 
-walk[code](I, K1, D) :- walk[code](I, K, D), site_source[code](I, S),
-                        str_seg[code](S, K, "."), K1 is K + 1.
+-- a site's segments by the site: a step of the walk reads its own segment by (I, K), not every source with `..` at K
+walk_seg[code](I, K, Seg) :- site_shape[code](I, relative), site_source[code](I, S), str_seg[code](S, K, Seg).
 
-walk[code](I, K1, P) :- walk[code](I, K, D), site_source[code](I, S),
-                        str_seg[code](S, K, ".."), dir_at[code](P, _, D), K1 is K + 1.
+walk[code](I, K1, D) :- walk[code](I, K, D), walk_seg[code](I, K, "."), K1 is K + 1.
+
+walk[code](I, K1, P) :- walk[code](I, K, D), walk_seg[code](I, K, ".."), dir_at[code](P, _, D), K1 is K + 1.
 
 -- the empty segment of `../` stays where it is, so a directory's index answers
-walk[code](I, K1, D) :- walk[code](I, K, D), site_source[code](I, S),
-                        str_seg[code](S, K, ""), K1 is K + 1.
+walk[code](I, K1, D) :- walk[code](I, K, D), walk_seg[code](I, K, ""), K1 is K + 1.
 
 walk[code](I, K1, C) :- walk[code](I, K, D), site_source[code](I, S),
                         str_seg[code](S, K, Seg), Seg != ".", Seg != "..", Seg != "",

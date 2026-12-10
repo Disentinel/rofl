@@ -75,24 +75,26 @@ async function pick(): Promise<void> {
     const labels = (p.labels as { name: string }[]).map((l) => l.name);
     if (p.draft || !labels.includes(QUEUE)) continue;
     const runs = (await gh<{ check_runs: { name: string; conclusion: string | null }[] }>('GET', `/commits/${p.head.sha}/check-runs?per_page=100`)).check_runs;
+    // a request that conflicts with main gets no run of ci.yml at all and would wait for ever (#274), and one whose
+    // checks went green before main moved under it cannot be stacked: taken alone after a red train it starved the
+    // queue for two days (#362)
+    if ((await gh<{ mergeable: boolean | null }>('GET', `/pulls/${p.number}`)).mergeable === false) {
+      await returnPr({ number: p.number } as Pr, 'This conflicts with main, so the train cannot take it. Merge main and label it `queue` again.');
+      console.error(`#${p.number} returned: it conflicts with main`);
+      continue;
+    }
     const red = FAST.filter((j) => !runs.some((r) => r.name === j && r.conclusion === 'success'));
     if (red.length) {
-      // a request that conflicts with main gets no run of ci.yml at all, and would wait for ever (#274)
-      if ((await gh<{ mergeable: boolean | null }>('GET', `/pulls/${p.number}`)).mergeable === false) {
-        await returnPr({ number: p.number } as Pr, 'This conflicts with main, so GitHub runs no CI on it and the train cannot take it. Merge main and label it `queue` again.');
-        console.error(`#${p.number} returned: it conflicts with main`);
-      } else {
-        const sha = p.head.sha.slice(0, 7);
-        const failed = red.filter((j) => runs.some((r) => r.name === j && (r.conclusion === 'failure' || r.conclusion === 'timed_out')));
-        if (failed.length && !(await saidRed(p.number, sha))) await say(p.number, `${RED_HEAD} ${sha}: ${failed.join(', ')}. The train waits for a green head of this branch; push the fix, the label stays.`);
-        console.error(`#${p.number} waits: ${red.join(', ')} not green on ${sha}`);
-      }
+      const sha = p.head.sha.slice(0, 7);
+      const failed = red.filter((j) => runs.some((r) => r.name === j && (r.conclusion === 'failure' || r.conclusion === 'timed_out')));
+      if (failed.length && !(await saidRed(p.number, sha))) await say(p.number, `${RED_HEAD} ${sha}: ${failed.join(', ')}. The train waits for a green head of this branch; push the fix, the label stays.`);
+      console.error(`#${p.number} waits: ${red.join(', ')} not green on ${sha}`);
       continue;
     }
     ready.push({ number: p.number, title: p.title, ref: p.head.ref, head: p.head.sha, base: '', labels });
   }
   const solo = ready.some((p) => p.labels.includes(RED));
-  const take = solo ? ready.slice(0, 1) : ready;
+  const take = solo ? ready.filter((p) => p.labels.includes(RED)).slice(0, 1) : ready;
   write({ main: '', solo, stacked: [], returned: [] });
   fs.writeFileSync(path.join(path.dirname(STATE), 'picked.json'), JSON.stringify(take));
   console.log(take.length ? `the train takes ${take.map((p) => `#${p.number}`).join(' ')}${solo ? ' (alone, after a red train)' : ''}` : 'nothing waits');
@@ -101,7 +103,7 @@ async function pick(): Promise<void> {
 
 /** Each request squashed onto the stack in turn. The ledgers merge by line (.gitattributes, merge=union); a generated
  *  file keeps the stack's side and is made again later; any other conflict returns the request. */
-function stack(): void {
+async function stack(): Promise<void> {
   const s = read(), take = JSON.parse(fs.readFileSync(path.join(path.dirname(STATE), 'picked.json'), 'utf8')) as Pr[];
   s.main = git('rev-parse', 'HEAD');
   const made = new Set(MADE.map(([f]) => f));
@@ -113,7 +115,12 @@ function stack(): void {
       if (!files.length) throw new Error(`#${p.number}: git merge failed with no conflict: the train is broken, not the request`);
       for (const f of files.filter((f) => made.has(f))) { git('checkout', '--ours', '--', f); git('add', '--', f); }
       const left = files.filter((f) => !made.has(f));
-      if (left.length) { git('reset', '-q', '--hard', 'HEAD'); s.returned.push({ pr: p, files: left }); console.log(`#${p.number} returned: ${left.join(', ')}`); continue; }
+      if (left.length) {
+        git('reset', '-q', '--hard', 'HEAD');
+        // returned at once: when nothing stacks, no later step runs to return it, and it is taken again for ever
+        await returnPr(p, `The train could not stack this on main: ${left.map((f) => `\`${f}\``).join(', ')} conflict. Merge main and label it \`queue\` again.`);
+        s.returned.push({ pr: p, files: left }); console.log(`#${p.number} returned: ${left.join(', ')}`); continue;
+      }
     }
     if (gitOk('diff', '--cached', '--quiet') && !gitOk('diff', '--quiet', p.base, p.head))
       throw new Error(`#${p.number} changes the tree and its squash on the stack changes nothing: the train is broken, not the request`);
@@ -243,7 +250,6 @@ async function land(): Promise<void> {
     if (fs.existsSync(report)) await say(p.number, fs.readFileSync(report, 'utf8')).catch((e) => console.log(`#${p.number}: ${(e as Error).message.slice(0, 200)}`));
     console.log(`#${p.number} landed as ${main.slice(0, 7)}`);
   }
-  for (const { pr, files } of s.returned) await returnPr(pr, `The train could not stack this on main: ${files.map((f) => `\`${f}\``).join(', ')} conflict. Rebase on main and label it \`queue\` again.`);
   // a push by the workflow's own token starts no workflow: main's runs (engine, vsix, release rehearsal; the site) are asked for
   if (landed) for (const w of ['ci.yml', 'pages.yml']) await gh('POST', `/actions/workflows/${w}/dispatches`, { ref: 'main' });
 }
@@ -274,7 +280,6 @@ async function fail(): Promise<void> {
   const reason = met ? `two changes meet in ${met}: each answers otherwise than the one change that moved it blessed (models/process/ci/train.rofl)` : 'a gate of the train is red';
   if (s.stacked.length > 1) for (const p of s.stacked) await gh('POST', `/issues/${p.number}/labels`, { labels: [RED] });
   else for (const p of s.stacked) await returnPr(p, `The train is red on this alone: ${reason}`);
-  for (const { pr, files } of s.returned) await returnPr(pr, `The train could not stack this on main: ${files.map((f) => `\`${f}\``).join(', ')} conflict. Rebase on main and label it \`queue\` again.`);
 }
 
 /** A run whose jobs were cancelled while its commit is still the head of its branch was not superseded: its machine
