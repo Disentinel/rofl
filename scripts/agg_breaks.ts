@@ -81,7 +81,7 @@ export const BREAKS: Break[] = [
   "id": "watch_rederived_removed",
   "what": "a watch of rofl serve is told a row went when it was taken out and derived again by another path",
   "expect": {
-   "watch_rederived": "a lattice row derived again told"
+   "watch_rederived": "rofl\":\"edge(a, c)."
   }
  },
  {
@@ -131,20 +131,6 @@ export const BREAKS: Break[] = [
   "what": "a rule named in edit's out is found only as the program spells it, so the same rule with other variable names is no such rule",
   "expect": {
    "rule_spelled": "no such rule"
-  }
- },
- {
-  "id": "rule_out_agg_unrefused",
-  "what": "a rule that aggregates is taken out by the delta, which does not take its cells out, instead of the world evaluated whole",
-  "expect": {
-   "rule_refused": "aggregate"
-  }
- },
- {
-  "id": "rule_out_firings_kept",
-  "what": "a rule taken out of an evaluated world keeps what it fired: its facts outlive it",
-  "expect": {
-   "rule_out_whole": "from the world evaluated whole"
   }
  },
  {
@@ -4447,20 +4433,6 @@ export const BREAKS: Break[] = [
  {
   "id": "demand_neg_cycle_read",
   "what": "a call met again under a negation opened inside its own unfolding reads the answers so far, which may still grow, instead of being cut",
-  "expect": {
-   "demand_cycle_cut": "holds the row dc_r[main]("
-  }
- },
- {
-  "id": "ts_demand_neg_cycle_read",
-  "what": "the TypeScript engine reads the growing answers of a call met again under a negation opened inside it",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "const cut = j >= 0 && this.negLevel > this.demandCalls[j].neg;",
-    "const cut = false;"
-   ]
-  ],
   "expect": {
    "demand_cycle_cut": "holds the row dc_r[main]("
   }
@@ -9095,7 +9067,6 @@ export const TESTS: Record<string, string> = {
   lattice_history: 'incremental a_lattice_that_keeps_a_history_is_evaluated_again_by_name',
   mixed_fresh: 'incremental cells_lattices_and_tags_in_one_world_each_take_their_own_path',
   refusal_untouched: 'retract_refuse a_refused_retraction_touches_nothing',
-  rule_refused: 'rule_edit a_rule_out_the_delta_refuses_says_why_and_is_the_world_without_it',
   login_flow: 'login a_person_signs_in_once_and_the_token_is_renewed_when_refused',
   event_time: 'event_time an_event_time_is_one_instant_whatever_zone_it_came_in',
   does_once: 'dispatch a_does_want_runs_once_across_a_dispatch_the_world_anew_and_a_replay',

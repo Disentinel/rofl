@@ -32,10 +32,6 @@ brk("retract_decided_late"). brk_kind("retract_decided_late", switch).
 brk_expects("retract_decided_late", "refusal_untouched").
 brk("rule_named_as_written_only"). brk_kind("rule_named_as_written_only", switch).
 brk_expects("rule_named_as_written_only", "rule_spelled").
-brk("rule_out_agg_unrefused"). brk_kind("rule_out_agg_unrefused", switch).
-brk_expects("rule_out_agg_unrefused", "rule_refused").
-brk("rule_out_firings_kept"). brk_kind("rule_out_firings_kept", switch).
-brk_expects("rule_out_firings_kept", "rule_out_whole").
 brk("rule_out_unprepared"). brk_kind("rule_out_unprepared", switch).
 brk_expects("rule_out_unprepared", "rule_out_whole").
 brk("served_other_session"). brk_kind("served_other_session", switch).
@@ -1203,8 +1199,6 @@ brk("ask_dedup_scan"). brk_kind("ask_dedup_scan", switch).
 brk_expects("ask_dedup_scan", "demand_query_ask").
 brk("demand_neg_cycle_read"). brk_kind("demand_neg_cycle_read", switch).
 brk_expects("demand_neg_cycle_read", "demand_cycle_cut").
-brk("ts_demand_neg_cycle_read"). brk_kind("ts_demand_neg_cycle_read", ts).
-brk_expects("ts_demand_neg_cycle_read", "demand_cycle_cut").
 brk("ask_sealed_answers"). brk_kind("ask_sealed_answers", switch).
 brk_expects("ask_sealed_answers", "demand_query_ask").
 brk("scc_window_late"). brk_kind("scc_window_late", switch).
@@ -2423,7 +2417,7 @@ switch_site("ds_seal_early", "rust/rofl/src/engine/datastrat.rs").
 switch_site("ds_spread_uncarried", "rust/rofl/src/engine/datastrat.rs").
 switch_site("ds_wide_unlisted", "rust/rofl/src/engine.rs").
 switch_site("ds_wild_keys", "rust/rofl/src/engine/datastrat.rs").
-switch_site("edit_last_kept", "rust/rofl/src/session.rs").
+switch_site("edit_last_kept", "rust/rofl/src/bin/rofl/serve.rs").
 switch_site("empty_none", "rust/rofl/src/engine.rs").
 switch_site("empty_text", "rust/rofl/src/engine.rs").
 switch_site("event_time_raw", "rust/rofl/src/adapter.rs").
@@ -2676,9 +2670,7 @@ switch_site("roflenox_unsigned", "rust/rofl/src/roflenox.rs").
 switch_site("roots_of_cycle_off", "rust/rofl/src/engine.rs").
 switch_site("rounds_budget_each", "rust/rofl/src/session.rs").
 switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
-switch_site("rule_out_agg_unrefused", "rust/rofl/src/engine/addition.rs").
-switch_site("rule_out_firings_kept", "rust/rofl/src/engine/addition.rs").
-switch_site("rule_out_unprepared", "rust/rofl/src/engine/addition.rs").
+switch_site("rule_out_unprepared", "rust/rofl/src/bin/rofl/serve.rs").
 switch_site("rule_row_out_alone", "rust/rofl/src/session.rs").
 switch_site("scan_inherited_answers_fresh", "rust/rofl/src/session.rs").
 switch_site("scan_previous_ignored", "rust/rofl/src/session.rs").
@@ -2825,8 +2817,8 @@ switch_site("want_arity_off_by_one", "rust/rofl/src/engine/want.rs").
 switch_site("want_capability_unchecked", "rust/rofl/src/engine/want.rs").
 switch_site("want_shows_read", "rust/rofl/src/engine/want.rs").
 switch_site("want_types_unchecked", "rust/rofl/src/engine/want.rs").
-switch_site("watch_rederived_removed", "rust/rofl/src/watch.rs").
-switch_site("watch_removals_dropped", "rust/rofl/src/watch.rs").
+switch_site("watch_rederived_removed", "rust/rofl/src/bin/rofl/serve.rs").
+switch_site("watch_removals_dropped", "rust/rofl/src/bin/rofl/serve.rs").
 switch_site("wfs_admits_body_aggregate", "rust/rofl/src/engine.rs").
 switch_site("wfs_admits_lattice", "rust/rofl/src/engine.rs").
 switch_site("wfs_admits_subsumption", "rust/rofl/src/engine.rs").

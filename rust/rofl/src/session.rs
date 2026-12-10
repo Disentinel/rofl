@@ -790,10 +790,7 @@ impl Session {
     /// `retract_set_delta` of the base facts `queries` name, each a ground literal. Refused whole, the world untouched,
     /// when one names no fact or a derived one.
     pub fn retract_queries_delta(&mut self, queries: &[&str]) -> Result<Result<crate::engine::AddDelta, String>, String> {
-        let mut ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
-        if brk!("edit_last_kept" => true; false) {
-            ids.pop();
-        }
+        let ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
         self.retract_set_delta(&ids)
     }
 
@@ -1219,6 +1216,25 @@ impl Session {
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
     pub fn tick(&mut self) -> Result<TickOutcome, Halt> {
+        // (on mesh a tick is the world run for one tick more, as `rofl load --ticks` runs it; one that stages nothing
+        // does not advance)
+        #[cfg(not(feature = "old_engine"))]
+        {
+            if self.eval.store.dirty || self.eval.held.is_none() {
+                self.evaluate()?;
+            }
+            let at = self.eval.mesh_tick_at;
+            self.eval.mesh_ticks += 1;
+            self.eval.store.dirty = true;
+            let e = self.evaluate()?;
+            let advanced = self.eval.mesh_tick_at > at;
+            if !advanced {
+                self.eval.mesh_ticks -= 1;
+            }
+            self.eval.store.tick = self.eval.mesh_tick_at;
+            return Ok(TickOutcome { advanced, quiescent: !advanced, partial: e.partial });
+        }
+        #[allow(unreachable_code)]
         let r = self.eval.tick_advance();
         STEPS.fetch_add(self.eval.steps, std::sync::atomic::Ordering::Relaxed);
         r
