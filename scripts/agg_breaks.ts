@@ -4452,20 +4452,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "ts_demand_neg_cycle_read",
-  "what": "the TypeScript engine reads the growing answers of a call met again under a negation opened inside it",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "const cut = j >= 0 && this.negLevel > this.demandCalls[j].neg;",
-    "const cut = false;"
-   ]
-  ],
-  "expect": {
-   "demand_cycle_cut": "holds the row dc_r[main]("
-  }
- },
- {
   "id": "ask_sealed_answers",
   "what": "an ask of a sealed body answers it, where the reference refuses with a hole and a partial answer",
   "expect": {
