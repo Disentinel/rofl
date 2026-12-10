@@ -23,6 +23,8 @@
 //!     after the wall to say so;
 //!   * a file that names a world below it (`-- below: <path>`) is evaluated
 //!     over what that world concludes, fed as `rofl load --below` feeds it.
+// (the registry check is the old evaluator's; without it its helpers stand unused)
+#![cfg_attr(not(feature = "old_engine"), allow(dead_code, unused_imports))]
 use rofl::engine::Mode;
 use rofl::session::Session;
 use std::path::{Path, PathBuf};
@@ -340,6 +342,7 @@ fn check_world(w: &World) -> Vec<String> {
 }
 
 #[test]
+#[cfg(feature = "old_engine")] // the old evaluator's state, snapshot and kept image; on mesh `npm test` checks every world
 fn every_world_loaded_together_holds_its_properties_and_its_state() {
     let ws = registry();
     assert!(ws.len() >= 31, "the registry names {} worlds loaded together", ws.len());

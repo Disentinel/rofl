@@ -3423,8 +3423,21 @@ impl Eval {
                     Some(f) => {
                         let h = std::mem::take(&mut sub.h);
                         self.kernel_unrun = Some(Rc::new(sub.clone()));
-                        sub.h = h;
-                        (f(sub), Ok(false))
+                        // (without the old evaluator the refusal of the policy's world is the program's, said as a
+                        // diagnostic: the caller is a library's, not a process mesh may end)
+                        #[cfg(not(feature = "old_engine"))]
+                        {
+                            sub.h = h.clone();
+                            match handed(f, sub) {
+                                Ok(e) => (e, Ok(false)),
+                                Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
+                            }
+                        }
+                        #[cfg(feature = "old_engine")]
+                        {
+                            sub.h = h;
+                            (f(sub), Ok(false))
+                        }
                     }
                     None => {
                         let res = sub.run().map(|o| o.partial);
@@ -3438,6 +3451,8 @@ impl Eval {
         let err = match res {
             Ok(false) => None,
             Ok(true) => Some(format!("safety.rofl did not settle: its budget of {POLICY_BUDGET} steps ran out")),
+            #[cfg(not(feature = "old_engine"))]
+            Err(Halt::Strat(m, _)) => Some(m),
             Err(e) => Some(format!("safety.rofl did not settle: {e:?}")),
         };
         if let Some(e) = &err {
