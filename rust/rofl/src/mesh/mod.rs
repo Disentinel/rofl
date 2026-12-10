@@ -800,6 +800,7 @@ pub fn main(args: Vec<String>) {
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut lemmas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
     let mut widens: Vec<(String, u64)> = Vec::new();
@@ -905,6 +906,7 @@ pub fn main(args: Vec<String>) {
                 doms = w.doms;
                 widens = w.widens;
                 let_go = w.let_go;
+                lemmas = w.lemmas;
                 wfs = w.wfs;
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
@@ -1204,6 +1206,7 @@ pub fn main(args: Vec<String>) {
                 (p.budget, p.wall) = (budget, "budget_exhausted");
             }
             p.asked_cells = cells_child.is_some();
+            p.lemma = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| lemmas.contains(n))).collect();
             // provenance is kept unless the world seals it away
             let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;

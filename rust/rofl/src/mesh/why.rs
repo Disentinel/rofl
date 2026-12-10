@@ -41,6 +41,8 @@ pub struct Why<'a> {
     settled: HashSet<u64>,
     /// Every fact's height settled at once.
     whole: bool,
+    /// Where the plan's `site[fixpointplan]` places each value: `File:Line`.
+    sites: Option<HashMap<val::Val, String>>,
 }
 
 /// The join lattices' histories: each contribution a fact of its own (`L@join`) with its firings, each value taken
@@ -208,7 +210,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -1940,6 +1942,32 @@ impl<'a> Why<'a> {
     }
 
     /// The pair of a walked closure a question names.
+    /// Where the plan's `site[fixpointplan](Rel, Book)` places a value: the other places of the first row of
+    /// `Rel[Book]` it is the first of, joined by `:` (`at[tree](N, File, Line)`: `File:Line`).
+    fn site(&mut self, v: val::Val) -> Option<String> {
+        if self.sites.is_none() {
+            let d = val::dict();
+            let text = |v: val::Val| {
+                let mut s = String::new();
+                d.show(v, &mut s);
+                s.trim_matches('"').to_string()
+            };
+            let rows = |name: &str, arity: usize| -> Vec<val::Val> {
+                let Some(r) = self.prog.rels.iter().position(|r| r.name == name && r.arity == arity) else { return Vec::new() };
+                self.sets.iter().flat_map(|w| w[r].rows[..w[r].n * w[r].w].to_vec()).collect()
+            };
+            let mut at: HashMap<val::Val, String> = HashMap::default();
+            for s in rows("site[fixpointplan]", 2).chunks(2) {
+                let name = format!("{}[{}]", text(s[0]), text(s[1]));
+                for r in rows(&name, 3).chunks(3) {
+                    at.entry(r[0]).or_insert_with(|| format!("{}:{}", text(r[1]), text(r[2])));
+                }
+            }
+            self.sites = Some(at);
+        }
+        self.sites.as_ref().and_then(|m| m.get(&v).cloned())
+    }
+
     fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
         let name = want.split('(').next()?;
         let (t, def) = self.prog.trees.iter().enumerate().find(|(_, d)| self.prog.rels[d.rel].name == name)?;
@@ -2003,6 +2031,11 @@ impl<'a> Why<'a> {
             }
         }
         let head = self.show(f);
+        // a fact of a book the plan cuts is a lemma: its proof is the lower stage's, told by `why all`
+        if !all && self.prog.lemma.get(rel as usize).copied().unwrap_or(false) {
+            let at = self.row(f).unwrap_or_default().into_iter().find_map(|v| self.site(v));
+            return self.line(depth, &format!("{head} [lemma{}]", at.map(|a| format!(" {a}")).unwrap_or_default()));
+        }
         let mut wits = self.wits(f);
         // a fact given and derived is told by a derivation that does not rest on itself, as the current engine's
         // firings are

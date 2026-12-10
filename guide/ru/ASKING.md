@@ -100,26 +100,26 @@ $ rofl why 'risky("checkout")' @js shop.rofl | head -23
 risky[main]("checkout")  <= re667b5bf @tick 0
   fn_name[code](n017f49dbfbe9e0a8_en4a19n90pa5f,"checkout")  <= rb448fa01 @tick 0
     fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r631ec945 @tick 0
-      body[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_einjg9erj696f)  <= rc5fd0cdb @tick 0
-        ox_fn_node[main](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r6e736128 @tick 0
-          oxc_k[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function)  <= r30763fea @tick 0
-            node[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function,"checkout.js") [axiom]
-          not ox_wrapped_fn[main](n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
-            whynot ox_wrapped_fn[main](n017f49dbfbe9e0a8_en4a19n90pa5f):
-              rule r8433a96c: ox_wrapped_fn[main](?Fn)@now :- ox_method_member[main](?_$0,?Fn)@now
-                failed premise: ox_method_member[main](?_$0#0,n017f49dbfbe9e0a8_en4a19n90pa5f)
-              rule r295bcd7b: ox_wrapped_fn[main](?Fn)@now :- ox_type_only_method[main](?_$0,?Fn)@now
-                failed premise: ox_type_only_method[main](?_$0#1,n017f49dbfbe9e0a8_en4a19n90pa5f)
-        oxc_c[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,body,0,n017f49dbfbe9e0a8_einjg9erj696f)  <= rce71f102 @tick 0
-          child[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,body,0,n017f49dbfbe9e0a8_einjg9erj696f) [axiom]
-          unwrapped[ast_oxc](n017f49dbfbe9e0a8_einjg9erj696f,n017f49dbfbe9e0a8_einjg9erj696f)  <= r89ad7666 @tick 0
-            node[ast_oxc](n017f49dbfbe9e0a8_einjg9erj696f,function_body,"checkout.js") [axiom]
-            not ox_wrapper_kind[main](function_body) [finite failure]
-              whynot ox_wrapper_kind[main](function_body):
-                no rule concludes 'ox_wrapper_kind' and no matching base fact exists
-    target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1)  <= rc88cb927 @tick 0
-      oxc_k[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function) [above]
-      oxc_c[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,id,0,n017f49dbfbe9e0a8_5dtpbvqf99hq1)  <= rce71f102 @tick 0
+      body[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_einjg9erj696f) [lemma checkout.js:4]
+    target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
+    binds[value](n017f49dbfbe9e0a8_5dtpbvqf99hq1,"checkout") [lemma checkout.js:4]
+  exported_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= rd74f8890 @tick 0
+    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [above]
+    not nearest_v[flow](?0,n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
+    declares_export[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r7ff59e95 @tick 0
+      target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
+      has[value](n017f49dbfbe9e0a8_root,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:1]
+  may_throw[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r254a7401 @tick 0
+    may_throw[code](na31b9c7ff583580b_dhkic1pficov8)  <= r8e0a1ee0 @tick 0
+      throws_outright[code](na31b9c7ff583580b_dhkic1pficov8)  <= rde74ed90 @tick 0
+        exits[value](na31b9c7ff583580b_a2a7u8cieruj4,throw) [lemma pay.js:2]
+        nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_a2a7u8cieruj4)  <= rf6b53ca0 @tick 0
+          nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_bbaoood0fis3a)  <= rf6b53ca0 @tick 0
+            nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r6ea33687 @tick 0
+              parent[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= ree69eb84 @tick 0
+                up_role[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r41b8c7ec @tick 0
+                  edge[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4) [lemma pay.js:1]
+                  plays[tree](na31b9c7ff583580b_dhkic1pficov8)  <= rab3f3b76 @tick 0
 ```
 <!-- END run -->
 

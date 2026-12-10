@@ -253,6 +253,9 @@ pub struct Program {
     pub dominated_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
+    /// Per relation, whether a book the plan cuts (`cut[fixpointplan](B)`) makes its facts lemmas: a `why` stops at
+    /// one (`[lemma File:Line]`), and `why all` goes on into its proof.
+    pub lemma: Vec<bool>,
     /// A subsumptive relation's dominance rules, by the relation.
     pub doms: HashMap<usize, Vec<Dom>>,
     /// What a dominance body reads, by the subsumptive relation: done before it, read whole where it compares.

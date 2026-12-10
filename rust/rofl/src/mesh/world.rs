@@ -22,6 +22,8 @@ pub struct World {
     /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
     /// reads: the current engine lets them go with the book, so the world's answer has none of them.
     pub let_go: BTreeSet<String>,
+    /// The relations the lower stage concludes: their facts are lemmas, as the current engine says them in a why.
+    pub lemmas: BTreeSet<String>,
     /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
     pub wfs: Option<Wfs>,
     /// The dominance rules of the subsumptive relations.
@@ -807,9 +809,9 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
         }
         w
     });
-    let let_go = match s.eval.cut_stage() {
-        Some(st) => st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(),
-        None => BTreeSet::new(),
+    let (let_go, lemmas) = match s.eval.cut_stage() {
+        Some(st) => (st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(), st.heads.iter().map(|r| s.eval.h.name(*r).to_string()).collect()),
+        None => (BTreeSet::new(), BTreeSet::new()),
     };
     // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
     let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
@@ -832,7 +834,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, wfs, doms, widens })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
