@@ -230,7 +230,9 @@ impl<'a> Why<'a> {
 
     /// The answer, and whether the fact holds.
     pub fn ask(mut self, ask: &str, all: bool) -> (String, bool) {
-        let want = normal(ask);
+        // (a set is asked by its value: the world holds it in one spelling)
+        let spelled = if ask.contains("set(") { self.session.as_deref_mut().and_then(|s| s.spelled(ask)) } else { None };
+        let want = normal(spelled.as_deref().unwrap_or(ask));
         self.query = want.clone();
         if let Some(s) = self.session.as_deref_mut() {
             s.eval.renames_from(0);

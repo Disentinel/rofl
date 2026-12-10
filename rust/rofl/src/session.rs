@@ -2268,6 +2268,14 @@ impl Session {
         self.eval.parse_lit(query)
     }
 
+    /// A question's literal in its one spelling (a set's members in order, once each), as the world holds it.
+    pub fn spelled(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        let mut out = String::new();
+        reflect::canon_lit(&self.eval.h, &lit, &mut out);
+        Some(out.strip_suffix("@now").map(String::from).unwrap_or(out))
+    }
+
     fn lit_terms(&mut self, l: &rofl_parse::Lit) -> Result<(Sym, Sym, Vec<Term>), String> {
         let persp = match l.book {
             Book::Bare => self.eval.v.main,
