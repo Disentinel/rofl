@@ -110,7 +110,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
             if !p.tree {
                 let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::default();
                 let pick = |r: &[Val], at: &[usize]| at.iter().map(|&i| r[i]).collect::<Vec<Val>>();
-                if rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
+                if brk!("function_check_off" => true; false) || rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
                     continue;
                 }
                 let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -124,7 +124,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
                 }
                 continue;
             }
-            if ar != 2 || tree_holds(&rows) {
+            if ar != 2 || tree_holds(&rows) || brk!("tree_check_off" => true; false) {
                 continue;
             }
             let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -592,17 +592,17 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     if wfs {
         const COMPOSE: &str = "evaluate the well-founded world below and feed its true and unknown rows to a stratified world that aggregates them (rofl load --below)";
         let not_wf = |what: String, reason: &str| Err(format!("program rejected: {what} is not evaluated under well_founded semantics: {reason}; {COMPOSE}"));
-        if let Some(t) = kernel("tag_decl[").map(|r| format!("{} ({})", text(&r[0]), text(&r[2]))).min() {
+        if let Some(t) = kernel("tag_decl[").map(|r| format!("{} ({})", text(&r[0]), text(&r[2]))).min().filter(|_| brk!("wfs_admits_tag" => false; true)) {
             return not_wf(format!("tag {t}"), "a tag is a cell, and a cell merged under an assumption holds a value no model may have");
         }
-        if let Some(t) = kernel("dominance[").map(|r| text(&r[1])).min() {
+        if let Some(t) = kernel("dominance[").map(|r| text(&r[1])).min().filter(|_| brk!("wfs_admits_subsumption" => false; true)) {
             return not_wf(format!("subsumption {t}"), "a value dominated under an assumption is dropped for a fact no model may have");
         }
-        if let Some(t) = kernel("lattice_decl[").filter(|r| val::as_int(r[1]).unwrap_or(0) > 0).map(|r| text(&r[0])).min() {
+        if let Some(t) = kernel("lattice_decl[").filter(|r| val::as_int(r[1]).unwrap_or(0) > 0).map(|r| text(&r[0])).min().filter(|_| brk!("wfs_admits_lattice" => false; true)) {
             return not_wf(format!("lattice {t}"), "a cell improved under an assumption holds a value no model may have");
         }
         for r in &e.rules {
-            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }) {
+            if let Some(a) = r.clause.body.iter().find_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).filter(|a| brk!("wfs_admits_body_aggregate" => format!("{:?}", a.op) == "AtLeast", "wfs_admits_threshold" => format!("{:?}", a.op) != "AtLeast"; true)) {
                 let op = match format!("{:?}", a.op).to_lowercase().as_str() {
                     "atleast" => "at_least".to_string(),
                     o => o.to_string(),
@@ -1075,7 +1075,7 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
                 crate::mesh::why::TAGS.lock().unwrap().insert(rel.clone(), a.clone());
             }
             match a.as_str() {
-                "tropical" => lattices.push((rel, ar, "min".into())),
+                "tropical" => lattices.push((rel, ar, brk!("tropical_max" => "max"; "min").into())),
                 "viterbi" | "trust" => lattices.push((rel, ar, "max".into())),
                 _ => {
                     let c = rel.replacen('[', "@count[", 1);
@@ -1092,7 +1092,7 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
                                 }
                             }
                             for l in ls {
-                                if l == rel || l == c {
+                                if (l == rel || l == c) && brk!("counting_recursion_admitted" => false; true) {
                                     return Err(format!("program rejected: tag {name} ({a}) is inside its own recursion: the counting semiring is not p-stable, so a derivation count through a recursion need not settle"));
                                 }
                                 if reach.insert(l.clone()) {

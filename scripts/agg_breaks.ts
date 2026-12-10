@@ -36,7 +36,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execSync, execFileSync, spawnSync } from 'node:child_process';
-import { worlds, declared, parse, checkWorld, answerTS, answerRust, type World } from './goldens.ts';
+import { worlds, declared, parse, checkWorld, answerTS, answerRust, meshOwes, type World } from './goldens.ts';
 import { runPool, type Task } from './pool.ts';
 import { parseSelector, select, inputs } from './agg_select.ts';
 import { kernelDenseFile } from './build_kernel_dense.ts';
@@ -49,6 +49,105 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 /** A break with no `edits` is a switch, `brk!("id" ...)` in rust/rofl/src. */
 type Break = { id: string; what: string; edits?: [string, string, string][]; expect: Record<string, string> };
 export const BREAKS: Break[] = [
+ {
+  "id": "below_cut_unsaid",
+  "what": "mesh: a world below cut by its walls feeds what it reached as if whole, and nothing here is holed",
+  "expect": {
+   "agg_cell_holes_wfs": "__",
+   "agg_cell_wfs": "__",
+   "agg_count_wfs": "__",
+   "agg_empty_wfs": "__",
+   "agg_holistic_wfs": "__",
+   "agg_join_wfs": "__",
+   "agg_lattice_wfs": "__",
+   "agg_minmax_wfs": "__",
+   "agg_sub_wfs": "__",
+   "agg_sum_wfs": "__",
+   "agg_tag_wfs": "__",
+   "agg_threshold_wfs": "__",
+   "agg_widen_wfs": "__"
+  }
+ },
+ {
+  "id": "retract_at_first_derivation",
+  "what": "mesh: a fact of no recursion goes when the first of its derivations breaks, not the last",
+  "expect": {
+   "agg_incr_holistic": "__",
+   "agg_incr_join": "__",
+   "agg_incr_lattice": "__",
+   "agg_incr_minmax": "__",
+   "agg_incr_stacked": "__",
+   "agg_incr_staged": "__",
+   "agg_incr_staged_cell": "__",
+   "agg_incr_stale": "__",
+   "agg_incr_sub": "__",
+   "agg_incr_sum": "__",
+   "agg_incr_tag": "__",
+   "agg_incr_tagc": "__",
+   "agg_incr_thr": "__",
+   "agg_incr_thr_after": "__",
+   "agg_incr_widen": "__",
+   "agg_member_derivs_retract": "__",
+   "agg_member_derivs_state": "__"
+  }
+ },
+ {
+  "id": "refold_skipped",
+  "what": "mesh: a group whose members a change moved is not folded again: its old value stands",
+  "expect": {
+   "agg_incr_holistic": "__",
+   "agg_incr_join": "__",
+   "agg_incr_lattice": "__",
+   "agg_incr_minmax": "__",
+   "agg_incr_stacked": "__",
+   "agg_incr_staged": "__",
+   "agg_incr_staged_cell": "__",
+   "agg_incr_stale": "__",
+   "agg_incr_sub": "__",
+   "agg_incr_sum": "__",
+   "agg_incr_tag": "__",
+   "agg_incr_tagc": "__",
+   "agg_incr_thr": "__",
+   "agg_incr_thr_after": "__",
+   "agg_incr_widen": "__"
+  }
+ },
+ {
+  "id": "budget_uncharged",
+  "what": "mesh: the step budget is charged for no firing, so a wall never falls",
+  "expect": {
+   "agg_carry_budget": "__",
+   "agg_carry_plain_budget": "__",
+   "agg_count_budget": "__",
+   "agg_empty_budget": "__",
+   "agg_holistic_budget": "__",
+   "agg_join_budget": "__",
+   "agg_join_span_budget": "__",
+   "agg_lattice_budget": "__",
+   "agg_lattice_plain_budget": "__",
+   "agg_minmax_budget": "__",
+   "agg_sub_budget": "__",
+   "agg_sum_budget": "__",
+   "agg_widen_budget": "__",
+   "demand_question_budget": "__"
+  }
+ },
+ {
+  "id": "plain_tuple_unspread",
+  "what": "mesh: a tuple a hole left unknown is read by no positive premise: what it would reach is absent, not unknown",
+  "expect": {
+   "agg_cell_holes_scale": "__",
+   "agg_cell_holes_ticks": "__",
+   "agg_cell_holes_wfs": "__",
+   "agg_count_holes": "__",
+   "agg_empty_holes": "__",
+   "agg_holistic_holes": "__",
+   "agg_join_holes": "__",
+   "agg_minmax_holes": "__",
+   "agg_sub_holes": "__",
+   "agg_threshold_holes": "__"
+  }
+ },
  {
   "id": "prov_state_unsettled",
   "what": "the canonical state of a lazily provenanced world is read without writing the derived_by rows of the firings noted since",
@@ -696,14 +795,22 @@ export const BREAKS: Break[] = [
   "id": "order_proj",
   "what": "members sorted by projection only, not height first",
   "expect": {
-   "agg_cell_witness": "aw_misordered"
+   "agg_cell_witness": "aw_misordered",
+   "agg_count_witness": "__",
+   "agg_empty_witness": "__",
+   "agg_minmax_witness": "__",
+   "agg_sum_witness": "__"
   }
  },
  {
   "id": "trunc5",
   "what": "a cell keeps at most five members",
   "expect": {
-   "agg_cell_witness": "aw_short"
+   "agg_cell_witness": "aw_short",
+   "agg_count_witness": "__",
+   "agg_empty_witness": "__",
+   "agg_minmax_witness": "__",
+   "agg_sum_witness": "__"
   }
  },
  {
@@ -789,7 +896,14 @@ export const BREAKS: Break[] = [
    "agg_count_strata": "was to be refused",
    "agg_sum_strata": "was to be refused",
    "agg_minmax_strata": "was to be refused",
-   "agg_minimax_demo": "mmc_miss"
+   "agg_minimax_demo": "mmc_miss",
+   "agg_cell_strata": "__",
+   "agg_count_strata_untabled": "__",
+   "agg_join_delta_first_space_strata": "__",
+   "agg_join_delta_first_strata": "__",
+   "agg_tagc_strata": "__",
+   "closure_base_fact_strata": "__",
+   "ds_tree_plan_strata": "__"
   }
  },
  {
@@ -834,7 +948,11 @@ export const BREAKS: Break[] = [
   "id": "first_rep",
   "what": "a member is represented by the first solution, not the least signature",
   "expect": {
-   "agg_count_witness": "rep_not_least"
+   "agg_count_witness": "rep_not_least",
+   "agg_cell_witness": "__",
+   "agg_empty_witness": "__",
+   "agg_minmax_witness": "__",
+   "agg_sum_witness": "__"
   }
  },
  {
@@ -844,7 +962,10 @@ export const BREAKS: Break[] = [
    "agg_holistic_witness": "member_missing",
    "agg_count_witness": "member_missing",
    "agg_sum_witness": "member_missing",
-   "agg_minimax_demo": "mmc_unsaid"
+   "agg_minimax_demo": "mmc_unsaid",
+   "agg_cell_witness": "__",
+   "agg_empty_witness": "__",
+   "agg_minmax_witness": "__"
   }
  },
  {
@@ -1219,7 +1340,7 @@ export const BREAKS: Break[] = [
   "what": "a better value does not retire the fact it improves on",
   "expect": {
    "agg_lattice_eval": "al_two",
-   "agg_critpath_demo": "cpc_two"
+   "agg_critpath_demo": "cpc_unsaid"
   }
  },
  {
@@ -1393,7 +1514,33 @@ export const BREAKS: Break[] = [
    "agg_join_shrug": "the state",
    "agg_join_holes": "the state",
    "agg_lattice_eval": "ah_hole_missing",
-   "agg_lattice_wall": "lacks the row"
+   "agg_lattice_wall": "lacks the row",
+   "agg_cell_holes_scale": "__",
+   "agg_cell_holes_ticks": "__",
+   "agg_cell_holes_wfs": "__",
+   "agg_cell_shrug_given": "__",
+   "agg_cell_shrug_given_agg": "__",
+   "agg_cell_shrug_given_cut": "__",
+   "agg_cell_shrug_given_cut_agg": "__",
+   "agg_cell_shrug_why": "__",
+   "agg_count_holes": "__",
+   "agg_count_shrug": "__",
+   "agg_empty_holes": "__",
+   "agg_empty_shrug": "__",
+   "agg_holistic_holes": "__",
+   "agg_holistic_shrug": "__",
+   "agg_join_shrug_wall": "__",
+   "agg_lattice_shrug": "__",
+   "agg_lattice_shrug_wall": "__",
+   "agg_minmax_holes": "__",
+   "agg_minmax_shrug": "__",
+   "agg_sub_holes": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sum_shrug": "__",
+   "agg_threshold_holes": "__",
+   "agg_threshold_shrug": "__",
+   "agg_widen_shrug": "__"
   }
  },
  {
@@ -1754,7 +1901,22 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_carry_budget": "lacks the row",
    "agg_carry_space": "lacks the row",
-   "agg_carry_plain_budget": "lacks the row"
+   "agg_carry_plain_budget": "lacks the row",
+   "agg_count_budget": "__",
+   "agg_empty_budget": "__",
+   "agg_holistic_budget": "__",
+   "agg_join_budget": "__",
+   "agg_join_span_budget": "__",
+   "agg_lattice_budget": "__",
+   "agg_lattice_plain_budget": "__",
+   "agg_lattice_plain_space": "__",
+   "agg_lattice_space": "__",
+   "agg_minmax_budget": "__",
+   "agg_sub_budget": "__",
+   "agg_sum_budget": "__",
+   "agg_widen_budget": "__",
+   "demand_fixpoint_space": "__",
+   "demand_question_budget": "__"
   }
  },
  {
@@ -1886,7 +2048,15 @@ export const BREAKS: Break[] = [
    "agg_sum_wfs": "sum is not evaluated under well_founded semantics",
    "agg_minmax_wfs": "min is not evaluated under well_founded semantics",
    "agg_holistic_wfs": "median is not evaluated under well_founded semantics",
-   "agg_empty_wfs": "count is not evaluated under well_founded semantics"
+   "agg_empty_wfs": "count is not evaluated under well_founded semantics",
+   "agg_cell_holes_wfs": "__",
+   "agg_cell_wfs": "__",
+   "agg_join_wfs": "__",
+   "agg_lattice_wfs": "__",
+   "agg_sub_wfs": "__",
+   "agg_tag_wfs": "__",
+   "agg_threshold_wfs": "__",
+   "agg_widen_wfs": "__"
   }
  },
  {
@@ -1902,7 +2072,17 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_join_wfs": "lattice wjr_reach is not evaluated under well_founded semantics",
    "agg_lattice_wfs": "lattice wr_reach is not evaluated under well_founded semantics",
-   "agg_widen_wfs": "lattice wwr_depth is not evaluated under well_founded semantics"
+   "agg_widen_wfs": "lattice wwr_depth is not evaluated under well_founded semantics",
+   "agg_cell_holes_wfs": "__",
+   "agg_cell_wfs": "__",
+   "agg_count_wfs": "__",
+   "agg_empty_wfs": "__",
+   "agg_holistic_wfs": "__",
+   "agg_minmax_wfs": "__",
+   "agg_sub_wfs": "__",
+   "agg_sum_wfs": "__",
+   "agg_tag_wfs": "__",
+   "agg_threshold_wfs": "__"
   }
  },
  {
@@ -1922,7 +2102,13 @@ export const BREAKS: Break[] = [
    "agg_holistic_wfs": "whl_got[main](median,0)",
    "agg_threshold_wfs": "wth_contested[main]()",
    "agg_empty_wfs": "wem_got[main](p2,0,2)",
-   "agg_lattice_wfs": "wlt_to_draw[main](a,0)"
+   "agg_lattice_wfs": "wlt_to_draw[main](a,0)",
+   "agg_cell_holes_wfs": "__",
+   "agg_cell_wfs": "__",
+   "agg_join_wfs": "__",
+   "agg_sub_wfs": "__",
+   "agg_tag_wfs": "__",
+   "agg_widen_wfs": "__"
   }
  },
  {
@@ -1977,7 +2163,11 @@ export const BREAKS: Break[] = [
    "agg_minmax_ticks": "tmx_cell_missing",
    "agg_holistic_ticks": "thl_cell_missing",
    "agg_threshold_ticks": "tth_cell_missing",
-   "agg_empty_ticks": "tem_cell_missing"
+   "agg_empty_ticks": "tem_cell_missing",
+   "agg_cell_holes_ticks": "__",
+   "agg_join_ticks": "__",
+   "agg_lattice_ticks": "__",
+   "agg_widen_ticks": "__"
   }
  },
  {
@@ -2003,7 +2193,11 @@ export const BREAKS: Break[] = [
    "agg_holistic_ticks": "thl_hole_read",
    "agg_threshold_ticks": "tth_unholed",
    "agg_empty_ticks": "tem_hole_read",
-   "agg_lattice_ticks": "tlk_hole_read"
+   "agg_lattice_ticks": "tlk_hole_read",
+   "agg_cell_holes_ticks": "__",
+   "agg_cell_ticks": "__",
+   "agg_join_ticks": "__",
+   "agg_widen_ticks": "__"
   }
  },
  {
@@ -2031,7 +2225,12 @@ export const BREAKS: Break[] = [
    "agg_minmax_holes": "ahm_bad",
    "agg_holistic_holes": "ahh_bad",
    "agg_threshold_holes": "aht_bad",
-   "agg_empty_holes": "ahe_bad"
+   "agg_empty_holes": "ahe_bad",
+   "agg_cell_holes_scale": "__",
+   "agg_cell_holes_ticks": "__",
+   "agg_cell_holes_wfs": "__",
+   "agg_join_holes": "__",
+   "agg_sub_holes": "__"
   }
  },
  {
@@ -2052,7 +2251,29 @@ export const BREAKS: Break[] = [
   "id": "space_uncut_world",
   "what": "the space wall writes no world hole and leaves the evaluation as if it had finished",
   "expect": {
-   "agg_lattice_space": "lacks the row"
+   "agg_lattice_space": "lacks the row",
+   "agg_carry_budget": "__",
+   "agg_carry_plain_budget": "__",
+   "agg_carry_space": "__",
+   "agg_count_budget": "__",
+   "agg_empty_budget": "__",
+   "agg_holistic_budget": "__",
+   "agg_join_budget": "__",
+   "agg_join_shrug_wall": "__",
+   "agg_join_span_budget": "__",
+   "agg_lattice_budget": "__",
+   "agg_lattice_plain_budget": "__",
+   "agg_lattice_plain_space": "__",
+   "agg_lattice_shrug_wall": "__",
+   "agg_lattice_wall": "__",
+   "agg_minmax_budget": "__",
+   "agg_sub_budget": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sum_budget": "__",
+   "agg_widen_budget": "__",
+   "demand_fixpoint_space": "__",
+   "demand_question_budget": "__",
+   "ds_tree_wall": "__"
   }
  },
  {
@@ -2228,7 +2449,21 @@ export const BREAKS: Break[] = [
    "agg_unknown_beside_hole_strata": "aub_shrug[main](hu_decided(c))",
    "agg_sum_shrug": "sas_settled",
    "agg_minmax_shrug": "sam_settled",
-   "agg_holistic_shrug": "sah_settled"
+   "agg_holistic_shrug": "sah_settled",
+   "agg_cell_shrug_given": "__",
+   "agg_cell_shrug_given_agg": "__",
+   "agg_cell_shrug_given_cut": "__",
+   "agg_cell_shrug_given_cut_agg": "__",
+   "agg_cell_shrug_why": "__",
+   "agg_empty_shrug": "__",
+   "agg_join_shrug": "__",
+   "agg_join_shrug_wall": "__",
+   "agg_lattice_shrug": "__",
+   "agg_lattice_shrug_wall": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_threshold_shrug": "__",
+   "agg_widen_shrug": "__"
   }
  },
  {
@@ -2243,7 +2478,18 @@ export const BREAKS: Break[] = [
    "agg_sum_shrug": "shrug[$kernel](sas_t(q",
    "agg_minmax_shrug": "shrug[$kernel](sam_lo(q",
    "agg_holistic_shrug": "shrug[$kernel](sah_med(q",
-   "agg_cell_shrug_ticks": "stk_was[main]($next(stk_y"
+   "agg_cell_shrug_ticks": "stk_was[main]($next(stk_y",
+   "agg_cell_shrug_given": "__",
+   "agg_cell_shrug_given_agg": "__",
+   "agg_cell_shrug_given_cut": "__",
+   "agg_cell_shrug_given_cut_agg": "__",
+   "agg_cell_shrug_why": "__",
+   "agg_join_shrug": "__",
+   "agg_join_shrug_wall": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_threshold_shrug": "__",
+   "agg_widen_shrug": "__"
   }
  },
  {
@@ -2390,7 +2636,23 @@ export const BREAKS: Break[] = [
    "agg_join_shrug": "the state lacks the row shrug[$kernel](sj_lacks(a),inherited",
    "agg_cell_shrug": "shrug[$kernel](sd_lose(c),inherited,from($cons($rule(r011bb866),$nil)))",
    "agg_lattice_shrug": "shrug[$kernel](sl_far(a,c),inherited",
-   "agg_cell_shrug_ticks": "stk_was[main](stk_absent(q)"
+   "agg_cell_shrug_ticks": "stk_was[main](stk_absent(q)",
+   "agg_cell_shrug_given": "__",
+   "agg_cell_shrug_given_agg": "__",
+   "agg_cell_shrug_given_cut": "__",
+   "agg_cell_shrug_given_cut_agg": "__",
+   "agg_cell_shrug_why": "__",
+   "agg_count_shrug": "__",
+   "agg_empty_shrug": "__",
+   "agg_holistic_shrug": "__",
+   "agg_join_shrug_wall": "__",
+   "agg_lattice_shrug_wall": "__",
+   "agg_minmax_shrug": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sum_shrug": "__",
+   "agg_threshold_shrug": "__",
+   "agg_widen_shrug": "__"
   }
  },
  {
@@ -2412,7 +2674,9 @@ export const BREAKS: Break[] = [
   "what": "an unknown row a book writes itself is a paradox with no cycle, as the alternating fixpoint's are",
   "expect": {
    "agg_cell_shrug_given": "shrug[$kernel](sg_said,given,stated)",
-   "agg_cell_shrug_given_agg": "shrug[$kernel](sgc_said,given,stated)"
+   "agg_cell_shrug_given_agg": "shrug[$kernel](sgc_said,given,stated)",
+   "agg_cell_shrug_given_cut": "__",
+   "agg_cell_shrug_given_cut_agg": "__"
   }
  },
  {
@@ -2761,28 +3025,28 @@ export const BREAKS: Break[] = [
   "id": "join_iv_inverted",
   "what": "an interval whose low end is above its high end is taken as a value",
   "expect": {
-   "agg_join_holes": "lacks the row"
+   "agg_join_holes": "agg-join-holes-check.rofl: the state holds the row ajh_th[main](y,"
   }
  },
  {
   "id": "union_left",
   "what": "the union of two sets is the first of them",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra"
   }
  },
  {
   "id": "hull_low_only",
   "what": "the hull of two intervals keeps the first one's high end",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra"
   }
  },
  {
   "id": "bitor_and",
   "what": "the bitset join is an and",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra"
   }
  },
  {
@@ -2803,7 +3067,7 @@ export const BREAKS: Break[] = [
   "id": "in_first_only",
   "what": "a membership test of a set reads its first element alone",
   "expect": {
-   "agg_join_eval": "aj_missing"
+   "agg_join_eval": "aj_spelling_missing"
   }
  },
  {
@@ -3098,7 +3362,11 @@ export const BREAKS: Break[] = [
   "id": "widen_never",
   "what": "a declared widening is never applied: the join alone",
   "expect": {
-   "agg_widen_budget": "lacks the row"
+   "agg_widen_budget": "lacks the row",
+   "agg_widen_cut": "__",
+   "agg_widen_shrug": "__",
+   "agg_widen_ticks": "__",
+   "agg_widen_wfs": "__"
   }
  },
  {
@@ -3896,7 +4164,12 @@ export const BREAKS: Break[] = [
   "what": "a value a standing one dominates joins the front anyway",
   "expect": {
    "agg_sub_eval": "cut by the budget",
-   "agg_sub_demo": "cut by the budget"
+   "agg_sub_demo": "cut by the budget",
+   "agg_sub_budget": "__",
+   "agg_sub_holes": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sub_wfs": "__"
   }
  },
  {
@@ -3904,7 +4177,12 @@ export const BREAKS: Break[] = [
   "what": "a value the new one dominates stays an answer beside it",
   "expect": {
    "agg_sub_eval": "asv_shrug",
-   "agg_sub_demo": "asd_shrug"
+   "agg_sub_demo": "asd_shrug",
+   "agg_sub_budget": "__",
+   "agg_sub_holes": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sub_wfs": "__"
   }
  },
  {
@@ -3955,7 +4233,12 @@ export const BREAKS: Break[] = [
   "id": "dominance_fault_is_no",
   "what": "a dominance body that fails for an error answers no: the cell keeps a front that is not known",
   "expect": {
-   "agg_sub_holes": "lacks the row"
+   "agg_sub_holes": "lacks the row",
+   "agg_sub_budget": "__",
+   "agg_sub_demo": "__",
+   "agg_sub_shrug": "__",
+   "agg_sub_shrug_wall": "__",
+   "agg_sub_wfs": "__"
   }
  },
  {
@@ -6813,7 +7096,11 @@ export const BREAKS: Break[] = [
   "id": "ds_cycle_unseen",
   "what": "a cycle through a correlation in the data is not refused",
   "expect": {
-   "agg_datastrat_cycle": "changed after it sealed"
+   "agg_datastrat_cycle": "changed after it sealed",
+   "agg_datastrat_chain": "__",
+   "agg_datastrat_mark": "__",
+   "agg_datastrat_retract": "__",
+   "agg_datastrat_tick": "__"
   }
  },
  {
@@ -8011,7 +8298,16 @@ export const BREAKS: Break[] = [
    "ds_tree_holds": "was to be refused",
    "ds_tree_tick": "was to be refused",
    "ds_tree_retract": "was to be refused",
-   "ds_tree_wall": "was to be refused"
+   "ds_tree_wall": "was to be refused",
+   "ds_tree_demand_edge": "__",
+   "ds_tree_explain": "__",
+   "ds_tree_explain_kept": "__",
+   "ds_tree_plan_strata": "__",
+   "ds_tree_prov_read": "__",
+   "ds_tree_sealed": "__",
+   "ds_tree_tick_staged": "__",
+   "ds_tree_tick_staged_retain": "__",
+   "ds_tree_unknown_edge": "__"
   }
  },
  {
@@ -8986,8 +9282,6 @@ export const BREAKS: Break[] = [
 
 /** A proof that is no world: the report `rofl load --propose-structures` prints over a fixture (rust/rofl/src/structures.rs),
  *  which is its committed text with no fault and must move, on a line that holds the sign, with one planted. */
-/** The report is mesh's, whatever engine the worlds of the breaks run on. */
-const onMesh = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => { delete env.ROFL_OLD_ENGINE; return env; };
 const REPORTS: Record<string, { fixture: string; golden: string }> = {
   structures_proof: { fixture: 'rust/rofl/tests/fixtures/structures_proof.facts', golden: 'rust/rofl/tests/fixtures/structures_proof.report' },
 };
@@ -8998,7 +9292,7 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
     const r = REPORTS[name];
     if (!r) continue;
     const run = (id: string): string => execFileSync(bin, ['load', '--propose-structures', path.join(ROOT, r.fixture)],
-      { encoding: 'utf8', env: onMesh({ ...process.env, ROFL_BREAK: id }) });
+      { encoding: 'utf8', env: { ...process.env, ROFL_BREAK: id } });
     const golden = read(r.golden);
     if (control && run('') !== golden) { bad.push(`control, no break planted: ${name} is not its committed report`); continue; }
     const was = golden.split('\n'), now = run(control ? b.id : '').split('\n');
@@ -9111,10 +9405,13 @@ export const TESTS: Record<string, string> = {
   want_shows_read: 'want what_shows_answers_is_read_by_no_rule',
 };
 
+/** The faults are planted in the engine as it answers: mesh, without the old evaluator (cargo feature old_engine). */
+const FEATURES = '--no-default-features --features sql,net,breaks';
+
 /** The test binaries of rust/rofl, built once by `cargo test --no-run` and then run directly, so that the pool runs them
  *  side by side: cargo holds its build lock while the tests of one `cargo test` run. */
 function testBins(profile: string): Map<string, string> {
-  const out = execSync(`cd rust && cargo test --profile ${profile} --features breaks -p rofl --tests --no-run --message-format=json`,
+  const out = execSync(`cd rust && cargo test --profile ${profile} ${FEATURES} -p rofl --tests --no-run --message-format=json`,
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   const bins = new Map<string, string>();
   for (const l of out.split('\n')) {
@@ -9413,6 +9710,8 @@ export async function runBreak(b: Break, ws: World[], p: Plant): Promise<Verdict
       const both = w.oneEngine || !ts ? [] : [...ts.problems, ...ts.alarms];
       const said = [...rs.problems, ...rs.alarms, ...both];
       const killed = said.some((s) => s.startsWith(`${sign}[`) || s.includes(sign));
+      // a world mesh still owes (facts/checks.rofl mesh_owes) answers otherwise with no fault planted: no verdict until it is paid
+      if (!killed && meshOwes().has(name)) { lines.push(`OWED     ${b.id.padEnd(20)} ${name.padEnd(22)} ${meshOwes().get(name)}`); continue; }
       lines.push(`${killed ? 'KILLED  ' : 'SURVIVED'} ${b.id.padEnd(20)} ${name.padEnd(22)} ${sign}`);
       if (!killed) bad.push(`${b.id}: ${name} did not raise ${sign} (${said.slice(0, 3).join(' | ') || 'nothing'})`);
     }
@@ -9439,17 +9738,6 @@ export function timedControl(...a: Parameters<typeof checkWorld>): { v: string |
   return { v: checkWorld(...a), ms: Date.now() - t };
 }
 
-/** THE CONTROL ON THE OLD ENGINE (`ROFL_OLD_ENGINE`, which the planted faults are written in): the goldens are mesh's,
- *  which the old engine does not answer alike on every world, so the control is what the world says with no break
- *  planted, and a break must say its sign where the control does not. */
-export function timedOldControl(w: World): { v: string[] | string; ms: number } {
-  const t = Date.now();
-  let v: string[] | string;
-  try { const rs = answerRust(w); v = rs ? [...rs.problems, ...rs.alarms] : 'no Rust binary'; } catch (e) { v = (e as Error).message.split('\n')[0]; }
-  return { v, ms: Date.now() - t };
-}
-const OLD = !!process.env.ROFL_OLD_ENGINE;
-const says = (said: string[], sign: string): boolean => said.some((s) => s.startsWith(`${sign}[`) || s.includes(sign));
 
 // the durations of the last run, which only order the work: kept beside the
 // binary they were measured with, and nothing is decided by them
@@ -9617,7 +9905,7 @@ if (isMain) {
   const sh = (cmd: string): string => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
   const tb = Date.now();
-  sh('cd rust && cargo build --profile breaks --features breaks -p rofl --bin rofl');
+  sh(`cd rust && cargo build --profile breaks ${FEATURES} -p rofl --bin rofl`);
   console.log(`built rust/target/breaks/rofl in ${((Date.now() - tb) / 1000).toFixed(1)} s`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agg-breaks-'));
   try {
@@ -9634,7 +9922,7 @@ if (isMain) {
     // one task per break and world, the slowest of the last run first: a
     // break that runs a world to its budget is most of the wall time
     type Job = { key: string; task: Task };
-    const control = (w: World): Task => OLD ? { mod: self, fn: 'timedOldControl', args: [w] } : { mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] };
+    const control = (w: World): Task => ({ mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] });
     const jobs: Job[] = controls.map((w) => ({ key: `control/${w.name}`, task: control(w) }));
     for (const w of new Set(chosen.flatMap((b) => wsOf(b).filter((x) => b.expect[x.name] === CUT)))) {
       jobs.push({ key: `capped/${w.name}`, task: control({ ...w, cap: CAP }) });
@@ -9664,22 +9952,8 @@ if (isMain) {
       { env: { ROFL_PROFILE: 'breaks', ROFL_BREAK: '', ROFL_KERNEL_OVERRIDE: '', ROFL_BOOT: '', ROFL_READER: '', ROFL_TREE: '' } });
     const res = new Map<string, unknown>();
     order.forEach((i, k) => { res.set(jobs[i].key, ran[k].v); past[jobs[i].key] = ran[k].ms; });
-    if (OLD) {
-      for (const [k, r] of res) {
-        if (!k.startsWith('control/') && !k.startsWith('capped/') || k.startsWith('control/test:')) continue;
-        if (typeof r === 'string') bad.push(`control, no break planted: ${k.split('/')[1]}: ${r}`);
-        else if (k.startsWith('capped/') && says(r as string[], CUT)) bad.push(`control under the cap of ${CAP} steps: ${k.split('/')[1]} is cut`);
-      }
-      chosen.forEach((b) => {
-        for (const w of wsOf(b)) {
-          const said = res.get(`control/${w.name}`);
-          if (Array.isArray(said) && b.expect[w.name] !== CUT && says(said, b.expect[w.name])) bad.push(`${b.id}: ${w.name} says ${b.expect[w.name]} with no break planted`);
-        }
-      });
-    } else {
-      for (const w of controls) { const r = res.get(`control/${w.name}`); if (r !== null) bad.push(`control, no break planted: ${r}`); }
-      for (const [k, r] of res) if (k.startsWith('capped/') && r !== null) bad.push(`control under the cap of ${CAP} steps: ${r}`);
-    }
+    for (const w of controls) { const r = res.get(`control/${w.name}`); if (r !== null) bad.push(`control, no break planted: ${r}`); }
+    for (const [k, r] of res) if (k.startsWith('capped/') && r !== null) bad.push(`control under the cap of ${CAP} steps: ${r}`);
     chosen.forEach((b, i) => {
       const p = plants[i];
       if (p instanceof Error) { out.push({ lines: [], bad: [`${b.id}: ${p.message}`] }); return; }

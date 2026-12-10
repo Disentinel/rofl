@@ -39,8 +39,10 @@ pub fn members(v: Val) -> Option<Vec<Val>> {
 /// The set of these elements, spelled once.
 pub fn set(mut xs: Vec<Val>) -> Val {
     let mut keyed: Vec<(String, Val)> = xs.drain(..).map(|x| (text(x), x)).collect();
-    keyed.sort();
-    keyed.dedup_by(|a, b| a.1 == b.1);
+    if brk!("join_set_unsorted" => false; true) {
+        keyed.sort();
+        keyed.dedup_by(|a, b| a.1 == b.1);
+    }
     let d = val::dict();
     d.func(d.atom("set"), &keyed.into_iter().map(|x| x.1).collect::<Vec<_>>())
 }
@@ -51,7 +53,7 @@ pub fn canon(v: Val) -> Val {
     match d.get(v) {
         Some(Entry::Func(n, args)) => {
             let args: Vec<Val> = args.into_iter().map(canon).collect();
-            if d.text(n).as_deref() == Some("set") && !args.is_empty() {
+            if d.text(n).as_deref() == Some("set") && !args.is_empty() && brk!("set_literal_as_written" => false; true) {
                 set(args)
             } else {
                 d.func(n, &args)
@@ -89,7 +91,7 @@ pub fn interval(v: Val) -> Option<(i128, i128)> {
     match d.get(v)? {
         Entry::Func(n, args) if d.text(n).as_deref() == Some("iv") && args.len() == 2 => {
             let (lo, hi) = (end(args[0])?, end(args[1])?);
-            (lo <= hi).then_some((lo, hi))
+            (lo <= hi || brk!("join_iv_inverted" => true; false)).then_some((lo, hi))
         }
         _ => None,
     }
@@ -118,14 +120,16 @@ pub fn join(j: Join, a: Val, b: Val) -> Option<Val> {
     match j {
         Join::Union => {
             let mut xs = members(a)?;
-            xs.extend(members(b)?);
+            if brk!("union_left" => false; true) {
+                xs.extend(members(b)?);
+            }
             Some(set(xs))
         }
         Join::Hull => {
             let ((a0, a1), (b0, b1)) = (interval(a)?, interval(b)?);
-            Some(iv(a0.min(b0), a1.max(b1)))
+            Some(iv(a0.min(b0), brk!("hull_low_only" => a1; a1.max(b1))))
         }
-        Join::Bitor => Some(val::int(bits(a)? | bits(b)?)),
+        Join::Bitor => Some(val::int(brk!("bitor_and" => bits(a)? & bits(b)?; bits(a)? | bits(b)?))),
     }
 }
 
@@ -149,6 +153,9 @@ pub fn below(a: Val, s: Val) -> Option<bool> {
     if j != k {
         return None;
     }
+    if j == Join::Hull && brk!("subset_iv_low_only" => true; false) {
+        return Some(interval(a)?.0 >= interval(s)?.0);
+    }
     Some(join(j, a, s)? == s)
 }
 
@@ -167,7 +174,7 @@ pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static 
     let r = (|| -> Result<Option<(i128, i128)>, &'static str> {
         Ok(Some(match name {
             "ivadd" => (if a0 == NINF || b0 == NINF { NINF } else { fin(a0 + b0)? }, if a1 == INF || b1 == INF { INF } else { fin(a1 + b1)? }),
-            "ivsub" => (if a0 == NINF || b1 == INF { NINF } else { fin(a0 - b1)? }, if a1 == INF || b0 == NINF { INF } else { fin(a1 - b0)? }),
+            "ivsub" => (if a0 == NINF || b1 == INF { NINF } else { fin(a0 - b1)? }, if a1 == INF || b0 == NINF { INF } else { fin(brk!("ivsub_same_ends" => a1 - b1; a1 - b0))? }),
             "ivmul" => {
                 if b0 != b1 || b0 == NINF || b0 == INF {
                     return Err("arith_type_error");
@@ -179,7 +186,7 @@ pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static 
                 }
             }
             _ => {
-                let (lo, hi) = (a0.max(b0), a1.min(b1));
+                let (lo, hi) = (a0.max(b0), brk!("ivmeet_keeps_high" => a1; a1.min(b1)));
                 if lo > hi {
                     return Ok(None);
                 }
@@ -194,10 +201,13 @@ pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static 
 pub fn widen_iv(old: (i128, i128), joined: (i128, i128), th: &[i64]) -> (i128, i128) {
     let up = |x: i128| th.iter().map(|&t| t as i128).find(|&t| t >= x).unwrap_or(INF);
     let down = |x: i128| th.iter().rev().map(|&t| t as i128).find(|&t| t <= x).unwrap_or(NINF);
+    if brk!("widen_both_ends" => true; false) {
+        return (NINF, INF);
+    }
     (if joined.0 < old.0 { down(joined.0) } else { old.0 }, if joined.1 > old.1 { up(joined.1) } else { old.1 })
 }
 
 /// A descending step: an end the widening raised comes down to what the rules contribute, where that is inside it.
 pub fn narrow_iv(x: (i128, i128), fresh: (i128, i128), raised: (bool, bool)) -> (i128, i128) {
-    (if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 }, if raised.1 && fresh.1 < x.1 { fresh.1 } else { x.1 })
+    (if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 }, if raised.1 && fresh.1 < x.1 { brk!("narrow_overshoot" => fresh.1.saturating_sub(1); fresh.1) } else { x.1 })
 }

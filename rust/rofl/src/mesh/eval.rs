@@ -818,12 +818,12 @@ fn arith(t: &T, slots: &[Val]) -> Option<i64> {
                 if r == 0 {
                     return None;
                 }
-                l.checked_div(r)
+                brk!("div_floor" => l.checked_div(r).map(|q| if l % r != 0 && (l < 0) != (r < 0) { q - 1 } else { q }); l.checked_div(r))
             } else if *name == o.modulo {
                 if r == 0 {
                     return None;
                 }
-                l.checked_div(r).and_then(|q| r.checked_mul(q)).and_then(|m| l.checked_sub(m))
+                brk!("mod_floor" => Some(l.rem_euclid(r)); l.checked_div(r).and_then(|q| r.checked_mul(q)).and_then(|m| l.checked_sub(m)))
             } else if *name == o.min {
                 Some(l.min(r))
             } else if *name == o.max {
@@ -831,7 +831,7 @@ fn arith(t: &T, slots: &[Val]) -> Option<i64> {
             } else {
                 None
             };
-            v.filter(|x| (-(1i64 << 60)..(1i64 << 60)).contains(x))
+            brk!("arith_wraps" => Some((v.unwrap_or_else(|| l.wrapping_add(r)) << 3) >> 3); v.filter(|x| (-(1i64 << 60)..(1i64 << 60)).contains(x)))
         }
         _ => None,
     }
@@ -1058,16 +1058,16 @@ fn tag_times(alg: &str, a: Val, b: Val) -> Result<Val, &'static str> {
         let x = val::as_int(v).ok_or("tag_off_carrier")? as i128;
         let ok = match alg {
             "tropical" => true,
-            "counting" => x >= 1,
-            _ => (0..=1_000_000).contains(&x),
+            "counting" => x >= 1 || brk!("count_carrier_open" => true; false),
+            _ => (0..=1_000_000).contains(&x) || brk!("tag_carrier_open" => true; false),
         };
         if ok { Ok(x) } else { Err("tag_off_carrier") }
     };
     let (x, y) = (on(a)?, on(b)?);
     let r = match alg {
         "tropical" => x + y,
-        "viterbi" => x * y / 1_000_000,
-        "trust" => x.min(y),
+        "viterbi" => brk!("viterbi_rounds_up" => (x * y + 999_999) / 1_000_000; x * y / 1_000_000),
+        "trust" => brk!("trust_max" => x.max(y); x.min(y)),
         _ => x * y,
     };
     if (-(1i128 << 60)..(1i128 << 60)).contains(&r) { Ok(val::int(r as i64)) } else { Err("arith_overflow") }
@@ -1229,9 +1229,9 @@ fn rank_key(vs: &[Val]) -> Option<Vec<RankKey>> {
     vs.iter()
         .map(|&v| match val::as_int(v) {
             Some(i) => Some(RankKey(0, i, Vec::new())),
-            None if val::is_atom(v) => Some(RankKey(1, 0, d.text(v)?.encode_utf16().collect())),
-            None if val::is_str(v) => Some(RankKey(2, 0, d.text(v)?.encode_utf16().collect())),
-            None => None,
+            None if val::is_atom(v) => Some(RankKey(brk!("rank_kind_order" => 2; 1), 0, d.text(v)?.encode_utf16().collect())),
+            None if val::is_str(v) => Some(RankKey(brk!("rank_kind_order" => 1; 2), 0, d.text(v)?.encode_utf16().collect())),
+            None => brk!("rank_compound_key" => Some(RankKey(1, 0, Vec::new())); None),
         })
         .collect()
 }
@@ -1254,8 +1254,8 @@ fn rank_moved(desc: &[bool], known: Option<&(Vec<RankKey>, Vec<Vec<RankKey>>)>, 
 fn rank_cmp(desc: &[bool], a: &[RankKey], b: &[RankKey]) -> std::cmp::Ordering {
     for (i, (x, y)) in a.iter().zip(b).enumerate() {
         let c = (x.0, x.1, &x.2).cmp(&(y.0, y.1, &y.2));
-        let c = if desc[i] { c.reverse() } else { c };
-        if c.is_ne() {
+        let c = if brk!("rank_dir_ignored" => false; desc[i]) { c.reverse() } else { c };
+        if c.is_ne() || brk!("rank_first_key_only" => true; false) {
             return c;
         }
     }
@@ -1271,7 +1271,7 @@ fn by_projection(op: &str) -> bool {
 /// or greatest `m` and holistic values `xs` (docs/aggregates.md, "Precise holes, as built"): a member a negation may
 /// take away (`away`) or whose projection is not known could; else each kind's algebra decides every subset of them.
 fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(i64, Vec<i64>)>, away: impl Fn(&[Val]) -> bool) -> bool {
-    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r)) {
+    if rows.iter().any(|r| r[g..].iter().any(|v| crate::mesh::label::holds(*v)) || away(r) && brk!("agg_reach_neg_certain" => false; true)) {
         return true;
     }
     if !ag.desc.is_empty() {
@@ -1282,7 +1282,9 @@ fn moved(ag: &AggDef, g: usize, rows: &[Vec<Val>], m: Option<i64>, xs: Option<&(
     let vals: Option<Vec<i64>> = rows.iter().map(|r| r.get(p0).and_then(|v| val::as_int(*v))).collect();
     match ag.op.as_str() {
         "count" => !rows.is_empty(),
+        "sum" if brk!("agg_reach_sum_zero" => true; false) => false,
         "sum" => vals.is_none_or(|vs| vs.iter().any(|v| *v != 0)),
+        "min" | "max" if brk!("agg_reach_bound_any" => true; false) => false,
         "min" | "max" => match (vals, m) {
             (Some(vs), Some(m)) => vs.iter().any(|v| if ag.op == "min" { *v < m } else { *v > m }),
             _ => true,
@@ -1328,7 +1330,7 @@ fn member(e: Val, s: Val) -> Option<bool> {
     use crate::mesh::join::Join;
     let (j, s) = crate::mesh::join::read(s)?;
     Some(match j {
-        Join::Union => crate::mesh::join::members(s)?.contains(&e),
+        Join::Union => brk!("in_first_only" => crate::mesh::join::members(s)?.first() == Some(&e); crate::mesh::join::members(s)?.contains(&e)),
         Join::Hull => {
             let (lo, hi) = crate::mesh::join::interval(s)?;
             val::as_int(e).is_some_and(|n| lo <= n as i128 && n as i128 <= hi)
@@ -1350,7 +1352,7 @@ pub fn elements(s: Val) -> Option<Vec<Val>> {
         if lo == i128::MIN || hi == i128::MAX {
             return Some(Vec::new());
         }
-        return Some((lo..=hi).map(|n| val::int(n as i64)).collect());
+        return Some((lo..=brk!("in_iv_open_high" => hi - 1; hi)).map(|n| val::int(n as i64)).collect());
     }
     let n = val::as_int(s).filter(|&n| n >= 0)?;
     Some((0..60).filter(|b| n >> b & 1 == 1).map(val::int).collect())
@@ -1654,7 +1656,7 @@ impl Cx {
                 let mut ks: Vec<u64> = self.sets[rel].witnesses(i).iter().map(|w| broken_key(f, w)).collect();
                 ks.sort_unstable();
                 ks.dedup();
-                if (*n as usize) < ks.len() {
+                if (*n as usize) < ks.len() && brk!("retract_at_first_derivation" => false; true) {
                     return;
                 }
             }
@@ -1694,7 +1696,7 @@ impl Cx {
     /// True where the group had no value: what read it as empty may go.
     fn refold_old(&mut self, prog: &Program, rel: usize, key: Vec<Val>, cur: u64) -> bool {
         let old = self.folded.get(&(rel, key.clone())).cloned();
-        if !self.refold.insert((rel, key)) {
+        if !self.refold.insert((rel, key)) || brk!("refold_skipped" => true; false) {
             return false;
         }
         match old {
@@ -1807,7 +1809,7 @@ impl Cx {
             return;
         }
         // the budget counts steps: past it a firing derives nothing
-        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) {
+        if prog.budget > 0 && prog.wall == "budget_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && !(unknown && brk!("carry_unwalled" => true; false)) && brk!("budget_uncharged" => false; true) {
             use std::sync::atomic::Ordering::Relaxed;
             self.stats.charged += 1;
             if self.stats.charged == 64 {
@@ -1866,8 +1868,8 @@ impl Cx {
                 dominator(doms, &self.dom_rows, row, y);
                 dominator(doms, &self.dom_rows, y, row);
             }
-            let faulted = DOM_FAULT.with(|f| f.get());
-            if faulted || DOM_UNDECIDED.with(|f| f.get()) {
+            let faulted = DOM_FAULT.with(|f| f.get()) && brk!("dominance_fault_is_no" => false; true);
+            if faulted || DOM_UNDECIDED.with(|f| f.get()) && brk!("dominance_unknown_decides" => false; true) {
                 let d = val::dict();
                 let why = if faulted { DOM_REASON.with(|f| f.get()).unwrap_or("arith_type_error") } else { "support_withdrawn" };
                 for id in DOM_FAULTED.with(|v| std::mem::take(&mut *v.borrow_mut())) {
@@ -1887,7 +1889,7 @@ impl Cx {
                 return;
             }
             let front = self.fronts.entry((rel, key.clone())).or_default();
-            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
+            if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row && brk!("dominance_keep_dominated" => false; true)).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
                 if prog.wit {
                     prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
                 }
@@ -1896,7 +1898,7 @@ impl Cx {
             }
             let dom_rows = &self.dom_rows;
             let mut beat = Vec::new();
-            front.retain(|y| match dominator(doms, dom_rows, y, row) {
+            front.retain(|y| match dominator(doms, dom_rows, y, row).filter(|_| brk!("dominance_no_retire" => false; true)) {
                 Some(by) => {
                     beat.push((y.clone(), by));
                     false
@@ -2002,6 +2004,11 @@ impl Cx {
             let mut cnt = row[..g].to_vec();
             cnt.push(val::int(n));
             self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
+            if brk!("thr_n_minus_one" => true; false) {
+                cnt[g] = val::int(n + 1);
+                self.emit(prog, c, &cnt, cur, &[FOLDED | 1 << 32, fid(rel, row)]);
+                cnt[g] = val::int(n);
+            }
             // with the members that may be there, the count may reach further
             if let Some(&u) = self.ucounts.get(&(rel, row[..g].to_vec())).filter(|_| prog.rels[c].stratum <= prog.rels[rel].stratum) {
                 cnt[g] = val::int(n + u);
@@ -2036,7 +2043,7 @@ impl Cx {
         let Some(o) = self.sets[rel].cell(&ck.1) else { return Some(None) };
         let Some(j) = join(Join::Hull, o, row[w - 1]).filter(|&j| j != o) else { return Some(None) };
         let s = self.wsteps.entry(ck.clone()).or_default();
-        let due = *s >= *n;
+        let due = brk!("widen_late" => *s > *n, "widen_never" => false; *s >= *n);
         *s += 1;
         let (Some(oi), Some(ji)) = (interval(o), interval(j)) else { return Some(None) };
         if !due {
@@ -2058,6 +2065,9 @@ impl Cx {
     fn derive_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
         // an unknown contribution to a lattice leaves its cell's value unknown, whatever it would have been
         let cell;
+        if prog.rels[rel].lat.is_some() && brk!("lattice_poison_off" => true; false) {
+            return;
+        }
         let row = match (&prog.rels[rel].lat, prog.rels[rel].own) {
             (Some(_), Some(k)) if k < row.len() && row[k..].iter().any(|&v| v != unk()) => {
                 cell = row[..k].iter().copied().chain(std::iter::repeat_n(unk(), row.len() - k)).collect::<Vec<_>>();
@@ -2071,7 +2081,8 @@ impl Cx {
         let Ins::New(i) = self.usets[rel].insert(row) else { return };
         // what a hole left out is noted `unknown(A)`, itself unknown; where it is read above, once its layer is done
         // and only if nothing concluded it since
-        if let Some(Some(u)) = prog.meta_unk.get(rel).filter(|u| u.is_some_and(|u| prog.rels[u].stratum > prog.rels[rel].stratum) && !row.contains(&unk())) {
+        if brk!("shrug_meta_off" => true; false) {
+        } else if let Some(Some(u)) = prog.meta_unk.get(rel).filter(|u| u.is_some_and(|u| prog.rels[u].stratum > prog.rels[rel].stratum) && !row.contains(&unk())) {
             self.pending_meta.push((rel, row.to_vec(), *u));
         } else if let Some(Some(u)) = prog.meta_unk.get(rel) {
             let d = val::dict();
@@ -2084,7 +2095,7 @@ impl Cx {
             }
         }
         // a member that may be there: its group's count may be one more
-        if let Some(c) = prog.rels[rel].thr {
+        if let Some(c) = prog.rels[rel].thr.filter(|_| brk!("shrug_thr_bound_off" => false; true)) {
             let g = prog.rels[rel].own.unwrap_or(0);
             if !row[..g].contains(&unk()) {
                 let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
@@ -2322,7 +2333,7 @@ pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
         vb.clear();
         vb.extend(p.to.iter().map(|&i| row[i]));
         let v = val::hash_row(5, &vb);
-        if *by.entry(val::hash_row(4, &kb)).or_insert(v) != v {
+        if *by.entry(val::hash_row(4, &kb)).or_insert(v) != v && brk!("function_check_off" => false; true) {
             PROMISE_BROKE.store(true, std::sync::atomic::Ordering::Relaxed);
         }
     }
@@ -3026,6 +3037,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                     }
                 }
             });
+            if brk!("plain_neg_decides" => true; false) {
+                maybe = false;
+            }
             let depth = cx.usrc.len();
             cx.usrc.extend(from);
             let ud = cx.uread.len();
@@ -3042,7 +3056,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
         }
         return true;
     }
-    if !us.batches.is_empty() {
+    if !us.batches.is_empty() && brk!("plain_tuple_unspread" => false; true) {
         us.look(0, &[], ver, cur, |row| {
             if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
                 return;
@@ -3422,6 +3436,9 @@ impl Worker {
         for (rel, rows) in facts {
             // a fact given as unknown (what a round left a cell): read as a hole leaves it
             if rel & UNKNOWN_FACT != 0 {
+                if rel & STAGED_UNKNOWN != 0 && brk!("carry_drops_hole" => true; false) {
+                    continue;
+                }
                 let staged = rel & STAGED_UNKNOWN != 0;
                 let rel = rel & !UNKNOWN_FACT & !STAGED_UNKNOWN;
                 let r = &prog.rels[rel];
@@ -4447,7 +4464,7 @@ impl Worker {
                             "median" | "quantile" | "rank" => {
                                 let (p, v) = if ag.op == "median" { (Some(0), row[g]) } else { (val::as_int(row[g]), row[g + 1]) };
                                 match (p, val::as_int(v)) {
-                                    (Some(p), Some(x)) if ag.op != "quantile" || (0..=100).contains(&p) => {
+                                    (Some(p), Some(x)) if ag.op != "quantile" || brk!("quantile_domain" => true; (0..=100).contains(&p)) => {
                                         let h = xs.entry(key).or_insert((p, Vec::new()));
                                         h.1.push(x);
                                     }
@@ -4467,7 +4484,7 @@ impl Worker {
                                     e.1 = Some(match e.1 {
                                         None => x,
                                         Some(y) if ag.op == "min" || ag.op == "and" => y.min(x),
-                                        Some(y) => y.max(x),
+                                        Some(y) => brk!("max" => y.min(x); y.max(x)),
                                     })
                                 }
                                 None => {
@@ -4627,7 +4644,7 @@ impl Worker {
                     }
                     let (n, m) = acc[k];
                     // a sum's overflow every completion keeps: out of range at both ends of what the unknowns add
-                    if ag.op == "sum" && !(-(1i128 << 60)..(1i128 << 60)).contains(&n) && rows.iter().all(|r| !r[g..].contains(&unk())) {
+                    if ag.op == "sum" && brk!("wrap" => false; !(-(1i128 << 60)..(1i128 << 60)).contains(&n)) && rows.iter().all(|r| !r[g..].contains(&unk())) {
                         let (mut lo, mut hi) = (n, n);
                         let mut known = true;
                         for r in rows {
@@ -4752,28 +4769,28 @@ impl Worker {
                             ks.dedup();
                             match ks.binary_search_by(|k| cmp(k, &sj)) {
                                 Ok(i) => val::int(i as i64 + 1),
-                                Err(_) => continue,
+                                Err(i) => brk!("rank_tuple_insertion" => val::int(i as i64 + 1); { let _ = i; continue }),
                             }
                         }
                         "median" | "quantile" | "rank" => {
                             let Some((p, mut ns)) = xs.remove(&key) else { continue };
-                            ns.sort_unstable();
+                            brk!("holistic_unsorted" => (); ns.sort_unstable());
                             let n = ns.len() as i64;
                             let nth = |r: i64| ns[(r.clamp(1, n) - 1) as usize];
                             val::int(match ag.op.as_str() {
-                                "median" => nth((n + 1) / 2),
-                                "quantile" => nth(((p * n + 99) / 100).max(1)),
+                                "median" => brk!("median_upper" => nth(n / 2 + 1); nth((n + 1) / 2)),
+                                "quantile" => brk!("quantile_floor" => nth((p * n) / 100); nth(((p * n + 99) / 100).max(1))),
                                 _ => {
                                     ns.dedup();
                                     match ns.binary_search(&p) {
                                         Ok(i) => i as i64 + 1,
-                                        Err(_) => continue,
+                                        Err(i) => brk!("rank_insertion" => i as i64 + 1; { let _ = i; continue }),
                                     }
                                 }
                             })
                         }
                         "count" | "sum" => {
-                            if !(-(1i128 << 60)..(1i128 << 60)).contains(&n) {
+                            if brk!("wrap" => false; !(-(1i128 << 60)..(1i128 << 60)).contains(&n)) {
                                 holes.push((ai, key, "agg_overflow"));
                                 continue;
                             }

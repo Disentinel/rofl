@@ -2324,7 +2324,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
-    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
+    if let (true, Some(h)) = (hand && cut_by_wall(&prog) && brk!("space_uncut_world" => false; true), prog.hole) {
         let d = val::dict();
         let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
         let mut sets = kept_sets.lock().unwrap();
@@ -2938,8 +2938,8 @@ pub fn main(args: Vec<String>) {
             cf.to_str().unwrap(),
             [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past), ("$past_holes", 2, past.len() / 2, &past)]
                 .into_iter()
-                .chain(next_cells.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
-                .chain(unknown.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
+                .chain(next_cells.iter().filter(|_| brk!("carried_cells_unreflected" => false; true)).map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
+                .chain(unknown.iter().filter(|_| brk!("carry_drops_hole" => false; true)).map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
         let next = ["--ticks".to_string(), (ticks - 1).to_string(), "--staged".into(), f.to_string_lossy().into_owned(), "--tick-at".into(), (at + 1).to_string(), "--carried".into(), cf.to_string_lossy().into_owned()];
         if hand {

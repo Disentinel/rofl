@@ -168,7 +168,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     };
     // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
-        if !by.contains_key(&n) {
+        if !by.contains_key(&n) || brk!("shrug_edges_off" => true; false) {
             return from_all;
         }
         let mut seen = HashSet::from_iter([n]);
@@ -233,7 +233,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let book = r.name.trim_start_matches("unknown[").trim_end_matches(']');
         for v in results[i].2.iter() {
             let t = in_book(book, *v);
-            let row = if undefined.contains(&(r.name.clone(), *v)) {
+            let row = if undefined.contains(&(r.name.clone(), *v)) || brk!("shrug_given_off" => true; false) {
                 // the relations of the negative cycles the atom's relation rests on
                 let rel = match d.get(*v) {
                     Some(val::Entry::Func(n, _)) => d.text(n).unwrap_or_default(),
@@ -279,6 +279,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         out.push([t, inherited, from_of(t)]);
     }
     out.extend(unknown_rows);
+    if brk!("shrug_rows_off" => true; false) {
+        return Vec::new();
+    }
     let mut seen = HashSet::default();
     out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
 }

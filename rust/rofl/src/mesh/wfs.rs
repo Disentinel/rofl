@@ -312,7 +312,7 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     // each relation fed is input here, declared so
     let rows = rows_of(&out);
-    if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT) {
+    if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT && brk!("below_cut_unsaid" => false; true)) {
         // a world below cut by the walls: what it feeds is a hole here, each relation left out below
         let d = val::dict();
         let any = d.atom("$any");
@@ -329,7 +329,7 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     // a fact the world below left unknown crosses as an unknown tuple of its relation
     let d = val::dict();
     let mut unknown: std::collections::BTreeMap<String, (usize, Vec<Val>)> = Default::default();
-    for (_, a, rs) in facts.iter().filter(|x| x.0 == "unknown[main]") {
+    for (_, a, rs) in facts.iter().filter(|x| x.0 == "unknown[main]" && brk!("below_drops_unknown" => false; true)) {
         for row in rs.chunks(*a.max(&1)) {
             if let Some(val::Entry::Func(f, args)) = d.get(row[0]) {
                 let Some(name) = d.text(f) else { continue };
@@ -459,7 +459,7 @@ pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String>
         let (Some(n), Some(x), Some(f)) = (d.text(r[0]), interval(r[2]), val::as_int(r[3])) else { continue };
         cells.push((n, key_of(r[1]), x, (f & 1 != 0, f & 2 != 0)));
     }
-    for pass in 1..=NARROW_PASSES {
+    for pass in 1..=brk!("narrow_off" => 0, "narrow_once" => 1, "narrow_more" => NARROW_PASSES + 1; NARROW_PASSES) {
         if cells.is_empty() {
             break;
         }

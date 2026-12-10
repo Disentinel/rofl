@@ -241,6 +241,9 @@ impl Walk<'_> {
 /// The cycle the data makes, as the current engine names it: from the first cell, by text, that reads itself, the
 /// shortest way back with each step's successors in the order of their texts.
 pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) -> (usize, &'a [Val])) -> Option<String> {
+    if brk!("ds_cycle_unseen" => true; false) {
+        return None;
+    }
     let w = Walk { prog, comp, rows };
     let mut nodes: Vec<Node> = Vec::new();
     let mut ids: HashMap<Node, usize> = HashMap::default();
