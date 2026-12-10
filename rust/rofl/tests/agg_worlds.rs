@@ -687,7 +687,8 @@ fn rofl_serve_opens_a_snapshot_under_the_walls_it_is_given() {
     let reqs = [
         format!(r#"{{"op":"open","seedPath":"{seed}","id":1}}"#),
         r#"{"op":"evaluate","session":1,"id":2}"#.to_string(),
-        format!(r#"{{"op":"open","seedPath":"{seed}","space":100,"retainTicks":2,"mode":"strata","id":3}}"#),
+        // (not in strata mode: mesh refuses this world there, as `rofl load --strata` does, for its unranked negation)
+        format!(r#"{{"op":"open","seedPath":"{seed}","space":100,"retainTicks":2,"id":3}}"#),
         r#"{"op":"evaluate","session":2,"id":4}"#.to_string(),
         r#"{"op":"fresh","space":7,"id":5}"#.to_string(),
         r#"{"op":"evaluate","session":3,"id":6}"#.to_string(),
