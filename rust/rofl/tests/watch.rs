@@ -158,11 +158,7 @@ fn a_row_derived_again_is_no_change() {
     let before = read(&mut s, id, &[("d", None)]);
     let v = s.ask(json!({ "op": "retract", "session": id, "query": "e(c, d, 1)" }));
     let after = read(&mut s, id, &[("d", None)]);
-    if cfg!(feature = "old_engine") {
-        assert_eq!(v["pass"], json!("set"), "{v}");
-    } else {
-        assert_eq!(v["full"], json!("mesh evaluated the world whole again: not by delta: a lattice keeps the history of a superseded value"), "{v}");
-    }
+    assert_eq!(v["full"], json!("mesh evaluated the world whole again: not by delta: a lattice keeps the history of a superseded value"), "{v}");
     let key = ("d".to_string(), "main".to_string());
     let gone: BTreeSet<String> = before[&key].difference(&after[&key]).cloned().collect();
     assert_eq!((before[&key].len(), gone.len()), (7, 3), "{v}");
