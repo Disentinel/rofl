@@ -22,7 +22,7 @@ default: effect
 Reads:
 
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
-  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
+  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-dataflow, in the code: [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)

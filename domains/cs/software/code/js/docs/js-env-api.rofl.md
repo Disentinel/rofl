@@ -23,9 +23,9 @@ default: audit
 Reads:
 
 - from domains/cs/software/code/js/facts/js-env.rofl, in the main:
-  - <a id="environment"></a>An environment E is an environment (`environment`)
+  - <a id="environment"></a>An environment E is an environment (`environment(E)`)
 - from domains/cs/software/code/js/facts/js-lib-surface.rofl, in the main:
-  - <a id="lib_deprecated"></a>A prototype P has the deprecated member Key (`lib_deprecated`)
+  - <a id="lib_deprecated"></a>A prototype P has the deprecated member Key (`lib_deprecated(P, Key)`)
 - from js-callgraph: [stdlib_member](js-callgraph.rofl.md#stdlib_member)
 - from js-dataflow, in the main: [lib_member](js-dataflow.rofl.md#lib_member)
 - from js-env: [reaches](js-env.rofl.md#reaches)

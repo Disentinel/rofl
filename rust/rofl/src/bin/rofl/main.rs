@@ -101,6 +101,9 @@ fn run(args: Vec<String>) {
         "ask" | "why" | "whynot" | "excise" => {
             let all = matches!(cmd.as_str(), "why" | "whynot") && args.first().is_some_and(|a| a == "--all");
             if all { args.remove(0); }
+            // `rofl why --summary L F...`: the proof as the source lines it touches
+            let summary = cmd == "why" && args.first().is_some_and(|a| a == "--summary");
+            if summary { args.remove(0); args.push("--summary".into()); }
             if args.is_empty() {
                 eprintln!("rofl {cmd} needs the question first, then the files");
                 std::process::exit(load::USAGE);

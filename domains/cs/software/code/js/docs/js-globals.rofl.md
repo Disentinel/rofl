@@ -24,11 +24,11 @@ default: audit
 Reads:
 
 - from domains/cs/software/code/js/facts/js-env.rofl, in the main:
-  - <a id="environment"></a>An environment E is an environment (`environment`)
+  - <a id="environment"></a>An environment E is an environment (`environment(E)`)
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
-  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
-  - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype`)
-  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static`)
+  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
+  - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
+  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)

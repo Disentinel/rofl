@@ -81,9 +81,11 @@ vsp_want(ndc27e34f71d5ff1f_0m97ip4q76j6c,fs_mutation,ndc27e34f71d5ff1f_eomgmfgea
 vsp_want(n2cab440d5303505d_6vn1a0mqo540a, fs_mutation, "/srv/data").
 vsp_want(n34281c6d11fa17ac_1e6hg83nfvc84, fs_mutation, "/srv/data").
 vsp_want_site(n6ce3b3e159e9764b_i81ivvh0eus2f, fs_mutation).
+vsp_want_site(n0cd2eb143fcbe0c0_m1ndlrmaeu4g, fs_mutation).
+vsp_want(n0cd2eb143fcbe0c0_c5n1quvl74po1, fs_mutation, "/tmp/stamp").
 vsp_want_site(S, F) :- vsp_want(S, F, _).
 vsp_want(n868c94af7517458b_6omq8lm8qmkk7, fs_mutation, "/srv/old").
-vsp_want_count(fs_mutation, 31, 30).
+vsp_want_count(fs_mutation, 33, 31).
 vsp_want_call(nc8becf8b83426b75_4lbutqt6tgq1f, n868c94af7517458b_e281kbj25v37c).
 vsp_want_count(listen, 3, 3).
 vsp_want_count(process, 2, 2).

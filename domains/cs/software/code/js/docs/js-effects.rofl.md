@@ -21,11 +21,11 @@ default: flow
 Reads:
 
 - from domains/cs/software/code/js/facts/js-effects.rofl, in the main:
-  - <a id="eff_alias"></a>An effect X is an alias of an effect P (`eff_alias`)
-  - <a id="eff_heap"></a>A heap H is a heap (`eff_heap`)
-  - <a id="eff_label"></a>An effect label L is a label at a host H (`eff_label`)
-  - <a id="eff_name"></a>An effect N is in the lattice (`eff_name`)
-  - <a id="eff_origin"></a>An origin O is an origin (`eff_origin`)
+  - <a id="eff_alias"></a>An effect X is an alias of an effect P (`eff_alias(X, P)`)
+  - <a id="eff_heap"></a>A heap H is a heap (`eff_heap(H)`)
+  - <a id="eff_label"></a>An effect label L is a label at a host H (`eff_label(L, H)`)
+  - <a id="eff_name"></a>An effect N is in the lattice (`eff_name(N)`)
+  - <a id="eff_origin"></a>An origin O is an origin (`eff_origin(O)`)
 - from js-ambient: [eff_here](js-ambient.rofl.md#eff_here), [eff_operation](js-ambient.rofl.md#eff_operation), [eff_surface](js-ambient.rofl.md#eff_surface)
 - from js-ambient, in the main: [ambient_effect](js-ambient.rofl.md#ambient_effect), [surface_origin](js-ambient.rofl.md#surface_origin)
 - from js-api-effects, in the effect: [effect_of](js-api-effects.rofl.md#effect_of)
@@ -39,9 +39,9 @@ Reads:
 - from js-structure, in the code: [assign_op](js-structure.rofl.md#assign_op), [object_of](js-structure.rofl.md#object_of), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [fn_value](js-surface.rofl.md#fn_value)
 - from outside these files, in the code:
-  - <a id="eff_reaches"></a>A node F reaches by calling a node G (`eff_reaches`)
+  - <a id="eff_reaches"></a>A node F reaches by calling a node G (`eff_reaches(F, G)`)
 - from outside these files:
-  - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v`)
+  - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="eff_bit"></a>`eff_bit`
 - from outside these files, in the tree:

@@ -29,17 +29,17 @@ default: main
 Reads:
 
 - from domains/cs/software/code/js/facts/js-effects.rofl:
-  - <a id="eff_label"></a>An effect label L is a label at a host H (`eff_label`)
-  - <a id="eff_name"></a>An effect N is in the lattice (`eff_name`)
+  - <a id="eff_label"></a>An effect label L is a label at a host H (`eff_label(L, H)`)
+  - <a id="eff_name"></a>An effect N is in the lattice (`eff_name(N)`)
 - from domains/cs/software/code/js/facts/js-globals.rofl:
-  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
-  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static`)
+  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
+  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
 - from domains/cs/software/code/js/facts/js-host-surface.rofl:
-  - <a id="host_global"></a>A host H has the global Name (`host_global`)
-  - <a id="host_module_member"></a>A host H exposes a key Key of a spec Spec (`host_module_member`)
+  - <a id="host_global"></a>A host H has the global Name (`host_global(H, Name)`)
+  - <a id="host_module_member"></a>A host H exposes a key Key of a spec Spec (`host_module_member(H, Spec, Key)`)
 - from domains/cs/software/code/js/facts/js-host.rofl:
-  - <a id="host_effect_atom"></a>An effect E is a host effect (`host_effect_atom`)
-  - <a id="host_global_effect"></a>A host H attributes the global Name to an effect E (`host_global_effect`)
+  - <a id="host_effect_atom"></a>An effect E is a host effect (`host_effect_atom(E)`)
+  - <a id="host_global_effect"></a>A host H attributes the global Name to an effect E (`host_global_effect(H, Name, E)`)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
@@ -54,7 +54,7 @@ Reads:
 - from js-modules: [host_module](js-modules.rofl.md#host_module)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the flow:
-  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v`)
+  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files:
   - <a id="host_global_member"></a>`host_global_member`
   - <a id="lib_readonly_member"></a>`lib_readonly_member`

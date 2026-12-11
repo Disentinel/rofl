@@ -16,6 +16,7 @@ stderr with the package to install.
 rofl ask    'reaches(a, X)'      boot.rofl world.rofl    # the rows, one per line
 rofl why    'reaches(a, c)'      boot.rofl world.rofl    # what proves it
 rofl why --all 'total(a, 7)'     boot.rofl world.rofl    # every member of every cell
+rofl why --summary 'reaches(a, c)' boot.rofl world.rofl  # for a reviewer: the fact, the source lines the proof touches in order (File:Line and text), the negations counted
 rofl whynot 'reaches(c, a)'      boot.rofl world.rofl    # what stops it: the nearest failure; --depth N --nodes N bound the walk
 rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the walk met
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
@@ -998,6 +999,24 @@ engine's. The TypeScript engine took 12.4 s for the world and the five; the
 Rust release build 1.5 s for the world and the five in one `rofl load` run,
 and as much for each `rofl why` run alone, since each builds the world.
 
+### The side-effect question: which value reaches a call that changes the world
+
+`examples/vscode/side-effects.rofl` asks, over the JS model, which value may reach the first argument of each call that
+starts a process, changes the file system, listens on a port, makes a request or speaks on an IPC channel, through a
+package directly or through a function of the corpus that hands its parameter on. Its answer relations are
+`side_effect_value(Site, Family, Value)`, `side_effect_site(Site, Family)`, `side_effect_env(Value, Key)`,
+`side_effect_form(Site, Family, Form)` and `side_effect_count(Family, Sites, Valued)`. Two commands:
+
+```sh
+npm run scan -- path/to/src --out code.rofl
+rofl ask 'side_effect_value(S, Family, V)' @js examples/vscode/side-effects.rofl code.rofl
+```
+
+`rofl why` and `rofl whynot` take the same arguments for the reason of a row or of its absence;
+`examples/vscode/side-effects.rofl.md` (`npm run nb -- examples/vscode/side-effects.rofl.md`) asks it with the reasons
+over a small corpus. For N files on M GB there is one path, the command above: the world is evaluated whole, mesh spills
+to disk past the memory it may use and goes on slower, and a repeated question is answered from the kept world.
+
 ### The roles layer (w_l2_roles), which the model reads
 
 `domains/cs/software/code/js/` is the next layer under the JS model: `roles.rofl` is one
@@ -1008,6 +1027,12 @@ writes them from oxc's tree in `[ast_oxc]` (the raw relations are `node`, `child
 the roles of the oxc converter (`domains/cs/software/code/js/js.files`); `npm run test:roles` drives the layer, and
 `rofl load @domains/cs/software/code/js/oxc.files code.rofl` writes the roles of a corpus scanned by `npm run scan`. The whole state of hundreds of files can pass the
 default step budget: a cut state holds `hole($kernel)(..., budget_exhausted)`; pass a larger `--budget`.
+
+The positional heads of the roles an agent asks (a sentence of `domains/cs/software/code/js/docs` says the subject first; a question is asked in the
+order of the columns, listed under *Heads* in `domains/cs/software/code/js/docs/index.md`): `at[tree](Node, File, Line)`, `program[tree](Program, File)`,
+`pos[tree](Node, Offset)`, `edge[tree](Parent, Child)`, `inside[tree](Outer, Inner)` (the closure of `edge`: the first
+holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
+model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.
 
 ### The second parser: oxc, in Rust
 
