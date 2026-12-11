@@ -31,6 +31,31 @@ pub trait Facts {
     fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond>;
     /// Where the literal's own whynot is not the plain walk: a lattice value, a count, an unknown, a shrug.
     fn special(&mut self, l: &Lit) -> Option<Beyond>;
+    /// The literal (its key) is a shrug: its row and the roots it rests on.
+    fn shrug(&mut self, _key: &str) -> Option<String> {
+        None
+    }
+    /// The literal under `s` matches a tuple a hole left unknown: not known to hold or not.
+    fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
+        false
+    }
+    /// The literal's lattice cell is a hole: why, how it was widened, and each step back to the fault.
+    fn lattice_hole(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
+    /// The groups of the threshold at place `k` of rule `rid`'s body: each group's key (`agg_by`) and its members,
+    /// each its height and its values, lowest first. Beyond where the world keeps no such groups, or one is a hole.
+    fn thr_groups(&mut self, _rid: Sym, _k: usize) -> Result<Vec<ThrGroup>, Beyond> {
+        Err(Beyond("a threshold premise".into()))
+    }
+    /// The literal's counting tag holds another count: its derivations, each the count it adds and its rule.
+    fn counting(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
+    /// The literal is a tuple a hole left unknown, reached from another: it, and each step back to the fault.
+    fn not_known(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
     fn unloaded(&mut self, rel: Sym) -> String;
     /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
@@ -42,14 +67,23 @@ pub trait Facts {
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
     fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
+    /// The answers of a relation answered on demand that the world's own calls stored.
+    fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
+        Ok(Vec::new())
+    }
     /// The relation's dominance rules, where it is subsumptive in this book. Beyond for a cell with a hole.
     fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<Rc<crate::engine::Sub>>, Beyond>;
 }
+
+/// A threshold's group: its key, and its members, each its height and its values (`Facts::thr_groups`).
+pub type ThrGroup = (Vec<Term>, Vec<(u32, Vec<Term>)>);
 
 /// An aggregate's cells (`Facts::agg_cells`).
 pub struct AggCells {
     pub rows: Vec<(Vec<Term>, Term)>,
     pub empty: Option<Term>,
+    /// The cells that are holes: each key's values' texts sorted, and why it is one.
+    pub holes: Vec<(Vec<String>, String)>,
 }
 
 /// A lattice's cell: one value a key, the best by `op`; a tag's is named by the tag.
@@ -99,8 +133,36 @@ pub struct Walk<'f, F: Facts> {
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
+    whynot_from(f, lit, b, shown, &mut 0)
+}
+
+/// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
+pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new() };
+    let r = w.at(lit, b, shown);
+    *counter = w.counter;
+    r
+}
+
+/// THE ANSWERS OF ONE LITERAL over the world's facts, a relation answered on demand unfolded at the call: each
+/// answer's substitution, in the order of its fact's text.
+pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
     let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
-    w.at(lit, b, shown)
+    let mut out: Vec<Subst> = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+    // (what the world's own calls stored of it are answers too)
+    if w.f.on_demand(lit.rel).is_some() {
+        out.extend(w.f.called(lit)?);
+    }
+    Ok(out)
+}
+
+/// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
+pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
+    let plan = plan_body(w.f.h(), c).0;
+    let mut out = Vec::new();
+    w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
+    Ok(out.into_iter().map(|x| x.0).collect())
 }
 
 impl<F: Facts> Walk<'_, F> {
@@ -125,7 +187,17 @@ impl<F: Facts> Walk<'_, F> {
             return Err(b);
         }
         let mut lines = vec![format!("whynot {k}:")];
-        if let Some(more) = self.lattice(lit)? {
+        if let Some(more) = crate::brk!("lattice_whynot_plain" => None::<Vec<String>>; self.lattice(lit)?) {
+            lines.extend(more);
+            return Ok((false, lines.join("\n")));
+        }
+        let path = crate::brk!("lattice_whynot_tuple_plain" => None::<Vec<String>>; self.f.not_known(lit));
+        // a shrug is not a failure: no answer, and why, before the premises it rests on
+        if let Some(t) = self.f.shrug(&k) {
+            lines[0] = format!("whynot {k}: no answer, a shrug");
+            lines.extend(t.trim_end().lines().map(str::to_string));
+        }
+        if let Some(more) = path {
             lines.extend(more);
             return Ok((false, lines.join("\n")));
         }
@@ -141,6 +213,9 @@ impl<F: Facts> Walk<'_, F> {
         let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
+        }
+        if let Some(lines) = self.f.lattice_hole(lit).or_else(|| crate::brk!("count_whynot_plain" => None; self.f.counting(lit))) {
+            return Ok(Some(lines));
         }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
         let n = c.arity;
@@ -170,7 +245,7 @@ impl<F: Facts> Walk<'_, F> {
                     return Ok(Some(lines));
                 }
             };
-            if !below {
+            if brk!("join_whynot_below" => !below; below) {
                 lines.push(format!("  {ws} is not its value: {} joins every contribution, and they join to {hs}", op.name()));
             } else {
                 lines.push(format!("  {ws} would widen it, and no contribution reaches it: {} contribution{}, joined {hs}", contribs.len(), plural(contribs.len())));
@@ -213,6 +288,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         self.calls.push(call);
         let mut out: Vec<(String, Subst)> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
             let k = self.counter;
             self.counter += 1;
@@ -237,7 +313,7 @@ impl<F: Facts> Walk<'_, F> {
             }
             for (s2, _) in sols {
                 let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
-                if !out.iter().any(|(k, _)| *k == key) {
+                if seen.insert(key.clone()) {
                     out.push((key, s2));
                 }
             }
@@ -287,7 +363,7 @@ impl<F: Facts> Walk<'_, F> {
         let contribs = self.contributions(lit.rel, persp, &lit.args[..k], sub.arity, AggOp::Dominance)?;
         let vs = { let h = self.f.h(); lit.args[k..].iter().map(|a| h.canon(*a)).collect::<Vec<_>>().join(", ") };
         let name = |h: &Heap, r: Sym| h.name(r).to_string();
-        if contribs.iter().any(|c| c.strip_prefix(vs.as_str()).is_some_and(|t| t.starts_with(" <= "))) {
+        if crate::brk!("dominance_whynot_plain" => false; contribs.iter().any(|c| c.strip_prefix(vs.as_str()).is_some_and(|t| t.starts_with(" <= ")))) {
             for (f, fk) in &front {
                 if let Dom::Yes(rule) = self.dominated(sub, &lit.args, f)? {
                     let canon = sub.doms.iter().find(|(d, _)| d.id == rule).map(|(d, _)| d.canon.clone()).unwrap_or_default();
@@ -549,7 +625,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         let ground = { let h = self.f.h(); h.is_ground(lit.persp) && lit.args.iter().all(|a| h.is_ground(*a)) };
         if ctx.all && ground {
-            if ctx.done.get(&ck).is_some_and(|ls| ls.contains(&level)) {
+            if crate::brk!("whynot_dag_off" => false; ctx.done.get(&ck).is_some_and(|ls| ls.contains(&level))) {
                 let k = self.lit_key(lit, &Subst::default());
                 next.push(Task::Line(format!("{pad}{k} [above]"), Some((WnKind::Cut, level, 0))));
                 return;
@@ -575,7 +651,7 @@ impl<F: Facts> Walk<'_, F> {
             let t = resolve(h, Term::var(*v), s0);
             h.is_ground(t)
         }).collect();
-        if bound.is_empty() {
+        if bound.is_empty() || crate::brk!("whynot_far_plan" => true; false) {
             return if plain { plan_body_plain(h, rn) } else { plan_body(h, rn).0 };
         }
         let (order, _, _, _) = plan_order_with(h, &must, &rn.body, &bound, &outside, Hold::Near, &HashMap::new());
@@ -591,12 +667,15 @@ impl<F: Facts> Walk<'_, F> {
         match &body[k] {
             BodyElem::Pos(l) => {
                 let (n, mm) = self.find(l, s, 16)?;
-                if mm.is_empty() {
+                if mm.is_empty() && self.f.unknown(l, s) {
+                    let key = self.lit_key(l, s);
+                    self.put(out, format!("{key} -- not known: it reads what a hole left unknown"), None, left);
+                } else if mm.is_empty() {
                     let key = self.lit_key(l, s);
                     let inst = self.instantiate(l, s);
                     self.put(out, key, Some(inst), left);
                 } else {
-                    if n > 16 {
+                    if crate::brk!("whynot_unwalked_silent" => false; n > 16) {
                         let key = self.lit_key(l, s);
                         self.unwalked.entry(key).or_insert(n);
                     }
@@ -610,6 +689,9 @@ impl<F: Facts> Walk<'_, F> {
                 if let Some((_, wit)) = mm.into_iter().next() {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- blocked: {wit} holds"), None, left);
+                } else if self.f.unknown(l, s) {
+                    let key = self.lit_key(l, s);
+                    self.put(out, format!("not {key} -- not known: it reads what a hole left unknown"), None, left);
                 } else {
                     self.explore(body, k + 1, s, out, nodes)?;
                 }
@@ -629,8 +711,74 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Agg(a) if a.op != AggOp::AtLeast => self.agg(body, k, a, s, out, nodes)?,
-            BodyElem::Agg(_) => return Err(Beyond("a threshold premise".into())),
+            BodyElem::Agg(a) => self.threshold(body, k, a, s, out, nodes)?,
         }
+        Ok(())
+    }
+
+    /// A THRESHOLD PREMISE, read off its groups: each group under `s` that reaches N goes on; where none does, the
+    /// one with the most members, how many of N, and each member by its height.
+    fn threshold(&mut self, body: &[BodyElem], k: usize, a: &Agg, s: &Subst, out: &mut HashMap<String, Option<Lit>>, nodes: &mut usize) -> Result<(), Beyond> {
+        let left = body.len() - k - 1;
+        let Some((rid, rn)) = self.cur.clone() else { return Err(Beyond("a threshold outside a rule".into())) };
+        if self.f.written(rid).is_some() {
+            return Err(Beyond("a threshold of a rule that reads an alias".into()));
+        }
+        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.at == a.at)) else {
+            return Err(Beyond("a threshold not found in its rule".into()));
+        };
+        let need = match resolve(self.f.h(), a.result, s).kind() {
+            TermK::Int(n) => n.max(0) as usize,
+            _ => {
+                let desc = self.agg_desc(a, s);
+                let why = { let r = self.f.v().agg_type_reason; self.f.h().name(r).to_string() };
+                self.put(out, format!("{desc} has no value: hole({why}) [threshold]"), None, left);
+                return Ok(());
+            }
+        };
+        let v = self.f.v().clone();
+        let (by, _) = agg_by(self.f.h(), &v, &rn, at);
+        let mut groups = self.f.thr_groups(rid, at)?;
+        {
+            let h = self.f.h();
+            groups.sort_by_cached_key(|g| crate::store::tuple_text(h, &g.0));
+        }
+        let mut reached = Vec::new();
+        let mut best: Option<(Subst, Vec<(u32, Vec<Term>)>)> = None;
+        for (key, ms) in groups {
+            let h = self.f.h();
+            let mut s2 = Some(s.clone());
+            for (x, t) in by.iter().zip(&key) {
+                s2 = s2.and_then(|cur| unify(h, Term::var(*x), *t, &cur));
+            }
+            let Some(s2) = s2 else { continue };
+            if crate::brk!("thr_whynot_reached" => ms.len() + 1 >= need; ms.len() >= need) {
+                reached.push(s2);
+            } else if best.as_ref().is_none_or(|b| ms.len() > b.1.len()) {
+                best = Some((s2, ms));
+            }
+        }
+        if !reached.is_empty() {
+            for s2 in reached.into_iter().take(16) {
+                self.explore(body, k + 1, &s2, out, nodes)?;
+            }
+            return Ok(());
+        }
+        let (named, ms) = best.unwrap_or_else(|| (s.clone(), Vec::new()));
+        let d = self.agg_desc(a, &named);
+        let ranked: Vec<(u32, String)> = { let h = self.f.h(); ms.iter().map(|(ht, vs)| (*ht, crate::store::tuple_text(h, vs))).collect() };
+        let order = crate::cell::quorum(&ranked, ranked.len()).unwrap_or_default();
+        let listed: Vec<String> = order.iter().enumerate().map(|(i, j)| format!("#{} {} h={}", i + 1, ranked[*j].1, ranked[*j].0)).collect();
+        let mut line = format!("{d} reached {} of {need} [threshold]", ms.len());
+        if !listed.is_empty() {
+            line.push_str(": ");
+            line.push_str(&listed.join(", "));
+        }
+        let sub = match (ms.is_empty(), a.body.as_slice()) {
+            (true, [BodyElem::Pos(l)]) => Some(self.instantiate(l, &named)),
+            _ => None,
+        };
+        self.put(out, line, sub, left);
         Ok(())
     }
 
@@ -642,12 +790,39 @@ impl<F: Facts> Walk<'_, F> {
         if self.f.written(rid).is_some() {
             return Err(Beyond("an aggregate of a rule that reads an alias".into()));
         }
-        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.result == a.result && x.op == a.op)) else {
+        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.at == a.at)) else {
             return Err(Beyond("an aggregate not found in its rule".into()));
         };
         let v = self.f.v().clone();
         let (by, grouped) = agg_by(self.f.h(), &v, &rn, at);
         let cells = self.f.agg_cells(rid, at)?;
+        let holed = crate::brk!("whynot_hole_empty" => false; !cells.holes.is_empty());
+        if holed {
+            let h = self.f.h();
+            let mut key: Option<Vec<String>> = by.iter().map(|x| { let t = resolve(h, Term::var(*x), s); h.is_ground(t).then(|| h.canon(t)) }).collect();
+            // a cell of an aggregate with a subject (a rank, a quantile) is keyed by the subject too
+            let mut whole: Option<Vec<String>> = key.clone().and_then(|mut k| {
+                for t in &a.vals[..a.params()] {
+                    let t = resolve(h, *t, s);
+                    k.push(h.is_ground(t).then(|| h.canon(t))?);
+                }
+                Some(k)
+            });
+            for k in [key.as_mut(), whole.as_mut()].into_iter().flatten() {
+                k.sort();
+            }
+            let (Some(key), Some(whole)) = (key, whole) else { return Err(Beyond("an aggregate's cell with a hole".into())) };
+            let hit: Vec<&(Vec<String>, String)> = cells.holes.iter().filter(|(x, _)| x.len() >= key.len() && x.iter().filter(|v| key.contains(v)).count() == key.len()).collect();
+            match hit.as_slice() {
+                [] => {}
+                [(x, r)] if *x == key || *x == whole => {
+                    let desc = self.agg_desc(a, s);
+                    self.put(out, format!("{desc} has no value: hole({r}) [aggregate]"), None, left);
+                    return Ok(());
+                }
+                _ => return Err(Beyond("an aggregate's cell with a hole".into())),
+            }
+        }
         let desc = self.agg_desc(a, s);
         let h = self.f.h();
         let mut mine: Vec<(String, Subst, Term)> = Vec::new();
@@ -664,6 +839,9 @@ impl<F: Facts> Walk<'_, F> {
             if let Some(e) = cells.empty {
                 mine.push((String::new(), s.clone(), e));
             }
+        }
+        if mine.is_empty() && holed {
+            return Err(Beyond("an aggregate's cell with a hole".into()));
         }
         mine.sort_by(|x, y| cmp_js(&x.0, &y.0));
         let fits: Vec<Subst> = mine.iter().filter_map(|(_, s2, value)| unify(h, a.result, *value, s2)).collect();
@@ -702,6 +880,10 @@ impl<F: Facts> Walk<'_, F> {
         let mut out = String::new();
         out.push_str(a.op.name());
         out.push('(');
+        if a.op == AggOp::AtLeast {
+            terms(h, &[a.result], &mut out);
+            out.push_str(", ");
+        }
         terms(h, &a.vals, &mut out);
         if !a.keys.is_empty() {
             out.push_str(" ; ");
@@ -932,12 +1114,12 @@ fn wn_nearest(ls: &[WnLine]) -> Vec<usize> {
     kept
 }
 
-fn plural(n: usize) -> &'static str {
+pub fn plural(n: usize) -> &'static str {
     if n == 1 { "" } else { "s" }
 }
 
 /// The first eight, and how many more.
-fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
+pub fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
     lines.extend(items.iter().take(8).map(|t| format!("    {t}")));
     if items.len() > 8 {
         lines.push(format!("    [{} more {what}]", items.len() - 8));

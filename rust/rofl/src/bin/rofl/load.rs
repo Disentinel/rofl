@@ -420,8 +420,17 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a live world says no state: a run that prints it reads the kept rows)
         if !std::path::Path::new(&image_path(p)).exists() {
             *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
+            // (files come or gone since a world kept beside was left live: that world takes them, and is found here)
+            let beside = RESUME_FROM.lock().unwrap().as_ref().map(|(f, _)| f.clone());
+            if beside.is_some_and(|f| !o.state && move_live(&o, &f, p)) {
+                RESUME_FROM.lock().unwrap().take();
+            }
         }
-        if (!o.state && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && RESUME_FROM.lock().unwrap().is_none() && from_live(&o, p, true)) {
+        // (a world whose files of facts were edited since it was kept stays live from now on: the next edit costs the
+        // edit, where one taken on from the kept state reads and writes the whole world again; rules edited, files
+        // come or gone, or a world live can not start, are taken on from the kept state)
+        let own = || RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && took.iter().all(|t| rofl::mesh::facts_alone(t)));
+        if (!o.state && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && own() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -582,15 +591,29 @@ fn set_walls(o: &Opts, s: &mut Session) {
 fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String>) {
     let sources = load_sources(o);
     // what each file brought is read now, and the texts dropped before the evaluation, not held through it
-    let units = {
+    // a world mesh evaluates is loaded once, by mesh, but where the old store keeps it as a volume: its files' facts
+    let loads = !on_mesh(o) || s.eval.dist.is_some() || (o.kept.is_none() && slot.is_some() && !mesh_keeps(o, slot));
+    let units = if loads {
         let loaded = load_files(o, s, &sources);
         (o.kept.is_some() || slot.is_some()).then(|| units_of(loaded))
+    } else {
+        // (a file it cannot read is refused here, as reading it would; mesh reads it, mapped)
+        for (f, _) in sources.iter().filter(|x| x.1.is_none()) {
+            let opened = std::fs::File::open(f).and_then(|h| h.metadata());
+            if let Err(e) = opened.and_then(|m| if m.is_dir() { Err(std::io::Error::from_raw_os_error(21)) } else { Ok(()) }) {
+                fail(o.json, USAGE, &format!("{f}: {e}"));
+            }
+        }
+        None
     };
-    load_below(o, s, &sources);
-    let disk = disk_wall(o, s, slot);
-    if let Some(rels) = question_rels(o) {
-        if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
-    }
+    let disk = if loads {
+        load_below(o, s, &sources);
+        let disk = disk_wall(o, s, slot);
+        if let Some(rels) = question_rels(o) {
+            if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
+        }
+        disk
+    } else { None };
     match mesh_world(o, slot) {
         Some(m) => *s = m,
         None => evaluate_world(o, s),
@@ -957,7 +980,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if !on_mesh(o) {
         return None;
     }
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string()];
+    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), if o.json { "--door-json" } else { "--door" }.to_string()];
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
@@ -1064,6 +1087,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         r.read_line(&mut line).ok()?;
         serde_json::from_str::<serde_json::Value>(&line).ok().filter(|a| a["ok"] == true)
     };
+    // (a world live at a slot may hold the files of another, near it: it takes this run's first)
+    if talk(serde_json::json!({ "op": "files", "files": o.files })).is_none() {
+        eprintln!("the live world {sock} could not take this run's files: computed anew");
+        return false;
+    }
     let Some(synced) = talk(serde_json::json!({ "op": "sync" })) else {
         eprintln!("the live world {sock} could not take the files as they are: computed anew");
         return false;
@@ -1094,6 +1122,33 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
 
 #[cfg(not(unix))]
 fn from_live(_: &Opts, _: &str, _: bool) -> bool {
+    false
+}
+
+/// The world left live beside the kept image `from` given this run's files, those come and gone taken by delta, and
+/// moved to the socket of the slot: false where none is live there or it can not take them.
+#[cfg(unix)]
+fn move_live(o: &Opts, from: &str, slot: &str) -> bool {
+    use std::io::{BufRead, Write};
+    let Ok(conn) = std::os::unix::net::UnixStream::connect(format!("{from}.live")) else { return false };
+    let Ok(r) = conn.try_clone() else { return false };
+    let (mut r, mut w) = (std::io::BufReader::new(r), conn);
+    let to = format!("{}.live", image_path(slot));
+    if writeln!(w, "{}", serde_json::json!({ "op": "files", "files": o.files, "socket": to })).is_err() {
+        return false;
+    }
+    let mut line = String::new();
+    let Ok(a) = r.read_line(&mut line).map_err(|_| ()).and_then(|_| serde_json::from_str::<serde_json::Value>(&line).map_err(|_| ())) else { return false };
+    if a["ok"] != true {
+        eprintln!("the live world {from}.live could not take the files come and gone ({}): taken on from the kept state", a["error"].as_str().unwrap_or(""));
+        return false;
+    }
+    eprintln!("the live world took the files come and gone by delta in {} ms ({} facts out, {} in)", a["ms"], a["out"], a["added"]);
+    true
+}
+
+#[cfg(not(unix))]
+fn move_live(_: &Opts, _: &str, _: &str) -> bool {
     false
 }
 

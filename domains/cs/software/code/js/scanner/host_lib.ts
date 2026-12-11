@@ -304,18 +304,44 @@ export function domTypes(root: string): DomSurface {
 export interface Surface {
   dom: DomSurface;
   globals: Global[];
+  globalMembers: [string, string, boolean][];
   members: Member[];
   specs: string[];
   tsVersion: string;
   typesVersion: string;
 }
 
+/** the members of node's globals, one level below their names: `console.log`, `process.cwd`, `Buffer.from` */
+export function nodeGlobalMembers(root: string, names: string[]): [string, string, boolean][] {
+  const ok = names.filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
+  const body = ok.map((n, i) => `export const u${i} = globalThis.${n};`).join('\n') + '\n';
+  return withEntry(root, 'gmembers', body, { lib: ['lib.esnext.d.ts'], types: ['node'] }, (_p, src, checker) => {
+    const out: [string, string, boolean][] = [];
+    src.statements.forEach((st, i) => {
+      if (!ts.isVariableStatement(st)) return;
+      const t = checker.getTypeAtLocation(st.declarationList.declarations[0].initializer!);
+      // a string or a number is no surface: `__dirname` would carry String.prototype
+      if (t.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike)) return;
+      for (const s of t.getProperties()) {
+        if (!/^[A-Za-z_$][\w$]*$/.test(s.name)) continue;
+        // a member whose type is one literal (`DOMException.ABORT_ERR: 20`, `WebSocket.OPEN: 1`) is a constant
+        const lit = !!(checker.getTypeOfSymbol(s).flags & ts.TypeFlags.Literal);
+        out.push([ok[i], s.name, lit]);
+      }
+    });
+    return [...new Map(out.map((r) => [`${r[0]}.${r[1]}`, r])).values()]
+      .sort((a, b) => (a[0] === b[0] ? (a[1] < b[1] ? -1 : 1) : (a[0] < b[0] ? -1 : 1)));
+  });
+}
+
 export function scanHosts(root: string): Surface {
   const typesDir = path.join(root, 'node_modules', '@types', 'node');
   const base = esBaseline(root);
   const specs = nodeSpecifiers(typesDir);
+  const nodeG = nodeGlobals(root, base);
   return {
-    globals: [...nodeGlobals(root, base), ...browserGlobals(root, base)],
+    globals: [...nodeG, ...browserGlobals(root, base)],
+    globalMembers: nodeGlobalMembers(root, nodeG.map((g) => g.name)),
     members: nodeModuleMembers(root, specs),
     dom: domTypes(root),
     specs,
@@ -357,7 +383,7 @@ export function emit(s: Surface): string {
 -- actually keeps it.
 --
 -- \`host_member_replaced_by\` IS THE RELATION THE ECMASCRIPT AXIS COULD NOT
--- SUPPORT. rules/js-env-api.rofl records that 41 \`@deprecated\` tags across the
+-- SUPPORT. domains/cs/software/code/js/rules/js-env-api.rofl records that 41 \`@deprecated\` tags across the
 -- ES libs name TWO replacements, and that the place the relation would earn its
 -- keep is a RUNTIME's API — \`fs.rmdir\` for \`fs.rm\` — \"which is a source this
 -- repository does not have\". It has it now: ${s.members.filter((m) => m.replacedBy).length} rows.
@@ -382,13 +408,21 @@ edb(host_member_since).
   for (const sp of s.specs) rows.push(`host_module(node, ${q(sp)}).`);
   rows.push('');
   for (const m of s.members) rows.push(`host_module_member(${m.host}, ${q(m.spec)}, ${q(m.key)}).`);
+  rows.push('',
+    '-- THE MEMBERS OF A GLOBAL, by the same checker call one level below `globalThis`: what `console`, `process`',
+    '-- and `Buffer` carry, so a global is enumerated as a module is and its effects can be said member by member.',
+    '-- `host_global_const` is a member whose declared type is one literal: a constant (`WebSocket.OPEN`).',
+    'edb(host_global_member).', 'edb(host_global_const).', '');
+  for (const [g, k] of s.globalMembers) rows.push(`host_global_member(node, ${q(g)}, ${q(k)}).`);
+  rows.push('');
+  for (const [g, k, c] of s.globalMembers) if (c) rows.push(`host_global_const(node, ${q(g)}, ${q(k)}).`);
   rows.push('');
   for (const m of s.members) if (m.since) rows.push(`host_member_since(${m.host}, ${q(m.spec)}, ${q(m.key)}, ${vrow(m.since)}).`);
   rows.push('',
     '-- THE DEPRECATION RECORD, which is the visible half of a removal. Node',
     '-- records ARRIVAL and DEPRECATION and never records REMOVAL: a member that',
     '-- goes away simply stops being in the file. `runtime_drops[audit]` in',
-    '-- rules/js-host.rofl is the row that would carry a removal and is empty by',
+    '-- domains/cs/software/code/js/rules/js-host.rofl is the row that would carry a removal and is empty by',
     '-- this construction; these rows are what the source CAN say.',
     'edb(host_member_deprecated).',
     'edb(host_member_deprecated_since).',
@@ -403,7 +437,7 @@ edb(host_member_since).
     '-- THE BROWSER\'S TYPES, for what a program declares a value to be: an interface\'s own',
     '-- members, what it extends, the interface a property is declared as, an interface a',
     '-- string index signature (or a base this file has not got) leaves open, and the',
-    '-- interface a global is declared as. rules/js-callgraph.rofl section 9 walks `extends`',
+    '-- interface a global is declared as. domains/cs/software/code/js/rules/js-callgraph.rofl section 9 walks `extends`',
     '-- from a type a program names.',
     'edb(host_type_member).', 'edb(host_type_extends).', 'edb(host_type_prop).', 'edb(host_type_open).', 'edb(host_global_type).', '');
   for (const t of s.dom.types) for (const k of t.members) rows.push(`host_type_member(browser, ${q(t.name)}, ${q(k)}).`);

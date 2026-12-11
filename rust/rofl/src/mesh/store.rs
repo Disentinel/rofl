@@ -200,6 +200,12 @@ impl Set {
         (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
     }
 
+    /// Bytes in the heap (not on disk): (columns, tables).
+    pub fn heap(&self) -> (usize, usize) {
+        let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
+        (h(&self.rows, self.rows.capacity()) + h(&self.heads, self.heads.capacity()) + h(&self.wits, self.wits.capacity()), self.table.capacity() * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
+    }
+
     pub fn wit_bytes(&self) -> usize {
         (self.heads.capacity() + self.wits.capacity()) * 8
     }
@@ -676,6 +682,12 @@ impl Arrangement {
     pub fn bytes(&self) -> (usize, usize) {
         let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
         (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+    }
+
+    /// Bytes in the heap (not on disk): (batch rows, pending and indexes).
+    pub fn heap(&self) -> (usize, usize) {
+        let rows = self.batches.iter().filter(|b| !crate::engine::on_disk(b.rows.as_ptr() as *const u8)).map(|b| b.rows.capacity() * 8).sum::<usize>();
+        (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie

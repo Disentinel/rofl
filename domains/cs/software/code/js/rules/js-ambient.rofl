@@ -85,16 +85,19 @@ host_atom_two_names[audit](A, X, Y) :- eff_of_host(A, X), eff_of_host(A, Y), X !
 -- over `host_module_member`, which the TypeScript checker enumerated.
 ambient_effect(Spec, Key, E) :- member_effect[code](Spec, Key, A), eff_of_host(A, E).
 
--- 4b. The global half is NOT, because domains/cs/software/code/js/scanner/host_lib.ts stops at the
--- NAMES of the properties of globalThis (`w_ambient_global_members`). So a
--- global's effect is its surface default, landing on the members the corpus
--- selects; `ambient_unenumerated[flow]` names the surfaces in that state.
+-- 4b. The global half. domains/cs/software/code/js/scanner/host_lib.ts enumerates node's globals one level
+-- below their names (`host_global_member`), so a node global's members are known whether or not a program
+-- selects them, as a module's are; the browser's are still the members the corpus selects. A member carries its
+-- surface's default: `console.log` and `console.table` alike are `io`, true and coarse.
 ambient_global_default(Name, E) :- host_global_effect(_, Name, A), eff_of_host(A, E).
 amb_global_member[flow](Name, Key) :- free_global[code](O, Name, _),
                                       object_of[code](M, O),
                                       selects[flow](M, Key),
-                                      host_global_effect(_, Name, _).
+                                      host_global_effect(_, Name, _),
+                                      not host_global_member(_, Name, _).
 ambient_effect(Name, Key, E)       :- amb_global_member[flow](Name, Key),
+                                      ambient_global_default(Name, E).
+ambient_effect(Name, Key, E)       :- host_global_member(_, Name, Key),
                                       ambient_global_default(Name, E).
 
 -- `fetch(u)` calls the surface itself and `new URL(s)` constructs it; neither
@@ -112,6 +115,7 @@ ambient_effect(Name, W, E) :- amb_operation_word(W), ambient_global_default(Name
 ambient_enumerated(S)         :- host_module_member(node, S, _).
 ambient_enumerated(S)         :- lib_global(S, _, _).
 ambient_enumerated(S)         :- lib_member(S, _, _).
+ambient_enumerated(S)         :- host_global_member(_, S, _).
 ambient_unenumerated[flow](S) :- ambient_effect(S, _, _), not ambient_enumerated(S).
 
 -- =========================================================================

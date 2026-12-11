@@ -109,6 +109,12 @@ pub fn arrangements(arrs: &mut [Arrangement]) {
     }
 }
 
+/// Rows read before the wall was met, moved to disk.
+#[cfg(unix)]
+pub fn rows(v: &mut Vec<u64>) {
+    moved(v);
+}
+
 /// A worker's relations, their rows and derivations moved to disk.
 #[cfg(unix)]
 pub fn sets(sets: &mut [Set]) {
@@ -137,6 +143,8 @@ pub static DICT_MOVED: AtomicU64 = AtomicU64::new(0);
 pub fn arrangements(_: &mut [Arrangement]) {}
 #[cfg(not(unix))]
 pub fn sets(_: &mut [Set]) {}
+#[cfg(not(unix))]
+pub fn rows(_: &mut Vec<u64>) {}
 
 /// Whether a batch made now keeps its rows on disk, read without an index.
 #[inline]
@@ -156,6 +164,15 @@ pub fn unindexed(rows: &[u64]) -> bool {
 #[inline]
 pub fn column<R>(f: impl FnOnce() -> R) -> R {
     crate::arena::appended(f)
+}
+
+/// Room for `n` more in `v`, a buffer a round fills: past the wall it grows as a column, on disk.
+#[inline]
+pub fn room<T>(v: &mut Vec<T>, n: usize) {
+    if v.capacity() < v.len() + n && crate::engine::DATA_ON_DISK.load(Relaxed) {
+        let more = v.len().max(n);
+        column(|| v.reserve(more));
+    }
 }
 
 /// What the spill did, said once at the end on stderr where it did anything: the bytes written to disk, moved

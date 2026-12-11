@@ -24,4 +24,5 @@ rules/js-surface.rofl
 ../graph/effects/vocabulary.rofl
 ../graph/effects/typescript.rofl
 rules/js-api-effects.rofl
+rules/js-es-effects.rofl
 oxc-roles.rofl

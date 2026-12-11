@@ -370,7 +370,8 @@ fn a_cut_world_takes_a_file_read_above_the_cut(brk: Option<&str>) -> Result<(), 
     for ov in ["off[assume](n2). off[assume](n4).\n", ""] {
         d.write("ov.rofl", ov);
         let (got, fresh) = (rofl(&d, brk, &args), fresh(&d, brk, &args));
-        ensure(fresh.code == 0 && got.out == fresh.out && got.err.contains("took 1 file by delta"), || format!("{ov:?}: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))?;
+        // (an edited file of facts leaves the world live: the edit after it is taken there)
+        ensure(fresh.code == 0 && got.out == fresh.out && ["took 1 file by delta", "to stay live", "the live world took"].iter().any(|s| got.err.contains(s)), || format!("{ov:?}: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))?;
     }
     Ok(())
 }
