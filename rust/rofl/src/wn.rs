@@ -43,6 +43,10 @@ pub trait Facts {
     fn lattice_hole(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
     }
+    /// The literal's counting tag holds another count: its derivations, each the count it adds and its rule.
+    fn counting(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
     /// The literal is a tuple a hole left unknown, reached from another: it, and each step back to the fault.
     fn not_known(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
@@ -170,7 +174,7 @@ impl<F: Facts> Walk<'_, F> {
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
         }
-        if let Some(lines) = self.f.lattice_hole(lit) {
+        if let Some(lines) = self.f.lattice_hole(lit).or_else(|| self.f.counting(lit)) {
             return Ok(Some(lines));
         }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
@@ -998,12 +1002,12 @@ fn wn_nearest(ls: &[WnLine]) -> Vec<usize> {
     kept
 }
 
-fn plural(n: usize) -> &'static str {
+pub fn plural(n: usize) -> &'static str {
     if n == 1 { "" } else { "s" }
 }
 
 /// The first eight, and how many more.
-fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
+pub fn capped(lines: &mut Vec<String>, items: &[String], what: &str) {
     lines.extend(items.iter().take(8).map(|t| format!("    {t}")));
     if items.len() > 8 {
         lines.push(format!("    [{} more {what}]", items.len() - 8));

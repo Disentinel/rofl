@@ -464,6 +464,44 @@ impl Facts for Rows<'_> {
         Some(lines)
     }
 
+    fn counting(&mut self, l: &Lit) -> Option<Vec<String>> {
+        let h = &self.e.h;
+        let persp = l.persp.as_atom()?;
+        let (name, book) = (h.name(l.rel), h.name(persp));
+        let &c = self.rels.get(&format!("{name}@count[{book}]"))?;
+        let &rel = self.rels.get(&format!("{name}[{book}]"))?;
+        let n = self.prog.rels[rel].arity;
+        if l.args.len() != n || n == 0 || !l.args.iter().all(|a| h.is_ground(*a)) {
+            return None;
+        }
+        let args: Vec<Val> = l.args.iter().map(|a| val_of(h, *a)).collect();
+        let key = &args[..n - 1];
+        let canon = |v: Val| { let mut t = String::new(); val::dict().canon(v, &mut t); t };
+        let held = self.sets.iter().find_map(|sh| sh[rel].held().find(|r| r[..n - 1] == *key).map(|r| r[n - 1]))?;
+        let mut derivs: Vec<String> = Vec::new();
+        for sh in self.sets {
+            let set = &sh[c];
+            for j in (0..set.n).filter(|&j| !set.dead(j)) {
+                let r = set.row(j);
+                if r.len() < n || r[..n - 1] != *key {
+                    continue;
+                }
+                let rule = set.witnesses(j).first().map(|w| (w[0] & 0xffff_ffff) as usize).filter(|&i| i < self.prog.rules.len());
+                let rule = rule.map_or("a tick before", |i| self.prog.rules[i].text.split_whitespace().next().unwrap_or("?"));
+                derivs.push(format!("x{} by {rule}", canon(*r.last().unwrap())));
+            }
+        }
+        derivs.sort();
+        let (hs, ws) = (canon(held), canon(args[n - 1]));
+        let cell = self.unknown_shown(&(false, rel, key.to_vec()));
+        let mut lines = vec![
+            format!("  {cell} is a tag cell (counting) holding {hs} [tag]"),
+            format!("  {ws} is not its value: counting adds every derivation, and its {} derivation{} add to {hs}", derivs.len(), crate::wn::plural(derivs.len())),
+        ];
+        crate::wn::capped(&mut lines, &derivs, "derivations");
+        Some(lines)
+    }
+
     fn not_known(&mut self, l: &Lit) -> Option<Vec<String>> {
         self.not_known_at(l).flatten()
     }
