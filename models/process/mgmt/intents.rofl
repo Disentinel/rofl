@@ -85,4 +85,7 @@ settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill
 -- owner, 2026-12-11 15:09: «100 постоянных пользователей?» — the target is his; how a user is counted is not yet
 decided(d_users, vadim, 20261211, "100 постоянных пользователей").
 intent(users, "100 постоянных пользователей").  settles(d_users, users).
-measure(m_regulars, users, "people who used ROFL in each of the last 4 weeks; how they are counted is open").  target(m_regulars, at_least, 100).
+-- 15:10 the owner settled the measure: issues of Disentinel/rofl opened by anyone but the owner and bots
+measure(m_outside_issues, users, "issues of Disentinel/rofl (not PRs) opened by anyone but Disentinel and bots, all time").
+target(m_outside_issues, at_least, 100).  settles(d_users, m_outside_issues).
+observed(m_outside_issues, 0, 20261211, "gh api repos/Disentinel/rofl/issues?state=all: no issue at all").
