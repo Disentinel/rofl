@@ -5862,16 +5862,14 @@ export const TESTS: Record<string, string> = {
   want_shows_read: 'want what_shows_answers_is_read_by_no_rule',
 };
 
-/** The faults are planted in the engine as it answers: the binary is mesh's without the old evaluator (cargo feature
- *  old_engine). The cargo tests are built with old_engine (no longer a default feature): the library's
- *  in-process paths (adapters, dispatch, the journal) still evaluate on the old evaluator until w_mesh20_breaks_cargo_tests; a
- *  test that runs the binary runs this one, built after them in the same place. */
+/** The faults are planted in the engine as it answers: the binary and the cargo tests are mesh's, without the old
+ *  evaluator (cargo feature old_engine); a test that runs the binary runs this one, built after them in the same place. */
 const FEATURES = '--no-default-features --features sql,net,breaks';
 
 /** The test binaries of rust/rofl, built once by `cargo test --no-run` and then run directly, so that the pool runs them
  *  side by side: cargo holds its build lock while the tests of one `cargo test` run. */
 function testBins(profile: string): Map<string, string> {
-  const out = execSync(`cd rust && cargo test --profile ${profile} --features breaks,old_engine -p rofl --tests --no-run --message-format=json`,
+  const out = execSync(`cd rust && cargo test --profile ${profile} ${FEATURES} -p rofl --tests --no-run --message-format=json`,
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   const bins = new Map<string, string>();
   for (const l of out.split('\n')) {
