@@ -49,21 +49,11 @@ out. `rofl whynot --all`, `rofl load --whynot-all L` and the protocol's
 `"all": true` print the whole walk; `explain_request(whynot, L)` stores the
 whole walk, and a notebook prints it under `--all`.
 
-**Below a cut, a whynot walks the file, thawed.** A world that cut a book
-(`cut[fixpointplan](Book)`, *Lemma stages*) holds the lemmas of its lower stage
-and not what they were proved from, so a walk of that stage's rules over it
-would name as failed a premise that held. Where the walk reaches a literal the
-lower stage concludes, the literal names its file by a node: the file's text is
-read again, its lower stage evaluated in a fork over the core alone, and the
-walk goes on there, the same text as in a world with nothing cut
-(`Eval::explain_thawed`, `cargo test -p rofl --test kept an_absence`). The
-sources are read when the first walk goes below the cut, and not before. A
-literal there that names no one file is said, not walked: `... is proved in a
-file from [Book], which this world cut; it names no one file: ask it of a node
-of a file`; so is one whose world was not given the files' text and whose
-rules read a cut book; one whose rules read only what the world kept is
-walked where it stands. `rofl serve` thaws from what its `load` ops gave; a
-notebook's kernel is given no text. TypeScript evaluates the world whole and cuts nothing.
+**Below a cut, a whynot walks the world as it stands.** A world that cuts a book (`cut[fixpointplan](Book)`,
+*Lemma stages*) is evaluated on mesh, which keeps the cut book whole: the mark says which facts are lemmas, it drops
+nothing. So a walk of the lower stage's rules reads the facts it was proved from, and the text is the one of a world
+with nothing cut. (The engine before mesh dropped the cut book and thawed the file to walk it, `explain_thawed`;
+deleted with it in 2.0, 2026-12-11.) TypeScript evaluates the world whole and cuts nothing.
 
 **An open whynot over a corpus is a table of files.** Asked of a world over files (node ids `n<16 hex>_`) with a variable in the question,
 a literal that holds answers `L holds: N answers in F of G files`, then the
@@ -72,8 +62,7 @@ files that hold most with their counts and the first that hold none
 node prefix (`n` and 16 hex digits), an answer is of the file its first node
 names. **A row opens with `--in NODE`** (a node of the file, or its prefix):
 `rofl whynot 'dead(F, E)' --in n0123456789abcdef ...` walks the question in
-that file alone, the candidates of the other files not followed, thawing it
-where the walk goes below the cut, and closes with `K answers in this file`;
+that file alone, the candidates of the other files not followed, and closes with `K answers in this file`;
 `--json` gives `{"ok", "file", "found", "stops", "text"}`. `--in` works over a
 world evaluated whole as well.
 
@@ -103,13 +92,8 @@ facts says its scan read (`-- reads: PATH`, which `rofl scan` writes at its head
 where neither is found the place is `File:Line` alone. `--json` and `rofl serve`
 carry the same as `"places": {"n…": {"file", "line", "text"}}` beside the rows,
 which keep the ids. It costs one index probe for each distinct value and the read
-of each source named; where the world cut the book its site reads (the JS model cuts
-`[ast_oxc]`, and keeps no `at[tree]` that nothing above reads), the files of the
-answer's nodes are thawed together with only the rules the site stands on, each
-reading of its file's kept text only the lines that name a node asked
-(`Eval::sites_of`): at 1000 vscode files, an ask from the kept world of 24 rows in 24
-files takes 0.28 s with its places against 0.17 s without, one of 4 737 rows in 445
-files 1.3 s (release build, the median of three). **`ask` takes one literal**: a join (`a(X), b(X)`) is refused
+of each source named; mesh keeps a cut book, so the site's rows are in the store
+(`Eval::sites_of`). **`ask` takes one literal**: a join (`a(X), b(X)`) is refused
 with what to do instead, a rule in a file of the world (`q(X) :- a(X), b(X).`)
 asked as `q(X)`.
 
@@ -251,18 +235,10 @@ memory is then the most the world held at once, not less: on 4 cores flow.rules 
 1115 -> 1200 MB, eslint 6.75 -> 6.05 s and 787 -> 876 MB, hono 15.6 -> 15.2 s and 1770 -> 1864 MB, axios the same
 time and 249 -> 303 MB (2026-12-01).
 
-**A question verb's world at the memory wall is cooled to disk and goes on** (`Session::cool_and_go_on`). Where an
-evaluation of `rofl ask`, `why`, `whynot`, `excise` or `rofl load` stops at the memory wall, the world is written as a
-volume under the system's temporary directory (`rofl-cool-<pid>-<n>.vol`, each later one an overlay over the one
-before), opened again from it with its facts on the file's pages, which the system takes back as it needs, and
-resumed from where it stopped; stderr says `the world met the memory wall, was cooled to disk N times and went on`.
-It stops for good, partial as above, where going on from a cooling took it fewer steps than it went before that
-cooling (what it holds beside the file then grows faster than a cooling frees: vscode/src/vs/platform, 18.6 M facts,
-in 10 GB went 33 M steps, then 34 M, then 0.1 M). The files are unlinked
-once the world is whole. Measured: hono (the JS model, 557 k facts) in a cgroup of 2.5 GB stopped partial at 1.9 GB;
-now cooled once, the whole answer, 29 552 rows equal to a run with room, 70 s against 49 s.
+(The engine before mesh cooled a world at the memory wall to a volume on disk and resumed it from where it stopped,
+`Session::cool_and_go_on`; deleted with it in 2.0, 2026-12-11. Mesh spills past the wall instead, below.)
 
-**Before it cools, the wall puts the world's columns on disk** (2026-11-28). The binary's allocator maps every block
+**The wall puts the world's columns on disk** (2026-11-28). The binary's allocator maps every block
 of a megabyte or more by itself (bin/rofl/seed.rs, `large`); the first time the wall is met, every column (a block
 written at its end and only read after: a relation's tuples and records, the witnesses, the names) is written to a
 file of the system's temporary directory (`rofl-block-<pid>-<n>`, unlinked at once) and mapped in its place, shared,
@@ -270,12 +246,10 @@ and from then on every column grows on disk. Its pages are the system's to write
 longer count against the wall, and the evaluation goes on without a cooling; the tables a firing writes anywhere (the
 keys, the pages' indexes) stay in the heap, as a page of theirs written again and again would be written back again
 and again. stderr says `the world met the memory wall, put its columns on disk (N GB) and went on`. Only where the
-wall is met again is the world cooled as above. Measured, fast build: hono in a cgroup of 2.5 GB 1.3 GB put on disk,
+wall was met again was the world cooled. Measured, fast build: hono in a cgroup of 2.5 GB 1.3 GB put on disk,
 no cooling, 53 s against 72-77 s with one cooling, the same answer; vscode/src/vs/platform in the 10 GB wall 7.1 GB
 put on disk, no cooling, 815 s against 1 100 s with two, the same 338 515 lines. vscode/src/vs/base in 2.5 GB puts 1.0 GB on disk
-and still cools once (its heap past the wall is tables): 188 s against 358 s with two coolings before, the same answer
-(141 s with room). Nothing to turn on or off; on a
-system that is not Unix the wall cools at once.
+(measured on the engine before mesh, deleted in 2.0). Nothing to turn on or off.
 
 **The mesh engine spills past the wall and goes on** (owner, 2026-12-06: a world that needs 128 GB finishes on 16 GB,
 slower). `rofl mesh` and every verb that evaluates on it do not stop at the memory wall while there is disk
@@ -289,14 +263,8 @@ stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fa
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
 
-**Then it seals the pages' indexes** (2026-11-29). At the first wall, and at a later one while a seal would move a
-sixteenth of the memory the run may use (less buys less than a round), the next round of the pages core copies every
-index it holds open into a layer of its own, written once and then only read, so a column that lies on disk; the
-index goes on in a new layer above it, and a premise reads the layers one after the other. The list of the facts
-each relation filed and the round each fact came in are columns too. Until the round seals, the wall gives an
-eighth more; past it, or where a seal would move less, the world is cooled as above. Measured, fast build, answers
-equal: vscode/src/vs/base in 2.5 GB, no cooling, 192 s against 223 s with one cooling; hono in 2.5 GB 62-66 s
-against 62-64; with room nothing moves (eslint/lib 28.3-30.6 s against 28.4-31.0 on a busy machine).
+(The pages core sealed its indexes into layers at the wall, 2026-11-29; it was deleted in 2.0 with the engine
+before mesh.)
 
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
@@ -1193,18 +1161,11 @@ Every verb stages the world in place: the lower stage over every file, then `[B]
 `why` stops at a lemma: `mark[value](n…,class) [lemma roles/types.ts:6]`, the site read off the plan's
 `site[fixpointplan](Rel, Book)` (`at[tree](N, File, Line)` for the JS model: the first fact whose first argument is
 one of the lemma's; a world that asks has the site in its cone whatever it asks). What is a lemma is the whole program's
-lower stage, not the asked cone's. `why --all` (`--why-all`) unfolds each lemma: its file's lower stage is evaluated again in a
-fork of the world and its proof set in the lemma's place. A world that cut a book holds lemmas no file names, so it
-takes no retraction of a fact its lower stage reads or concludes but from an edit (refused with the reason).
-**A kept world that cut a book takes an edited file by delta** (`bin/rofl/delta.rs`, `Session::as_staged`). Its
-facts are cut by the file each node names (`volumes::cut`) into parts; a part keeps the sum of its text and the
-lemmas it gave. Only a part whose sum moved has its lower stage proved again, alone, in a fork of the world without
-its old lemmas (`Eval::lemmas_of`); its old lemmas are taken out and the new ones put in by delta, with the rest of
-the file (its facts outside `[B]`) as any delta. The answers are those of the files evaluated anew
-(`cargo test -p rofl --test kept`). Measured (eslint/lib, the JS model, `fast` build, 2026-11-27): one file edited
-3.6 s against 20 s anew. A file come or gone goes the same way; a part naming no file is the core's, thawed with it.
-A `why --all` of such a world unfolds a lemma over the core and its file alone (the file thawed, as a `whynot`
-below the cut walks it).
+lower stage, not the asked cone's. `why --all` (`--why-all`) unfolds each lemma: mesh keeps the cut book, so the lemma's proof is in the world and
+set in its place. **A kept world that cut a book takes an edited file by delta** as any kept world does: mesh holds
+the cut book's facts, so they go out and in like the others (`Session::swap_delta`, `cargo test -p rofl --test
+stages`). (The engine before mesh dropped the cut book and proved an edited file's lemmas again in a thawed fork,
+`Session::as_staged`; deleted with it in 2.0, 2026-12-11.)
 Stages are Rust only: the TypeScript engine evaluates the world whole, and the worlds of the JS model are checked
 on Rust (`check_opt(W, one_engine, rust)`). The engine does not yet derive a stage from what is read and asked; a
 stage is the plan's mark.
@@ -1220,10 +1181,8 @@ lowest first, each by its news, and a rule's partial instance meets only the fac
 pages core does not take (ticks, lattices, thresholds, demand, aliases, a world that reads provenance) is evaluated
 by the rounds, with the same answers. A step or disk wall that falls in a pages pass goes on from there when
 resumed: the facts it made stand, and the pass fires again over them. The sources are mapped, not read onto the
-heap, and the facts of a world that cuts a book are cut by file to a spill under the system's temporary directory
-(`rofl-cut-<pid>-<n>.txt`, unlinked once mapped), read back by a thaw. Past the memory this process may use, the
-world is cooled to disk and goes on (above); the owner's design (2026-10-25: a file a volume, cooled to disk) is
-built so far as the whole world cooled at once, not a volume a file.
+heap. Past the memory this process may use, mesh spills to disk and goes on (above); the owner's design (2026-10-25: a file a volume, cooled to disk) is
+built so far as the whole world spilled, not a volume a file.
 What crosses files is no book (owner, 2026-11-07, f_surface_is_replaced_by_lemmas_by_keys). The harnesses that
 drive the other parts, each over `rofl serve`:
 

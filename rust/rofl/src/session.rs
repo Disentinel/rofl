@@ -47,14 +47,6 @@ use crate::rofl_parse::{self, Book, Tense};
 use crate::store::{fact_key, FactId, Store, F_BASE, F_TICK};
 use crate::term::{Heap, Subst, Sym, Term, TermK};
 
-/// A file's text as a world that cut a book holds it (`Session::as_staged`).
-pub struct Staged {
-    /// its lines outside the cut books
-    pub rest: String,
-    /// each file its nodes are of: as the world held it, or with the lemmas its lower stage proves now
-    pub parts: Vec<(Part, Vec<(Sym, Sym, Vec<Term>)>)>,
-}
-
 /// A file of the nodes a text names, in a world that cut a book: the sum of its lines and the lemmas they gave.
 #[derive(Clone, Debug, Default)]
 pub struct Part {

@@ -9389,10 +9389,6 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 
 // ---------------------------------------------------------------- policy store
 
-/// A scratch store holding one of the kernel's own programs and nothing else.
-/// What a path of the deleted evaluator says, where mesh does not take it yet.
-pub const OLD_ENGINE_ABSENT: &str = "the evaluator of the engine before mesh was deleted in 2.0: this path is to evaluate on mesh";
-
 /// `e` evaluated by mesh: a world it refuses is the refusal, as the run of a process of its own says it.
 fn handed(e: Eval) -> Result<Eval, Halt> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::mesh::policy(e))) {
