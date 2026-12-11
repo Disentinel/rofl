@@ -184,7 +184,7 @@ attr[ast_ts]("n831fb00e921f476a_f3959d9bc41c", text, "()").
 file[ast_ts]("n54b8898cba1bf7b4_root", "Implicit.swift", swift).
 node[ast_ts]("n54b8898cba1bf7b4_root", swift, source_file, "Implicit.swift").
 line[ast_ts]("n54b8898cba1bf7b4_root", 1).
-last[ast_ts]("n54b8898cba1bf7b4_root", 12).
+last[ast_ts]("n54b8898cba1bf7b4_root", 14).
 child[ast_ts]("n54b8898cba1bf7b4_root", c, 0, "n54b8898cba1bf7b4_6509ed271c54").
 node[ast_ts]("n54b8898cba1bf7b4_6509ed271c54", swift, class_declaration, "Implicit.swift").
 line[ast_ts]("n54b8898cba1bf7b4_6509ed271c54", 1).
@@ -260,418 +260,496 @@ child[ast_ts]("n54b8898cba1bf7b4_d87644bc20ee", c, 0, "n54b8898cba1bf7b4_1dea3c5
 node[ast_ts]("n54b8898cba1bf7b4_1dea3c5cdd99", swift, value_arguments, "Implicit.swift").
 line[ast_ts]("n54b8898cba1bf7b4_1dea3c5cdd99", 1).
 attr[ast_ts]("n54b8898cba1bf7b4_1dea3c5cdd99", text, "()").
-child[ast_ts]("n54b8898cba1bf7b4_root", c, 1, "n54b8898cba1bf7b4_b4f717c9ff99").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 1, "n54b8898cba1bf7b4_b07f358c613f").
+node[ast_ts]("n54b8898cba1bf7b4_b07f358c613f", swift, class_declaration, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_b07f358c613f", 2).
+attr[ast_ts]("n54b8898cba1bf7b4_b07f358c613f", declaration_kind, "enum").
+child[ast_ts]("n54b8898cba1bf7b4_b07f358c613f", name, 0, "n54b8898cba1bf7b4_66a8bc715266").
+node[ast_ts]("n54b8898cba1bf7b4_66a8bc715266", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_66a8bc715266", 2).
+attr[ast_ts]("n54b8898cba1bf7b4_66a8bc715266", text, "Gait").
+child[ast_ts]("n54b8898cba1bf7b4_b07f358c613f", body, 0, "n54b8898cba1bf7b4_737e7e2144fe").
+node[ast_ts]("n54b8898cba1bf7b4_737e7e2144fe", swift, enum_class_body, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_737e7e2144fe", 2).
+child[ast_ts]("n54b8898cba1bf7b4_737e7e2144fe", c, 0, "n54b8898cba1bf7b4_7c9b8ea4e8aa").
+node[ast_ts]("n54b8898cba1bf7b4_7c9b8ea4e8aa", swift, enum_entry, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_7c9b8ea4e8aa", 2).
+child[ast_ts]("n54b8898cba1bf7b4_7c9b8ea4e8aa", name, 0, "n54b8898cba1bf7b4_ce761f2ff074").
+node[ast_ts]("n54b8898cba1bf7b4_ce761f2ff074", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_ce761f2ff074", 2).
+attr[ast_ts]("n54b8898cba1bf7b4_ce761f2ff074", text, "trot").
+child[ast_ts]("n54b8898cba1bf7b4_7c9b8ea4e8aa", data_contents, 0, "n54b8898cba1bf7b4_4d827d6b6881").
+node[ast_ts]("n54b8898cba1bf7b4_4d827d6b6881", swift, enum_type_parameters, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_4d827d6b6881", 2).
+child[ast_ts]("n54b8898cba1bf7b4_4d827d6b6881", name, 0, "n54b8898cba1bf7b4_9ae1e928d9b7").
+node[ast_ts]("n54b8898cba1bf7b4_9ae1e928d9b7", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_9ae1e928d9b7", 2).
+child[ast_ts]("n54b8898cba1bf7b4_9ae1e928d9b7", c, 0, "n54b8898cba1bf7b4_2db6e633b471").
+node[ast_ts]("n54b8898cba1bf7b4_2db6e633b471", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_2db6e633b471", 2).
+attr[ast_ts]("n54b8898cba1bf7b4_2db6e633b471", text, "Int").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 2, "n54b8898cba1bf7b4_b4f717c9ff99").
 node[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", swift, class_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", 2).
+line[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", declaration_kind, "enum").
 child[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", name, 0, "n54b8898cba1bf7b4_26df29a7e648").
 node[ast_ts]("n54b8898cba1bf7b4_26df29a7e648", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_26df29a7e648", 2).
+line[ast_ts]("n54b8898cba1bf7b4_26df29a7e648", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_26df29a7e648", text, "Mode").
 child[ast_ts]("n54b8898cba1bf7b4_b4f717c9ff99", body, 0, "n54b8898cba1bf7b4_4a237542a62f").
 node[ast_ts]("n54b8898cba1bf7b4_4a237542a62f", swift, enum_class_body, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4a237542a62f", 2).
+line[ast_ts]("n54b8898cba1bf7b4_4a237542a62f", 3).
 child[ast_ts]("n54b8898cba1bf7b4_4a237542a62f", c, 0, "n54b8898cba1bf7b4_2b8e1a53a34a").
 node[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", swift, enum_entry, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", 2).
+line[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", 3).
 child[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", name, 0, "n54b8898cba1bf7b4_9d3dce4fece2").
 node[ast_ts]("n54b8898cba1bf7b4_9d3dce4fece2", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9d3dce4fece2", 2).
+line[ast_ts]("n54b8898cba1bf7b4_9d3dce4fece2", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_9d3dce4fece2", text, "fast").
 child[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", data_contents, 0, "n54b8898cba1bf7b4_852adf9d2a13").
 node[ast_ts]("n54b8898cba1bf7b4_852adf9d2a13", swift, enum_type_parameters, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_852adf9d2a13", 2).
+line[ast_ts]("n54b8898cba1bf7b4_852adf9d2a13", 3).
 child[ast_ts]("n54b8898cba1bf7b4_852adf9d2a13", name, 0, "n54b8898cba1bf7b4_4758adb4b9a3").
 node[ast_ts]("n54b8898cba1bf7b4_4758adb4b9a3", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4758adb4b9a3", 2).
+line[ast_ts]("n54b8898cba1bf7b4_4758adb4b9a3", 3).
 child[ast_ts]("n54b8898cba1bf7b4_4758adb4b9a3", c, 0, "n54b8898cba1bf7b4_445080e3073b").
 node[ast_ts]("n54b8898cba1bf7b4_445080e3073b", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_445080e3073b", 2).
+line[ast_ts]("n54b8898cba1bf7b4_445080e3073b", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_445080e3073b", text, "Int").
 child[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", name, 1, "n54b8898cba1bf7b4_cac86a88d576").
 node[ast_ts]("n54b8898cba1bf7b4_cac86a88d576", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_cac86a88d576", 2).
+line[ast_ts]("n54b8898cba1bf7b4_cac86a88d576", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_cac86a88d576", text, "slow").
 child[ast_ts]("n54b8898cba1bf7b4_2b8e1a53a34a", data_contents, 1, "n54b8898cba1bf7b4_5264b7cde607").
 node[ast_ts]("n54b8898cba1bf7b4_5264b7cde607", swift, enum_type_parameters, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_5264b7cde607", 2).
+line[ast_ts]("n54b8898cba1bf7b4_5264b7cde607", 3).
 child[ast_ts]("n54b8898cba1bf7b4_5264b7cde607", name, 0, "n54b8898cba1bf7b4_61a34af4adf2").
 node[ast_ts]("n54b8898cba1bf7b4_61a34af4adf2", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_61a34af4adf2", 2).
+line[ast_ts]("n54b8898cba1bf7b4_61a34af4adf2", 3).
 child[ast_ts]("n54b8898cba1bf7b4_61a34af4adf2", c, 0, "n54b8898cba1bf7b4_eedc9913a62c").
 node[ast_ts]("n54b8898cba1bf7b4_eedc9913a62c", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_eedc9913a62c", 2).
+line[ast_ts]("n54b8898cba1bf7b4_eedc9913a62c", 3).
 attr[ast_ts]("n54b8898cba1bf7b4_eedc9913a62c", text, "Int").
-child[ast_ts]("n54b8898cba1bf7b4_root", c, 2, "n54b8898cba1bf7b4_a77fb377bf05").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 3, "n54b8898cba1bf7b4_a77fb377bf05").
 node[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", swift, function_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", 3).
+line[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", token, "func").
 child[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", name, 0, "n54b8898cba1bf7b4_5e9cdadca26d").
 node[ast_ts]("n54b8898cba1bf7b4_5e9cdadca26d", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_5e9cdadca26d", 3).
+line[ast_ts]("n54b8898cba1bf7b4_5e9cdadca26d", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_5e9cdadca26d", text, "slow").
 child[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", c, 0, "n54b8898cba1bf7b4_dd36c4e9cfa1").
 node[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", swift, parameter, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", 3).
+line[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", 4).
 child[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", external_name, 0, "n54b8898cba1bf7b4_aa1698e881ce").
 node[ast_ts]("n54b8898cba1bf7b4_aa1698e881ce", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_aa1698e881ce", 3).
+line[ast_ts]("n54b8898cba1bf7b4_aa1698e881ce", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_aa1698e881ce", text, "_").
 child[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", name, 0, "n54b8898cba1bf7b4_f0d1a4b973b7").
 node[ast_ts]("n54b8898cba1bf7b4_f0d1a4b973b7", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_f0d1a4b973b7", 3).
+line[ast_ts]("n54b8898cba1bf7b4_f0d1a4b973b7", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_f0d1a4b973b7", text, "n").
 child[ast_ts]("n54b8898cba1bf7b4_dd36c4e9cfa1", name, 1, "n54b8898cba1bf7b4_9fd0973bf4b6").
 node[ast_ts]("n54b8898cba1bf7b4_9fd0973bf4b6", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9fd0973bf4b6", 3).
+line[ast_ts]("n54b8898cba1bf7b4_9fd0973bf4b6", 4).
 child[ast_ts]("n54b8898cba1bf7b4_9fd0973bf4b6", c, 0, "n54b8898cba1bf7b4_f4be18774ccd").
 node[ast_ts]("n54b8898cba1bf7b4_f4be18774ccd", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_f4be18774ccd", 3).
+line[ast_ts]("n54b8898cba1bf7b4_f4be18774ccd", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_f4be18774ccd", text, "Int").
 child[ast_ts]("n54b8898cba1bf7b4_a77fb377bf05", body, 0, "n54b8898cba1bf7b4_5554af4f3a9d").
 node[ast_ts]("n54b8898cba1bf7b4_5554af4f3a9d", swift, function_body, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_5554af4f3a9d", 3).
+line[ast_ts]("n54b8898cba1bf7b4_5554af4f3a9d", 4).
 attr[ast_ts]("n54b8898cba1bf7b4_5554af4f3a9d", text, "{}").
-child[ast_ts]("n54b8898cba1bf7b4_root", c, 3, "n54b8898cba1bf7b4_341a5f09f76c").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 4, "n54b8898cba1bf7b4_341a5f09f76c").
 node[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", swift, function_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", 4).
+line[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", token, "func").
 child[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", name, 0, "n54b8898cba1bf7b4_cae099cb86f6").
 node[ast_ts]("n54b8898cba1bf7b4_cae099cb86f6", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_cae099cb86f6", 4).
+line[ast_ts]("n54b8898cba1bf7b4_cae099cb86f6", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_cae099cb86f6", text, "apply").
 child[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", c, 0, "n54b8898cba1bf7b4_8b66938939c1").
 node[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", swift, parameter, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", 4).
+line[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", 5).
 child[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", external_name, 0, "n54b8898cba1bf7b4_7ec55b7ab154").
 node[ast_ts]("n54b8898cba1bf7b4_7ec55b7ab154", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_7ec55b7ab154", 4).
+line[ast_ts]("n54b8898cba1bf7b4_7ec55b7ab154", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_7ec55b7ab154", text, "_").
 child[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", name, 0, "n54b8898cba1bf7b4_164212d5c4fa").
 node[ast_ts]("n54b8898cba1bf7b4_164212d5c4fa", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_164212d5c4fa", 4).
+line[ast_ts]("n54b8898cba1bf7b4_164212d5c4fa", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_164212d5c4fa", text, "l").
 child[ast_ts]("n54b8898cba1bf7b4_8b66938939c1", name, 1, "n54b8898cba1bf7b4_4822aca76c7c").
 node[ast_ts]("n54b8898cba1bf7b4_4822aca76c7c", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4822aca76c7c", 4).
+line[ast_ts]("n54b8898cba1bf7b4_4822aca76c7c", 5).
 child[ast_ts]("n54b8898cba1bf7b4_4822aca76c7c", c, 0, "n54b8898cba1bf7b4_b9b2e9439870").
 node[ast_ts]("n54b8898cba1bf7b4_b9b2e9439870", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b9b2e9439870", 4).
+line[ast_ts]("n54b8898cba1bf7b4_b9b2e9439870", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_b9b2e9439870", text, "Level").
 child[ast_ts]("n54b8898cba1bf7b4_341a5f09f76c", body, 0, "n54b8898cba1bf7b4_696348495bb7").
 node[ast_ts]("n54b8898cba1bf7b4_696348495bb7", swift, function_body, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_696348495bb7", 4).
+line[ast_ts]("n54b8898cba1bf7b4_696348495bb7", 5).
 attr[ast_ts]("n54b8898cba1bf7b4_696348495bb7", text, "{}").
-child[ast_ts]("n54b8898cba1bf7b4_root", c, 4, "n54b8898cba1bf7b4_6ef1c5c11b51").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 5, "n54b8898cba1bf7b4_6ef1c5c11b51").
 node[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", swift, function_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", 5).
+line[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", token, "func").
 child[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", name, 0, "n54b8898cba1bf7b4_9cbf6f8fe8e3").
 node[ast_ts]("n54b8898cba1bf7b4_9cbf6f8fe8e3", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9cbf6f8fe8e3", 5).
+line[ast_ts]("n54b8898cba1bf7b4_9cbf6f8fe8e3", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_9cbf6f8fe8e3", text, "ready").
 child[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", c, 0, "n54b8898cba1bf7b4_389109341f73").
 node[ast_ts]("n54b8898cba1bf7b4_389109341f73", swift, parameter, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_389109341f73", 5).
+line[ast_ts]("n54b8898cba1bf7b4_389109341f73", 6).
 child[ast_ts]("n54b8898cba1bf7b4_389109341f73", external_name, 0, "n54b8898cba1bf7b4_dee680bd70f7").
 node[ast_ts]("n54b8898cba1bf7b4_dee680bd70f7", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_dee680bd70f7", 5).
+line[ast_ts]("n54b8898cba1bf7b4_dee680bd70f7", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_dee680bd70f7", text, "_").
 child[ast_ts]("n54b8898cba1bf7b4_389109341f73", name, 0, "n54b8898cba1bf7b4_6cb7412d3d9c").
 node[ast_ts]("n54b8898cba1bf7b4_6cb7412d3d9c", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_6cb7412d3d9c", 5).
+line[ast_ts]("n54b8898cba1bf7b4_6cb7412d3d9c", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_6cb7412d3d9c", text, "n").
 child[ast_ts]("n54b8898cba1bf7b4_389109341f73", name, 1, "n54b8898cba1bf7b4_033c80ab4b5b").
 node[ast_ts]("n54b8898cba1bf7b4_033c80ab4b5b", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_033c80ab4b5b", 5).
+line[ast_ts]("n54b8898cba1bf7b4_033c80ab4b5b", 6).
 child[ast_ts]("n54b8898cba1bf7b4_033c80ab4b5b", c, 0, "n54b8898cba1bf7b4_83f90b9b9ad8").
 node[ast_ts]("n54b8898cba1bf7b4_83f90b9b9ad8", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_83f90b9b9ad8", 5).
+line[ast_ts]("n54b8898cba1bf7b4_83f90b9b9ad8", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_83f90b9b9ad8", text, "Int").
 child[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", name, 1, "n54b8898cba1bf7b4_6c5749bed26d").
 node[ast_ts]("n54b8898cba1bf7b4_6c5749bed26d", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_6c5749bed26d", 5).
+line[ast_ts]("n54b8898cba1bf7b4_6c5749bed26d", 6).
 child[ast_ts]("n54b8898cba1bf7b4_6c5749bed26d", c, 0, "n54b8898cba1bf7b4_f63694c7e681").
 node[ast_ts]("n54b8898cba1bf7b4_f63694c7e681", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_f63694c7e681", 5).
+line[ast_ts]("n54b8898cba1bf7b4_f63694c7e681", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_f63694c7e681", text, "Bool").
 child[ast_ts]("n54b8898cba1bf7b4_6ef1c5c11b51", body, 0, "n54b8898cba1bf7b4_7581c7fc26a3").
 node[ast_ts]("n54b8898cba1bf7b4_7581c7fc26a3", swift, function_body, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_7581c7fc26a3", 5).
+line[ast_ts]("n54b8898cba1bf7b4_7581c7fc26a3", 6).
 child[ast_ts]("n54b8898cba1bf7b4_7581c7fc26a3", c, 0, "n54b8898cba1bf7b4_65080f05bcaf").
 node[ast_ts]("n54b8898cba1bf7b4_65080f05bcaf", swift, statements, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_65080f05bcaf", 5).
+line[ast_ts]("n54b8898cba1bf7b4_65080f05bcaf", 6).
 child[ast_ts]("n54b8898cba1bf7b4_65080f05bcaf", c, 0, "n54b8898cba1bf7b4_e0adce7813b0").
 node[ast_ts]("n54b8898cba1bf7b4_e0adce7813b0", swift, control_transfer_statement, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_e0adce7813b0", 5).
+line[ast_ts]("n54b8898cba1bf7b4_e0adce7813b0", 6).
 child[ast_ts]("n54b8898cba1bf7b4_e0adce7813b0", result, 0, "n54b8898cba1bf7b4_4ca95a203115").
 node[ast_ts]("n54b8898cba1bf7b4_4ca95a203115", swift, boolean_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4ca95a203115", 5).
+line[ast_ts]("n54b8898cba1bf7b4_4ca95a203115", 6).
 attr[ast_ts]("n54b8898cba1bf7b4_4ca95a203115", text, "true").
 attr[ast_ts]("n54b8898cba1bf7b4_4ca95a203115", token, "true").
-child[ast_ts]("n54b8898cba1bf7b4_root", c, 5, "n54b8898cba1bf7b4_8bf3f2b2aed1").
+child[ast_ts]("n54b8898cba1bf7b4_root", c, 6, "n54b8898cba1bf7b4_8bf3f2b2aed1").
 node[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", swift, function_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", 6).
-last[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", 12).
+line[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", 7).
+last[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", 14).
 attr[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", token, "func").
 child[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", name, 0, "n54b8898cba1bf7b4_446902f6bfdd").
 node[ast_ts]("n54b8898cba1bf7b4_446902f6bfdd", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_446902f6bfdd", 6).
+line[ast_ts]("n54b8898cba1bf7b4_446902f6bfdd", 7).
 attr[ast_ts]("n54b8898cba1bf7b4_446902f6bfdd", text, "use").
 child[ast_ts]("n54b8898cba1bf7b4_8bf3f2b2aed1", body, 0, "n54b8898cba1bf7b4_b4ec8fb5f332").
 node[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", swift, function_body, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", 6).
-last[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", 12).
-child[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", c, 0, "n54b8898cba1bf7b4_b7e98ea2cb79").
-node[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", swift, statements, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", 7).
-last[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", 11).
-child[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", c, 0, "n54b8898cba1bf7b4_0dc91422f4b0").
-node[ast_ts]("n54b8898cba1bf7b4_0dc91422f4b0", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_0dc91422f4b0", 7).
-child[ast_ts]("n54b8898cba1bf7b4_0dc91422f4b0", c, 0, "n54b8898cba1bf7b4_9d2389216fd8").
-node[ast_ts]("n54b8898cba1bf7b4_9d2389216fd8", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9d2389216fd8", 7).
-attr[ast_ts]("n54b8898cba1bf7b4_9d2389216fd8", text, "apply").
-child[ast_ts]("n54b8898cba1bf7b4_0dc91422f4b0", c, 1, "n54b8898cba1bf7b4_88f086ee1e7e").
-node[ast_ts]("n54b8898cba1bf7b4_88f086ee1e7e", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_88f086ee1e7e", 7).
-child[ast_ts]("n54b8898cba1bf7b4_88f086ee1e7e", c, 0, "n54b8898cba1bf7b4_8ea5362f5bf9").
-node[ast_ts]("n54b8898cba1bf7b4_8ea5362f5bf9", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_8ea5362f5bf9", 7).
-child[ast_ts]("n54b8898cba1bf7b4_8ea5362f5bf9", c, 0, "n54b8898cba1bf7b4_04409163c9de").
-node[ast_ts]("n54b8898cba1bf7b4_04409163c9de", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_04409163c9de", 7).
-child[ast_ts]("n54b8898cba1bf7b4_04409163c9de", value, 0, "n54b8898cba1bf7b4_9b90408647aa").
-node[ast_ts]("n54b8898cba1bf7b4_9b90408647aa", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9b90408647aa", 7).
-child[ast_ts]("n54b8898cba1bf7b4_9b90408647aa", c, 0, "n54b8898cba1bf7b4_555fb3311b31").
-node[ast_ts]("n54b8898cba1bf7b4_555fb3311b31", swift, prefix_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_555fb3311b31", 7).
-attr[ast_ts]("n54b8898cba1bf7b4_555fb3311b31", operation, ".").
-child[ast_ts]("n54b8898cba1bf7b4_555fb3311b31", target, 0, "n54b8898cba1bf7b4_01bf5c44e70c").
-node[ast_ts]("n54b8898cba1bf7b4_01bf5c44e70c", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_01bf5c44e70c", 7).
-attr[ast_ts]("n54b8898cba1bf7b4_01bf5c44e70c", text, "tuned").
-child[ast_ts]("n54b8898cba1bf7b4_9b90408647aa", c, 1, "n54b8898cba1bf7b4_e72de61a8929").
-node[ast_ts]("n54b8898cba1bf7b4_e72de61a8929", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_e72de61a8929", 7).
-child[ast_ts]("n54b8898cba1bf7b4_e72de61a8929", c, 0, "n54b8898cba1bf7b4_92bfe9d02de9").
-node[ast_ts]("n54b8898cba1bf7b4_92bfe9d02de9", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_92bfe9d02de9", 7).
-child[ast_ts]("n54b8898cba1bf7b4_92bfe9d02de9", c, 0, "n54b8898cba1bf7b4_fae83d96e6fa").
-node[ast_ts]("n54b8898cba1bf7b4_fae83d96e6fa", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_fae83d96e6fa", 7).
-child[ast_ts]("n54b8898cba1bf7b4_fae83d96e6fa", value, 0, "n54b8898cba1bf7b4_49d7e89da59e").
-node[ast_ts]("n54b8898cba1bf7b4_49d7e89da59e", swift, integer_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_49d7e89da59e", 7).
-attr[ast_ts]("n54b8898cba1bf7b4_49d7e89da59e", text, "1").
-child[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", c, 1, "n54b8898cba1bf7b4_4fc67d3fcc9f").
-node[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", swift, property_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", 8).
-child[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", c, 0, "n54b8898cba1bf7b4_4b16f4ba4112").
-node[ast_ts]("n54b8898cba1bf7b4_4b16f4ba4112", swift, value_binding_pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4b16f4ba4112", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_4b16f4ba4112", text, "let").
-attr[ast_ts]("n54b8898cba1bf7b4_4b16f4ba4112", mutability, "let").
-child[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", name, 0, "n54b8898cba1bf7b4_e762b8890e43").
-node[ast_ts]("n54b8898cba1bf7b4_e762b8890e43", swift, pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_e762b8890e43", 8).
-child[ast_ts]("n54b8898cba1bf7b4_e762b8890e43", bound_identifier, 0, "n54b8898cba1bf7b4_e59da357af8d").
-node[ast_ts]("n54b8898cba1bf7b4_e59da357af8d", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_e59da357af8d", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_e59da357af8d", text, "r").
-child[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", c, 1, "n54b8898cba1bf7b4_f640a6df7ba5").
-node[ast_ts]("n54b8898cba1bf7b4_f640a6df7ba5", swift, type_annotation, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_f640a6df7ba5", 8).
-child[ast_ts]("n54b8898cba1bf7b4_f640a6df7ba5", name, 0, "n54b8898cba1bf7b4_848405ca2943").
-node[ast_ts]("n54b8898cba1bf7b4_848405ca2943", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_848405ca2943", 8).
-child[ast_ts]("n54b8898cba1bf7b4_848405ca2943", c, 0, "n54b8898cba1bf7b4_ab66c6ca667d").
-node[ast_ts]("n54b8898cba1bf7b4_ab66c6ca667d", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_ab66c6ca667d", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_ab66c6ca667d", text, "Result").
-child[ast_ts]("n54b8898cba1bf7b4_848405ca2943", c, 1, "n54b8898cba1bf7b4_ff6496968b06").
-node[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", swift, type_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", token, "<").
-child[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", name, 0, "n54b8898cba1bf7b4_943b4b0b06cd").
-node[ast_ts]("n54b8898cba1bf7b4_943b4b0b06cd", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_943b4b0b06cd", 8).
-child[ast_ts]("n54b8898cba1bf7b4_943b4b0b06cd", c, 0, "n54b8898cba1bf7b4_374edee791cc").
-node[ast_ts]("n54b8898cba1bf7b4_374edee791cc", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_374edee791cc", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_374edee791cc", text, "Int").
-child[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", name, 1, "n54b8898cba1bf7b4_d37b38da8cdf").
-node[ast_ts]("n54b8898cba1bf7b4_d37b38da8cdf", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_d37b38da8cdf", 8).
-child[ast_ts]("n54b8898cba1bf7b4_d37b38da8cdf", c, 0, "n54b8898cba1bf7b4_02cb8ff37d68").
-node[ast_ts]("n54b8898cba1bf7b4_02cb8ff37d68", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_02cb8ff37d68", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_02cb8ff37d68", text, "Error").
-attr[ast_ts]("n54b8898cba1bf7b4_ff6496968b06", token, ">").
-attr[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", token, "=").
-child[ast_ts]("n54b8898cba1bf7b4_4fc67d3fcc9f", value, 0, "n54b8898cba1bf7b4_0bc05719dedf").
-node[ast_ts]("n54b8898cba1bf7b4_0bc05719dedf", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_0bc05719dedf", 8).
-child[ast_ts]("n54b8898cba1bf7b4_0bc05719dedf", c, 0, "n54b8898cba1bf7b4_2f108152a1ad").
-node[ast_ts]("n54b8898cba1bf7b4_2f108152a1ad", swift, prefix_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_2f108152a1ad", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_2f108152a1ad", operation, ".").
-child[ast_ts]("n54b8898cba1bf7b4_2f108152a1ad", target, 0, "n54b8898cba1bf7b4_0f001124e1cd").
-node[ast_ts]("n54b8898cba1bf7b4_0f001124e1cd", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_0f001124e1cd", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_0f001124e1cd", text, "success").
-child[ast_ts]("n54b8898cba1bf7b4_0bc05719dedf", c, 1, "n54b8898cba1bf7b4_93719e03d5ec").
-node[ast_ts]("n54b8898cba1bf7b4_93719e03d5ec", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_93719e03d5ec", 8).
-child[ast_ts]("n54b8898cba1bf7b4_93719e03d5ec", c, 0, "n54b8898cba1bf7b4_85f957f3bf38").
-node[ast_ts]("n54b8898cba1bf7b4_85f957f3bf38", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_85f957f3bf38", 8).
-child[ast_ts]("n54b8898cba1bf7b4_85f957f3bf38", c, 0, "n54b8898cba1bf7b4_7ab5d1ce2f99").
-node[ast_ts]("n54b8898cba1bf7b4_7ab5d1ce2f99", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_7ab5d1ce2f99", 8).
-child[ast_ts]("n54b8898cba1bf7b4_7ab5d1ce2f99", value, 0, "n54b8898cba1bf7b4_27aa11984d18").
-node[ast_ts]("n54b8898cba1bf7b4_27aa11984d18", swift, integer_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_27aa11984d18", 8).
-attr[ast_ts]("n54b8898cba1bf7b4_27aa11984d18", text, "1").
-child[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", c, 2, "n54b8898cba1bf7b4_369621577f86").
-node[ast_ts]("n54b8898cba1bf7b4_369621577f86", swift, property_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_369621577f86", 9).
-child[ast_ts]("n54b8898cba1bf7b4_369621577f86", c, 0, "n54b8898cba1bf7b4_c5984ddf21be").
-node[ast_ts]("n54b8898cba1bf7b4_c5984ddf21be", swift, value_binding_pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_c5984ddf21be", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_c5984ddf21be", text, "let").
-attr[ast_ts]("n54b8898cba1bf7b4_c5984ddf21be", mutability, "let").
-child[ast_ts]("n54b8898cba1bf7b4_369621577f86", name, 0, "n54b8898cba1bf7b4_fc64fc7e05ce").
-node[ast_ts]("n54b8898cba1bf7b4_fc64fc7e05ce", swift, pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_fc64fc7e05ce", 9).
-child[ast_ts]("n54b8898cba1bf7b4_fc64fc7e05ce", bound_identifier, 0, "n54b8898cba1bf7b4_9cb4984eac7a").
-node[ast_ts]("n54b8898cba1bf7b4_9cb4984eac7a", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9cb4984eac7a", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_9cb4984eac7a", text, "m").
-child[ast_ts]("n54b8898cba1bf7b4_369621577f86", c, 1, "n54b8898cba1bf7b4_06e9a5171d6c").
-node[ast_ts]("n54b8898cba1bf7b4_06e9a5171d6c", swift, type_annotation, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_06e9a5171d6c", 9).
-child[ast_ts]("n54b8898cba1bf7b4_06e9a5171d6c", name, 0, "n54b8898cba1bf7b4_215eb0bd9cdf").
-node[ast_ts]("n54b8898cba1bf7b4_215eb0bd9cdf", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_215eb0bd9cdf", 9).
-child[ast_ts]("n54b8898cba1bf7b4_215eb0bd9cdf", c, 0, "n54b8898cba1bf7b4_9a4d4b58f57c").
-node[ast_ts]("n54b8898cba1bf7b4_9a4d4b58f57c", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_9a4d4b58f57c", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_9a4d4b58f57c", text, "Mode").
-attr[ast_ts]("n54b8898cba1bf7b4_369621577f86", token, "=").
-child[ast_ts]("n54b8898cba1bf7b4_369621577f86", value, 0, "n54b8898cba1bf7b4_ffe207384528").
-node[ast_ts]("n54b8898cba1bf7b4_ffe207384528", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_ffe207384528", 9).
-child[ast_ts]("n54b8898cba1bf7b4_ffe207384528", c, 0, "n54b8898cba1bf7b4_ca2204e1dc73").
-node[ast_ts]("n54b8898cba1bf7b4_ca2204e1dc73", swift, prefix_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_ca2204e1dc73", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_ca2204e1dc73", operation, ".").
-child[ast_ts]("n54b8898cba1bf7b4_ca2204e1dc73", target, 0, "n54b8898cba1bf7b4_4b511c405449").
-node[ast_ts]("n54b8898cba1bf7b4_4b511c405449", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_4b511c405449", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_4b511c405449", text, "fast").
-child[ast_ts]("n54b8898cba1bf7b4_ffe207384528", c, 1, "n54b8898cba1bf7b4_a072e182400b").
-node[ast_ts]("n54b8898cba1bf7b4_a072e182400b", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_a072e182400b", 9).
-child[ast_ts]("n54b8898cba1bf7b4_a072e182400b", c, 0, "n54b8898cba1bf7b4_b44eed05aa1b").
-node[ast_ts]("n54b8898cba1bf7b4_b44eed05aa1b", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b44eed05aa1b", 9).
-child[ast_ts]("n54b8898cba1bf7b4_b44eed05aa1b", c, 0, "n54b8898cba1bf7b4_2bfc6f7df5c0").
-node[ast_ts]("n54b8898cba1bf7b4_2bfc6f7df5c0", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_2bfc6f7df5c0", 9).
-child[ast_ts]("n54b8898cba1bf7b4_2bfc6f7df5c0", value, 0, "n54b8898cba1bf7b4_041b3f3e8507").
-node[ast_ts]("n54b8898cba1bf7b4_041b3f3e8507", swift, integer_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_041b3f3e8507", 9).
-attr[ast_ts]("n54b8898cba1bf7b4_041b3f3e8507", text, "2").
-child[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", c, 3, "n54b8898cba1bf7b4_d51e011c4323").
-node[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", swift, property_declaration, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", 10).
-child[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", c, 0, "n54b8898cba1bf7b4_0474715716f2").
-node[ast_ts]("n54b8898cba1bf7b4_0474715716f2", swift, value_binding_pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_0474715716f2", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_0474715716f2", text, "let").
-attr[ast_ts]("n54b8898cba1bf7b4_0474715716f2", mutability, "let").
-child[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", name, 0, "n54b8898cba1bf7b4_d23c24240792").
-node[ast_ts]("n54b8898cba1bf7b4_d23c24240792", swift, pattern, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_d23c24240792", 10).
-child[ast_ts]("n54b8898cba1bf7b4_d23c24240792", bound_identifier, 0, "n54b8898cba1bf7b4_402882e01945").
-node[ast_ts]("n54b8898cba1bf7b4_402882e01945", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_402882e01945", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_402882e01945", text, "s").
-child[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", c, 1, "n54b8898cba1bf7b4_b9e2c1499d70").
-node[ast_ts]("n54b8898cba1bf7b4_b9e2c1499d70", swift, type_annotation, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_b9e2c1499d70", 10).
-child[ast_ts]("n54b8898cba1bf7b4_b9e2c1499d70", name, 0, "n54b8898cba1bf7b4_11ac6ad72406").
-node[ast_ts]("n54b8898cba1bf7b4_11ac6ad72406", swift, user_type, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_11ac6ad72406", 10).
-child[ast_ts]("n54b8898cba1bf7b4_11ac6ad72406", c, 0, "n54b8898cba1bf7b4_0618ade156c3").
-node[ast_ts]("n54b8898cba1bf7b4_0618ade156c3", swift, type_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_0618ade156c3", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_0618ade156c3", text, "Mode").
-attr[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", token, "=").
-child[ast_ts]("n54b8898cba1bf7b4_d51e011c4323", value, 0, "n54b8898cba1bf7b4_aabe3391b6e9").
-node[ast_ts]("n54b8898cba1bf7b4_aabe3391b6e9", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_aabe3391b6e9", 10).
-child[ast_ts]("n54b8898cba1bf7b4_aabe3391b6e9", c, 0, "n54b8898cba1bf7b4_77afdad968ea").
-node[ast_ts]("n54b8898cba1bf7b4_77afdad968ea", swift, prefix_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_77afdad968ea", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_77afdad968ea", operation, ".").
-child[ast_ts]("n54b8898cba1bf7b4_77afdad968ea", target, 0, "n54b8898cba1bf7b4_156f9741fb71").
-node[ast_ts]("n54b8898cba1bf7b4_156f9741fb71", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_156f9741fb71", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_156f9741fb71", text, "slow").
-child[ast_ts]("n54b8898cba1bf7b4_aabe3391b6e9", c, 1, "n54b8898cba1bf7b4_27047230c61f").
-node[ast_ts]("n54b8898cba1bf7b4_27047230c61f", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_27047230c61f", 10).
-child[ast_ts]("n54b8898cba1bf7b4_27047230c61f", c, 0, "n54b8898cba1bf7b4_32e3028884ff").
-node[ast_ts]("n54b8898cba1bf7b4_32e3028884ff", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_32e3028884ff", 10).
-child[ast_ts]("n54b8898cba1bf7b4_32e3028884ff", c, 0, "n54b8898cba1bf7b4_2f290f0976d7").
-node[ast_ts]("n54b8898cba1bf7b4_2f290f0976d7", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_2f290f0976d7", 10).
-child[ast_ts]("n54b8898cba1bf7b4_2f290f0976d7", value, 0, "n54b8898cba1bf7b4_f1f480f7629f").
-node[ast_ts]("n54b8898cba1bf7b4_f1f480f7629f", swift, integer_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_f1f480f7629f", 10).
-attr[ast_ts]("n54b8898cba1bf7b4_f1f480f7629f", text, "3").
-child[ast_ts]("n54b8898cba1bf7b4_b7e98ea2cb79", c, 4, "n54b8898cba1bf7b4_d3dc0af421d0").
-node[ast_ts]("n54b8898cba1bf7b4_d3dc0af421d0", swift, if_statement, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_d3dc0af421d0", 11).
-child[ast_ts]("n54b8898cba1bf7b4_d3dc0af421d0", condition, 0, "n54b8898cba1bf7b4_a381b8143efe").
-node[ast_ts]("n54b8898cba1bf7b4_a381b8143efe", swift, call_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_a381b8143efe", 11).
-child[ast_ts]("n54b8898cba1bf7b4_a381b8143efe", c, 0, "n54b8898cba1bf7b4_8fc379735de9").
-node[ast_ts]("n54b8898cba1bf7b4_8fc379735de9", swift, prefix_expression, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_8fc379735de9", 11).
-child[ast_ts]("n54b8898cba1bf7b4_8fc379735de9", operation, 0, "n54b8898cba1bf7b4_190b1229d006").
-node[ast_ts]("n54b8898cba1bf7b4_190b1229d006", swift, bang, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_190b1229d006", 11).
-attr[ast_ts]("n54b8898cba1bf7b4_190b1229d006", text, "!").
-child[ast_ts]("n54b8898cba1bf7b4_8fc379735de9", target, 0, "n54b8898cba1bf7b4_d8e1295c9629").
-node[ast_ts]("n54b8898cba1bf7b4_d8e1295c9629", swift, simple_identifier, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_d8e1295c9629", 11).
-attr[ast_ts]("n54b8898cba1bf7b4_d8e1295c9629", text, "ready").
-child[ast_ts]("n54b8898cba1bf7b4_a381b8143efe", c, 1, "n54b8898cba1bf7b4_54d8dddc2b6b").
-node[ast_ts]("n54b8898cba1bf7b4_54d8dddc2b6b", swift, call_suffix, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_54d8dddc2b6b", 11).
-child[ast_ts]("n54b8898cba1bf7b4_54d8dddc2b6b", c, 0, "n54b8898cba1bf7b4_a6978c1c9b48").
-node[ast_ts]("n54b8898cba1bf7b4_a6978c1c9b48", swift, value_arguments, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_a6978c1c9b48", 11).
-child[ast_ts]("n54b8898cba1bf7b4_a6978c1c9b48", c, 0, "n54b8898cba1bf7b4_00c9b9ce501e").
-node[ast_ts]("n54b8898cba1bf7b4_00c9b9ce501e", swift, value_argument, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_00c9b9ce501e", 11).
-child[ast_ts]("n54b8898cba1bf7b4_00c9b9ce501e", value, 0, "n54b8898cba1bf7b4_231f59b596de").
-node[ast_ts]("n54b8898cba1bf7b4_231f59b596de", swift, integer_literal, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_231f59b596de", 11).
-attr[ast_ts]("n54b8898cba1bf7b4_231f59b596de", text, "1").
-child[ast_ts]("n54b8898cba1bf7b4_d3dc0af421d0", c, 0, "n54b8898cba1bf7b4_862e10053def").
-node[ast_ts]("n54b8898cba1bf7b4_862e10053def", swift, statements, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_862e10053def", 11).
-child[ast_ts]("n54b8898cba1bf7b4_862e10053def", c, 0, "n54b8898cba1bf7b4_ef577a44f87d").
-node[ast_ts]("n54b8898cba1bf7b4_ef577a44f87d", swift, control_transfer_statement, "Implicit.swift").
-line[ast_ts]("n54b8898cba1bf7b4_ef577a44f87d", 11).
-attr[ast_ts]("n54b8898cba1bf7b4_ef577a44f87d", text, "return").
+line[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", 7).
+last[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", 14).
+child[ast_ts]("n54b8898cba1bf7b4_b4ec8fb5f332", c, 0, "n54b8898cba1bf7b4_a8214a9661e3").
+node[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", swift, statements, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", 8).
+last[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", 13).
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 0, "n54b8898cba1bf7b4_fb4c1971b77b").
+node[ast_ts]("n54b8898cba1bf7b4_fb4c1971b77b", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_fb4c1971b77b", 8).
+child[ast_ts]("n54b8898cba1bf7b4_fb4c1971b77b", c, 0, "n54b8898cba1bf7b4_b01d1d1e82d8").
+node[ast_ts]("n54b8898cba1bf7b4_b01d1d1e82d8", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_b01d1d1e82d8", 8).
+attr[ast_ts]("n54b8898cba1bf7b4_b01d1d1e82d8", text, "apply").
+child[ast_ts]("n54b8898cba1bf7b4_fb4c1971b77b", c, 1, "n54b8898cba1bf7b4_1ccc282bc97e").
+node[ast_ts]("n54b8898cba1bf7b4_1ccc282bc97e", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_1ccc282bc97e", 8).
+child[ast_ts]("n54b8898cba1bf7b4_1ccc282bc97e", c, 0, "n54b8898cba1bf7b4_cdc1877ca555").
+node[ast_ts]("n54b8898cba1bf7b4_cdc1877ca555", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_cdc1877ca555", 8).
+child[ast_ts]("n54b8898cba1bf7b4_cdc1877ca555", c, 0, "n54b8898cba1bf7b4_7160463e2988").
+node[ast_ts]("n54b8898cba1bf7b4_7160463e2988", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_7160463e2988", 8).
+child[ast_ts]("n54b8898cba1bf7b4_7160463e2988", value, 0, "n54b8898cba1bf7b4_2b4d6b71ff55").
+node[ast_ts]("n54b8898cba1bf7b4_2b4d6b71ff55", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_2b4d6b71ff55", 8).
+child[ast_ts]("n54b8898cba1bf7b4_2b4d6b71ff55", c, 0, "n54b8898cba1bf7b4_e5899c717074").
+node[ast_ts]("n54b8898cba1bf7b4_e5899c717074", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e5899c717074", 8).
+attr[ast_ts]("n54b8898cba1bf7b4_e5899c717074", operation, ".").
+child[ast_ts]("n54b8898cba1bf7b4_e5899c717074", target, 0, "n54b8898cba1bf7b4_3c7703525bc8").
+node[ast_ts]("n54b8898cba1bf7b4_3c7703525bc8", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3c7703525bc8", 8).
+attr[ast_ts]("n54b8898cba1bf7b4_3c7703525bc8", text, "tuned").
+child[ast_ts]("n54b8898cba1bf7b4_2b4d6b71ff55", c, 1, "n54b8898cba1bf7b4_9e91b1dcfe14").
+node[ast_ts]("n54b8898cba1bf7b4_9e91b1dcfe14", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_9e91b1dcfe14", 8).
+child[ast_ts]("n54b8898cba1bf7b4_9e91b1dcfe14", c, 0, "n54b8898cba1bf7b4_c877fcad7cdc").
+node[ast_ts]("n54b8898cba1bf7b4_c877fcad7cdc", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_c877fcad7cdc", 8).
+child[ast_ts]("n54b8898cba1bf7b4_c877fcad7cdc", c, 0, "n54b8898cba1bf7b4_bcab75d0fe2f").
+node[ast_ts]("n54b8898cba1bf7b4_bcab75d0fe2f", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_bcab75d0fe2f", 8).
+child[ast_ts]("n54b8898cba1bf7b4_bcab75d0fe2f", value, 0, "n54b8898cba1bf7b4_b00dd39332ef").
+node[ast_ts]("n54b8898cba1bf7b4_b00dd39332ef", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_b00dd39332ef", 8).
+attr[ast_ts]("n54b8898cba1bf7b4_b00dd39332ef", text, "1").
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 1, "n54b8898cba1bf7b4_6f9c34e1d610").
+node[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", swift, property_declaration, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", 9).
+child[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", c, 0, "n54b8898cba1bf7b4_c8a6193714a8").
+node[ast_ts]("n54b8898cba1bf7b4_c8a6193714a8", swift, value_binding_pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_c8a6193714a8", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_c8a6193714a8", text, "let").
+attr[ast_ts]("n54b8898cba1bf7b4_c8a6193714a8", mutability, "let").
+child[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", name, 0, "n54b8898cba1bf7b4_7d5ebc88ab39").
+node[ast_ts]("n54b8898cba1bf7b4_7d5ebc88ab39", swift, pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_7d5ebc88ab39", 9).
+child[ast_ts]("n54b8898cba1bf7b4_7d5ebc88ab39", bound_identifier, 0, "n54b8898cba1bf7b4_f631cfb198bb").
+node[ast_ts]("n54b8898cba1bf7b4_f631cfb198bb", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_f631cfb198bb", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_f631cfb198bb", text, "r").
+child[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", c, 1, "n54b8898cba1bf7b4_dc8092f34387").
+node[ast_ts]("n54b8898cba1bf7b4_dc8092f34387", swift, type_annotation, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_dc8092f34387", 9).
+child[ast_ts]("n54b8898cba1bf7b4_dc8092f34387", name, 0, "n54b8898cba1bf7b4_273d270418c2").
+node[ast_ts]("n54b8898cba1bf7b4_273d270418c2", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_273d270418c2", 9).
+child[ast_ts]("n54b8898cba1bf7b4_273d270418c2", c, 0, "n54b8898cba1bf7b4_09e259e074bd").
+node[ast_ts]("n54b8898cba1bf7b4_09e259e074bd", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_09e259e074bd", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_09e259e074bd", text, "Result").
+child[ast_ts]("n54b8898cba1bf7b4_273d270418c2", c, 1, "n54b8898cba1bf7b4_e12c0314a246").
+node[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", swift, type_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", token, "<").
+child[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", name, 0, "n54b8898cba1bf7b4_52f163e1a017").
+node[ast_ts]("n54b8898cba1bf7b4_52f163e1a017", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_52f163e1a017", 9).
+child[ast_ts]("n54b8898cba1bf7b4_52f163e1a017", c, 0, "n54b8898cba1bf7b4_9c066c8b0b13").
+node[ast_ts]("n54b8898cba1bf7b4_9c066c8b0b13", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_9c066c8b0b13", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_9c066c8b0b13", text, "Int").
+child[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", name, 1, "n54b8898cba1bf7b4_49478cd2e859").
+node[ast_ts]("n54b8898cba1bf7b4_49478cd2e859", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_49478cd2e859", 9).
+child[ast_ts]("n54b8898cba1bf7b4_49478cd2e859", c, 0, "n54b8898cba1bf7b4_2efe60d1cbad").
+node[ast_ts]("n54b8898cba1bf7b4_2efe60d1cbad", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_2efe60d1cbad", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_2efe60d1cbad", text, "Error").
+attr[ast_ts]("n54b8898cba1bf7b4_e12c0314a246", token, ">").
+attr[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", token, "=").
+child[ast_ts]("n54b8898cba1bf7b4_6f9c34e1d610", value, 0, "n54b8898cba1bf7b4_e7f7b3d4d3c1").
+node[ast_ts]("n54b8898cba1bf7b4_e7f7b3d4d3c1", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e7f7b3d4d3c1", 9).
+child[ast_ts]("n54b8898cba1bf7b4_e7f7b3d4d3c1", c, 0, "n54b8898cba1bf7b4_3b9070a7b0e6").
+node[ast_ts]("n54b8898cba1bf7b4_3b9070a7b0e6", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3b9070a7b0e6", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_3b9070a7b0e6", operation, ".").
+child[ast_ts]("n54b8898cba1bf7b4_3b9070a7b0e6", target, 0, "n54b8898cba1bf7b4_d9fe85180729").
+node[ast_ts]("n54b8898cba1bf7b4_d9fe85180729", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_d9fe85180729", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_d9fe85180729", text, "success").
+child[ast_ts]("n54b8898cba1bf7b4_e7f7b3d4d3c1", c, 1, "n54b8898cba1bf7b4_05e31d6512b3").
+node[ast_ts]("n54b8898cba1bf7b4_05e31d6512b3", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_05e31d6512b3", 9).
+child[ast_ts]("n54b8898cba1bf7b4_05e31d6512b3", c, 0, "n54b8898cba1bf7b4_8715d093be93").
+node[ast_ts]("n54b8898cba1bf7b4_8715d093be93", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_8715d093be93", 9).
+child[ast_ts]("n54b8898cba1bf7b4_8715d093be93", c, 0, "n54b8898cba1bf7b4_6bcff84f2325").
+node[ast_ts]("n54b8898cba1bf7b4_6bcff84f2325", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_6bcff84f2325", 9).
+child[ast_ts]("n54b8898cba1bf7b4_6bcff84f2325", value, 0, "n54b8898cba1bf7b4_3691e11b7205").
+node[ast_ts]("n54b8898cba1bf7b4_3691e11b7205", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3691e11b7205", 9).
+attr[ast_ts]("n54b8898cba1bf7b4_3691e11b7205", text, "1").
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 2, "n54b8898cba1bf7b4_e0de7b17381d").
+node[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", swift, property_declaration, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", 10).
+child[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", c, 0, "n54b8898cba1bf7b4_ee8e7452c58b").
+node[ast_ts]("n54b8898cba1bf7b4_ee8e7452c58b", swift, value_binding_pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_ee8e7452c58b", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_ee8e7452c58b", text, "let").
+attr[ast_ts]("n54b8898cba1bf7b4_ee8e7452c58b", mutability, "let").
+child[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", name, 0, "n54b8898cba1bf7b4_cd9d9507d523").
+node[ast_ts]("n54b8898cba1bf7b4_cd9d9507d523", swift, pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_cd9d9507d523", 10).
+child[ast_ts]("n54b8898cba1bf7b4_cd9d9507d523", bound_identifier, 0, "n54b8898cba1bf7b4_5148089cbcf2").
+node[ast_ts]("n54b8898cba1bf7b4_5148089cbcf2", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_5148089cbcf2", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_5148089cbcf2", text, "m").
+child[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", c, 1, "n54b8898cba1bf7b4_97174f1fb8dd").
+node[ast_ts]("n54b8898cba1bf7b4_97174f1fb8dd", swift, type_annotation, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_97174f1fb8dd", 10).
+child[ast_ts]("n54b8898cba1bf7b4_97174f1fb8dd", name, 0, "n54b8898cba1bf7b4_61124b0ce1de").
+node[ast_ts]("n54b8898cba1bf7b4_61124b0ce1de", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_61124b0ce1de", 10).
+child[ast_ts]("n54b8898cba1bf7b4_61124b0ce1de", c, 0, "n54b8898cba1bf7b4_cebf3f440ac5").
+node[ast_ts]("n54b8898cba1bf7b4_cebf3f440ac5", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_cebf3f440ac5", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_cebf3f440ac5", text, "Mode").
+attr[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", token, "=").
+child[ast_ts]("n54b8898cba1bf7b4_e0de7b17381d", value, 0, "n54b8898cba1bf7b4_71f1e8675d29").
+node[ast_ts]("n54b8898cba1bf7b4_71f1e8675d29", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_71f1e8675d29", 10).
+child[ast_ts]("n54b8898cba1bf7b4_71f1e8675d29", c, 0, "n54b8898cba1bf7b4_91076066e5ac").
+node[ast_ts]("n54b8898cba1bf7b4_91076066e5ac", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_91076066e5ac", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_91076066e5ac", operation, ".").
+child[ast_ts]("n54b8898cba1bf7b4_91076066e5ac", target, 0, "n54b8898cba1bf7b4_2b2b29ff1b7b").
+node[ast_ts]("n54b8898cba1bf7b4_2b2b29ff1b7b", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_2b2b29ff1b7b", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_2b2b29ff1b7b", text, "fast").
+child[ast_ts]("n54b8898cba1bf7b4_71f1e8675d29", c, 1, "n54b8898cba1bf7b4_ae9f35b2f6b8").
+node[ast_ts]("n54b8898cba1bf7b4_ae9f35b2f6b8", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_ae9f35b2f6b8", 10).
+child[ast_ts]("n54b8898cba1bf7b4_ae9f35b2f6b8", c, 0, "n54b8898cba1bf7b4_7b08caffd416").
+node[ast_ts]("n54b8898cba1bf7b4_7b08caffd416", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_7b08caffd416", 10).
+child[ast_ts]("n54b8898cba1bf7b4_7b08caffd416", c, 0, "n54b8898cba1bf7b4_93600457c604").
+node[ast_ts]("n54b8898cba1bf7b4_93600457c604", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_93600457c604", 10).
+child[ast_ts]("n54b8898cba1bf7b4_93600457c604", value, 0, "n54b8898cba1bf7b4_01c37f1ca45c").
+node[ast_ts]("n54b8898cba1bf7b4_01c37f1ca45c", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_01c37f1ca45c", 10).
+attr[ast_ts]("n54b8898cba1bf7b4_01c37f1ca45c", text, "2").
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 3, "n54b8898cba1bf7b4_e8ee96456fb0").
+node[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", swift, property_declaration, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", 11).
+child[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", c, 0, "n54b8898cba1bf7b4_a5d7c6cac617").
+node[ast_ts]("n54b8898cba1bf7b4_a5d7c6cac617", swift, value_binding_pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_a5d7c6cac617", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_a5d7c6cac617", text, "let").
+attr[ast_ts]("n54b8898cba1bf7b4_a5d7c6cac617", mutability, "let").
+child[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", name, 0, "n54b8898cba1bf7b4_204a9c5ecdeb").
+node[ast_ts]("n54b8898cba1bf7b4_204a9c5ecdeb", swift, pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_204a9c5ecdeb", 11).
+child[ast_ts]("n54b8898cba1bf7b4_204a9c5ecdeb", bound_identifier, 0, "n54b8898cba1bf7b4_f3475ff02df0").
+node[ast_ts]("n54b8898cba1bf7b4_f3475ff02df0", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_f3475ff02df0", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_f3475ff02df0", text, "s").
+child[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", c, 1, "n54b8898cba1bf7b4_e811222f5ab9").
+node[ast_ts]("n54b8898cba1bf7b4_e811222f5ab9", swift, type_annotation, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e811222f5ab9", 11).
+child[ast_ts]("n54b8898cba1bf7b4_e811222f5ab9", name, 0, "n54b8898cba1bf7b4_f4990948fbab").
+node[ast_ts]("n54b8898cba1bf7b4_f4990948fbab", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_f4990948fbab", 11).
+child[ast_ts]("n54b8898cba1bf7b4_f4990948fbab", c, 0, "n54b8898cba1bf7b4_fa67cfe20271").
+node[ast_ts]("n54b8898cba1bf7b4_fa67cfe20271", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_fa67cfe20271", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_fa67cfe20271", text, "Mode").
+attr[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", token, "=").
+child[ast_ts]("n54b8898cba1bf7b4_e8ee96456fb0", value, 0, "n54b8898cba1bf7b4_c5ed38d0ee92").
+node[ast_ts]("n54b8898cba1bf7b4_c5ed38d0ee92", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_c5ed38d0ee92", 11).
+child[ast_ts]("n54b8898cba1bf7b4_c5ed38d0ee92", c, 0, "n54b8898cba1bf7b4_276caa21b310").
+node[ast_ts]("n54b8898cba1bf7b4_276caa21b310", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_276caa21b310", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_276caa21b310", operation, ".").
+child[ast_ts]("n54b8898cba1bf7b4_276caa21b310", target, 0, "n54b8898cba1bf7b4_d168475dac5d").
+node[ast_ts]("n54b8898cba1bf7b4_d168475dac5d", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_d168475dac5d", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_d168475dac5d", text, "slow").
+child[ast_ts]("n54b8898cba1bf7b4_c5ed38d0ee92", c, 1, "n54b8898cba1bf7b4_58344cf53b45").
+node[ast_ts]("n54b8898cba1bf7b4_58344cf53b45", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_58344cf53b45", 11).
+child[ast_ts]("n54b8898cba1bf7b4_58344cf53b45", c, 0, "n54b8898cba1bf7b4_cef4aedcca2c").
+node[ast_ts]("n54b8898cba1bf7b4_cef4aedcca2c", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_cef4aedcca2c", 11).
+child[ast_ts]("n54b8898cba1bf7b4_cef4aedcca2c", c, 0, "n54b8898cba1bf7b4_661804879742").
+node[ast_ts]("n54b8898cba1bf7b4_661804879742", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_661804879742", 11).
+child[ast_ts]("n54b8898cba1bf7b4_661804879742", value, 0, "n54b8898cba1bf7b4_571c052fafb9").
+node[ast_ts]("n54b8898cba1bf7b4_571c052fafb9", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_571c052fafb9", 11).
+attr[ast_ts]("n54b8898cba1bf7b4_571c052fafb9", text, "3").
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 4, "n54b8898cba1bf7b4_f969e91fdffb").
+node[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", swift, property_declaration, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", 12).
+child[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", c, 0, "n54b8898cba1bf7b4_77d07ff7e55d").
+node[ast_ts]("n54b8898cba1bf7b4_77d07ff7e55d", swift, value_binding_pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_77d07ff7e55d", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_77d07ff7e55d", text, "let").
+attr[ast_ts]("n54b8898cba1bf7b4_77d07ff7e55d", mutability, "let").
+child[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", name, 0, "n54b8898cba1bf7b4_988b51cdb33a").
+node[ast_ts]("n54b8898cba1bf7b4_988b51cdb33a", swift, pattern, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_988b51cdb33a", 12).
+child[ast_ts]("n54b8898cba1bf7b4_988b51cdb33a", bound_identifier, 0, "n54b8898cba1bf7b4_417ee5c89c41").
+node[ast_ts]("n54b8898cba1bf7b4_417ee5c89c41", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_417ee5c89c41", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_417ee5c89c41", text, "g").
+child[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", c, 1, "n54b8898cba1bf7b4_1c863a9a392e").
+node[ast_ts]("n54b8898cba1bf7b4_1c863a9a392e", swift, type_annotation, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_1c863a9a392e", 12).
+child[ast_ts]("n54b8898cba1bf7b4_1c863a9a392e", name, 0, "n54b8898cba1bf7b4_196df62f5153").
+node[ast_ts]("n54b8898cba1bf7b4_196df62f5153", swift, user_type, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_196df62f5153", 12).
+child[ast_ts]("n54b8898cba1bf7b4_196df62f5153", c, 0, "n54b8898cba1bf7b4_3abdb878c912").
+node[ast_ts]("n54b8898cba1bf7b4_3abdb878c912", swift, type_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3abdb878c912", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_3abdb878c912", text, "Gait").
+attr[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", token, "=").
+child[ast_ts]("n54b8898cba1bf7b4_f969e91fdffb", value, 0, "n54b8898cba1bf7b4_5561f22bef63").
+node[ast_ts]("n54b8898cba1bf7b4_5561f22bef63", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_5561f22bef63", 12).
+child[ast_ts]("n54b8898cba1bf7b4_5561f22bef63", c, 0, "n54b8898cba1bf7b4_d19e82da1e13").
+node[ast_ts]("n54b8898cba1bf7b4_d19e82da1e13", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_d19e82da1e13", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_d19e82da1e13", operation, ".").
+child[ast_ts]("n54b8898cba1bf7b4_d19e82da1e13", target, 0, "n54b8898cba1bf7b4_3c3929360e5c").
+node[ast_ts]("n54b8898cba1bf7b4_3c3929360e5c", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3c3929360e5c", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_3c3929360e5c", text, "trot").
+child[ast_ts]("n54b8898cba1bf7b4_5561f22bef63", c, 1, "n54b8898cba1bf7b4_58fc73b54a33").
+node[ast_ts]("n54b8898cba1bf7b4_58fc73b54a33", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_58fc73b54a33", 12).
+child[ast_ts]("n54b8898cba1bf7b4_58fc73b54a33", c, 0, "n54b8898cba1bf7b4_470fc006a15a").
+node[ast_ts]("n54b8898cba1bf7b4_470fc006a15a", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_470fc006a15a", 12).
+child[ast_ts]("n54b8898cba1bf7b4_470fc006a15a", c, 0, "n54b8898cba1bf7b4_460381839745").
+node[ast_ts]("n54b8898cba1bf7b4_460381839745", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_460381839745", 12).
+child[ast_ts]("n54b8898cba1bf7b4_460381839745", value, 0, "n54b8898cba1bf7b4_5263d4b02366").
+node[ast_ts]("n54b8898cba1bf7b4_5263d4b02366", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_5263d4b02366", 12).
+attr[ast_ts]("n54b8898cba1bf7b4_5263d4b02366", text, "5").
+child[ast_ts]("n54b8898cba1bf7b4_a8214a9661e3", c, 5, "n54b8898cba1bf7b4_51e391418e43").
+node[ast_ts]("n54b8898cba1bf7b4_51e391418e43", swift, if_statement, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_51e391418e43", 13).
+child[ast_ts]("n54b8898cba1bf7b4_51e391418e43", condition, 0, "n54b8898cba1bf7b4_a30a82d90073").
+node[ast_ts]("n54b8898cba1bf7b4_a30a82d90073", swift, call_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_a30a82d90073", 13).
+child[ast_ts]("n54b8898cba1bf7b4_a30a82d90073", c, 0, "n54b8898cba1bf7b4_e3cf5345a1cc").
+node[ast_ts]("n54b8898cba1bf7b4_e3cf5345a1cc", swift, prefix_expression, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e3cf5345a1cc", 13).
+child[ast_ts]("n54b8898cba1bf7b4_e3cf5345a1cc", operation, 0, "n54b8898cba1bf7b4_e2d3dd1729b5").
+node[ast_ts]("n54b8898cba1bf7b4_e2d3dd1729b5", swift, bang, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e2d3dd1729b5", 13).
+attr[ast_ts]("n54b8898cba1bf7b4_e2d3dd1729b5", text, "!").
+child[ast_ts]("n54b8898cba1bf7b4_e3cf5345a1cc", target, 0, "n54b8898cba1bf7b4_3e79b2cb5e84").
+node[ast_ts]("n54b8898cba1bf7b4_3e79b2cb5e84", swift, simple_identifier, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_3e79b2cb5e84", 13).
+attr[ast_ts]("n54b8898cba1bf7b4_3e79b2cb5e84", text, "ready").
+child[ast_ts]("n54b8898cba1bf7b4_a30a82d90073", c, 1, "n54b8898cba1bf7b4_cc803e8002a2").
+node[ast_ts]("n54b8898cba1bf7b4_cc803e8002a2", swift, call_suffix, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_cc803e8002a2", 13).
+child[ast_ts]("n54b8898cba1bf7b4_cc803e8002a2", c, 0, "n54b8898cba1bf7b4_dc5758f93533").
+node[ast_ts]("n54b8898cba1bf7b4_dc5758f93533", swift, value_arguments, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_dc5758f93533", 13).
+child[ast_ts]("n54b8898cba1bf7b4_dc5758f93533", c, 0, "n54b8898cba1bf7b4_92650de3eae8").
+node[ast_ts]("n54b8898cba1bf7b4_92650de3eae8", swift, value_argument, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_92650de3eae8", 13).
+child[ast_ts]("n54b8898cba1bf7b4_92650de3eae8", value, 0, "n54b8898cba1bf7b4_e70ab25fe0fb").
+node[ast_ts]("n54b8898cba1bf7b4_e70ab25fe0fb", swift, integer_literal, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_e70ab25fe0fb", 13).
+attr[ast_ts]("n54b8898cba1bf7b4_e70ab25fe0fb", text, "1").
+child[ast_ts]("n54b8898cba1bf7b4_51e391418e43", c, 0, "n54b8898cba1bf7b4_23fc04a6b6a4").
+node[ast_ts]("n54b8898cba1bf7b4_23fc04a6b6a4", swift, statements, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_23fc04a6b6a4", 13).
+child[ast_ts]("n54b8898cba1bf7b4_23fc04a6b6a4", c, 0, "n54b8898cba1bf7b4_db8877afb63c").
+node[ast_ts]("n54b8898cba1bf7b4_db8877afb63c", swift, control_transfer_statement, "Implicit.swift").
+line[ast_ts]("n54b8898cba1bf7b4_db8877afb63c", 13).
+attr[ast_ts]("n54b8898cba1bf7b4_db8877afb63c", text, "return").
 file[ast_ts]("n2836b2a581b91bd3_root", "Overload.swift", swift).
 node[ast_ts]("n2836b2a581b91bd3_root", swift, source_file, "Overload.swift").
 line[ast_ts]("n2836b2a581b91bd3_root", 1).
