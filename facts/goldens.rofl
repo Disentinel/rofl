@@ -267,7 +267,7 @@ golden_state("rules_js_express", "5ecc00f49b2f5f92", 1253).
 golden_state("rules_js_fetch", "1ec4292e7baf6db1", 1384).
 golden_state("rules_rust_axum-reqwest", "5e9daa62e38c2c65", 1633).
 golden_state("boot_only", "1836a405701aa54e", 664).
-golden_state("agg_breaks_census", "56db4d5634bf85ac", 7693).
+golden_state("agg_breaks_census", "1676b7ddb57c9406", 7715).
 golden_state("agg_carry_budget", "731bd9c50e052aca", 767).
 golden_state("agg_carry_plain_budget", "f4207b19e38e5e19", 769).
 golden_state("agg_carry_plain_budget_ts", "4a54c40829277cfa", 769).
@@ -1055,7 +1055,7 @@ golden_cost("rules_js_express", 241, 1080).
 golden_cost("rules_js_fetch", 279, 1168).
 golden_cost("rules_rust_axum-reqwest", 344, 1399).
 golden_cost("boot_only", 126, 586).
-golden_cost("agg_breaks_census", 2017, 4158).
+golden_cost("agg_breaks_census", 2027, 4169).
 golden_cost("agg_carry_budget", 27132, 648).
 golden_cost("agg_carry_plain_budget", 27123, 634).
 golden_cost("agg_carry_space", 27132, 648).
@@ -12901,11 +12901,11 @@ golden_rel("boot_only", "writes_to[$kernel]", 32).
 golden_rel("agg_breaks_census", "@other", 1).
 golden_rel("agg_breaks_census", "@wit", 1190).
 golden_rel("agg_breaks_census", "alarm[main]", 6).
-golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2351).
+golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2362).
 golden_rel("agg_breaks_census", "authority[main]", 5).
 golden_rel("agg_breaks_census", "boot_rank[main]", 10).
 golden_rel("agg_breaks_census", "brk[main]", 506).
-golden_rel("agg_breaks_census", "brk_expects[main]", 786).
+golden_rel("agg_breaks_census", "brk_expects[main]", 785).
 golden_rel("agg_breaks_census", "brk_kind[main]", 506).
 golden_rel("agg_breaks_census", "broken[main]", 359).
 golden_rel("agg_breaks_census", "concludes[$kernel]", 41).
@@ -12933,7 +12933,7 @@ golden_rel("agg_breaks_census", "rule[$kernel]", 41).
 golden_rel("agg_breaks_census", "rule_known[main]", 41).
 golden_rel("agg_breaks_census", "sees[main]", 6).
 golden_rel("agg_breaks_census", "stratum[main]", 10).
-golden_rel("agg_breaks_census", "switch_site[main]", 296).
+golden_rel("agg_breaks_census", "switch_site[main]", 308).
 golden_rel("agg_breaks_census", "uses_builtin[$kernel]", 4).
 golden_rel("agg_breaks_census", "writes_to[$kernel]", 41).
 golden_rel("agg_carry_budget", "@cell", 1).

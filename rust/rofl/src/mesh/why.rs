@@ -3141,7 +3141,7 @@ pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
     for [o, c, j, w] in steps {
         out.push_str(&format!("{pad}  {} joined with {} is {}, widened to {}\n", pretty(*o), pretty(*c), pretty(*j), pretty(*w)));
     }
-    for [b, f, a] in narrowed {
+    for [b, f, a] in narrowed.iter().filter(|_| crate::brk!("narrow_why_bare" => false; true)) {
         out.push_str(&format!("{pad}  narrowed {} to {} by {}, the join of what its rules contribute from it\n", pretty(*b), pretty(*a), pretty(*f)));
     }
     out

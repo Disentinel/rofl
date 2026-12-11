@@ -187,11 +187,11 @@ impl<F: Facts> Walk<'_, F> {
             return Err(b);
         }
         let mut lines = vec![format!("whynot {k}:")];
-        if let Some(more) = self.lattice(lit)? {
+        if let Some(more) = crate::brk!("lattice_whynot_plain" => None::<Vec<String>>; self.lattice(lit)?) {
             lines.extend(more);
             return Ok((false, lines.join("\n")));
         }
-        let path = self.f.not_known(lit);
+        let path = crate::brk!("lattice_whynot_tuple_plain" => None::<Vec<String>>; self.f.not_known(lit));
         // a shrug is not a failure: no answer, and why, before the premises it rests on
         if let Some(t) = self.f.shrug(&k) {
             lines[0] = format!("whynot {k}: no answer, a shrug");
@@ -214,7 +214,7 @@ impl<F: Facts> Walk<'_, F> {
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
         }
-        if let Some(lines) = self.f.lattice_hole(lit).or_else(|| self.f.counting(lit)) {
+        if let Some(lines) = self.f.lattice_hole(lit).or_else(|| crate::brk!("count_whynot_plain" => None; self.f.counting(lit))) {
             return Ok(Some(lines));
         }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
@@ -363,7 +363,7 @@ impl<F: Facts> Walk<'_, F> {
         let contribs = self.contributions(lit.rel, persp, &lit.args[..k], sub.arity, AggOp::Dominance)?;
         let vs = { let h = self.f.h(); lit.args[k..].iter().map(|a| h.canon(*a)).collect::<Vec<_>>().join(", ") };
         let name = |h: &Heap, r: Sym| h.name(r).to_string();
-        if contribs.iter().any(|c| c.strip_prefix(vs.as_str()).is_some_and(|t| t.starts_with(" <= "))) {
+        if crate::brk!("dominance_whynot_plain" => false; contribs.iter().any(|c| c.strip_prefix(vs.as_str()).is_some_and(|t| t.starts_with(" <= ")))) {
             for (f, fk) in &front {
                 if let Dom::Yes(rule) = self.dominated(sub, &lit.args, f)? {
                     let canon = sub.doms.iter().find(|(d, _)| d.id == rule).map(|(d, _)| d.canon.clone()).unwrap_or_default();
@@ -625,7 +625,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         let ground = { let h = self.f.h(); h.is_ground(lit.persp) && lit.args.iter().all(|a| h.is_ground(*a)) };
         if ctx.all && ground {
-            if ctx.done.get(&ck).is_some_and(|ls| ls.contains(&level)) {
+            if crate::brk!("whynot_dag_off" => false; ctx.done.get(&ck).is_some_and(|ls| ls.contains(&level))) {
                 let k = self.lit_key(lit, &Subst::default());
                 next.push(Task::Line(format!("{pad}{k} [above]"), Some((WnKind::Cut, level, 0))));
                 return;
@@ -651,7 +651,7 @@ impl<F: Facts> Walk<'_, F> {
             let t = resolve(h, Term::var(*v), s0);
             h.is_ground(t)
         }).collect();
-        if bound.is_empty() {
+        if bound.is_empty() || crate::brk!("whynot_far_plan" => true; false) {
             return if plain { plan_body_plain(h, rn) } else { plan_body(h, rn).0 };
         }
         let (order, _, _, _) = plan_order_with(h, &must, &rn.body, &bound, &outside, Hold::Near, &HashMap::new());
@@ -675,7 +675,7 @@ impl<F: Facts> Walk<'_, F> {
                     let inst = self.instantiate(l, s);
                     self.put(out, key, Some(inst), left);
                 } else {
-                    if n > 16 {
+                    if crate::brk!("whynot_unwalked_silent" => false; n > 16) {
                         let key = self.lit_key(l, s);
                         self.unwalked.entry(key).or_insert(n);
                     }
@@ -752,7 +752,7 @@ impl<F: Facts> Walk<'_, F> {
                 s2 = s2.and_then(|cur| unify(h, Term::var(*x), *t, &cur));
             }
             let Some(s2) = s2 else { continue };
-            if ms.len() >= need {
+            if crate::brk!("thr_whynot_reached" => ms.len() + 1 >= need; ms.len() >= need) {
                 reached.push(s2);
             } else if best.as_ref().is_none_or(|b| ms.len() > b.1.len()) {
                 best = Some((s2, ms));
@@ -796,7 +796,8 @@ impl<F: Facts> Walk<'_, F> {
         let v = self.f.v().clone();
         let (by, grouped) = agg_by(self.f.h(), &v, &rn, at);
         let cells = self.f.agg_cells(rid, at)?;
-        if !cells.holes.is_empty() {
+        let holed = crate::brk!("whynot_hole_empty" => false; !cells.holes.is_empty());
+        if holed {
             let h = self.f.h();
             let mut key: Option<Vec<String>> = by.iter().map(|x| { let t = resolve(h, Term::var(*x), s); h.is_ground(t).then(|| h.canon(t)) }).collect();
             // a cell of an aggregate with a subject (a rank, a quantile) is keyed by the subject too
@@ -839,7 +840,7 @@ impl<F: Facts> Walk<'_, F> {
                 mine.push((String::new(), s.clone(), e));
             }
         }
-        if mine.is_empty() && !cells.holes.is_empty() {
+        if mine.is_empty() && holed {
             return Err(Beyond("an aggregate's cell with a hole".into()));
         }
         mine.sort_by(|x, y| cmp_js(&x.0, &y.0));

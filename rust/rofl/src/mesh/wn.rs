@@ -84,7 +84,7 @@ impl<'a> Rows<'a> {
             return (self.e.on_demand(l.rel).is_none()).then_some(None);
         }
         let mut lines = vec![format!("  {} is not known to hold", self.unknown_shown(&cur))];
-        lines.extend(self.path(cur));
+        crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path(cur)));
         Some(Some(lines))
     }
 
@@ -471,8 +471,8 @@ impl Facts for Rows<'_> {
             None => format!("lattice {op}"),
         };
         let mut lines = vec![format!("  {} has no value: hole({why}) [{label}]", self.unknown_shown(&(false, rel, key)))];
-        lines.extend(crate::mesh::why::widened_lines(self.prog, m, "  ").lines().map(str::to_string));
-        lines.extend(self.path(u));
+        lines.extend(crate::brk!("widen_whynot_bare" => String::new(); crate::mesh::why::widened_lines(self.prog, m, "  ")).lines().map(str::to_string));
+        crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path(u)));
         Some(lines)
     }
 
