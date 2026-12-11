@@ -2,7 +2,7 @@
 -- and the world there is. Three speeds: do and measure (a thread, hours), choose which gap and by which bet (days),
 -- revise the intents themselves (the owner, weeks). The words are the owner's top layer; what a project's scanners
 -- read is written into them from below, and each rule here is empty when the loop holds.
---   ? gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
+--   ? moved(M, A, B)  gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)  root(I)  below(I, P)  gap_below(P)
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
 
@@ -41,6 +41,10 @@ is_retired(I)       :- retired(I, D), decided_by_owner(D).
 last_seen(M, W)     :- measure(M, _, _), W is max(T : observed(M, _, T, _)).
 now(M, V)           :- last_seen(M, W), observed(M, V, W, _).
 seen(M)             :- last_seen(M, _).
+earlier(M, T)       :- last_seen(M, W), observed(M, _, T, _), T < W.
+prev_seen(M, P)     :- earlier(M, _), P is max(T : earlier(M, T)).
+was(M, V)           :- prev_seen(M, P), observed(M, V, P, _).
+moved(M, A, B)      :- was(M, A), now(M, B), A != B.     -- the last observation differs from the one before
 
 -- a gap: a live intent's measure is not where its target is; not seen at all is a question, not a gap
 gap(I, M)           :- live(I), measure(M, I, _), target(M, at_most, T), now(M, V), V > T.

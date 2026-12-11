@@ -125,7 +125,11 @@ decided(d_tree, agent, 20261211, "draft: the intents as a tree under 100 users")
 intent(scale, "the engine holds a large codebase: answers with proof at the scale of the work codebase").  settles(d_tree, scale).
 intent(usable, "people and agents find it easy and want it").  settles(d_tree, usable).
 intent(showable, "not ashamed to show: open source ready, clean, small").  settles(d_tree, showable).
-part_of(scale, users).  part_of(stdlib, users).  part_of(usable, users).  part_of(showable, users).
+-- owner 2026-12-11 20:07: being shown is not being fit to show; a branch of its own, watched by scanners/pulse.py daily
+intent(reach, "people find out about ROFL: the launch, the site, posts, the people we show it to").  settles(d_tree, reach).
+measure(m_watchers, reach, "watchers of Disentinel/rofl").
+measure(m_forks, reach, "forks of Disentinel/rofl").
+part_of(scale, users).  part_of(stdlib, users).  part_of(reach, users).  part_of(usable, users).  part_of(showable, users).
 part_of(proof, scale).  part_of(first_eval, scale).  part_of(repeat, scale).  part_of(edit, scale).  part_of(walls, scale).  part_of(two_oh, scale).
 part_of(explore, usable).  part_of(teams, usable).  part_of(docs, usable).  part_of(agents_love, usable).
-part_of(oss_ready, showable).  part_of(launch, showable).  part_of(lean, showable).  part_of(less, showable).
+part_of(oss_ready, showable).  part_of(launch, reach).  part_of(lean, showable).  part_of(less, showable).
