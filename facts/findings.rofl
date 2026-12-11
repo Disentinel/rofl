@@ -15932,3 +15932,7 @@ finding(f_mesh_delta_takes_no_wall, engine).
 recorded(f_mesh_delta_takes_no_wall, "2026-12-11").
 finding_note(f_mesh_delta_takes_no_wall, "A change mesh takes by delta from a kept state is not charged to the budget: with 1 step left a round of an adapter took 4 firings by delta and was not cut, so a recursion through an adapter that never ends ran its 300 rounds (tests/adapter.rs, without old_engine). Session::rounds now stops the rounds, partial, once what they took together reaches the budget; a budget of 0 left is no longer handed on (mesh reads 0 as no wall). The delta itself still runs unwalled: one change past the budget finishes before the wall is met.").
 addressed_by(f_mesh_delta_takes_no_wall, "rust/rofl/src/session.rs").
+
+finding(f_mesh_takes_no_plan_as_facts, engine).
+recorded(f_mesh_takes_no_plan_as_facts, "2026-12-11").
+finding_note(f_mesh_takes_no_plan_as_facts, "The plan as facts (docs/cli.md; `plan[fixpointplan](R, At, Order)`, models/engine/plan.rofl, npm run refine) is the old evaluator's: mesh orders a rule's premises by its own planner and reads no plan fact, and the widths the pack plans from (width_sum, solved) are the old evaluator's join profile. tests/plan.rs and tests/plan_dp.rs run only with old_engine. When the old evaluator goes (w_mesh20_release) the refine loop has nothing to plan for; the owner's line is no runtime join-order planner and a generic diagnostic for the rule author (`rofl explain`), so the loop is to be retired with it or pointed at what mesh measures. Open.").

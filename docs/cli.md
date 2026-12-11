@@ -211,7 +211,9 @@ file of the directory. `rofl load`, `rofl serve` and every harness never read no
 write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
 (The old engine stopped such a world at the cap, `hole($adhoc, disk_exhausted)`,
 partial, and went on from the cut under a larger cap, w_disk_wall; that path
-lives only under `ROFL_OLD_ENGINE`, tests/disk.rs.)
+lives only under `ROFL_OLD_ENGINE`, tests/disk.rs. The old engine is built only with the cargo feature
+`old_engine`, off by default since 2026-12-11 and to be deleted; a build without it refuses every path that would
+evaluate on it.)
 
 **A world larger than memory stops there.** Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against

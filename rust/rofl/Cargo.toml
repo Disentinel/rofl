@@ -36,8 +36,9 @@ ring = "0.17"
 
 # planted faults for scripts/agg_breaks.ts (src/breaks.rs); never in a normal build
 [features]
-default = ["sql", "net", "old_engine"]
-# the evaluator of the engine before mesh (engine.rs Eval::run): every verb evaluates on mesh without it
+default = ["sql", "net"]
+# the evaluator of the engine before mesh (engine.rs Eval::run), off by default and to be deleted (w_mesh20_release):
+# every verb evaluates on mesh without it
 old_engine = []
 sql = ["dep:rusqlite"]
 net = ["dep:reqwest", "dep:ring"]

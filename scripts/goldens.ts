@@ -928,6 +928,13 @@ export function aggregateDoors(): string[] {
       if (!fs.existsSync(RUST)) continue;
       const src = path.join(dir, 'door.rofl'), snap = path.join(dir, 'door.json');
       fs.writeFileSync(src, `${base}\n${prog}\n`);
+      if (MESH) {
+        // mesh answers by the rows of the model's relations, and saves no snapshot of the old engine's store
+        const rows = (s: string): string => s.split('\n').map((l) => l.replace(/ (tick|timeless)( .*)?$/, '')).filter((l) => /^[a-z_]+\[[a-z]+\]\(/.test(l)).sort().join('\n');
+        const rust = execFileSync(RUST, [...LOAD, path.join(ROOT, 'boot.rofl'), src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        if (rows(rust) !== rows(viaLoad)) out.push(`${what}: the TypeScript engine's rows are not the Rust engine's`);
+        continue;
+      }
       const rust = execFileSync(RUST, ['load', path.join(ROOT, 'boot.rofl'), '--save', snap, src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       if (normalise(rust) !== normalise(viaLoad)) out.push(`${what}: the TypeScript engine's state is not the Rust engine's`);
       try {
