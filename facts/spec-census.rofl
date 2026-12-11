@@ -297,6 +297,7 @@ check[checks]("rust/rofl/tests/why_bins.rs", "load_refuses_a_numeric_flag_that_d
 check[checks]("rust/rofl/tests/why_bins.rs", "the_question_verbs_answer_as_load_does", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "whynot_of_a_bare_name_held_in_another_book_names_the_book", test).
+check[checks]("rust/rofl/tests/why_bins.rs", "why_summary_says_the_source_lines_the_proof_touches", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
