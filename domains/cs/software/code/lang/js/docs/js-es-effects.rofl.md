@@ -22,9 +22,9 @@ default: main
 Reads:
 
 - from domains/cs/software/code/lang/js/facts/js-globals.rofl:
-  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
-  - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype`)
-  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static`)
+  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
+  - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
+  - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
 - from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
