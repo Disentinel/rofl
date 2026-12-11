@@ -305,6 +305,9 @@ impl Live {
         if !delta::can_add(&self.prog, &rels[1], &rels[0], false) {
             return serde_json::json!({ "ok": false, "error": "what it changes reaches what a delta cannot change" });
         }
+        if delta::history_read(&self.prog, &delta::Gate::new(&self.prog, false), &[rels[0].as_slice(), rels[1].as_slice()].concat()) {
+            return serde_json::json!({ "ok": false, "error": "a lattice keeps the history of a superseded value: not by delta" });
+        }
         let w = self.res.workers;
         let mut by: Vec<Change> = vec![Default::default(); w];
         for (k, side) in [&out, &add].into_iter().enumerate() {

@@ -1554,6 +1554,7 @@ pub fn main(args: Vec<String>) {
         prog.stores.len(),
         prog.strata
     ); }
+    let gate = delta::Gate::new(&prog, false);
     // a world kept with its state is taken on by delta: what its files give now against what it was given
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
@@ -1573,6 +1574,7 @@ pub fn main(args: Vec<String>) {
             let st = resume::decode(&prog, workers, &img.state)?;
             // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
             // stands on a tree there is no more)
+            // (a pair is three words, the tree and its two ends, which are values and may have any bit)
             let gone = |w: &[u64]| {
                 let mut j = 1;
                 while j < w.len() {
@@ -1648,7 +1650,6 @@ pub fn main(args: Vec<String>) {
     }
     let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
-    let gate = delta::Gate::new(&prog, false);
     if hold > 0 {
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut then_rows).into_iter().partition(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_none_or(|&r| gate.blocked(&[r], &[]).is_some()));
         then_rows = later;
@@ -1724,6 +1725,10 @@ pub fn main(args: Vec<String>) {
     } else if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
+        let moved: Vec<usize> = changes.iter().flatten().flatten().filter_map(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
+        if delta::history_read(&prog, &gate, &moved) {
+            declined("a lattice keeps the history of a superseded value");
+        }
         if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
             declined("the world has a wall, ticks or a question that walks it");
         }
@@ -3029,7 +3034,7 @@ pub fn main(args: Vec<String>) {
         let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone() });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }

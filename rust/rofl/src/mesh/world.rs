@@ -365,7 +365,15 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
             s.load(&text, None).map_err(|e| format!("{f}: {}", e.join("; ")))?;
         }
-        return of_session(s, BTreeMap::new(), Vec::new(), tick);
+        // (a session's facts in the order they were told: given in one order, as the same facts told otherwise are,
+        // so that what is derived first, and so the history of a lattice's cell, is the facts' and not the telling's)
+        let mut w = of_session(s, BTreeMap::new(), Vec::new(), tick)?;
+        for (_, a, rows) in w.facts.iter_mut().filter(|(_, a, _)| *a > 0) {
+            let mut rs: Vec<&[Val]> = rows.chunks(*a).collect();
+            rs.sort_unstable();
+            *rows = rs.concat();
+        }
+        return Ok(w);
     }
     let mut s;
     // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
