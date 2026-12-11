@@ -243,7 +243,7 @@ pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::ne
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
-pub static HANDED_RESUME: std::sync::Mutex<Option<Vec<u64>>> = std::sync::Mutex::new(None);
+pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 
@@ -571,6 +571,11 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
     // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
     let hold = cfg!(not(feature = "old_engine"));
+    // a world of its own keeps its workers' state, and takes a change on from the state kept before by delta (one
+    // mesh declines so is the caller's to evaluate whole)
+    let keep = hold && e.mesh_world && e.mesh_ticks == 0;
+    let from = e.mesh_kept.clone().ok().filter(|_| keep);
+    let from = from.as_deref().map(|k| k.0.as_path());
     let ticks = e.mesh_ticks;
     // (a world's walls and mode, as `rofl serve` gives them: one worker below the serve default, so a wall falls alike)
     let mut walls: Vec<String> = Vec::new();
@@ -588,7 +593,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             walls.push("--strata".into());
         }
     }
-    let (s, mut held, rows, at) = scoped(|| {
+    let (s, mut held, rows, at, (state, taken)) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
         let _rounds = ByCaller::set();
@@ -601,8 +606,18 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if ticks > 0 {
             args.extend(["--ticks".to_string(), ticks.to_string()]);
         }
+        if keep {
+            args.push("--keep-state".into());
+        }
+        if let Some(f) = from {
+            args.extend(["--resume".to_string(), f.to_string_lossy().into_owned()]);
+        }
+        if from.is_some() {
+            RESUMED.lock().unwrap().take();
+        }
         let s = evaluate(args);
-        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed))
+        let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
+        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed), state)
     });
     let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
     // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
@@ -627,6 +642,19 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         h.rows = rows;
         Arc::new(h)
     });
+    s.eval.mesh_taken = taken;
+    s.eval.mesh_kept = match (&s.eval.held, state) {
+        (Some(h), Some(Ok(st))) if !st.is_empty() => {
+            static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let p = std::env::temp_dir().join(format!("rofl-kept-{}-{}.mesh", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+            match h.keep(&p.to_string_lossy(), &st) {
+                true => Ok(Arc::new(held::Kept(p))),
+                false => Err("its rows were not kept"),
+            }
+        }
+        (_, Some(Err(why))) => Err(why),
+        _ => Err("it was evaluated in ticks or as the kernel's own"),
+    };
     s.eval
 }
 
@@ -1477,14 +1505,21 @@ pub fn main(args: Vec<String>) {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
             }
-            if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
-                return Err("the run has a wall, ticks or a question that walks the world".into());
+            // (a wall the change meets declines it: the world is evaluated whole)
+            if ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
+                return Err("the run has ticks or a question that walks the world".into());
             }
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
                 return Err("the world says what it does not know".into());
             }
             let img = image::read(f)?;
             let st = resume::decode(&prog, workers, &img.state)?;
+            // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
+            // stands on a tree there is no more)
+            let gone = |w: &[u64]| w[1..].iter().any(|&x| x != eval::NONE && x & eval::PAIR != 0 && (x & 0xffff_ffff) as usize >= prog.trees.len());
+            if st.sets.iter().flatten().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))) {
+                return Err("a tree it walked is not walked now".into());
+            }
             // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
             let (n, dead) = st.sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
             if dead * 2 > n - dead {
@@ -1526,6 +1561,10 @@ pub fn main(args: Vec<String>) {
             }
             Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
         }
+    }
+    // a promise the facts given break alone refuses the world before it is evaluated, wall or none
+    if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
+        quit(2, format!("refused: {e}"));
     }
     let mut requests: Vec<u64> = facts.iter().filter(|(n, a, _)| n == "explain_request[main]" && *a == 2).flat_map(|x| x.2.iter().copied()).collect();
     let request_rel = prog.rel_ix.get(&("explain_request[main]".to_string(), 2)).copied();
@@ -1615,7 +1654,7 @@ pub fn main(args: Vec<String>) {
     } else if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
-        if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
+        if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
             declined("the world has a wall, ticks or a question that walks it");
         }
         if prog.rels.iter().any(|r| r.name.contains("[profile]")) {
@@ -2446,6 +2485,9 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    if live && (cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget) {
+        declined("the change met a wall");
+    }
     if prog.wit && !prog.beaten.lock().unwrap().is_empty() {
         if let Some(m) = withdraw(&prog, &kept_sets.lock().unwrap(), &mut results, &shown) {
             // past a wall the rows are the cut's: a dominance the cut left half-applied refuses nothing
@@ -2882,8 +2924,19 @@ pub fn main(args: Vec<String>) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
-        if keep_state && !cut && resume::refused(&prog).is_none() {
-            *HANDED_RESUME.lock().unwrap() = Some(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap()));
+        let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
+        // a kept world holds no unknowns: a change taken on from it that has some made them
+        if holed && resume_from.is_some() {
+            declined("the change made unknowns");
+        }
+        if keep_state {
+            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
+                (true, _) => Err("a wall cut it"),
+                _ if holed => Err("it holds unknowns, which a delta does not yet say again"),
+                (_, Some(why)) => Err(why),
+                _ => Ok(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap())),
+            }
+            .into();
         }
         let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {

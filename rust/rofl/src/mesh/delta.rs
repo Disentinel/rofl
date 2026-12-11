@@ -121,6 +121,8 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
         let by_group = !negs && a.op != "dom";
         if !by_group {
             barred[a.of] = Some("an aggregate");
+        } else if a.share.is_some() {
+            barred[a.of] = Some("a shared aggregate");
         }
     }
     // a threshold counted again, a lattice's cell derived again (not in an excise, which joins nothing)

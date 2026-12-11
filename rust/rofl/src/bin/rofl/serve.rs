@@ -377,7 +377,7 @@ impl World {
                 let held = rofl::mesh::HELD.lock().unwrap().take();
                 let keys = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
                 let excised = std::mem::take(&mut *rofl::mesh::HANDED_EXCISE.lock().unwrap());
-                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take();
+                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok);
                 let resumed = rofl::mesh::RESUMED.lock().unwrap().take();
                 Ran { session, held, keys, excised, state, resumed }
             })

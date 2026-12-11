@@ -107,7 +107,8 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         let (rs, ps) = (s.eval.h.intern(&prog.rels[def.of].name.to_string()), s.eval.h.intern("$kernel"));
         for sh in sets {
             let set = &sh[def.of];
-            for i in 0..set.n {
+            // (a row a change took out is no fact, and a derivation found again after it is one)
+            for i in (0..set.n).filter(|&i| !set.dead(i)) {
                 let row = set.row(i).to_vec();
                 let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
                 let h = std::mem::take(&mut s.eval.h);
@@ -116,15 +117,16 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
                 let cnt = def.cnt;
                 for sh2 in sets {
                     let c = &sh2[cnt];
-                    for j in 0..c.n {
+                    for j in (0..c.n).filter(|&j| !c.dead(j)) {
                         let cr = c.row(j);
                         if cr[..def.group] == row[..def.group] {
                             members.entry(crate::mesh::eval::fid(cnt, cr)).or_default().push(id);
                         }
                     }
                 }
-                for w in set.witnesses(i) {
-                    if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() {
+                let ws = set.witnesses(i);
+                for (k, w) in ws.iter().enumerate() {
+                    if ((w[0] & 0xffff_ffff) as usize) < prog.rules.len() && !ws[..k].contains(w) {
                         member_firings.push((id, def.skip, w.to_vec()));
                     }
                 }
@@ -258,8 +260,11 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::co
         support(s, id, skip, &w);
     }
     for (id, k, rel, i) in firings {
-        for w in sets[k][rel].witnesses(i) {
-            support(s, id, 0, w);
+        let ws = sets[k][rel].witnesses(i);
+        for (j, w) in ws.iter().enumerate() {
+            if !ws[..j].contains(w) {
+                support(s, id, 0, w);
+            }
         }
     }
 }

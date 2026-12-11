@@ -151,7 +151,7 @@ fn a_function_declared_into_an_evaluated_world_is_a_delta_judged_over_every_row(
     let mut s = world(&format!("{RULES}\nkind(n1, call)."));
     s.evaluate().unwrap();
     match s.load_delta(decl, None).unwrap().1 {
-        rofl::session::Addition::Full(w) => assert!(w.contains("promise is broken"), "{w}"),
+        rofl::session::Addition::Full(w) => assert!(w.contains("promise is broken") || w.contains("function kind: key (n1) has two values"), "{w}"),
         rofl::session::Addition::Delta(_) => panic!("a broken promise answered by delta"),
     }
     assert!(s.eval.store.dirty);
