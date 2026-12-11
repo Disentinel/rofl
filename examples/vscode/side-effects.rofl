@@ -74,6 +74,11 @@ se_name(fs_mutation, "symlink").  se_name(fs_mutation, "symlinkSync").  se_name(
 se_name(fs_mutation, "truncateSync").  se_name(fs_mutation, "chmod").  se_name(fs_mutation, "chmodSync").
 se_name(fs_mutation, "outputFile").  se_name(fs_mutation, "writeJson").  se_name(fs_mutation, "remove").
 se_name(fs_mutation, "ensureDir").  se_name(fs_mutation, "copy").  se_name(fs_mutation, "move").
+se_name(fs_mutation, "write").  se_name(fs_mutation, "writeSync").  se_name(fs_mutation, "writev").
+se_name(fs_mutation, "writevSync").  se_name(fs_mutation, "utimes").  se_name(fs_mutation, "utimesSync").
+se_name(fs_mutation, "futimes").  se_name(fs_mutation, "futimesSync").  se_name(fs_mutation, "lutimes").
+se_name(fs_mutation, "chown").  se_name(fs_mutation, "chownSync").  se_name(fs_mutation, "link").
+se_name(fs_mutation, "linkSync").  se_name(fs_mutation, "ftruncate").  se_name(fs_mutation, "ftruncateSync").
 
 se_module(request, "http").  se_module(request, "https").  se_module(request, "node:http").  se_module(request, "node:https").
 se_module(request, "undici").  se_module(request, "node-fetch").  se_module(request, "axios").  se_module(request, "got").
