@@ -880,10 +880,7 @@ fn a_fact_a_question_made_goes_with_any_retraction() {
     let mut s = fresh(&program, &facts(&["a(1)", "a(5)", "b(5)", "z(1)"]), &BTreeSet::new());
     let _ = s.whynot("big(8)", &rofl::engine::WhynotBounds::default());
     assert!(s.holds("big(8)").unwrap(), "the question makes the fact");
-    match s.retract_delta("z(1)").unwrap() {
-        Retraction::Delta(_) => {}
-        _ => {}
-    }
+    s.retract_delta("z(1)").unwrap();
     let mut f = fresh(&program, &facts(&["a(1)", "a(5)", "b(5)"]), &BTreeSet::new());
     assert_eq!(state(&mut s), state(&mut f));
 }

@@ -927,11 +927,9 @@ impl Session {
     /// `doomed` goes and the world is left dirty, to be evaluated whole.
     fn retract_one(&mut self, id: FactId, doomed: &[FactId]) -> Result<Result<crate::engine::Delta, String>, String> {
         let r = self.retract_set_inner(&[id])?.map(|d| crate::engine::Delta { set: Some(Box::new(d)), ..Default::default() });
-        if r.is_err() {
-            if self.eval.store.alive(id) {
-                self.eval.store.remove_many(doomed);
-                self.eval.store.dirty = true;
-            }
+        if r.is_err() && self.eval.store.alive(id) {
+            self.eval.store.remove_many(doomed);
+            self.eval.store.dirty = true;
         }
         Ok(r)
     }

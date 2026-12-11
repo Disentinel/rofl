@@ -53,6 +53,10 @@ pub struct Interner {
 }
 
 impl Interner {
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     pub fn intern(&mut self, s: &str) -> Sym {
         let h = name_hash(s.as_bytes());
         if self.n0 > 0 {

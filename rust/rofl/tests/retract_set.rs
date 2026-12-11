@@ -227,28 +227,12 @@ fn random_js_steps(seeds: &[u64]) {
                     if touched > 30 * own + 100 {
                         return Err(format!("seed {seed} step {step}: the pass touched {touched} facts for a file of {own}"));
                     }
-                    // every tenth step, the same step taken one fact at a time from the world before it
-                    // (on mesh one fact at a time is a run a fact: the reference is the fresh world alone)
-                    let check_ref = step % 10 == 9 && false;
-                    let mut o = None;
-                    if check_ref {
-                        let mut w = js_fresh(model, &at);
-                        let held: Vec<rofl::store::FactId> = model.iter().flat_map(|t| w.facts_of(t).unwrap().0).collect();
-                        js_step(&mut w, &held, &at, i, now, true).map_err(|e| format!("seed {seed} step {step}, one by one: {e}"))?;
-                        o = Some(w);
-                    }
                     at[i] = now;
                     ratios.push((touched, own));
                     let want = js_fresh(model, &at).eval.canonical_state();
                     let got = s.eval.canonical_state();
                     if got != want {
                         return Err(format!("seed {seed} step {step} ({} -> {now:?}): {}", MODS[i], first_diff(&want, &got)));
-                    }
-                    if let Some(mut o) = o {
-                        let one = o.eval.canonical_state();
-                        if one != want {
-                            return Err(format!("seed {seed} step {step}, one at a time: {}", first_diff(&want, &one)));
-                        }
                     }
                 }
                 Ok((steps, ratios))

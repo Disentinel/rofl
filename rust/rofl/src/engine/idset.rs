@@ -12,6 +12,11 @@ pub struct IdSet {
 }
 
 impl IdSet {
+
+    pub fn is_empty(&self) -> bool {
+        self.n == 0
+    }
+
     pub fn insert(&mut self, id: FactId) -> bool {
         let p = self.pages.entry(id >> BITS).or_insert_with(|| Box::new([0; WORDS]));
         let (w, b) = ((id as usize & ((1 << BITS) - 1)) >> 6, 1u64 << (id & 63));

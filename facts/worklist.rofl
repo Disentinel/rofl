@@ -4436,7 +4436,7 @@ work(w_mesh20_breaks_on_mesh,
 work_state(w_mesh20_breaks_on_mesh, done).
 work_needs(w_mesh20_release, w_mesh20_breaks_on_mesh).
 work(w_mesh20_release,
-  "Release 2.0: notes, docs, the old engine deleted.").
+  "Release 2.0: notes, docs, the old engine deleted. 2026-12-11: the old evaluator deleted (the cargo feature old_engine, ROFL_OLD_ENGINE, and what nothing reaches: engine.rs and engine/ 33 851 -> 19 095 lines, f_the_old_evaluator_is_deleted_by_the_compilers_own_reach); left the front end (w_mesh20_front_end) and the three entries kept as refusals (Eval::resume, tick_advance, lower_stage), then notes and docs.").
 work_state(w_mesh20_release, open).
 work_needs(w_mesh20_release, w_mesh20_front_end).
 work_needs(w_mesh20_release, w_mesh20_verbs).

@@ -1016,6 +1016,11 @@ pub struct Tuples {
 }
 
 impl Tuples {
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     #[inline(always)]
     fn seg(&self, t: TupId) -> (&TupSeg, TupId) {
         let j = t.wrapping_sub(self.t0);

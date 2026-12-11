@@ -3715,7 +3715,7 @@ negation or an aggregate withdraws is found through the firings; and a program
 whose preparation moves more than the rules it adds (a declaration, a lattice,
 a closure answered from its tree, the rules fired late).
 
-Proof: `rust/rofl/tests/addition.rs` (random programs split into rules and
+Proof: rust/rofl/tests/addition.rs (deleted with the old evaluator, 2.0) (random programs split into rules and
 facts added later, each step byte for byte against a fresh evaluation, `why
 all`, `whynot`, `excise` and a snapshot included; lattice, tree, demand, asks,
 sealed and negation sweeps), `scripts/addcheck.ts` (every world `npm test`
