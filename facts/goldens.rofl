@@ -399,7 +399,7 @@ golden_state("agg_join_reflect", "2742e5e8ba40cb08", 2394).
 golden_state("agg_join_safety", "6685df82c43584a1", 1190).
 golden_state("agg_join_shrug", "5bc2b5f0ace77f6e", 936).
 golden_state("agg_join_shrug_wall", "a0d3d66bc73906f7", 787).
-golden_state("agg_join_span_budget", "4a13eed1b78d737d", 702).
+golden_state("agg_join_span_budget", "aa1408cc500bc367", 675).
 golden_state("agg_join_strata", "e7ed49f3f89f70dd", 4518).
 golden_state("agg_join_syntax", "c821fc7ce52a7765", 7801).
 golden_state("agg_join_ticks", "d60d4f9db6475148", 1236).
@@ -19268,17 +19268,14 @@ golden_rel("agg_join_shrug_wall", "sees[main]", 6).
 golden_rel("agg_join_shrug_wall", "shrug[$kernel]", 2).
 golden_rel("agg_join_shrug_wall", "uses_builtin[$kernel]", 5).
 golden_rel("agg_join_shrug_wall", "writes_to[$kernel]", 36).
-golden_rel("agg_join_span_budget", "@other", 6).
-golden_rel("agg_join_span_budget", "@wit", 71).
 golden_rel("agg_join_span_budget", "ajc_k[main]", 1).
+golden_rel("agg_join_span_budget", "ajc_n[main]", 71).
 golden_rel("agg_join_span_budget", "ajc_r[main]", 1).
-golden_rel("agg_join_span_budget", "asserted_by[$kernel]", 19).
 golden_rel("agg_join_span_budget", "authority[main]", 5).
 golden_rel("agg_join_span_budget", "boot_rank[main]", 10).
 golden_rel("agg_join_span_budget", "concludes[$kernel]", 34).
 golden_rel("agg_join_span_budget", "conclusion_lit[$kernel]", 34).
 golden_rel("agg_join_span_budget", "conclusion_tense[$kernel]", 34).
-golden_rel("agg_join_span_budget", "derived_by[$kernel]", 78).
 golden_rel("agg_join_span_budget", "edb[main]", 42).
 golden_rel("agg_join_span_budget", "flow[main]", 4).
 golden_rel("agg_join_span_budget", "flows_to[main]", 4).
