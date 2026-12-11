@@ -67,6 +67,10 @@ pub trait Facts {
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
     fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
+    /// The answers of a relation answered on demand that the world's own calls stored.
+    fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
+        Ok(Vec::new())
+    }
     /// The relation's dominance rules, where it is subsumptive in this book. Beyond for a cell with a hole.
     fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<Rc<crate::engine::Sub>>, Beyond>;
 }
@@ -129,8 +133,36 @@ pub struct Walk<'f, F: Facts> {
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
+    whynot_from(f, lit, b, shown, &mut 0)
+}
+
+/// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
+pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new() };
+    let r = w.at(lit, b, shown);
+    *counter = w.counter;
+    r
+}
+
+/// THE ANSWERS OF ONE LITERAL over the world's facts, a relation answered on demand unfolded at the call: each
+/// answer's substitution, in the order of its fact's text.
+pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
     let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
-    w.at(lit, b, shown)
+    let mut out: Vec<Subst> = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+    // (what the world's own calls stored of it are answers too)
+    if w.f.on_demand(lit.rel).is_some() {
+        out.extend(w.f.called(lit)?);
+    }
+    Ok(out)
+}
+
+/// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
+pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
+    let plan = plan_body(w.f.h(), c).0;
+    let mut out = Vec::new();
+    w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
+    Ok(out.into_iter().map(|x| x.0).collect())
 }
 
 impl<F: Facts> Walk<'_, F> {
@@ -256,6 +288,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         self.calls.push(call);
         let mut out: Vec<(String, Subst)> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
             let k = self.counter;
             self.counter += 1;
@@ -280,7 +313,7 @@ impl<F: Facts> Walk<'_, F> {
             }
             for (s2, _) in sols {
                 let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
-                if !out.iter().any(|(k, _)| *k == key) {
+                if seen.insert(key.clone()) {
                     out.push((key, s2));
                 }
             }

@@ -146,6 +146,136 @@ impl<'a> Rows<'a> {
         })
     }
 
+    /// The rows of a literal the world stored, read whatever answers it otherwise.
+    fn stored(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
+        let h = &mut self.e.h;
+
+        let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
+        let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
+        let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
+        // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
+        let rel = self.prog.rels[rel].fin.unwrap_or(rel);
+        let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
+        let h = &mut self.e.h;
+        let mut places = 0u64;
+        let mut key = Vec::new();
+        let mut vars: Vec<Sym> = Vec::new();
+        // each place bound or a variable of its own: every row the index gives matches
+        let mut plain = args.len() < 64;
+        let mut spec: Vec<u64> = vec![0; args.len()];
+        let mut bykey: Vec<Val> = Vec::new();
+        for (j, a) in args.iter().enumerate() {
+            if h.is_ground(*a) {
+                places |= 1 << j.min(63);
+                key.push(val_of(h, *a));
+                spec[j] = 1;
+                bykey.push(val_of(h, *a));
+            } else if let TermK::Var(v) = a.kind() {
+                plain &= !vars.contains(&v);
+                vars.push(v);
+            } else {
+                plain = false;
+                // a term with variables in it is found by its name and the arguments it binds
+                if let TermK::Func(i) = a.kind() {
+                    let fa = h.fargs(i).to_vec();
+                    let mask = fa.iter().enumerate().filter(|(c, x)| *c < 63 && h.is_ground(**x)).fold(0u64, |m, (c, _)| m | 1 << c);
+                    spec[j] = 2 | mask << 1;
+                    bykey.push(val::dict().atom(h.name(h.fname(i))));
+                    bykey.extend(fa.iter().enumerate().filter(|(c, _)| mask >> c & 1 == 1).map(|(_, x)| val_of(h, *x)));
+                }
+            }
+        }
+        // a tick's `p@next` facts are those a past tick staged, given to this one as facts of `p`
+        if let Some(st) = self.staged.filter(|_| name.contains("@next[")) {
+            let given = st.get(&name.replacen("@next[", "[", 1)).map_or(&[][..], Vec::as_slice);
+            let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
+            let d = val::dict();
+            let mut out: Vec<(String, &[Val])> = Vec::new();
+            for row in given.chunks(args.len().max(1)).filter(|r| r.len() == args.len()) {
+                let mut bound: Vec<(Sym, Val)> = Vec::new();
+                if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
+                    continue;
+                }
+                let mut k = format!("{name}(");
+                for (j, v) in row.iter().enumerate() {
+                    if j > 0 {
+                        k.push(',');
+                    }
+                    d.canon(*v, &mut k);
+                }
+                k.push(')');
+                out.push((k, row));
+            }
+            out.sort_by(|x, y| cmp_js(&x.0, &y.0));
+            let n = out.len();
+            let h = &mut self.e.h;
+            let first = out.into_iter().take(limit).filter_map(|(k, row)| {
+                let row: Vec<Term> = row.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect();
+                unify_all(h, &args, &row, s).map(|s2| (s2, k))
+            }).collect();
+            return Ok((n, first));
+        }
+        let indexed = spec.iter().any(|&x| x != 0);
+        let found = if indexed { self.rows(rel, &spec, &bykey) } else { Vec::new() };
+        let cands: Box<dyn Iterator<Item = (u32, u32)>> = if !indexed {
+            Box::new(self.sets.iter().enumerate().flat_map(move |(w, sh)| {
+                let s = &sh[rel];
+                (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
+            }))
+        } else {
+            Box::new(found.into_iter())
+        };
+        let d = val::dict();
+        let pats: Vec<Pat> = if plain { Vec::new() } else { args.iter().map(|a| pat(&self.e.h, *a)).collect() };
+        // how many match, and the first `limit` by their keys: no more held than those
+        let mut n = 0usize;
+        let mut out: Vec<(String, u32, u32)> = Vec::new();
+        let mut k = String::new();
+        for (w, i) in cands {
+            let set = &self.sets[w as usize][rel];
+            let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
+            if row.len() != args.len() {
+                continue;
+            }
+            let fits_row = if plain {
+                let mut j = 0;
+                (0..row.len()).filter(|c| places >> c & 1 == 1).all(|c| {
+                    j += 1;
+                    row[c] == key[j - 1]
+                })
+            } else {
+                let mut bound: Vec<(Sym, Val)> = Vec::new();
+                pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound))
+            };
+            if !fits_row {
+                continue;
+            }
+            n += 1;
+            k.clear();
+            k.push_str(&name);
+            k.push('(');
+            for (j, v) in row.iter().enumerate() {
+                if j > 0 {
+                    k.push(',');
+                }
+                d.canon(*v, &mut k);
+            }
+            k.push(')');
+            if out.len() < limit || out.last().is_some_and(|x| cmp_js(&k, &x.0).is_lt()) {
+                let at = out.partition_point(|x| cmp_js(&x.0, &k).is_le());
+                out.insert(at, (k.clone(), w, i));
+                out.truncate(limit);
+            }
+        }
+        let h = &mut self.e.h;
+        let first = out.into_iter().filter_map(|(k, w, i)| {
+            let set = &self.sets[w as usize][rel];
+            let row: Vec<Term> = if set.w == 0 { Vec::new() } else { set.row(i as usize).iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect() };
+            unify_all(h, &args, &row, s).map(|s2| (s2, k))
+        }).collect();
+        Ok((n, first))
+    }
+
     pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
         let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
         let mut noted: HashMap<usize, Vec<u64>> = HashMap::default();
@@ -298,131 +428,11 @@ impl Facts for Rows<'_> {
         if l.temporal != Temporal::Now || self.e.read_beyond_store(l) {
             return Err(Beyond("a literal not read off the facts".into()));
         }
-        let h = &mut self.e.h;
-        let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
-        let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
-        let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
-        // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
-        let rel = self.prog.rels[rel].fin.unwrap_or(rel);
-        let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
-        let h = &mut self.e.h;
-        let mut places = 0u64;
-        let mut key = Vec::new();
-        let mut vars: Vec<Sym> = Vec::new();
-        // each place bound or a variable of its own: every row the index gives matches
-        let mut plain = args.len() < 64;
-        let mut spec: Vec<u64> = vec![0; args.len()];
-        let mut bykey: Vec<Val> = Vec::new();
-        for (j, a) in args.iter().enumerate() {
-            if h.is_ground(*a) {
-                places |= 1 << j.min(63);
-                key.push(val_of(h, *a));
-                spec[j] = 1;
-                bykey.push(val_of(h, *a));
-            } else if let TermK::Var(v) = a.kind() {
-                plain &= !vars.contains(&v);
-                vars.push(v);
-            } else {
-                plain = false;
-                // a term with variables in it is found by its name and the arguments it binds
-                if let TermK::Func(i) = a.kind() {
-                    let fa = h.fargs(i).to_vec();
-                    let mask = fa.iter().enumerate().filter(|(c, x)| *c < 63 && h.is_ground(**x)).fold(0u64, |m, (c, _)| m | 1 << c);
-                    spec[j] = 2 | mask << 1;
-                    bykey.push(val::dict().atom(h.name(h.fname(i))));
-                    bykey.extend(fa.iter().enumerate().filter(|(c, _)| mask >> c & 1 == 1).map(|(_, x)| val_of(h, *x)));
-                }
-            }
-        }
-        // a tick's `p@next` facts are those a past tick staged, given to this one as facts of `p`
-        if let Some(st) = self.staged.filter(|_| name.contains("@next[")) {
-            let given = st.get(&name.replacen("@next[", "[", 1)).map_or(&[][..], Vec::as_slice);
-            let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
-            let d = val::dict();
-            let mut out: Vec<(String, &[Val])> = Vec::new();
-            for row in given.chunks(args.len().max(1)).filter(|r| r.len() == args.len()) {
-                let mut bound: Vec<(Sym, Val)> = Vec::new();
-                if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
-                    continue;
-                }
-                let mut k = format!("{name}(");
-                for (j, v) in row.iter().enumerate() {
-                    if j > 0 {
-                        k.push(',');
-                    }
-                    d.canon(*v, &mut k);
-                }
-                k.push(')');
-                out.push((k, row));
-            }
-            out.sort_by(|x, y| cmp_js(&x.0, &y.0));
-            let n = out.len();
-            let h = &mut self.e.h;
-            let first = out.into_iter().take(limit).filter_map(|(k, row)| {
-                let row: Vec<Term> = row.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect();
-                unify_all(h, &args, &row, s).map(|s2| (s2, k))
-            }).collect();
-            return Ok((n, first));
-        }
-        let indexed = spec.iter().any(|&x| x != 0);
-        let found = if indexed { self.rows(rel, &spec, &bykey) } else { Vec::new() };
-        let cands: Box<dyn Iterator<Item = (u32, u32)>> = if !indexed {
-            Box::new(self.sets.iter().enumerate().flat_map(move |(w, sh)| {
-                let s = &sh[rel];
-                (0..s.n).filter(|&i| !s.superseded(i)).map(move |i| (w as u32, i as u32))
-            }))
-        } else {
-            Box::new(found.into_iter())
-        };
-        let d = val::dict();
-        let pats: Vec<Pat> = if plain { Vec::new() } else { args.iter().map(|a| pat(&self.e.h, *a)).collect() };
-        // how many match, and the first `limit` by their keys: no more held than those
-        let mut n = 0usize;
-        let mut out: Vec<(String, u32, u32)> = Vec::new();
-        let mut k = String::new();
-        for (w, i) in cands {
-            let set = &self.sets[w as usize][rel];
-            let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
-            if row.len() != args.len() {
-                continue;
-            }
-            let fits_row = if plain {
-                let mut j = 0;
-                (0..row.len()).filter(|c| places >> c & 1 == 1).all(|c| {
-                    j += 1;
-                    row[c] == key[j - 1]
-                })
-            } else {
-                let mut bound: Vec<(Sym, Val)> = Vec::new();
-                pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound))
-            };
-            if !fits_row {
-                continue;
-            }
-            n += 1;
-            k.clear();
-            k.push_str(&name);
-            k.push('(');
-            for (j, v) in row.iter().enumerate() {
-                if j > 0 {
-                    k.push(',');
-                }
-                d.canon(*v, &mut k);
-            }
-            k.push(')');
-            if out.len() < limit || out.last().is_some_and(|x| cmp_js(&k, &x.0).is_lt()) {
-                let at = out.partition_point(|x| cmp_js(&x.0, &k).is_le());
-                out.insert(at, (k.clone(), w, i));
-                out.truncate(limit);
-            }
-        }
-        let h = &mut self.e.h;
-        let first = out.into_iter().filter_map(|(k, w, i)| {
-            let set = &self.sets[w as usize][rel];
-            let row: Vec<Term> = if set.w == 0 { Vec::new() } else { set.row(i as usize).iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect() };
-            unify_all(h, &args, &row, s).map(|s2| (s2, k))
-        }).collect();
-        Ok((n, first))
+        self.stored(l, s, limit)
+    }
+
+    fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {
+        Ok(self.stored(l, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect())
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {

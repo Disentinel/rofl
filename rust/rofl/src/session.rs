@@ -1139,12 +1139,26 @@ impl Session {
 
         let mut partial = self.eval.store.partial_eval;
         let found = if self.eval.is_view(rel) {
-            let sols = self.eval.view_answer(rel, persp_opt, &question.args).map_err(|h| describe(&h))?;
+            // solved over the rows mesh derived; where they cannot say it, by the evaluator over the store
+            let sols = match self.view_by_rows(&question) {
+                Some(sols) => sols,
+                None => {
+                    self.eval.view_answer(rel, persp_opt, &question.args).map_err(|h| describe(&h))?
+                }
+            };
             self.found_of(&question, &sols)
         } else if self.eval.demand.answers_open(rel) {
-            let (found, unnamed) = self.answer_demanded(&question)?;
-            partial |= unnamed;
-            found
+            // answered over the rows mesh derived, the relation unfolded at the call; where an unknown or a wall
+            // stands in the way, by the evaluator
+            let el = self.one_lit(question.query)?;
+            match self.eval.held.clone().and_then(|h| h.answers(&mut self.eval, &el)) {
+                Some(sols) => self.found_of(&question, &sols),
+                None => {
+                    let (found, unnamed) = self.answer_demanded(&question)?;
+                    partial |= unnamed;
+                    found
+                }
+            }
         } else {
             self.scan_stored(&question)
         };
@@ -1179,6 +1193,16 @@ impl Session {
             Err(h) => return Err(describe(&h)),
         };
         Ok((self.found_of(question, &sols), unnamed))
+    }
+
+    /// A question of a view answered over the rows mesh derived: each of its rules' bodies solved there.
+    fn view_by_rows(&mut self, question: &Question) -> Option<Vec<Subst>> {
+        let held = self.eval.held.clone()?;
+        let mut out = Vec::new();
+        for (c, s) in self.eval.view_bodies(question.rel, question.persp_opt, &question.args) {
+            out.extend(held.solutions(&mut self.eval, &c, s)?);
+        }
+        Some(out)
     }
 
     /// The rows of a question, one per distinct text of its solutions, in the reference's order.

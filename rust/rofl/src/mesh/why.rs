@@ -1413,7 +1413,7 @@ impl<'a> Why<'a> {
                     if let Some(n) = &me.negs {
                         n.borrow_mut().push(a.rel);
                     } else if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
-                        let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
+                        let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             me.line(depth + 1, l);
                         }
@@ -3145,4 +3145,16 @@ pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
         out.push_str(&format!("{pad}  narrowed {} to {} by {}, the join of what its rules contribute from it\n", pretty(*b), pretty(*a), pretty(*f)));
     }
     out
+}
+
+/// The single-step whynot a why inlines under a negation that held, walked over the rows, its variables numbered on
+/// from the engine's.
+fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Vec<Set>]) -> Option<String> {
+    let lit = e.parse_lit(key).ok()?;
+    let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
+    let mut counter = e.rename_counter;
+    let open = !prog.conflicts.lock().unwrap().is_empty();
+    let r = crate::wn::whynot_from(&mut super::wn::Rows::new(e, prog, sets, open, &[]), &lit, &b, None, &mut counter);
+    e.rename_counter = counter;
+    r.ok().map(|(_, t)| t)
 }
