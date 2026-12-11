@@ -28,6 +28,26 @@ intent(teams, "a team works over ROFL's models, tours and pictures through FKTS 
 intent(lean, "every part of the tree is current and consistent; what is stale is deleted").            settles(d_lean, lean).
 intent(focus, "few threads, each on a gap").                                                            settles(d_threads, focus).
 
+-- said loosely on purpose (owner, 2026-12-11 15:08): the words are his; a measure beside one is an agent's proposal
+-- until he settles it, and `proposed(I, M)` lists them
+decided(d_vague, vadim, 20261211, "record the loosely said intents too").
+intent(docs, "State-of-the-art документация к проекту, такая чтоб была понятна, наглядна, интерактивна и при этом её хотелось пошерить в твиттере").  settles(d_vague, docs).
+intent(agents_love, "Агент, увидев проект, восторгается и люто бешено пробует пользоваться (и успешно извлекает пользу)").  settles(d_vague, agents_love).
+intent(resume, "Проект — охренительная строчка в резюме").  settles(d_vague, resume).
+intent(oss_ready, "Production-ready для OSS").  settles(d_vague, oss_ready).
+intent(launch, "Не стыдно рекламировать на devhunt/producthunt/hackernews/etc").  settles(d_vague, launch).
+
+measure(m_docs_contradict, docs, "pages of guide/ and docs/ that contradict the tree (shares m_contradicting's scanner)").  target(m_docs_contradict, at_most, 0).
+measure(m_docs_live, docs, "guide chapters whose every picture and output is drawn from a real run (scripts/guide.ts blocks)").
+measure(m_fresh_agent_solved, agents_love, "tasks a fresh agent solves reading only README, CLAUDE.md, docs/cli.md, in percent").  target(m_fresh_agent_solved, at_least, 90).
+measure(m_fresh_agent_stumbles, agents_love, "stumbles a fresh-agent run records").
+measure(m_stars, resume, "GitHub stars of Disentinel/rofl").
+observed(m_stars, 6, 20261211, gh).
+measure(m_oss_files, oss_ready, "of LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates: how many exist").  target(m_oss_files, at_least, 5).
+observed(m_oss_files, 1, 20261211, git).
+measure(m_clean_install, oss_ready, "npm run test:npm green on main: install from tarballs alone works (0/1)").  target(m_clean_install, at_least, 1).
+measure(m_launch_list, launch, "items of a launch list held: one-line install, 60-second demo, live site, no broken link, a real user's story").  target(m_launch_list, at_least, 5).
+
 -- ======================================================================= MEASURES, TARGETS, OBSERVATIONS
 measure(m_goldens, proof, "worlds of npm test equal to their golden, in percent").            target(m_goldens, at_least, 100).
 measure(m_first_eval_s, first_eval, "seconds of the first evaluation, 11 100 files, M4 Pro").  target(m_first_eval_s, at_most, 300).
@@ -55,6 +75,9 @@ bet(t_spill, "spill while reading, PR #390").    aims_at(t_spill, walls).      f
 bet(t_edit_cheap, "a file edit cheap on mesh").  aims_at(t_edit_cheap, edit).
 bet(t_speed5, "speed toward 5 minutes, PR #389").  aims_at(t_speed5, first_eval). forecast(t_speed5, m_first_eval_s, down).
 bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). forecast(t_eval_harness, m_rust_loc, down).
-bet(t_stumbles, "agents trip less").
+bet(t_stumbles, "agents trip less").  aims_at(t_stumbles, agents_love).  forecast(t_stumbles, m_fresh_agent_stumbles, down).
 bet(t_builtins, "JS builtins' effects from lib.d.ts").
 bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
+
+-- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
+settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).

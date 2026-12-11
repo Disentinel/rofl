@@ -2,7 +2,7 @@
 -- and the world there is. Three speeds: do and measure (a thread, hours), choose which gap and by which bet (days),
 -- revise the intents themselves (the owner, weeks). The words are the owner's top layer; what a project's scanners
 -- read is written into them from below, and each rule here is empty when the loop holds.
---   ? gap(I, M)  open_question(I, M)  unmeasured(I)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
+--   ? gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)
 
 -- ======================================================================= WHAT IS WRITTEN
@@ -67,6 +67,9 @@ load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
 measured(I)         :- measure(_, I, _).
 unmeasured(I)       :- live(I), not measured(I).
 targeted(M)         :- target(M, _, _).
+-- a measure an agent proposed holds only once the owner settles it
+settled_measure(M)  :- settles(D, M), decided_by_owner(D).
+proposed(I, M)      :- live(I), measure(M, I, _), not settled_measure(M).
 untargeted(I, M)    :- live(I), measure(M, I, _), not targeted(M).
 -- 2. every bet aims at a gap of a live intent and says beforehand what will move
 aimless(B)          :- bet(B, _), not aims_live(B).
