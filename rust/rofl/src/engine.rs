@@ -972,6 +972,11 @@ pub struct Eval {
     pub mesh_tick_at: u32,
     /// handed to mesh as a world of its own (not the kernel's policy): its walls and mode go with it
     pub mesh_world: bool,
+    /// the image and workers' state mesh kept of this world's last evaluation, which the next takes a change on from;
+    /// else why none was kept
+    pub mesh_kept: Result<std::sync::Arc<crate::mesh::held::Kept>, &'static str>,
+    /// how the last evaluation was taken: by delta from what mesh kept (Ok), whole and why (Err), or whole as asked
+    pub mesh_taken: Option<Result<String, String>>,
     /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
     stage_pass: StagePass,
     /// The component of relations a pages pass is in, and the one a resumed pass starts from.
@@ -2561,6 +2566,8 @@ impl Eval {
             mesh_ticks: 0,
             mesh_tick_at: 0,
             mesh_world: false,
+            mesh_kept: Err("it was not evaluated"),
+            mesh_taken: None,
             stage_pass: StagePass::Whole,
             pages_at: 0,
             pages_mark: None,
@@ -3878,11 +3885,29 @@ impl Eval {
             // (what mesh handed back before is its answer, not the world's facts: the world is given again without it)
             let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
             self.store.remove_many(&derived);
-            // (the names stay with the caller, for what it says of a refusal)
-            let h = self.h.clone();
-            let mut given = std::mem::replace(self, Eval::new(h, Store::default(), 0, Mode::Strata, false));
+            // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
+            // declines so is evaluated whole)
+            let mut given = self.clone();
             given.mesh_world = true;
-            *self = handed(f, given)?;
+            let out = match handed(f, given) {
+                Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
+                    let mut given = self.clone();
+                    (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
+                    let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();
+                    handed(f, given).map(|mut e| {
+                        e.mesh_taken = Some(Err(why));
+                        e
+                    })
+                }
+                r => r,
+            };
+            match out {
+                Ok(e) => *self = e,
+                Err(h) => {
+                    self.store.dirty = true;
+                    return Err(h);
+                }
+            }
             self.store.dirty = false;
             return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
         }

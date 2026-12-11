@@ -575,7 +575,42 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
         })
         .collect();
     PROMISES.set(promises);
-    let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
+    // (a closure whose edges a rule concludes from the closure, in the same book, is its rules' to evaluate: no tree is
+    // walked first)
+    let book_of = |l: &Lit| match l.persp.kind() {
+        TermK::Atom(b) => h.name(b),
+        _ => "*",
+    };
+    let mut reads: BTreeMap<(&str, &str), BTreeSet<(&str, &str)>> = BTreeMap::new();
+    for r in e.rules.iter().chain(e.alias_rules()) {
+        let mut ls = Vec::new();
+        lits(&r.clause.body, &mut ls);
+        reads.entry((h.name(r.clause.head.rel), book_of(&r.clause.head))).or_default().extend(ls.iter().map(|l| (h.name(l.rel), book_of(l))));
+    }
+    let meets = |a: &str, b: &str| a == b || a == "*" || b == "*";
+    let rests_on = |from: (&str, &str), on: (&str, &str)| {
+        let (mut seen, mut todo) = (BTreeSet::new(), vec![from]);
+        while let Some((x, xb)) = todo.pop() {
+            for (&(hn, hb), ys) in reads.range((x, "")..).take_while(|((n, _), _)| *n == x) {
+                if hn != x || !meets(hb, xb) {
+                    continue;
+                }
+                for &(y, yb) in ys {
+                    if y == on.0 && meets(yb, on.1) {
+                        return true;
+                    }
+                    if seen.insert((y, yb)) {
+                        todo.push((y, yb));
+                    }
+                }
+            }
+        }
+        false
+    };
+    let walked: BTreeMap<String, String> = kernel("structure_closure[")
+        .filter(|r| trees_of.contains(&text(&r[0])) && !books.get(&text(&r[1])).into_iter().flatten().any(|b| rests_on((&text(&r[0]), b), (&text(&r[1]), b))))
+        .map(|r| (text(&r[1]), text(&r[0])))
+        .collect();
     // the closure's two rules by their ids, which a why names: the edge and the step
     let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();
     for r in &e.rules {

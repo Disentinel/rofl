@@ -663,7 +663,7 @@ fn keep_image() {
         return;
     };
     img.note = note;
-    img.state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().unwrap_or_default();
+    img.state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default();
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
     let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), &img.state);

@@ -56,3 +56,13 @@ impl Held {
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
     }
 }
+
+/// A world's image and its workers' state on disk (`--keep-state`), which the next evaluation of the world takes a
+/// change on from by delta (`--resume`); the file goes with the last holder.
+pub struct Kept(pub std::path::PathBuf);
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
