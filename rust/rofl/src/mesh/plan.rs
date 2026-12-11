@@ -1107,6 +1107,10 @@ impl Program {
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
             }
+            // a negation the alternating fixpoint decides (`p$wfs`) is decided over `p`'s own rules
+            if let Some(of) = self.rels[r].name.split_once("$wfs[").map(|(a, b)| format!("{a}[{b}")) {
+                todo.extend(self.rels.iter().position(|x| x.name == of));
+            }
             todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
             for t in &self.thrs {
                 if t.cnt == r {
@@ -1216,8 +1220,10 @@ impl Program {
             p.plan_rule(r)?;
         }
         // a conclusion a negation may withdraw and another rule may hold is looked up whole when its layer is done,
-        // to tell whether it holds another way (a hole otherwise)
-        if p.hole.is_some() {
+        // to tell whether it holds another way (a hole otherwise), with or without a rule that reads either
+        if let Some(h) = p.hole {
+            // and the holes by what they hole: a cell a member's fault named is not named again
+            p.arr(h, vec![0]);
             let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
             for rel in heads {
                 if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && p.rules.iter().filter(|r| r.head.rel == rel).count() > 1 {
