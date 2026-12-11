@@ -902,7 +902,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
             // only files edited: the world is taken on from its state by delta, and kept again
             match crate::kept::parse(&note).and_then(|r| crate::kept::changed(&r, |_| true)) {
                 Some(files) if !files.is_empty() => *RESUME_FROM.lock().unwrap() = Some((p, files)),
-                _ => eprintln!("the kept world {p} is stale: {m}; computed anew"),
+                _ => eprintln!("the kept world {p} is stale: {m}"),
             }
             return false;
         }
