@@ -1,0 +1,62 @@
+-- models/process/mgmt/sources.rofl — bottom up: what in and around the ROFL tree already says a word of @mgmt, read
+-- how, and what nothing says yet. A source reads exactly what is written (a fact, an API field, a git object); a word no
+-- source can read without guessing gets a convention instead: someone writes it once, as a fact, where it happens.
+--   ? unread(W)  owner_writes(W)  to_build(S, W)  convention(W, Who, Where)
+
+-- word(W, concept): the words of @mgmt
+word(intent, "намерение").    word(measure, "мера").     word(target, "цель меры").   word(observed, "наблюдение").
+word(bet, "ставка").          word(aims_at, "на что ставка").  word(forecast, "прогноз").  word(spends, "ресурс").
+word(capacity, "потолок").    word(runs, "исполнение"). word(finished, "закончено"). word(result, "итог против прогноза").
+word(artifact, "артефакт").   word(made, "кто сделал"). word(serves, "чему служит"). word(learned, "знание").
+word(decided, "решение").     word(settles, "что решено"). word(retired, "снято").   word(history, "история").
+
+-- the owner's: written by hand, because only the owner knows it (a decision each)
+by_owner(intent). by_owner(measure). by_owner(target). by_owner(capacity). by_owner(decided). by_owner(settles).
+by_owner(retired).
+
+-- source(S, what it is, built | to_build)
+source(git, "git: tracked files, commits and the files each touched", built).
+source(gh, "GitHub API: pull requests, their head, labels, checks, merge", built).
+source(worklist, "facts/worklist.rofl: work/2, work_state/2", built).
+source(findings, "facts/findings.rofl: finding/2, work_spawned/2", built).
+source(bench, "facts/bench.rofl: bench(version, metric, value)", built).
+source(goldens, "facts/goldens.rofl: golden_cost(world, steps, peak rows)", built).
+source(features, "scripts/features.sh + feature-behaviour.rofl: meant_answers, meant_cheaper against what moved", built).
+source(npm, "npm registry: downloads a day", to_build).
+source(threads, "the project's threads: title, state, started, ended", to_build).
+source(goal_md, "CLAUDE.md, The goal: the owner's words, cited", built).
+
+-- reads(S, word, exactly how)
+reads(git, artifact, "every tracked path").
+reads(git, made, "a squash commit names its PR (#N); the PR made the paths the commit touched").
+reads(gh, runs, "a PR is an execution").
+reads(gh, finished, "merged or closed").
+reads(worklist, bet, "work(W, Text)").
+reads(worklist, finished, "work_state(W, done)").
+reads(findings, learned, "work_spawned(W, F): F learned from W").
+reads(bench, observed, "bench(V, M, X): measure M is X at version V, in the order of the tags").
+reads(goldens, observed, "golden_cost(W, S, R) at each commit of main").
+reads(features, forecast, "meant_answers / meant_cheaper of a change").
+reads(features, result, "what the worlds of npm test saw before and after it").
+reads(npm, observed, "downloads of @grafema/rofl a day").
+reads(threads, runs, "a thread is an execution").
+reads(threads, finished, "resolved").
+reads(goal_md, intent, "the goal's sentences, each cited by goal/2 in models/product/rofl.rofl").
+reads(goal_md, measure, "the four targets of The goal").
+
+-- convention(W, who writes it, where): nothing says it today; guessing it from text is what we do not do
+convention(aims_at, "whoever opens the work", "work_aims(W, I) beside work/2; a PR body line `bet: W`").
+convention(spends, "the coordinator, when it starts a thread", "the thread's brief names its bet and resource").
+convention(serves, "the owner of a part of the tree", "serves(Dir, I) for a directory, not file by file").
+convention(history, "whoever writes a thing off", "history(A) or the act retired(I, D) over what A served").
+convention(observed, "the owner, for his NDA codebase", "observed(M, V, When, owner) by hand").
+
+-- ======================================================================= RULES
+read_by(W, S)       :- reads(S, W, _).
+is_read(W)          :- read_by(W, _).
+is_owners(W)        :- by_owner(W).
+has_convention(W)   :- convention(W, _, _).
+owner_writes(W)     :- word(W, _), by_owner(W).
+unread(W)           :- word(W, _), not is_read(W), not is_owners(W), not has_convention(W).
+to_build(S, W)      :- source(S, _, to_build), reads(S, W, _).
+by_convention(W)    :- word(W, _), not is_read(W), not is_owners(W), has_convention(W).
