@@ -35,6 +35,7 @@ pub fn main(args: Vec<String>) {
             c.budget = c.new + by.get(head).copied().unwrap_or(0) / share;
         }
     }
+    let copies = fold_copies(&mut s.eval.h, &mut all);
     let carried: i64 = if on_mesh { rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 } else { s.eval.carried_steps() };
     if stopped.is_some() {
         // (at a wall, the rules that ran the world into it first: by the steps the budget counted for them)
@@ -50,11 +51,11 @@ pub fn main(args: Vec<String>) {
         s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
     };
     let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).collect();
-    let at = written(&mut s, &sources, &named);
+    let at = written(&mut s, &sources, &named, &copies);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
     let made: u64 = all.iter().map(|c| c.new).sum();
-    let rules: Vec<serde_json::Value> = all.iter().take(5).map(|c| said(&s.eval.h, c, at.get(&c.rule), c.work * made.max(1) > total * c.new.max(1))).collect();
+    let rules: Vec<serde_json::Value> = all.iter().take(5).map(|c| said(&s.eval.h, c, at.get(&c.rule), copies.get(&c.rule).copied().unwrap_or(1), c.work * made.max(1) > total * c.new.max(1))).collect();
     let facts = s.eval.store.len_ids();
     let budget: u64 = all.iter().map(|c| c.budget).sum();
     if json {
@@ -101,13 +102,15 @@ pub fn main(args: Vec<String>) {
 /// Each of the rules `ids`, by the file and line it is written at: only a clause with the head and the body's length of
 /// one of them is named, so a world of thousands of rules names a handful.
 /// A rule the engine rewrote (`r…_v5`) is named by the rule it was written as.
-fn written(s: &mut Session, sources: &[(String, String)], ids: &[Sym]) -> HashMap<Sym, Written> {
+fn written(s: &mut Session, sources: &[(String, String)], ids: &[Sym], copies: &HashMap<Sym, usize>) -> HashMap<Sym, Written> {
     let mut by: HashMap<Sym, Sym> = HashMap::new();
     for &id in ids {
         let name = s.eval.h.name(id).to_string();
         by.insert(name.split_once("_v").map_or(id, |(b, _)| s.eval.h.intern(b)), id);
     }
-    let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| s.eval.rules.iter().find(|r| r.id == *id)).map(|r| (r.clause.head.rel, (!s.eval.h.name(r.id).contains("_v")).then_some(r.clause.body.len()))).collect();
+    // (a rule folded from its copies is found by any of them, its length as written not known from one)
+    let copy_of = |r: Sym, id: Sym| r == id || s.eval.h.name(r).strip_prefix(s.eval.h.name(id)).is_some_and(|t| t.starts_with("_v"));
+    let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| s.eval.rules.iter().find(|r| copy_of(r.id, *id)).map(|r| (r.clause.head.rel, (r.id == *id && copies.get(id).is_none_or(|&n| n == 1) && !s.eval.h.name(r.id).contains("_v")).then_some(r.clause.body.len())))).collect();
     let mut at = HashMap::new();
     for (file, text) in sources {
         if !text.contains(":-") { continue; }
@@ -121,13 +124,44 @@ fn written(s: &mut Session, sources: &[(String, String)], ids: &[Sym]) -> HashMa
     at
 }
 
+/// The copies the engine made of a rule that reads views (`r…_v5`, one for each way they unfold) summed into the rule
+/// as written, its premises those of its costliest copy: a rule unfolded into 36 copies of 19 M steps each is one rule
+/// of 700 M, not 36 that each look cheap. Returns how many copies each rule was made of.
+fn fold_copies(h: &mut Heap, all: &mut Vec<RuleCost>) -> HashMap<Sym, usize> {
+    let mut at: HashMap<Sym, (usize, u64)> = HashMap::new();
+    let mut out: Vec<RuleCost> = Vec::new();
+    let mut copies: HashMap<Sym, usize> = HashMap::new();
+    for c in all.drain(..) {
+        let name = h.name(c.rule).to_string();
+        let base = name.split_once("_v").map_or(c.rule, |(b, _)| h.intern(b));
+        *copies.entry(base).or_default() += 1;
+        match at.get_mut(&base) {
+            Some((i, top)) => {
+                let o = &mut out[*i];
+                (o.work, o.new, o.fires, o.budget) = (o.work + c.work, o.new + c.new, o.fires + c.fires, o.budget + c.budget);
+                if c.work > *top {
+                    *top = c.work;
+                    o.prems = c.prems;
+                }
+            }
+            None => {
+                at.insert(base, (out.len(), c.work));
+                out.push(RuleCost { rule: base, ..c });
+            }
+        }
+    }
+    out.sort_by_key(|c| std::cmp::Reverse(c.work));
+    *all = out;
+    copies
+}
+
 fn plain(c: &Clause) -> bool {
     !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == rofl_parse::Tense::Now
 }
 
-fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, dear: bool) -> serde_json::Value {
+fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, copies: usize, dear: bool) -> serde_json::Value {
     // (a rule the engine rewrote keeps its own premises: the written ones are not where it read)
-    let as_written = w.filter(|_| !h.name(c.rule).contains("_v"));
+    let as_written = w.filter(|_| copies == 1 && !h.name(c.rule).contains("_v"));
     let text = |p: &PremSaid| as_written.and_then(|w| w.clause.body.get(p.at)).map_or_else(|| p.text.clone(), |e| rofl_parse::src_elem(h, e));
     let prems: Vec<serde_json::Value> = c.prems.iter().map(|p| serde_json::json!({
         "at": p.at + 1, "premise": text(p), "asked": p.asked, "read": p.read, "met": p.met, "widest": p.widest, "bound": p.bound,
@@ -138,9 +172,10 @@ fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, dear: bool) -> serde_json::
         "id": h.name(c.rule),
         "where": w.map_or_else(|| format!("rule {} (not written in a file as a plain rule)", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
         "rule": w.map_or_else(String::new, |w| rofl_parse::rule_line(h, &w.clause)),
-        "steps": c.work, "new": c.new, "fires": c.fires,
+        "steps": c.work, "new": c.new, "fires": c.fires, "copies": copies,
         "budget": c.budget,
-        "said": format!("{} steps for {} new facts{}{}", n(c.work), n(c.new), c.work.checked_div(c.new).map_or(String::new(), |k| format!(", {} a fact", n(k))), if c.budget > 0 { format!("; {} steps of the budget", n(c.budget)) } else { String::new() }),
+        "said": format!("{} steps for {} new facts{}{}{}", n(c.work), n(c.new), c.work.checked_div(c.new).map_or(String::new(), |k| format!(", {} a fact", n(k))), if c.budget > 0 { format!("; {} steps of the budget", n(c.budget)) } else { String::new() },
+            if copies > 1 { format!(", in {copies} copies, one for each way the views it reads unfold (each copy joins the premises they share again); the premises of its costliest copy:") } else { String::new() }),
         "premises": prems,
         "hint": hint,
     })
