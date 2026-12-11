@@ -115,83 +115,6 @@ fn reads(r: &ERule, set: &HashSet<Sym>) -> (bool, bool) {
     (any, inner)
 }
 
-/// The negated premises of `r` over `grown`, each as the fine path binds it to a fact; None where one cannot be bound
-/// so (a variable only it names, inside a compound or twice, or a literal of another tense), or `r` reads what grew
-/// otherwise than positively or under such a negation.
-fn negs_of(h: &Heap, r: &ERule, grown: &HashSet<Sym>) -> Option<Vec<NegAt>> {
-    let mut out = Vec::new();
-    for (i, b) in r.plan.iter().enumerate() {
-        let BodyElem::Neg(l) = b else {
-            if let BodyElem::Agg(a) = b {
-                if a.body.iter().flat_map(|x| x.lits_deep()).any(|l| grown.contains(&l.rel)) {
-                    return None;
-                }
-            }
-            continue;
-        };
-        if !grown.contains(&l.rel) {
-            continue;
-        }
-        if l.temporal != Temporal::Now {
-            return None;
-        }
-        let mut outside: Vec<Sym> = Vec::new();
-        h.vars_of(r.clause.head.persp, &mut outside);
-        for a in &r.clause.head.args {
-            h.vars_of(*a, &mut outside);
-        }
-        for (j, e) in r.plan.iter().enumerate() {
-            if j == i {
-                continue;
-            }
-            match e {
-                BodyElem::Pos(x) | BodyElem::Neg(x) => {
-                    h.vars_of(x.persp, &mut outside);
-                    x.args.iter().for_each(|a| h.vars_of(*a, &mut outside));
-                }
-                BodyElem::Bi { l, r: rr, .. } => {
-                    h.vars_of(*l, &mut outside);
-                    h.vars_of(*rr, &mut outside);
-                }
-                BodyElem::Agg(_) => return None,
-            }
-        }
-        let mut mine: Vec<Sym> = Vec::new();
-        h.vars_of(l.persp, &mut mine);
-        l.args.iter().for_each(|a| h.vars_of(*a, &mut mine));
-        let alone = |v: Sym| !outside.contains(&v);
-        let mut binds = Vec::new();
-        for (k, a) in l.args.iter().enumerate() {
-            match a.kind() {
-                TermK::Var(v) if alone(v) => {
-                    if mine.iter().filter(|x| **x == v).count() > 1 {
-                        return None;
-                    }
-                }
-                _ => {
-                    let mut vs = Vec::new();
-                    h.vars_of(*a, &mut vs);
-                    if vs.iter().any(|v| alone(*v)) {
-                        return None;
-                    }
-                    binds.push(k);
-                }
-            }
-        }
-        let persp = match l.persp.kind() {
-            TermK::Var(v) if alone(v) => {
-                if mine.iter().filter(|x| **x == v).count() > 1 {
-                    return None;
-                }
-                false
-            }
-            _ => true,
-        };
-        out.push(NegAt { at: i, lit: l.clone(), binds, persp });
-    }
-    Some(out)
-}
-
 fn sorted(mut v: Vec<Sym>) -> Vec<Sym> {
     v.sort_unstable();
     v.dedup();
@@ -239,19 +162,6 @@ struct LevelRun {
     heads: HashSet<Sym>,
     into: Vec<Rc<ERule>>,
     here: Vec<Rc<ERule>>,
-}
-
-const UNBASED: &str = "a nearest, or a closure a negation reads, had no forest from before the change to count it against";
-
-/// Whether the rule `id` fires at level `lv`.
-fn fired_at(st: &Fine, lv: i64, id: Sym) -> bool {
-    st.lvl[&id] == lv
-}
-
-/// A rule whose firing waits for its whole input: it negates, aggregates, reads a threshold, or reads a lattice from
-/// outside its recursion.
-fn stratified(r: &ERule) -> bool {
-    r.has_neg || r.has_agg || r.has_thr || !r.lattice_outer.is_empty() || r.demand_strict
 }
 
 impl Eval {
@@ -524,28 +434,6 @@ impl Eval {
         })
     }
 
-    /// The addition worked out over the program without the rules of what a hole or a shrug may move that it reaches
-    /// (`hole_world`): none of them is read by the rest, so the rest is the delta of a program of its own; they are
-    /// evaluated again after it (`pass_aside`).
-    fn worked_out_beside_holes(&mut self, added: &[FactId], removed: &[FactId], fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<AddDelta, String> {
-        // (what calls made to a relation answered on demand goes where the change reaches it or a caller: `dirty_set`)
-        let reached: HashSet<Sym> = grown.iter().copied().chain(self.call_relations(called, fresh, grown)).collect();
-        let aside = self.hole_world(&reached, fresh)?;
-        if aside.is_empty() {
-            return self.add_worked_out(added, removed, fresh, grown, moved, called);
-        }
-        let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| !aside.contains(&r.clause.head.rel)).cloned().collect();
-        let at: HashMap<Sym, usize> = rules.iter().enumerate().map(|(i, r)| (r.id, i)).collect();
-        let (rules, at) = (std::mem::replace(&mut self.rules, rules), std::mem::replace(&mut self.rule_at, at));
-        let fresh: HashSet<Sym> = fresh.iter().copied().filter(|r| self.rule_at.contains_key(r)).collect();
-        let grown: HashSet<Sym> = grown.difference(&aside).copied().collect();
-        let r = self.add_worked_out(added, removed, &fresh, &grown, moved, called);
-        (self.rules, self.rule_at) = (rules, at);
-        let mut d = r?;
-        d.holed = aside.len();
-        self.pass_aside(aside)?;
-        Ok(d)
-    }
 
     /// `plan` solved as rule `r` solves its body, from each of `seeds`, the solutions in the order of the seeds.
     pub(super) fn solve_seeds_as(&mut self, r: &ERule, plan: &[BodyElem], seeds: Vec<Subst>) -> Result<Vec<Sol>, Halt> {
@@ -607,63 +495,6 @@ impl Eval {
         rows.iter().filter_map(|(b, args)| self.bind_neg_row(n, *b, args)).filter(|s| seen.insert(s.iter().map(|(v, t)| (*v, t.bits())).collect())).collect()
     }
 
-    /// THE ROUNDS OF A LEVEL, over the news of every level below and then over what each round made, semi-naively. A
-    /// rule whose news reaches a premise its plans cannot start from (solved in written order, such a premise is
-    /// reached after the join of all those before it, for each news row) leaves the rounds: it fires whole once they
-    /// are done, and the rounds go on over what that made, until nothing is new.
-    fn level_rounds(&mut self, rules: &[Rc<ERule>], mut front: Front, (fired, made): (&HashSet<Sym>, Front)) -> Result<(), Halt> {
-        let mut first = Some(made);
-        let outer = std::mem::take(&mut self.live_front);
-        let active = std::mem::replace(&mut self.active, rules.to_vec());
-        let mut whole: Vec<Rc<ERule>> = Vec::new();
-        let r = (|| -> Result<(), Halt> {
-            loop {
-                while !front.keys.is_empty() {
-                    self.live_front = front.by_rel.keys().copied().collect();
-                    self.cur_front = Front::default();
-                    self.thr.round += 1;
-                    self.memo.thr_fresh.clear();
-                    let made = first.take();
-                    for r in rules {
-                        if whole.iter().any(|w| w.id == r.id) {
-                            continue;
-                        }
-                        let front = match &made {
-                            Some(m) if fired.contains(&r.id) => m,
-                            _ => &front,
-                        };
-                        let at: Vec<(usize, usize)> = r.plan.iter().enumerate().filter_map(|(i, b)| match b {
-                            BodyElem::Pos(l) => front.by_rel.get(&l.rel).map(|k| (i, k.len())),
-                            _ => None,
-                        }).collect();
-                        if at.iter().any(|&(i, n)| i > 0 && self.delta_pick(r, Some(i), n).is_none() && !self.plannable(r, i)) {
-                            whole.push(r.clone());
-                            continue;
-                        }
-                        let t = std::time::Instant::now();
-                        self.fire_in_round(r, front)?;
-                        *self.cost.ns_by_rule.entry(r.id).or_insert(0) += t.elapsed().as_nanos() as u64;
-                    }
-                    front = std::mem::take(&mut self.cur_front);
-                }
-                if whole.is_empty() {
-                    return Ok(());
-                }
-                for r in std::mem::take(&mut whole) {
-                    let t = std::time::Instant::now();
-                    let f = self.fire_rule(&r, None)?;
-                    *self.cost.ns_by_rule.entry(r.id).or_insert(0) += t.elapsed().as_nanos() as u64;
-                    merge_front(&mut front, f);
-                }
-                if front.keys.is_empty() {
-                    return Ok(());
-                }
-            }
-        })();
-        self.live_front = outer;
-        self.active = active;
-        r
-    }
 
     /// WHAT GOES WITH `seeds` (each lost a firing, and may have gone with it), JUDGED BY THE FIRINGS KEPT: what the seeds
     /// reach through the firings that cite them, less what stands all the same, proved from the ground up by a firing
@@ -904,31 +735,6 @@ impl Eval {
         }
     }
 
-    /// THE PART OF AN ADDITION THAT IS KEPT, level by level (DRed over the levels of a stratified program): at each
-    /// level, a rule that reads what grew under a negation loses the firings a new fact now blocks (each new fact
-    /// bound to the negated premise, the premises over what grew dropped, the rest solved: what the old firing was);
-    /// a fact that lost a firing goes whole, and what rests on it, through each other, at any level above; each fact
-    /// gone at this level is derived again from what holds (its rules solved with the fact bound to their head); a
-    /// fact gone for good below makes a negation over it hold (the rule solved with it bound to the premise); and the
-    /// news of every level below, and what this level made, fires the rules of the level semi-naively.
-    fn fine_levels(&mut self, added: &[FactId], removed: &[FactId], plan: &Plan, grown: &HashSet<Sym>, d: &mut AddDelta) -> Result<(), Halt> {
-        self.add.retry.clear();
-        self.heights_kept.clear();
-        let mut levels: std::collections::BTreeSet<i64> = plan.mono.iter().chain(&plan.new_plain).chain(&plan.recompute).chain(plan.negs.iter().map(|(r, _)| r)).map(|r| self.rule_level(r)).collect();
-        levels.extend(grown.iter().filter(|r| !plan.dirty.contains(r)).map(|r| self.rel_level(*r)));
-        let mut st = self.fine_start(added, plan, removed);
-        self.retract_removed(removed, &mut st, d);
-        st.lvl = plan.mono.iter().chain(&plan.new_plain).chain(&plan.recompute).chain(plan.negs.iter().map(|(r, _)| r)).map(|r| (r.id, self.rule_level(r))).collect();
-        for lv in levels {
-            self.fine_level(lv, plan, &mut st, d)?;
-        }
-        // a row taken out after the last level has no level left for what cited it to be derived again at
-        if !self.vnear_went(i64::MAX, &st.news, &st.gone).is_empty() || self.vnear_owes() {
-            self.vc.near_moved = true;
-        }
-        self.drop_unreached_cells(&st)?;
-        self.settle_thresholds(&st.news)
-    }
 
     /// A CELL WHOSE CORRELATION THE RULE NO LONGER REACHES goes: a fresh evaluation asks an aggregate only where the
     /// premises before it bind its correlation. The cells looked at are those whose correlation a fact gone binds
@@ -1055,154 +861,10 @@ impl Eval {
         self.overdelete(seeds, &mut st.over, &mut st.over_base, d);
     }
 
-    /// One level, in the order the fine path settles it: the firings a new fact blocks, the rules derived whole, the
-    /// rounds of what is fired, and then what was gone at the level is derived again.
-    fn fine_level(&mut self, lv: i64, plan: &Plan, st: &mut Fine, d: &mut AddDelta) -> Result<(), Halt> {
-        let rules = self.level_rules(lv, plan, st);
-        let went = self.vnear_went(lv, &st.news, &st.gone);
-        self.meter_seeds("nearest", &went);
-        self.overdelete(went, &mut st.over, &mut st.over_base, d);
-        self.block_firings(lv, plan, st, d)?;
-        let level = self.level_whole(lv, plan, st, rules, d)?;
-        self.fire_whole(&level, st, d)?;
-        // (what this level withdrew is withdrawn: a fact derived again begins its chain anew, a level concludes only into its own relations)
-        self.store.arrivals = Some(Vec::new());
-        self.store.close_dup_window();
-        self.store.open_dup_window();
-        loop {
-            let r = self.rederive_gone(lv, plan, &level, st).and_then(|out| self.conclude_level(lv, plan, &level, st, out));
-            let arrived = self.store.arrivals.take().unwrap_or_default();
-            r?;
-            self.settle_arrived(&arrived, &level, st, d);
-            self.settle_gone(lv, st, d);
-            // a nearest this level's own facts moved: what cited a row it took out goes and is derived again here, and
-            // the readers of this level fire on the rows it put in
-            let went = self.vnear_went(lv, &st.news, &st.gone);
-            if went.is_empty() && (!st.retracting || self.vnear_unfired(lv, &st.news, &st.gone).is_empty()) {
-                return Ok(());
-            }
-            self.meter_seeds("nearest", &went);
-            self.overdelete(went, &mut st.over, &mut st.over_base, d);
-            self.store.arrivals = Some(Vec::new());
-        }
-    }
 
-    /// The rules that fire at a level, sorted as the evaluation sorts them.
-    fn level_rules(&self, lv: i64, plan: &Plan, st: &Fine) -> Vec<Rc<ERule>> {
-        let mut rules: Vec<Rc<ERule>> = plan.mono.iter().chain(&plan.new_plain).chain(&plan.recompute).chain(plan.negs.iter().map(|(r, _)| r)).filter(|r| fired_at(st, lv, r.id)).cloned().collect();
-        rules.sort_by(|a, b| cmp_js(&a.canon, &b.canon));
-        rules
-    }
 
-    /// The firings a new fact blocks at a level: a negation that a fact of the news now satisfies loses the firings it
-    /// held, and what rested on them goes whole, to be derived again.
-    fn block_firings(&mut self, lv: i64, plan: &Plan, st: &mut Fine, d: &mut AddDelta) -> Result<(), Halt> {
-        let mut seeds: Vec<FactId> = Vec::new();
-        let mut vrows: HashMap<Sym, Vec<(Sym, [Term; 2])>> = HashMap::new();
-        for (_, ns) in plan.negs.iter().filter(|(r, _)| fired_at(st, lv, r.id)) {
-            for n in ns {
-                if let std::collections::hash_map::Entry::Vacant(e) = vrows.entry(n.lit.rel) {
-                    if let Some((came, _)) = self.vneg_rows(n.lit.rel, &st.news, &st.gone) {
-                        e.insert(came);
-                    }
-                }
-            }
-        }
-        for (r, ns) in plan.negs.iter().filter(|(r, _)| fired_at(st, lv, r.id)) {
-            let dropped: Vec<usize> = ns.iter().filter(|n| st.news.by_rel.contains_key(&n.lit.rel) || vrows.get(&n.lit.rel).is_some_and(|v| !v.is_empty())).map(|n| n.at).collect();
-            if dropped.is_empty() {
-                continue;
-            }
-            let keep: Vec<usize> = (0..r.plan.len()).filter(|i| !dropped.contains(i)).collect();
-            for n in ns.iter().filter(|n| dropped.contains(&n.at)) {
-                let pre = self.neg_vars(n);
-                let order = self.bound_order(r, &keep, &pre);
-                let starts = match vrows.get(&n.lit.rel) {
-                    Some(rows) => self.neg_row_seeds(n, rows),
-                    None => {
-                        let mut blockers: Vec<FactId> = st.news.by_rel[&n.lit.rel].iter().collect();
-                        blockers.sort_unstable();
-                        self.neg_seeds(n, blockers)
-                    }
-                };
-                for sol in self.solve_bound(r, &keep, order.as_deref(), starts)? {
-                    let mut prems = sol.prems.clone();
-                    for j in &dropped {
-                        let BodyElem::Neg(l) = &r.plan[*j] else { unreachable!() };
-                        let k = self.anon_lit_key(l, &sol.s);
-                        prems.insert(*j, PremRef::Neg(self.h.key(&k)));
-                    }
-                    self.settle_negs(r, &mut prems, &sol.s);
-                    let head = &r.clause.head;
-                    let persp = walk(&self.h, head.persp, &sol.s);
-                    let args: Vec<Term> = head.args.iter().map(|a| resolve(&mut self.h, *a, &sol.s)).collect();
-                    let Some(id) = persp.as_atom().and_then(|p| self.store.get(head.rel, p, &args)) else { continue };
-                    if self.store.firings(id).iter().any(|(x, _, ps)| *x == r.id && *ps == prems) {
-                        self.withdraw_firings(&[id], |x, ps| x == r.id && ps == prems.as_slice());
-                        seeds.push(id);
-                    }
-                }
-            }
-        }
-        // what lost a firing goes whole (it may have gone with that firing already), and what rests on it, through each other
-        self.meter_seeds("negation", &seeds);
-        self.overdelete(seeds, &mut st.over, &mut st.over_base, d);
-        Ok(())
-    }
 
-    /// The rules of a level that are derived whole. A reset aggregate that the change can ask by key is asked so, where
-    /// what changed falls in; the rest is withdrawn whole with the relations it concludes, and fired again.
-    fn level_whole(&mut self, lv: i64, plan: &Plan, st: &mut Fine, rules: Vec<Rc<ERule>>, d: &mut AddDelta) -> Result<LevelRun, Halt> {
-        // A RELATION A RESET RULE CONCLUDES IS DERIVED AGAIN WHOLE at its level (its cells sealed again): its facts go,
-        // and every rule into it fires again over what holds; a fact that does not come back at once is taken as
-        // lost, and what rests on it goes too (a fact of the relation that comes back keeps its record, and so what
-        // cites it). An aggregate rule alone withdraws its own firings and fires again: what other rules conclude into
-        // its head stands.
-        let (own, wide): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = plan.recompute.iter().filter(|r| fired_at(st, lv, r.id)).cloned().partition(|r| r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict);
-        let heads: HashSet<Sym> = wide.iter().map(|r| r.clause.head.rel).collect();
-        let own = self.settle_keyed(lv, plan, st, own, &wide, &heads, d)?;
-        let here: Vec<Rc<ERule>> = own.iter().chain(&wide).cloned().collect();
-        for r in own.iter().chain(&wide) {
-            self.meter_rule("whole", r);
-        }
-        let (held, into) = self.withdraw_whole(&own, &heads, st);
-        Ok(LevelRun { rules, held, heads, into, here })
-    }
 
-    /// The reset aggregates of a level are asked again by key where their rule can be (`agg_keys`), and only at the
-    /// correlations what changed falls in, once every rule reset here that concludes what it reads was asked before it.
-    /// The rest are returned, to be derived whole.
-    fn settle_keyed(&mut self, lv: i64, plan: &Plan, st: &mut Fine, own: Vec<Rc<ERule>>, wide: &[Rc<ERule>], heads: &HashSet<Sym>, d: &mut AddDelta) -> Result<Vec<Rc<ERule>>, Halt> {
-        let concluded: Vec<Sym> = own.iter().chain(wide).map(|r| r.clause.head.rel).collect();
-        let mut by_key: HashSet<Sym> = HashSet::new();
-        let mut own_whole: Vec<Rc<ERule>> = Vec::new();
-        let mut pending: Vec<Rc<ERule>> = own
-            .into_iter()
-            .filter(|r| {
-                let alone = plan.keyable.contains(&r.id) && !heads.contains(&r.clause.head.rel) && concluded.iter().filter(|h| **h == r.clause.head.rel).count() == 1;
-                if !alone {
-                    own_whole.push(r.clone());
-                }
-                alone
-            })
-            .collect();
-        loop {
-            let below: HashSet<Sym> = concluded.iter().copied().filter(|h| !by_key.contains(h)).collect();
-            let Some(i) = pending.iter().position(|r| !reads(r, &below.iter().copied().filter(|h| *h != r.clause.head.rel).collect()).0) else { break };
-            let r = pending.remove(i);
-            let changed: HashSet<FactId> = st.over.iter().chain(&st.over_base).chain(&st.touched).copied().collect();
-            match self.agg_keys(&r, lv, &st.news, &changed) {
-                Some(seeds) => {
-                    self.meter_rule("keyed", &r);
-                    self.refire_keyed(&r, seeds, &mut st.news, &mut st.over, &mut st.over_base, &mut st.touched, d)?;
-                    by_key.insert(r.clause.head.rel);
-                }
-                None => own_whole.push(r),
-            }
-        }
-        own_whole.extend(pending);
-        Ok(own_whole)
-    }
 
     /// What a level derives whole is withdrawn first: the firings of its own aggregates, then every fact of its heads
     /// (`held`), and the rules into those heads, which fire again (`into`).
@@ -1233,102 +895,8 @@ impl Eval {
         (held, into)
     }
 
-    /// The rules derived whole fire over what holds, and what they conclude joins the news. A threshold reached stays
-    /// open, and closes with the level (after its rounds), on every member the level makes, as an evaluation closes it.
-    fn fire_whole(&mut self, level: &LevelRun, st: &mut Fine, d: &mut AddDelta) -> Result<(), Halt> {
-        if level.here.is_empty() {
-            return Ok(());
-        }
-        self.memo.height_memo.clear();
-        let ids: HashSet<Sym> = level.here.iter().map(|r| r.id).collect();
-        d.stacked_cells += self.reset_cells(&ids);
-        self.store.arrivals = Some(Vec::new());
-        let saved = std::mem::take(&mut self.active);
-        let (strat, plain): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = level.into.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
-        let r = self.activate(&plain).and_then(|_| self.activate(&strat));
-        self.active = saved;
-        let came = self.store.arrivals.take().unwrap_or_default();
-        r?;
-        let derived_by = self.v.derived_by;
-        for id in came {
-            if !level.held.contains(&id) && self.store.alive(id) && self.store.rec(id).rel != derived_by {
-                st.news.note(self.store.rec(id).rel, id);
-            }
-        }
-        let lost: Vec<FactId> = level.held.iter().copied().filter(|id| !self.store.alive(*id)).collect();
-        self.meter_seeds("whole", &lost);
-        self.overdelete(lost, &mut st.over, &mut st.over_base, d);
-        st.touched.extend(level.held.iter().copied());
-        Ok(())
-    }
 
-    /// What went at a level unjudged (`retry`), and a base fact that went or lost its firings, is derived again by its
-    /// rules from what holds. What comes back joins the level's news, and the rules fire on it: so one pass is enough,
-    /// and a fact that rests on one derived after it comes back by that. Returns what was concluded.
-    fn rederive_gone(&mut self, lv: i64, plan: &Plan, level: &LevelRun, st: &mut Fine) -> Result<Front, Halt> {
-        let mut again: Vec<FactId> = st
-            .over
-            .iter()
-            .chain(st.over_base.iter())
-            .copied()
-            .filter(|x| {
-                let rec = self.store.rec(*x);
-                self.fact_level(rec.rel, rec.persp) == lv && !plan.dirty.contains(&rec.rel) && !level.heads.contains(&rec.rel) && (rec.base() || !self.store.alive(*x) && self.add.retry.contains(x))
-            })
-            .collect();
-        again.sort_unstable();
-        let mut out = Front::default();
-        let mut orders: HashMap<Sym, Option<Vec<usize>>> = HashMap::new();
-        for x in again {
-            self.meter_rel(x, Count::Tries);
-            self.rederive_one(x, &st.by_head, &mut orders, &mut out)?;
-        }
-        Ok(out)
-    }
 
-    /// The rest of a level's rounds: a fact gone for good makes its negations hold, the added rules fire whole, and the
-    /// news of the level fires the rules at it semi-naively; then the thresholds below close.
-    fn conclude_level(&mut self, lv: i64, plan: &Plan, level: &LevelRun, st: &mut Fine, mut out: Front) -> Result<(), Halt> {
-        if st.retracting {
-            self.vnear_came(lv, &st.news, &st.gone, &mut out)?;
-        }
-        // a fact gone for good below makes a negation over it hold
-        for (r, ns) in plan.negs.iter().filter(|(r, _)| fired_at(st, lv, r.id)) {
-            for n in ns {
-                let (pre, all) = (self.neg_vars(n), (0..r.plan.len()).collect::<Vec<usize>>());
-                let order = self.bound_order(r, &all, &pre);
-                let seeds = match self.vneg_rows(n.lit.rel, &st.news, &st.gone) {
-                    Some((_, went)) => self.neg_row_seeds(n, &went),
-                    None => {
-                        let mut freed: Vec<FactId> = st.gone.get(&n.lit.rel).cloned().unwrap_or_default();
-                        freed.sort_unstable();
-                        self.neg_seeds(n, freed)
-                    }
-                };
-                for sol in self.solve_bound(r, &all, order.as_deref(), seeds)? {
-                    self.conclude(r, sol, &mut out)?;
-                }
-            }
-        }
-        self.active = level.rules.clone();
-        // a rule fired whole has read every fact that stands: its first round reads only what the firings made
-        let mut whole: HashSet<Sym> = HashSet::new();
-        for r in plan.new_plain.iter().filter(|r| fired_at(st, lv, r.id)) {
-            let f = self.fire_rule(r, None)?;
-            merge_front(&mut out, f);
-            whole.insert(r.id);
-        }
-        let mut front = st.news.clone();
-        for id in self.store.arrivals.clone().unwrap_or_default() {
-            if self.store.alive(id) {
-                front.note(self.store.rec(id).rel, id);
-            }
-        }
-        merge_front(&mut front, out.clone());
-        self.level_rounds(&level.rules, front, (&whole, out))?;
-        // a threshold reached at this level closes once what it reads is closed, as an evaluation closes it
-        self.close_thresholds_below(lv.saturating_add(1), true)
-    }
 
     /// The facts that arrived in a level's rounds join the news, unless they stand as this level derived them; a fact
     /// derived again counts as rederived.
@@ -1349,76 +917,8 @@ impl Eval {
         }
     }
 
-    /// The facts a level let go are recorded by relation for the levels above. An edge of a tree gone for good leaves the
-    /// tree: its tree is built again, and what cited a row of it that no longer holds goes, at the levels above.
-    fn settle_gone(&mut self, lv: i64, st: &mut Fine, d: &mut AddDelta) {
-        let mut edges_gone: Vec<FactId> = Vec::new();
-        // (a level settled again, when a nearest it moved brought facts of it back: gone is what is gone now)
-        for (rel, ids) in st.gone.iter_mut() {
-            if ids.first().is_some_and(|x| self.fact_level(*rel, self.store.rec(*x).persp) == lv) {
-                ids.retain(|x| { let rc = self.store.rec(*x); self.fact_level(rc.rel, rc.persp) != lv });
-            }
-        }
-        for x in &st.over {
-            let rc = self.store.rec(*x);
-            let rel = rc.rel;
-            if self.fact_level(rel, rc.persp) == lv && !self.store.alive(*x) {
-                st.gone.entry(rel).or_default().push(*x);
-                edges_gone.push(*x);
-            }
-        }
-        if st.retracting && self.vc.any {
-            edges_gone.sort_unstable();
-            let (seeds, touched) = self.vretract_edges(&edges_gone);
-            self.vc.vretract_done(&self.store, &touched);
-            self.meter_seeds("tree", &seeds);
-            self.overdelete(seeds, &mut st.over, &mut st.over_base, d);
-        }
-    }
 
-    /// The thresholds left open after the levels close, and the news that closing makes is what the window carries on.
-    fn settle_thresholds(&mut self, news: &Front) -> Result<(), Halt> {
-        // (a threshold closed after the levels makes facts the news does not hold)
-        self.add.fresh = self.memo.thr_open.is_empty().then(|| news.keys.iter().collect());
-        while !self.memo.thr_open.is_empty() {
-            let open = self.memo.thr_open.len();
-            self.close_thresholds_below(i64::MAX, true)?;
-            if self.memo.thr_open.len() >= open {
-                break;
-            }
-        }
-        Ok(())
-    }
 
-    /// A fact gone (or a base fact that lost its firings) derived again from what holds: every rule into its relation
-    /// solved with it bound to the head, each solution concluded.
-    fn rederive_one(&mut self, x: FactId, by_head: &HashMap<Sym, Vec<Rc<ERule>>>, orders: &mut HashMap<Sym, Option<Vec<usize>>>, out: &mut Front) -> Result<(), Halt> {
-        let (rel, persp) = (self.store.rec(x).rel, self.store.rec(x).persp);
-        let args = self.store.args(x).to_vec();
-        for r in by_head.get(&rel).cloned().unwrap_or_default() {
-            let mut s0 = Some(Subst::new());
-            s0 = s0.and_then(|s| unify(&self.h, r.clause.head.persp, Term::atom(persp), &s));
-            for (a, b) in r.clause.head.args.iter().zip(&args) {
-                s0 = s0.and_then(|s| unify(&self.h, *a, *b, &s));
-            }
-            let Some(s0) = s0.filter(|_| r.clause.head.args.len() == args.len()) else { continue };
-            let all: Vec<usize> = (0..r.plan.len()).collect();
-            if let std::collections::hash_map::Entry::Vacant(e) = orders.entry(r.id) {
-                let mut pre = Vec::new();
-                for a in r.clause.head.args.iter().chain([&r.clause.head.persp]) {
-                    self.h.vars_of(*a, &mut pre);
-                }
-                let o = self.bound_order(&r, &all, &pre);
-                e.insert(o);
-            }
-            for sol in self.solve_bound(&r, &all, orders[&r.id].clone().as_deref(), vec![s0])? {
-                // (a fact brought back cuts the window as it begins its chain anew)
-                self.store.window_chain(x);
-                self.conclude(&r, sol, out)?;
-            }
-        }
-        Ok(())
-    }
 
     /// THE CORRELATIONS AN AGGREGATE RULE IS ASKED AGAIN AT: the keys of its cells that what changed falls in, each as the
     /// binding the rule is solved from. None, and the rule is sealed again whole, where a change names no key (a premise
@@ -1509,99 +1009,6 @@ impl Eval {
         seen
     }
 
-    /// `agg_keys`'s rule at its keys: what it concluded there withdrawn, the cells of those correlations unsealed, and the
-    /// rule solved from each key; what it makes new is news, and what it no longer makes goes with what rests on it.
-    #[allow(clippy::too_many_arguments)]
-    fn refire_keyed(&mut self, r: &Rc<ERule>, seeds: Vec<Subst>, news: &mut Front, over: &mut HashSet<FactId>, over_base: &mut HashSet<FactId>, touched: &mut HashSet<FactId>, d: &mut AddDelta) -> Result<(), Halt> {
-        let head = r.clause.head.clone();
-        let persp = head.persp.as_atom();
-        let mut held: HashSet<FactId> = HashSet::new();
-        let mut cells: Vec<CellId> = Vec::new();
-        for s in &seeds {
-            let mut pos: Vec<usize> = Vec::new();
-            let mut vals: Vec<Term> = Vec::new();
-            for (j, a) in head.args.iter().enumerate() {
-                let t = resolve(&mut self.h, *a, s);
-                if self.h.is_ground(t) {
-                    pos.push(j);
-                    vals.push(t);
-                }
-            }
-            let cands = match self.store.arg_matches(&self.h, head.rel, persp, head.args.len(), &pos, &vals) {
-                Some(c) => c,
-                None => self.store.rel_all(&self.h, head.rel),
-            };
-            for id in cands {
-                if !self.store.alive(id) || pos.iter().zip(&vals).any(|(j, v)| self.store.args(id)[*j] != *v) || !self.store.fired_by(id, r.id) || !held.insert(id) {
-                    continue;
-                }
-                self.withdraw_firings(&[id], |x, _| x == r.id);
-                if self.store.alive(id) && !self.store.rec(id).base() && self.store.support_count(id) == 0 {
-                    self.store.remove_many(&[id]);
-                }
-            }
-            for b in &r.plan {
-                let BodyElem::Agg(a) = b else { continue };
-                let plan = self.agg_plans[&(r.id, a.at)].clone();
-                let corr: Box<[Term]> = plan.corr.iter().map(|i| resolve(&mut self.h, Term::var(a.shared[*i]), s)).collect();
-                if corr.iter().all(|t| self.h.is_ground(*t)) {
-                    let mk = (r.id, a.at, corr);
-                    if let Some(cs) = self.memo.agg_memo.remove(&mk) {
-                        cells.extend(cs.iter().copied());
-                    }
-                    self.memo.reach_memo.remove(&mk);
-                    self.cells.agg_opened.remove(&mk);
-                    continue;
-                }
-                // a shared holistic group: every percent or subject of it, and the group
-                let h = &self.h;
-                let fits = |k: &super::datastrat::AggKey| k.0 == r.id && k.1 == a.at && k.2.len() == corr.len() && k.2.iter().zip(corr.iter()).all(|(x, p)| !h.is_ground(*p) || x == p);
-                let mine: Vec<super::datastrat::AggKey> = self.memo.agg_memo.keys().filter(|k| fits(k)).cloned().collect();
-                for mk in mine {
-                    if let Some(cs) = self.memo.agg_memo.remove(&mk) {
-                        cells.extend(cs.iter().copied());
-                    }
-                }
-                self.memo.reach_memo.retain(|k, _| !fits(k));
-                self.cells.agg_opened.retain(|k| !fits(k));
-                let base: Box<[Term]> = corr.iter().copied().filter(|t| h.is_ground(*t)).collect();
-                self.memo.hol_shared.remove(&(r.id, a.at, base));
-            }
-        }
-        self.kill_cells(&cells);
-        d.stacked_cells += cells.len();
-        // the heights of what lies below the level reached stand: those found before are read again
-        let lv = self.rule_level(r);
-        self.memo.height_memo = std::mem::take(&mut self.heights_kept);
-        self.store.arrivals = Some(Vec::new());
-        let saved = std::mem::replace(&mut self.active, vec![r.clone()]);
-        let t = std::time::Instant::now();
-        let res = (|| -> Result<(), Halt> {
-            let mut front = Front::default();
-            for s in seeds {
-                let f = self.fire_rule_from(r, s, None)?;
-                merge_front(&mut front, f);
-            }
-            self.propagate(front)
-        })();
-        *self.cost.ns_by_rule.entry(r.id).or_insert(0) += t.elapsed().as_nanos() as u64;
-        let mut kept = std::mem::take(&mut self.memo.height_memo);
-        kept.retain(|f, _| { let rc = self.store.rec(*f); self.fact_level(rc.rel, rc.persp) } < lv);
-        self.heights_kept = kept;
-        self.active = saved;
-        let came = self.store.arrivals.take().unwrap_or_default();
-        res?;
-        for id in came {
-            if !held.contains(&id) && self.store.alive(id) && self.store.rec(id).rel != self.v.derived_by {
-                news.note(self.store.rec(id).rel, id);
-            }
-        }
-        let lost: Vec<FactId> = held.iter().copied().filter(|id| !self.store.alive(*id)).collect();
-        self.meter_seeds("keyed", &lost);
-        self.overdelete(lost, over, over_base, d);
-        touched.extend(held);
-        Ok(())
-    }
 
     /// The holes that name no relation a rule concludes (a rule's fault, a cell's or a lattice's names one:
     /// `hole_cone`), but for the one a seal of provenance writes, which says only that derived_by is sealed and which no
@@ -1635,91 +1042,8 @@ impl Eval {
         readers_cone(from.clone(), self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next), |r, seen| fresh.contains(&r.id) || reads(r, seen).0)
     }
 
-    /// An addition's own work: the lattices and calls it reaches, every rule sorted by how it fires again, what it
-    /// refuses, what goes, and the window the fine path runs in.
-    fn add_worked_out(&mut self, added: &[FactId], removed: &[FactId], fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym]) -> Result<AddDelta, String> {
-        let plan = self.plan_of(fresh, grown, moved, called, false)?;
-        // (what is forced goes is read before the joins and the based facts are retired)
-        let forced = self.forced_facts(&plan);
-        self.retire_joins(&plan);
-        self.withdraw_based(&plan);
-        let consumers = if forced.is_empty() { Vec::new() } else { self.consumer_facts(&[], &forced, &plan.dirty, &HashSet::new(), &plan.reset_after)? };
-        let mut d = AddDelta {
-            facts: added.len(),
-            rules: fresh.len(),
-            monotone: plan.mono.len(),
-            negated: plan.negs.len(),
-            stacked_rules: plan.reset.len(),
-            withdrawn: consumers.len(),
-            refired: plan.again.len(),
-            restaged: plan.staged.len(),
-            ..AddDelta::default()
-        };
-        self.take_out_and_reset(&plan, &consumers, &mut d);
-        self.lat.forget_reached(&plan.lats, &self.store);
-        let (outer, holes0) = self.begin_window();
-        let active = std::mem::take(&mut self.active);
-        self.add.adding = true;
-        self.add.fresh = None;
-        let r = self.fine_window(added, removed, &plan, grown, holes0, &mut d);
-        self.store.close_dup_window();
-        self.add.adding = false;
-        self.active = active;
-        self.added_steps += self.steps;
-        self.end_window(outer);
-        match r {
-            Ok(true) => {
-                self.store.dirty = true;
-                Err("a staged fact has more than one firing, and the evaluation kept the first, by its schedule".into())
-            }
-            Ok(false) => Ok(d),
-            Err(e) => {
-                self.store.dirty = true;
-                let rule = match &e {
-                    Halt::Budget(_, Some(r)) => self.rule_at.get(r).map(|&i| format!(" in a rule of {}", self.h.name(self.rules[i].clause.head.rel))).unwrap_or_default(),
-                    _ => String::new(),
-                };
-                let spent = self.wall.spent.get().map(|(k, n, of)| format!(" ({n} {k} of {of})")).unwrap_or_default();
-                Err(format!("the addition stopped at {}{rule}{spent}, and the world is evaluated again", crate::describe(&e)))
-            }
-        }
-    }
 
-    /// THE PLAN OF A DELTA, and every refusal of it the store can tell before anything is taken out: the lattices and
-    /// calls it reaches, every rule sorted by how it fires again, what goes. Reads the store; writes nothing to it.
-    /// `paged`: the pages work it out, finding by the rules what a negation withdraws.
-    fn plan_of(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Result<Plan, &'static str> {
-        let call_rels = self.call_relations(called, fresh, grown);
-        let (lats, joins) = self.lattices_reached(grown)?;
-        let mut plan = Plan { lats, joins, call_rels, ..Plan::default() };
-        self.sort_rules(&mut plan, grown, moved, fresh)?;
-        let ledger_heads = self.ledger_readers(&mut plan.reset);
-        plan.dirty = self.dirty_set(&plan, &ledger_heads);
-        self.reset_negated_dirty(&mut plan);
-        self.split_again(&mut plan);
-        let changed: HashSet<Sym> = grown.union(&plan.dirty).copied().chain(plan.recompute.iter().map(|r| r.clause.head.rel)).collect();
-        self.stage_changed(&mut plan, fresh, &changed);
-        self.refuse_changed(&plan, &changed, paged)?;
-        Ok(plan)
-    }
 
-    /// Whether the delta `worked_out_beside_holes` would work out is refused, decided before the store is touched: what
-    /// a hole, a shrug or a component stratified by its data may move set apart, and the plan of the rest.
-    fn delta_refused(&mut self, fresh: &HashSet<Sym>, grown: &HashSet<Sym>, moved: &HashSet<Sym>, called: &[Sym], paged: bool) -> Option<String> {
-        let reached: HashSet<Sym> = grown.iter().copied().chain(self.call_relations(called, fresh, grown)).collect();
-        let aside = match self.hole_world(&reached, fresh) {
-            Ok(a) => a,
-            Err(why) => return Some(why.to_string()),
-        };
-        let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| !aside.contains(&r.clause.head.rel)).cloned().collect();
-        let at: HashMap<Sym, usize> = rules.iter().enumerate().map(|(i, r)| (r.id, i)).collect();
-        let (rules, at) = (std::mem::replace(&mut self.rules, rules), std::mem::replace(&mut self.rule_at, at));
-        let fresh: HashSet<Sym> = fresh.iter().copied().filter(|r| self.rule_at.contains_key(r)).collect();
-        let grown: HashSet<Sym> = grown.difference(&aside).copied().collect();
-        let r = self.plan_of(&fresh, &grown, moved, called, paged).err().map(str::to_string);
-        (self.rules, self.rule_at) = (rules, at);
-        r
-    }
 
     /// AN ORDER LATTICE A RETRACTION DOES NOT REACH BY ITS FACTS: no fact of it, standing or kept as the history of a
     /// superseded value, rests on what the facts taken out hold up (through every firing that cites one, at any depth),
@@ -1796,52 +1120,6 @@ impl Eval {
             .collect()
     }
 
-    /// Every rule the addition meets, sorted by how it fires again: reset (its cells sealed again, or its conclusions
-    /// withdrawn and derived again), fired over what stands (`mono`), kept under a negation that loses the firings a new
-    /// fact blocks (`negs`), or an added rule that concludes nothing yet (`new_plain`).
-    fn sort_rules(&self, plan: &mut Plan, grown: &HashSet<Sym>, moved: &HashSet<Sym>, fresh: &HashSet<Sym>) -> Result<(), &'static str> {
-        for r in &self.rules {
-            let (any, inner) = reads(r, grown);
-            // (a lattice a retraction does not reach by its facts is out of `grown`: its rules fire on nothing new)
-            if r.clause.head.temporal == Temporal::Next || !r.safe || self.lat.is_cell(r.clause.head.rel) && !grown.contains(&r.clause.head.rel) {
-                continue;
-            }
-            // a cell seals the rounds of what it reads: one over a relation whose round moved is sealed again
-            if (r.has_agg || r.has_thr) && reads(r, moved).1 {
-                plan.reset.insert(r.id);
-                continue;
-            }
-            if plan.lats.contains(&r.clause.head.rel) {
-                if stratified(r) || self.answer.late.contains(&r.id) {
-                    return Err("a rule into the lattice negates, aggregates, reads a lattice from outside its recursion or is late");
-                }
-                plan.reset.insert(r.id);
-                continue;
-            }
-            if fresh.contains(&r.id) {
-                // an added rule concludes nothing yet: one that negates fires whole at its level, after what it reads
-                let whole = !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict;
-                if stratified(r) && !whole {
-                    plan.reset.insert(r.id);
-                } else {
-                    plan.new_plain.push(r.clone());
-                }
-            } else if any {
-                let fine = || !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict;
-                // (an aggregate over what did not change is a value of the firing; a holistic one's group is shared across firings)
-                let held = r.clause.body.iter().all(|b| !matches!(b, BodyElem::Agg(a) if a.op.class() == Class::Holistic));
-                if !inner && !r.has_thr && (!r.has_agg || held) {
-                    plan.mono.push(r.clone());
-                } else if let Some(ns) = negs_of(&self.h, r, grown).filter(|_| inner && fine()) {
-                    plan.negs.push((r.clone(), ns));
-                } else {
-                    plan.reset.insert(r.id);
-                    plan.keyable.insert(r.id);
-                }
-            }
-        }
-        Ok(())
-    }
 
     /// A rule that reads `derived_by` reads a row of every firing, which any change makes or withdraws: it is reset, and
     /// its head is derived again after the rest, as a lattice is. Returns those heads.
@@ -2005,25 +1283,6 @@ impl Eval {
         forced
     }
 
-    /// The joins are retired whole: their superseded values go, their history and contributions with them, and the facts
-    /// they hold are retired.
-    fn retire_joins(&mut self, plan: &Plan) {
-        let mut ghosts: Vec<FactId> = self.lat.pass.superseded.iter().copied().filter(|g| plan.joins.contains(&self.store.rec(*g).rel)).collect();
-        ghosts.sort_unstable();
-        for g in ghosts {
-            self.lat.pass.superseded.remove(&g);
-            self.store.drop_firings(g);
-        }
-        self.lat.pass.history.retain(|k, _| !plan.joins.contains(&k.0));
-        self.lat.pass.join_contribs.retain(|k, _| !plan.joins.contains(&k.0));
-        for rel in plan.joins.iter().filter_map(|l| self.lat.algebra(*l).join).collect::<Vec<_>>() {
-            for id in self.store.rel_all(&self.h, rel) {
-                if self.store.alive(id) {
-                    self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, id);
-                }
-            }
-        }
-    }
 
     /// A base fact of a relation that changed stays, and its firings are made again by the rules fired again.
     fn withdraw_based(&mut self, plan: &Plan) {
@@ -2060,46 +1319,10 @@ impl Eval {
         }
     }
 
-    /// The window the addition runs in: the part kept, level by level (`fine_levels`), the rules fired again whole, and
-    /// the staged rules restaged. Returns whether a staged fact has more than one firing.
-    fn fine_window(&mut self, added: &[FactId], removed: &[FactId], plan: &Plan, grown: &HashSet<Sym>, holes0: usize, d: &mut AddDelta) -> Result<bool, Halt> {
-        self.fine_levels(added, removed, plan, grown, d)?;
-        self.active.clear();
-        // the rest, as a full evaluation fires it
-        self.refire(&plan.again, &[])?;
-        if !plan.again.is_empty() || !plan.staged.is_empty() {
-            self.add.fresh = None;
-        }
-        let mut rd = Delta::default();
-        let ambiguous = self.restage(&plan.staged, &mut rd)?;
-        if self.lat.lattice_hole(&self.store, &self.v, holes0) {
-            return Err(Halt::Bug("an addition wrote a hole".into()));
-        }
-        if self.lat.pass.superseded.iter().any(|g| plan.lats.contains(&self.store.rec(*g).rel) && !plan.joins.contains(&self.store.rec(*g).rel)) {
-            return Err(Halt::Bug("a lattice delta kept a history".into()));
-        }
-        Ok(ambiguous)
-    }
 }
 
 
 impl LatticeState {
-    /// The order lattices an addition reaches stand open again, and what their subsumptive keys kept goes with the facts
-    /// that went.
-    fn forget_reached(&mut self, lats: &HashSet<Sym>, store: &Store) {
-        for l in lats {
-            self.pass.closed.remove(l);
-        }
-        if lats.iter().any(|l| self.algebra(*l).sub.is_some()) {
-            self.pass.sub_cur.retain(|k, _| !lats.contains(&k.0));
-            self.pass.sub_seen.retain(|k, _| !lats.contains(&k.0));
-            self.pass.sub_memo.retain(|k, _| !lats.contains(&k.0));
-            self.pass.sub_parties.retain(|k, _| !lats.contains(&k.0));
-            self.forget_sub_witnesses(|k| lats.contains(&k.0));
-            self.pass.sub_by_of.retain(|f, _| store.alive(*f));
-        }
-        self.pass.cur.retain(|_, id| store.alive(*id));
-    }
 
     /// The cells of the order lattices stand in the store at their values, closed, and the values they replaced stand as ghosts, as the evaluation left them. A
     /// lattice of dominance or a join keeps more than that, and is restored from what was kept with it (`latkept.rs`).

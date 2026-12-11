@@ -783,20 +783,6 @@ impl Eval {
 }
 
 impl CostState {
-    /// The steps `now` and those given so far, where a firing begins.
-    pub(super) fn steps_mark(&self, now: i64) -> (i64, i64) {
-        (now, self.steps_given)
-    }
-
-    /// The firing of `rule` begun at `m` ends at `now`: what it spent less what the firings inside it were given.
-    pub(super) fn steps_note(&mut self, rule: Sym, m: (i64, i64), now: i64) {
-        let spent = (now - m.0).max(0);
-        let own = spent - (self.steps_given - m.1);
-        if own > 0 {
-            *self.steps_by_rule.entry(rule).or_insert(0) += own as u64;
-        }
-        self.steps_given = m.1 + spent;
-    }
 
     /// Premise `b` of rule `rid` about to be solved: what its cost is measured from.
     #[inline(never)]

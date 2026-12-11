@@ -142,46 +142,6 @@ impl Eval {
         n
     }
 
-    /// THE RULES THAT READ WHAT CHANGED, FIRED AGAIN AS A FULL EVALUATION FIRES
-    /// THEM: those that neither negate nor aggregate at once, the others by
-    /// level, each level over what the levels below concluded.
-    pub(super) fn refire(&mut self, rules: &[Rc<ERule>], comps: &[Rc<DsComp>]) -> Result<(), Halt> {
-        let (strat, mono): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rules.iter().cloned().partition(|r| r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict);
-        let mut levels: std::collections::BTreeMap<i64, Vec<Rc<ERule>>> = std::collections::BTreeMap::new();
-        for r in strat {
-            let lv = self.rule_level(&r);
-            levels.entry(lv).or_default().push(r);
-        }
-        // a component stratified by its data is run as the evaluation runs it: its correlations held, then
-        // released a layer at a time
-        for c in comps {
-            self.ds.elems.extend(c.elems.iter().copied());
-            self.ds.released.retain(|k| !c.elems.contains(&(k.0, k.1)));
-            self.ds.done.retain(|e| !c.elems.contains(e));
-        }
-        let active = std::mem::take(&mut self.active);
-        let r = (|| -> Result<(), Halt> {
-            self.activate(&mono)?;
-            for (lv, rs) in levels {
-                self.close_thresholds_below(lv, true)?;
-                // an order lattice fired again closes at its level, as an evaluation closes it
-                self.close_lattices_below(lv)?;
-                let (ds, rs): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.into_iter().partition(|r| self.ds.ds_owner(r));
-                self.activate(&rs)?;
-                self.run_data_comps(comps, lv, &ds)?;
-            }
-            self.close_lattices_below(i64::MAX)?;
-            while !rules.is_empty() && !self.memo.thr_open.is_empty() {
-                self.close_thresholds_below(i64::MAX, true)?;
-                self.close_lattices_below(i64::MAX)?;
-            }
-            Ok(())
-        })();
-        self.active = active;
-        self.ds.elems.clear();
-        self.ds.done.clear();
-        r
-    }
 
     /// Premise -> the live derived facts with a firing that cites it.
     pub(super) fn citer_map(&self) -> HashMap<FactId, Vec<FactId>> {
@@ -254,50 +214,6 @@ impl Eval {
         })
     }
 
-    /// THE FACTS STAGED `@next` THAT RESTED ON WHAT CHANGED: those whose firing cites a fact or a cell that is gone
-    /// are taken out, and every rule that stages into their relations (or that read what changed) fires again over
-    /// the world as it now stands. A staged fact is kept with its FIRST firing, which is the schedule's, so a
-    /// fact a second firing reaches (`staged_watch`) is the one case a delta cannot promise: it is answered
-    /// `true` and the world is evaluated again.
-    pub(super) fn restage(&mut self, affected: &[Rc<ERule>], d: &mut Delta) -> Result<bool, Halt> {
-        if affected.is_empty() {
-            return Ok(false);
-        }
-        let store = &self.store;
-        let dead: Vec<FKey> = self
-            .staged
-            .iter()
-            .filter(|(_, f)| {
-                f.prems.iter().any(|p| match p.kind() {
-                    Prem::Fact(g) => !store.alive(g),
-                    Prem::Cell(c) => store.cell_dead(c),
-                    _ => false,
-                })
-            })
-            .map(|(k, _)| k.clone())
-            .collect();
-        let mut rels: HashSet<Sym> = affected.iter().map(|r| r.clause.head.rel).collect();
-        rels.extend(dead.iter().map(|k| k.0));
-        for k in &dead {
-            self.staged.remove(k);
-        }
-        d.restaged += dead.len();
-        let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.clause.head.temporal == Temporal::Next && rels.contains(&r.clause.head.rel)).cloned().collect();
-        let cells0 = self.store.cell_count();
-        let active = std::mem::take(&mut self.active);
-        self.staged_watch = Some(false);
-        let r = self.fire_all(rules);
-        let many = self.staged_watch.take().unwrap_or(false);
-        self.active = active;
-        r?;
-        while !self.memo.thr_open.is_empty() {
-            self.close_thresholds_below(i64::MAX, true)?;
-        }
-        if self.store.cell_count() != cells0 {
-            self.support_ix = None;
-        }
-        Ok(many)
-    }
 
     /// The firings of `ids` that `cited` holds for, removed; a fact that lost
     /// its last firing goes unless it is base, and its provenance rows with it
@@ -398,15 +314,5 @@ impl Eval {
 }
 
 impl LatticeState {
-    pub(super) fn lattice_hole(&self, store: &Store, v: &Vocab, holes0: usize) -> bool {
-        store.rel_count(v.hole) > holes0 || !self.pass.pending.is_empty()
-    }
 
-    /// What the evaluation kept of the witnesses of the subsumptive keys that `gone` names.
-    pub(super) fn forget_sub_witnesses(&mut self, gone: impl Fn(&LatKey) -> bool) {
-        self.pass.sub_seen_set.retain(|(k, _), _| !gone(k));
-        self.pass.sub_beaten.retain(|(k, _), _| !gone(k));
-        self.pass.sub_prems.retain(|(k, _), _| !gone(k));
-        self.pass.sub_by.retain(|(k, _), _| !gone(k));
-    }
 }

@@ -62,96 +62,6 @@ pub(super) struct Cut {
 }
 
 impl Eval {
-    /// What a firing solved; a step wall while solving marks a firing to make again.
-    /// Only a firing whose first step was the one refused is made again: a
-    /// solve that had spent steps (an unfolding on demand, an aggregate's
-    /// cells) would spend them twice, and one larger than the steps given
-    /// would never end. That refused step is given back.
-    pub(super) fn solved(&mut self, r: &Rc<ERule>, sols: Result<Vec<Sol>, Halt>, before: i64) -> Result<Vec<Sol>, Halt> {
-        if let (Err(Halt::Budget("budget_exhausted", _)), Some(c)) = (&sols, self.wall.cutting.as_mut()) {
-            if c.fl.is_none() && !r.has_agg && self.steps == before + 1 {
-                c.fl = Some(InFlight::Refire);
-                self.steps = before;
-            }
-        }
-        sols
-    }
-
-    /// The solutions concluded in order; at a step wall the rest are kept.
-    ///
-    /// `stale`: a solution citing a value improved on earlier in this batch is
-    /// not concluded: the value that replaced it is in Δ and the rule,
-    /// monotone in it, fires again on it. The values never change for it; the
-    /// history does — a firing on a value that no longer stood when it fired
-    /// is no way the cell was reached (agg_lattice_witness, docs/aggregates.md,
-    /// "The order lattice, as built").
-    pub(super) fn conclude_all(&mut self, r: &Rc<ERule>, sols: Vec<Sol>, mut out: Front, stale: bool) -> Result<Front, Halt> {
-        // what a cut would keep of the firing counts against the disk wall, as the store does
-        let held = |s: &Sol| (16 + s.s.len() * 12 + s.prems.len() * 8) as i64;
-        self.disk_held = if self.disk == i64::MAX { 0 } else { sols.iter().map(held).sum() };
-        let mut it = sols.into_iter();
-        while let Some(sol) = it.next() {
-            if self.disk_held > 0 {
-                self.disk_held -= held(&sol);
-            }
-            if stale
-                && self.lat.has_cells()
-                && sol.prems.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if !self.store.alive(f)))
-            {
-                continue;
-            }
-            if let Err(e) = self.conclude(r, sol, &mut out) {
-                let tail = self.wall.cut_tail.take();
-                if let (Halt::Budget("budget_exhausted", _), Some(c)) = (&e, self.wall.cutting.as_mut()) {
-                    if c.fl.is_none() {
-                        c.fl = Some(InFlight::Rest { sols: it.collect(), out, tail });
-                    }
-                }
-                return Err(e);
-            }
-        }
-        self.disk_held = 0;
-        Ok(out)
-    }
-
-    /// The firing in flight, finished: its fact written whole, its other solutions concluded.
-    pub(super) fn finish(&mut self, r: &Rc<ERule>, fl: InFlight, fire: impl FnOnce(&mut Eval) -> Result<Front, Halt>) -> Result<Front, Halt> {
-        let InFlight::Rest { sols, mut out, tail } = fl else {
-            return fire(self);
-        };
-        match tail {
-            Some(Tail::Staged(rule)) => {
-                if let Err(e) = self.charge_row(Some(rule), true) {
-                    return Err(self.wall.cut_rest(sols, out, None, e));
-                }
-            }
-            Some(Tail::Fact { rule, rel, persp, args, id, is_new }) => {
-                if let Err(e) = self.charge_row(Some(rule), true) {
-                    return Err(self.wall.cut_rest(sols, out, None, e));
-                }
-                self.write_derived_by(rule, rel, persp, &args, id, &mut out);
-                if is_new {
-                    out.note(rel, id);
-                }
-            }
-            None => {}
-        }
-        self.conclude_all(r, sols, out, false)
-    }
-
-    /// A firing at step `at` of a rule's round, finished from `fl` when resumed; a wall in it names the step.
-    pub(super) fn fire_at(&mut self, r: &Rc<ERule>, at: usize, fl: Option<InFlight>, fire: impl FnOnce(&mut Eval) -> Result<Front, Halt>) -> Result<Front, Halt> {
-        let f = match fl {
-            Some(fl) => self.finish(r, fl, fire),
-            None => fire(self),
-        };
-        if f.is_err() {
-            if let Some(c) = self.wall.cutting.as_mut() {
-                c.pos.get_or_insert(at);
-            }
-        }
-        f
-    }
 
     /// A program whose every wall in the plain path can be resumed from.
     pub(super) fn resumable(&self) -> bool {
@@ -162,12 +72,6 @@ impl Eval {
             && self.ds.comps.is_empty()
             && self.lat.narrowing.is_none()
             && self.rules.iter().all(|r| !r.has_thr)
-    }
-
-    /// The cut gathered as the wall unwound, kept if it is whole.
-    pub(super) fn keep_cut(&mut self) {
-        let c = self.wall.cutting.take();
-        self.wall.cut = c.filter(|c| self.resumable() && (c.pages || c.phase.is_some() && c.fl.is_some() && c.at.is_some()));
     }
 
     /// Run on from where a step wall stopped the last evaluation, with `more`
@@ -346,12 +250,4 @@ impl Eval {
 }
 
 impl WallState {
-    fn cut_rest(&mut self, sols: Vec<Sol>, out: Front, tail: Option<Tail>, e: Halt) -> Halt {
-        if let Some(c) = self.cutting.as_mut() {
-            if c.fl.is_none() {
-                c.fl = Some(InFlight::Rest { sols, out, tail });
-            }
-        }
-        e
-    }
 }

@@ -330,76 +330,6 @@ impl Eval {
         self.store.vciters = Some(Rc::new(crate::store::VCiters { rows: rows.concat().into(), ..Default::default() }));
     }
 
-    /// THE EDGES OF A TREE A RETRACTION TAKES OUT (`retract_set`), before they go: each tree an edge of `facts` is in
-    /// is built again from its edges that stand (`Forest::rebuild_trees`), the rest of the forest as it was, and the
-    /// facts that cited a row of a tree built again that no longer holds are what the retraction overdeletes besides.
-    /// The closures touched, for `vretract_done` once the edges are gone from the store.
-    pub(super) fn vretract_edges(&mut self, facts: &[FactId]) -> (Vec<FactId>, Vec<usize>) {
-        let (mut out, mut touched) = (Vec::new(), Vec::new());
-        if !self.vc.any {
-            return (out, touched);
-        }
-        for ci in 0..self.vc.vclosures.len() {
-            if !self.vc.vclosures[ci].active {
-                continue;
-            }
-            if self.store.virtuals[ci].near.is_some() {
-                if let Some(seeds) = self.vnear_retract(ci, facts) {
-                    out.extend(seeds);
-                    touched.push(ci);
-                }
-                continue;
-            }
-            let src = self.vc.vclosures[ci].src;
-            let mut by_book: FxMap<Sym, Vec<(Term, Term)>> = FxMap::default();
-            let mut old = 0;
-            for &f in facts {
-                if self.store.rec(f).rel != src {
-                    continue;
-                }
-                if let Some(e) = self.vc.vedge(&self.store, ci, f) {
-                    by_book.entry(self.store.rec(f).persp).or_default().push(e);
-                    old += (f < self.vc.vclosures[ci].mark) as usize;
-                }
-            }
-            if by_book.is_empty() {
-                continue;
-            }
-            // the forest as it stood before the retraction: the edges it took out are found in it
-            if self.vc.vclosures[ci].built.is_none() {
-                continue;
-            }
-            if self.store.vciters.is_none() {
-                self.vindex_citers();
-            }
-            let held = std::mem::replace(&mut self.store.virtuals[ci].forests, Rc::from(Vec::new()));
-            let mut forests: Vec<(Sym, Rc<Forest>)> = held.to_vec();
-            drop(held);
-            for (book, es) in by_book {
-                let Some(slot) = forests.iter_mut().find(|f| f.0 == book) else { continue };
-                let forest = Rc::make_mut(&mut slot.1);
-                let dropped = forest.rebuild_trees(&es, &[]);
-                for d in dropped {
-                    let cites: Vec<(FactId, Sym)> = self.store.vciters.as_ref().map(|m| m.of(d.bits())).unwrap_or_default();
-                    for (y, k) in cites {
-                        if !self.store.alive(y) || !self.store.cites(y, PremRef::VRow(k)) {
-                            continue;
-                        }
-                        let Some((c, b, a, dd)) = self.vrow_entry(k) else { continue };
-                        if c == ci && b == book && !forest.is_ancestor(a, dd) {
-                            out.push(y);
-                        }
-                    }
-                }
-            }
-            self.store.virtuals[ci].forests = Rc::from(forests);
-            let c = &mut self.vc.vclosures[ci];
-            c.rows -= old;
-            touched.push(ci);
-        }
-        (out, touched)
-    }
-
     /// The rows a question about a relation is answered with when the relation is a closure answered from its tree; None when it is not.
     pub fn vclosure_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Term, Term)>> {
         let ci = self.vc.vclosure_for(rel)?;
@@ -497,114 +427,10 @@ impl Eval {
         self.vc.prov_stamp = Some(stamp);
     }
 
-    /// A rule that reads a closure, fired in an addition on the closure's news: each premise over the closure bound to
-    /// each new end and each new row in turn, the rest solved from it in the planner's order; whole where the rule takes
-    /// no such order.
-    pub(super) fn vfire_news(&mut self, r: &Rc<ERule>, cur: &Front) -> Result<Front, Halt> {
-        let all: Vec<usize> = (0..r.plan.len()).collect();
-        let mut at: Vec<(Lit, usize, Vec<usize>, Vec<usize>, usize)> = Vec::new();
-        let mut near: Vec<(Lit, usize, Vec<usize>)> = Vec::new();
-        for (j, b) in r.plan.iter().enumerate() {
-            let BodyElem::Pos(l) = b else { continue };
-            let Some(ci) = self.vc.vclosure_for(l.rel) else { continue };
-            if self.store.virtuals[ci].near.is_some() {
-                let mut pre = Vec::new();
-                for t in l.args.iter().chain([&l.persp]) {
-                    self.h.vars_of(*t, &mut pre);
-                }
-                match self.bound_order(r, &all, &pre) {
-                    Some(o) if l.args.len() == 2 => near.push((l.clone(), ci, o)),
-                    _ => return self.fire_rule(r, None),
-                }
-                continue;
-            }
-            if !cur.by_rel.contains_key(&self.vc.vclosures[ci].src) {
-                continue;
-            }
-            let (mut end, mut pre) = (Vec::new(), Vec::new());
-            for t in l.args.iter().chain([&l.persp]) {
-                self.h.vars_of(*t, &mut pre);
-            }
-            for t in l.args.iter().skip(1).chain([&l.persp]) {
-                self.h.vars_of(*t, &mut end);
-            }
-            match (self.bound_order(r, &all, &end), self.bound_order(r, &all, &pre)) {
-                (Some(oe), Some(o)) if l.args.len() == 2 => at.push((l.clone(), ci, oe, o, j)),
-                _ => return self.fire_rule(r, None),
-            }
-        }
-        let mut out = Front::default();
-        for (l, ci, o) in near {
-            let rows = self.vnear_news(r.id, ci, cur);
-            let seeds: Vec<Subst> = rows.into_iter().filter_map(|(book, a, d)| unify(&self.h, l.persp, Term::atom(book), &Subst::new()).and_then(|s| unify_all(&self.h, &l.args, &[a, d], &s))).collect();
-            for sol in self.solve_bound(r, &all, Some(&o), seeds)? {
-                self.conclude(r, sol, &mut out)?;
-            }
-        }
-        for (l, ci, oe, o, j) in at {
-            let (ends, mut rows) = self.vc.vnews(&mut self.store, ci, cur);
-            self.vrows_led(r, &l, j, &mut rows)?;
-            let seeds: Vec<Subst> = ends.into_iter().filter_map(|(book, d)| unify(&self.h, l.persp, Term::atom(book), &Subst::new()).and_then(|s| unify(&self.h, l.args[1], d, &s))).collect();
-            for sol in self.solve_bound(r, &all, Some(&oe), seeds)? {
-                self.conclude(r, sol, &mut out)?;
-            }
-            let seeds: Vec<Subst> = rows.into_iter().filter_map(|(book, a, d)| unify(&self.h, l.persp, Term::atom(book), &Subst::new()).and_then(|s| unify_all(&self.h, &l.args, &[a, d], &s))).collect();
-            for sol in self.solve_bound(r, &all, Some(&o), seeds)? {
-                self.conclude(r, sol, &mut out)?;
-            }
-        }
-        Ok(out)
-    }
-
 }
 
 impl Eval {
-    /// THE NEW ROWS OF A CLOSURE THAT THE REST OF THE RULE CAN LEAD TO: an edge new in a graph makes a row from each
-    /// node above it to each below, and a rule that reads the closure from a few nodes (the entries of a verb) joins
-    /// few of them. Where the rest of the body is solved from the row's ancestor, the rows are cut to the ancestors
-    /// it has a solution for, before any row is a seed.
-    fn vrows_led(&mut self, r: &Rc<ERule>, l: &Lit, j: usize, rows: &mut Vec<(Sym, Term, Term)>) -> Result<(), Halt> {
-        const FEW: usize = 256;
-        if rows.len() <= FEW {
-            return Ok(());
-        }
-        let mut pre = Vec::new();
-        for t in [&l.args[0], &l.persp] {
-            self.h.vars_of(*t, &mut pre);
-        }
-        // only what the ancestor binds: a premise over the descendant alone would be read whole an ancestor
-        let rest: Vec<usize> = (0..r.plan.len())
-            .filter(|&k| {
-                k != j && matches!(&r.plan[k], BodyElem::Pos(m) if { let mut v = Vec::new(); m.args.iter().for_each(|t| self.h.vars_of(*t, &mut v)); pre.iter().any(|x| v.contains(x)) })
-            })
-            .collect();
-        let Some(o) = self.bound_order(r, &rest, &pre).filter(|_| !rest.is_empty()) else { return Ok(()) };
-        let mut led: FxSet<(Sym, u64)> = FxSet::default();
-        let mut asked: FxSet<(Sym, u64)> = FxSet::default();
-        for &(book, a, _) in rows.iter() {
-            if !asked.insert((book, a.bits())) {
-                continue;
-            }
-            let Some(s) = unify(&self.h, l.persp, Term::atom(book), &Subst::new()).and_then(|s| unify(&self.h, l.args[0], a, &s)) else { continue };
-            if !self.solve_bound(r, &rest, Some(&o), vec![s])?.is_empty() {
-                led.insert((book, a.bits()));
-            }
-        }
-        rows.retain(|(book, a, _)| led.contains(&(*book, a.bits())));
-        Ok(())
-    }
 
-    /// THE LEVEL OF A NEAREST REACHED: its step reads its condition under a negation, so the stratification puts it
-    /// above what concludes the condition, and before that level it answers nothing. At it the closure opens and every
-    /// rule that reads it, at this level or below, fires whole over the condition complete; one above fires at its own.
-    pub(super) fn vopen_below(&mut self, lv: i64) -> Result<(), Halt> {
-        let opening = self.vopen_where(&|e, r| e.rule_level(r) <= lv);
-        if opening.is_empty() {
-            return Ok(());
-        }
-        let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.vc.readers.get(&r.id).is_some_and(|cs| cs.iter().any(|c| opening.contains(c))) && self.stage_fires(r) && self.rule_level(r) <= lv).cloned().collect();
-        self.activate(&readers)
-    }
 
     /// The nearests whose step `due` says has come, opened: their forests built from the edges as they stand.
     pub(super) fn vopen_where(&mut self, due: &dyn Fn(&Eval, &ERule) -> bool) -> Vec<usize> {
@@ -779,64 +605,8 @@ impl Eval {
         out
     }
 
-    /// A ROW A RETRACTION PUT INTO A NEAREST is news to the rules that read it: each plain reader of level `lv` solved
-    /// from each such row it was not yet fired on, bound to its premise over the nearest.
-    pub(super) fn vnear_came(&mut self, lv: i64, news: &Front, gone: &HashMap<Sym, Vec<FactId>>, out: &mut Front) -> Result<(), Halt> {
-        for (ci, readers) in self.vnear_unfired(lv, news, gone) {
-            let Some(s) = self.store.virtuals[ci].near else { continue };
-            let rel = self.vc.vclosures[ci].rel;
-            for (r, rows) in readers {
-                let all: Vec<usize> = (0..r.plan.len()).collect();
-                let lits: Vec<Lit> = r.plan.iter().filter_map(|b| if let BodyElem::Pos(l) = b { (l.rel == rel && l.args.len() == 2).then(|| l.clone()) } else { None }).collect();
-                for l in lits {
-                    let mut pre = Vec::new();
-                    for t in l.args.iter().chain([&l.persp]) {
-                        self.h.vars_of(*t, &mut pre);
-                    }
-                    let Some(o) = self.bound_order(&r, &all, &pre) else {
-                        let f = self.fire_rule(&r, None)?;
-                        merge_front(out, f);
-                        break;
-                    };
-                    let seeds: Vec<Subst> = rows.iter().filter_map(|(a, d)| unify(&self.h, l.persp, Term::atom(s.rbook), &Subst::new()).and_then(|x| unify_all(&self.h, &l.args, &[Term::from_bits(*a), Term::from_bits(*d)], &x))).collect();
-                    for sol in self.solve_bound(&r, &all, Some(&o), seeds)? {
-                        self.conclude(&r, sol, out)?;
-                    }
-                }
-                self.vc.near_in.entry((r.id, ci)).or_default().extend(rows);
-                self.vc.vreader_fired(&self.store, &r);
-            }
-        }
-        Ok(())
-    }
 
-    /// The rows a delta put into each nearest so far that a plain reader of level `lv` was not fired on, by reader.
-    pub(super) fn vnear_unfired(&mut self, lv: i64, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Vec<(usize, Vec<(Rc<ERule>, Vec<(u64, u64)>)>)> {
-        let mut out = Vec::new();
-        for ci in self.vnears() {
-            let Some((came, _)) = self.vnear_delta(ci, news, gone) else { continue };
-            if came.is_empty() {
-                continue;
-            }
-            let mut by = Vec::new();
-            for r in self.rules.iter().filter(|r| self.vnear_reader(r, ci) && self.rule_level(r) == lv) {
-                let mut rows: Vec<(u64, u64)> = came.iter().filter(|x| !self.vc.near_in.get(&(r.id, ci)).is_some_and(|m| m.contains(*x))).copied().collect();
-                if !rows.is_empty() {
-                    rows.sort_unstable();
-                    by.push((r.clone(), rows));
-                }
-            }
-            if !by.is_empty() {
-                out.push((ci, by));
-            }
-        }
-        out
-    }
 
-    /// Whether `r` reads the nearest `ci` and fires here.
-    fn vnear_reader(&self, r: &Rc<ERule>, ci: usize) -> bool {
-        self.vc.readers.get(&r.id).is_some_and(|cs| cs.contains(&ci)) && r.safe && self.stage_fires(r)
-    }
 
     /// THE NEWS OF A NEAREST, in an addition: the rows its build put in under the new edges' children and the nodes its
     /// condition newly holds of, against the forest before. A row it took out is no news an addition can follow
@@ -885,39 +655,6 @@ impl Eval {
         })
     }
 
-    /// Whether the retraction, now whole, left a nearest a row it did not hold before that some rule reading it was not
-    /// fired on (`vnear_came`). A row a level put in and a later level took out (the condition gone a level before the
-    /// edges under it) is none.
-    pub(super) fn vnear_put_in(&mut self) -> bool {
-        let was: Vec<_> = self.vc.near_was.drain().collect();
-        for (ci, (old, touched)) in was {
-            let forests = self.vc.vforests(&mut self.store, ci);
-            let (mut before, mut now) = (FxSet::default(), FxSet::default());
-            for t in &touched {
-                for (_, f) in old.iter() {
-                    f.near_rows_under(*t, &mut before);
-                }
-                for (_, f) in forests.iter() {
-                    f.near_rows_under(*t, &mut now);
-                }
-            }
-            let put: Vec<(u64, u64)> = now.iter().filter(|r| !before.contains(*r)).copied().collect();
-            if !put.is_empty() {
-                let rel = self.vc.vclosures[ci].rel;
-                let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.vc.readers.get(&r.id).is_some_and(|cs| cs.contains(&ci))).cloned().collect();
-                for r in readers {
-                    let plain = self.vnear_reader(&r, ci) && !r.plan.iter().any(|b| !matches!(b, BodyElem::Pos(_)) && b.lits_deep().iter().any(|l| l.rel == rel));
-                    let fired = self.vc.near_in.get(&(r.id, ci));
-                    if !plain || put.iter().any(|x| !fired.is_some_and(|m| m.contains(x))) {
-                        return true;
-                    }
-                }
-            }
-            // its readers were brought to this forest by the retraction: their next news are counted against it
-            self.vc.reader_forest.retain(|(_, x), _| *x != ci);
-        }
-        false
-    }
 
     /// A NEAREST IN A RETRACTION: its forest built again as the store stands without `facts`, and the facts that cited a
     /// row under what went that no longer holds, to overdelete. What it put in is judged once the retraction is whole

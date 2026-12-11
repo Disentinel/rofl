@@ -136,40 +136,6 @@ impl Eval {
         Some(Stage { rules, heads, given: FxSet::default(), cut, wide })
     }
 
-    /// Whether a rule fires in the pass under way: in the lower stage, only its rules; above it, none of them.
-    pub(super) fn stage_fires(&self, r: &ERule) -> bool {
-        match &self.stage_pass {
-            StagePass::Whole => true,
-            StagePass::Lower(s) => s.contains(&r.id),
-            StagePass::Upper(s) => !s.contains(&r.id),
-        }
-    }
-
-
-    /// Once the lower stage `st` is evaluated, of this store's own facts: its conclusions outside the cut books are
-    /// made lemmas, the cut books' facts and what nothing above reads are dropped. How many of each.
-    pub(super) fn cut_away(&mut self, st: &Stage) -> (usize, usize, usize) {
-        let mut drop = Vec::new();
-        let mut lemmas = Vec::new();
-        let mut unread = Vec::new();
-        for id in self.store.all_facts() {
-            let r = self.store.rec(id);
-            if st.cut.contains(&r.persp) {
-                drop.push(id);
-            } else if !r.base() && st.heads.contains(&r.rel) && !st.given.contains(&r.rel) {
-                unread.push(id);
-            } else if !r.base() && st.heads.contains(&r.rel) {
-                lemmas.push(id);
-            }
-        }
-        for &id in &lemmas {
-            self.store.make_lemma(id);
-        }
-        let n = (lemmas.len(), drop.len(), unread.len());
-        drop.extend(unread);
-        self.store.remove_many(&drop);
-        n
-    }
 
     /// The lower stage evaluated alone, whole: a stop by a wall is a budget's halt.
     pub fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
