@@ -24,7 +24,7 @@ use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
 mod datastrat;
 mod pages;
 mod idset;
-pub use idset::IdSet;
+pub(crate) use idset::IdSet;
 pub mod dist;
 mod addition;
 pub mod meter;
@@ -38,7 +38,7 @@ mod prov;
 mod resume;
 mod cost;
 pub use cost::HEAP_PEAK;
-pub use cost::heap_said_over;
+pub(crate) use cost::heap_said_over;
 pub(crate) mod par;
 mod latkept;
 mod want;
@@ -48,12 +48,13 @@ mod books;
 mod stages;
 
 pub mod volumes;
-pub use books::Books;
-pub use algebra::RelAlgebra;
-pub use latkept::Tok;
-pub use cost::{CostState, Hot, PremCost, PremSaid, RuleCost};
+pub(crate) use books::Books;
+pub(crate) use algebra::RelAlgebra;
+pub(crate) use latkept::Tok;
+pub use cost::{PremSaid, RuleCost};
+pub(crate) use cost::{CostState, Hot, PremCost};
 use resume::{Cut, CutAt, InFlight, Tail};
-pub use addition::{AddDelta, PrepMark};
+pub(crate) use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
@@ -182,7 +183,7 @@ pub(crate) enum StagePass {
     Upper(Rc<FxSet<Sym>>),
 }
 
-pub struct ERule {
+pub(crate) struct ERule {
     pub id: Sym,
     pub clause: Clause,
     pub canon: String,
@@ -214,7 +215,7 @@ pub struct ERule {
 }
 
 #[derive(Clone, Debug)]
-pub struct Closure {
+pub(crate) struct Closure {
     pub rel: Sym,
     pub persp: Sym,
     pub edge: Sym,
@@ -318,7 +319,7 @@ pub struct ScanRec {
 
 #[derive(Default)]
 #[derive(Clone)]
-pub struct Front {
+pub(crate) struct Front {
     pub keys: IdSet,
     pub by_rel: FxMap<Sym, IdSet>,
 }
@@ -351,7 +352,7 @@ type SubVal = (LatKey, Box<[Term]>);
 /// key length and its dominance rules, each with its body planned with the
 /// two facts' variables bound. Its cell at a key is the antichain its rules
 /// leave: every value no other value it was given dominates.
-pub struct Sub {
+pub(crate) struct Sub {
     pub arity: usize,
     pub keylen: usize,
     pub doms: Vec<(DomRule, Vec<BodyElem>)>,
@@ -457,7 +458,7 @@ struct Assumption {
 }
 
 #[derive(Default, Clone)]
-pub struct RuleAnswer {
+pub(crate) struct RuleAnswer {
     pub unsafe_rules: Vec<Sym>,
     pub demand_rels: Vec<Sym>,
     pub trigger: HashMap<Sym, Vec<Sym>>,
@@ -482,7 +483,7 @@ pub struct RuleAnswer {
 
 /// An aggregate element, planned once per rule by `prepare`. Indices, not
 /// names, so a renamed clause reads its own variables through them.
-pub struct AggPlan {
+pub(crate) struct AggPlan {
     pub op: AggOp,
     /// The inner body in the order it is solved, as indices into `Agg::body`.
     pub inner_order: Vec<usize>,
@@ -496,7 +497,7 @@ pub struct AggPlan {
 }
 
 /// The reason safety.rofl gives, as a sentence both engines use.
-pub fn agg_refusal_text(reason: &str, rel: Option<&str>) -> String {
+pub(crate) fn agg_refusal_text(reason: &str, rel: Option<&str>) -> String {
     match reason {
         "sum_needs_key" => "sum needs its projection key: sum(V ; K : body); without K two equal contributions would be one".into(),
         "key_on_count" => "count takes no key: the counted terms are the key, count(K1, K2 : body)".into(),
@@ -558,7 +559,7 @@ pub enum Mode {
 /// `derived_by` row from the rule and the premises — dated to the tick being
 /// ENTERED, not the one that derived it (src/api.ts:1061).
 #[derive(Clone)]
-pub struct StagedFact {
+pub(crate) struct StagedFact {
     pub rel: Sym,
     pub persp: Sym,
     pub args: Vec<Term>,
@@ -567,13 +568,13 @@ pub struct StagedFact {
 }
 
 /// A staged fact with the alternative premises each other rule gave it.
-pub type StagedAlts = (StagedFact, Vec<(Sym, Vec<PremRef>)>);
+pub(crate) type StagedAlts = (StagedFact, Vec<(Sym, Vec<PremRef>)>);
 
 /// An aggregate's groups, each key with its cell and its sorted members or the reason it has none.
 type SortedGroup = (Box<[Term]>, CellId, Result<Sorted, Sym>);
 
 /// `Rofl.tickAdvance`'s answer (src/api.ts:1038).
-pub struct TickOutcome {
+pub(crate) struct TickOutcome {
     pub advanced: bool,
     pub quiescent: bool,
     pub partial: bool,
@@ -605,8 +606,8 @@ pub static LARGE_MOVED: std::sync::atomic::AtomicUsize = std::sync::atomic::Atom
 /// they hold is copied once into a layer written only then, so a column that lies on disk, and the index goes on
 /// in a new layer above it. It is asked again while what a seal would move (`PAGES_SEALABLE`, said at each round)
 /// is a sixteenth of the memory it may use; else the world is cooled.
-pub static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub(crate) static SEAL_PAGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static PAGES_SEALABLE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 /// How often the watcher looks at the memory, in milliseconds: 20, or `ROFL_WATCH_MS` (a test sets it to 1).
 pub fn watch_every_ms() -> u64 {
     static MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
@@ -625,7 +626,7 @@ pub static SPILL_PEAK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI
 pub static SPILL_DISK_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The process spills past the wall (the mesh engine sets it): the kernel's evaluation it runs (a world loaded) puts
 /// its columns on disk at the wall and goes on, and stops there only when the disk is full too.
-pub static WALL_SPILLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static WALL_SPILLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to a page).
 pub fn spill_min() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
@@ -694,7 +695,7 @@ pub fn memory_said() -> String {
     memory_sentence(whose, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
 }
 
-pub fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {
+pub(crate) fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {
     let gb = |b: i64| if b < 1 << 30 { format!("{} MB", b >> 20) } else { format!("{:.1} GB", b as f64 / (1u64 << 30) as f64) };
     if may <= 0 {
         return format!("{whose} ran out");
@@ -715,7 +716,7 @@ pub fn forked() {
 
 /// Whether `dirty` bytes written and not yet on disk would take half the room left before the edge: a cgroup counts
 /// its page cache against its limit. Without a measure, the system's own writeback bounds them.
-pub fn no_room_for(dirty: usize) -> bool {
+pub(crate) fn no_room_for(dirty: usize) -> bool {
     use std::sync::atomic::Ordering::Relaxed;
     let edge = MEMORY_EDGE.load(Relaxed);
     edge > 0 && dirty as i64 * 2 > edge - MEMORY_USED.load(Relaxed)
@@ -1013,7 +1014,7 @@ pub struct Eval {
 
 /// The well-founded negation and the carry of unknowns across strata: what an alternation left undefined, and what a carry works from. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct WfsState {
+pub(crate) struct WfsState {
     carry_more: Vec<Node>,
     /// Under well-founded semantics: whether this alternation leaves out the
     /// rules that read `unknown`, and the undefined atoms of the level below,
@@ -1097,7 +1098,7 @@ struct ShrugRun {
 
 /// The aggregate cells and what their reach left undecided: the correlations opened, the sealing memos. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct CellState {
+pub(crate) struct CellState {
     agg_opened: HashSet<datastrat::AggKey>,
     /// The solutions the aggregate being sealed might have over unknowns
     /// (`agg_possibles`), handed to `seal_cells`.
@@ -1111,7 +1112,7 @@ pub struct CellState {
 
 /// The transitive closures the kernel answers as one walk over their base: the rows and runs they stand for. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct ClosureState {
+pub(crate) struct ClosureState {
     /// The relations read off the program as a transitive closure: a base rule
     /// `R(X, Y) :- E(X, Y)` and one linear step through E, nothing else
     /// concluding R. Where no lattice can withdraw, the pair is one walk over
@@ -1140,7 +1141,7 @@ impl ClosureState {
 
 /// The budget walls, and where a cut evaluation resumes. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct WallState {
+pub(crate) struct WallState {
     /// Where the last step wall fell, if the evaluation can go on from it (`resume.rs`).
     cut: Option<Box<Cut>>,
     cutting: Option<Box<Cut>>,
@@ -1173,7 +1174,7 @@ impl Spent {
 
 /// The closures answered from their trees (engine/vclosure.rs) and the rules that read them. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct VClosureState {
+pub(crate) struct VClosureState {
     /// ON SEVERAL NODES: the facts of a closure's edges or condition made here and held by others, which its trees
     /// here leave out
     pub(super) foreign: FxSet<FactId>,
@@ -1220,7 +1221,7 @@ pub struct VClosureState {
 
 /// The declared functions and trees, their promises, and the data-stratified components. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct DsState {
+pub(crate) struct DsState {
     /// The declared functions (`function p(K, to V).`): promises checked after
     /// every evaluation, and for the planner the key positions of each relation.
     functions: Vec<crate::structure::Function>,
@@ -1257,7 +1258,7 @@ impl DsState {
     /// THE DECLARED STRUCTURES' PROMISES (docs/data-structures.md), judged over
     /// what the evaluation left: a refusal names the place and leaves the world
     /// dirty, never answered.
-    pub fn check_promises(&mut self, h: &Heap, store: &Store, threads: usize) -> Result<(), Halt> {
+    pub(crate) fn check_promises(&mut self, h: &Heap, store: &Store, threads: usize) -> Result<(), Halt> {
         self.promise_broken = None;
         self.unjudged.clear();
         self.unjudged_trees.clear();
@@ -1333,7 +1334,7 @@ impl DsState {
 
 /// The state of an addition or a retraction: what it made new, what it keeps, and its delta join plans. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct AddState {
+pub(crate) struct AddState {
     /// An addition is solving: a builtin may be planned after the premises written before it (it holds no hole,
     /// or the world is evaluated again).
     adding: bool,
@@ -1379,7 +1380,7 @@ struct ThrState {
 
 /// How provenance is written (eager, lazy or none) and the notes not yet written. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct ProvState {
+pub(crate) struct ProvState {
     pub no_provenance: bool,
     /// A provenanced world no rule reads `derived_by` of writes its rows when
     /// something asks (prov.rs): firings noted, and whether to note them.
@@ -1413,7 +1414,7 @@ fn capped<'a>(lines: &mut Vec<String>, items: impl ExactSizeIterator<Item = &'a 
 
 /// What one pass of the evaluation of lattices and subsumption knows: gone when the next pass begins.
 #[derive(Clone, Default)]
-pub struct LatticePass {
+pub(crate) struct LatticePass {
     /// How many times a lattice cell improved this evaluation: each retired
     /// a fact. What `tests/lattice_scale.rs` holds against the number of keys.
     pub improvements: u64,
@@ -1532,7 +1533,7 @@ struct UnknownCarry {
 
 /// The lattice state of one evaluation: the cells and their current facts, subsumption, joins, and what settled or was retired. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct LatticeState {
+pub(crate) struct LatticeState {
     pub pass: LatticePass,
     carry: UnknownCarry,
     /// The algebra of each relation that has one (`algebra.rs`), a set's, and whether any keeps cells.
@@ -1763,7 +1764,7 @@ impl LatticeState {
 /// HOW A RELATION ANSWERED ON DEMAND IS UNFOLDED AT A CALL, read in `prepare` from its rules (`DemandState::of`):
 /// each flag is what `demand_<flag>_rels` finds of it. Cyclic is never closed; linear and tabled are cyclic.
 #[derive(Clone, Copy, Default)]
-pub struct OnDemand {
+pub(crate) struct OnDemand {
     at: usize,
     pub closed: bool,
     pub cyclic: bool,
@@ -1773,7 +1774,7 @@ pub struct OnDemand {
 
 /// The demand state of one evaluation: the calls a question unfolds, their strongly connected sets, and the negations under way. Held by `Eval`.
 #[derive(Clone, Default)]
-pub struct DemandState {
+pub(crate) struct DemandState {
     done_at: (u64, u32),
     /// The calls of `demand_cyclic` relations being unfolded, each with its
     /// answers so far: a call met again reads them, and the first one unfolds
@@ -2052,14 +2053,14 @@ impl DemandState {
     }
 
     /// Whether `rel` is answered on demand and unfolded at a call: its answers are not all in the store.
-    pub fn answers_open(&self, rel: Sym) -> bool {
+    pub(crate) fn answers_open(&self, rel: Sym) -> bool {
         self.by_rel.get(&rel).is_some_and(|d| !d.closed)
     }
 }
 
 /// The unknown state of one evaluation: the unknown cells, what reads them, and the shrug model. Held by `Eval`.
 #[derive(Clone)]
-pub struct UnknownState {
+pub(crate) struct UnknownState {
     /// What a variable stands for when it reads an unknown cell's value
     /// (`poison`): never a value any rule can write.
     unknown_value: Term,
@@ -2108,7 +2109,7 @@ impl UnknownState {
 
 /// The state of one `why` explanation, put back at each question (`why_rendered`).
 #[derive(Clone, Default)]
-pub struct WhyState {
+pub(crate) struct WhyState {
     /// `why`'s past premises, the frozen `derived_by` rows by (fact, tick):
     /// built once per explanation.
     past_rows: Option<HashMap<(Term, i64), Vec<Sym>>>,
@@ -2143,7 +2144,7 @@ impl WhyState {
     }
 }
 
-pub struct Outcome {
+pub(crate) struct Outcome {
     pub partial: bool,
     pub staged: usize,
 }
@@ -2345,7 +2346,7 @@ impl Eval {
     }
 
     /// `new`, the program's safety answer already known (a kept image holds it), so no kernel evaluation asks it again.
-    pub fn with_answer(mut h: Heap, store: Store, budget: i64, mode: Mode, bootstrap: bool, known: Option<RuleAnswer>) -> Eval {
+    pub(crate) fn with_answer(mut h: Heap, store: Store, budget: i64, mode: Mode, bootstrap: bool, known: Option<RuleAnswer>) -> Eval {
         let v = Vocab::new(&mut h);
         let hole_id = h.atom("$adhoc");
         let unknown_value = h.atom("$unknown_value");
@@ -2526,19 +2527,19 @@ impl Eval {
     /// A widened cell's hole as an engine that evaluated elsewhere found it: the value it closed on, its widenings
     /// and its narrowings, for a whynot to say.
     /// A subsumptive cell another evaluator found in conflict: its parties, for a whynot.
-    pub fn conflict_mark(&mut self, marker: Term, parties: Vec<Term>) {
+    pub(crate) fn conflict_mark(&mut self, marker: Term, parties: Vec<Term>) {
         self.lat.pass.conflict_marks.insert(marker, parties);
     }
 
     /// A lattice cell left unknown, reached by `rule` from the cell `from`, for an engine that evaluates elsewhere.
-    pub fn cell_reached(&mut self, cell: (Sym, Sym, &[Term]), from: (Sym, Sym, &[Term]), rule: Sym) {
+    pub(crate) fn cell_reached(&mut self, cell: (Sym, Sym, &[Term]), from: (Sym, Sym, &[Term]), rule: Sym) {
         let f = Unknown::Cell((from.0, from.1, from.2.into()));
         self.lat.carry.unknown.entry(f.clone()).or_insert(None);
         self.lat.carry.unknown.insert(Unknown::Cell((cell.0, cell.1, cell.2.into())), Some((f, rule)));
     }
 
     /// An unknown (a cell, or a tuple) reached by `rule` from another, for an engine that evaluates elsewhere.
-    pub fn unknown_via(&mut self, to: (bool, Sym, Sym, &[Term]), from: (bool, Sym, Sym, &[Term]), rule: Sym) {
+    pub(crate) fn unknown_via(&mut self, to: (bool, Sym, Sym, &[Term]), from: (bool, Sym, Sym, &[Term]), rule: Sym) {
         let mk = |(c, r, b, a): (bool, Sym, Sym, &[Term])| match (c, a.is_empty()) {
             (true, true) => Unknown::Rel(r),
             (true, false) => Unknown::Cell((r, b, a.into())),
@@ -2552,12 +2553,12 @@ impl Eval {
         }
     }
 
-    pub fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
+    pub(crate) fn widened_mark(&mut self, marker: Term, val: Term, steps: Vec<[Term; 4]>, narrowed: Vec<[Term; 3]>) {
         self.lat.pass.widened_marks.insert(marker, (val, steps, narrowed));
     }
 
     /// A value of a subsumptive relation that `by` dominates by `rule`, for an engine that evaluates elsewhere.
-    pub fn sub_beaten(&mut self, rel: Sym, persp: Sym, args: &[Term], by: FactId, rule: Sym) {
+    pub(crate) fn sub_beaten(&mut self, rel: Sym, persp: Sym, args: &[Term], by: FactId, rule: Sym) {
         let Some(sub) = self.lat.algebra(rel).sub.clone() else { return };
         let k = sub.keylen.min(args.len());
         let ck: LatKey = (rel, persp, args[..k].into());
@@ -2571,7 +2572,7 @@ impl Eval {
 
     /// What an evaluation would be refused with before it starts (a tag, a lattice or an aggregate safety.rofl
     /// judged), for an engine that evaluates the prepared rules elsewhere.
-    pub fn judged_refusal(&mut self) -> Option<String> {
+    pub(crate) fn judged_refusal(&mut self) -> Option<String> {
         match self.refuse_tags().and_then(|_| self.refuse_lattices()).and_then(|_| self.refuse_aggregates()).and_then(|_| self.check_wants()) {
             Ok(()) => None,
             Err(Halt::Strat(m, _)) | Err(Halt::Bug(m)) => Some(m),
@@ -2581,7 +2582,7 @@ impl Eval {
 
     /// The stock evaluator's refusal of a program its stratum table cannot order (`stratum(Rel, N)`, as evaluated
     /// elsewhere), for an engine that evaluates the prepared rules elsewhere.
-    pub fn strata_refusal(&mut self, table: &[(Sym, i64)]) -> Option<String> {
+    pub(crate) fn strata_refusal(&mut self, table: &[(Sym, i64)]) -> Option<String> {
         self.derived_rels = self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next).map(|r| r.clause.head.rel).collect();
         let compared: HashSet<Sym> = self.lat.subs().filter(|(_, x)| !x.reads.is_empty()).map(|(p, _)| p).collect();
         let readers = self.shrug_readers.clone();
@@ -2608,7 +2609,7 @@ impl Eval {
     }
 
     /// The kernel's own evaluation (the policy): the declarations in its store are the judged program's, data to it.
-    pub fn is_bootstrap(&self) -> bool {
+    pub(crate) fn is_bootstrap(&self) -> bool {
         self.bootstrap
     }
 
@@ -2845,7 +2846,7 @@ impl Eval {
 
     /// THE REFUSAL OF A QUESTION THE CONE CANNOT ANSWER: a relation whose rules it left out, or one the kernel writes
     /// of every rule's evaluation, holds in a world with asks only what the cone's rules made of it.
-    pub fn outside_cone(&self, rel: Sym) -> Option<String> {
+    pub(crate) fn outside_cone(&self, rel: Sym) -> Option<String> {
         self.cone.as_ref()?;
         let v = &self.v;
         let kernel = [v.agg_cell, v.agg_member, v.agg_member_prem, v.agg_sealed, v.lattice_member, v.lattice_member_prem, v.dominated_by, v.shrug, v.unknown, v.hole, v.derived_by];
@@ -3703,7 +3704,7 @@ impl Eval {
 
     /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
     /// (rust/mesh, which evaluates the world itself and says its whys as this engine does).
-    pub fn rounds_by_name(&mut self) -> HashMap<String, u32> {
+    pub(crate) fn rounds_by_name(&mut self) -> HashMap<String, u32> {
         let _ = self.peel_ahead();
         let rounds = match &self.peeled {
             Some(p) => p.1.clone(),
@@ -3738,7 +3739,7 @@ impl Eval {
     /// The promises checked after an addition: on the facts it made new where it knows them (a key a new row shares
     /// with another, a child given a second parent or an edge that closes a cycle), the whole check where one may be
     /// broken or it does not know them, which names the break.
-    pub fn check_promises_added(&mut self) -> Result<(), Halt> {
+    pub(crate) fn check_promises_added(&mut self) -> Result<(), Halt> {
         let (new, trees) = (std::mem::take(&mut self.ds.unjudged), std::mem::take(&mut self.ds.unjudged_trees));
         if let Err(m) = crate::structure::check_functions(&self.h, &self.store, &new).and_then(|_| crate::structure::check_trees(&self.h, &self.store, &trees, self.par.threads)) {
             self.add.fresh = None;
@@ -4096,7 +4097,7 @@ impl Eval {
     }
 
     /// The rules of the aliases read from their sources, kept aside and not fired here.
-    pub fn alias_rules(&self) -> &[Rc<ERule>] {
+    pub(crate) fn alias_rules(&self) -> &[Rc<ERule>] {
         &self.alias_rules
     }
 
@@ -4112,7 +4113,7 @@ impl Eval {
         &self.answer
     }
 
-    pub fn staged_kept(&self) -> Vec<StagedAlts> {
+    pub(crate) fn staged_kept(&self) -> Vec<StagedAlts> {
         self.staged_sorted()
             .into_iter()
             .map(|(_, f)| {
@@ -4123,7 +4124,7 @@ impl Eval {
             .collect()
     }
 
-    pub fn stage_kept(&mut self, kept: Vec<StagedAlts>) {
+    pub(crate) fn stage_kept(&mut self, kept: Vec<StagedAlts>) {
         for (f, alts) in kept {
             let k: FKey = (f.rel, f.persp, f.args.clone().into());
             if !alts.is_empty() {
@@ -4741,7 +4742,7 @@ impl Eval {
     }
 
     /// What the wall that fell last measured: the count, what it counted, the limit it passed.
-    pub fn wall_spent(&self) -> Option<(&'static str, i64, i64)> {
+    pub(crate) fn wall_spent(&self) -> Option<(&'static str, i64, i64)> {
         self.wall.spent.get()
     }
 
@@ -4812,7 +4813,7 @@ impl Eval {
     }
 
     /// A world the mesh engine stopped at the memory wall: its hole, as a wall here writes it.
-    pub fn memory_walled(&mut self) {
+    pub(crate) fn memory_walled(&mut self) {
         self.memory_hit = true;
         let _ = self.wall_hole("budget_exhausted");
     }
@@ -7028,11 +7029,11 @@ impl Eval {
     }
 
     /// The level a fact is complete after: its relation's in its book.
-    pub fn fact_level(&self, rel: Sym, persp: Sym) -> i64 {
+    pub(crate) fn fact_level(&self, rel: Sym, persp: Sym) -> i64 {
         self.rel_level(self.books.fact(rel, persp))
     }
 
-    pub fn rel_level(&self, rel: Sym) -> i64 {
+    pub(crate) fn rel_level(&self, rel: Sym) -> i64 {
         match self.round_of.get(&rel) {
             Some(r) => *r as i64,
             None if self.derived_rels.contains(&rel) => i64::MAX,
@@ -9780,7 +9781,7 @@ impl Eval {
 
     /// The rule as written (an alias is explained from its source), renamed apart, with its head unified with `lit`.
     /// The rules that conclude `rel`, an alias's readers among them (whynot's walk, `crate::wn`).
-    pub fn rules_of(&self, rel: Sym) -> Vec<Rc<ERule>> {
+    pub(crate) fn rules_of(&self, rel: Sym) -> Vec<Rc<ERule>> {
         self.rules.iter().chain(&self.alias_rules).filter(|r| r.clause.head.rel == rel).cloned().collect()
     }
 
@@ -9790,12 +9791,12 @@ impl Eval {
     }
 
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all stored.
-    pub fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>> {
+    pub(crate) fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>> {
         self.demand.rules(rel).filter(|_| !self.demand.of(rel).closed).map(<[_]>::to_vec)
     }
 
     /// Whether a literal of `rel` is not read off stored facts alone: an alias, a closure, a call answered on demand.
-    pub fn read_beyond_store(&mut self, l: &Lit) -> bool {
+    pub(crate) fn read_beyond_store(&mut self, l: &Lit) -> bool {
         self.alias_lit(l).is_some() || self.vc.vclosure_for(l.rel).is_some() || self.on_demand(l.rel).is_some()
     }
 
@@ -10532,7 +10533,7 @@ fn fact_prems(prems: &[PremRef]) -> Vec<FactId> {
 /// admits, whatever order the body was written in (docs/aggregates.md,
 /// "Holes"). A premise that reads what the builtin binds, and an aggregate,
 /// still come after it.
-pub fn sink_builtins(h: &Heap, v: &Vocab, plan: Vec<BodyElem>) -> Vec<BodyElem> {
+pub(crate) fn sink_builtins(h: &Heap, v: &Vocab, plan: Vec<BodyElem>) -> Vec<BodyElem> {
     let vars_of = |b: &BodyElem| -> Vec<Sym> {
         let mut vs = Vec::new();
         match b {
@@ -10597,7 +10598,7 @@ pub fn sink_builtins(h: &Heap, v: &Vocab, plan: Vec<BodyElem>) -> Vec<BodyElem> 
 /// declaration, an aggregate premise, an `in`, a `subset` or an interval
 /// function in a body, a head that writes an open set, or a cell already in
 /// the store. Read off the reflected rows, as the reference reads them.
-pub fn store_has_aggregates(h: &Heap, v: &Vocab, store: &mut Store) -> bool {
+pub(crate) fn store_has_aggregates(h: &Heap, v: &Vocab, store: &mut Store) -> bool {
     if [v.lattice_decl, v.tag_decl, v.dominance, v.premise_agg].iter().any(|r| store.rel_count(*r) > 0) {
         return true;
     }
@@ -10665,7 +10666,7 @@ pub fn store_has_aggregates(h: &Heap, v: &Vocab, store: &mut Store) -> bool {
 /// variables the stuck negation still wants. Recomputing the binding walk
 /// there would be a second copy of the only thing this function knows, and a
 /// second copy of a planner is a second planner.
-pub fn plan_body(h: &Heap, c: &Clause) -> (Vec<BodyElem>, Option<usize>, bool, Vec<Sym>) {
+pub(crate) fn plan_body(h: &Heap, c: &Clause) -> (Vec<BodyElem>, Option<usize>, bool, Vec<Sym>) {
     let mut must: Vec<Term> = c.head.args.clone();
     must.push(c.head.persp);
     let mut outside = Vec::new();
@@ -10757,7 +10758,7 @@ fn lazy_negs(h: &mut Heap, rules: &[Rc<ERule>], demanded: &HashSet<Sym>) -> crat
 }
 
 /// `plan_order`, with the elements rather than their positions.
-pub fn plan_elems(
+pub(crate) fn plan_elems(
     h: &Heap,
     must_bind: &[Term],
     body: &[BodyElem],
@@ -10777,7 +10778,7 @@ pub fn plan_elems(
 /// AN AGGREGATE STAYS WHERE IT IS WRITTEN and binds its result and its shared
 /// variables: written order is what decides which of them are correlation,
 /// and the load door refuses a clause where that order would be ambiguous.
-pub fn plan_order(
+pub(crate) fn plan_order(
     h: &Heap,
     must_bind: &[Term],
     body: &[BodyElem],
@@ -10795,14 +10796,14 @@ pub fn plan_order(
 /// ahead of it in written order, so neither moves relative to what binds it.
 /// The aggregate evaluator (src/aggeval.ts `planOrder`) holds nothing, and
 /// neither does `plan_body`.
-pub fn plan_body_plain(h: &Heap, c: &Clause) -> Vec<BodyElem> {
+pub(crate) fn plan_body_plain(h: &Heap, c: &Clause) -> Vec<BodyElem> {
     plan_body_calling(h, c, true, &HashMap::new())
 }
 
 /// A rule's plan, held as `plain` asks, where a premise of a relation in `call` (answered on demand, unfolded at the call)
 /// waits for the positives after it, or held, that bind its free variables at the positions `call` names open (the book
 /// last): unfolded before them, a variable its rules only compare stands free and nothing comes out.
-pub fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, Vec<bool>>) -> Vec<BodyElem> {
+pub(crate) fn plan_body_calling(h: &Heap, c: &Clause, plain: bool, call: &HashMap<Sym, Vec<bool>>) -> Vec<BodyElem> {
     let mut must: Vec<Term> = c.head.args.clone();
     must.push(c.head.persp);
     let mut outside = Vec::new();
@@ -11046,7 +11047,7 @@ impl<'a> Planner<'a> {
 
 // -------------------------------------------------------------- peelRounds
 
-pub struct Peel {
+pub(crate) struct Peel {
     pub round: HashMap<Sym, i64>,
     pub rounds: i64,
     pub stalled: bool,
@@ -11085,7 +11086,7 @@ pub struct Peel {
 ///
 /// `demote` holds `(head, inner)` pairs whose aggregate edge is positive
 /// instead: a component a data-level stratification takes (`data_demotable`).
-pub fn peel_rounds<R: std::borrow::Borrow<ERule>>(rules: &[R], v: &Vocab, books: &Books, lattices: &[Sym], dom_edges: &[(Sym, Sym)], demote: &HashSet<(Sym, Sym)>) -> Peel {
+pub(crate) fn peel_rounds<R: std::borrow::Borrow<ERule>>(rules: &[R], v: &Vocab, books: &Books, lattices: &[Sym], dom_edges: &[(Sym, Sym)], demote: &HashSet<(Sym, Sym)>) -> Peel {
     let mut g = PeelGraph::default();
     for r in rules {
         let r = std::borrow::Borrow::borrow(r);
@@ -11284,7 +11285,7 @@ impl PeelGraph {
 /// run again with them demoted ranks the component as one round, unless another
 /// strict edge of it (a negation, a dominance) keeps it stalled, and then the
 /// program is refused as it was. The components come with it, as sets of relations.
-pub fn data_demotable(p: &Peel, barred: &dyn Fn(Sym) -> bool) -> (HashSet<(Sym, Sym)>, Vec<HashSet<Sym>>) {
+pub(crate) fn data_demotable(p: &Peel, barred: &dyn Fn(Sym) -> bool) -> (HashSet<(Sym, Sym)>, Vec<HashSet<Sym>>) {
     let at: HashMap<Sym, usize> = p.stuck.iter().enumerate().map(|(i, r)| (*r, i)).collect();
     let mut succ: Vec<Vec<usize>> = vec![Vec::new(); p.stuck.len()];
     for (h, i) in &at {
@@ -11414,7 +11415,7 @@ fn join_slot_ok(h: &mut Heap, v: &Vocab, op: AggOp, t: Term) -> bool {
 
 /// Every `lattice_widen[$kernel](Rel, N)` row, as `(rel, n)`: a relation
 /// declared `widen N` twice with two numbers is safety.rofl's to refuse.
-pub fn lattice_widens(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<(Sym, u64)> {
+pub(crate) fn lattice_widens(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<(Sym, u64)> {
     let mut out = Vec::new();
     for f in store.rel_persp(h, v.lattice_widen, v.kernel_persp) {
         let a = store.args(f);
@@ -11427,7 +11428,7 @@ pub fn lattice_widens(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<(Sym, u
     out
 }
 
-pub fn lattice_decls(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
+pub(crate) fn lattice_decls(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
     decl_rows(h, store, v.lattice_decl, v.kernel_persp, refused)
 }
 
@@ -11435,7 +11436,7 @@ pub fn lattice_decls(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut V
 /// `tag_decl`. A row of another shape declares nothing it could keep (an
 /// arity below one has no slot for the cell's value), so it is a sentence in
 /// `refused`, never a row skipped.
-pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
+pub(crate) fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
     let mut out = Vec::new();
     for f in store.rel_persp(h, rel, persp) {
         let a = store.args(f);
@@ -11454,7 +11455,7 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 
 /// A scratch store holding one of the kernel's own programs and nothing else.
 /// What a path of the deleted evaluator says, where mesh does not take it yet.
-pub const OLD_ENGINE_ABSENT: &str = "the evaluator of the engine before mesh was deleted in 2.0: this path is to evaluate on mesh";
+pub(crate) const OLD_ENGINE_ABSENT: &str = "the evaluator of the engine before mesh was deleted in 2.0: this path is to evaluate on mesh";
 
 /// `e` evaluated by mesh: a world it refuses is the refusal, as the run of a process of its own says it.
 fn handed(e: Eval) -> Result<Eval, Halt> {
@@ -11468,7 +11469,7 @@ fn handed(e: Eval) -> Result<Eval, Halt> {
     }
 }
 
-pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
+pub(crate) fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
     let clauses = dense_clauses(h, src).expect("kernel dense program");
     let mut pol = Store::new();
     for mut c in clauses {
@@ -11492,17 +11493,17 @@ pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
 
 // ------------------------------------------------------------------ arith
 
-pub const ARITH_UNBOUND: u8 = 0;
-pub const ARITH_TYPE: u8 = 1;
-pub const ARITH_ZERO: u8 = 2;
-pub const STR_TYPE: u8 = 3;
-pub const STR_INDEX: u8 = 4;
-pub const STR_SEP: u8 = 5;
-pub const ATOM_NAME: u8 = 6;
-pub const ARITH_OVERFLOW: u8 = 7;
-pub const SET_TYPE: u8 = 8;
+pub(crate) const ARITH_UNBOUND: u8 = 0;
+pub(crate) const ARITH_TYPE: u8 = 1;
+pub(crate) const ARITH_ZERO: u8 = 2;
+pub(crate) const STR_TYPE: u8 = 3;
+pub(crate) const STR_INDEX: u8 = 4;
+pub(crate) const STR_SEP: u8 = 5;
+pub(crate) const ATOM_NAME: u8 = 6;
+pub(crate) const ARITH_OVERFLOW: u8 = 7;
+pub(crate) const SET_TYPE: u8 = 8;
 pub const UNBOUNDED: u8 = 9;
-pub const TAG_CARRIER: u8 = 10;
+pub(crate) const TAG_CARRIER: u8 = 10;
 
 /// A join or order test met a value outside its lattice's carrier: every
 /// value is canonical on the way in (`join_canon`), so this is a defect.
@@ -11510,7 +11511,7 @@ fn off_carrier(op: AggOp) -> Halt {
     Halt::Bug(format!("a value outside the {} carrier reached the join", op.name()))
 }
 
-pub fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
+pub(crate) fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
     match code {
         ARITH_ZERO => v.arith_zero_reason,
         STR_TYPE => v.str_type_reason,
@@ -11525,7 +11526,7 @@ pub fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
     }
 }
 
-pub fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64> {
+pub(crate) fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64> {
     let t = walk(h, t, s);
     if let TermK::Int(v) = t.kind() {
         return Some(v);
@@ -11627,7 +11628,7 @@ pub fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64
     None
 }
 
-pub enum StrOp {
+pub(crate) enum StrOp {
     /// Not one of the destructors — the caller falls through to arithmetic.
     NotOne,
     Refused,
@@ -11637,7 +11638,7 @@ pub enum StrOp {
 /// `evalStrOp` (src/reflect.ts:483). No corpus case exercises these, which is
 /// measured rather than assumed (`rust/tools/probe.ts`), so they are ported for
 /// completeness and reported as untested.
-pub fn eval_str_op(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> StrOp {
+pub(crate) fn eval_str_op(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> StrOp {
     let t = walk(h, t, s);
     let TermK::Func(i) = t.kind() else {
         return StrOp::NotOne;
@@ -12160,7 +12161,7 @@ mod tests {
 
 /// How many of an aggregate's members `why` prints before it says how many
 /// more there are.
-pub const WHY_MEMBERS: usize = 5;
+pub(crate) const WHY_MEMBERS: usize = 5;
 
 /// One step of `why`'s walk (`render_tree`): a fact or a premise to render
 /// at an indent, a line written, or a fact leaving the path it is on.
@@ -12184,7 +12185,7 @@ impl WhyLines for Vec<WhyTask> {
 
 /// `why`'s options: the members of a cell to print, and the question asked,
 /// which the digest line repeats as `why all <query>`.
-pub struct WhyOpts {
+pub(crate) struct WhyOpts {
     pub members: usize,
     pub query: String,
 }
@@ -12215,7 +12216,7 @@ impl Default for WhynotBounds {
 /// src/api.ts `explainRequests` passes `{ maxDepth: 3, maxNodes: 64, all: true }`, not
 /// the protocol's default depth of 6, and the bridge's rows are compared with
 /// its.
-pub const EXPLAIN_WHYNOT_BOUNDS: WhynotBounds = WhynotBounds { max_depth: 3, max_nodes: 64, all: true };
+pub(crate) const EXPLAIN_WHYNOT_BOUNDS: WhynotBounds = WhynotBounds { max_depth: 3, max_nodes: 64, all: true };
 
 impl WhynotBounds {
     /// The bounds a caller asked for, the default where one is absent and 1
@@ -12248,7 +12249,7 @@ enum WnTask {
 /// A by-file walk (`whynot_files`): the files by key prefix, each file's
 /// failures, and the premise the walk first parted at.
 #[derive(Clone)]
-pub struct VolWalk {
+pub(crate) struct VolWalk {
     names: HashMap<String, String>,
     lens: Vec<usize>,
     outs: HashMap<String, HashMap<String, Option<Lit>>>,
@@ -12261,7 +12262,7 @@ pub struct VolWalk {
 /// A file's row of whynot by file: its answers, and the premises it stopped
 /// at, with the demonstration below them.
 #[derive(Debug, Clone, PartialEq)]
-pub struct WhynotFile {
+pub(crate) struct WhynotFile {
     pub file: String,
     pub found: usize,
     pub stops: Vec<String>,
@@ -12312,14 +12313,14 @@ impl Eval {
     /// `Rofl.why` (src/api.ts:841): the derivation tree of a fact that holds.
     /// `shown` is the question as the caller wrote it, which a plain world's
     /// refusal echoes; `None` names the fact by its key.
-    pub fn why_text(&mut self, lit: &Lit, shown: Option<&str>) -> Result<String, String> {
+    pub(crate) fn why_text(&mut self, lit: &Lit, shown: Option<&str>) -> Result<String, String> {
         self.why_text_with(lit, &WhyOpts::default(), shown)
     }
 
     /// A QUESTION TO A RELATION UNFOLDED AT A CALL (`Session::ask`, the reference's `query`): its
     /// answers, and whether some answer of it is left unknown that no shrug row names. The world
     /// is left as it was found.
-    pub fn answer_on_demand(&mut self, lit: &Lit) -> Result<(Vec<Subst>, bool), Halt> {
+    pub(crate) fn answer_on_demand(&mut self, lit: &Lit) -> Result<(Vec<Subst>, bool), Halt> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let asking = std::mem::replace(&mut self.demand.asking, true);
         self.demand.asked.clear();
@@ -12371,7 +12372,7 @@ impl Eval {
     /// on a fresh evaluation and src/aggeval.ts resets its counter: the
     /// suffixes (`?B#1`) do not depend on what was asked before, nor on what
     /// the evaluation renamed, and the engine's own counter is put back.
-    pub fn why_text_with(&mut self, lit: &Lit, o: &WhyOpts, shown: Option<&str>) -> Result<String, String> {
+    pub(crate) fn why_text_with(&mut self, lit: &Lit, o: &WhyOpts, shown: Option<&str>) -> Result<String, String> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let r = self.questioned(|e| e.why_at(lit, o, shown));
         self.rename_counter = saved;
@@ -12393,7 +12394,7 @@ impl Eval {
     /// refusal the reference gives (src/api.ts `why`) when it is not. The one
     /// check, made by `Session::why` before the world is evaluated and by
     /// `why_text` for a caller that comes straight here.
-    pub fn why_ground(&self, lit: &Lit) -> Result<Sym, String> {
+    pub(crate) fn why_ground(&self, lit: &Lit) -> Result<Sym, String> {
         match walk(&self.h, lit.persp, &Subst::default()).as_atom() {
             Some(p) if lit.args.iter().all(|a| self.h.is_ground(*a)) => Ok(p),
             _ => Err("why needs a ground literal".into()),
@@ -13159,7 +13160,7 @@ impl Eval {
     /// number their variables on from each other, as `why_text` numbers them.
     /// A tuple of `rel` in `book` another evaluator left unknown, noted as this evaluation notes its own: what a
     /// `why` or a `whynot` reads of it is not known.
-    pub fn give_unknown(&mut self, rel: &str, book: &str, args: &[Term]) {
+    pub(crate) fn give_unknown(&mut self, rel: &str, book: &str, args: &[Term]) {
         let (r, b) = (self.h.intern(rel), self.h.intern(book));
         let u = Unknown::Tuple(r, b, args.to_vec().into_boxed_slice());
         if self.note_unknown(u.clone(), None) {
@@ -13167,12 +13168,12 @@ impl Eval {
         }
     }
 
-    pub fn renames_from(&mut self, n: u64) -> u64 {
+    pub(crate) fn renames_from(&mut self, n: u64) -> u64 {
         std::mem::replace(&mut self.rename_counter, n)
     }
 
     /// For each premise of rule `id` as written, its place in the order the rule's firings keep their premises.
-    pub fn plan_places(&self, id: &str) -> Option<Vec<usize>> {
+    pub(crate) fn plan_places(&self, id: &str) -> Option<Vec<usize>> {
         let r = self.rules.iter().find(|r| self.h.name(r.id) == id)?;
         let key = |b: &BodyElem| -> Vec<u64> {
             match b {
@@ -13192,7 +13193,7 @@ impl Eval {
     }
 
     /// The single-step whynot a why inlines under a negation that held, its variables numbered on from the why's.
-    pub fn neg_demo_text(&mut self, key: &str) -> Option<String> {
+    pub(crate) fn neg_demo_text(&mut self, key: &str) -> Option<String> {
         self.neg_demo(key)
     }
 
@@ -13208,7 +13209,7 @@ impl Eval {
     /// one is supplied only when the TOKENS do not already end in one, and on
     /// a line of its own so a trailing `-- comment` cannot swallow it. So
     /// `p(a)..` is refused rather than read as `p(a)`.
-    pub fn parse_lit(&mut self, query: &str) -> Result<Lit, String> {
+    pub(crate) fn parse_lit(&mut self, query: &str) -> Result<Lit, String> {
         use crate::rofl_lex::{tokens, Tok};
         let dotted = matches!(tokens(query).last(), Some(t) if t.tok == Tok::Punct("dot"));
         let src = if dotted { query.to_string() } else { format!("{query}\n.") };
@@ -13226,7 +13227,7 @@ impl Eval {
     /// Every shrug row a literal could name, in key order, with the bindings
     /// it gives: its target's atom matched, a position the target does not
     /// know matching anything.
-    pub fn shrugs_of(&mut self, lit: &Lit) -> Vec<(FactId, Subst)> {
+    pub(crate) fn shrugs_of(&mut self, lit: &Lit) -> Vec<(FactId, Subst)> {
         let (inn, every) = (self.h.intern("in"), self.h.intern("every"));
         let mut out: Vec<(String, FactId, Subst)> = Vec::new();
         for id in self.store.rel_persp(&self.h, self.v.shrug, self.v.kernel_persp) {
@@ -13315,7 +13316,7 @@ impl Eval {
     }
 
     /// One shrug row as a line: its target, reason, the reason's text, its meta.
-    pub fn shrug_line(&self, id: FactId) -> String {
+    pub(crate) fn shrug_line(&self, id: FactId) -> String {
         let a = self.store.args(id);
         let (t, r, m) = (a[0], a[1], a[2]);
         let reason = match r.as_atom() {
@@ -13332,7 +13333,7 @@ impl Eval {
 
     /// WHY A SHRUG: its row, then each root target it rests on with its own
     /// row, and a rule's text where the root is a rule (src/shrug.ts `shrugWhy`).
-    pub fn shrug_why(&mut self, id: FactId) -> String {
+    pub(crate) fn shrug_why(&mut self, id: FactId) -> String {
         let mut lines = vec![self.shrug_line(id)];
         let own = self.store.args(id)[0];
         lines.extend(self.widened_lines(own, "  "));
@@ -13407,7 +13408,7 @@ impl Eval {
     ///
     /// `shown` as in `why_text`: a plain world says the literal holds in the
     /// caller's own words. Renaming counts from zero, as there.
-    pub fn whynot_text(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Halt> {
+    pub(crate) fn whynot_text(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Halt> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let asking = std::mem::replace(&mut self.demand.asking, true);
         let r = self.questioned(|e| e.whynot_at(lit, b, shown));
@@ -14065,19 +14066,19 @@ impl Eval {
     /// A FILE THAWED: a fork of this world over the core alone that reads the file's `text` again and evaluates its
     /// lower stage whole, keeping the books the world cut. What `why --all` unfolds a lemma in and a `whynot` walks
     /// below the cut in.
-    pub fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
+    pub(crate) fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
         Ok(self.thawed(text, st, None)?.0)
     }
 
     /// The lemmas the lower stage of a file's `text` proves (`thaw`), named in this world; `held`, the lemmas it gave
     /// before, are taken out of the fork first.
-    pub fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
+    pub(crate) fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
         let (low, stood) = self.thawed(text, st, Some(held))?;
         Ok(self.lemmas_in(&low, &stood, st))
     }
 
     /// The lemmas `low`, a fork of this world, proved beyond the records that `stood`, named in this world.
-    pub fn lemmas_in(&mut self, low: &Eval, stood: &[bool], st: &stages::Stage) -> Vec<(Sym, Sym, Vec<Term>)> {
+    pub(crate) fn lemmas_in(&mut self, low: &Eval, stood: &[bool], st: &stages::Stage) -> Vec<(Sym, Sym, Vec<Term>)> {
         let ids: Vec<FactId> = (0..low.store.len_ids())
             .filter(|&id| !stood.get(id as usize).copied().unwrap_or(false) && low.store.alive(id) && st.given.contains(&low.store.rec(id).rel) && !st.cut.contains(&low.store.rec(id).persp))
             .collect();

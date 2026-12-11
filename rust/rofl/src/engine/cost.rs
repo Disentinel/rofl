@@ -14,7 +14,7 @@ use std::hash::{Hash, Hasher};
 // rule that has read the most, and again at each doubling. The measure is the world's own size, not a number.
 
 #[derive(Clone, Default, Debug)]
-pub struct PremCost {
+pub(crate) struct PremCost {
     pub rows_in: u64,
     pub read: u64,
     pub rows_out: u64,
@@ -23,14 +23,14 @@ pub struct PremCost {
 
 /// The widest single read of the store: its rows, and the premise's arguments as they were bound.
 #[derive(Clone, Default, Debug)]
-pub struct Widest {
+pub(crate) struct Widest {
     pub n: usize,
     pub at: Vec<Term>,
 }
 
 /// What each rule's premises cost while it is evaluated, held by `Eval`.
 #[derive(Clone)]
-pub struct CostState {
+pub(crate) struct CostState {
     /// What each premise of each rule cost (`cost.rs`), by rule and premise.
     pub prem_cost: FxMap<(Sym, u64), PremCost>,
     /// The same by the premise whose news the firing was solved from (0: the whole evaluation, no news).
@@ -78,7 +78,7 @@ pub struct CostState {
 /// sixteenth past the one before, `at` the heap then. What no part names is `unaccounted`: the partial solutions,
 /// a walk's own tables, whatever a firing holds while it runs.
 #[derive(Clone, Default, Debug)]
-pub struct MemPeak {
+pub(crate) struct MemPeak {
     pub live: i64,
     pub rule: Option<Sym>,
     pub at: i64,
@@ -153,7 +153,7 @@ impl CostState {
     }
 }
 
-pub struct Mark {
+pub(crate) struct Mark {
     key: (Sym, u64),
     at: u64,
     read0: u64,
@@ -162,7 +162,7 @@ pub struct Mark {
 }
 
 #[derive(Clone, Debug)]
-pub struct Hot {
+pub(crate) struct Hot {
     pub rule: String,
     pub head: String,
     pub read: u64,
@@ -320,7 +320,7 @@ impl Eval {
     }
 
     /// What rule `rid` read, at its costliest premise.
-    pub fn hot_rule(&self, rid: Sym) -> Option<Hot> {
+    pub(crate) fn hot_rule(&self, rid: Sym) -> Option<Hot> {
         let read = self.cost.read_by_rule.get(&rid)?.0;
         {
             let r = self.rules.iter().find(|r| r.id == rid)?;
@@ -419,7 +419,7 @@ impl Eval {
     }
 
     /// The rules that read so much of all that is read that the author should hear of them.
-    pub fn too_hot(&self) -> Vec<Hot> {
+    pub(crate) fn too_hot(&self) -> Vec<Hot> {
         let at = self.hot_first();
         self.hot_rules(1).into_iter().filter(|h| h.read >= at).collect()
     }
@@ -435,7 +435,7 @@ impl Eval {
     /// there as facts (`profile_text`). A profile given as facts is another world's, read as it is (the reflection
     /// over a measured world, scripts/refine.ts); writing this world's beside it would double the census.
     /// What the store, the names and the heights hold now, by part.
-    pub fn mem_parts(&self) -> Vec<(String, usize)> {
+    pub(crate) fn mem_parts(&self) -> Vec<(String, usize)> {
         let mut v: Vec<(String, usize)> = self.store.bytes().into_iter().chain(self.h.parts()).map(|(n, b)| (n.replace('.', "_"), b)).collect();
         v.push(("heights".into(), self.memo.height_memo.bytes() + self.heights_kept.bytes()));
         v.push(("pages".into(), self.pages_bytes));
@@ -489,7 +489,7 @@ impl Eval {
     }
 
 
-    pub fn profile_wanted(&mut self) -> bool {
+    pub(crate) fn profile_wanted(&mut self) -> bool {
         let p = self.h.intern("profile");
         let names: Vec<Sym> = PROFILE_RELS.iter().map(|n| self.h.intern(n)).collect();
         self.reads_profile(&PROFILE_RELS) && names.iter().all(|n| self.store.rel_persp(&self.h, *n, p).is_empty())
@@ -731,7 +731,7 @@ impl Eval {
     }
 
     /// The kernel's profile alone, for an engine that evaluates the world elsewhere and profiles it itself.
-    pub fn kernel_profile(&mut self) -> String {
+    pub(crate) fn kernel_profile(&mut self) -> String {
         let Some(k) = self.kernel_eval.clone() else { return String::new() };
         let mut sub = k.1.clone();
         sub.h = std::mem::take(&mut self.h);
@@ -746,7 +746,7 @@ impl Eval {
     /// the kernel's rules are reflected in no world of a user's. A hypothesis pack reads them as it reads the
     /// world's rules (models/engine/profile.rofl). The relations seeded from the world are the kernel's book and
     /// are not censused; safety.rofl's own are, under the book `safety`.
-    pub fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
+    pub(crate) fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
         use std::fmt::Write;
         let mut out = match unrun {
             Some(u) => {
@@ -828,7 +828,7 @@ pub static HEAP_PEAK: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI6
 /// process's, so the peak is the most any of them saw and the rule is the one firing in that world; the parts are
 /// each world's own at its own peak, summed, and with more than one world nothing is unaccounted, since what one
 /// world did not name was the others'.
-pub fn heap_said_over(evals: &[&Eval]) -> Option<String> {
+pub(crate) fn heap_said_over(evals: &[&Eval]) -> Option<String> {
     let top = evals.iter().max_by_key(|e| e.cost.mem.live)?;
     let m = &top.cost.mem;
     let mb = |b: i64| b >> 20;
@@ -859,7 +859,7 @@ pub fn heap_said_over(evals: &[&Eval]) -> Option<String> {
     Some(format!("peak: the heap held {} MB{rss}{rule}; {at}: {} (MB)", mb(peak), list.join(", ")))
 }
 
-pub fn resident_peak() -> Option<i64> {
+pub(crate) fn resident_peak() -> Option<i64> {
     #[cfg(unix)]
     {
         let mut u: libc::rusage = unsafe { std::mem::zeroed() };

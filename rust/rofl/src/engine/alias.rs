@@ -156,7 +156,7 @@ impl Eval {
 
     /// THE ROWS OF AN ALIAS THAT MATCH A QUESTION's constants, in the book given or in every one: the source asked with the
     /// constants where the alias's columns are, each row it makes once. None where `rel` is no alias read from its source.
-    pub fn alias_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Vec<Term>)>> {
+    pub(crate) fn alias_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Vec<Term>)>> {
         let v = self.store.alias_view(rel)?.clone();
         let (mut pos, mut vals) = (Vec::new(), Vec::new());
         for (j, p) in v.pat.iter().enumerate() {
@@ -221,7 +221,7 @@ impl Eval {
     }
 
     /// The declared aliases and whether each is read from its source.
-    pub fn alias_info(&self) -> Vec<(String, bool)> {
+    pub(crate) fn alias_info(&self) -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = self.store.aliases.iter().map(|a| (self.h.name(a.rel).to_string(), true)).collect();
         out.extend(self.alias_reason.iter().map(|r| (r.split(':').next().unwrap_or("").to_string(), false)));
         out

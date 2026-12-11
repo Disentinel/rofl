@@ -149,7 +149,7 @@ pub fn lit_book_src(h: &Heap, l: &Lit) -> String {
 }
 
 /// A bare literal as source text: `ast_child(P, _, _, C)`.
-pub fn lit_src(h: &Heap, l: &Lit) -> String {
+pub(crate) fn lit_src(h: &Heap, l: &Lit) -> String {
     let mut o = format!("{}(", h.name(l.rel));
     for (k, t) in l.args.iter().enumerate() {
         if k > 0 {
@@ -163,7 +163,7 @@ pub fn lit_src(h: &Heap, l: &Lit) -> String {
 
 /// A lattice declaration as source text: `lattice dist(A, C, min D)`, or a
 /// tag's, `tag cost(A, C, tropical T)`.
-pub fn decl_text(h: &Heap, c: &Clause) -> String {
+pub(crate) fn decl_text(h: &Heap, c: &Clause) -> String {
     if let Some(st) = &c.structure {
         if let (Some(e), Some(w)) = (&st.source, &st.cond) {
             return format!("{} {} of {} where {}", h.name(st.kind), lit_book_src(h, &c.head), lit_book_src(h, e), lit_book_src(h, w));
@@ -306,16 +306,16 @@ pub fn src_elem(h: &Heap, e: &Elem) -> String {
 
 /// The nine operations. Words, not keywords: `count` is an aggregate only in
 /// the position `aggelem` gives it.
-pub const AGG_OPS: &[&str] = &["count", "sum", "min", "max", "or", "and", "median", "quantile", "rank"];
+pub(crate) const AGG_OPS: &[&str] = &["count", "sum", "min", "max", "or", "and", "median", "quantile", "rank"];
 /// The operations a lattice declaration may name: the aggregate words, which
 /// the door judges, and the joins, which only a declaration can name.
-pub const LATTICE_OPS: &[&str] = &["count", "sum", "min", "max", "or", "and", "median", "quantile", "rank", "union", "hull", "bitor"];
+pub(crate) const LATTICE_OPS: &[&str] = &["count", "sum", "min", "max", "or", "and", "median", "quantile", "rank", "union", "hull", "bitor"];
 /// The builtins that are words: `X is E`, and the join reads `E in S`,
 /// `A subset S` (docs/aggregates.md, "The join lattice, as built").
 /// The semirings a tag declaration may name (docs/aggregates.md, "Tags, as
 /// built"): words, names everywhere else.
-pub const TAG_ALGS: &[&str] = &["tropical", "viterbi", "trust", "counting"];
-pub const WORD_OPS: &[&str] = &["is", "in", "subset"];
+pub(crate) const TAG_ALGS: &[&str] = &["tropical", "viterbi", "trust", "counting"];
+pub(crate) const WORD_OPS: &[&str] = &["is", "in", "subset"];
 
 fn word_ops() -> &'static [&'static str] {
     brk!("word_ops_is_only" => &WORD_OPS[..1]; WORD_OPS)
@@ -323,13 +323,13 @@ fn word_ops() -> &'static [&'static str] {
 
 /// The kinds of declared data structure (docs/data-structures.md) with the
 /// role words each marks its arguments by: words, names elsewhere.
-pub const STRUCTURE_KINDS: &[(&str, &[&str])] = &[("function", &["to"]), ("tree", &[]), ("alias", &[]), ("view", &[]), ("graph", &[])];
+pub(crate) const STRUCTURE_KINDS: &[(&str, &[&str])] = &[("function", &["to"]), ("tree", &[]), ("alias", &[]), ("view", &[]), ("graph", &[])];
 
 /// A declared data structure: its kind, per head argument the role word that
 /// marks it (`None` for a key position), for a tree the relation it is the
 /// closure of, and for an alias the literal it is (`alias ast_in(P, C) is ast_child(P, _, _, C)`).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Structure { pub kind: Sym, pub roles: Vec<Option<Sym>>, pub closure: Option<Sym>, pub source: Option<Lit>, pub cond: Option<Lit> }
+pub(crate) struct Structure { pub kind: Sym, pub roles: Vec<Option<Sym>>, pub closure: Option<Sym>, pub source: Option<Lit>, pub cond: Option<Lit> }
 
 /// A clause, or a lattice declaration: `lattice dist(A, C, min D).` is the
 /// head `dist(A, C, D)` with no body and `lattice` the operation `min`;
@@ -340,7 +340,7 @@ pub struct Structure { pub kind: Sym, pub roles: Vec<Option<Sym>>, pub closure: 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clause { pub head: Lit, pub body: Vec<Elem>, pub lattice: Option<Sym>, pub widen: Option<i64>, pub tag: bool, pub dom: Option<Lit>, pub ord: Option<Vec<Sym>>, pub structure: Option<Structure>, pub want: bool }
 
-pub struct Parser<'a> {
+pub(crate) struct Parser<'a> {
     src: &'a [char],
     /// Where names go. Held mutably for the length of the parse, which is what
     /// lets a token become a `Sym` without becoming a `String` first.
@@ -420,7 +420,7 @@ pub(crate) fn control_escape(b: &[char], at: usize) -> Result<char, String> {
 /// [-2^60, 2^60). It was `parse::<i64>().unwrap_or(0)`, so a literal past i64
 /// read as ZERO (f_an_integer_literal_past_i64_reads_as_zero), and one past
 /// 2^60 was truncated by `Term::int` in a release build.
-pub fn int_literal(digits: &str, negated: bool) -> P<i64> {
+pub(crate) fn int_literal(digits: &str, negated: bool) -> P<i64> {
     let limit: i64 = 1 << 60;
     if !digits.chars().all(|c| c.is_ascii_digit()) {
         return Err(format!("'{digits}' is neither a number nor a name"));
@@ -1159,7 +1159,7 @@ pub fn parse(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
 }
 
 /// `parse` a piece or a block at a time, so a large text is never held parsed whole.
-pub enum Parts<'a> {
+pub(crate) enum Parts<'a> {
     Columns(Columns<'a>),
     Text { src: &'a str, pieces: std::vec::IntoIter<&'a str> },
 }
@@ -1169,7 +1169,7 @@ impl<'a> Parts<'a> {
         if is_columns(src) { Parts::Columns(Columns::new(src)) } else { Parts::Text { src, pieces: pieces(src, 1 << 20).into_iter() } }
     }
 
-    pub fn next_part(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
+    pub(crate) fn next_part(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
         match self {
             Parts::Columns(c) => c.next_block(h),
             // a refused piece is said with the whole text's line
@@ -1187,14 +1187,14 @@ impl<'a> Parts<'a> {
 pub const COLUMNS: &str = "-- rofl columns 1";
 
 /// The header among the comments a text opens with (a kept scan's `-- kept:` lines come first).
-pub fn is_columns(src: &str) -> bool {
+pub(crate) fn is_columns(src: &str) -> bool {
     src.lines().take_while(|l| l.starts_with("--")).any(|l| l.trim_end() == COLUMNS)
 }
 
 
 /// The facts a scanner's output holds, a line of text each, in either form: the column form's tables and columns
 /// are not lines of text.
-pub fn scanned_facts(src: &str) -> usize {
+pub(crate) fn scanned_facts(src: &str) -> usize {
     let fact = |l: &str| !l.starts_with("--") && l.trim_end().ends_with('.');
     if !is_columns(src) { return src.lines().filter(|l| fact(l)).count(); }
     let (mut n, mut skip) = (0, 0usize);
@@ -1208,7 +1208,7 @@ pub fn scanned_facts(src: &str) -> usize {
 
 /// A text without its facts of `books`, in either form: the column form's blocks of them (and a table no block left
 /// reads), or the lines of text that state one `rel[book](...)` fact; and whether it held one.
-pub fn without_books(src: &str, books: &[&str]) -> (String, bool) {
+pub(crate) fn without_books(src: &str, books: &[&str]) -> (String, bool) {
     let mut out = String::new();
     let columns = is_columns(src);
     let (mut lines, mut table, mut any) = (src.lines(), None::<String>, false);
@@ -1256,7 +1256,7 @@ pub fn columns(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
 }
 
 /// A text of columns read a block at a time, so a load of millions of facts never holds a clause of each.
-pub struct Columns<'a> {
+pub(crate) struct Columns<'a> {
     lines: std::iter::Enumerate<std::str::Lines<'a>>,
     table: Vec<Term>,
     text: String,
@@ -1268,12 +1268,12 @@ impl<'a> Columns<'a> {
     }
 
     /// The clauses up to the end of the next block of rows, or of the text.
-    pub fn next_block(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
+    pub(crate) fn next_block(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
         self.next_rows(h).map(|r| r.map(|(rows, cs)| rows.iter().flat_map(|r| (0..r.n).map(|k| r.clause(k))).chain(cs).collect()))
     }
 
     /// The next block of rows, and the clauses of text up to its end (or the text's), read after the rows.
-    pub fn next_rows(&mut self, h: &mut Heap) -> Option<Result<(Option<Rows>, Vec<Clause>), String>> {
+    pub(crate) fn next_rows(&mut self, h: &mut Heap) -> Option<Result<(Option<Rows>, Vec<Clause>), String>> {
         let mut out = Vec::new();
         let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
         while let Some((n, l)) = self.lines.next() {
@@ -1334,7 +1334,7 @@ impl<'a> Columns<'a> {
 }
 
 /// The first `most` words of a column line, each a number in base 36, a space between; None at a word that is none.
-pub fn base36(line: &str, most: usize) -> Option<Vec<usize>> {
+pub(crate) fn base36(line: &str, most: usize) -> Option<Vec<usize>> {
     let mut out = Vec::new();
     let mut words = line.as_bytes().split(|&c| c == b' ');
     while out.len() < most {
@@ -1368,7 +1368,7 @@ impl Rows {
     }
 }
 
-pub fn unescape_col(v: &str) -> String {
+pub(crate) fn unescape_col(v: &str) -> String {
     if !v.contains('\\') { return v.to_string(); }
     let mut o = String::with_capacity(v.len());
     let mut it = v.chars();
@@ -1379,7 +1379,7 @@ pub fn unescape_col(v: &str) -> String {
 }
 
 /// A text's characters and tokens: what `parse` reads, made without the heap, so on any thread.
-pub struct Lexed {
+pub(crate) struct Lexed {
     ch: Vec<char>,
     toks: Vec<Span>,
 }
@@ -1438,7 +1438,7 @@ fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, Strin
 
 fn esc(s: &str) -> String { format!("{s:?}") }
 
-pub fn show_term(h: &Heap, t: Term) -> String {
+pub(crate) fn show_term(h: &Heap, t: Term) -> String {
     match t.kind() {
         TermK::Atom(a) => format!("a:{}", h.name(a)),
         TermK::Var(v) => format!("v:{}", h.name(v)),
@@ -1451,7 +1451,7 @@ pub fn show_term(h: &Heap, t: Term) -> String {
         ),
     }
 }
-pub fn show_lit(h: &Heap, l: &Lit) -> String {
+pub(crate) fn show_lit(h: &Heap, l: &Lit) -> String {
     let book = match l.book {
         Book::Bare => "main".to_string(),
         Book::Named(b) => h.name(b).to_string(),
@@ -1461,7 +1461,7 @@ pub fn show_lit(h: &Heap, l: &Lit) -> String {
     format!("(lit {} {} [{}] {})", h.name(l.rel), book,
         l.args.iter().map(|a| show_term(h, *a)).collect::<Vec<_>>().join(" "), tense)
 }
-pub fn show_elem(h: &Heap, e: &Elem) -> String {
+pub(crate) fn show_elem(h: &Heap, e: &Elem) -> String {
     let terms = |ts: &[Term]| ts.iter().map(|a| show_term(h, *a)).collect::<Vec<_>>().join(" ");
     match e {
         Elem::Pos(l) => show_lit(h, l),

@@ -4,7 +4,7 @@
 // kernel loaded at run time is the kernel the build would have baked.
 
 /// The body of `export const {name} = \`...\``, as written: nothing unescaped.
-pub fn extract(src: &str, name: &str) -> String {
+pub(crate) fn extract(src: &str, name: &str) -> String {
     let needle = format!("export const {name} = `");
     let at = src
         .find(&needle)
@@ -17,7 +17,7 @@ pub fn extract(src: &str, name: &str) -> String {
 /// FNV-1a, so a volume can name the kernel it was written under without a
 /// dependency. Not a cryptographic claim — the threat is a stale artefact
 /// silently meaning something else, not a forged one.
-pub fn fnv1a(s: &str) -> u64 {
+pub(crate) fn fnv1a(s: &str) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in s.as_bytes() {
         h ^= *b as u64;
@@ -28,6 +28,6 @@ pub fn fnv1a(s: &str) -> u64 {
 
 /// What a cooled volume is signed with: the two programs that decide what a
 /// fact may say, how a rule is encoded and which relations are the kernel's.
-pub fn kernel_hash(policy: &str, safety: &str) -> String {
+pub(crate) fn kernel_hash(policy: &str, safety: &str) -> String {
     format!("{:016x}", fnv1a(&format!("{policy}{safety}")))
 }

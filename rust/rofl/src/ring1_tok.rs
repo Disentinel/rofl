@@ -28,7 +28,7 @@ pub enum Test {
 }
 
 #[derive(Clone, Copy)]
-pub enum Step {
+pub(crate) enum Step {
     Test(usize, Test),
     Consume(&'static str),
     Search(Test),
@@ -36,13 +36,13 @@ pub enum Step {
 }
 
 #[derive(Clone, Copy)]
-pub enum Prod {
+pub(crate) enum Prod {
     Chain { steps: &'static [Step], end_off: Option<i64> },
     While { step: &'static [Test] },
 }
 
 pub struct Rel { pub name: &'static str, pub prods: &'static [Prod] }
-pub struct Valued { pub name: &'static str, pub cases: &'static [(&'static [Test], &'static str)] }
+pub(crate) struct Valued { pub name: &'static str, pub cases: &'static [(&'static [Test], &'static str)] }
 
 /// Characters, their classes and the automaton's state at each position.
 ///
@@ -73,7 +73,7 @@ impl World {
     pub fn is_empty(&self) -> bool { self.ch.is_empty() }
 }
 
-pub struct Spans {
+pub(crate) struct Spans {
     pub by_rel: HashMap<&'static str, HashSet<(usize, usize)>>,
     pub valued: HashMap<&'static str, HashMap<usize, &'static str>>,
     /// `relation -> start -> ends`, so a consume is a lookup and not a scan.
@@ -152,7 +152,7 @@ fn run_chain(w: &World, sp: &Spans, steps: &[Step], end_off: Option<i64>, start:
 }
 
 /// Every span of every relation the tables carry.
-pub fn tokenize(w: &World, rels: &'static [Rel], valued: &'static [Valued],
+pub(crate) fn tokenize(w: &World, rels: &'static [Rel], valued: &'static [Valued],
                 projected: &'static [(&'static str, &'static str, bool)]) -> Spans {
     let mut sp = Spans { by_rel: HashMap::new(), valued: HashMap::new(), starts: HashMap::new() };
     for (p, _, _) in projected { sp.by_rel.entry(p).or_default(); sp.starts.entry(p).or_default(); }

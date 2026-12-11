@@ -11,7 +11,7 @@ use crate::store::{FactId, FactRec, ProvRow, Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Temporal {
+pub(crate) enum Temporal {
     Init,
     Now,
     Next,
@@ -32,7 +32,7 @@ impl Temporal {
             Temporal::Next => "$next",
         }
     }
-    pub fn from_marker(s: &str) -> Option<Temporal> {
+    pub(crate) fn from_marker(s: &str) -> Option<Temporal> {
         match s {
             "$init" => Some(Temporal::Init),
             "$now" => Some(Temporal::Now),
@@ -71,7 +71,7 @@ pub struct Agg {
 }
 
 #[derive(Clone)]
-pub enum BodyElem {
+pub(crate) enum BodyElem {
     Pos(Lit),
     Neg(Lit),
     Bi { op: Sym, l: Term, r: Term },
@@ -88,7 +88,7 @@ impl BodyElem {
         }
     }
     /// Every literal the element reads, an aggregate's inner ones included.
-    pub fn lits_deep(&self) -> Vec<&Lit> {
+    pub(crate) fn lits_deep(&self) -> Vec<&Lit> {
         match self {
             BodyElem::Pos(l) | BodyElem::Neg(l) => vec![l],
             BodyElem::Bi { .. } => Vec::new(),
@@ -96,7 +96,7 @@ impl BodyElem {
         }
     }
     /// Every integer written in the element, at any depth.
-    pub fn ints(&self, h: &Heap, out: &mut std::collections::BTreeSet<i64>) {
+    pub(crate) fn ints(&self, h: &Heap, out: &mut std::collections::BTreeSet<i64>) {
         fn walk(h: &Heap, t: Term, out: &mut std::collections::BTreeSet<i64>) {
             match t.kind() {
                 TermK::Int(n) => { out.insert(n); }
@@ -134,7 +134,7 @@ impl BodyElem {
 impl Agg {
     /// A rank over a tuple, `rank(S1, S2 ; K1, desc(K2) : body)`: the subject
     /// is every value before the `;`, and the members are the keys after it.
-    pub fn rank_tuple(&self) -> bool {
+    pub(crate) fn rank_tuple(&self) -> bool {
         self.op == AggOp::Rank && !self.keys.is_empty()
     }
     /// How many of the written values come before the projection.
@@ -142,12 +142,12 @@ impl Agg {
         if self.rank_tuple() { self.vals.len() } else { self.op.params() }
     }
     /// A rank key's direction at each position: true for `desc(..)`.
-    pub fn rank_desc(&self, h: &Heap) -> Vec<bool> {
+    pub(crate) fn rank_desc(&self, h: &Heap) -> Vec<bool> {
         self.keys.iter().map(|t| crate::cell::key_dir(h, *t).0).collect()
     }
     /// A rank's resolved projection with the `asc(..)` and `desc(..)` the
     /// source wrote taken off, so a member is its keys and nothing else.
-    pub fn plain_keys(&self, h: &Heap, proj: Vec<Term>) -> Vec<Term> {
+    pub(crate) fn plain_keys(&self, h: &Heap, proj: Vec<Term>) -> Vec<Term> {
         if !self.rank_tuple() {
             return proj;
         }
@@ -161,7 +161,7 @@ impl Agg {
             .collect()
     }
     /// The variables inside the aggregate: values, keys and inner body.
-    pub fn inner_vars(&self, h: &Heap, out: &mut Vec<Sym>) {
+    pub(crate) fn inner_vars(&self, h: &Heap, out: &mut Vec<Sym>) {
         for t in self.vals.iter().chain(self.keys.iter()) {
             h.vars_of(*t, out);
         }
@@ -173,7 +173,7 @@ impl Agg {
 
 /// Fill every aggregate's `at` and `shared` from its clause. Called wherever a
 /// clause is made: from source, from reflection, and by renaming.
-pub fn annotate_aggs(h: &Heap, c: &mut Clause) {
+pub(crate) fn annotate_aggs(h: &Heap, c: &mut Clause) {
     if !c.body.iter().any(|b| matches!(b, BodyElem::Agg(_))) {
         return;
     }
@@ -234,7 +234,7 @@ macro_rules! vocab {
     (@arity $e:expr) => { $e };
     ($($f:ident: $t:literal $(, $fl:expr $(, $ar:expr)?)?;)*) => {
         #[derive(Clone)]
-        pub struct Vocab {
+        pub(crate) struct Vocab {
             $(pub $f: Sym,)*
             pub reserved_set: Vec<Sym>,
             pub kernel_book: Vec<Sym>,
@@ -428,16 +428,16 @@ vocab! {
     slot_agg_res: "agg_res";
 }
 
-pub fn reserved_names() -> impl Iterator<Item = &'static str> {
+pub(crate) fn reserved_names() -> impl Iterator<Item = &'static str> {
     NAMES.iter().filter(|(_, l, _)| l & R != 0).map(|(t, _, _)| *t)
 }
 
-pub fn kernel_book_names() -> impl Iterator<Item = &'static str> {
+pub(crate) fn kernel_book_names() -> impl Iterator<Item = &'static str> {
     NAMES.iter().filter(|(_, l, _)| l & B != 0).map(|(t, _, _)| *t)
 }
 
-pub const BUILTIN_OPS: &[&str] = &["=", "!=", "<", "<=", ">", ">=", "is", "in", "subset"];
-pub const STR_ARITY: &[(&str, usize)] = &[
+pub(crate) const BUILTIN_OPS: &[&str] = &["=", "!=", "<", "<=", ">", ">=", "is", "in", "subset"];
+pub(crate) const STR_ARITY: &[(&str, usize)] = &[
     ("str_char", 2),
     ("str_len", 1),
     ("str_pre", 2),
@@ -451,10 +451,10 @@ pub const STR_ARITY: &[(&str, usize)] = &[
 ];
 
 impl Vocab {
-    pub fn is_reserved(&self, rel: Sym) -> bool {
+    pub(crate) fn is_reserved(&self, rel: Sym) -> bool {
         self.reserved_set.contains(&rel)
     }
-    pub fn in_kernel_book(&self, rel: Sym) -> bool {
+    pub(crate) fn in_kernel_book(&self, rel: Sym) -> bool {
         self.kernel_book.contains(&rel)
     }
 
@@ -463,7 +463,7 @@ impl Vocab {
     /// because each scales with a different thing - the rules, the data, the
     /// derivations - and what they share is the failure: dropped, every one
     /// turns a QUESTION into an EMPTY ANSWER rather than into a refusal.
-    pub fn sealed_body_rels(&self, b: Sym) -> Vec<Sym> {
+    pub(crate) fn sealed_body_rels(&self, b: Sym) -> Vec<Sym> {
         if b == self.sealed_rules {
             vec![self.has_conclusion, self.reads_from, self.writes_to, self.uses_builtin]
         } else if b == self.sealed_assertions {
@@ -484,27 +484,27 @@ impl Vocab {
         }
     }
 
-    pub fn op_sym(&self, op: AggOp) -> Sym {
+    pub(crate) fn op_sym(&self, op: AggOp) -> Sym {
         self.agg_ops.iter().find(|(o, _)| *o == op).map(|(_, s)| *s).unwrap()
     }
-    pub fn op_of(&self, s: Sym) -> Option<AggOp> {
+    pub(crate) fn op_of(&self, s: Sym) -> Option<AggOp> {
         self.agg_ops.iter().find(|(_, x)| *x == s).map(|(o, _)| *o)
     }
 
-    pub fn arity_of(&self, rel: Sym) -> Option<usize> {
+    pub(crate) fn arity_of(&self, rel: Sym) -> Option<usize> {
         self.arity.iter().find(|(r, _)| *r == rel).map(|(_, n)| *n)
     }
 }
 
 /// A kernel LEDGER is spelled with the ring marker; a prefix test, in one
 /// place (`isKernelLedger`, src/reflect.ts:82).
-pub fn is_kernel_ledger(h: &Heap, p: Sym) -> bool {
+pub(crate) fn is_kernel_ledger(h: &Heap, p: Sym) -> bool {
     h.name(p).starts_with('$')
 }
 
 // ------------------------------------------------------------------ reify
 
-pub fn reify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
+pub(crate) fn reify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
     match t.kind() {
         TermK::Var(n) => {
             let s = h.name(n).to_string();
@@ -521,7 +521,7 @@ pub fn reify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
     }
 }
 
-pub fn unreify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
+pub(crate) fn unreify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
     if let TermK::Func(i) = t.kind() {
         if h.fname(i) == v.s_var && h.fargs(i).len() == 1 {
             if let TermK::Str(s) = h.fargs(i)[0].kind() {
@@ -537,7 +537,7 @@ pub fn unreify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
     t
 }
 
-pub fn reify_lit(h: &mut Heap, v: &Vocab, l: &Lit) -> Term {
+pub(crate) fn reify_lit(h: &mut Heap, v: &Vocab, l: &Lit) -> Term {
     let rel = Term::atom(l.rel);
     let p = reify_term(h, v, l.persp);
     let ra: Vec<Term> = l.args.iter().map(|a| reify_term(h, v, *a)).collect();
@@ -546,7 +546,7 @@ pub fn reify_lit(h: &mut Heap, v: &Vocab, l: &Lit) -> Term {
     h.mkf(v.s_lit, &[rel, p, args, tm])
 }
 
-pub fn unreify_lit(h: &mut Heap, v: &Vocab, t: Term) -> Result<Lit, String> {
+pub(crate) fn unreify_lit(h: &mut Heap, v: &Vocab, t: Term) -> Result<Lit, String> {
     let TermK::Func(i) = t.kind() else {
         return Err("bad reified literal".into());
     };
@@ -573,7 +573,7 @@ pub fn unreify_lit(h: &mut Heap, v: &Vocab, t: Term) -> Result<Lit, String> {
     })
 }
 
-pub fn reify_body_elem(h: &mut Heap, v: &Vocab, b: &BodyElem) -> Term {
+pub(crate) fn reify_body_elem(h: &mut Heap, v: &Vocab, b: &BodyElem) -> Term {
     match b {
         BodyElem::Pos(l) => reify_lit(h, v, l),
         BodyElem::Neg(l) => {
@@ -601,7 +601,7 @@ pub fn reify_body_elem(h: &mut Heap, v: &Vocab, b: &BodyElem) -> Term {
     }
 }
 
-pub fn unreify_body_elem(h: &mut Heap, v: &Vocab, t: Term) -> Result<BodyElem, String> {
+pub(crate) fn unreify_body_elem(h: &mut Heap, v: &Vocab, t: Term) -> Result<BodyElem, String> {
     if let TermK::Func(i) = t.kind() {
         if h.fname(i) == v.s_not {
             let a = h.fargs(i)[0];
@@ -634,7 +634,7 @@ pub fn unreify_body_elem(h: &mut Heap, v: &Vocab, t: Term) -> Result<BodyElem, S
 }
 
 /// `factTerm` — a ground fact as a term, for `derived_by`.
-pub fn fact_term(h: &mut Heap, v: &Vocab, rel: Sym, persp: Sym, args: &[Term]) -> Term {
+pub(crate) fn fact_term(h: &mut Heap, v: &Vocab, rel: Sym, persp: Sym, args: &[Term]) -> Term {
     let r = Term::atom(rel);
     let p = Term::atom(persp);
     let l = h.list(args);
@@ -642,7 +642,7 @@ pub fn fact_term(h: &mut Heap, v: &Vocab, rel: Sym, persp: Sym, args: &[Term]) -
 }
 
 /// `atomTerm` — the atom as a reader would write it, for `unknown`.
-pub fn atom_term(h: &mut Heap, rel: Sym, args: &[Term]) -> Term {
+pub(crate) fn atom_term(h: &mut Heap, rel: Sym, args: &[Term]) -> Term {
     if args.is_empty() {
         Term::atom(rel)
     } else {
@@ -652,7 +652,7 @@ pub fn atom_term(h: &mut Heap, rel: Sym, args: &[Term]) -> Term {
 
 // ------------------------------------------------------- canonical clause
 
-pub fn canon_lit(h: &Heap, l: &Lit, out: &mut String) {
+pub(crate) fn canon_lit(h: &Heap, l: &Lit, out: &mut String) {
     out.push_str(h.name(l.rel));
     out.push('[');
     h.canon_term(l.persp, out);
@@ -667,7 +667,7 @@ pub fn canon_lit(h: &Heap, l: &Lit, out: &mut String) {
     out.push_str(l.temporal.name());
 }
 
-pub fn canon_body_elem(h: &Heap, b: &BodyElem, out: &mut String) {
+pub(crate) fn canon_body_elem(h: &Heap, b: &BodyElem, out: &mut String) {
     match b {
         BodyElem::Pos(l) => canon_lit(h, l, out),
         BodyElem::Neg(l) => {
@@ -722,7 +722,7 @@ pub fn canon_body_elem(h: &Heap, b: &BodyElem, out: &mut String) {
     }
 }
 
-pub fn canon_clause(h: &Heap, c: &Clause) -> String {
+pub(crate) fn canon_clause(h: &Heap, c: &Clause) -> String {
     let mut s = String::new();
     canon_lit(h, &c.head, &mut s);
     if !c.body.is_empty() {
@@ -740,7 +740,7 @@ pub fn canon_clause(h: &Heap, c: &Clause) -> String {
 /// A canonical clause with its variables named by the order they first occur (`?0`, `?1`, ...): two rules that differ
 /// only by the names of their variables have one key. The rule id keeps the names (`canon_clause`); this is how a rule
 /// is found by a text that spells it otherwise.
-pub fn alpha_key(canon: &str) -> String {
+pub(crate) fn alpha_key(canon: &str) -> String {
     let (mut out, mut names): (String, Vec<String>) = (String::with_capacity(canon.len()), Vec::new());
     let mut it = canon.chars().peekable();
     while let Some(c) = it.next() {
@@ -779,7 +779,7 @@ pub fn alpha_key(canon: &str) -> String {
 
 /// `resolveBook`: a bare kernel-book literal points at `[$kernel]`, and that
 /// is a resolution rather than a default (src/reflect.ts:~700).
-pub fn resolve_book(v: &Vocab, l: &mut Lit) -> bool {
+pub(crate) fn resolve_book(v: &Vocab, l: &mut Lit) -> bool {
     if l.persp_explicit || !v.in_kernel_book(l.rel) {
         return false;
     }
@@ -788,7 +788,7 @@ pub fn resolve_book(v: &Vocab, l: &mut Lit) -> bool {
     true
 }
 
-pub fn resolve_clause_books(v: &Vocab, c: &mut Clause) {
+pub(crate) fn resolve_clause_books(v: &Vocab, c: &mut Clause) {
     resolve_book(v, &mut c.head);
     resolve_body_books(v, &mut c.body);
 }
@@ -829,7 +829,7 @@ fn str_ops_in(h: &Heap, t: Term, out: &mut Vec<String>) {
     }
 }
 
-pub struct EncFact {
+pub(crate) struct EncFact {
     pub rel: Sym,
     pub args: Vec<Term>,
 }
@@ -917,7 +917,7 @@ fn encode_premises(
 
 /// `encodeRule` (src/reflect.ts). All rows land in the kernel's book here,
 /// because every relation it writes is in `KERNEL_BOOK`.
-pub fn encode_rule(h: &mut Heap, v: &Vocab, c0: &Clause) -> (String, Vec<EncFact>) {
+pub(crate) fn encode_rule(h: &mut Heap, v: &Vocab, c0: &Clause) -> (String, Vec<EncFact>) {
     let mut c = c0.clone();
     resolve_clause_books(v, &mut c);
     let id = format!("r{}", fnv1a(&canon_clause(h, &c)));
@@ -1002,7 +1002,7 @@ pub fn encode_rule(h: &mut Heap, v: &Vocab, c0: &Clause) -> (String, Vec<EncFact
 /// `premise_pos`, `premise_neg`, `uses_builtin`, `reads_from`), with
 /// `has_conclusion(R, 1)` and `writes_to(R, Book)` so the audits read it as
 /// what it is: a reader of its body's relations that decides what `Rel` holds.
-pub fn dominance_canon(h: &Heap, lo: &Lit, hi: &Lit, body: &[BodyElem]) -> String {
+pub(crate) fn dominance_canon(h: &Heap, lo: &Lit, hi: &Lit, body: &[BodyElem]) -> String {
     let mut s = String::new();
     canon_lit(h, lo, &mut s);
     s.push_str(" <= ");
@@ -1017,7 +1017,7 @@ pub fn dominance_canon(h: &Heap, lo: &Lit, hi: &Lit, body: &[BodyElem]) -> Strin
     s
 }
 
-pub fn encode_dominance(h: &mut Heap, v: &Vocab, lo0: &Lit, hi0: &Lit, body0: &[BodyElem], keylen: usize) -> (String, Vec<EncFact>) {
+pub(crate) fn encode_dominance(h: &mut Heap, v: &Vocab, lo0: &Lit, hi0: &Lit, body0: &[BodyElem], keylen: usize) -> (String, Vec<EncFact>) {
     let (mut lo, mut hi, mut body) = (lo0.clone(), hi0.clone(), body0.to_vec());
     resolve_book(v, &mut lo);
     resolve_book(v, &mut hi);
@@ -1049,7 +1049,7 @@ pub fn encode_dominance(h: &mut Heap, v: &Vocab, lo0: &Lit, hi0: &Lit, body0: &[
 
 /// A dominance rule decoded: `lo` is dominated by `hi` where `body` holds.
 #[derive(Clone)]
-pub struct DomRule {
+pub(crate) struct DomRule {
     pub id: Sym,
     pub rel: Sym,
     pub arity: usize,
@@ -1064,7 +1064,7 @@ pub struct DomRule {
 /// dominance rule's shape is refused with a sentence, never skipped: a
 /// relation read as plain where its rows declared an order would answer
 /// values the program dominates.
-pub fn decode_dominances(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<DomRule> {
+pub(crate) fn decode_dominances(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<DomRule> {
     let mut lits: HashMap<Sym, [Option<Term>; 2]> = HashMap::new();
     for f in store.rel_all(h, v.dominance_lit) {
         let a = store.args(f).to_vec();
@@ -1131,7 +1131,7 @@ pub fn decode_dominances(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &m
 // ---------------------------------------------------------------- decoding
 
 #[derive(Clone)]
-pub struct DRule {
+pub(crate) struct DRule {
     pub id: Sym,
     pub clause: Clause,
     pub canon: String,
@@ -1148,7 +1148,7 @@ fn decode_body(h: &mut Heap, v: &Vocab, mut ps: Vec<(i64, Term)>) -> Result<Vec<
 }
 
 /// `decodeRules` (src/reflect.ts:810) — the evaluator's ONLY rule source.
-pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, Vec<String>) {
+pub(crate) fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, Vec<String>) {
     let mut diagnostics = Vec::new();
     let mut conc: Vec<(Sym, Term)> = Vec::new();
     for f in store.rel_all(h, v.conclusion_lit) {
@@ -1231,7 +1231,7 @@ pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, 
 
 /// `bootstrapKernel` (src/reflect.ts). Idempotent — `Rofl.fromSnapshot` calls
 /// it over a restored store, which is the path this port takes.
-pub fn bootstrap_kernel(h: &mut Heap, v: &Vocab, store: &mut Store) {
+pub(crate) fn bootstrap_kernel(h: &mut Heap, v: &Vocab, store: &mut Store) {
     let mut names: Vec<&str> = reserved_names().collect();
     names.sort();
     for n in &names {
@@ -1273,7 +1273,7 @@ pub fn bootstrap_kernel(h: &mut Heap, v: &Vocab, store: &mut Store) {
     store.add(h, v.authority, v.main, &[kp, kw], F_BASE);
 }
 
-pub fn register_persp(h: &mut Heap, v: &Vocab, store: &mut Store, p: Sym) {
+pub(crate) fn register_persp(h: &mut Heap, v: &Vocab, store: &mut Store, p: Sym) {
     let pt = Term::atom(p);
     let whos: Vec<Sym> = if h.name(p).starts_with('$') {
         vec![v.kernel_who]
@@ -1286,7 +1286,7 @@ pub fn register_persp(h: &mut Heap, v: &Vocab, store: &mut Store, p: Sym) {
     }
 }
 
-pub fn well_founded_declared(h: &mut Heap, v: &Vocab, store: &mut Store) -> bool {
+pub(crate) fn well_founded_declared(h: &mut Heap, v: &Vocab, store: &mut Store) -> bool {
     for f in store.rel_all(h, v.semantics) {
         let args = store.args(f);
         if args.len() == 1 && args[0].as_atom() == Some(v.well_founded) {
@@ -1296,7 +1296,7 @@ pub fn well_founded_declared(h: &mut Heap, v: &Vocab, store: &mut Store) -> bool
     false
 }
 
-pub fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
+pub(crate) fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
     let known = [v.sealed_rules, v.sealed_assertions, v.sealed_provenance];
     let mut out = Vec::new();
     for f in store.rel_all(h, v.sealed) {
@@ -1315,7 +1315,7 @@ pub fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
 
 /// A `derived_by` record read back as the firing it records (the reader
 /// `Store::clear_derived` is given).
-pub fn provenance_row(h: &Heap, v: &Vocab, r: &FactRec, args: &[Term]) -> Option<ProvRow> {
+pub(crate) fn provenance_row(h: &Heap, v: &Vocab, r: &FactRec, args: &[Term]) -> Option<ProvRow> {
     if r.rel != v.derived_by || r.persp != v.kernel_persp || args.len() != 3 {
         return None;
     }

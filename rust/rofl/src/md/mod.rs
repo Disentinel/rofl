@@ -29,7 +29,7 @@ fn builtin(name: &str) -> Option<Option<String>> {
     Some(shipped.into_iter().find(|v| v == rest))
 }
 
-pub struct Front { pub js: bool, pub code: Vec<String>, pub reads: Vec<String> }
+pub(crate) struct Front { pub js: bool, pub code: Vec<String>, pub reads: Vec<String> }
 
 fn unq(v: &str) -> String {
     let v = v.trim();
@@ -38,7 +38,7 @@ fn unq(v: &str) -> String {
 }
 
 /// `key: value`, `key: [a, b]`, or `key:` followed by `- item` lines, between the two `---`.
-pub fn parse_front(text: &str) -> Front {
+pub(crate) fn parse_front(text: &str) -> Front {
     let mut keys: HashMap<String, Vec<String>> = HashMap::new();
     let mut scalar: HashMap<String, String> = HashMap::new();
     let lines: Vec<&str> = text.trim_start_matches('\n').split('\n').collect();
@@ -85,7 +85,7 @@ pub enum Kind { Prose, Rofl, Datalog, Natural }
 pub struct Cell { pub kind: Kind, pub line: usize, pub text: String }
 
 /// The prose (the whole file), then every fenced rofl and datalog cell in order; a natural cell asks and is no part of a world.
-pub fn cells_of(text: &str) -> Vec<Cell> {
+pub(crate) fn cells_of(text: &str) -> Vec<Cell> {
     let mut cells = vec![Cell { kind: Kind::Prose, line: 1, text: text.to_string() }];
     let lines: Vec<&str> = text.split('\n').collect();
     let mut i = 0;
@@ -191,7 +191,7 @@ fn prose_looks(md: &str) -> Vec<(usize, String)> {
 /// `kind`: answers, never, why, whynot, unsure, extends, excise or draw. `n`: the number of the promise or question its rule was made under.
 #[derive(Clone, Debug)]
 pub struct Ask { pub kind: String, pub lit: String, pub text: String, pub english: bool, pub at: usize, pub n: Option<usize> }
-pub struct PartC { pub form_md: bool, pub prose: bool, pub clauses: String, pub asks: Vec<Ask>, pub looks: Vec<(usize, String)> }
+pub(crate) struct PartC { pub form_md: bool, pub prose: bool, pub clauses: String, pub asks: Vec<Ask>, pub looks: Vec<(usize, String)> }
 
 fn prose_split(text: &str) -> PartC {
     let asks = prose_asks(text);
@@ -229,9 +229,9 @@ fn skeleton(p: &str, named: bool) -> String {
 /// The prefix of a relation a notebook introduces: nothing outside a notebook is named with it, so what it introduces is its own.
 pub const OWN: &str = "nb__";
 /// The prefix of a picture's word where the model the notebook stands on names a relation so too (notebook/book.ts `PIC`).
-pub const PIC: &str = "pic__";
+pub(crate) const PIC: &str = "pic__";
 /// Every relation a picture reads (notebook/draw.ts `VIEW_RELS`).
-pub const VIEW_RELS: [&str; 80] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
+pub(crate) const VIEW_RELS: [&str; 80] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
     "icon_drawing", "tag_colour", "note", "points_at", "contract", "laid_out", "sits", "subtitled", "heat", "lane", "during", "happens", "message", "in_state", "lane_group",
     "value", "draws", "shows", "named", "born", "partner", "child", "lesson_node", "lesson_link", "link_says", "badge", "meter", "changed", "appeared", "doing", "meter_unit",
     "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
@@ -256,7 +256,7 @@ fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> S
 
 /// The text with each of `names` written as the picture's: `node(` and `node[b](` are `pic__node(`, `phrase(node,` and `edb(node)` likewise
 /// (notebook/book.ts `pictured`).
-pub fn pictured(t: &str, names: &[String]) -> String {
+pub(crate) fn pictured(t: &str, names: &[String]) -> String {
     if names.is_empty() { return t.to_string(); }
     let out = words_at(t, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
     let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
@@ -265,7 +265,7 @@ pub fn pictured(t: &str, names: &[String]) -> String {
 
 /// The pictures' words the notebook reads (`said`, the phrases of what it reads) that the model names too: a relation of its rules or a
 /// structure it declares, its comments aside (notebook/world.ts `clashes`).
-pub fn clashes(model: &str, said: &str) -> Vec<String> {
+pub(crate) fn clashes(model: &str, said: &str) -> Vec<String> {
     let t = model.split('\n').map(|l| l.find("--").map_or(l, |i| &l[..i])).collect::<Vec<_>>().join("\n");
     let mut found: HashSet<String> = HashSet::new();
     words_at(&t, |word, next, rest| {
@@ -337,7 +337,7 @@ pub struct Book { pub read: Vec<Option<R>>, pub learned: Vec<String>, pub vocab:
 
 /// The cells as the reader reads them (notebook/book.ts `readBook`). Markdown cells are read twice: once to name the heads nobody had a sentence
 /// for and learn their sentences, then against every cell's sentences at once. `own`: the cells are a notebook's, whose relations are its own.
-pub fn read_book(parts: &mut [PartC], phrases: &str, home: &HashMap<String, String>, own: bool) -> Book {
+pub(crate) fn read_book(parts: &mut [PartC], phrases: &str, home: &HashMap<String, String>, own: bool) -> Book {
     let first: Vec<Option<R>> = parts.iter().map(|p| p.form_md.then(|| read_md(&p.clauses, phrases, home))).collect();
     let mut md: Vec<Option<(String, Vec<String>, Vec<String>)>> = Vec::new();
     for (i, p) in parts.iter().enumerate() {
@@ -459,7 +459,7 @@ pub fn installed_tree() -> Option<PathBuf> {
 
 /// The tree whose vocabulary a file is read in: the nearest directory above it with `boot.rofl` and
 /// `facts/phrases.rofl`, else the tree this command came with.
-pub fn tree_of(file: &Path) -> Option<PathBuf> {
+pub(crate) fn tree_of(file: &Path) -> Option<PathBuf> {
     tree_above(&absolute(file)).or_else(installed_tree)
 }
 
@@ -480,7 +480,7 @@ pub fn files_read() -> Vec<PathBuf> {
 pub struct Read { pub rofl: String, pub phrases: Vec<String>, pub report: String, pub root: PathBuf }
 
 /// What a notebook is read over: the model and the words it is read in (notebook/world.ts `assemble`).
-pub struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String>, pub pictures: Vec<String> }
+pub(crate) struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String>, pub pictures: Vec<String> }
 
 impl Assembled {
     /// A line of the model as the file it came from and its line there.
@@ -494,7 +494,7 @@ impl Assembled {
     }
 }
 
-pub fn assemble(file: &Path) -> Result<Assembled, String> {
+pub(crate) fn assemble(file: &Path) -> Result<Assembled, String> {
     let root = tree_of(file).ok_or_else(|| format!("{}: no tree above it holds boot.rofl and facts/phrases.rofl", file.display()))?;
     let path = absolute(file);
     let text = read_file(&path)?;

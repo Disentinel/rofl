@@ -6,7 +6,7 @@ const BITS: u32 = 10;
 const WORDS: usize = 1 << (BITS - 6);
 
 #[derive(Clone, Default, Debug)]
-pub struct IdSet {
+pub(crate) struct IdSet {
     pages: FxMap<u32, Box<[u64; WORDS]>>,
     n: usize,
 }

@@ -82,7 +82,7 @@ impl Idx {
 }
 
 #[derive(Clone)]
-pub struct Forest {
+pub(crate) struct Forest {
     nodes: Arena<Term>,
     idx: Idx,
     parent: Arena<u32>,
@@ -193,7 +193,7 @@ impl Forest {
     }
 
     /// The graph of `(from, to)` edges, cycles allowed.
-    pub fn build_graph(edges: &[(Term, Term)]) -> Forest {
+    pub(crate) fn build_graph(edges: &[(Term, Term)]) -> Forest {
         let g = crate::graph::Graph::build(edges);
         let mut f = Forest::build(&[]);
         (f.pairs, f.deep, f.internal) = (g.pairs, g.deep, g.internal);
@@ -202,7 +202,7 @@ impl Forest {
     }
 
     /// The forest of `(parent, child)` edges answering `nearest`: each node's nearest strict ancestor of those `marked`.
-    pub fn build_nearest(edges: &[(Term, Term)], marked: &crate::store::FxSet<u64>) -> Forest {
+    pub(crate) fn build_nearest(edges: &[(Term, Term)], marked: &crate::store::FxSet<u64>) -> Forest {
         let mut f = Forest::build(edges);
         let mut near = vec![NONE; f.nodes.len()];
         for &v in f.order.iter() {
@@ -228,7 +228,7 @@ impl Forest {
     /// for. A descendant reached through a join is drawn by the size of its ancestor, so the ancestor a join binds
     /// answers for `fanout_sq / pairs` descendants, not the mean `pairs / internal`: the planner prices a premise
     /// read by its ancestor so (`vstat`). A graph keeps no such count: its mean squared.
-    pub fn fanout_sq(&self) -> u64 {
+    pub(crate) fn fanout_sq(&self) -> u64 {
         *self.sq.get_or_init(|| {
             if self.graph.is_some() {
                 return self.pairs * self.pairs / (self.internal.max(1) as u64);
@@ -250,7 +250,7 @@ impl Forest {
         })
     }
 
-    pub fn is_graph(&self) -> bool {
+    pub(crate) fn is_graph(&self) -> bool {
         self.graph.is_some()
     }
 
@@ -375,7 +375,7 @@ impl Forest {
     /// that stand are built into trees again with those added, after the rest, whose numbering is kept. The cost is the
     /// trees the edges are in, not the forest. The nodes of the trees dropped, each once, for the rows that ended at one
     /// are what a retraction looks at.
-    pub fn rebuild_trees(&mut self, removed: &[(Term, Term)], added: &[(Term, Term)]) -> Vec<Term> {
+    pub(crate) fn rebuild_trees(&mut self, removed: &[(Term, Term)], added: &[(Term, Term)]) -> Vec<Term> {
         self.sq = Default::default();
         if let Some(g) = &self.graph {
             let out: crate::store::FxSet<(u64, u64)> = removed.iter().map(|(p, c)| (p.bits(), c.bits())).collect();
@@ -431,7 +431,7 @@ impl Forest {
     /// of `added` or a node of `touched` (one the condition came to hold of, or stopped) is built again from its edges
     /// that stand and those added, its marks asked of `marked`; the rest of the forest stands as it is numbered. The
     /// cost is the trees reached. False for a forest that is no nearest.
-    pub fn renear(&mut self, removed: &[(Term, Term)], added: &[(Term, Term)], touched: &[Term], marked: &dyn Fn(Term) -> bool) -> bool {
+    pub(crate) fn renear(&mut self, removed: &[(Term, Term)], added: &[(Term, Term)], touched: &[Term], marked: &dyn Fn(Term) -> bool) -> bool {
         self.sq = Default::default();
         if self.near.is_none() {
             return false;
@@ -489,7 +489,7 @@ impl Forest {
     }
 
     /// `a` is a strict ancestor of `d`: containment of intervals.
-    pub fn is_ancestor(&self, a: Term, d: Term) -> bool {
+    pub(crate) fn is_ancestor(&self, a: Term, d: Term) -> bool {
         if let Some(g) = &self.graph {
             return g.is_ancestor(a, d);
         }
@@ -507,7 +507,7 @@ impl Forest {
 
     /// The node before `d` on the way down from its ancestor `a`: in a tree its parent, in a graph the node before it on
     /// a shortest path.
-    pub fn step_of(&self, a: Term, d: Term) -> Option<Term> {
+    pub(crate) fn step_of(&self, a: Term, d: Term) -> Option<Term> {
         match &self.graph {
             Some(g) => g.step_of(a, d),
             None => self.parent_of(d),
@@ -528,12 +528,12 @@ impl Forest {
 
     /// How many firings make the row `(a, d)`: one in a tree; in a graph the edge itself and each edge into `d` from a
     /// node `a` reaches.
-    pub fn firing_count(&self, a: Term, d: Term) -> u32 {
+    pub(crate) fn firing_count(&self, a: Term, d: Term) -> u32 {
         self.graph.as_ref().map_or(1, |g| g.firing_count(a, d))
     }
 
     /// Each firing of the row `(a, d)`: the node its edge into `d` leaves and whether it is the step. One in a tree.
-    pub fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
+    pub(crate) fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
         match &self.graph {
             Some(g) => g.firing_parents(a, d),
             None => self.parent_of(d).map(|p| (p, p != a)).into_iter().collect(),
@@ -552,7 +552,7 @@ impl Forest {
     }
 
     /// The parent of `d`, the root having none.
-    pub fn parent_of(&self, d: Term) -> Option<Term> {
+    pub(crate) fn parent_of(&self, d: Term) -> Option<Term> {
         let v = self.at(d)?;
         Some(self.nodes[*self.parent.get(v as usize).filter(|p| **p != NONE)? as usize])
     }
@@ -576,7 +576,7 @@ impl Forest {
     }
 
     /// The strict descendants of `a`, in pre-order: one range.
-    pub fn descendants(&self, a: Term, out: &mut Vec<Term>) {
+    pub(crate) fn descendants(&self, a: Term, out: &mut Vec<Term>) {
         if let Some(g) = &self.graph {
             return g.descendants(a, out);
         }
@@ -600,7 +600,7 @@ impl Forest {
     }
 
     /// Every pair, ancestor first: the ancestors of each node.
-    pub fn each_pair(&self, mut f: impl FnMut(Term, Term)) {
+    pub(crate) fn each_pair(&self, mut f: impl FnMut(Term, Term)) {
         if let Some(g) = &self.graph {
             return g.each_pair(f);
         }
@@ -625,7 +625,7 @@ impl Forest {
     }
 
     /// The rows into `t` and every node below it: what a change of the edges or the marks at `t` can move.
-    pub fn rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
+    pub(crate) fn rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
         if self.near.is_some() {
             return self.near_rows_under(t, out);
         }
@@ -640,7 +640,7 @@ impl Forest {
     }
 
     /// A nearest's rows into `t` and every node below it.
-    pub fn near_rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
+    pub(crate) fn near_rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
         let (Some(near), Some(v)) = (&self.near, self.at(t)) else { return };
         for k in self.pre[v as usize]..self.end[v as usize] {
             let x = self.order[k as usize];
@@ -651,13 +651,13 @@ impl Forest {
     }
 
     /// Whether `a` is the nearest marked node above `d`.
-    pub fn near_is(&self, a: u64, d: Term) -> bool {
+    pub(crate) fn near_is(&self, a: u64, d: Term) -> bool {
         let (Some(near), Some(v)) = (&self.near, self.at(d)) else { return false };
         near[v as usize] != NONE && self.nodes[near[v as usize] as usize].bits() == a
     }
 
     /// Rows of the strict closure with this node as the ancestor.
-    pub fn subtree(&self, a: Term) -> u64 {
+    pub(crate) fn subtree(&self, a: Term) -> u64 {
         if let Some(g) = &self.graph {
             return g.subtree(a);
         }

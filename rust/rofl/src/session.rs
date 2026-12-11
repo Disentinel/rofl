@@ -49,7 +49,7 @@ use crate::store::{fact_key, FactId, Store, F_BASE, F_TICK};
 use crate::term::{Heap, Subst, Sym, Term, TermK};
 
 /// A file's text as a world that cut a book holds it (`Session::as_staged`).
-pub struct Staged {
+pub(crate) struct Staged {
     /// its lines outside the cut books
     pub rest: String,
     /// each file its nodes are of: as the world held it, or with the lemmas its lower stage proves now
@@ -65,7 +65,7 @@ pub struct Part {
 }
 
 impl Part {
-    pub fn sum_of(text: &str) -> u64 {
+    pub(crate) fn sum_of(text: &str) -> u64 {
         let mut s = crate::arena::Sum::default();
         s.add(text.as_bytes());
         s.value()
@@ -145,14 +145,14 @@ pub struct Evaluated {
 /// three cost fields: they are the difference between 5.5 ms and 12 469 ms,
 /// and they are visible before the caller is surprised by it.
 /// The first token of a cooled volume's header line.
-pub const VOLUME_MAGIC: &str = "rofl-volume";
+pub(crate) const VOLUME_MAGIC: &str = "rofl-volume";
 /// The layout of the file BELOW the header. Bumped when the rendering changes,
 /// separately from the kernel hash, because those are two different reasons a
 /// volume can stop being readable.
-pub const VOLUME_FORMAT: u32 = 1;
+pub(crate) const VOLUME_FORMAT: u32 = 1;
 
 /// `excise` under a cone that left rules out: what the fact supports through those rules is not in the world.
-pub const EXCISE_UNDER_ASKS: &str = "excise is not answered under asks: the rules the cone leaves out would lose what the fact supports too; drop the asks";
+pub(crate) const EXCISE_UNDER_ASKS: &str = "excise is not answered under asks: the rules the cone leaves out would lose what the fact supports too; drop the asks";
 
 pub struct Answer {
     /// Variable names in the order they first appear in the query. `_` is
@@ -283,7 +283,7 @@ impl Session {
     /// `keep_volume_noted` that never writes more than `bound` bytes: past it nothing is kept and the error is
     /// `arena::TOO_LARGE`. Written under a name of this process's beside `path` and renamed over it, so two
     /// processes keeping the same world never write into one file.
-    pub fn keep_volume_bounded(&mut self, path: &str, note: &str, bound: Option<usize>) -> std::io::Result<usize> {
+    pub(crate) fn keep_volume_bounded(&mut self, path: &str, note: &str, bound: Option<usize>) -> std::io::Result<usize> {
         self.keep_volume_as(path, note, bound, &[])
     }
 
@@ -362,7 +362,7 @@ impl Session {
     }
 
     /// `open_volume` of one of a world's volumes, which names in the dictionary `dict` they share.
-    pub fn open_volume_in(path: &str, budget: i64, dict: Option<std::sync::Arc<crate::dict::Dict>>) -> Result<Session, String> {
+    pub(crate) fn open_volume_in(path: &str, budget: i64, dict: Option<std::sync::Arc<crate::dict::Dict>>) -> Result<Session, String> {
         let mut o = crate::volume::open(path)?;
         let evaluated = !o.store.dirty && !o.store.partial_eval;
         let cut_short = !o.store.dirty && o.store.partial_eval;
@@ -409,7 +409,7 @@ impl Session {
     }
 
     /// A session over an evaluator already made (the kernel's policy, handed to another engine).
-    pub fn of_eval(eval: Eval) -> Session {
+    pub(crate) fn of_eval(eval: Eval) -> Session {
         Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
@@ -2154,7 +2154,7 @@ impl Session {
     /// with `scan_done(Kind, Path, Clauses)` or `scan_failed(Kind, Path, Message)` beside it. The number of requests run:
     /// none means the world asks for nothing more.
     /// One round of what an evaluation asked of the outside: the scans it requests and the wants it sends, how many.
-    pub fn requests_round(&mut self) -> Result<usize, String> {
+    pub(crate) fn requests_round(&mut self) -> Result<usize, String> {
         Ok(self.scan_requests()? + self.adapter_wants()?)
     }
 
@@ -2368,7 +2368,7 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
 }
 
 /// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
-pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {

@@ -7,10 +7,10 @@
 pub enum Kind { At, Backslash, Bang, Colon, Comma, Dash, Digit, Dollar, Dot, Eq, Gt, Lbrack, Lower, Lpar, Lt, Nl, Plus, Quote, Rbrack, Rpar, Semi, Slash, Space, Star, Upper, Other }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum State { Cmt, Code, Esc, Str }
+pub(crate) enum State { Cmt, Code, Esc, Str }
 
 /// The character table, from the `cls/2` facts.
-pub fn kind_of(c: char) -> Kind {
+pub(crate) fn kind_of(c: char) -> Kind {
     match c {
         '@' => Kind::At,
         '\\' => Kind::Backslash,
@@ -77,7 +77,7 @@ pub fn states(src: &str) -> Vec<State> {
 }
 
 /// `states` over the kinds of the characters, read once by a caller that keeps them.
-pub fn states_of(k: &[Kind]) -> Vec<State> {
+pub(crate) fn states_of(k: &[Kind]) -> Vec<State> {
     let mut out = Vec::with_capacity(k.len());
     let mut s = State::Code;
     for i in 0..k.len() {

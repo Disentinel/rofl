@@ -111,12 +111,12 @@ impl Eval {
         out
     }
 
-    pub fn is_view(&self, rel: Sym) -> bool {
+    pub(crate) fn is_view(&self, rel: Sym) -> bool {
         self.view_rels.contains(&rel)
     }
 
     /// A QUESTION OF A VIEW: each of its rules' bodies solved under the question's constants, in the book given or in any.
-    pub fn view_answer(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Result<Vec<Subst>, Halt> {
+    pub(crate) fn view_answer(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Result<Vec<Subst>, Halt> {
         let persp = match book {
             Some(b) => Term::atom(b),
             None => self.fresh_var("v"),

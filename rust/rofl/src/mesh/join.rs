@@ -4,7 +4,7 @@
 use crate::mesh::val::{self, Entry, Val};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Join {
+pub(crate) enum Join {
     Union,
     Hull,
     Bitor,
@@ -162,7 +162,7 @@ const INT_MAX: i128 = (1 << 60) - 1;
 
 /// An interval function's value (`ivadd`, `ivsub`, `ivmul`, `ivmeet`) over intervals or integers: None when `name`
 /// is none, else the value, `Ok(None)` for an empty meet (no value and no fault), or the fault.
-pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static str>> {
+pub(crate) fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static str>> {
     if !matches!(name, "ivadd" | "ivsub" | "ivmul" | "ivmeet") {
         return None;
     }
@@ -196,7 +196,7 @@ pub fn iv_fn(name: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static 
 }
 
 /// A widening step: each end the join moved goes to the next threshold past it, or to its infinity.
-pub fn widen_iv(old: (i128, i128), joined: (i128, i128), th: &[i64]) -> (i128, i128) {
+pub(crate) fn widen_iv(old: (i128, i128), joined: (i128, i128), th: &[i64]) -> (i128, i128) {
     let up = |x: i128| th.iter().map(|&t| t as i128).find(|&t| t >= x).unwrap_or(INF);
     let down = |x: i128| th.iter().rev().map(|&t| t as i128).find(|&t| t <= x).unwrap_or(NINF);
     if brk!("widen_both_ends" => true; false) {
@@ -206,6 +206,6 @@ pub fn widen_iv(old: (i128, i128), joined: (i128, i128), th: &[i64]) -> (i128, i
 }
 
 /// A descending step: an end the widening raised comes down to what the rules contribute, where that is inside it.
-pub fn narrow_iv(x: (i128, i128), fresh: (i128, i128), raised: (bool, bool)) -> (i128, i128) {
+pub(crate) fn narrow_iv(x: (i128, i128), fresh: (i128, i128), raised: (bool, bool)) -> (i128, i128) {
     (if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 }, if raised.1 && fresh.1 < x.1 { brk!("narrow_overshoot" => fresh.1.saturating_sub(1); fresh.1) } else { x.1 })
 }

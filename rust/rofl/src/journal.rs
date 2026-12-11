@@ -56,7 +56,7 @@ pub enum Entry {
 
 /// The calls that tell a world something (`Session`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Verb {
+pub(crate) enum Verb {
     Load,
     LoadDelta,
     Assert,
@@ -71,13 +71,13 @@ pub enum Verb {
 const VERBS: [Verb; 9] = [Verb::Load, Verb::LoadDelta, Verb::Assert, Verb::AssertDelta, Verb::Retract, Verb::RetractDelta, Verb::RetractSet, Verb::OneByOne, Verb::RetractRules];
 
 #[derive(Clone, Copy)]
-pub struct Mark {
+pub(crate) struct Mark {
     at: usize,
     who: u32,
 }
 
 #[derive(Clone)]
-pub struct Journal {
+pub(crate) struct Journal {
     kept: Arena<u32>,
     own: Rc<Vec<u32>>,
     kept_text: Arena<u8>,
@@ -218,7 +218,7 @@ impl Journal {
     }
 
     /// The text of a `Text` entry.
-    pub fn text_of(&self, off: usize, len: usize) -> String {
+    pub(crate) fn text_of(&self, off: usize, len: usize) -> String {
         let k = self.kept_text.len();
         let b = if off >= k { &self.own_text[off - k..off - k + len] } else { &self.kept_text[off..off + len] };
         String::from_utf8_lossy(b).into_owned()
@@ -237,7 +237,7 @@ impl Journal {
     }
 
     /// What `write` puts in a volume, from the lengths it holds (`Eval::disk_bytes`).
-    pub fn kept_bytes(&self) -> usize {
+    pub(crate) fn kept_bytes(&self) -> usize {
         (self.kept.len() + self.own.len()) * 4 + self.kept_text.len() + self.own_text.len() + (self.kept_at.len() + self.own_at.len()) * 8
     }
 

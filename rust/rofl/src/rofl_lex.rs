@@ -19,7 +19,7 @@ use crate::ring1_lexer::{kind_of, states_of, Kind, State};
 
 /// What a token is, in the rules' own vocabulary.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Tok {
+pub(crate) enum Tok {
     Word,
     Str,
     Punct(&'static str),

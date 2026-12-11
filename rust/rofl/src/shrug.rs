@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 const SHRUG_DENSE: &str = include_str!(concat!(env!("OUT_DIR"), "/shrug.dense"));
 
-pub struct Vocab {
+pub(crate) struct Vocab {
     pub reasons: Vec<(String, String)>,
     pub causes: HashMap<String, (String, String)>,
 }
@@ -45,15 +45,15 @@ pub fn vocab() -> &'static Vocab {
 }
 
 /// The reason a hole's cause is, as shrug.rofl declares it.
-pub fn reason_of(cause: &str) -> Option<&'static str> {
+pub(crate) fn reason_of(cause: &str) -> Option<&'static str> {
     vocab().causes.get(cause).map(|(r, _)| r.as_str())
 }
 
-pub fn reason_text(reason: &str) -> Option<&'static str> {
+pub(crate) fn reason_text(reason: &str) -> Option<&'static str> {
     vocab().reasons.iter().find(|(r, _)| r == reason).map(|(_, t)| t.as_str())
 }
 
-pub fn cause_text(cause: &str) -> Option<&'static str> {
+pub(crate) fn cause_text(cause: &str) -> Option<&'static str> {
     vocab().causes.get(cause).map(|(_, t)| t.as_str())
 }
 

@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 
 /// Every `tag_decl[$kernel](Rel, Arity, Alg)` row; a row of another shape is
 /// a sentence in `refused`.
-pub fn tag_decls(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
+pub(crate) fn tag_decls(h: &mut Heap, v: &Vocab, store: &mut Store, refused: &mut Vec<String>) -> Vec<(Sym, usize, Sym)> {
     crate::engine::decl_rows(h, store, v.tag_decl, v.kernel_persp, refused)
 }
 
@@ -78,7 +78,7 @@ impl Tags {
     }
 
     /// The order lattice each idempotent tag is, as `lattice_decl` rows.
-    pub fn as_lattices(&self, v: &Vocab) -> Vec<(Sym, usize, Sym)> {
+    pub(crate) fn as_lattices(&self, v: &Vocab) -> Vec<(Sym, usize, Sym)> {
         let mut out: Vec<(Sym, usize, Sym)> = self
             .by_rel
             .iter()
@@ -88,7 +88,7 @@ impl Tags {
         out
     }
 
-    pub fn alg_of(&self, l: &Lit) -> Option<TagAlg> {
+    pub(crate) fn alg_of(&self, l: &Lit) -> Option<TagAlg> {
         self.by_rel.get(&l.rel).filter(|(n, _)| *n == l.args.len()).map(|(_, a)| *a)
     }
 }
@@ -96,7 +96,7 @@ impl Tags {
 /// What `lower` gives the engine: the rules it runs, the ids whose clause is
 /// not their reflection's (safety.rofl is seeded from the clause), and the
 /// rules refused, `(rule, reason)` with a reason `agg_refusal_text` reads.
-pub struct Lowered {
+pub(crate) struct Lowered {
     pub rules: Vec<DRule>,
     pub changed: HashSet<Sym>,
     pub refused: Vec<(Sym, Sym)>,

@@ -20,12 +20,12 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 
 /// A watched relation: its name and its book, or every book.
-pub type Sel = (String, Option<String>);
+pub(crate) type Sel = (String, Option<String>);
 
 /// What a session's watcher holds between operations: the selectors, and for a relation answered from a structure
 /// its rows as last read and the store's version then.
 #[derive(Default)]
-pub struct Watch {
+pub(crate) struct Watch {
     pub sel: Vec<Sel>,
     virt: BTreeMap<String, (String, String, Value)>,
     version: u64,
@@ -174,7 +174,7 @@ pub fn leave(s: &Session) -> Option<(Vec<(String, Option<String>)>, Box<Tap>)> {
 }
 
 /// The notes `leave` wrote, set in the store the world went to.
-pub fn arrive(s: &mut Session, left: Option<(Vec<(String, Option<String>)>, Box<Tap>)>) {
+pub(crate) fn arrive(s: &mut Session, left: Option<(Vec<(String, Option<String>)>, Box<Tap>)>) {
     if let Some((sel, mut t)) = left {
         t.sel = resolve(s, &sel);
         s.eval.store.tap = TapSlot(Some(t));

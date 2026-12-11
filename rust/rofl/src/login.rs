@@ -70,7 +70,7 @@ fn keep(issuer: &str, client: &str, endpoint: &str, t: &Value, old_refresh: Opti
 }
 
 /// Whether a person has signed in to `issuer` here.
-pub fn signed_in(issuer: &str) -> bool {
+pub(crate) fn signed_in(issuer: &str) -> bool {
     read_store()[issuer]["access_token"].is_string()
 }
 

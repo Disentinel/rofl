@@ -114,7 +114,7 @@ fn fire<'a>(
     }
 }
 
-pub struct Restored {
+pub(crate) struct Restored {
     pub store: Store,
     /// Witness premises naming a key that is not a fact in this store. Zero on
     /// every corpus seed (the derived layer is cleared before the snapshot is
@@ -140,7 +140,7 @@ impl From<&str> for Fail {
     }
 }
 
-pub fn restore(h: &mut Heap, v: &Vocab, json: &str) -> Result<Restored, String> {
+pub(crate) fn restore(h: &mut Heap, v: &Vocab, json: &str) -> Result<Restored, String> {
     let _ = v;
     let fresh = h.clone();
     if let Some((d, texts)) = split(json) {

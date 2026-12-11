@@ -42,7 +42,7 @@ pub(crate) fn freeze_layer<S: Default + Clone>(base: &mut Rc<S>, top: &mut S, le
 /// fork and never written. A name is in exactly one of the two, so ids keep
 /// counting from the base, and a fork costs the `Rc`.
 #[derive(Default, Clone)]
-pub struct Interner {
+pub(crate) struct Interner {
     n0: Sym,
     base: Rc<Names>,
     top: Names,
@@ -345,18 +345,18 @@ impl Term {
     }
     /// The term range is [-2^60, 2^60); an integer outside it has no term.
     #[inline]
-    pub fn try_int(v: i64) -> Option<Term> {
+    pub(crate) fn try_int(v: i64) -> Option<Term> {
         if (-(1i64 << 60)..(1i64 << 60)).contains(&v) { Some(Term::int(v)) } else { None }
     }
     #[inline]
-    pub fn func(idx: u32) -> Term {
+    pub(crate) fn func(idx: u32) -> Term {
         Term(((idx as u64) << TAG_BITS) | T_FUNC)
     }
     #[inline]
     pub fn bits(self) -> u64 {
         self.0
     }
-    pub fn from_bits(b: u64) -> Term {
+    pub(crate) fn from_bits(b: u64) -> Term {
         Term(b)
     }
     #[inline]
@@ -374,11 +374,11 @@ impl Term {
         self.0 & TAG_MASK == T_VAR
     }
     #[inline]
-    pub fn is_func(self) -> bool {
+    pub(crate) fn is_func(self) -> bool {
         self.0 & TAG_MASK == T_FUNC
     }
     #[inline]
-    pub fn is_atom(self) -> bool {
+    pub(crate) fn is_atom(self) -> bool {
         self.0 & TAG_MASK == T_ATOM
     }
     #[inline]
@@ -555,7 +555,7 @@ impl Heap {
     }
     /// The names and functors as a volume holds them (`crate::volume`): the base `freeze` would leave, the top
     /// written after a base streamed from its file and put in its tables, so keeping copies no mapped table.
-    pub fn write_volume(&self, w: &mut VolW) {
+    pub(crate) fn write_volume(&self, w: &mut VolW) {
         self.syms.write(w);
         let (b, t) = (&*self.base, &self.top);
         if w.is_over() && !b.funcs.is_empty() && !t.funcs.is_empty() && w.in_base(&b.cons) {
@@ -620,7 +620,7 @@ impl Heap {
         Ok(())
     }
     /// The heap a volume holds, mapped; its names are checked to be text, cut where one ends.
-    pub fn read_volume(r: &mut VolR) -> Result<Heap, String> {
+    pub(crate) fn read_volume(r: &mut VolR) -> Result<Heap, String> {
         let two = |r: &mut VolR| r.u32().map(|n| n == 2);
         let (names, top) = (two(r)?, Names::read(r)?);
         let (names, top) = if names { (top, Names::read(r)?) } else { (top, Names::default()) };
@@ -665,7 +665,7 @@ impl Heap {
         self.syms.own(s)
     }
     /// The key of what `of` says (a kind and the numbers of its terms, all ground): spelled by `spell` the first time.
-    pub fn key_of(&mut self, of: &[u64], spell: impl FnOnce(&Heap) -> String) -> Sym {
+    pub(crate) fn key_of(&mut self, of: &[u64], spell: impl FnOnce(&Heap) -> String) -> Sym {
         let mut h: u64 = 0xcbf2_9ce4_8422_2325;
         for x in of {
             h = (h ^ x).wrapping_mul(0x1000_0000_01b3);
@@ -691,7 +691,7 @@ impl Heap {
         self.syms.dict = Some(d.clone());
         d
     }
-    pub fn dict(&self) -> Option<&Rc<Dict>> {
+    pub(crate) fn dict(&self) -> Option<&Rc<Dict>> {
         self.syms.dict.as_ref()
     }
     pub fn atom(&mut self, s: &str) -> Term {
@@ -703,10 +703,10 @@ impl Heap {
     pub fn var(&mut self, s: &str) -> Term {
         Term::var(self.syms.intern(s))
     }
-    pub fn reserve_funcs(&mut self, n: usize, n_args: usize) {
+    pub(crate) fn reserve_funcs(&mut self, n: usize, n_args: usize) {
         self.top.reserve(n, n_args);
     }
-    pub fn mkf(&mut self, name: Sym, args: &[Term]) -> Term {
+    pub(crate) fn mkf(&mut self, name: Sym, args: &[Term]) -> Term {
         let h = cons_hash(name, args);
         if self.f0 > 0 {
             if let Some(i) = self.base.find(name, args, h) {
@@ -719,7 +719,7 @@ impl Heap {
         }
     }
     /// The functor already built of `name` over `args`, without building it.
-    pub fn find_f(&self, name: Sym, args: &[Term]) -> Option<Term> {
+    pub(crate) fn find_f(&self, name: Sym, args: &[Term]) -> Option<Term> {
         let h = cons_hash(name, args);
         if self.f0 > 0 {
             if let Some(i) = self.base.find(name, args, h) {
@@ -743,7 +743,7 @@ impl Heap {
         });
         self.f0 = self.base.funcs.len() as u32;
     }
-    pub fn mkf_named(&mut self, name: &str, args: &[Term]) -> Term {
+    pub(crate) fn mkf_named(&mut self, name: &str, args: &[Term]) -> Term {
         let n = self.syms.intern(name);
         self.mkf(n, args)
     }
@@ -757,7 +757,7 @@ impl Heap {
     }
     #[inline(always)]
     /// How many functors are named: those of the base and those above it.
-    pub fn funcs_len(&self) -> u32 {
+    pub(crate) fn funcs_len(&self) -> u32 {
         self.f0 + self.top.funcs.len() as u32
     }
     #[inline(always)]
@@ -793,7 +793,7 @@ impl Heap {
         }
         t
     }
-    pub fn unlist(&self, mut t: Term) -> Vec<Term> {
+    pub(crate) fn unlist(&self, mut t: Term) -> Vec<Term> {
         let mut out = Vec::new();
         while let TermK::Func(i) = t.kind() {
             if self.name(self.fname(i)) != "$cons" || self.fargs(i).len() != 2 {
@@ -806,7 +806,7 @@ impl Heap {
         out
     }
 
-    pub fn is_ground(&self, t: Term) -> bool {
+    pub(crate) fn is_ground(&self, t: Term) -> bool {
         match t.kind() {
             TermK::Var(_) => false,
             TermK::Func(i) => self.fargs(i).iter().all(|a| self.is_ground(*a)),
@@ -833,7 +833,7 @@ impl Heap {
         self.parts().iter().map(|(_, b)| b).sum()
     }
     /// What a volume of this heap takes, from lengths (`Store::kept_bytes`).
-    pub fn kept_bytes(&self) -> u64 {
+    pub(crate) fn kept_bytes(&self) -> u64 {
         // a hash table at the size its count asks, not the size a layer's own table has grown to
         let n = |x: &Names| x.buf.len() + x.ends.len() * (4 + 16);
         let f = |x: &Funcs| x.funcs.len() * (std::mem::size_of::<FuncNode>() + 16) + x.args.len() * 8;
@@ -901,7 +901,7 @@ impl Heap {
 
 /// What stands in the key of a data-stratified correlation for a group no rule bound: an atom no source can write,
 /// spelled `_` wherever a term is printed (datastrat.rs).
-pub const DS_ANY: &str = "\u{1}any";
+pub(crate) const DS_ANY: &str = "\u{1}any";
 
 fn itoa(v: i64) -> String {
     v.to_string()
@@ -950,7 +950,7 @@ pub fn cmp_js(a: &str, b: &str) -> std::cmp::Ordering {
 /// A substitution. The JS kernel copies a `Map<string, Term>` per candidate
 /// (`unifyAll`, src/unify.ts:149); this copies a vector of pairs, which for the
 /// handful of variables a rule body carries is a memcpy rather than a rehash.
-pub type Subst = Vec<(Sym, Term)>;
+pub(crate) type Subst = Vec<(Sym, Term)>;
 
 #[inline]
 pub fn lookup(s: &Subst, v: Sym) -> Option<Term> {
@@ -1009,7 +1009,7 @@ fn occurs(h: &Heap, v: Sym, t: Term, s: &Subst) -> bool {
 
 /// With the occurs check: a variable is not bound to a term holding it (X = g(X)
 /// has no finite solution, and a cyclic binding sent `resolve` down without end).
-pub fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
+pub(crate) fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
     let a = walk(h, a, s);
     let b = walk(h, b, s);
     if let TermK::Var(va) = a.kind() {
@@ -1052,7 +1052,7 @@ pub fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
     }
 }
 
-pub fn unify(h: &Heap, a: Term, b: Term, s: &Subst) -> Option<Subst> {
+pub(crate) fn unify(h: &Heap, a: Term, b: Term, s: &Subst) -> Option<Subst> {
     let mut out = s.clone();
     if unify_into(h, a, b, &mut out) {
         Some(out)
@@ -1062,7 +1062,7 @@ pub fn unify(h: &Heap, a: Term, b: Term, s: &Subst) -> Option<Subst> {
 }
 
 /// `unifyAll` (src/unify.ts:149): one copy of the substitution per candidate.
-pub fn unify_all(h: &Heap, a: &[Term], b: &[Term], s: &Subst) -> Option<Subst> {
+pub(crate) fn unify_all(h: &Heap, a: &[Term], b: &[Term], s: &Subst) -> Option<Subst> {
     if a.len() != b.len() {
         return None;
     }
@@ -1077,7 +1077,7 @@ pub fn unify_all(h: &Heap, a: &[Term], b: &[Term], s: &Subst) -> Option<Subst> {
 
 /// `canonVars` (src/unify.ts:186): rename free variables to positional
 /// placeholders, numbered by first appearance across the whole list.
-pub fn canon_vars(h: &mut Heap, ts: &[Term]) -> Vec<Term> {
+pub(crate) fn canon_vars(h: &mut Heap, ts: &[Term]) -> Vec<Term> {
     let mut seen: Vec<(Sym, Term)> = Vec::new();
     let mut out = Vec::with_capacity(ts.len());
     for t in ts {
@@ -1112,7 +1112,7 @@ fn canon_vars_go(h: &mut Heap, t: Term, seen: &mut Vec<(Sym, Term)>) -> Term {
 
 /// FNV-1a, 32 bit, hex — the rule id's hash (src/unify.ts:250). It runs over
 /// UTF-16 code units there (`charCodeAt`), which is what this reproduces.
-pub fn fnv1a(s: &str) -> String {
+pub(crate) fn fnv1a(s: &str) -> String {
     let mut hval: u32 = 0x811c_9dc5;
     for u in s.encode_utf16() {
         hval ^= u as u32;
@@ -1122,7 +1122,7 @@ pub fn fnv1a(s: &str) -> String {
 }
 
 /// `t`, built in `from`, rebuilt in `to`: two worlds share no heap.
-pub fn copy_term(from: &Heap, t: Term, to: &mut Heap) -> Term {
+pub(crate) fn copy_term(from: &Heap, t: Term, to: &mut Heap) -> Term {
     match t.kind() {
         TermK::Var(s) => to.var(from.name(s)),
         TermK::Atom(s) => to.atom(from.name(s)),

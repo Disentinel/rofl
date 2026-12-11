@@ -25,7 +25,7 @@ pub struct Held {
     pub fresh: Vec<usize>,
 }
 
-pub struct State {
+pub(crate) struct State {
     pub base: Facts,
     pub sets: Vec<Vec<Set>>,
     pub held: Vec<Held>,
@@ -126,7 +126,7 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
 
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
 /// relations and rules place them where these are not the ones it was kept by.
-pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, String> {
+pub(crate) fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, String> {
     let mut i = 0;
     let damaged = "the state kept is damaged";
     let mut next = || -> Result<u64, String> {

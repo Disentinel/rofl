@@ -29,7 +29,7 @@ impl Eval {
 
     /// The `asserted_by` rows of the base facts asserted since the last call, where no rule reads them: a quarter of
     /// a code world's stored facts, each naming its fact by a term as large as the fact.
-    pub fn settle_assertions(&mut self) {
+    pub(crate) fn settle_assertions(&mut self) {
         for (id, who, tick) in self.pending_assert.take() {
             // (a fact taken out, or one taken out and derived again since, is no assertion)
             if !self.store.alive(id) || !self.store.rec(id).base() {
@@ -44,7 +44,7 @@ impl Eval {
     }
 
     /// Write the `derived_by` rows of the firings noted since the last call.
-    pub fn settle_derived(&mut self) {
+    pub(crate) fn settle_derived(&mut self) {
         self.vsettle();
         if self.prov.pending.is_empty() {
             return;
@@ -179,7 +179,7 @@ impl ProvState {
     }
 
     /// Firings whose row is not written yet (notes, before the dedup).
-    pub fn unsettled_provenance(&self) -> usize {
+    pub(crate) fn unsettled_provenance(&self) -> usize {
         self.pending.len()
     }
 }

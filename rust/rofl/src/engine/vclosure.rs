@@ -37,7 +37,7 @@ use super::*;
 use crate::forest::Forest;
 
 #[derive(Clone)]
-pub struct VClosure {
+pub(crate) struct VClosure {
     pub rel: Sym,
     pub edge: Sym,
     /// The relation whose facts are the edges: the edge relation, or the source of an alias it is (engine/alias.rs).
@@ -186,7 +186,7 @@ impl Eval {
     /// read again, and where they are the same closures, answered the same way, the forests the evaluation built and
     /// the keys its firings cite are kept, so what was derived over them stands. False where a closure is declared,
     /// dropped or answered another way: the world is evaluated again.
-    pub fn reprepare_keeping_trees(&mut self) -> bool {
+    pub(crate) fn reprepare_keeping_trees(&mut self) -> bool {
         let kept = (self.vc.vclosures.clone(), self.store.virtuals.clone(), self.store.vrow_of.clone(), self.vc.any, self.store.vlisted, self.store.vwit, self.vc.reader_seen.clone(), self.vc.reader_forest.clone(), self.vc.settled.clone());
         let was_blocked = self.vc.vclosure_blocked.clone();
         self.reprepare();
@@ -286,7 +286,7 @@ impl Eval {
     /// A WORLD OPENED FROM A SNAPSHOT is asked before anything evaluates it, and the closure's rows were never stored: the
     /// program is read and the closures that may be answered from their trees are engaged, the forests built from the edges
     /// the snapshot holds when first asked.
-    pub fn vclosure_restore(&mut self) {
+    pub(crate) fn vclosure_restore(&mut self) {
         if let Some(st) = self.cut_stage() {
             self.note_staged_away(&st);
         }
@@ -331,7 +331,7 @@ impl Eval {
     }
 
     /// The rows a question about a relation is answered with when the relation is a closure answered from its tree; None when it is not.
-    pub fn vclosure_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Term, Term)>> {
+    pub(crate) fn vclosure_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Term, Term)>> {
         let ci = self.vc.vclosure_for(rel)?;
         if args.len() != 2 {
             return Some(Vec::new());
@@ -1157,7 +1157,7 @@ impl VClosureState {
     }
 
     /// The rows of the closure `ci` that hold the ends given (a bound end is a ground term), in the book given or in every one.
-    pub fn vrows(&mut self, store: &mut Store, ci: usize, book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
+    pub(crate) fn vrows(&mut self, store: &mut Store, ci: usize, book: Option<Sym>, a: Option<Term>, d: Option<Term>) -> Vec<(Sym, Term, Term)> {
         let out = rows_in(&self.vforests(store, ci), book, a, d);
         self.rows_read += out.len() as u64;
         out

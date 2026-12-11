@@ -5,7 +5,7 @@
 // set of token spans equals the set the rules derive.
 use crate::ring1_tok::{Prod, Rel, Step as S, Test as T, Valued};
 
-pub const RELS: &[Rel] = &[
+pub(crate) const RELS: &[Rel] = &[
     Rel { name: "len", prods: &[
         Prod::Chain { steps: &[], end_off: None },
     ] },
@@ -121,7 +121,7 @@ pub const RELS: &[Rel] = &[
     ] },
 ];
 
-pub const VALUED: &[Valued] = &[
+pub(crate) const VALUED: &[Valued] = &[
     Valued { name: "punct", cases: &[
         (&[T::Kind(0, "lpar"), T::Pred(0, "code_at")], "lpar"),
         (&[T::Kind(0, "rpar"), T::Pred(0, "code_at")], "rpar"),
@@ -136,7 +136,7 @@ pub const VALUED: &[Valued] = &[
 ];
 
 /// `(projection, span it projects, true when onto the END)`
-pub const PROJECTED: &[(&str, &str, bool)] = &[
+pub(crate) const PROJECTED: &[(&str, &str, bool)] = &[
     ("consumed", "op2", true),
     ("starts_op2", "op2", false),
     ("tokstart", "tok", false),

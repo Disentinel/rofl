@@ -8,7 +8,7 @@ use std::hash::{BuildHasherDefault, Hasher};
 
 /// A hash taken as it is: the keys are hashes already.
 #[derive(Default)]
-pub struct Same(u64);
+pub(crate) struct Same(u64);
 
 impl Hasher for Same {
     fn finish(&self) -> u64 {
@@ -24,7 +24,7 @@ impl Hasher for Same {
 
 
 #[derive(Default)]
-pub struct Set {
+pub(crate) struct Set {
     pub w: usize,
     pub rows: Vec<Val>,
     pub n: usize,
@@ -78,7 +78,7 @@ impl Order {
 
 /// What an insert did: a new row, one held already (the same row, or the same value of a lattice's key), or a
 /// lattice value worse than the one held.
-pub enum Ins {
+pub(crate) enum Ins {
     New(usize),
     Held(usize),
     Worse,
@@ -172,7 +172,7 @@ impl Set {
     }
 
     /// The rows in runs on disk, in all.
-    pub fn frozen_n(&self) -> usize {
+    pub(crate) fn frozen_n(&self) -> usize {
         self.frozen.iter().map(Vec::len).sum()
     }
 
@@ -201,12 +201,12 @@ impl Set {
         (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
     }
 
-    pub fn wit_bytes(&self) -> usize {
+    pub(crate) fn wit_bytes(&self) -> usize {
         (self.heads.capacity() + self.wits.capacity()) * 8
     }
 
     /// How many derivations are kept.
-    pub fn wit_n(&self) -> usize {
+    pub(crate) fn wit_n(&self) -> usize {
         self.wit_n
     }
 
@@ -240,7 +240,7 @@ impl Set {
     }
 
     /// Every row the cell of lattice row `i` held and still holds, the value now first.
-    pub fn key_rows(&self, i: usize) -> Vec<usize> {
+    pub(crate) fn key_rows(&self, i: usize) -> Vec<usize> {
         let w = self.w;
         let rows = &self.rows;
         let key = &rows[i * w..i * w + w - 1];
@@ -256,14 +256,14 @@ impl Set {
     }
 
     /// The row of a lattice cell's value now.
-    pub fn cell_row(&self, key: &[Val]) -> Option<usize> {
+    pub(crate) fn cell_row(&self, key: &[Val]) -> Option<usize> {
         let w = self.w;
         let rows = &self.rows;
         self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
     }
 
     /// The derivations of row `i` that `keep` says still stand, the rest unlinked from its chain.
-    pub fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut(&[u64]) -> bool) {
+    pub(crate) fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut(&[u64]) -> bool) {
         let mut places = Vec::new();
         let mut at = self.heads.get(i).copied().unwrap_or(0);
         while at > 0 {
@@ -386,7 +386,7 @@ impl Set {
     }
 
     /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
-    pub fn read_words(&mut self, ws: &[u64]) -> Option<usize> {
+    pub(crate) fn read_words(&mut self, ws: &[u64]) -> Option<usize> {
         let mut at = 0;
         let take = |at: &mut usize| -> Option<Vec<u64>> {
             let n = *ws.get(*at)? as usize;
@@ -526,7 +526,7 @@ impl Keys {
     }
 }
 
-pub struct Batch {
+pub(crate) struct Batch {
     pub tag: u64,
     pub rows: Vec<Val>,
     /// The rows a change took out, a bit each: before the change now evaluated, and in it (`dying_e`), which what
@@ -654,7 +654,7 @@ impl Batch {
 }
 
 /// The rows of a relation in one order of its columns, sorted, read by each prefix of that order it is asked by.
-pub struct Arrangement {
+pub(crate) struct Arrangement {
     pub w: usize,
     /// The key lengths it is read by, shortest first; the shortest cuts it among workers.
     pub ks: Vec<usize>,
@@ -691,7 +691,7 @@ impl Arrangement {
     }
 
     /// Its rows held, as before change `before` where it is Some.
-    pub fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
+    pub(crate) fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
         let w = self.w.max(1);
         self.batches.iter().filter(move |b| before.is_none_or(|e| b.tag >> 56 != e)).flat_map(move |b| b.rows.chunks(w).enumerate().filter(move |(i, _)| !b.gone(*i, before)).map(|(_, r)| r))
     }
@@ -855,7 +855,7 @@ impl Arrangement {
 
     /// As `look`, the rows whose interval of columns (V, U) holds `t` and V is column `key.len()`; a batch whose
     /// V and U are not all integers, V at least 0, is read whole.
-    pub fn seek(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, (pv, pu, t): (usize, usize, i64), mut f: impl FnMut(&[Val])) {
+    pub(crate) fn seek(&self, ki: usize, key: &[Val], ver: Ver, cur: u64, (pv, pu, t): (usize, usize, i64), mut f: impl FnMut(&[Val])) {
         let (w, k) = (self.w, key.len());
         let before = matches!(ver, Ver::Before).then_some(cur >> 56);
         let h = crate::mesh::val::hash_row(1, key);
@@ -892,7 +892,7 @@ impl Arrangement {
         }
     }
 
-    pub fn any_at(&self, ki: usize, key: &[Val], ver: Ver, cur: u64) -> bool {
+    pub(crate) fn any_at(&self, ki: usize, key: &[Val], ver: Ver, cur: u64) -> bool {
         let mut found = false;
         self.look(ki, key, ver, cur, |_| found = true);
         found

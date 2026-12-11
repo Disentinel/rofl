@@ -8,13 +8,13 @@ pub enum Fix { Zero, Wild, Atom(String) }
 pub enum Part { Text(String), Hole(usize, String), Fix(usize, Fix) }
 
 #[derive(Debug)]
-pub struct Tpl { pub id: usize, pub rel: String, pub parts: Vec<Part>, pub arity: usize, pub src: String, pub words: Vec<String> }
+pub(crate) struct Tpl { pub id: usize, pub rel: String, pub parts: Vec<Part>, pub arity: usize, pub src: String, pub words: Vec<String> }
 
 pub type T = Rc<Tpl>;
 
 thread_local! { static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
-pub fn tpl(rel: &str, parts: Vec<Part>, arity: usize, src: &str) -> T {
+pub(crate) fn tpl(rel: &str, parts: Vec<Part>, arity: usize, src: &str) -> T {
     let id = NEXT.with(|n| { let v = n.get(); n.set(v + 1); v });
     let words = parts.iter().flat_map(|p| if let Part::Text(s) = p { s.split(' ').map(str::to_string).collect() } else { vec![] }).collect();
     Rc::new(Tpl { id, rel: rel.to_string(), parts, arity, src: src.to_string(), words })
@@ -105,7 +105,7 @@ pub fn parse_sig<'a>(rel: &str, text: &str, nouns: impl Iterator<Item = &'a Stri
 }
 
 /// A template written back as the phrase fact it came from, every hole indexed.
-pub fn phrase_of(t: &Tpl) -> String {
+pub(crate) fn phrase_of(t: &Tpl) -> String {
     t.parts.iter().map(|p| match p {
         Part::Text(s) => s.clone(),
         Part::Hole(i, n) => format!("<{i}:{n}>"),

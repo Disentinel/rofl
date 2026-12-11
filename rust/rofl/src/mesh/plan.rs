@@ -70,7 +70,7 @@ pub enum M {
 }
 
 #[derive(Clone, Debug)]
-pub enum Step {
+pub(crate) enum Step {
     /// `at`: the premise of the rule's body it reads, for the witness. `seek`: the columns (V, U) of a row whose
     /// interval the rule's tests hold to contain a known T, `V <= T, T < U`: only rows with V near T are read.
     Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize, seek: Option<(usize, usize, T)> },
@@ -158,7 +158,7 @@ pub struct Rel {
 }
 
 /// The closure `rel` of the tree `of`, walked over the arrangement of its edges by child, built once all of `of` is in.
-pub struct TreeDef {
+pub(crate) struct TreeDef {
     pub rel: usize,
     pub of: usize,
     pub arr: usize,
@@ -169,7 +169,7 @@ pub struct TreeDef {
 }
 
 /// A relation read by a set of its columns: served by a store whose order begins with them.
-pub struct Arr {
+pub(crate) struct Arr {
     pub rel: usize,
     pub key: Vec<usize>,
     pub store: usize,
@@ -188,7 +188,7 @@ pub struct Store {
 }
 
 /// A body aggregate: the members of `of`, grouped by its first `group` columns, folded into `into`.
-pub struct AggDef {
+pub(crate) struct AggDef {
     /// An aggregate after another in its rule's body: its cell is asked only where the rule reaches it.
     pub after: bool,
     pub op: String,
@@ -224,7 +224,7 @@ pub struct AggDef {
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
-pub struct ThrDef {
+pub(crate) struct ThrDef {
     pub cnt: usize,
     pub of: usize,
     pub group: usize,
@@ -241,7 +241,7 @@ pub struct ThrDef {
 
 /// A dominance rule (`lo <= hi :- body`): its two facts' terms over one numbering of variables, and its body.
 #[derive(Clone, Debug)]
-pub struct Dom {
+pub(crate) struct Dom {
     /// The dominance rule's id, which a why names.
     pub id: String,
     pub rel: String,
@@ -375,14 +375,14 @@ fn rb_rels(b: &[RB], out: &mut Vec<String>) {
 }
 
 /// The id a rule's text begins with; an aggregate's members are their rule's.
-pub fn rule_id(text: &str) -> Val {
+pub(crate) fn rule_id(text: &str) -> Val {
     let t = text.split_once(" of ").filter(|_| text.starts_with('$')).map_or(text, |x| x.1);
     crate::mesh::val::dict().atom(t.split(' ').next().unwrap_or(""))
 }
 
 /// A rule as a front end gives it: relations by name.
 #[derive(Clone, Debug)]
-pub struct RRule {
+pub(crate) struct RRule {
     pub text: String,
     pub head: RawLit,
     pub body: Vec<RB>,
@@ -395,7 +395,7 @@ pub struct RRule {
 }
 
 #[derive(Clone, Debug)]
-pub enum RB {
+pub(crate) enum RB {
     Pos(RawLit),
     Neg(RawLit),
     Op(String, T, T),
@@ -403,7 +403,7 @@ pub enum RB {
 }
 
 #[derive(Clone, Debug)]
-pub struct RAgg {
+pub(crate) struct RAgg {
     pub op: String,
     pub result: T,
     pub vals: Vec<T>,
@@ -412,14 +412,14 @@ pub struct RAgg {
 }
 
 #[derive(Clone, Debug)]
-pub struct RawLit {
+pub(crate) struct RawLit {
     pub rel: String,
     pub args: Vec<T>,
 }
 
 /// What a text gave: its rules, and its facts as rows by relation name.
 #[derive(Default)]
-pub struct Piece {
+pub(crate) struct Piece {
     pub rules: Vec<RRule>,
     pub facts: HashMap<String, (usize, Vec<Val>)>,
     pub refused: Vec<String>,
@@ -459,7 +459,7 @@ fn key_dir(t: &T) -> (bool, T) {
     (false, t.clone())
 }
 
-pub fn rel_name(name: &str, book: &str) -> String {
+pub(crate) fn rel_name(name: &str, book: &str) -> String {
     format!("{name}[{book}]")
 }
 
@@ -638,7 +638,7 @@ impl Program {
     /// The lattices the wall left open: of a stratum above the one it cut, or of that stratum and reading what it
     /// stopped (a lattice beside the cut that settled before it is closed), or every one where it named none (the
     /// memory wall).
-    pub fn open_lattices(&self) -> Vec<&str> {
+    pub(crate) fn open_lattices(&self) -> Vec<&str> {
         let c = self.cut_from.load(std::sync::atomic::Ordering::Relaxed);
         let from = if c == 0 { 0 } else { u32::MAX - c as u32 };
         // what the wall stopped, and every relation of its stratum that reads it
@@ -669,7 +669,7 @@ impl Program {
     }
 
     /// The widenings: each hull's N, its thresholds and the rules that count toward it.
-    pub fn set_widen(&mut self, widens: &[(String, u64)]) {
+    pub(crate) fn set_widen(&mut self, widens: &[(String, u64)]) {
         if widens.is_empty() {
             return;
         }
@@ -734,7 +734,7 @@ impl Program {
 
     /// `from` and every relation their rules read, at any remove: through a premise, a negation, an aggregate's
     /// members, a tree's edges, a threshold's count.
-    pub fn read_by(&self, from: &[usize]) -> crate::mesh::HashSet<usize> {
+    pub(crate) fn read_by(&self, from: &[usize]) -> crate::mesh::HashSet<usize> {
         let mut seen: crate::mesh::HashSet<usize> = from.iter().copied().collect();
         let mut todo = from.to_vec();
         let push = |r: usize, seen: &mut crate::mesh::HashSet<usize>, todo: &mut Vec<usize>| {
@@ -794,7 +794,7 @@ impl Program {
     }
 
     /// The order arrangement `a` keeps its rows in: its store's once stores are made, else its key and the rest.
-    pub fn perm(&self, a: usize) -> Vec<usize> {
+    pub(crate) fn perm(&self, a: usize) -> Vec<usize> {
         let arr = &self.arrs[a];
         if arr.store != usize::MAX {
             return self.stores[arr.store].perm.clone();
@@ -1266,7 +1266,7 @@ impl Program {
     }
 
     /// The walk of tree `t`, built as before change `before` where it is not yet.
-    pub fn tree_at(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>], before: Option<u64>) -> &crate::mesh::tree::Shared {
+    pub(crate) fn tree_at(&self, t: usize, shards: &[&Vec<crate::mesh::store::Arrangement>], before: Option<u64>) -> &crate::mesh::tree::Shared {
         let d = &self.trees[t];
         let st = self.arrs[d.arr].store;
         d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))

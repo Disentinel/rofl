@@ -12,7 +12,7 @@ pub fn term(s: &mut Session, v: Val) -> Term {
     term_in(&mut s.eval.h, v)
 }
 
-pub fn term_in(h: &mut Heap, v: Val) -> Term {
+pub(crate) fn term_in(h: &mut Heap, v: Val) -> Term {
     if let Some(i) = val::as_int(v) {
         return Term::int(i);
     }
@@ -437,7 +437,7 @@ fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
 }
 
 /// Where each unknown was reached from, so that a whynot walks back to the fault.
-pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
+pub(crate) fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
     let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();

@@ -25,7 +25,7 @@ static EPOCH: AtomicU64 = AtomicU64::new(0);
 /// When the last ask was made, in milliseconds since the first.
 static ASKED_AT: AtomicU64 = AtomicU64::new(0);
 /// The bytes moved by the workers (the rest of `SPILL_WRITTEN` was made on disk from the start).
-pub static MOVED: AtomicU64 = AtomicU64::new(0);
+pub(crate) static MOVED: AtomicU64 = AtomicU64::new(0);
 static SAID: AtomicBool = AtomicBool::new(false);
 /// The mesh engine met the wall and spills.
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -43,7 +43,7 @@ pub fn off() -> bool {
 
 /// The memory wall met: true where the spill answers it and the world goes on, false where it cannot (no spill, or
 /// the disk is full too) and the world must stop.
-pub fn press() -> bool {
+pub(crate) fn press() -> bool {
     use crate::engine::{DATA_ON_DISK, SPILL_DISK_FULL};
     if off() || SPILL_DISK_FULL.load(Relaxed) || cfg!(not(unix)) {
         return false;
@@ -68,7 +68,7 @@ pub fn press() -> bool {
 
 /// Whether this worker has columns to move since it last looked (`seen`: the last ask it answered).
 #[inline]
-pub fn due(seen: &mut u64) -> bool {
+pub(crate) fn due(seen: &mut u64) -> bool {
     let e = EPOCH.load(Relaxed);
     if e == *seen {
         return false;
@@ -100,7 +100,7 @@ fn moved<T: Copy>(v: &mut Vec<T>) {
 
 /// A worker's arrangements, its batches' rows moved to disk and their indexes let go.
 #[cfg(unix)]
-pub fn arrangements(arrs: &mut [Arrangement]) {
+pub(crate) fn arrangements(arrs: &mut [Arrangement]) {
     for a in arrs {
         a.spill(&mut |rows| {
             moved(rows);
@@ -129,18 +129,18 @@ pub fn dictionary() {
 }
 
 /// The places of rows the relations' dedup tables moved to disk (`Set::freeze`).
-pub static TABLE_MOVED: AtomicU64 = AtomicU64::new(0);
+pub(crate) static TABLE_MOVED: AtomicU64 = AtomicU64::new(0);
 /// The values of the dictionary moved to disk.
-pub static DICT_MOVED: AtomicU64 = AtomicU64::new(0);
+pub(crate) static DICT_MOVED: AtomicU64 = AtomicU64::new(0);
 
 #[cfg(not(unix))]
-pub fn arrangements(_: &mut [Arrangement]) {}
+pub(crate) fn arrangements(_: &mut [Arrangement]) {}
 #[cfg(not(unix))]
 pub fn sets(_: &mut [Set]) {}
 
 /// Whether a batch made now keeps its rows on disk, read without an index.
 #[inline]
-pub fn unindexed(rows: &[u64]) -> bool {
+pub(crate) fn unindexed(rows: &[u64]) -> bool {
     #[cfg(unix)]
     {
         crate::engine::DATA_ON_DISK.load(Relaxed) && crate::engine::on_disk(rows.as_ptr() as *const u8)

@@ -106,7 +106,7 @@ pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> 
 
 /// The relations a change must not reach, each with what bars it: read by a negation, an aggregate, a threshold, a
 /// dominance or a tree, or one of those itself. `removes`: the change takes facts out, not only adds them.
-pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static str>> {
+pub(crate) fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static str>> {
     let mut barred = vec![None; prog.rels.len()];
     for r in prog.rules.iter().filter(|_| negs) {
         for b in &r.body {
@@ -148,7 +148,7 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
 }
 
 /// What a change may reach and what bars it there, read once from the program.
-pub struct Gate {
+pub(crate) struct Gate {
     bars: [Vec<Option<&'static str>>; 2],
     /// Per relation, what reads it: (the relation concluded, whether what comes there goes as well).
     next: Vec<Vec<(usize, bool)>>,
@@ -238,14 +238,14 @@ pub fn blocked(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> Op
     Gate::new(prog, negs).blocked(adds, outs)
 }
 
-pub fn can_add(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> bool {
+pub(crate) fn can_add(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> bool {
     blocked(prog, adds, outs, negs).is_none()
 }
 
 /// Of rule `ri`, concluding a lattice, the premise that names the most columns of the cell's key, and where it names
 /// each (key column, premise column): its rows with a cell's key derive the cell again, and others besides, which
 /// hold no better value; `None` where the rule has no premise to fire.
-pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)>)> {
+pub(crate) fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)>)> {
     let rule = &prog.rules[ri];
     let own = prog.rels[rule.head.rel].own?;
     let fixed: Vec<(usize, u16)> = rule.head.args[..own].iter().enumerate().filter_map(|(c, t)| if let T::Var(v) = t { Some((c, *v)) } else { None }).collect();
@@ -265,7 +265,7 @@ pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)
 /// derivations: what reads such a cell reads the values it held on the way to its value now, and a cell's height is
 /// told by them; a world evaluated afresh makes that history in its own order and a delta in the order of its
 /// changes, so what is explained through it would differ. (Its `$lat` rows, read after it, hold the values now.)
-pub fn history_read(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
+pub(crate) fn history_read(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
     let reached = gate.reach(rels);
     let read = |r: usize| gate.next[r].iter().any(|&(h, _)| !prog.rels[h].name.starts_with("$lat"));
     prog.wit && (0..prog.rels.len()).any(|r| reached[r] && read(r) && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()))

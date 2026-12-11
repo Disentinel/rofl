@@ -44,21 +44,21 @@ use crate::term::{cmp_js, Heap, Sym, Term, TermK};
 pub enum AggOp { Count, Sum, Min, Max, Or, And, AtLeast, Median, Quantile, Rank, Union, Hull, BitOr, Dominance }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Class { Invertible, IdempotentOrder, IdempotentJoin, Threshold, Holistic, PartialOrder }
+pub(crate) enum Class { Invertible, IdempotentOrder, IdempotentJoin, Threshold, Holistic, PartialOrder }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum WitnessKind { Group, Best, Quorum, Cover, Antichain }
+pub(crate) enum WitnessKind { Group, Best, Quorum, Cover, Antichain }
 
 /// The algebra of a cell as flags: what a delta engine needs to know to
 /// maintain it, never what `class` alone says (a join lattice is idempotent and
 /// a lattice; a quantile is neither). `tag` is a semiring tag's own cell, set
 /// by `Algebra::tag`, since a tag is no `AggOp`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
-pub struct Algebra(pub u8);
+pub(crate) struct Algebra(pub u8);
 
 /// How a delta engine updates a cell when one contribution is retracted.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Strategy {
+pub(crate) enum Strategy {
     /// `AggOp::subtract` the member's value from the total
     Subtract,
     /// derive the cell again from the facts that support it
@@ -71,12 +71,12 @@ pub enum Strategy {
 }
 
 impl Algebra {
-    pub const IDEMPOTENT: u8 = 1;
-    pub const INVERTIBLE: u8 = 2;
+    pub(crate) const IDEMPOTENT: u8 = 1;
+    pub(crate) const INVERTIBLE: u8 = 2;
     pub const HOLISTIC: u8 = 4;
     pub const LATTICE: u8 = 8;
-    pub const TAG: u8 = 16;
-    pub const WIDENING: u8 = 32;
+    pub(crate) const TAG: u8 = 16;
+    pub(crate) const WIDENING: u8 = 32;
     pub fn has(self, f: u8) -> bool {
         self.0 & f != 0
     }
@@ -88,7 +88,7 @@ impl Algebra {
     /// The strategy the flags give, in the order a delta engine prefers: an
     /// invertible cell subtracts, a holistic one recomputes its group, and
     /// anything else (an idempotent cell has no inverse) derives again.
-    pub fn strategy(self) -> Strategy {
+    pub(crate) fn strategy(self) -> Strategy {
         if self.has(Self::WIDENING) {
             Strategy::Full
         } else if self.has(Self::INVERTIBLE) {
@@ -100,7 +100,7 @@ impl Algebra {
         }
     }
     /// The flags `text` spells; a name that is none of them is dropped.
-    pub fn from_text(t: &str) -> Algebra {
+    pub(crate) fn from_text(t: &str) -> Algebra {
         let all = [(Self::IDEMPOTENT, "idempotent"), (Self::INVERTIBLE, "invertible"), (Self::HOLISTIC, "holistic"), (Self::LATTICE, "lattice"), (Self::TAG, "tag"), (Self::WIDENING, "widening")];
         Algebra(t.split(',').filter_map(|n| all.iter().find(|(_, x)| *x == n).map(|(b, _)| *b)).fold(0, |a, b| a | b))
     }
@@ -124,16 +124,16 @@ impl Strategy {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Val { Int(i128), Bool(bool) }
+pub(crate) enum Val { Int(i128), Bool(bool) }
 
 /// What one contribution did to the accumulator.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Step { Unchanged, Tied, Improved(Val) }
+pub(crate) enum Step { Unchanged, Tied, Improved(Val) }
 
 /// The term range, which is also the value range: past it there is no term,
 /// so an aggregate that would leave it writes a hole and has no value.
-pub const INT_MIN: i64 = -(1 << 60);
-pub const INT_MAX: i64 = (1 << 60) - 1;
+pub(crate) const INT_MIN: i64 = -(1 << 60);
+pub(crate) const INT_MAX: i64 = (1 << 60) - 1;
 
 impl AggOp {
     pub fn name(self) -> &'static str {
@@ -154,7 +154,7 @@ impl AggOp {
             AggOp::Dominance => "subsumption",
         }
     }
-    pub fn from_name(s: &str) -> Option<AggOp> {
+    pub(crate) fn from_name(s: &str) -> Option<AggOp> {
         Some(match s {
             "count" => AggOp::Count,
             "sum" => AggOp::Sum,
@@ -194,7 +194,7 @@ impl AggOp {
     /// Count, sum and the holistic operations are sets of projection tuples:
     /// two solutions with one tuple are one member. The idempotent orders
     /// merge equal values anyway, so a member there is a derivation.
-    pub fn dedup_by_projection(self) -> bool {
+    pub(crate) fn dedup_by_projection(self) -> bool {
         matches!(self.class(), Class::Invertible | Class::Threshold | Class::Holistic)
     }
     /// How many of the written terms come before the projection: quantile's
@@ -220,7 +220,7 @@ impl AggOp {
     /// A member's value as the fold reads it. Count reads no value (every
     /// member is one); sum, min and max read an integer; or and and read the
     /// atoms `true` and `false`. Anything else is `agg_type_error`.
-    pub fn lift(self, v: &Vocab, t: Term) -> Result<Val, Sym> {
+    pub(crate) fn lift(self, v: &Vocab, t: Term) -> Result<Val, Sym> {
         match self {
             AggOp::Count | AggOp::AtLeast => Ok(Val::Int(1)),
             AggOp::Sum | AggOp::Min | AggOp::Max | AggOp::Median | AggOp::Quantile | AggOp::Rank => match t.kind() {
@@ -272,7 +272,7 @@ impl AggOp {
 
     /// The inverse of `insert` for the invertible class: what a retraction
     /// does. The idempotent orders have none, which is why they keep a Best.
-    pub fn subtract(self, acc: Val, x: Val) -> Option<Val> {
+    pub(crate) fn subtract(self, acc: Val, x: Val) -> Option<Val> {
         match (self.class(), acc, x) {
             (Class::Invertible, Val::Int(a), Val::Int(b)) => a.checked_sub(b).map(Val::Int),
             _ => None,
@@ -324,7 +324,7 @@ impl AggOp {
     /// The holistic value over a group already sorted (`Sorted`): what a
     /// group read under many percents or subjects answers each from, in
     /// O(log n).
-    pub fn holistic_sorted(self, v: &Vocab, param: Option<Val>, g: &Sorted) -> Result<Option<Val>, Sym> {
+    pub(crate) fn holistic_sorted(self, v: &Vocab, param: Option<Val>, g: &Sorted) -> Result<Option<Val>, Sym> {
         let p = match (self, param) {
             (AggOp::Median, _) => 0,
             (AggOp::Quantile, Some(Val::Int(p))) if brk!("quantile_domain" => true; (0..=100).contains(&p)) => p,
@@ -363,7 +363,7 @@ pub struct Sorted {
 /// by value, Atoms and Strs by their text in the kernel's order (`cmp_js`).
 /// Anything else (a compound term) is no key: `agg_type_error`.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub enum KeyAtom { Int(i128), Atom(String), Str(String) }
+pub(crate) enum KeyAtom { Int(i128), Atom(String), Str(String) }
 
 impl KeyAtom {
     pub fn of(h: &Heap, t: Term) -> Option<KeyAtom> {
@@ -381,7 +381,7 @@ impl KeyAtom {
             KeyAtom::Str(_) => brk!("rank_kind_order" => 1; 2),
         }
     }
-    pub fn cmp_to(&self, o: &KeyAtom) -> std::cmp::Ordering {
+    pub(crate) fn cmp_to(&self, o: &KeyAtom) -> std::cmp::Ordering {
         match (self, o) {
             (KeyAtom::Int(a), KeyAtom::Int(b)) => a.cmp(b),
             (KeyAtom::Atom(a), KeyAtom::Atom(b)) | (KeyAtom::Str(a), KeyAtom::Str(b)) => cmp_js(a, b),
@@ -391,7 +391,7 @@ impl KeyAtom {
 }
 
 /// The lexicographic order of two rank keys, each position in its direction.
-pub fn rank_cmp(desc: &[bool], a: &[KeyAtom], b: &[KeyAtom]) -> std::cmp::Ordering {
+pub(crate) fn rank_cmp(desc: &[bool], a: &[KeyAtom], b: &[KeyAtom]) -> std::cmp::Ordering {
     for (i, (x, y)) in a.iter().zip(b.iter()).enumerate() {
         let c = x.cmp_to(y);
         let c = if brk!("rank_dir_ignored" => false; desc[i]) { c.reverse() } else { c };
@@ -418,7 +418,7 @@ pub fn key_dir(h: &Heap, t: Term) -> (bool, bool) {
 }
 
 /// A rank key's elements, resolved and with no direction wrapper on them.
-pub fn key_atoms(h: &Heap, v: &Vocab, ts: &[Term]) -> Result<Vec<KeyAtom>, Sym> {
+pub(crate) fn key_atoms(h: &Heap, v: &Vocab, ts: &[Term]) -> Result<Vec<KeyAtom>, Sym> {
     ts.iter().map(|t| KeyAtom::of(h, *t).ok_or(v.agg_type_reason)).collect()
 }
 
@@ -441,7 +441,7 @@ impl Sorted {
 
     /// The key tuples of a rank over a tuple, sorted in `rank_cmp` order,
     /// each distinct tuple once.
-    pub fn of_keys(desc: Vec<bool>, mut tup: Vec<Vec<KeyAtom>>) -> Sorted {
+    pub(crate) fn of_keys(desc: Vec<bool>, mut tup: Vec<Vec<KeyAtom>>) -> Sorted {
         tup.sort_by(|a, b| rank_cmp(&desc, a, b));
         tup.dedup();
         Sorted { values: Vec::new(), distinct: Vec::new(), tup, desc }
@@ -449,7 +449,7 @@ impl Sorted {
 
     /// The rank of a subject tuple: its position from 1 among the distinct
     /// tuples, none when it is not one of them (nor when the group is empty).
-    pub fn rank_of(&self, subject: &[KeyAtom]) -> Option<Val> {
+    pub(crate) fn rank_of(&self, subject: &[KeyAtom]) -> Option<Val> {
         match self.tup.binary_search_by(|t| rank_cmp(&self.desc, t, subject)) {
             Ok(i) => Some(Val::Int(i as i128 + 1)),
             Err(i) => brk!("rank_tuple_insertion" => Some(Val::Int(i as i128 + 1)); { let _ = i; None }),
@@ -463,7 +463,7 @@ impl Sorted {
 /// `keys` caches each element's canonical text, the key of the kernel's
 /// order: a set is merged and searched in that order, never re-sorted.
 impl AggOp {
-    pub fn is_join(self) -> bool {
+    pub(crate) fn is_join(self) -> bool {
         self.class() == Class::IdempotentJoin
     }
 
@@ -473,7 +473,7 @@ impl AggOp {
     /// `iv(Lo, Hi)` of two integers with `Lo <= Hi`; a bitset an integer of
     /// [0, 2^60). There is no empty set and no empty interval: the bottom of
     /// a join lattice is a cell with no fact.
-    pub fn join_canon(self, h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term) -> Result<Term, Sym> {
+    pub(crate) fn join_canon(self, h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term) -> Result<Term, Sym> {
         match self {
             AggOp::Union => {
                 let Some(xs) = set_elems(h, v, t) else { return Err(v.agg_type_reason) };
@@ -532,7 +532,7 @@ impl AggOp {
     /// Two canonical sets are sorted in one order without repeats and their
     /// equal elements are one hash-consed term, so a ⊆ b is one forward walk
     /// comparing term identities: no text, linear in |a| + |b|.
-    pub fn join_leq(self, h: &Heap, v: &Vocab, a: Term, b: Term) -> Result<bool, OffCarrier> {
+    pub(crate) fn join_leq(self, h: &Heap, v: &Vocab, a: Term, b: Term) -> Result<bool, OffCarrier> {
         match self {
             AggOp::Union => {
                 let (xs, ys) = (set_elems(h, v, a).ok_or(OffCarrier)?, set_elems(h, v, b).ok_or(OffCarrier)?);
@@ -563,7 +563,7 @@ impl AggOp {
     /// Which join carrier a term is spelled in, by its shape alone: a `set`
     /// term, an `iv` term, an integer. Whether it is a VALUE of that carrier
     /// is `join_canon`'s to say.
-    pub fn join_carrier_of(h: &Heap, v: &Vocab, t: Term) -> Option<AggOp> {
+    pub(crate) fn join_carrier_of(h: &Heap, v: &Vocab, t: Term) -> Option<AggOp> {
         match t.kind() {
             TermK::Func(i) if h.fname(i) == v.f_set => Some(AggOp::Union),
             TermK::Func(i) if h.fname(i) == v.f_iv => Some(AggOp::Hull),
@@ -575,7 +575,7 @@ impl AggOp {
 
 /// A join or an order test was handed a term outside the lattice's carrier.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct OffCarrier;
+pub(crate) struct OffCarrier;
 
 /// A bitset's bits, or None for what is no bitset.
 fn bits_of(t: Term) -> Option<i64> {
@@ -586,9 +586,9 @@ fn bits_of(t: Term) -> Option<i64> {
 }
 
 /// Each term's canonical text, the key of the kernel's order, kept once.
-pub type KeyCache = std::collections::HashMap<Term, String>;
+pub(crate) type KeyCache = std::collections::HashMap<Term, String>;
 
-pub fn cache_keys(h: &Heap, keys: &mut KeyCache, xs: &[Term]) {
+pub(crate) fn cache_keys(h: &Heap, keys: &mut KeyCache, xs: &[Term]) {
     for x in xs {
         keys.entry(*x).or_insert_with(|| h.canon(*x));
     }
@@ -598,7 +598,7 @@ pub fn cache_keys(h: &Heap, keys: &mut KeyCache, xs: &[Term]) {
 /// order, keyed by canonical text cached per element. The text is injective
 /// on ground terms (an atom is an identifier, a string is quoted), so the
 /// element found by text is `e` itself, which is checked rather than assumed.
-pub fn set_contains(h: &Heap, keys: &mut KeyCache, xs: &[Term], e: Term) -> bool {
+pub(crate) fn set_contains(h: &Heap, keys: &mut KeyCache, xs: &[Term], e: Term) -> bool {
     let ke = h.canon(e);
     let mut key = |t: Term| -> String { keys.entry(t).or_insert_with(|| h.canon(t)).clone() };
     xs.binary_search_by(|x| cmp_js(&key(*x), &ke)).is_ok_and(|i| xs[i] == e)
@@ -609,7 +609,7 @@ pub fn set_contains(h: &Heap, keys: &mut KeyCache, xs: &[Term], e: Term) -> bool
 /// stands (a fact, a body pattern, an operand, an explain request, a query),
 /// so `set(b, a, b)` and `set(a, b)` are one term. A set with a variable is
 /// left as written; `open_set` says where one may stand.
-pub fn canon_set_literals(h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term) -> Term {
+pub(crate) fn canon_set_literals(h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term) -> Term {
     if !has_set(h, v, t) {
         return t;
     }
@@ -635,7 +635,7 @@ fn has_set(h: &Heap, v: &Vocab, t: Term) -> bool {
 /// which of its spellings is canonical depends on what the variables are
 /// bound to, so as a pattern or a stored term it would hold only in the order
 /// it is written. `set(X)` is one spelling whatever X is.
-pub fn open_set(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
+pub(crate) fn open_set(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
     let TermK::Func(i) = t.kind() else { return None };
     let args = h.fargs(i);
     if h.fname(i) == v.f_set && args.len() > 1 && !h.is_ground(t) {
@@ -647,7 +647,7 @@ pub fn open_set(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
 /// `open_set` of a term the kernel canonicalises when it reads it (a join
 /// head's value, an operand of `in` or `subset`): a set there may be open,
 /// its elements may not.
-pub fn open_set_below(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
+pub(crate) fn open_set_below(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
     match set_elems(h, v, t) {
         Some(xs) => xs.iter().find_map(|x| open_set(h, v, *x)),
         None => open_set(h, v, t),
@@ -655,7 +655,7 @@ pub fn open_set_below(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
 }
 
 /// The elements of a `set(...)` term as written, or None for any other term.
-pub fn set_elems<'h>(h: &'h Heap, v: &Vocab, t: Term) -> Option<&'h [Term]> {
+pub(crate) fn set_elems<'h>(h: &'h Heap, v: &Vocab, t: Term) -> Option<&'h [Term]> {
     match t.kind() {
         TermK::Func(i) if h.fname(i) == v.f_set => Some(h.fargs(i)),
         _ => None,
@@ -665,12 +665,12 @@ pub fn set_elems<'h>(h: &'h Heap, v: &Vocab, t: Term) -> Option<&'h [Term]> {
 /// An interval's infinite ends as `iv_bounds` reads them: outside the term
 /// range, so no finite end is ever one of them, and the hull's `min`, `max`
 /// and comparisons need no case of their own.
-pub const NINF: i64 = i64::MIN;
-pub const PINF: i64 = i64::MAX;
+pub(crate) const NINF: i64 = i64::MIN;
+pub(crate) const PINF: i64 = i64::MAX;
 
 /// The bounds of an `iv(Lo, Hi)`: Lo an integer or `ninf`, Hi an integer or
 /// `inf` (`NINF`, `PINF`), or None for any other term.
-pub fn iv_bounds(h: &Heap, v: &Vocab, t: Term) -> Option<(i64, i64)> {
+pub(crate) fn iv_bounds(h: &Heap, v: &Vocab, t: Term) -> Option<(i64, i64)> {
     let TermK::Func(i) = t.kind() else { return None };
     if h.fname(i) != v.f_iv {
         return None;
@@ -686,11 +686,11 @@ pub fn iv_bounds(h: &Heap, v: &Vocab, t: Term) -> Option<(i64, i64)> {
     }
 }
 
-pub fn mk_set(h: &mut Heap, v: &Vocab, xs: Vec<Term>) -> Term {
+pub(crate) fn mk_set(h: &mut Heap, v: &Vocab, xs: Vec<Term>) -> Term {
     h.mkf(v.f_set, &xs)
 }
 
-pub fn mk_iv(h: &mut Heap, v: &Vocab, lo: i64, hi: i64) -> Term {
+pub(crate) fn mk_iv(h: &mut Heap, v: &Vocab, lo: i64, hi: i64) -> Term {
     let end = |x: i64| match x {
         NINF => Term::atom(v.a_ninf),
         PINF => Term::atom(v.a_inf),
@@ -707,13 +707,13 @@ pub fn mk_iv(h: &mut Heap, v: &Vocab, lo: i64, hi: i64) -> Term {
 /// infinite end stays infinite, and a finite end past the term range is
 /// `IvFault::Overflow`, never a wrapped or a clamped one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum IvFn { Add, Sub, Mul, Meet }
+pub(crate) enum IvFn { Add, Sub, Mul, Meet }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum IvFault { Type, Overflow }
+pub(crate) enum IvFault { Type, Overflow }
 
 impl IvFn {
-    pub fn from_name(s: &str) -> Option<IvFn> {
+    pub(crate) fn from_name(s: &str) -> Option<IvFn> {
         Some(match s {
             "ivadd" => IvFn::Add,
             "ivsub" => IvFn::Sub,
@@ -783,7 +783,7 @@ impl IvFn {
 /// threshold or its infinity, so a cell improves at most `th.len() + 1`
 /// times per end after its widening starts: the termination argument,
 /// whatever its contributions compute.
-pub fn widen_iv(old: (i64, i64), joined: (i64, i64), th: &[i64]) -> (i64, i64) {
+pub(crate) fn widen_iv(old: (i64, i64), joined: (i64, i64), th: &[i64]) -> (i64, i64) {
     let up = |x: i64| th.iter().copied().find(|&t| t >= x).unwrap_or(PINF);
     let down = |x: i64| th.iter().rev().copied().find(|&t| t <= x).unwrap_or(NINF);
     brk!("widen_both_ends" => (NINF, PINF);
@@ -796,7 +796,7 @@ pub fn widen_iv(old: (i64, i64), joined: (i64, i64), th: &[i64]) -> (i64, i64) {
 /// join's end where that is inside it, and every other end stays. Never
 /// below `fresh`, so `x` being a post-fixpoint (`fresh` inside `x`) the
 /// result is one too, and an enclosure of the least value still.
-pub fn narrow_iv(x: (i64, i64), fresh: (i64, i64), raised: (bool, bool)) -> (i64, i64) {
+pub(crate) fn narrow_iv(x: (i64, i64), fresh: (i64, i64), raised: (bool, bool)) -> (i64, i64) {
     let lo = if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 };
     let hi = if raised.1 && fresh.1 < x.1 { brk!("narrow_overshoot" => fresh.1.saturating_sub(1); fresh.1) } else { x.1 };
     (lo, hi)
@@ -820,16 +820,16 @@ pub fn narrow_iv(x: (i64, i64), fresh: (i64, i64), raised: (bool, bool)) -> (i64
 /// step; it is exactly commutative, monotone and distributive over ⊕, which
 /// is what the fixpoint needs (the laws below).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum TagAlg { Tropical, Viterbi, Trust, Counting }
+pub(crate) enum TagAlg { Tropical, Viterbi, Trust, Counting }
 
 /// Viterbi's and trust's one: a probability or a trust of 1, in millionths.
-pub const TAG_UNIT: i64 = 1_000_000;
+pub(crate) const TAG_UNIT: i64 = 1_000_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum TagFault { Carrier, Overflow }
+pub(crate) enum TagFault { Carrier, Overflow }
 
 impl TagAlg {
-    pub const ALL: [TagAlg; 4] = [TagAlg::Tropical, TagAlg::Viterbi, TagAlg::Trust, TagAlg::Counting];
+    pub(crate) const ALL: [TagAlg; 4] = [TagAlg::Tropical, TagAlg::Viterbi, TagAlg::Trust, TagAlg::Counting];
 
     fn names(self) -> (&'static str, &'static str) {
         match self {
@@ -842,15 +842,15 @@ impl TagAlg {
     pub fn name(self) -> &'static str {
         self.names().0
     }
-    pub fn from_name(s: &str) -> Option<TagAlg> {
+    pub(crate) fn from_name(s: &str) -> Option<TagAlg> {
         TagAlg::ALL.into_iter().find(|a| a.name() == s)
     }
     /// The engine's function of `is` for ⊗, `$tropical(A, B)` and so on: a
     /// name no program writes, which safety.rofl reads as a monotone step.
-    pub fn times_name(self) -> &'static str {
+    pub(crate) fn times_name(self) -> &'static str {
         self.names().1
     }
-    pub fn from_times_name(s: &str) -> Option<TagAlg> {
+    pub(crate) fn from_times_name(s: &str) -> Option<TagAlg> {
         TagAlg::ALL.into_iter().find(|a| a.times_name() == s)
     }
     pub fn idempotent(self) -> bool {
@@ -872,7 +872,7 @@ impl TagAlg {
             TagAlg::Counting => 1,
         }
     }
-    pub fn in_carrier(self, x: i64) -> bool {
+    pub(crate) fn in_carrier(self, x: i64) -> bool {
         match self {
             TagAlg::Tropical => (INT_MIN..=INT_MAX).contains(&x),
             TagAlg::Viterbi | TagAlg::Trust => brk!("tag_carrier_open" => true; (0..=TAG_UNIT).contains(&x)),
@@ -905,7 +905,7 @@ impl TagAlg {
 
 /// Terms in the kernel's order, the order of their canonical text, with
 /// every repeat dropped (hash-consing makes an equal term the same term).
-pub fn sort_terms(h: &Heap, keys: &mut KeyCache, mut xs: Vec<Term>) -> Vec<Term> {
+pub(crate) fn sort_terms(h: &Heap, keys: &mut KeyCache, mut xs: Vec<Term>) -> Vec<Term> {
     cache_keys(h, keys, &xs);
     // Most sets arrive canonical already (a cell's value passed on): one
     // pass to see that, instead of a sort.
@@ -918,7 +918,7 @@ pub fn sort_terms(h: &Heap, keys: &mut KeyCache, mut xs: Vec<Term>) -> Vec<Term>
 }
 
 /// Two lists already in the kernel's order, merged into one, each element once.
-pub fn merge_terms(h: &Heap, keys: &mut KeyCache, xs: &[Term], ys: &[Term]) -> Vec<Term> {
+pub(crate) fn merge_terms(h: &Heap, keys: &mut KeyCache, xs: &[Term], ys: &[Term]) -> Vec<Term> {
     cache_keys(h, keys, xs);
     cache_keys(h, keys, ys);
     let mut out = Vec::with_capacity(xs.len() + ys.len());

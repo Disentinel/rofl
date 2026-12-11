@@ -14,13 +14,13 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
 
 /// What a change takes out and gives, this worker's share: (relation, rows).
-pub type Change = [Vec<(usize, Vec<u64>)>; 2];
+pub(crate) type Change = [Vec<(usize, Vec<u64>)>; 2];
 
 type Facts = Vec<(String, usize, Vec<u64>)>;
 
 /// Each file read alone, and how many files state each fact: an edit is read in proportion to its file, and a fact
 /// it drops goes only where no other file states it.
-pub struct Vols {
+pub(crate) struct Vols {
     by_file: Vec<(Facts, String)>,
     count: crate::mesh::HashMap<u64, u32>,
 }
@@ -67,7 +67,7 @@ impl Vols {
 }
 
 /// The volumes, read beside the first evaluation.
-pub enum Reading {
+pub(crate) enum Reading {
     Now(std::thread::JoinHandle<Result<Vols, String>>),
     Done(Vols),
     No(String),

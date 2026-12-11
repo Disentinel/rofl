@@ -346,7 +346,7 @@ impl Facts for Rows<'_> {
 }
 
 /// The relations a shrug names: `R(..)`, `R`, `every(R)`, each maybe `in(Book, ..)`.
-pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<String> {
+pub(crate) fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<String> {
     let d = val::dict();
     let mut out = Vec::new();
     for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {

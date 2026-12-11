@@ -7,7 +7,7 @@ use super::*;
 
 /// One item of the kept stream: a count, a term, a fact, a name or a firing's premises. An image writes each with
 /// its own numbering of terms, facts and cells; a volume as it lies.
-pub enum Tok {
+pub(crate) enum Tok {
     N(u32),
     T(Term),
     F(FactId),
@@ -175,7 +175,7 @@ impl Eval {
     /// what each was reached from, and which were carried and which are plain. A question answered on demand reads
     /// them (`read_unknown`) beyond the store; a world opened without them answered a negation unfolded at a call as
     /// if the hole were absence.
-    pub fn unknowns_kept(&self) -> Vec<Tok> {
+    pub(crate) fn unknowns_kept(&self) -> Vec<Tok> {
         let mut o = Out(Vec::new());
         let mut rels: Vec<Sym> = self.lat.carry.lat_unknown_rel.keys().copied().collect();
         rels.sort_unstable();
@@ -209,7 +209,7 @@ impl Eval {
     }
 
     /// The unknowns `unknowns_kept` wrote, noted again as the evaluation noted them.
-    pub fn unknowns_from(&mut self, toks: Vec<Tok>) -> Result<(), String> {
+    pub(crate) fn unknowns_from(&mut self, toks: Vec<Tok>) -> Result<(), String> {
         let mut i = In(toks.into_iter());
         let (reads, carried) = (std::mem::replace(&mut self.unk.reads_unknown, false), self.wfs.carry_rows);
         for _ in 0..i.n()? {
@@ -270,7 +270,7 @@ impl LatticeState {
     }
 
     /// The stream to keep, empty for a world that needs none or that cannot be kept so.
-    pub fn lattices_kept(&self, store: &Store) -> Vec<Tok> {
+    pub(crate) fn lattices_kept(&self, store: &Store) -> Vec<Tok> {
         let unkept = !self.pass.widened_x.is_empty() || !self.carry.unknown.is_empty() || !self.pass.pending.is_empty() || store.dirty || store.partial_eval;
         if !self.lattice_keeps() || unkept {
             return Vec::new();

@@ -7,7 +7,7 @@
 use super::*;
 
 /// The stage of one evaluation: the rules of the lower stage, the books it cuts.
-pub struct Stage {
+pub(crate) struct Stage {
     pub rules: Rc<FxSet<Sym>>,
     /// the relations its rules conclude: what of them stands outside the cut books is a lemma
     pub heads: FxSet<Sym>,
@@ -138,19 +138,19 @@ impl Eval {
 
 
     /// The lower stage evaluated alone, whole: a stop by a wall is a budget's halt.
-    pub fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
+    pub(crate) fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
         let _ = st;
         Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()))
     }
 
     /// What a staged evaluation takes away: the cut books, and the relations concluded below that nothing above reads.
-    pub fn note_staged_away(&mut self, st: &Stage) {
+    pub(crate) fn note_staged_away(&mut self, st: &Stage) {
         self.staged_away = Some((st.cut.clone(), st.heads.iter().copied().filter(|r| !st.given.contains(r)).collect()));
     }
 
     /// Why a question is refused where the stage took its rows away: a relation of a cut book, or one concluded below
     /// that nothing above reads, is not kept. None when the world kept it.
-    pub fn staged_away(&self, rel: Sym, book: Option<Sym>) -> Option<String> {
+    pub(crate) fn staged_away(&self, rel: Sym, book: Option<Sym>) -> Option<String> {
         let (cut, gone) = self.staged_away.as_ref()?;
         let n = self.h.name(rel);
         if let Some(b) = book.filter(|b| cut.contains(b)) {
@@ -188,7 +188,7 @@ impl Eval {
 
     /// Where the plan's `site[fixpointplan](Rel, Book)` places a term: the other arguments of the first fact of
     /// `Rel[Book]` whose first argument it is (`at[tree](N, File, Line)`: `[File, Line]`); none for a term no site names.
-    pub fn site_of(&mut self, a: Term) -> Option<Vec<String>> {
+    pub(crate) fn site_of(&mut self, a: Term) -> Option<Vec<String>> {
         a.as_atom()?;
         let (rel, book) = (self.h.intern("site"), self.h.intern("fixpointplan"));
         let site: Vec<(Sym, Sym)> = self
@@ -216,7 +216,7 @@ impl Eval {
     /// Where the plan's site places each of these names (`site_of`), and where this store holds no site for one, as a
     /// world that cut its book holds none that nothing above reads, the node's file thawed with only the rules of the
     /// lower stage the site reads: a file at a time, each file read once.
-    pub fn sites_of(&mut self, names: &[String]) -> Vec<(String, Vec<String>)> {
+    pub(crate) fn sites_of(&mut self, names: &[String]) -> Vec<(String, Vec<String>)> {
         let mut out = Vec::new();
         let mut by_file: std::collections::BTreeMap<String, Vec<&String>> = Default::default();
         for v in names {
@@ -278,7 +278,7 @@ impl Eval {
         }).count()
     }
 
-    pub fn refuses_retraction(&mut self) -> Option<String> {
+    pub(crate) fn refuses_retraction(&mut self) -> Option<String> {
         self.refuses_retracting(None)
     }
 

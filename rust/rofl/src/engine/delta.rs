@@ -101,7 +101,7 @@ impl Eval {
     }
 
     /// The cells a retraction of `f` reaches, from the back-index.
-    pub fn supported_cells(&mut self, f: FactId) -> Vec<CellId> {
+    pub(crate) fn supported_cells(&mut self, f: FactId) -> Vec<CellId> {
         let mut v = self.support_index().get(&f).cloned().unwrap_or_default();
         v.retain(|c| !self.store.cell_dead(*c) && !self.aside_cell(*c));
         v.sort_unstable();

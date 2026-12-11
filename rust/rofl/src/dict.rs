@@ -9,7 +9,7 @@ use crate::term::{cons_hash, name_hash, FuncNode, Sym, Term};
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::Mutex;
 
-pub const SHARED0: u32 = 1 << 31;
+pub(crate) const SHARED0: u32 = 1 << 31;
 
 const FIRST: usize = 1 << 12;
 const RUNS: usize = 20;
@@ -178,7 +178,7 @@ impl Base {
     }
 }
 
-pub struct Dict {
+pub(crate) struct Dict {
     base: Option<Base>,
     text: Runs<u8>,
     /// Where each name lies in `text`, and how long it is.
@@ -256,10 +256,10 @@ impl Dict {
         e.by_name.put(h, k, |k| self.name_hash_of(k));
         k
     }
-    pub fn find_f(&self, name: Sym, args: &[Term], h: u64) -> Option<u32> {
+    pub(crate) fn find_f(&self, name: Sym, args: &[Term], h: u64) -> Option<u32> {
         self.base_find_f(name, args, h).or_else(|| self.ends.lock().unwrap().by_func.find(h, |k| self.same_func(k, name, args)))
     }
-    pub fn mkf(&self, name: Sym, args: &[Term], h: u64) -> u32 {
+    pub(crate) fn mkf(&self, name: Sym, args: &[Term], h: u64) -> u32 {
         if let Some(k) = self.base_find_f(name, args, h) {
             return k;
         }
@@ -546,11 +546,11 @@ impl Seen {
         k
     }
     #[inline]
-    pub fn find_f(&self, d: &Dict, name: Sym, args: &[Term], h: u64) -> Option<u32> {
+    pub(crate) fn find_f(&self, d: &Dict, name: Sym, args: &[Term], h: u64) -> Option<u32> {
         self.funcs.find(h, |k| d.same_func(k, name, args))
     }
     #[inline]
-    pub fn mkf(&mut self, d: &Dict, name: Sym, args: &[Term], h: u64) -> u32 {
+    pub(crate) fn mkf(&mut self, d: &Dict, name: Sym, args: &[Term], h: u64) -> u32 {
         if let Some(k) = self.find_f(d, name, args, h) {
             return k;
         }

@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap};
 use super::{ERule, Temporal};
 
 #[derive(Default, Clone)]
-pub struct Books {
+pub(crate) struct Books {
     node: HashMap<(Sym, Sym), Sym>,
     nodes: HashMap<Sym, Vec<Sym>>,
     rel_of: HashMap<Sym, Sym>,
@@ -70,7 +70,7 @@ impl Books {
         l.persp.as_atom().map_or(l.rel, |b| self.fact(l.rel, b))
     }
 
-    pub fn is_node(&self, s: Sym) -> bool {
+    pub(crate) fn is_node(&self, s: Sym) -> bool {
         self.rel_of.contains_key(&s)
     }
 

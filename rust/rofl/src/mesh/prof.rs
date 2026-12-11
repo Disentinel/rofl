@@ -8,7 +8,7 @@ use crate::mesh::HashSet;
 use std::fmt::Write;
 
 /// The profile's relations: a rule that reads one of them asks for the profile.
-pub const RELS: [&str; 26] = [
+pub(crate) const RELS: [&str; 26] = [
     "bytes", "peak_bytes", "peak_rule", "fires", "conc", "fresh", "fresh_whole", "again", "delta_fires", "activation", "written_order", "order", "width",
     "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head", "spent",
 ];

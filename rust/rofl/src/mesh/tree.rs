@@ -300,7 +300,7 @@ impl Tree {
     }
 
     /// The node and every ancestor of it.
-    pub fn and_up(&self, n: Val, before: Option<u64>) -> Vec<Val> {
+    pub(crate) fn and_up(&self, n: Val, before: Option<u64>) -> Vec<Val> {
         let b = self.at(before);
         let mut out = vec![n];
         let mut x = n;
@@ -312,7 +312,7 @@ impl Tree {
     }
 
     /// The node and every descendant of it.
-    pub fn and_down(&self, n: Val, before: Option<u64>) -> Vec<Val> {
+    pub(crate) fn and_down(&self, n: Val, before: Option<u64>) -> Vec<Val> {
         match self.pos_of(n, self.at(before)) {
             Some((a, b)) => self.order[a as usize..b as usize].to_vec(),
             None => vec![n],

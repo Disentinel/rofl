@@ -43,7 +43,7 @@ use super::*;
 
 /// What an addition did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct AddDelta {
+pub(crate) struct AddDelta {
     /// base facts added
     pub facts: usize,
     /// rules added, fired whole over the store
@@ -73,7 +73,7 @@ pub struct AddDelta {
 }
 
 /// What preparation decided that an added rule may move (`prep_mark`, `prep_moves`).
-pub struct PrepMark {
+pub(crate) struct PrepMark {
     rules: HashMap<Sym, (String, bool)>,
     lattices: Vec<Sym>,
     subs: Vec<(Sym, Vec<Sym>)>,
@@ -114,7 +114,7 @@ fn sorted(mut v: Vec<Sym>) -> Vec<Sym> {
 
 impl Eval {
     /// What preparation decided, beside the rules, that an added rule could move.
-    pub fn prep_mark(&self) -> PrepMark {
+    pub(crate) fn prep_mark(&self) -> PrepMark {
         PrepMark {
             rules: self.rules.iter().map(|r| (r.id, (r.canon.clone(), r.safe))).collect(),
             lattices: sorted(self.lat.cell_rels().collect()),
@@ -141,7 +141,7 @@ impl Eval {
     /// and every reason the addition is not worked out as a delta (an old rule changed or gone is one). A function or
     /// a tree declared derives nothing itself: its promise is judged over its whole relation after the delta
     /// (`check_promises_added`), and a tree's closure is engaged over its edges (`reprepare_keeping_trees`).
-    pub fn prep_moves(&mut self, was: &PrepMark) -> (Vec<Sym>, Vec<Sym>, Vec<&'static str>) {
+    pub(crate) fn prep_moves(&mut self, was: &PrepMark) -> (Vec<Sym>, Vec<Sym>, Vec<&'static str>) {
         let now = self.prep_mark();
         let mut out = Vec::new();
         if was.functions.iter().any(|f| !now.functions.contains(f)) || was.trees.iter().any(|t| !now.trees.contains(t)) {
@@ -204,7 +204,7 @@ impl Eval {
     /// A WORLD OPENED EVALUATED (`crate::image`) holds what the evaluation derived but not what it ranked: the rounds are
     /// peeled again from the program. What the image does not carry leaves the world to be evaluated again: a program
     /// ranked only by its data, the cells of a lattice, and the firings a sealed world solves again for `why`.
-    pub fn after_open(&mut self, lattices: Vec<super::Tok>) {
+    pub(crate) fn after_open(&mut self, lattices: Vec<super::Tok>) {
         if self.store.dirty {
             return;
         }
@@ -286,7 +286,7 @@ impl Eval {
 
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
-    pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
+    pub(crate) fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
         // (on mesh the world is evaluated again, by delta from what mesh kept of it; what refuses the addition still
         // refuses it, and says so)
         if let Err(h) = self.check_wants() {
@@ -362,7 +362,7 @@ impl Eval {
     /// another firing still proves stands, the rest goes with what rests on it, a negation over what went holds), and
     /// the program is prepared again before the levels run, so nothing fires the rules again. The rows always go;
     /// `Err(reason)` leaves the store dirty, and the caller evaluates again.
-    pub fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
+    pub(crate) fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
         let _ = gone;
         self.store.remove_many(rows);
         self.reprepare();
@@ -497,7 +497,7 @@ impl Eval {
 
     /// The recorded heights of facts put alive since they were made are forgotten, and found again from their
     /// firings (`Store::heights_of_ids`).
-    pub fn heights_settle(&mut self) {
+    pub(crate) fn heights_settle(&mut self) {
         let born = self.store.born.as_mut().map(std::mem::take).unwrap_or_default();
         for f in &born {
             self.heights_rec.remove(f);
@@ -510,7 +510,7 @@ impl Eval {
 
     /// Every live fact given its recorded height where it has none (`Store::heights_by_id`); from then on what is
     /// put alive is noted, to forget its height.
-    pub fn record_heights(&mut self) {
+    pub(crate) fn record_heights(&mut self) {
         self.heights_settle();
         self.store.heights_by_id(&mut self.heights_rec);
         self.store.born.get_or_insert_with(Vec::new);

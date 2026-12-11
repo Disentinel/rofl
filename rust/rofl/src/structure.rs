@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 /// A declared function: the relation, and the positions of its key and of the
 /// values the key determines, from 0.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Function {
+pub(crate) struct Function {
     pub rel: Sym,
     pub key: Vec<usize>,
     pub to: Vec<usize>,
@@ -44,7 +44,7 @@ pub(crate) fn head_vars(h: &Heap, args: &[Term], what: &str, roles: &str) -> Res
 /// A STRUCTURE DECLARATION AT THE DOOR (`checkStructureDecl`, src/structure.ts):
 /// the refusal, or nothing. `concluded` says what already concludes a relation
 /// (a rule, or its facts).
-pub fn check_decl(h: &Heap, v: &Vocab, c: &Clause, declared: &HashSet<Sym>, taken: &HashSet<Sym>, concluded: &dyn Fn(Sym) -> Option<String>) -> Result<(), String> {
+pub(crate) fn check_decl(h: &Heap, v: &Vocab, c: &Clause, declared: &HashSet<Sym>, taken: &HashSet<Sym>, concluded: &dyn Fn(Sym) -> Option<String>) -> Result<(), String> {
     let st = c.structure.as_ref().expect("a structure");
     let (rel, what, kind) = (c.head.rel, decl_text(h, c), h.name(st.kind));
     if v.is_reserved(rel) || h.name(rel).starts_with('$') || v.arity_of(rel).is_some() {
@@ -137,7 +137,7 @@ fn check_nearest(h: &Heap, v: &Vocab, c: &Clause, what: &str, declared: &HashSet
 /// THE LOWERING OF `nearest` (`lowerNearest`, src/structure.ts): the two rules the author would have written, the edge
 /// into the descendant from an ancestor `S` holds of, and the walk up past one it does not. TypeScript evaluates them;
 /// this engine answers the relation from the tree (engine/vclosure.rs).
-pub fn lower_nearest(h: &Heap, c: &Clause) -> Vec<String> {
+pub(crate) fn lower_nearest(h: &Heap, c: &Clause) -> Vec<String> {
     use crate::rofl_parse::lit_book_src;
     let st = c.structure.as_ref().expect("a structure");
     let (e, w) = (st.source.as_ref().expect("edges"), st.cond.as_ref().expect("a condition"));
@@ -198,7 +198,7 @@ fn var_of(t: &Term) -> Option<Sym> {
 
 /// THE CLOSURE OF A TREE IS THE DECLARATION'S, and nothing else concludes it
 /// (`checkClosureHead`, src/structure.ts): the refusal of a clause that does.
-pub fn check_closure_head(h: &Heap, c: &crate::reflect::Clause, closures: &HashMap<Sym, Sym>, aliases: &HashSet<Sym>, nearests: &HashSet<Sym>) -> Option<String> {
+pub(crate) fn check_closure_head(h: &Heap, c: &crate::reflect::Clause, closures: &HashMap<Sym, Sym>, aliases: &HashSet<Sym>, nearests: &HashSet<Sym>) -> Option<String> {
     for (set, kind) in [(aliases, "an alias"), (nearests, "a nearest")] {
         if set.contains(&c.head.rel) {
             return Some(format!(
@@ -220,7 +220,7 @@ pub fn check_closure_head(h: &Heap, c: &crate::reflect::Clause, closures: &HashM
 }
 
 /// The relations a rule concludes, as `concludes` rows say.
-pub fn concluded_by_rules(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
+pub(crate) fn concluded_by_rules(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
     let mut out = HashSet::new();
     for f in store.rel_persp(h, v.concludes, v.kernel_persp) {
         if let Some(rel) = store.args(f).get(1).and_then(|a| a.as_atom()) {
@@ -233,7 +233,7 @@ pub fn concluded_by_rules(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym
 /// THE LOWERING OF `closure` (`lowerClosure`, src/structure.ts): the two rules the author would have written, in every
 /// book `B`. TypeScript evaluates them; this engine reads them for what they say (reflection, `why`) and answers the
 /// relation from the tree.
-pub fn lower_closure(h: &Heap, c: &Clause) -> Vec<String> {
+pub(crate) fn lower_closure(h: &Heap, c: &Clause) -> Vec<String> {
     let st = c.structure.as_ref().expect("a structure");
     let (rel, cl) = (h.name(c.head.rel), h.name(st.closure.expect("a closure")));
     let base = format!("{cl}[B](P, C) :- {rel}[B](P, C).");
@@ -244,7 +244,7 @@ pub fn lower_closure(h: &Heap, c: &Clause) -> Vec<String> {
 /// THE LOWERING OF `alias` (`lowerAlias`, src/structure.ts): the rule the author would have written, in every book `B`
 /// (a name no argument of the alias takes). TypeScript evaluates it; this engine reads the source in its place where
 /// no witness is kept (engine/alias.rs).
-pub fn lower_alias(h: &Heap, c: &Clause) -> String {
+pub(crate) fn lower_alias(h: &Heap, c: &Clause) -> String {
     let src = c.structure.as_ref().and_then(|s| s.source.as_ref()).expect("an alias reads a literal");
     let names: Vec<String> = c.head.args.iter().chain(&src.args).filter_map(var_of).map(|x| h.name(x).to_string()).collect();
     let mut b = String::from("B");
@@ -277,7 +277,7 @@ fn decls(h: &Heap, v: &Vocab, store: &mut Store) -> Vec<(Sym, Term, Sym)> {
 }
 
 /// The relations declared an alias.
-pub fn aliased(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
+pub(crate) fn aliased(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
     decls(h, v, store).into_iter().filter(|d| h.name(d.2) == "alias").map(|d| d.0).collect()
 }
 
@@ -287,12 +287,12 @@ pub fn graphs(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
 }
 
 /// The relations declared a nearest.
-pub fn nearests(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
+pub(crate) fn nearests(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
     decls(h, v, store).into_iter().filter(|d| h.name(d.2) == "nearest").map(|d| d.0).collect()
 }
 
 /// The relations declared a view.
-pub fn viewed(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
+pub(crate) fn viewed(h: &Heap, v: &Vocab, store: &mut Store) -> HashSet<Sym> {
     decls(h, v, store).into_iter().filter(|d| h.name(d.2) == "view").map(|d| d.0).collect()
 }
 
@@ -365,7 +365,7 @@ enum Key {
 /// values refuse, naming the relation, the book, the key and both values. The
 /// smallest key and the two smallest values by their canonical text, so both
 /// engines name the same ones.
-pub fn check_functions(h: &Heap, store: &Store, fs: &[Function]) -> Result<(), String> {
+pub(crate) fn check_functions(h: &Heap, store: &Store, fs: &[Function]) -> Result<(), String> {
     let mut fs: Vec<&Function> = fs.iter().collect();
     fs.sort_by(|a, b| cmp_js(h.name(a.rel), h.name(b.rel)));
     for f in fs {
@@ -434,7 +434,7 @@ pub fn trees(h: &Heap, v: &Vocab, store: &mut Store) -> Vec<Tree> {
 /// is its own ancestor, in each book. A child with two parents refuses first (the smallest child by its canonical text,
 /// its two smallest parents), then a cycle (the one through the smallest node, each node the parent of the one before
 /// it); both engines name the same ones.
-pub fn check_trees(h: &Heap, store: &Store, ts: &[Tree], threads: usize) -> Result<(), String> {
+pub(crate) fn check_trees(h: &Heap, store: &Store, ts: &[Tree], threads: usize) -> Result<(), String> {
     let mut ts: Vec<&Tree> = ts.iter().collect();
     ts.sort_by(|a, b| cmp_js(h.name(a.rel), h.name(b.rel)));
     let read = crate::engine::par::Read((h, store, &ts));

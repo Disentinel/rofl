@@ -14,13 +14,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 const BUDGET: i64 = 4_000_000_000;
-pub const SHOWN: usize = 12;
+pub(crate) const SHOWN: usize = 12;
 
 /// What the renderer reads by name: the pictures' words (notebook/draw.ts `VIEW_RELS`) and `unknown`, which a notebook writes.
 fn drawn(r: &str) -> bool { r == "unknown" || super::VIEW_RELS.contains(&r) }
 
 #[derive(Clone, Debug, Default)]
-pub struct Row { pub sentence: String, pub literal: String }
+pub(crate) struct Row { pub sentence: String, pub literal: String }
 #[derive(Clone, Debug, Default)]
 struct HUnsure { text: String, rows: Vec<Row>, total: usize }
 #[derive(Clone, Debug, Default)]
@@ -28,20 +28,20 @@ struct HLine { kind: String, text: String, rows: Vec<Row>, total: usize, ok: boo
     unasked: Option<String>, english: Option<(String, Option<String>, Option<String>)> }
 
 #[derive(Clone, Debug, Default)]
-pub struct NbUnsure { pub text: String, pub total: usize, pub answers: Vec<Row> }
+pub(crate) struct NbUnsure { pub text: String, pub total: usize, pub answers: Vec<Row> }
 /// A line a cell asked, answered. `verdict`: answers, holds, blind, fails, explained, unasked or unknown.
 #[derive(Clone, Debug, Default)]
-pub struct NbLine { pub line: usize, pub kind: String, pub text: String, pub verdict: String, pub total: usize, pub answers: Vec<Row>, pub unsure: Option<NbUnsure>,
+pub(crate) struct NbLine { pub line: usize, pub kind: String, pub text: String, pub verdict: String, pub total: usize, pub answers: Vec<Row>, pub unsure: Option<NbUnsure>,
     pub note: Option<String>, pub why: Option<String>, pub unasked: Option<String>, pub chain: Option<Vec<String>>, pub brief: Option<String>,
     pub read_as: Option<String>, pub headline: Option<String>, pub cut: bool }
-pub struct NbCell { pub index: usize, pub kind: &'static str, pub line: usize, pub errors: Vec<String>, pub notes: Vec<String>, pub lines: Vec<NbLine> }
-pub struct NbResult { pub status: &'static str, pub cut: Option<String>, pub cells: Vec<NbCell>, pub errors: Vec<String> }
+pub(crate) struct NbCell { pub index: usize, pub kind: &'static str, pub line: usize, pub errors: Vec<String>, pub notes: Vec<String>, pub lines: Vec<NbLine> }
+pub(crate) struct NbResult { pub status: &'static str, pub cut: Option<String>, pub cells: Vec<NbCell>, pub errors: Vec<String> }
 
 // ------------------------------------------------------------------ proofs as a person reads them
 fn re_sub(js: &str, s: &str, all: bool, f: impl FnMut(&regex::Captures) -> String) -> String { rx::replace(js, s, all, f) }
 
 /// A proof as a person reads it: the same lines, one for one, without the engine's bookkeeping.
-pub fn legible(text: &str) -> String {
+pub(crate) fn legible(text: &str) -> String {
     let out: Vec<String> = text.split('\n').map(|l| {
         let l = rx::sub(r"\s+<= r[0-9a-f]+(?: @tick \d+)?$", l, false, ", because");
         let l = rx::sub(r" ?@(?:tick \d+|now)\b", &l, true, "");

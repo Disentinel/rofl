@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// Whether any label was born: until then nothing is one, and no value is looked up.
 pub static ON: AtomicBool = AtomicBool::new(false);
 
-pub const LABEL_REGIONS: i64 = 64;
+pub(crate) const LABEL_REGIONS: i64 = 64;
 
 fn atoms() -> &'static [Val; 6] {
     static A: std::sync::OnceLock<[Val; 6]> = std::sync::OnceLock::new();
@@ -36,7 +36,7 @@ pub fn list(xs: &[Val]) -> Val {
     xs.iter().rev().fold(nil, |l, x| d.func(cons, &[*x, l]))
 }
 
-pub fn unlist(mut v: Val) -> Vec<Val> {
+pub(crate) fn unlist(mut v: Val) -> Vec<Val> {
     let mut out = Vec::new();
     while let Some((n, a)) = func(v) {
         if n != atoms()[3] || a.len() != 2 {
@@ -49,7 +49,7 @@ pub fn unlist(mut v: Val) -> Vec<Val> {
 }
 
 /// A labeled value: an occurrence of a label, or a value that depends on one.
-pub fn is_label(v: Val) -> bool {
+pub(crate) fn is_label(v: Val) -> bool {
     ON.load(Ordering::Relaxed) && val::is_func(v) && val::maybe_label(v) && val::dict().name_of(v).is_some_and(|n| n == atoms()[0] || n == atoms()[1])
 }
 
@@ -63,7 +63,7 @@ pub fn holds(v: Val) -> bool {
     wild(v) || ON.load(Ordering::Relaxed) && func(v).is_some_and(|(_, a)| a.iter().any(|x| holds(*x)))
 }
 
-pub fn unk_parts(v: Val) -> Option<(Val, Vec<Val>, bool)> {
+pub(crate) fn unk_parts(v: Val) -> Option<(Val, Vec<Val>, bool)> {
     if !ON.load(Ordering::Relaxed) {
         return None;
     }
@@ -71,7 +71,7 @@ pub fn unk_parts(v: Val) -> Option<(Val, Vec<Val>, bool)> {
     (n == atoms()[0] && a.len() == 3).then(|| (a[0], unlist(a[1]), val::as_int(a[2]) == Some(1)))
 }
 
-pub fn by_parts(v: Val) -> Option<(Val, Val, Vec<(Val, Val)>, bool)> {
+pub(crate) fn by_parts(v: Val) -> Option<(Val, Val, Vec<(Val, Val)>, bool)> {
     if !ON.load(Ordering::Relaxed) {
         return None;
     }
@@ -89,14 +89,14 @@ fn text(v: Val) -> String {
     s
 }
 
-pub fn mk_unk(label: Val, ex: &[Val], sure: bool) -> Val {
+pub(crate) fn mk_unk(label: Val, ex: &[Val], sure: bool) -> Val {
     let mut ex = ex.to_vec();
     ex.sort_by_key(|x| text(*x));
     ex.dedup();
     val::dict().func(atoms()[0], &[label, list(&ex), val::int(sure as i64)])
 }
 
-pub fn mk_by(label: Val, dflt: Val, cases: &[(Val, Val)], sure: bool) -> Val {
+pub(crate) fn mk_by(label: Val, dflt: Val, cases: &[(Val, Val)], sure: bool) -> Val {
     let d = val::dict();
     let cs: Vec<Val> = cases.iter().map(|(k, v)| d.func(atoms()[5], &[*k, *v])).collect();
     d.func(atoms()[1], &[label, dflt, list(&cs), val::int(sure as i64)])
@@ -104,7 +104,7 @@ pub fn mk_by(label: Val, dflt: Val, cases: &[(Val, Val)], sure: bool) -> Val {
 
 /// The label born of a fault, for the head position `pos` of `head` (the relation's name and its arguments, the
 /// unknown value where not known), the rule and, for a tuple that exists, what its variables were.
-pub fn born(name: &str, args: &[Val], pos: usize, rid: Val, binds: Option<Vec<(String, Val)>>, sure: bool) -> Val {
+pub(crate) fn born(name: &str, args: &[Val], pos: usize, rid: Val, binds: Option<Vec<(String, Val)>>, sure: bool) -> Val {
     ON.store(true, Ordering::Relaxed);
     let d = val::dict();
     let head = d.func(d.atom(name), args);
@@ -118,7 +118,7 @@ pub fn born(name: &str, args: &[Val], pos: usize, rid: Val, binds: Option<Vec<(S
 }
 
 /// What a value is where the tuple that holds it may not exist after all.
-pub fn desure(v: Val) -> Val {
+pub(crate) fn desure(v: Val) -> Val {
     if let Some((l, ex, true)) = unk_parts(v) {
         return mk_unk(l, &ex, false);
     }
@@ -129,7 +129,7 @@ pub fn desure(v: Val) -> Val {
 }
 
 /// Whether the wild value `v` could be the known value `k`.
-pub fn admits(v: Val, k: Val) -> bool {
+pub(crate) fn admits(v: Val, k: Val) -> bool {
     if let Some((_, ex, _)) = unk_parts(v) {
         return !ex.contains(&k);
     }
@@ -158,7 +158,7 @@ fn by_values(v: Val) -> Option<Vec<Val>> {
 }
 
 /// Whether the tuple an unknown row is exists in every completion: it holds a labeled value, and every one is sure.
-pub fn sure_row(row: &[Val]) -> bool {
+pub(crate) fn sure_row(row: &[Val]) -> bool {
     let mut any = false;
     for v in row {
         let s = match (unk_parts(*v), by_parts(*v)) {
@@ -183,7 +183,7 @@ enum Rv {
 
 /// A member a hole left unknown, as the regions read it: its group (known, or the labeled occurrence there), its
 /// projection, and every labeled unknown its tuple holds.
-pub struct Poss {
+pub(crate) struct Poss {
     pub pat: Vec<Option<Val>>,
     pub lab: Vec<Option<Val>>,
     pub sproj: Vec<Val>,
@@ -191,7 +191,7 @@ pub struct Poss {
 }
 
 /// The labeled unknowns a row holds, wherever they are (not inside a table).
-pub fn unks_in(row: &[Val]) -> Vec<Val> {
+pub(crate) fn unks_in(row: &[Val]) -> Vec<Val> {
     fn go(v: Val, out: &mut Vec<Val>) {
         if unk_parts(v).is_some() {
             if !out.contains(&v) {
@@ -230,7 +230,7 @@ impl Poss {
     }
 }
 
-pub enum Regions {
+pub(crate) enum Regions {
     No,
     Decided(Val),
     Cond(Val),
@@ -339,7 +339,7 @@ fn inst(t: Val, labels: &[Val], rg: &[Rv]) -> Option<Val> {
 }
 
 /// The value of a group over its members' values.
-pub fn fold_values(op: &str, param: Option<i64>, xs: &[Val]) -> Option<Val> {
+pub(crate) fn fold_values(op: &str, param: Option<i64>, xs: &[Val]) -> Option<Val> {
     let ints = || xs.iter().map(|t| val::as_int(*t).map(|n| n as i128)).collect::<Option<Vec<i128>>>();
     let int = |n: i128| (-(1i128 << 60)..(1i128 << 60)).contains(&n).then(|| val::int(n as i64));
     let d = val::dict();
@@ -426,7 +426,7 @@ fn region_value(op: &str, param: Option<i64>, labels: &[Val], rg: &[Rv], gkey: &
 
 /// THE GROUP `gkey` BY REGIONS, of an aggregate whose unknown members `mine` all exist in every completion and rest
 /// on labels alone, over its known members' projections `projs` and values `vals`.
-pub fn region_decide(op: &str, param: Option<i64>, gkey: &[Val], projs: &[&[Val]], vals: &[Val], mine: &[&Poss]) -> Regions {
+pub(crate) fn region_decide(op: &str, param: Option<i64>, gkey: &[Val], projs: &[&[Val]], vals: &[Val], mine: &[&Poss]) -> Regions {
     if !matches!(op, "count" | "sum" | "min" | "max" | "or" | "and" | "median" | "quantile" | "rank") || mine.is_empty() || !mine.iter().all(|p| p.ok()) {
         return Regions::No;
     }
@@ -504,7 +504,7 @@ fn by_node(labels: &[Val], regs: &[Vec<Rv>], vs: &[Val], consts: &[Val], i: usiz
 
 /// The value of the group an unknown makes, its group open at one labeled place `at` with label `label`: the members
 /// of this label's own, and those of each other label that is this one's value too, a table over those labels.
-pub fn new_group_value(op: &str, label: Val, at: usize, ps: &[(&Poss, bool)]) -> Option<Val> {
+pub(crate) fn new_group_value(op: &str, label: Val, at: usize, ps: &[(&Poss, bool)]) -> Option<Val> {
     if !matches!(op, "count" | "sum" | "min" | "max" | "or" | "and") {
         return None;
     }

@@ -16,7 +16,7 @@ use crate::term::Term;
 const NONE: u32 = u32::MAX;
 
 #[derive(Clone)]
-pub struct Graph {
+pub(crate) struct Graph {
     nodes: Arena<Term>,
     idx: FxMap<u64, u32>,
     ostart: Arena<u32>,
@@ -154,7 +154,7 @@ impl Graph {
         out
     }
 
-    pub fn node_terms(&self) -> Vec<Term> {
+    pub(crate) fn node_terms(&self) -> Vec<Term> {
         self.nodes.to_vec()
     }
 
@@ -232,7 +232,7 @@ impl Graph {
         r
     }
 
-    pub fn is_ancestor(&self, a: Term, d: Term) -> bool {
+    pub(crate) fn is_ancestor(&self, a: Term, d: Term) -> bool {
         let (Some(a), Some(d)) = (self.at(a), self.at(d)) else { return false };
         let (ca, cd) = (self.comp[a as usize], self.comp[d as usize]);
         if ca == cd {
@@ -242,7 +242,7 @@ impl Graph {
     }
 
     /// The node before `d` on a shortest path from `a`: `a` itself where the edge is.
-    pub fn step_of(&self, a: Term, d: Term) -> Option<Term> {
+    pub(crate) fn step_of(&self, a: Term, d: Term) -> Option<Term> {
         let (a, d) = (self.at(a)?, self.at(d)?);
         self.pred(a, d).map(|p| self.nodes[p as usize])
     }
@@ -277,13 +277,13 @@ impl Graph {
         (base, step)
     }
 
-    pub fn firing_count(&self, a: Term, d: Term) -> u32 {
+    pub(crate) fn firing_count(&self, a: Term, d: Term) -> u32 {
         self.firing_parents(a, d).len() as u32
     }
 
     /// Each firing of the row `(a, d)` as the node its edge into `d` leaves and whether it is the step: the base first
     /// where the edge is, then the step from each node `a` reaches.
-    pub fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
+    pub(crate) fn firing_parents(&self, a: Term, d: Term) -> Vec<(Term, bool)> {
         let (Some(av), Some(dv)) = (self.at(a), self.at(d)) else { return Vec::new() };
         let ins = &self.iadj[self.istart[dv as usize] as usize..self.istart[dv as usize + 1] as usize];
         let r = self.reached(av);
@@ -296,12 +296,12 @@ impl Graph {
         out.extend(self.walk(v, false).into_iter().map(|x| self.nodes[x as usize]));
     }
 
-    pub fn descendants(&self, a: Term, out: &mut Vec<Term>) {
+    pub(crate) fn descendants(&self, a: Term, out: &mut Vec<Term>) {
         let Some(v) = self.at(a) else { return };
         out.extend(self.walk(v, true).into_iter().map(|x| self.nodes[x as usize]));
     }
 
-    pub fn each_pair(&self, mut f: impl FnMut(Term, Term)) {
+    pub(crate) fn each_pair(&self, mut f: impl FnMut(Term, Term)) {
         for v in 0..self.nodes.len() as u32 {
             for d in self.walk(v, true) {
                 f(self.nodes[v as usize], self.nodes[d as usize]);
@@ -309,7 +309,7 @@ impl Graph {
         }
     }
 
-    pub fn subtree(&self, a: Term) -> u64 {
+    pub(crate) fn subtree(&self, a: Term) -> u64 {
         self.at(a).map_or(0, |v| self.walk(v, true).len() as u64)
     }
 

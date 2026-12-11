@@ -6,7 +6,7 @@
 //! Exported, so a binary of the crate (`rofl render`) plants its own.
 
 #[cfg(feature = "breaks")]
-pub fn active() -> Option<&'static str> {
+pub(crate) fn active() -> Option<&'static str> {
     use std::sync::OnceLock;
     static ID: OnceLock<Option<String>> = OnceLock::new();
     ID.get_or_init(|| std::env::var("ROFL_BREAK").ok().filter(|s| !s.is_empty())).as_deref()
