@@ -525,8 +525,9 @@ impl Facts for Rows<'_> {
 
     fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<crate::wn::Cell>, Beyond> {
         let (name, book) = (self.e.h.name(rel), self.e.h.name(persp));
+        // a counting tag whose cell holds no value is said by its rules (`counting` says one that holds another)
         if self.rels.contains_key(&format!("{name}@count[{book}]")) {
-            return Err(Beyond("a counting tag".into()));
+            return Ok(None);
         }
         let full = format!("{name}[{book}]");
         if self.holed.contains(&full) {
@@ -578,6 +579,28 @@ impl Facts for Rows<'_> {
 
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<crate::wn::AggCells, Beyond> {
         let d = val::dict();
+        // the engine's rule of a counting tag, `p(K..., N) :- N is sum(V ; F : p@count(K..., F, V))`: its cells
+        // are the sums of p@count's rows by key
+        let name = self.e.h.name(rid).to_string();
+        if name.ends_with("@count") {
+            let pre = format!("{name}[");
+            let Some(c) = self.prog.rels.iter().position(|r| r.name.starts_with(&pre)) else { return Err(Beyond("a counting tag mesh keeps no rows of".into())) };
+            let mut sums: Vec<(Vec<Val>, i64)> = Vec::new();
+            for sh in self.sets {
+                for r in sh[c].held() {
+                    let Some((v, rest)) = r.split_last() else { continue };
+                    let key = &rest[..rest.len().saturating_sub(1)];
+                    let v = val::as_int(*v).ok_or_else(|| Beyond("a count that is no number".into()))?;
+                    match sums.iter_mut().find(|x| x.0[..] == *key) {
+                        Some(x) => x.1 += v,
+                        None => sums.push((key.to_vec(), v)),
+                    }
+                }
+            }
+            let h = &mut self.e.h;
+            let rows = sums.into_iter().map(|(k, n)| (k.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect(), Term::int(n))).collect();
+            return Ok(crate::wn::AggCells { rows, empty: None, holes: Vec::new() });
+        }
         let id = d.atom(self.e.h.name(rid));
         let Some(ag) = self.prog.aggs.iter().find(|a| a.cell.as_ref().is_some_and(|c| c.0 == id && c.1 == k as i64 + 1)) else {
             return Err(Beyond("an aggregate mesh keeps no cells of".into()));
