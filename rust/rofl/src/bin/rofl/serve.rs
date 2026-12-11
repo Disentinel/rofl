@@ -1084,8 +1084,7 @@ impl Server {
             let rows = s.whynot_files(&q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
-        let d = WhynotBounds::default();
-        let walked = (b.max_depth == d.max_depth && b.max_nodes == d.max_nodes).then(|| w.held.as_ref().and_then(|h| h.whynot(s, &q, all))).flatten();
+        let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
             None => s.whynot(&q, &b)?,

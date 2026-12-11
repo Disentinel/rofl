@@ -46,13 +46,12 @@ impl Held {
 
     /// The whynot of `f` walked over the rows with the reference's bounds: whether it holds, and the text; None where
     /// the walk cannot read the world.
-    pub fn whynot(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(bool, String)> {
+    pub fn whynot(&self, s: &mut crate::session::Session, f: &str, b: &crate::engine::WhynotBounds) -> Option<(bool, String)> {
         let lit = s.eval.parse_lit(f).ok()?;
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
-        let b = crate::engine::WhynotBounds { all, ..Default::default() };
-        let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, &b, Some(f.trim()))).ok()?;
+        let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
     }
 }

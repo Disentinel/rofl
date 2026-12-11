@@ -1787,24 +1787,32 @@ impl Session {
     /// language, as `ask` is: a caller who can write a rule can write a why.
     pub fn why(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
-        if let Some(t) = self.held_why(query, false) {
-            return Ok(t);
+        if let Some(t) = self.held_why(&lit, query, false) {
+            return t;
         }
         self.eval.why_text(&lit, Some(query))
     }
 
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
-    fn held_why(&mut self, query: &str, all: bool) -> Option<String> {
+    /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
+    fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
         let h = self.eval.held.clone()?;
-        h.why(self, query, all).filter(|(_, holds)| *holds).map(|(t, _)| t)
+        let (t, holds) = h.why(self, query, all)?;
+        if holds {
+            return Some(Ok(t));
+        }
+        if self.eval.plain || self.eval.demand.answers_open(lit.rel) {
+            return None;
+        }
+        Some(if t.contains(" does not hold; try: whynot ") { Err(t) } else { Ok(t) })
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
     /// where `why` prints a digest of the first `WHY_MEMBERS`.
     pub fn why_all(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
-        if let Some(t) = self.held_why(query, true) {
-            return Ok(t);
+        if let Some(t) = self.held_why(&lit, query, true) {
+            return t;
         }
         self.eval.store.lemma_cut = None;
         let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
@@ -1867,7 +1875,23 @@ impl Session {
                 }),
                 _ => Err("an explain request names an atom: rel(args...)".to_string()),
             };
-            let text = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err)).and_then(|l| match kind.as_atom() {
+            let lit = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err));
+            // the world mesh evaluated and holds tells it, as `rofl load --explain` does
+            if let (Some(h), Ok(_)) = (self.eval.held.clone(), &lit) {
+                let q = self.eval.h.canon(*atom);
+                let told = match kind.as_atom() {
+                    Some(k) if k == why || k == why_all => h.why(self, &q, k == why_all).map(|(t, _)| t),
+                    Some(k) if k == whynot => h.whynot(self, &q, &EXPLAIN_WHYNOT_BOUNDS).map(|(_, t)| t),
+                    _ => None,
+                };
+                if let Some(t) = told {
+                    for (i, line) in t.lines().enumerate() {
+                        rows.push((*kind, *atom, i as i64 + 1, line.to_string()));
+                    }
+                    continue;
+                }
+            }
+            let text = lit.and_then(|l| match kind.as_atom() {
                 Some(k) if k == why => self.eval.why_text(&l, None),
                 Some(k) if k == why_all => self.eval.why_text_with(&l, &WhyOpts { members: usize::MAX, query: String::new() }, None),
                 Some(k) if k == whynot => self.eval.whynot_text(&l, &EXPLAIN_WHYNOT_BOUNDS, None).map(|(_, t)| t).map_err(|h| describe(&h)),
@@ -2011,9 +2035,8 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
-        let d = WhynotBounds::default();
-        if let Some(h) = self.eval.held.clone().filter(|_| b.max_depth == d.max_depth && b.max_nodes == d.max_nodes) {
-            if let Some(r) = h.whynot(self, query, b.all) {
+        if let Some(h) = self.eval.held.clone() {
+            if let Some(r) = h.whynot(self, query, b) {
                 return Ok(r);
             }
         }
