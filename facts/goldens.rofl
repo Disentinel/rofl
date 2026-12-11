@@ -757,7 +757,7 @@ golden_state("sealed_retract", "ecb16ec913531fb1", 656).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
 golden_state("services", "6616eed01679a6a7", 122303).
 golden_state("set_spelling", "2c0e27df434362a2", 808).
-golden_state("spec_coverage", "2796fe55b54bb75b", 5452).
+golden_state("spec_coverage", "64169fdd0bd84fad", 5454).
 golden_state("staged_neg_why", "4b078fc21a5145e7", 999).
 golden_state("staged_neg_why_agg", "f74ef870dae0ff12", 1023).
 golden_state("staged_neg_why_nocarry", "968a1e46a549c8ca", 1023).
@@ -770,7 +770,7 @@ golden_state("sub_history_beside_lattice", "06559f714c4f900e", 754).
 golden_state("unify_occurs", "b03b042b1d6a162b", 928).
 golden_state("unstratifiable", "43c82d555e410e5a", 664).
 golden_state("vscode_side_effects", "f00fbba486e512d0", 115746).
-golden_state("vscode_surface_split", "3fd5814571adae7f", 132181).
+golden_state("vscode_surface_split", "648337bbb6751eca", 132179).
 golden_state("want_checks", "5f12171344b6eb5d", 785).
 golden_state("wfs_unknown_negated", "ef09b189aa831cbb", 728).
 golden_state("why_base", "184896bb53f718bc", 861).
@@ -1543,7 +1543,7 @@ golden_cost("sealed_retract", 145, 668).
 golden_cost("sensors_t3", 200, 718).
 golden_cost("services", 61043, 123952).
 golden_cost("set_spelling", 150, 702).
-golden_cost("spec_coverage", 940, 3121).
+golden_cost("spec_coverage", 940, 3122).
 golden_cost("staged_neg_why", 169, 774).
 golden_cost("staged_neg_why_agg", 175, 790).
 golden_cost("staged_neg_why_nocarry", 171, 791).
@@ -1556,7 +1556,7 @@ golden_cost("sub_history_beside_lattice", 139, 672).
 golden_cost("unify_occurs", 213, 796).
 golden_cost("unstratifiable", 126, 586).
 golden_cost("vscode_side_effects", 59347, 117431).
-golden_cost("vscode_surface_split", 77977, 136018).
+golden_cost("vscode_surface_split", 77973, 136016).
 golden_cost("want_checks", 148, 682).
 golden_cost("wfs_unknown_negated", 129, 650).
 golden_cost("why_base", 169, 729).
@@ -50327,10 +50327,10 @@ golden_rel("spec_coverage", "accepted_shortcut[coverage]", 1).
 golden_rel("spec_coverage", "alarm[main]", 1).
 golden_rel("spec_coverage", "amends[map]", 17).
 golden_rel("spec_coverage", "artifact_present[checks]", 3).
-golden_rel("spec_coverage", "asserted_by[$kernel]", 1549).
+golden_rel("spec_coverage", "asserted_by[$kernel]", 1550).
 golden_rel("spec_coverage", "authority[main]", 35).
 golden_rel("spec_coverage", "boot_rank[main]", 10).
-golden_rel("spec_coverage", "check[checks]", 1068).
+golden_rel("spec_coverage", "check[checks]", 1069).
 golden_rel("spec_coverage", "check_stands[coverage]", 27).
 golden_rel("spec_coverage", "citation_ok[checks]", 142).
 golden_rel("spec_coverage", "cited_check[map]", 27).
@@ -52516,16 +52516,12 @@ golden_rel("vscode_surface_split", "vlib_fn[flow]", 4).
 golden_rel("vscode_surface_split", "vlib_member[flow]", 2).
 golden_rel("vscode_surface_split", "vlib_ns[flow]", 1).
 golden_rel("vscode_surface_split", "vlib_op[flow]", 6).
-golden_rel("vscode_surface_split", "vsp_count_missing[main]", 1).
-golden_rel("vscode_surface_split", "vsp_count_wrong[main]", 1).
-golden_rel("vscode_surface_split", "vsp_extra[main]", 1).
-golden_rel("vscode_surface_split", "vsp_extra_site[main]", 2).
-golden_rel("vscode_surface_split", "vsp_want[main]", 52).
+golden_rel("vscode_surface_split", "vsp_want[main]", 53).
 golden_rel("vscode_surface_split", "vsp_want_call[main]", 1).
 golden_rel("vscode_surface_split", "vsp_want_caught[main]", 1).
 golden_rel("vscode_surface_split", "vsp_want_count[main]", 5).
 golden_rel("vscode_surface_split", "vsp_want_not_run[main]", 1).
-golden_rel("vscode_surface_split", "vsp_want_site[main]", 39).
+golden_rel("vscode_surface_split", "vsp_want_site[main]", 41).
 golden_rel("vscode_surface_split", "walk[code]", 34).
 golden_rel("vscode_surface_split", "walk_seg[code]", 34).
 golden_rel("vscode_surface_split", "walked[flow]", 2).
