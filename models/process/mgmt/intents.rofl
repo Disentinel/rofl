@@ -56,7 +56,9 @@ measure(m_repeat_ms, repeat, "milliseconds of a repeated question, kept world, a
 -- owner 2026-12-11 17:22: the size of an edit is neither its seconds nor a share of the world; it is what changed. The
 -- size counts every fact that appears or goes on every layer (source, middle, conclusions): one renamed function is one
 -- source fact and a thousand call conclusions, and the middle layers are what the model says moved
-measure(m_edit_work, edit, "steps an edit takes per fact it changes on any layer, over the steps per fact of the world's first evaluation, in percent").
+-- owner 20:14, «правила с большим fanout испортят?»: a rule dear by itself would, over the world's average; so each rule's edit
+-- steps are set against the same rule's first-evaluation steps per fact, weighted by the facts it changed, the median of a series
+measure(m_edit_work, edit, "steps an edit takes per fact it changes, each rule against its own first-evaluation steps per fact, weighted by the facts each changed, median of a series of edits, in percent").
 target(m_edit_work, at_most, 200).
 measure(m_edit_waste, edit, "facts an edit overdeletes or derives again for each fact it changes, in percent").
 measure(m_edit_overhead_ms, repeat, "milliseconds an edit costs before any fact moves: opening, reading, syncing the kept world").
