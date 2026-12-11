@@ -100,6 +100,13 @@ fn now_ms() -> u64 {
 }
 
 impl Journal {
+    /// `tick_at(T, Time)`: when the world entered tick `t`, in milliseconds since the epoch.
+    pub fn tick_at(&self, t: u32) -> Option<u64> {
+        let k = self.kept_at.len();
+        let t = t as usize;
+        if t < k { Some(self.kept_at[t]) } else { self.own_at.get(t - k).copied() }
+    }
+
     fn push(&mut self, words: &[u32]) {
         if self.kept_at.is_empty() && self.own_at.is_empty() {
             Rc::make_mut(&mut self.own_at).push(now_ms());

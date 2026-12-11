@@ -1695,6 +1695,11 @@ pub struct DemandState {
 }
 
 impl DemandState {
+    /// Whether a relation of the program is answered on demand, a fact made for each call.
+    pub fn answers_on_demand(&self) -> bool {
+        !self.rels.is_empty()
+    }
+
     /// How `rel` is answered on demand; all false for a relation that is not.
     pub fn of(&self, rel: Sym) -> OnDemand {
         self.by_rel.get(&rel).copied().unwrap_or_default()

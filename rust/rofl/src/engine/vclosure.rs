@@ -576,6 +576,11 @@ fn in_cone(set: &HashSet<(Sym, Option<Sym>)>, rel: Sym, book: Option<Sym>) -> bo
 
 
 impl VClosureState {
+    /// The declared closures and whether each is answered from its tree.
+    pub fn vclosure_info(&self, h: &Heap) -> Vec<(String, bool)> {
+        self.vclosures.iter().map(|c| (h.name(c.rel).to_string(), c.active)).collect()
+    }
+
     /// The forests the closures answered from their trees were built to, as a volume keeps them: a world opened is
     /// asked without building them again from every edge.
     pub(crate) fn write_forests(&self, store: &Store, w: &mut crate::arena::VolW) {

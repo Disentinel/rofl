@@ -122,6 +122,23 @@ pub struct Hot {
     pub bound: String,
 }
 
+impl Hot {
+    pub fn sentence(&self) -> String {
+        let c = &self.cost;
+        let mut s = format!(
+            "rule {} ({}) read {} rows for {} new facts; {} of them at premise {}, {}, solved from {} partial rows into {}",
+            self.rule, self.head, self.read, self.new, c.read, self.at + 1, self.prem, c.rows_in, c.rows_out
+        );
+        if c.widest.n > 1 {
+            s += &format!("; its widest read was {} rows", c.widest.n);
+            if !self.bound.is_empty() {
+                s += &format!(" at {}", self.bound);
+            }
+        }
+        s
+    }
+}
+
 /// What one rule cost: its steps, the facts it made new, its firings, and each premise it was solved through.
 #[derive(Clone, Debug)]
 pub struct RuleCost {
