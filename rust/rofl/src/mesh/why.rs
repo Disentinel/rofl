@@ -12,7 +12,17 @@ type Member = (u32, Vec<String>, val::Val, Vec<val::Val>, Vec<u64>);
 /// A lattice fact with its members, and its lowest derivation.
 type Fact = (val::Val, u64, String, Vec<Member>, Option<Member>);
 
+/// Dominance over one recursion's derivation graph (`Why::dominators`).
+struct Doms {
+    at: HashMap<u64, usize>,
+    tin: Vec<u32>,
+    tout: Vec<u32>,
+    reached: Vec<bool>,
+}
+
 pub struct Why<'a> {
+    /// The dominators of each recursion's derivations, by stratum.
+    doms: HashMap<u32, Option<Doms>>,
     prog: &'a Program,
     sets: &'a [Vec<Set>],
     /// Each fact by its id: worker, relation, row.
@@ -267,7 +277,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -888,12 +898,12 @@ impl<'a> Why<'a> {
                     // through the cell's own earlier values
                     let key = &row[..r.own.unwrap_or(row.len())];
                     let own_past = |s: &Self, p: u64| s.at.get(p).is_some_and(|(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
-                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.rests_on(p, me, &mut HashSet::default()))).cloned().collect();
+                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.selfish(p, me))).cloned().collect();
                     let wits: Vec<Vec<u64>> = if fresh.is_empty() {
-                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.rests_on(p, me, &mut HashSet::default()) })).cloned().collect();
+                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.selfish(p, me) })).cloned().collect();
                         // a value reached only through another lattice's earlier value keeps that history
                         if past.is_empty() {
-                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.rests_on(p, me, &mut HashSet::default()))).collect()
+                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.selfish(p, me))).collect()
                         } else {
                             past
                         }
@@ -1010,21 +1020,222 @@ impl<'a> Why<'a> {
         self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
-    /// Whether fact `f`, by its lowest derivation and theirs down to the given facts, rests on fact `on`.
-    fn rests_on(&mut self, f: u64, on: u64, seen: &mut HashSet<u64>) -> bool {
-        if f == on {
-            return true;
+    /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
+    /// derivation of which uses `me`, judged by existence and not by which derivation is lowest.
+    fn selfish(&mut self, p: u64, me: u64) -> bool {
+        p == me || (self.height(p) > self.height(me) && !self.founded_apart(me, p))
+    }
+
+    fn live(&self, f: u64) -> bool {
+        self.at.get(f).is_some_and(|(w, rel, i)| {
+            let s = &self.sets[w as usize][rel as usize];
+            !s.dead(i as usize) && !s.superseded(i as usize)
+        })
+    }
+
+    /// Does `q` have a derivation that does not use `f`? Over the dominators of the recursion `f` is in where
+    /// they cover both, else by a least fixpoint over the facts higher than `f` that `q` reaches.
+    fn founded_apart(&mut self, f: u64, q: u64) -> bool {
+        let Some((_, rel, _)) = self.at.get(f) else { return true };
+        let stratum = self.prog.rels[rel as usize].stratum;
+        if !self.doms.contains_key(&stratum) {
+            let d = self.dominators(rel as usize);
+            self.doms.insert(stratum, d);
         }
-        if !seen.insert(f) {
-            return false;
+        if let Some(Some(d)) = self.doms.get(&stratum) {
+            if let (Some(&a), Some(&b)) = (d.at.get(&f), d.at.get(&q)) {
+                return d.reached[b] && a != b && !(d.reached[a] && d.tin[a] <= d.tin[b] && d.tout[b] <= d.tout[a]);
+            }
         }
-        let Some((w, rel, i)) = self.at.get(f) else { return false };
-        let wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
-        // it rests on `on` only where every lowest derivation of it does
-        let hs: Vec<u32> = wits.iter().map(|wt| self.wit_height(wt)).collect();
-        let Some(&low) = hs.iter().min() else { return false };
-        let lows: Vec<Vec<u64>> = wits.into_iter().zip(hs).filter(|x| x.1 == low).map(|x| x.0).collect();
-        lows.iter().all(|wt| Self::prems(wt).into_iter().any(|p| self.rests_on(p, on, &mut seen.clone())))
+        let hf = self.height(f);
+        let mut region: Vec<u64> = Vec::new();
+        let mut ix: HashMap<u64, usize> = HashMap::default();
+        let mut stack = vec![q];
+        while let Some(g) = stack.pop() {
+            if g == f || ix.contains_key(&g) || !self.live(g) || self.height(g) <= hf {
+                continue;
+            }
+            ix.insert(g, region.len());
+            region.push(g);
+            for wt in self.wits(g) {
+                if (wt[0] & 0xffff_ffff) < FOLDED {
+                    stack.extend(Self::prems(&wt));
+                }
+            }
+        }
+        let Some(&qi) = ix.get(&q) else { return q != f && self.live(q) };
+        let mut users: Vec<Vec<usize>> = vec![Vec::new(); region.len()];
+        let mut need: Vec<(usize, usize)> = Vec::new();
+        let mut founded = vec![false; region.len()];
+        let mut queue: Vec<usize> = Vec::new();
+        for (i, &g) in region.iter().enumerate() {
+            for wt in self.wits(g) {
+                if (wt[0] & 0xffff_ffff) >= FOLDED {
+                    queue.push(i);
+                    continue;
+                }
+                let ps = Self::prems(&wt);
+                if ps.iter().any(|&p| p == f || !self.live(p)) {
+                    continue;
+                }
+                let inside: Vec<usize> = ps.iter().filter_map(|p| ix.get(p).copied()).collect();
+                if inside.is_empty() {
+                    queue.push(i);
+                } else {
+                    for &j in &inside {
+                        users[j].push(need.len());
+                    }
+                    need.push((i, inside.len()));
+                }
+            }
+        }
+        while let Some(i) = queue.pop() {
+            if std::mem::replace(&mut founded[i], true) {
+                continue;
+            }
+            for &k in &users[i] {
+                need[k].1 -= 1;
+                if need[k].1 == 0 {
+                    queue.push(need[k].0);
+                }
+            }
+        }
+        founded[qi]
+    }
+
+    /// DOMINATORS OF THE DERIVATION GRAPH of the recursion `rel` is in, its facts reached from `rel`'s: `x`
+    /// dominates `y` when every derivation of `y` uses `x`. A premise outside the recursion is founded apart, so a
+    /// derivation with none inside hangs from the root. `None` where a derivation reads two facts inside: it is
+    /// then a tree, not a path. Cooper, Harvey and Kennedy's iteration over reverse postorder.
+    fn dominators(&mut self, rel: usize) -> Option<Doms> {
+        let stratum = self.prog.rels[rel].stratum;
+        let mut nodes: Vec<u64> = Vec::new();
+        let mut at: HashMap<u64, usize> = HashMap::default();
+        let mut stack: Vec<u64> = self.sets.iter().flat_map(|sh| {
+            let s = &sh[rel];
+            (0..s.n).map(move |j| crate::mesh::eval::fid(rel, if s.w == 0 { &[][..] } else { s.row(j) }))
+        }).collect();
+        let mut wits: Vec<Vec<Vec<u64>>> = Vec::new();
+        while let Some(g) = stack.pop() {
+            if at.contains_key(&g) || !self.live(g) || !self.at.get(g).is_some_and(|(_, r, _)| self.prog.rels[r as usize].stratum == stratum) {
+                continue;
+            }
+            at.insert(g, nodes.len() + 1);
+            nodes.push(g);
+            let ws = self.wits(g);
+            for wt in ws.iter().filter(|wt| (wt[0] & 0xffff_ffff) < FOLDED) {
+                stack.extend(Self::prems(wt));
+            }
+            wits.push(ws);
+        }
+        let n = nodes.len() + 1;
+        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for (i, ws) in wits.iter().enumerate() {
+            for wt in ws {
+                if (wt[0] & 0xffff_ffff) >= FOLDED {
+                    preds[i + 1].push(0);
+                    continue;
+                }
+                let mut inside: Option<usize> = None;
+                let mut usable = true;
+                for p in Self::prems(wt) {
+                    if !self.live(p) {
+                        usable = false;
+                        break;
+                    }
+                    if let Some(&j) = at.get(&p) {
+                        match inside {
+                            Some(k) if k != j => return None,
+                            _ => inside = Some(j),
+                        }
+                    }
+                }
+                if usable {
+                    preds[i + 1].push(inside.unwrap_or(0));
+                }
+            }
+        }
+        let mut succ: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for (x, ps) in preds.iter().enumerate() {
+            for &p in ps {
+                succ[p].push(x);
+            }
+        }
+        const NO: usize = usize::MAX;
+        let mut post = vec![NO; n];
+        let mut order: Vec<usize> = Vec::with_capacity(n);
+        let mut visited = vec![false; n];
+        let mut st: Vec<(usize, usize)> = vec![(0, 0)];
+        visited[0] = true;
+        while let Some(&mut (x, ref mut k)) = st.last_mut() {
+            if *k < succ[x].len() {
+                let y = succ[x][*k];
+                *k += 1;
+                if !visited[y] {
+                    visited[y] = true;
+                    st.push((y, 0));
+                }
+            } else {
+                post[x] = order.len();
+                order.push(x);
+                st.pop();
+            }
+        }
+        let mut idom = vec![NO; n];
+        idom[0] = 0;
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for &x in order.iter().rev().skip(1) {
+                let mut new = NO;
+                for &p in &preds[x] {
+                    if idom[p] == NO {
+                        continue;
+                    }
+                    new = if new == NO {
+                        p
+                    } else {
+                        let (mut a, mut b) = (p, new);
+                        while a != b {
+                            while post[a] < post[b] {
+                                a = idom[a];
+                            }
+                            while post[b] < post[a] {
+                                b = idom[b];
+                            }
+                        }
+                        a
+                    };
+                }
+                if new != NO && idom[x] != new {
+                    idom[x] = new;
+                    changed = true;
+                }
+            }
+        }
+        let mut kids: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for x in 1..n {
+            if idom[x] != NO {
+                kids[idom[x]].push(x);
+            }
+        }
+        let (mut tin, mut tout) = (vec![0u32; n], vec![0u32; n]);
+        let mut t = 0u32;
+        let mut st: Vec<(usize, usize)> = vec![(0, 0)];
+        while let Some(&mut (x, ref mut k)) = st.last_mut() {
+            if *k < kids[x].len() {
+                let y = kids[x][*k];
+                *k += 1;
+                t += 1;
+                tin[y] = t;
+                st.push((y, 0));
+            } else {
+                tout[x] = t;
+                st.pop();
+            }
+        }
+        let reached = idom.iter().map(|d| *d != NO).collect();
+        Some(Doms { at, tin, tout, reached })
     }
 
     /// A member's premises as terms, as the current engine reflects them: `$fact(rel, book, args)`, `$neg("fact")`,
