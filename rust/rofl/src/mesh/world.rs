@@ -269,8 +269,6 @@ impl Conv<'_> {
 /// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
 /// world that asks the outside). Else the column form's rows are read straight into rows and the session holds
 /// only what is written as text: the world is never held twice while it is read.
-/// A world taken on from a kept state walks a tree no fact is in yet, as the world kept had it.
-pub static WALK_EMPTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
@@ -625,10 +623,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     let mut trees = Vec::new();
     for (c, t) in &walked {
         let (edge, step) = ids.get(c.as_str()).cloned().unwrap_or_default();
-        // (a world taken on from a kept one walks a tree whose last edge a change took out, empty, as it was kept)
-        let main = BTreeSet::from(["main".to_string()]);
-        let empty = WALK_EMPTY.load(std::sync::atomic::Ordering::Relaxed).then_some(&main);
-        for b in books.get(c).filter(|bs| !bs.is_empty()).or(empty).into_iter().flatten() {
+        for b in books.get(c).into_iter().flatten() {
             trees.push((rel_name(c, b), rel_name(t, b), edge.clone(), step.clone()));
         }
     }

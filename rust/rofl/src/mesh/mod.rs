@@ -909,7 +909,6 @@ pub fn main(args: Vec<String>) {
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || !whys.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
-        world::WALK_EMPTY.store(resume_from.is_some(), std::sync::atomic::Ordering::Relaxed);
         let w = world::load(&files, &retract, staged.is_some().then_some(false));
         if eval::trace() {
             eprintln!("rss with the world loaded: {} MB, dictionary {:?}", rss_mb(), val::dict().len());
@@ -1515,6 +1514,12 @@ pub fn main(args: Vec<String>) {
             }
             let img = image::read(f)?;
             let st = resume::decode(&prog, workers, &img.state)?;
+            // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
+            // stands on a tree there is no more)
+            let gone = |w: &[u64]| w[1..].iter().any(|&x| x != eval::NONE && x & eval::PAIR != 0 && (x & 0xffff_ffff) as usize >= prog.trees.len());
+            if st.sets.iter().flatten().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))) {
+                return Err("a tree it walked is not walked now".into());
+            }
             // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
             let (n, dead) = st.sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
             if dead * 2 > n - dead {

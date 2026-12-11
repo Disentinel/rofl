@@ -531,13 +531,13 @@ impl<'a> Why<'a> {
         let said: HashMap<(u64, usize), String> = members
             .iter()
             .map(|m| {
-                let mut t = self.show(m.2);
-                if let Some((mw, mr, mi)) = self.at.get(m.2) {
-                    let wt = self.sets[mw as usize][mr as usize].witnesses(mi as usize).get(m.3).map(|x| x.to_vec()).unwrap_or_default();
+                let mut t = me.show(m.2);
+                if let Some((mw, mr, mi)) = me.at.get(m.2) {
+                    let wt = me.sets[mw as usize][mr as usize].witnesses(mi as usize).get(m.3).map(|x| x.to_vec()).unwrap_or_default();
                     if !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED {
                         for p in Self::prems(&wt) {
                             t.push('|');
-                            t.push_str(&self.show(p));
+                            t.push_str(&me.show(p));
                         }
                     }
                 }

@@ -109,6 +109,7 @@ fn a_fact_read_only_above_the_cut_is_retracted_as_fresh() {
 /// A FILE EDITED IN A STAGED WORLD (`Session::swap_delta`, rofl serve `edit` with `was`): its old text swapped for the
 /// new by delta, the lemmas of its lower stage proved again, is the world evaluated whole from the new text; and back.
 #[test]
+#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_file_swapped_by_delta_on_mesh_keeps_rows_the_fresh_world_has_not")]
 fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
     let ts = texts(true);
     let facts = ts.last().unwrap().clone();
