@@ -922,7 +922,10 @@ impl Program {
                     if a.op == "atleast" {
                         // a threshold: its members by group, each group's count raised by each new one, read as
                         // `count >= N`; monotone, so it may recurse
-                        let tk = self.thrs.len();
+                        // (named by its rule and place, not by its count among the thresholds: a cone that drops a rule names
+                        // the others alike)
+                        let rid = format!("{}x{k}", val::dict().text(rule_id(&r.text)).unwrap_or_default());
+                        let tk = (0..).map(|n| if n == 0 { rid.clone() } else { format!("{rid}n{n}") }).find(|t| !self.rel_ix.keys().any(|(x, _)| *x == format!("$thr{t}"))).unwrap_or(rid);
                         let of_name = format!("$thr{tk}");
                         let mut of_args = by.clone();
                         of_args.extend(a.vals.iter().cloned());

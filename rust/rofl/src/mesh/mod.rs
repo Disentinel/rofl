@@ -69,6 +69,8 @@ pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::
 pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
+/// The relations a world's asks reach (by name, no book), where it asks: the session's cone.
+pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
@@ -571,7 +573,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             walls.push("--strata".into());
         }
     }
-    let (s, mut held, rows, at) = scoped(|| {
+    let (s, mut held, rows, at, cone) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
         let mut args = walls;
@@ -583,8 +585,9 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if ticks > 0 {
             args.extend(["--ticks".to_string(), ticks.to_string()]);
         }
+        HANDED_CONE.lock().unwrap().take();
         let s = evaluate(args);
-        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed))
+        (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed), HANDED_CONE.lock().unwrap().take())
     });
     let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
     // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
@@ -603,6 +606,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             s.eval.store.put(&h, rel, persp, &args, 0);
         }
     }
+    s.eval.cone = cone.map(|c| c.iter().map(|n| h.intern(n)).collect());
     s.eval.h = h;
     (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
     s.eval.held = held.map(|mut h| {
@@ -1332,6 +1336,17 @@ pub fn main(args: Vec<String>) {
             quit(2, format!("refused: {e}"));
         }
     };
+    if HAND.load(std::sync::atomic::Ordering::Relaxed) {
+        *HANDED_CONE.lock().unwrap() = prog.coned.as_ref().map(|need| {
+            // (a relation is in the cone where each of its books is: the cone runs a book a rule reads, not the others)
+            let base = |n: &str| n.split('[').next().unwrap_or(n).to_string();
+            let left: crate::mesh::HashSet<String> = prog.rels.iter().zip(need).filter(|(_, &n)| !n).map(|(r, _)| base(&r.name)).collect();
+            let mut v: Vec<String> = prog.rels.iter().zip(need).filter(|(r, &n)| n && !r.name.starts_with('$') && !left.contains(&base(&r.name))).map(|(r, _)| base(&r.name)).collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        });
+    }
     let mut prog = prog;
     if let Some(f) = &holed {
         for (name, ar, rows) in wfs::read(f) {
