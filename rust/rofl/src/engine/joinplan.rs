@@ -105,9 +105,7 @@ impl Eval {
     }
 
     pub(super) fn delta_pick(&mut self, r: &Rc<ERule>, at: Option<usize>, n: usize) -> Option<Rc<DeltaPlan>> {
-        if brk!("delta_first_off" => true; false)
-            || brk!("delta_first_spread" => false; !self.lat.carry.spread.is_empty())
-        {
+        if !self.lat.carry.spread.is_empty() {
             return None;
         }
         let key = self.add.plan_key(r, at);

@@ -238,7 +238,7 @@ pub fn lower_closure(h: &Heap, c: &Clause) -> Vec<String> {
     let (rel, cl) = (h.name(c.head.rel), h.name(st.closure.expect("a closure")));
     let base = format!("{cl}[B](P, C) :- {rel}[B](P, C).");
     let step = format!("{cl}[B](P, D) :- {cl}[B](P, X), {rel}[B](X, D).");
-    if brk!("tree_lowering_base_only" => true; false) { vec![base] } else { vec![base, step] }
+    vec![base, step]
 }
 
 /// THE LOWERING OF `alias` (`lowerAlias`, src/structure.ts): the rule the author would have written, in every book `B`
@@ -383,7 +383,7 @@ pub fn check_functions(h: &Heap, store: &Store, fs: &[Function]) -> Result<(), S
             if a.len() != n {
                 continue;
             }
-            let kp = brk!("function_book_ignored" => 0; *persp);
+            let kp = *persp;
             let key = match f.key.as_slice() {
                 [i] => Key::One(kp, a[*i].bits()),
                 [i, j] => Key::Two(kp, a[*i].bits(), a[*j].bits()),
@@ -395,7 +395,7 @@ pub fn check_functions(h: &Heap, store: &Store, fs: &[Function]) -> Result<(), S
                 }
                 Some(&o) => {
                     let b = rows[o].1;
-                    if brk!("function_value_unread" => false; f.to.iter().any(|j| a[*j] != b[*j])) {
+                    if f.to.iter().any(|j| a[*j] != b[*j]) {
                         bad.push((*persp, i));
                     }
                 }
@@ -449,7 +449,7 @@ fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
     let mut books: FxMap<Sym, Vec<(Term, Term)>> = FxMap::default();
     store.each_args(h, t.rel, |persp, args| {
         if let [p, c] = args {
-            books.entry(brk!("tree_book_ignored" => 0; persp)).or_default().push((*p, *c));
+            books.entry(persp).or_default().push((*p, *c));
         }
     });
     let mut books: Vec<(Sym, Vec<(Term, Term)>)> = books.into_iter().collect();
@@ -460,7 +460,7 @@ fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
             parents.entry(c.bits()).or_insert_with(|| (*c, Vec::new())).1.push(*p);
         }
         let canon = |t: Term| h.canon(t);
-        let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > brk!("tree_parents_unjudged" => 99; 1)).map(|(c, ps)| (canon(*c), ps)).collect();
+        let mut two: Vec<(String, &Vec<Term>)> = parents.values().filter(|(_, ps)| ps.len() > 1).map(|(c, ps)| (canon(*c), ps)).collect();
         if !two.is_empty() {
             two.sort_by(|a, b| cmp_js(&a.0, &b.0));
             let mut ps: Vec<String> = two[0].1.iter().map(|p| canon(*p)).collect();
@@ -497,7 +497,7 @@ fn check_tree(h: &Heap, store: &Store, t: &Tree) -> Result<(), String> {
                 }
             }
         }
-        if cycles.is_empty() || brk!("tree_cycle_unchecked" => true; false) {
+        if cycles.is_empty() {
             continue;
         }
         let text: FxMap<u64, String> = cycles.iter().flatten().map(|x| (*x, canon(Term::from_bits(*x)))).collect();

@@ -25,6 +25,13 @@ impl Held {
         Some((q.to_string(), a, at))
     }
 
+    /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
+    /// (`--resume`); false where no wall-free rows were kept.
+    pub fn keep(&self, path: &str, state: &[u64]) -> bool {
+        let Some(img) = self.rows.as_ref() else { return false };
+        image::write_words(path, &image::encode("", img.coned, &img.rows(), state)).is_ok()
+    }
+
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
     pub fn why(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
         if !self.prog.wit {

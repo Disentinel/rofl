@@ -2482,9 +2482,9 @@ impl Store {
                 let old = self.facts.rec(id).flags();
                 if flags & F_BASE != 0 && old & F_BASE == 0 {
                     self.base_moved.insert(rel);
-                    self.facts.set_flags(id, brk!("promoted_tick_scope_kept" => old | F_BASE; (old & !F_TICK) | flags));
+                    self.facts.set_flags(id, (old & !F_TICK) | flags);
                     // its height is a base fact's now, and what rests on it may lie lower: an addition to note
-                    if let Some(a) = self.arrivals.as_mut().filter(|_| brk!("add_promoted_unnoted" => false; true)) {
+                    if let Some(a) = self.arrivals.as_mut() {
                         a.push(id);
                     }
                 }
@@ -4106,14 +4106,14 @@ impl Store {
         if self.nodes_from(c).any(|n| n.rule == rule && n.prems_len as usize == prems.len() && self.prems_of(&n) == prems) {
             return false;
         }
-        if let Some(ix) = self.citers.as_mut().map(Rc::make_mut).filter(|_| brk!("citers_unkept" => false; true)) {
+        if let Some(ix) = self.citers.as_mut().map(Rc::make_mut) {
             for p in prems {
                 if let Prem::Fact(g) = p.kind() {
                     ix.more.entry(g).or_default().push(id);
                 }
             }
         }
-        if self.vciters.is_some() && brk!("vciters_unkept" => false; true) {
+        if self.vciters.is_some() {
             for p in prems {
                 let Prem::VRow(k) = p.kind() else { continue };
                 match self.vrow_of.get(&k) {
@@ -4427,25 +4427,7 @@ impl Store {
         if self.wits[head as usize].next == EMPTY {
             return Some(self.view(head));
         }
-        brk!("witness_by_signature" => Some(self.view(self.least_signature(h, head))); Some(self.view(self.ranked_firings(h, id, memo)[0].1)))
-    }
-
-    #[cfg_attr(not(feature = "breaks"), allow(dead_code))]
-    fn least_signature(&self, h: &Heap, head: u32) -> u32 {
-        let mut best = head;
-        let mut bs = String::new();
-        self.write_sig(h, &self.view(head), &mut bs);
-        let mut c = self.wits[head as usize].next;
-        while c != EMPTY {
-            let mut s = String::new();
-            self.write_sig(h, &self.view(c), &mut s);
-            if cmp_js(&s, &bs) == Ordering::Less {
-                bs = s;
-                best = c;
-            }
-            c = self.wits[c as usize].next;
-        }
-        best
+        Some(self.view(self.ranked_firings(h, id, memo)[0].1))
     }
 
     /// Every firing of `id` as `(height, node)`, in the order `why` shows
@@ -4714,7 +4696,7 @@ impl Store {
     /// The facts of the firings down a tree row's chain, from the descendant up to the ancestor; None for a row that
     /// does not hold.
     fn vrow_chain(&self, k: Sym) -> Option<Vec<Vec<FactId>>> {
-        let (ci, book, a, d) = self.vrow_of.get(&k).filter(|_| !brk!("vclosure_height_zero" => true; false))?;
+        let (ci, book, a, d) = self.vrow_of.get(&k)?;
         let v = self.virtuals.get(ci)?;
         let (forests, wit) = (v.forests.clone(), self.vwit);
         if !wit {
@@ -4871,7 +4853,7 @@ impl Store {
             .into_iter()
             .map(|id| (self.key(h, id), Wk::Fact(id)))
             .collect();
-        if self.vwit && !brk!("vclosure_wit_unwritten" => true; false) {
+        if self.vwit {
             for (ci, v) in self.listed().enumerate() {
                 for (book, f) in v.forests.iter() {
                     f.each_pair(|a, d| {
@@ -5109,7 +5091,7 @@ impl Store {
     pub fn cell_alg(&self, c: CellId) -> Algebra {
         let r = &self.cells.recs[c as usize];
         let CellOwner::Body { rule, .. } = r.owner;
-        if brk!("tag_cell_flag_off" => false; self.tag_rules.contains(&rule)) {
+        if self.tag_rules.contains(&rule) {
             Algebra(r.alg.0 | Algebra::TAG)
         } else {
             r.alg
@@ -5178,7 +5160,7 @@ impl Store {
         let r = &self.cells.recs[c as usize];
         let CellOwner::Body { rule, at } = r.owner;
         let key: Vec<String> = r.key.iter().map(|k| h.canon(*k)).collect();
-        let ident = brk!("member_id_position" => format!("{}#{}", self.member_ident(h, c, m), self.cell_members(c).iter().position(|x| std::ptr::eq(x, m)).unwrap_or(0)); self.member_ident(h, c, m));
+        let ident = self.member_ident(h, c, m);
         let text = format!("{}@{}|{}|{}", h.name(rule), at, key.join(","), ident);
         fnv64(&text)
     }
@@ -5190,7 +5172,7 @@ impl Store {
     /// A firing a superseded value keeps has one too.
     pub fn firing_id(&self, h: &Heap, rule: Sym, tick: u32, prems: &[PremRef]) -> String {
         let ps = self.sorted_firing_prems(h, rule, prems);
-        let text = brk!("firing_id_tickless" => format!("{}|{}", h.name(rule), ps.join("; ")); format!("{}@{}|{}", h.name(rule), tick, ps.join("; ")));
+        let text = format!("{}@{}|{}", h.name(rule), tick, ps.join("; "));
         fnv64(&text)
     }
 
@@ -5212,7 +5194,7 @@ impl Store {
                 continue;
             }
             let key = self.key(h, id);
-            let state = if brk!("fir_superseded_live" => true; self.alive(id)) { "live" } else { "superseded" };
+            let state = if self.alive(id) { "live" } else { "superseded" };
             for (rule, tick, prems) in self.firings(id) {
                 let fid = self.firing_id(h, rule, tick, &prems);
                 let ps = self.sorted_firing_prems(h, rule, &prems);
@@ -5240,8 +5222,7 @@ impl Store {
         let CellOwner::Body { rule, at } = r.owner;
         let key = r.key.clone();
         let l = h.list(&key);
-        brk!("cell_untimed" => h.mkf_named("$cell", &[Term::atom(rule), Term::int(at as i64), l]);
-            h.mkf_named("$cell", &[Term::atom(rule), Term::int(at as i64), Term::int(r.tick as i64), l]))
+        h.mkf_named("$cell", &[Term::atom(rule), Term::int(at as i64), Term::int(r.tick as i64), l])
     }
 
     /// The same key spelled as `canon_term` spells that term.
@@ -5253,10 +5234,10 @@ impl Store {
         out.push(',');
         out.push_str(&at.to_string());
         out.push(',');
-        brk!("cell_untimed" => (); {
+        {
             out.push_str(&r.tick.to_string());
             out.push(',');
-        });
+        };
         for k in r.key.iter() {
             out.push_str("$cons(");
             h.canon_term(*k, out);
@@ -5552,7 +5533,7 @@ impl Store {
                 for p in n.prems {
                     match p.kind() {
                         Prem::Fact(g) => match memo.get(&g) {
-                            Some(hg) => best = brk!("height_min" => best.min(*hg); best.max(*hg)),
+                            Some(hg) => best = best.max(*hg),
                             None => {
                                 open += 1;
                                 users.entry(g).or_default().push(idx);
@@ -5578,7 +5559,7 @@ impl Store {
                 for i in us {
                     let fi = &mut firings[i];
                     fi.open -= 1;
-                    fi.best = brk!("height_min" => fi.best.min(hgt); fi.best.max(hgt));
+                    fi.best = fi.best.max(hgt);
                     if fi.open == 0 && !memo.contains_key(&fi.head) {
                         heap.push(Reverse((fi.best + 1, fi.head)));
                     }
@@ -5645,7 +5626,7 @@ impl Store {
                     }
                     member_h[i][j] = Some((hgt, k));
                     reached[i] += 1;
-                    if reached[i] == brk!("thr_first_height" => 1; open[i].1) {
+                    if reached[i] == open[i].1 {
                         heap.push(Reverse((hgt, QNode::Cell(i))));
                     }
                     continue;
@@ -6123,9 +6104,6 @@ fn run_in(idx: &mut Runs, rel: Sym, persp: Sym) -> &mut KeyRun {
 /// the count of columns, a key from a small table of constants (a field name) was taken over the node beside it.
 fn narrower(bp: &ArgIndex, mask: u32) -> Option<u32> {
     let sub = bp.iter().filter(|(m, _)| *m & mask == **m);
-    if crate::brk!("narrower_by_columns" => true; false) {
-        return sub.map(|(m, _)| *m).max_by_key(|m| (m.count_ones(), *m));
-    }
     sub.max_by_key(|(m, ix)| (ix.keys(), m.count_ones(), **m)).map(|(m, _)| *m)
 }
 

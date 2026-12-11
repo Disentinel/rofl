@@ -227,7 +227,7 @@ impl Eval {
         }
         if let Some((l, d, cases, _)) = self.by_parts(t) {
             let at = labels.iter().position(|x| *x == l)?;
-            let hit = cases.iter().find(|(k, _)| brk!("label_correlation_lost" => false; self.case_matches(*k, labels, rg, at)));
+            let hit = cases.iter().find(|(k, _)| self.case_matches(*k, labels, rg, at));
             return self.inst(hit.map_or(d, |(_, v)| *v), labels, rg);
         }
         Some(t)
@@ -258,11 +258,9 @@ impl Eval {
                 }
             }
             // a labeled unknown anywhere in the tuple: it is not there where the label is a value it is known not to be
-            if brk!("label_ex_elsewhere_ignored" => false; true) {
-                for u in self.tuple_unks(p) {
-                    if self.inst(u, labels, rg).is_none() {
-                        continue 'p;
-                    }
+            for u in self.tuple_unks(p) {
+                if self.inst(u, labels, rg).is_none() {
+                    continue 'p;
                 }
             }
             let mut pr: Vec<Term> = Vec::with_capacity(p.sproj.len());
@@ -322,7 +320,7 @@ impl Eval {
     /// and rest on labels alone; `param` is a quantile's percent or a rank's subject.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn region_decide(&mut self, op: AggOp, param: Result<Option<Val>, Sym>, a: &Agg, gkey: &[Term], projs: &[&[Term]], vals: &[Term], mine: &[&Possible]) -> Regions {
-        let holistic = brk!("label_holistic_off" => false; matches!(op, AggOp::Median | AggOp::Quantile | AggOp::Rank));
+        let holistic = matches!(op, AggOp::Median | AggOp::Quantile | AggOp::Rank);
         let Ok(param) = param else { return Regions::No };
         if !(matches!(op, AggOp::Count | AggOp::Sum | AggOp::Min | AggOp::Max | AggOp::Or | AggOp::And) || holistic) || a.rank_tuple() || mine.is_empty() || !mine.iter().all(|p| self.region_ok(p)) {
             return Regions::No;
@@ -335,10 +333,8 @@ impl Eval {
             for t in occs {
                 self.names_in(t, &mut labels, &mut consts);
             }
-            if brk!("label_known_apart" => false; true) {
-                self.proj_consts(p, projs, &mut consts);
-                self.proj_consts(p, &others, &mut consts);
-            }
+            self.proj_consts(p, projs, &mut consts);
+            self.proj_consts(p, &others, &mut consts);
         }
         if labels.is_empty() {
             return Regions::No;
@@ -357,7 +353,7 @@ impl Eval {
             return Regions::No;
         }
         let n = Self::count_regions(labels.len(), consts.len());
-        if n > LABEL_REGIONS && brk!("label_cap_ignored" => false; true) {
+        if n > LABEL_REGIONS {
             return Regions::Capped(n);
         }
         let regs = Self::region_list(labels.len(), &consts);

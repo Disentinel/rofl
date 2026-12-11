@@ -17,7 +17,7 @@ use super::*;
 impl Eval {
     /// Is a firing of `rel` noted and not written? Not where a rule reads its rows.
     pub(super) fn defers(&self, rel: Sym) -> bool {
-        brk!("prov_reader_deferred" => self.prov.lazy; self.prov.lazy && !self.prov.prov_eager.contains(&rel))
+        self.prov.lazy && !self.prov.prov_eager.contains(&rel)
     }
 
     /// Write every row noted and not written, `derived_by` and `asserted_by`. Idempotent; the world is then as the
@@ -53,7 +53,7 @@ impl Eval {
         notes.sort_unstable();
         notes.dedup();
         for (id, rule, tick) in notes {
-            if brk!("prov_settle_keeps_dead" => false; !self.store.alive(id) || !self.store.fired_by(id, rule)) {
+            if !self.store.alive(id) || !self.store.fired_by(id, rule) {
                 continue;
             }
             let rec = self.store.rec(id);
@@ -68,7 +68,7 @@ impl Eval {
     /// rows of the firings noted and not yet written among them, so the state of
     /// a lazy world is the state of the eager one.
     pub fn canonical_state(&mut self) -> String {
-        brk!("prov_state_unsettled" => (); self.settle_provenance());
+        self.settle_provenance();
         self.store.canonical_state(&self.h)
     }
 
@@ -155,7 +155,7 @@ impl LatticeState {
                 if l.rel != v.derived_by {
                     continue;
                 }
-                let TermK::Func(i) = l.args.first()?.kind() else { return brk!("prov_variable_reader_lazy" => Some(HashSet::new()); None) };
+                let TermK::Func(i) = l.args.first()?.kind() else { return None };
                 if h.fname(i) != v.s_fact {
                     return None;
                 }

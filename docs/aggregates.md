@@ -897,7 +897,7 @@ integer, one group of two holed, and a conclusion that holds by a rule a
 stratum higher, each read by a median, quantile, rank or count) and
 agg-holistic-scale.rofl (a rank per member and a quantile at every percent
 over one group of 2 000 values, which the default space wall cut when each
-subject stored its own group: `hol_unshared`).
+subject stored its own group).
 
 **Cost.** A group is solved, stored and sorted once per correlation less the
 percent or subject: n members and n log n. A rank asked per member

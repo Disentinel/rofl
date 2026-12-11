@@ -120,7 +120,17 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     let cause: HashSet<(Val, &str)> = holes.iter().map(|(t, c)| (*t, c.as_str())).collect();
     let onto_cell = |t: Val, c: &str| is(t, "$rule") && by.get(&t).is_some_and(|n| n.iter().any(|x| (is(*x, "$lattice") || is(*x, "$cell")) && cause.contains(&(*x, c))));
-    let roots = sorted(holes.iter().filter(|(t, c)| crate::shrug::reason_of(c) != Some("inherited") && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
+    // a hole a tick before left on what it staged here: its root is in that tick, and what it left unknown here rests on it
+    let staged = |t: Val| -> Option<(i64, Val)> {
+        let Some(val::Entry::Func(n, a)) = d.get(t) else { return None };
+        if d.text(n).as_deref() != Some("$next") || a.len() != 4 || by.contains_key(&t) {
+            return None;
+        }
+        let rel = format!("{}[{}]", d.text(a[0])?, d.text(a[1])?);
+        Some((val::as_int(a[2])?, target(&rel, &crate::mesh::label::unlist(a[3]))))
+    };
+    let staged_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter_map(|(t, _)| staged(*t).map(|(_, x)| (x, *t))).collect();
+    let roots = sorted(holes.iter().filter(|(t, c)| (crate::shrug::reason_of(c) != Some("inherited") || staged(*t).is_some()) && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
     let from_all = d.func(d.atom("from"), &[list(&roots)]);
     let internal = |x: Val| -> Option<String> {
         let Some(val::Entry::Func(n, _)) = d.get(x) else { return None };
@@ -133,9 +143,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let of = |name: &str| -> HashSet<usize> { prog.rels.iter().enumerate().filter(|(_, r)| r.name.split('[').next() == Some(name)).map(|(i, _)| i).collect() };
         // a relation a child evaluation made (`p$wfs`) rests on what its own relation does
         let mut seen = of(name);
-        if seen.is_empty() {
-            seen = of(name.split('$').next().unwrap_or(name));
-        }
+        seen.extend(of(name.split('$').next().unwrap_or(name)));
         let mut todo: Vec<usize> = seen.iter().copied().collect();
         // the nearest faults: layer by layer back from the relation, the first layer that meets one
         while !todo.is_empty() {
@@ -162,25 +170,69 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             if !met.is_empty() {
                 return met;
             }
-            todo = next.into_iter().filter(|x| seen.insert(*x)).collect();
+            // a relation a child evaluation made is filled by the rules of its own relation
+            let base: Vec<usize> = next.iter().filter_map(|x| prog.rels[*x].name.split_once('$')).flat_map(|(b, _)| of(b)).collect();
+            todo = next.into_iter().chain(base).filter(|x| seen.insert(*x)).collect();
         }
         Vec::new()
     };
+    // the atoms the alternating fixpoint left undefined: a root of what rests on them
+    let paradox: HashSet<Val> = prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("unknown[") && r.arity == 1).flat_map(|(i, r)| {
+        let book = r.name.trim_start_matches("unknown[").trim_end_matches(']');
+        results[i].2.iter().filter(|v| undefined.contains(&(r.name.clone(), **v))).map(move |v| in_book(book, *v))
+    }).collect();
+    let held: HashSet<Val> = holes.iter().map(|(t, _)| *t).collect();
+    // a lattice's row left unknown rests on what its cell does
+    let cell_of: crate::mesh::HashMap<Val, Val> = unk.iter().filter_map(|(rel, rows)| {
+        let r = &prog.rels[*rel];
+        match (&r.lat, r.own) {
+            (Some(_), Some(k)) if r.arity > 0 => Some(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (target(&r.name, row), crate::mesh::eval::lattice_term(&r.name, &row[..k]))).filter(|(_, c)| held.contains(c) && (by.contains_key(c) || roots.contains(c))).collect::<Vec<_>>()),
+            _ => None,
+        }
+    }).flatten().collect();
+    // a tuple the world below left out: the hole that names it there
+    let below_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter(|(_, c)| c == "left_out_below").filter_map(|(t, _)| match d.get(*t) {
+        Some(val::Entry::Func(f, a)) if d.text(f).as_deref() == Some("$below") && a.len() == 3 && a[1] != d.atom("$any") => {
+            Some((target(&format!("{}[{}]", d.text(a[0])?, d.text(a[1])?), &crate::mesh::label::unlist(a[2])), *t))
+        }
+        _ => None,
+    }).collect();
+    let unwfs = |x: Val| -> Option<Val> {
+        match d.get(x) {
+            Some(val::Entry::Func(n, a)) => Some(d.func(d.atom(d.text(n)?.strip_suffix("$wfs")?), &a)),
+            Some(val::Entry::Atom(t)) => Some(d.atom(t.strip_suffix("$wfs")?)),
+            _ => None,
+        }
+    };
     // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
-        if !by.contains_key(&n) {
+        if brk!("shrug_edges_off" => true; false) {
             return from_all;
+        }
+        // a node no edge reached (an atom the alternating fixpoint left unknown): the nearest faults its relation rests on
+        if !by.contains_key(&n) && !cell_of.contains_key(&n) {
+            let name = match d.get(n) {
+                Some(val::Entry::Func(f, _)) => d.text(f),
+                _ => d.text(n),
+            };
+            let near = name.map(|x| rests_on(&x)).unwrap_or_default();
+            return if near.is_empty() { from_all } else { d.func(d.atom("from"), &[list(&sorted(near))]) };
         }
         let mut seen = HashSet::from_iter([n]);
         let mut todo = vec![n];
         let mut sinks = Vec::new();
         while let Some(x) = todo.pop() {
             // a hole of a reason of its own is a root, whatever it rests on in turn
-            if x != n && roots.contains(&x) {
+            if x != n && (roots.contains(&x) || paradox.contains(&x)) {
                 sinks.push(x);
                 continue;
             }
-            match by.get(&x) {
+            // what a negation read of an undefined atom: the atom
+            if let Some(a) = unwfs(x).filter(|a| paradox.contains(a)) {
+                sinks.push(a);
+                continue;
+            }
+            match by.get(&x).map(Vec::as_slice).or_else(|| cell_of.get(&x).map(std::slice::from_ref)) {
                 Some(next) => {
                     for y in next {
                         if seen.insert(*y) {
@@ -191,7 +243,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
                 // a row of a relation the engine made for itself is no root of its own: the faults of the rules
                 // it rests on are
                 None if internal(x).is_some() => sinks.extend(rests_on(&internal(x).unwrap())),
-                None => sinks.push(x),
+                None => sinks.push(staged_of.get(&x).or(below_of.get(&x)).copied().unwrap_or(x)),
             }
         }
         if sinks.is_empty() {
@@ -202,7 +254,12 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     for (t, c) in &holes {
         let Some(reason) = crate::shrug::reason_of(c) else { continue };
         let meta = match reason {
-            "inherited" => from_of(*t),
+            "inherited" => match staged(*t) {
+                Some((at, _)) => d.func(d.atom("earlier"), &[val::int(at - 1)]),
+                // what the world below left out: the cycle or the hole it rests on is that world's
+                None if is(*t, "$below") => d.atom("below"),
+                None => from_of(*t),
+            },
             "budget" if c == "regions_capped" => d.func(d.atom("spent"), &[d.atom("regions"), val::int(prog.regions_capped.lock().unwrap().get(t).copied().unwrap_or(0)), val::int(crate::mesh::label::LABEL_REGIONS)]),
             "budget" if c == "memory_exhausted" => {
                 use std::sync::atomic::Ordering::Relaxed;
@@ -233,7 +290,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         let book = r.name.trim_start_matches("unknown[").trim_end_matches(']');
         for v in results[i].2.iter() {
             let t = in_book(book, *v);
-            let row = if undefined.contains(&(r.name.clone(), *v)) {
+            let row = if below_of.contains_key(&t) {
+                [t, d.atom("paradox"), d.atom("below")]
+            } else if undefined.contains(&(r.name.clone(), *v)) || brk!("shrug_given_off" => true; false) {
                 // the relations of the negative cycles the atom's relation rests on
                 let rel = match d.get(*v) {
                     Some(val::Entry::Func(n, _)) => d.text(n).unwrap_or_default(),
@@ -264,7 +323,6 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         }
     }
     // a lattice's cell left unknown is withdrawn
-    let held: HashSet<Val> = holes.iter().map(|(t, _)| *t).collect();
     let mut cells: Vec<(Val, Val)> = Vec::new();
     for (rel, rows) in unk {
         let r = &prog.rels[*rel];
@@ -275,10 +333,19 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     for (c, t) in cells {
         out.push([c, inherited, from_of(t)]);
     }
-    for t in sorted(tuples).into_iter().filter(|t| !decided.contains(t)) {
+    // (an atom of a relation the alternating fixpoint made for itself is none of the world's)
+    let made = |t: &Val| {
+        let mut s = String::new();
+        d.show(*t, &mut s);
+        s.contains("$wfs")
+    };
+    for t in sorted(tuples).into_iter().filter(|t| !decided.contains(t) && !made(t)) {
         out.push([t, inherited, from_of(t)]);
     }
     out.extend(unknown_rows);
+    if brk!("shrug_rows_off" => true; false) {
+        return Vec::new();
+    }
     let mut seen = HashSet::default();
     out.into_iter().filter(|r| seen.insert(*r)).flatten().collect()
 }

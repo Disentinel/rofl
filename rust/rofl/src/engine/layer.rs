@@ -298,7 +298,7 @@ impl Eval {
         // change reaches is set apart with what reads it, and evaluated again after the delta, as what a hole may move
         let reached = self.grow(from, fresh);
         let hit: HashSet<Sym> = self.ds.comps.iter().filter(|c| c.rels.iter().any(|r| reached.contains(r))).flat_map(|c| c.rels.iter().copied()).collect();
-        if !hit.is_empty() && brk!("ds_comp_kept_in_delta" => false; true) {
+        if !hit.is_empty() {
             cone.extend(self.grow(&hit, &HashSet::new()));
         }
         if cone.is_empty() {

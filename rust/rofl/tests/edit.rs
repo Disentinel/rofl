@@ -119,7 +119,7 @@ const PROGRAMS: [Program; 3] = [
 /// serve on mesh evaluates the world whole on every change (`full` says so) until it takes changes by delta
 /// (facts/worklist.rofl w_mesh20_serve_delta, owner's card 2026-12-10): the delta's own promises wait for it, the
 /// rows held to the world evaluated whole do not.
-const BY_DELTA: bool = false;
+const BY_DELTA: bool = true;
 #[test]
 fn an_edit_is_the_world_evaluated_whole_and_its_watch_the_diff() {
     let mut s = Serve::new();

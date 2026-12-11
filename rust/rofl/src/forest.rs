@@ -409,7 +409,7 @@ impl Forest {
                     let p = self.parent[v as usize];
                     parents.insert(p);
                     let e = (self.nodes[p as usize], self.nodes[v as usize]);
-                    if !out.contains(&(e.0.bits(), e.1.bits())) || brk!("vclosure_removed_edge_kept" => true; false) {
+                    if !out.contains(&(e.0.bits(), e.1.bits())) {
                         stand.push(e);
                     }
                 }
@@ -499,7 +499,7 @@ impl Forest {
         match (self.at(a), self.at(d)) {
             (Some(a), Some(d)) => {
                 let (pa, pd) = (self.pre[a as usize], self.pre[d as usize]);
-                brk!("vclosure_nonstrict" => pa <= pd; pa < pd) && pd < self.end[a as usize]
+                (pa < pd) && pd < self.end[a as usize]
             }
             _ => false,
         }
@@ -569,7 +569,7 @@ impl Forest {
             }
             return;
         }
-        for _ in 0..self.depth[v as usize].saturating_sub(brk!("vclosure_ancestors_short" => 1; 0)) {
+        for _ in 0..self.depth[v as usize] {
             v = self.parent[v as usize];
             out.push(self.nodes[v as usize]);
         }
@@ -595,7 +595,7 @@ impl Forest {
             }
             return;
         }
-        let (lo, hi) = (self.pre[v as usize] + brk!("vclosure_nonstrict" => 0; 1), self.end[v as usize] - brk!("vclosure_descendants_short" => 1; 0));
+        let (lo, hi) = (self.pre[v as usize] + 1, self.end[v as usize]);
         out.extend(self.order[lo as usize..hi.max(lo) as usize].iter().map(|x| self.nodes[*x as usize]));
     }
 
