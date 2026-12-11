@@ -131,20 +131,6 @@ struct Ends {
     funcs: usize,
     by_name: Slots,
     by_func: Slots,
-    /// what the files at its path hold: the base's names, terms and sum, and how many of those appended in memory
-    /// its log holds besides (`Dict::keep`)
-    disk: Option<Disk>,
-}
-
-#[derive(Clone, Copy)]
-struct Disk {
-    names: u32,
-    funcs: u32,
-    sum: u64,
-    /// the names and terms the base and the log hold
-    logged: (u32, u32),
-    /// the log's length in bytes
-    log: u64,
 }
 
 /// Names and terms numbered below `Base::names` and `Base::funcs`: the dictionary a file holds, read where it lies,
@@ -270,10 +256,6 @@ impl Dict {
         e.by_func.put(h, k, |k| self.func_hash_of(k));
         k
     }
-
-
-
-
 }
 
 /// What one heap has seen of the dictionary, found without its lock.
@@ -309,10 +291,4 @@ impl Seen {
         self.funcs.put(h, k, |k| d.func_hash_of(k));
         k
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
 }

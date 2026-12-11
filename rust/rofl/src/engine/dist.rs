@@ -26,65 +26,15 @@ pub trait Exchange: Send + Sync {
 
 #[derive(Clone)]
 pub struct Dist {
-    /// the edges made here of a closure held in parts whose ends fall to two nodes
-    pub(super) crossed: u64,
-    /// some node made such an edge, as the last meeting found: every closure's tree is then held whole
-    pub(super) trees_whole: bool,
-    crossed_any: bool,
-    /// the trees went whole at the last meeting: their readers fire again over them once the edges came
-    pub(super) refire: bool,
-    /// of each order begun on every node for the news met here: the news it was begun for, and the firings that came
-    /// back to read them; the news go with it where they are fewer than what came back
-    pub(super) begun: FxMap<((u32, u32), u16), (u64, u64)>,
     pub node: u32,
     pub n: u32,
     pub run: String,
     pub ex: std::sync::Arc<dyn Exchange>,
-    pub(super) part: Part,
-    digest: u64,
-    /// the pages given to each node, all phases
-    seq: Vec<u64>,
-    /// the phase, and in it the pages given to each node and taken of each, and what the last word said of them
-    phase: u64,
-    given: Vec<u64>,
-    taken: Vec<u64>,
-    said_at: Option<(Vec<u64>, Vec<u64>, u64)>,
-    word: u64,
-    /// pages come of later phases, by node
-    later: Vec<std::collections::VecDeque<Vec<u8>>>,
-    link: Option<std::sync::Arc<Link>>,
     pub said: Said,
-    pub(super) began: Option<std::time::Instant>,
     /// The relations the question reads, which node 0 holds whole to answer it; none, every relation
     pub answer: Option<Vec<String>>,
-    /// what the next page to each node takes: facts, each with the holders it still goes to (`FILL`: a fact of a page
-    /// that node asked for), and firings to go on there
-    out: Vec<Vec<(FactId, u64)>>,
-    out_c: Vec<(Vec<Carry>, Vec<Option<Term>>)>,
-    /// the firings the others sent here, to go on, their slots one after the other
-    pub(super) came: (Vec<Carry>, Vec<Option<Term>>),
     /// where each node loaded only its own files: which node loads each, and the given facts it gives the others
     pub files: Option<Files>,
-    /// the facts taken are given ones, of files another node loaded
-    pub(super) take_given: bool,
-    /// PAGES GIVEN: a firing that reads a page another node holds is sent on to it; once a node has sent on as many
-    /// firings to read a page as it has facts (`hot`), the page is given to it with every fact under it, and from then
-    /// on every fact that comes to it, as the node that holds it sends each new one on to the nodes it gave it
-    /// (`subs`). The pages this node was given, as `page_key`s
-    pub(super) cached: FxSet<u64>,
-    /// the pages given each node
-    answers: Vec<Vec<(Sym, u8, Term)>>,
-    /// the pages due to the others (`hot`), and the pages given this node, taken
-    pub(super) asked_in: Vec<(u32, Sym, u8, Term)>,
-    pub(super) answered_in: Vec<(Sym, u8, Term)>,
-    /// of the pages this node holds, the nodes that asked for them, by the page; and the relations of those
-    pub(super) subs: FxMap<(Sym, u8, Term), u64>,
-    /// the firings each node sent on to read a page held here: once they are as many as its facts, the page is given
-    pub(super) hot: FxMap<((Sym, u8, Term), u32), u32>,
-    pub(super) subs_rel: FxSet<Sym>,
-    /// the facts taken that go on, each with the holders it still goes to; and those that came of a page asked
-    pub(super) todo_in: FxMap<FactId, u64>,
-    pub(super) fill_in: FxSet<FactId>,
 }
 
 /// THE FILES SPLIT: every node loads the core (the model, the facts that name no one file) alike, then only the files
@@ -92,9 +42,6 @@ pub struct Dist {
 /// after the core, and travels by its content.
 #[derive(Clone, Default)]
 pub struct Files {
-    pub(super) node_of: std::sync::Arc<FxMap<Box<str>, u32>>,
-    /// the relations a file has facts of: held by their keys, not whole
-    pub(super) rels: FxSet<Box<str>>,
     s0: Sym,
     f0: u32,
     /// the first of this node's own files' facts
@@ -117,8 +64,7 @@ impl Files {
             }
         }
         mine.sort_unstable();
-        let rels = files.iter().flat_map(|f| f.2.iter().map(|r| r.clone().into_boxed_str())).collect();
-        (Files { node_of: std::sync::Arc::new(node_of), rels, ..Files::default() }, mine)
+        (Files { ..Files::default() }, mine)
     }
 
     /// The core is loaded: what is made from here on is this node's own.
@@ -129,52 +75,12 @@ impl Files {
     }
 }
 
-/// A firing sent to go on at another node: its rule (component, place), its order and step, and where the slots
-/// bound stand among those of the firings it came with.
-#[derive(Clone)]
-pub(super) struct Carry {
-    pub(super) rule: (u32, u32),
-    pub(super) ord: u16,
-    pub(super) pos: u16,
-    pub(super) slots: (u32, u32),
-    pub(super) tag: Tag,
-    /// a firing begun here for news another node met, sent with them: the news it reads here
-    pub(super) news: Option<Vec<FactId>>,
-    /// or the keys of those news, by the mask its news step asks them by: a firing whose key is none of them ends here
-    pub(super) sieve: Option<Sieve>,
-    /// the node that sent it on
-    pub(super) from: u32,
-}
-
-/// The keys of a round's news, in order.
-pub(super) type Sieve = std::sync::Arc<[u64]>;
-
-impl Carry {
-}
-
 /// The node and round whose news a firing meets: a firing begun where other premises are fewer than the news goes
 /// back to the node that met them, and reads the news of that round.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Tag {
     pub(super) node: u32,
     pub(super) round: u32,
-}
-
-/// The threads that give this node's pages and take the others': one gives in order, one per node takes its pages in
-/// order as they appear.
-struct Link {
-    ex: std::sync::Arc<dyn Exchange>,
-    out: std::sync::Mutex<std::sync::mpsc::Sender<(String, Vec<u8>)>>,
-    inbox: std::sync::Mutex<std::sync::mpsc::Receiver<(u32, Vec<u8>)>>,
-    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    fault: std::sync::Arc<std::sync::Mutex<Option<String>>>,
-}
-
-impl Drop for Link {
-    fn drop(&mut self) {
-        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
-        self.ex.close();
-    }
 }
 
 /// What the exchanges cost, said at the end of a run.
@@ -199,47 +105,6 @@ pub struct Said {
     pub pass_ms: u64,
 }
 
-/// Where a relation's facts are held: by the values at `pos` (places of its pattern, 1 its first argument), the first
-/// saying the node that meets a fact as news; on every node; and on node 0 too, which answers the question.
-#[derive(Clone, Default, Debug)]
-pub(super) struct Route {
-    pub(super) pos: Vec<u8>,
-    pub(super) all: bool,
-    pub(super) zero: bool,
-    /// the edges or condition of a closure held in parts
-    pub(super) tree: bool,
-}
-
-/// Which node holds and meets what: a fact by the values its rules ask it by, a rule nothing splits by its name.
-#[derive(Clone)]
-pub(super) struct Part {
-    pub(super) node: u32,
-    pub(super) n: u32,
-    /// the names and functors below these were made before the pass, alike on every node
-    s0: Sym,
-    f0: u32,
-    pub(super) routes: std::sync::Arc<FxMap<Sym, Route>>,
-    /// node 0 holds every relation: the question reads them all
-    zero_all: bool,
-    /// the node each name made before the pass falls to, `BY_FILE` where its file placed it
-    place: std::sync::Arc<Vec<u32>>,
-    /// where the files are split, the node each falls to
-    files: std::sync::Arc<FxMap<Box<str>, u32>>,
-}
-
-impl Part {
-
-
-
-
-
-
-
-
-
-
-}
-
 impl Dist {
     pub fn new(node: u32, n: u32, run: String, ex: std::sync::Arc<dyn Exchange>) -> Dist {
         Dist {
@@ -247,53 +112,10 @@ impl Dist {
             n,
             run,
             ex,
-            part: Part { node, n, s0: 0, f0: 0, routes: Default::default(), zero_all: false, place: Default::default(), files: Default::default() },
-            digest: 0,
-            seq: vec![0; n as usize],
-            phase: 0,
-            given: vec![0; n as usize],
-            taken: vec![0; n as usize],
-            said_at: None,
-            word: 0,
-            later: vec![Default::default(); n as usize],
-            link: None,
             said: Said::default(),
-            began: None,
             answer: None,
-            out: vec![Vec::new(); n as usize],
-            out_c: vec![(Vec::new(), Vec::new()); n as usize],
-            came: (Vec::new(), Vec::new()),
-            crossed: 0,
-            trees_whole: false,
-            crossed_any: false,
-            refire: false,
-            begun: FxMap::default(),
             files: None,
-            take_given: false,
-            cached: FxSet::default(),
-            answers: vec![Vec::new(); n as usize],
-            asked_in: Vec::new(),
-            answered_in: Vec::new(),
-            subs: FxMap::default(),
-            hot: FxMap::default(),
-            subs_rel: FxSet::default(),
-            todo_in: FxMap::default(),
-            fill_in: FxSet::default(),
         }
     }
-
-
-
-
-
-
-}
-
-impl Eval {
-
-}
-
-impl Dist {
-
 }
 

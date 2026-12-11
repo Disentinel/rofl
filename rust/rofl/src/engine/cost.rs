@@ -63,7 +63,6 @@ pub struct CostState {
     /// The steps of the budget each rule's firings took, its own (a firing inside it keeps its own), and the steps
     /// given to a rule so far: what a wall's steps went to.
     pub steps_by_rule: FxMap<Sym, u64>,
-    pub(super) steps_given: i64,
     /// Firings solved delta-first.
     pub delta_by_rule: FxMap<Sym, u64>,
     /// The place of each rule's firing over the whole store in the run's sequence of them, from 1: a relation a
@@ -91,14 +90,10 @@ impl Default for CostState {
             prem_cost: FxMap::default(), prem_cost_at: FxMap::default(), read_rows: 0, widest: Widest::default(), wide_floor: 0,
             read_by_rule: FxMap::default(), hot_read: 1, hot_given: false, top_read: 0, on_hot: None, hot_said: Vec::new(),
             argm_by_rule: FxMap::default(), ns_by_rule: FxMap::default(), fires_by_rule: FxMap::default(),
-            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), steps_given: 0, delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
+            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
             mem: MemPeak::default(),
         }
     }
-}
-
-impl CostState {
-
 }
 
 pub struct Mark {
@@ -162,9 +157,6 @@ pub struct PremSaid {
     pub met: u64,
     pub widest: usize,
     pub bound: String,
-}
-
-impl Hot {
 }
 
 pub(super) fn prem_key(b: &BodyElem) -> Option<u64> {
@@ -248,7 +240,6 @@ impl Eval {
         }
         self.cost.hot_said.push(said);
     }
-
 
     fn bound_text(&self, l: &Lit, at: &[Term]) -> String {
         let mut bound: Vec<String> = Vec::new();
@@ -368,7 +359,6 @@ impl Eval {
         out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
         out
     }
-
 }
 
 /// The relations the profile writes, all in the book `profile`; a rule that reads one of them asks for the profile.
@@ -433,7 +423,6 @@ impl Eval {
             }
         }
     }
-
 
     pub fn profile_wanted(&mut self) -> bool {
         let p = self.h.intern("profile");
@@ -536,26 +525,6 @@ impl Eval {
                     let _ = writeln!(out, "width_at[profile]({id}, {at}, {}, {}).", i + 1, c.rows_in);
                 }
             }
-        }
-        // the orders the planner solved in, by rule and news position, in written positions: from a plan fact or greedy
-        let mut orders: Vec<(String, usize, Vec<usize>, bool)> = Vec::new();
-        for (&(rid, at), slot) in self.add.delta_plans.iter() {
-            let super::joinplan::Slot::Plan(p) = slot else { continue };
-            let Some(r) = self.rules.iter().find(|r| r.id == rid) else { continue };
-            let at = match at {
-                a if a == usize::MAX >> 1 => Some(0),
-                a if a & (1 << 62) != 0 => None,
-                a => self.written_pos(r, a),
-            };
-            let ks: Option<Vec<usize>> = p.perm.iter().map(|&j| self.written_pos(r, j)).collect();
-            if let (Some(at), Some(ks)) = (at, ks) {
-                orders.push((self.h.name(rid).to_string(), at, ks, p.given));
-            }
-        }
-        orders.sort_by(|a, b| cmp_js(&a.0, &b.0).then(a.1.cmp(&b.1)));
-        for (id, at, ks, given) in orders {
-            let list = ks.iter().rev().fold("$nil".to_string(), |t, k| format!("$cons({k}, {t})"));
-            let _ = writeln!(out, "order[profile]({id}, {at}, {list}, {}).", if given { "plan" } else { "greedy" });
         }
         let mut census: Vec<(String, String, Sym, Sym, usize, usize, usize)> = self
             .store
@@ -729,7 +698,6 @@ impl Eval {
 }
 
 impl CostState {
-
     /// Premise `b` of rule `rid` about to be solved: what its cost is measured from.
     #[inline(never)]
     pub(super) fn cost_mark(&mut self, rid: Option<Sym>, at: Option<u64>, b: &BodyElem) -> Option<Mark> {
@@ -819,5 +787,4 @@ pub fn resident_peak() -> Option<i64> {
     #[cfg(not(unix))]
     None
 }
-
 

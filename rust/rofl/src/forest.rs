@@ -598,9 +598,6 @@ impl Forest {
         }
     }
 
-
-
-
     pub fn bytes(&self) -> usize {
         self.graph.as_ref().map_or(0, |g| g.bytes()) + self.near.as_ref().map_or(0, |n| n.len() * 4) + self.nodes.len() * (8 + 4 * 5 + 16) + self.order.len() * 4
     }

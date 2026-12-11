@@ -37,8 +37,6 @@
 //! dominance reached, a staged fact two firings reach, a world that keeps no
 //! witness beyond the monotone part, and for added rules a program whose
 //! preparation moves more than the rules it runs.
-use super::meter::{self, Count};
-use crate::store::Prem;
 use super::*;
 
 /// What an addition did.
@@ -243,7 +241,7 @@ impl Eval {
 
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
-    pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
+    pub fn add_delta(&mut self, _added: &[FactId], _new_rules: &[Sym], _called: &[Sym]) -> Result<AddDelta, String> {
         // (on mesh the world is evaluated again, by delta from what mesh kept of it; what refuses the addition still
         // refuses it, and says so)
         if let Err(h) = self.check_wants() {
@@ -313,14 +311,6 @@ impl Eval {
         self.mesh_change()
     }
 
-
-
-
-
-
-
-
-
     /// The recorded heights of facts put alive since they were made are forgotten, and found again from their
     /// firings (`Store::heights_of_ids`).
     pub fn heights_settle(&mut self) {
@@ -341,46 +331,9 @@ impl Eval {
         self.store.heights_by_id(&mut self.heights_rec);
         self.store.born.get_or_insert_with(Vec::new);
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 
-
 impl LatticeState {
-
     /// The cells of the order lattices stand in the store at their values, closed, and the values they replaced stand as ghosts, as the evaluation left them. A
     /// lattice of dominance or a join keeps more than that, and is restored from what was kept with it (`latkept.rs`).
     fn restore_lattices(&mut self, h: &Heap, store: &mut Store, kept: Vec<super::Tok>) -> bool {
@@ -412,5 +365,4 @@ impl LatticeState {
         true
     }
 }
-
 

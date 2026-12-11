@@ -25,8 +25,6 @@ use std::path::{Path, PathBuf};
 
 const BUDGET: i64 = 200_000_000;
 
-
-
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -426,28 +424,6 @@ fn fresh(program: &str, loaded: &BTreeSet<String>, asserted: &BTreeSet<String>) 
     s
 }
 
-/// `cell-key id` of every member of a count or sum cell in a state.
-fn member_ids(state: &str) -> BTreeSet<String> {
-    let mut invertible: BTreeSet<&str> = BTreeSet::new();
-    let mut out = BTreeSet::new();
-    for l in state.lines() {
-        if let Some(rest) = l.strip_prefix("cell ") {
-            if rest.contains(" alg=invertible") {
-                invertible.insert(rest.split(' ').next().unwrap());
-            }
-        } else if let Some(rest) = l.strip_prefix("mem ") {
-            let mut it = rest.split(' ');
-            let key = it.next().unwrap();
-            if invertible.contains(key) {
-                if let Some(id) = it.nth(1) {
-                    out.insert(format!("{key} {id}"));
-                }
-            }
-        }
-    }
-    out
-}
-
 /// The state without `evaluated_again`, the record of how the world was brought up to date, which a fresh world has
 /// no reason to hold.
 fn without_record(state: &str) -> String {
@@ -607,14 +583,8 @@ fn differential(program: &str, gen: Gen, seed: u64, start: usize, steps: usize, 
         } else {
             let f = present[r.below(present.len() as u64) as usize].clone();
             log.push(format!("retract {f}"));
-            let before = member_ids(&state(&mut s));
-            let mut by_delta = false;
-            let mut stacked = false;
             match s.retract_delta(&f).unwrap_or_else(|e| panic!("{f}: {e}")) {
                 Retraction::Delta(d) => {
-                    by_delta = true;
-                    // (a component set apart is evaluated again after the delta, and seals its cells as an evaluation does)
-                    stacked = d.stacked_rules > 0 || d.set.as_ref().is_some_and(|a| a.stacked_rules > 0 || a.holed > 0);
                     st.delta += 1;
                     st.sum.take(&d);
                 }
@@ -631,10 +601,6 @@ fn differential(program: &str, gen: Gen, seed: u64, start: usize, steps: usize, 
             loaded.remove(&f);
             asserted.remove(&f);
             st.retracts += 1;
-            // a member that survives a retraction is the same id, wherever it sits now; an evaluation again may seal cells of its own
-            let after = member_ids(&state(&mut s));
-            let new: Vec<&String> = after.difference(&before).collect();
-            // (a rule that reads what changed is sealed again: a cell it reads may have risen into a group it did not have)
         }
         if (step + 1) % every != 0 {
             continue;
@@ -751,7 +717,7 @@ pair(G) :- grp(G), not sale(_, G, 1).
 
 #[test]
 fn a_threshold_that_reads_what_changed_is_read_again_whole() {
-    let all = sweep(THRESHOLDS, fact_plain, 1..=12, 10, 40);
+    sweep(THRESHOLDS, fact_plain, 1..=12, 10, 40);
 }
 
 /// Facts staged `@next` from what changed: a cell's conclusion, the fact itself, a count of it, a negation that
@@ -777,12 +743,12 @@ seen(G)@next :- sale(_, G, _).
 
 #[test]
 fn what_is_staged_from_what_changed_is_staged_again() {
-    let all = sweep(STAGED, fact_plain, 1..=12, 10, 40);
+    sweep(STAGED, fact_plain, 1..=12, 10, 40);
 }
 
 #[test]
 fn a_staged_fact_with_two_firings_is_evaluated_again_by_name() {
-    let all = sweep(STAGED_TWICE, fact_plain, 1..=8, 8, 40);
+    sweep(STAGED_TWICE, fact_plain, 1..=8, 8, 40);
 }
 
 /// A spreadsheet, a component the relations refuse and the data does not: ranges only over the cells before
@@ -820,7 +786,7 @@ fn fact_sheet(r: &mut Rng) -> String {
 
 #[test]
 fn a_component_stratified_by_its_data_is_run_again_whole() {
-    let all = sweep(SHEET, fact_sheet, 1..=10, 12, 40);
+    sweep(SHEET, fact_sheet, 1..=10, 12, 40);
 }
 
 /// Two sheets that read each other's results (the second reads the first's, so it runs after it), and what
@@ -872,7 +838,7 @@ fn fact_sheets(r: &mut Rng) -> String {
 
 #[test]
 fn two_components_and_what_reads_them_are_run_again_where_they_changed() {
-    let all = sweep(SHEETS, fact_sheets, 1..=12, 14, 40);
+    sweep(SHEETS, fact_sheets, 1..=12, 14, 40);
 }
 
 /// Rules answered on demand (a relation no premise range-restricts is unfolded at each call, and a fact is made
@@ -903,7 +869,7 @@ fn fact_demand(r: &mut Rng) -> String {
 
 #[test]
 fn a_rule_answered_on_demand_and_its_callers_are_made_again() {
-    let all = sweep(DEMAND, fact_demand, 1..=10, 10, 40);
+    sweep(DEMAND, fact_demand, 1..=10, 10, 40);
     // (what calls made goes and is made again: the set's pass withdraws it)
 }
 
@@ -939,12 +905,12 @@ fn a_fact_a_question_made_beside_a_lattice_is_evaluated_again() {
 
 #[test]
 fn a_cell_read_again_beside_its_own_retraction_is_read_again_whole() {
-    let all = sweep(TWICE, fact_plain, 1..=8, 8, 40);
+    sweep(TWICE, fact_plain, 1..=8, 8, 40);
 }
 
 #[test]
 fn a_rule_read_again_whole_that_concludes_what_a_changed_cell_concludes_is_the_same() {
-    let all = sweep(CLASH, fact_plain, 1..=10, 8, 40);
+    sweep(CLASH, fact_plain, 1..=10, 8, 40);
 }
 
 #[test]
@@ -956,17 +922,17 @@ fn the_median_the_quantile_and_the_threshold_are_derived_again() {
 
 #[test]
 fn an_aggregate_after_one_that_may_leave_no_solution_is_taken_by_the_sets_pass_and_is_the_same() {
-    let all = sweep(PARTIAL, fact_holistic, 1..=8, 12, 40);
+    sweep(PARTIAL, fact_holistic, 1..=8, 12, 40);
 }
 
 #[test]
 fn a_shared_group_is_evaluated_again_by_name() {
-    let all = sweep(SHARED, fact_shared, 1..=6, 10, 30);
+    sweep(SHARED, fact_shared, 1..=6, 10, 30);
 }
 
 #[test]
 fn correlated_aggregates_and_overflow_are_evaluated_again_and_are_the_same() {
-    let all = sweep(TRICKY, fact_tricky, 1..=16, 10, 40);
+    sweep(TRICKY, fact_tricky, 1..=16, 10, 40);
 }
 
 #[test]
@@ -1002,27 +968,27 @@ fn a_subsumptive_relation_is_derived_again_key_by_key() {
 
 #[test]
 fn the_rules_that_read_a_lattice_are_fired_again_over_what_changed() {
-    let all = sweep(LATTICE_READER, fact_edge, 1..=8, 10, 30);
+    sweep(LATTICE_READER, fact_edge, 1..=8, 10, 30);
 }
 
 #[test]
 fn the_rules_that_read_a_cell_are_fired_again_over_what_changed() {
-    let all = sweep(CONSUMERS, fact_consumers, 1..=10, 14, 40);
+    sweep(CONSUMERS, fact_consumers, 1..=10, 14, 40);
 }
 
 #[test]
 fn the_rules_that_negate_what_a_cell_concludes_are_fired_again_over_what_changed() {
-    let all = sweep(NEG_READERS, fact_plain, 1..=12, 10, 40);
+    sweep(NEG_READERS, fact_plain, 1..=12, 10, 40);
 }
 
 #[test]
 fn the_rules_that_aggregate_what_a_cell_concludes_are_sealed_again_over_what_changed() {
-    let all = sweep(AGG_READERS, fact_plain, 1..=12, 10, 40);
+    sweep(AGG_READERS, fact_plain, 1..=12, 10, 40);
 }
 
 #[test]
 fn the_rules_that_negate_or_aggregate_what_rests_on_a_lattice_are_fired_again_over_what_changed() {
-    let all = sweep(LATTICE_STACKED, fact_edge, 1..=8, 10, 30);
+    sweep(LATTICE_STACKED, fact_edge, 1..=8, 10, 30);
 }
 
 fn fact_tag_stacked(r: &mut Rng) -> String {
@@ -1035,17 +1001,17 @@ fn fact_tag_stacked(r: &mut Rng) -> String {
 
 #[test]
 fn the_rules_that_read_a_tag_or_a_median_are_read_again_over_what_changed() {
-    let all = sweep(TAG_STACKED, fact_tag_stacked, 1..=10, 12, 40);
+    sweep(TAG_STACKED, fact_tag_stacked, 1..=10, 12, 40);
 }
 
 #[test]
 fn rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation() {
-    let all = sweep(STACKED_MIXED, fact_mixed, 1..=16, 18, 50);
+    sweep(STACKED_MIXED, fact_mixed, 1..=16, 18, 50);
 }
 
 #[test]
 fn cells_lattices_and_tags_in_one_world_each_take_their_own_path() {
-    let all = sweep(MIXED, fact_mixed, 1..=10, 16, 40);
+    sweep(MIXED, fact_mixed, 1..=10, 16, 40);
 }
 
 #[test]
@@ -1087,11 +1053,10 @@ fn fact_multi(r: &mut Rng) -> String {
 
 #[test]
 fn a_member_with_several_derivations_keeps_each_until_it_is_retracted() {
-    let all = sweep(MULTI, fact_multi, 1..=16, 24, 40);
+    sweep(MULTI, fact_multi, 1..=16, 24, 40);
     // (the set's pass seals a cell again where a member lost a derivation; which derivation it keeps, the state says)
     let facts: BTreeSet<String> = ["sale(1, a, 3)", "chan(1, 1)", "chan(1, 2)", "tag(1, 1)", "tag(1, 2)"].iter().map(|s| s.to_string()).collect();
     let mut s = fresh(MULTI, &BTreeSet::new(), &facts);
-    let before = state(&mut s);
     s.retract("chan(1, 1)").unwrap();
     let after = state(&mut s);
     let want = state(&mut fresh(MULTI, &BTreeSet::new(), &facts.iter().filter(|f| *f != "chan(1, 1)").cloned().collect()));
@@ -1119,7 +1084,7 @@ fn fact_neg_inner(r: &mut Rng) -> String {
 
 #[test]
 fn a_negation_inside_an_aggregate_is_read_again_whole() {
-    let all = sweep(NEG_INNER, fact_neg_inner, 1..=16, 20, 40);
+    sweep(NEG_INNER, fact_neg_inner, 1..=16, 20, 40);
 }
 
 /// One retraction from a world built from `facts`, held to the world built without it.
@@ -1137,14 +1102,14 @@ fn one_retraction(program: &str, facts: &[&str], gone: &str) -> Retraction {
 #[test]
 fn a_fact_a_changed_cell_concluded_goes_whole_and_its_cycle_with_it() {
     let program = "edb(e). edb(n).\np6(X, X) :- n(X), at_least(2, Y : e(X, Y)).\np6(X, Z) :- p6(X, Y), e(Y, Z).\n";
-    let how = one_retraction(program, &["n(b)", "e(b, a)", "e(b, c)", "e(a, c)", "e(c, b)"], "e(b, c)");
+    one_retraction(program, &["n(b)", "e(b, a)", "e(b, c)", "e(a, c)", "e(c, b)"], "e(b, c)");
 }
 
 /// Found by tests/addition.rs: a threshold whose OUTER premise went kept its cell, as a plain reader keeps none.
 #[test]
 fn a_threshold_whose_outer_premise_goes_is_sealed_again() {
     let program = "edb(e). edb(n).\np3(X, X) :- n(X), at_least(2, Y : e(X, Y)).\n";
-    let how = one_retraction(program, &["n(a)", "e(a, a)", "e(a, c)", "e(c, a)"], "n(a)");
+    one_retraction(program, &["n(a)", "e(a, a)", "e(a, c)", "e(c, a)"], "n(a)");
 }
 
 /// Found by tests/addition.rs (review seed 122): two aggregates conclude the same fact; the cell of one is changed by

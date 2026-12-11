@@ -75,14 +75,6 @@ pub const F_DEAD: u8 = 8;
 
 /// Dominance over one recursion's derivation graph (`Store::dominators`).
 pub struct Dominators {
-    at: HashMap<FactId, usize>,
-    tin: Vec<u32>,
-    tout: Vec<u32>,
-    reached: Vec<bool>,
-}
-
-impl Dominators {
-
 }
 
 /// TWELVE BYTES, and no padding left in them: the relation, the perspective,
@@ -1747,7 +1739,6 @@ pub struct VCiters {
 }
 
 impl VCiters {
-
     pub fn put(&mut self, d: u64, id: FactId, k: Sym) {
         self.more.entry(d).or_default().push((id, k));
     }
@@ -2881,9 +2872,6 @@ impl Store {
         self.run(rel, persp).is_some_and(|r| r.canon.iter().any(|&i| self.alive(i)))
     }
 
-
-
-
     /// Whether a base fact other than `but` stands in the book `persp`, of any relation.
     /// Whether a live base fact of `rel` (in the book `persp`, or any) stands outside `but`, found without listing the
     /// relation: the first such fact ends the walk.
@@ -2999,7 +2987,6 @@ impl Store {
             }
         }
     }
-
 
     /// Every (relation, book) holding a live row, with its live rows and widest arity, in no order: the
     /// census a profile reports (`Eval::profile_text`).
@@ -3420,7 +3407,6 @@ impl Store {
 
     // ------------------------------------------------------------ removals
 
-
     pub fn remove_many(&mut self, ids: &[FactId]) {
         if ids.is_empty() {
             return;
@@ -3672,8 +3658,6 @@ impl Store {
         self.partial_eval = false;
     }
 
-
-
     /// Firing nodes a removal orphaned. The alternating fixpoint clears the
     /// derived layer once per round, so without this the arena would carry
     /// every round's provenance for the life of the evaluation.
@@ -3717,7 +3701,6 @@ impl Store {
         self.prem_arena = prems.into();
     }
 
-
     // ---------------------------------------------------------- provenance
 
     /// Record one firing. THE SIGNATURE IS NOT STORED: a signature is
@@ -3729,7 +3712,6 @@ impl Store {
     pub fn support(&mut self, id: FactId, w: Witness) -> bool {
         self.support_of(id, w.rule, w.tick, &w.prems)
     }
-
 
     pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
@@ -5098,8 +5080,6 @@ impl Store {
         }
     }
 
-
-
     /// The fact premises of every firing of `id`.
     pub fn fact_premises(&self, id: FactId) -> Vec<FactId> {
         let mut out = Vec::new();
@@ -5252,8 +5232,7 @@ impl Store {
                 stack.pop();
             }
         }
-        let reached = idom.iter().map(|d| *d != NONE).collect();
-        Some(Dominators { at, tin, tout, reached })
+        Some(Dominators { })
     }
 
     /// WHICH OF `qs` HAVE A DERIVATION THAT DOES NOT USE `f`, by existence
@@ -5419,8 +5398,6 @@ fn pat_sig(h: &Heap, pos: &[usize], args: &[Term], out: &mut Vec<Term>) -> bool 
     }
     true
 }
-
-
 
 /// The firings of a fact walked to tell a new one; past them, told by their hashes (`Store::fired`).
 const SHORT_CHAIN: usize = 8;

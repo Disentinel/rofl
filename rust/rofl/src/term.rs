@@ -545,11 +545,6 @@ impl Funcs {
 }
 
 impl Heap {
-    /// Whether names and functors are held above the mark.
-    #[cfg(test)]
-    pub(crate) fn layered(&self) -> (bool, bool) {
-        (!self.syms.top.is_empty(), !self.top.funcs.is_empty())
-    }
     /// The names and functors as a volume holds them (`crate::volume`): the base `freeze` would leave, the top
     /// written after a base streamed from its file and put in its tables, so keeping copies no mapped table.
     pub fn write_volume(&self, w: &mut VolW) {

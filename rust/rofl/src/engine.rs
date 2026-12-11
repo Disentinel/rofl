@@ -15,8 +15,8 @@ use crate::dense::dense_clauses;
 use crate::reflect::*;
 use crate::store::{
     Member,
-    fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, Dominators, FactId, FactRec, FxMap, FxSet, LatReg, NewCell,
-    NewMember, PremRef, Seal, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
+    fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, FactId, FxMap, FxSet, LatReg, NewCell,
+    NewMember, PremRef, Seal, Store, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
 use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
@@ -53,7 +53,7 @@ pub use algebra::RelAlgebra;
 pub use latkept::Tok;
 pub use cost::{PremSaid, RuleCost};
 pub use cost::{CostState, Hot, PremCost};
-use resume::{Cut, CutAt, InFlight, Tail};
+use resume::Cut;
 pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
@@ -172,15 +172,6 @@ struct DoneTable {
     answers: Vec<(Vec<Term>, PremRef)>,
     by: HashMap<usize, (HashMap<Term, Vec<usize>>, Vec<usize>)>,
     rows: i64,
-}
-
-/// The rules a pass fires, by the lower stage's (`engine/stages.rs`).
-#[derive(Clone, Default)]
-pub(crate) enum StagePass {
-    #[default]
-    Whole,
-    Lower(Rc<FxSet<Sym>>),
-    Upper(Rc<FxSet<Sym>>),
 }
 
 pub struct ERule {
@@ -382,8 +373,6 @@ type ThrVerdict = (Subst, HashSet<Vec<Term>>, Option<usize>, usize);
 #[derive(Clone)]
 struct Narrowing {
     frozen: HashMap<LatKey, Term>,
-    fresh: HashMap<LatKey, Term>,
-    left: HashSet<Sym>,
     /// relations of `frozen` whose recursion met a fault: what a rule would
     /// have contributed past it is unknown, so `fresh` is no enclosure there
     faulted: HashSet<Sym>,
@@ -396,11 +385,6 @@ struct Narrowing {
 /// `rule` the rule hole it writes.
 #[derive(Clone)]
 struct LatFault {
-    close: Sym,
-    what: Option<Unknown>,
-    rule: Option<Sym>,
-    reason: Sym,
-    facts: Vec<FactId>,
 }
 
 /// What a hole leaves unknown in a lattice's recursion: a cell's value, every
@@ -433,8 +417,6 @@ enum Node {
     Hole(Term),
 }
 
-
-
 /// A rank over a tuple: each key's direction and the subject asked, or the
 /// fault reading it was.
 struct RankKey {
@@ -453,7 +435,6 @@ enum HolShared {
 
 #[derive(Default, Clone)]
 struct Assumption {
-    recs: HashMap<FKey, FactId>,
     by_rel: HashMap<Sym, Vec<FactId>>,
 }
 
@@ -765,9 +746,6 @@ pub struct Eval {
     /// Delta-first join plans (`joinplan.rs`), per rule and news position, and
     /// the premise statistics their estimates read.
     plan_trial: bool,
-    /// The store's next id when each rule fired whole in `fire_all`: a fact older than that was joined by that firing,
-    /// and is not news for the rule in the rounds after (`news_since`).
-    seen_at: FxMap<Sym, FactId>,
     /// SEMI-NAIVE EXCLUSION while a rule fires on the news at one plan position: at each earlier plan position whose
     /// relation is news too, the rows that are this round's news there, which that position's own firing reads (a
     /// solution with news at two places is found once, from the first). None at a position: nothing excluded.
@@ -809,9 +787,6 @@ pub struct Eval {
     /// The other firings that staged a fact, kept while a lattice could
     /// still withdraw what the first one read (`settle_staged`).
     staged_alts: HashMap<FKey, Vec<(Sym, Vec<PremRef>)>>,
-    /// While a retraction fires the rules that stage again: whether a second firing reached a staged key
-    /// (the evaluation kept the first one, by its schedule).
-    staged_watch: Option<bool>,
     /// WHAT A HOLE LEFT UNSTAGED: a conclusion `@next` an unknown reached,
     /// as the unknown it is in the tick it would arrive in, and whether only
     /// plain holes reached it. The boundary writes each as a hole
@@ -859,8 +834,6 @@ pub struct Eval {
     shrug_readers: HashSet<Sym>,
     /// What the last whole evaluation held, for the next full pass to keep (`engine/layer.rs`).
     whole: Option<Rc<layer::Whole>>,
-    /// What the last whole evaluation left unknown, for the full pass under way to carry on from what it keeps.
-    kept_carry: Option<Rc<layer::Carried>>,
     /// the world mesh evaluated, kept for the questions asked of it (`why`, `whynot`), until the next evaluation
     pub held: Option<std::sync::Arc<crate::mesh::held::Held>>,
     /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
@@ -875,36 +848,10 @@ pub struct Eval {
     pub mesh_kept: Result<std::sync::Arc<crate::mesh::held::Kept>, &'static str>,
     /// how the last evaluation was taken: by delta from what mesh kept (Ok), whole and why (Err), or whole as asked
     pub mesh_taken: Option<Result<String, String>>,
-    /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
-    stage_pass: StagePass,
-    /// The component of relations a pages pass is in, and the one a resumed pass starts from.
-    pages_at: usize,
-    /// The news of the pages round in flight, as every fact from this id on: a resumed component meets it again
-    /// instead of firing whole; None while the component fires whole.
-    pages_mark: Option<FactId>,
-    pages_mark_from: Option<FactId>,
-    pages_from: usize,
     /// What the last staged evaluation took away: the cut books, and the relations concluded below that nothing above reads.
     pub staged_away: Option<(Vec<Sym>, FxSet<Sym>)>,
-    /// the pages core handed this pass back: it is evaluated again from the start by the levels
-    pages_declined: bool,
     /// what the pages of the pass being evaluated hold (`mem_parts`)
     pages_bytes: usize,
-    /// the widest read of the firing the pages core is in, and the body element that read it
-    /// what a pages firing read at each premise: the rows, the widest read and the binding there, the partial rows
-    /// that asked and those a row met
-    pages_reads: Vec<(u64, usize, Option<Subst>, u64, u64)>,
-    /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
-    news_tag: dist::Tag,
-    /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for
-    news_pending: Vec<dist::Tag>,
-    /// the news the firing being solved reads, sent with it from the node that met them
-    news_ship: Option<std::sync::Arc<FxMap<u64, Vec<FactId>>>>,
-    news_sieves: pages::Sieves,
-    /// a firing sent to every node at a step (`pages::HERE`): that step, read here
-    news_here: Option<u16>,
-    /// ON SEVERAL NODES: the slots of the firings the others sent, which this round goes on with (`dist::Carry`)
-    carry_slots: Vec<Option<Term>>,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
     /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
@@ -919,9 +866,6 @@ pub struct Eval {
     thawed: Option<FactId>,
     /// The heads of the whole program's lower stage, where asks prunes it (`Eval::lemma_stage`).
     lower_full: Option<HashSet<(Sym, Option<Sym>)>>,
-    /// What a delta under way leaves to the full pass after it: the relations a hole or a shrug may move that the
-    /// change reaches (`Eval::hole_world`). No rule concluding one is read by the delta.
-    aside: HashSet<Sym>,
     /// Inside `fire_rule`:a builtin that fails for an error there holes the
     /// lattice cell the rule concludes into.
     firing: bool,
@@ -935,9 +879,6 @@ pub struct Eval {
     /// Each failure of a whynot's rule, and how many premises follow the one it failed at.
     wn_left: HashMap<String, usize>,
     last_fault: Option<Sym>,
-    /// The back-index of the retraction path: fact -> the cells a member of
-    /// which cites it (`delta.rs`). None until a retraction asks.
-    support_ix: Option<HashMap<FactId, Vec<CellId>>>,
     thr: ThrState,
     memo: DerivedMemo,
     shrug: ShrugRun,
@@ -970,12 +911,6 @@ pub struct Eval {
     /// reference would have used. Set by `prepare`.
     pub plain: bool,
     cur_front: Front,
-    /// WHERE A WALL CAN FALL, for what it leaves unsettled: the rules of the
-    /// batch `activate` is firing and how many have fired, and the relations
-    /// of the front `propagate` is working through.
-    batch: Rc<[Rc<ERule>]>,
-    batch_at: usize,
-    live_front: Vec<Sym>,
     assume: Option<Rc<Assumption>>,
     bootstrap: bool,
     answer: RuleAnswer,
@@ -1009,18 +944,12 @@ pub struct Eval {
     /// made into THIS store. Once set the door is shut for the life of the
     /// store, and a second claim is refused rather than ignored.
     pub kernel_claimed: bool,
-
 }
 
 /// The well-founded negation and the carry of unknowns across strata: what an alternation left undefined, and what a carry works from. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct WfsState {
     carry_more: Vec<Node>,
-    /// Under well-founded semantics: whether this alternation leaves out the
-    /// rules that read `unknown`, and the undefined atoms of the level below,
-    /// fixed as `unknown` rows for the level above.
-    skip_cone: bool,
-    fixed: Vec<(Sym, Term)>,
     /// Inside a threshold's inner body: a negation that could read what a
     /// hole left out does not admit a member (`thr_verdicts`).
     strict_neg: bool,
@@ -1033,16 +962,8 @@ pub struct WfsState {
     /// The atoms the alternation left undefined, by relation, while
     /// `paradox_edges` solves over them as over the unknowns.
     undef_atoms: Option<HashMap<Sym, Vec<Unknown>>>,
-    /// The `unknown` rows this evaluation's alternating fixpoint wrote: a
-    /// paradox each. Any other `unknown` row is a book's own word (`given`).
-    written: HashSet<FactId>,
     carry_steps: i64,
     carry_rows: i64,
-    carry_broken: bool,
-
-}
-
-impl WfsState {
 }
 
 /// What an evaluation knows of the cells it sealed and the heights it found: gone with the derived layer (`forget_cells`). Held by `Eval`.
@@ -1078,15 +999,8 @@ struct DerivedMemo {
 /// What the shrug model has noted in one evaluation: set empty when the evaluation begins (`shrug_reset`). Held by `Eval`.
 #[derive(Clone, Default)]
 struct ShrugRun {
-    unknown_strict: Vec<Lit>,
     meta_queue: Vec<(Unknown, Unknown)>,
-    meta_late: Option<String>,
-    shrug_snap: Option<HashSet<[Term; 3]>>,
     carry_src: Option<Node>,
-    /// The cells of each improving cycle a cut holed, in the order they
-    /// were holed: a `divergence` shrug's meta.
-    cycle_groups: Vec<Vec<Term>>,
-    cycle_of: HashMap<Term, usize>,
     /// Each unknown and each inherited hole target with a parent it was
     /// reached from; `carry_src` the parent the carry is working from, for a
     /// hole it writes; `holes_now` the hole rows this evaluation met.
@@ -1107,7 +1021,6 @@ pub struct CellState {
     /// explain requests with its aggregate evaluator in every world
     /// (src/api.ts `explainRequests`), so `Session::explain_requests` does too.
     pub agg_forced: bool,
-
 }
 
 /// The transitive closures the kernel answers as one walk over their base: the rows and runs they stand for. Held by `Eval`.
@@ -1144,10 +1057,6 @@ impl ClosureState {
 pub struct WallState {
     /// Where the last step wall fell, if the evaluation can go on from it (`resume.rs`).
     cut: Option<Box<Cut>>,
-    cutting: Option<Box<Cut>>,
-    cut_tail: Option<Tail>,
-    resume_at: Option<Box<Cut>>,
-    round_resume: Option<(Front, usize, usize, Front, Option<InFlight>)>,
     /// What the wall that fell measured: the count, what it counted, and the
     /// limit it passed (a `budget` shrug's `spent(Kind, Spent, Limit)`).
     spent: Spent,
@@ -1199,15 +1108,6 @@ pub struct VClosureState {
     /// Forests built, and rows read from them, by this engine.
     pub builds: u64,
     pub rows_read: u64,
-    /// A delta moved a nearest's rows the way it cannot follow: an addition took one out, a retraction put one in.
-    near_moved: bool,
-    /// the forests of each nearest a retraction touched, as it found them, and the nodes it touched there
-    near_was: HashMap<usize, (Rc<[(Sym, Rc<crate::forest::Forest>)]>, Vec<Term>)>,
-    /// the rows of a nearest a delta took out whose citers went with them, and those it put in each reader was fired on
-    near_out: crate::store::FxSet<(usize, u64, u64)>,
-    near_in: HashMap<(Sym, usize), crate::store::FxSet<(u64, u64)>>,
-    /// the rows a reader met taken out in the middle of a level: followed when the level ends, or the delta is given up
-    near_owed: crate::store::FxSet<(usize, u64, u64)>,
     /// the forests of a nearest each reader last fired over: what its news are counted against
     reader_forest: HashMap<(Sym, usize), Rc<[(Sym, Rc<crate::forest::Forest>)]>>,
     /// the closures a rule reads under a negation, and each one's forests as a delta found them (None: not built)
@@ -1215,8 +1115,6 @@ pub struct VClosureState {
     base: HashMap<usize, Option<Rc<[(Sym, Rc<crate::forest::Forest>)]>>>,
     /// the forests of each nearest and each closure a negation reads as the last evaluation or delta left them
     settled: HashMap<usize, Rc<[(Sym, Rc<crate::forest::Forest>)]>>,
-    /// a delta met a closure read under a negation with no forest from before it to count the change against
-    unbased: bool,
 }
 
 /// The declared functions and trees, their promises, and the data-stratified components. Held by `Eval`.
@@ -1244,10 +1142,6 @@ pub struct DsState {
     elems: HashSet<(Sym, u32)>,
     released: HashSet<datastrat::AggKey>,
     done: HashSet<(Sym, u32)>,
-    /// A firing a layer of a data-stratified component makes again, that concludes nothing new, is a step (`fire_keys`).
-    charge: bool,
-    /// The final firing of a data-stratified component concludes nothing the layers did not (`run_data_level`).
-    check: bool,
     /// The correlations a layer released, and the element `fire_keys` is firing: an instance two of them release
     /// is fired by the first alone (`ds_gate`).
     layer: HashSet<datastrat::AggKey>,
@@ -1335,36 +1229,10 @@ impl DsState {
 /// The state of an addition or a retraction: what it made new, what it keeps, and its delta join plans. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct AddState {
-    /// An addition is solving: a builtin may be planned after the premises written before it (it holds no hole,
-    /// or the world is evaluated again).
-    adding: bool,
     /// The facts an addition made new (`fresh` in the fine path), where it knows them: a promise is checked on them.
     fresh: Option<Vec<FactId>>,
-    /// The facts an addition gave a firing while they stood: their heights, and those above them, may be lower now.
-    refired: Vec<FactId>,
-    /// The relations under an aggregate an addition may ask again by key, through every rule into them: only where one
-    /// of their facts stands lower may a cell's heights move, so only theirs are noted in `refired`.
-    heights: HashSet<Sym>,
-    /// The first id an addition's facts take: a fact below it stood before.
-    mark: FactId,
-    /// What the overdeletion took out though a firing of it over a cell or a row was not judged (`overdelete`): only
-    /// these, and a base fact that lost its firings, are derived again by their rules; the rest comes back by the news.
-    retry: crate::store::FxSet<FactId>,
-    /// The facts a rule taken out fired (`retract_rules`): each lost a firing, and is judged with what rests on it.
-    lost: Vec<FactId>,
     pub delta_ns: u64,
-    delta_plans: HashMap<(Sym, usize), joinplan::Slot>,
     delta_stats: HashMap<Vec<u64>, (usize, usize, usize)>,
-    /// `Store::probe_groups` by premise shape (relation, book, constant positions, bound positions), with the stamp
-    /// it was counted at and the constants missed since: a second miss of a shape counts all its constants.
-    delta_groups: HashMap<(Sym, Option<Sym>, Vec<usize>, Vec<usize>), DeltaGroups>,
-}
-
-#[derive(Clone, Default)]
-struct DeltaGroups {
-    stamp: (usize, u64, usize),
-    misses: usize,
-    counts: Option<crate::store::FxMap<(u64, u64), (usize, usize)>>,
 }
 
 /// The threshold cells of one evaluation: reached, still open, and the round their news came in. Held by `Eval`.
@@ -1375,7 +1243,6 @@ struct ThrState {
     round: u64,
     /// Set while a rule fires on news read inside its thresholds.
     focus: Option<Rc<HashMap<(Sym, u32), ThrFocus>>>,
-
 }
 
 /// How provenance is written (eager, lazy or none) and the notes not yet written. Held by `Eval`.
@@ -1393,10 +1260,6 @@ pub struct ProvState {
     /// `sealed(provenance)`: no witnesses either, where nothing withdraws. A
     /// firing on a fact already there is then no news, and a step is a new fact.
     pub no_witness: bool,
-}
-
-impl ProvState {
-
 }
 
 pub(crate) fn plural(n: usize) -> &'static str {
@@ -1432,9 +1295,6 @@ pub struct LatticePass {
     /// holds included (it was dominated when it came): what a retraction asks
     /// which values of a cell rested on a fact.
     sub_prems: HashMap<SubVal, Vec<Vec<PremRef>>>,
-    /// Every dominance question an insert asked, by the places of the two
-    /// values in their cell's `sub_seen`: the close asks none twice.
-    sub_memo: HashMap<LatKey, HashMap<(u32, u32), DomV>>,
     /// Facts withdrawn as a dominated value's consequences: known not to hold.
     sub_gone: HashSet<FactId>,
     /// `sub_by` by the member that dominates: the values each dominates.
@@ -1452,15 +1312,6 @@ pub struct LatticePass {
     join_keys: KeyCache,
     /// the sets already known canonical: what a cell holds, or a join made (`join_canon_of`)
     join_canonical: HashSet<Term>,
-    /// Contributions read from a value since widened that the monotonicity
-    /// check has already found answered.
-    join_checked: HashSet<FactId>,
-    /// Relations holed whole this tick.
-    holed_rel: HashSet<Sym>,
-    /// Retired since the last settle: facts a better value replaced, and
-    /// facts withdrawn for a hole.
-    improved: Vec<FactId>,
-    dropped: Vec<FactId>,
     /// Values a better one replaced. Each is dead and keeps its firings: it is
     /// how the cell reached the value that replaced it, and a firing that read
     /// it read a bound the cell still meets (a monotone read). By cell, for a
@@ -1476,12 +1327,10 @@ pub struct LatticePass {
     /// Faults found while a lattice is evaluated, decided when it closes
     /// (`LatFault`).
     pending: Vec<LatFault>,
-    widened: HashMap<LatKey, Vec<[Term; 4]>>,
     /// Each widened cell with the value its widening closed on, before any
     /// narrowing.
     widened_x: HashMap<LatKey, Term>,
     conflict_marks: HashMap<Term, Vec<Term>>,
-    steps: HashMap<LatKey, u64>,
     /// The hole of each widened cell, with the value it closed on (the
     /// enclosure a `widened` shrug's meta names) and its widenings.
     widened_marks: HashMap<Term, (Term, Vec<[Term; 4]>, Vec<[Term; 3]>)>,
@@ -1496,9 +1345,6 @@ struct UnknownCarry {
     /// reached from and by which rule (none for a hole's own cell): whynot's
     /// path from a withdrawn cell to the fault behind it.
     unknown: HashMap<Unknown, Option<(Unknown, Sym)>>,
-    /// Facts the cascade withdrew since the poison last read them, with the
-    /// rules that concluded them.
-    withdrawn: Vec<(FactId, Vec<Sym>, Option<(FactId, Sym)>)>,
     /// The unknowns already carried to what reads them, and every unknown by
     /// relation, for the premises that can match one.
     spread: HashSet<Unknown>,
@@ -1540,10 +1386,6 @@ pub struct LatticeState {
     algebras: HashMap<Sym, RelAlgebra>,
     plain: RelAlgebra,
     cells: bool,
-    /// What narrowing found for the widened cells of this evaluation: the
-    /// value they closed on, the value narrowed to, and each step
-    /// `(before, the join of what the rules contribute from it, after)`.
-    narrow_out: HashMap<LatKey, (Term, Term, Vec<[Term; 3]>)>,
     /// `lattice_decl` rows and the idempotent tags', safety.rofl's input.
     lattice_rows: Vec<(Sym, usize, Sym)>,
     /// Every relation a dominance rule names, subsumptive or refused.
@@ -1557,7 +1399,6 @@ pub struct LatticeState {
     /// A DESCENDING PASS in progress (`narrow_descend`): the widened cells
     /// held at the values given, and what the rules contribute from them.
     narrowing: Option<Narrowing>,
-
 }
 
 impl LatticeState {
@@ -1595,7 +1436,6 @@ impl LatticeState {
             clause,
         }
     }
-
 
     /// Does the store hold dominance rules for `rel`?
     fn dominance_rel(&self, rel: Sym) -> bool {
@@ -1946,7 +1786,6 @@ pub struct UnknownState {
     /// (`meta_queue`, carried with A); `meta_late` names one that arrived after
     /// a strict reader of it could have fired.
     reads_unknown: bool,
-
 }
 
 impl UnknownState {
@@ -2242,7 +2081,6 @@ impl Eval {
             scans: Vec::new(),
             add: AddState::default(),
             plan_trial: false,
-            seen_at: FxMap::default(),
             sn: None,
             sn_perm: None,
             ds: DsState::default(),
@@ -2272,7 +2110,6 @@ impl Eval {
             active: Vec::new(),
             staged: HashMap::new(),
             staged_alts: HashMap::new(),
-            staged_watch: None,
             staged_unknown: HashMap::new(),
             why: WhyState::default(),
             added_steps: 0,
@@ -2297,7 +2134,6 @@ impl Eval {
             wfs: WfsState { carry_wall: (budget, BREAK_ROWS), ..Default::default() },
             shrug_readers: HashSet::new(),
             whole: None,
-            kept_carry: None,
             held: None,
             mesh_ticks: 0,
             mesh_tick_at: 0,
@@ -2305,28 +2141,14 @@ impl Eval {
             mesh_world: false,
             mesh_kept: Err("it was not evaluated"),
             mesh_taken: None,
-            stage_pass: StagePass::Whole,
-            pages_at: 0,
-            pages_mark: None,
-            pages_mark_from: None,
-            pages_from: 0,
             staged_away: None,
-            pages_declined: false,
             pages_bytes: 0,
-            pages_reads: Vec::new(),
-            news_tag: dist::Tag::default(),
-            news_pending: Vec::new(),
-            news_ship: None,
-            news_sieves: Vec::new(),
-            news_here: None,
-            carry_slots: Vec::new(),
             lemma_heads: None,
             lower_texts: None,
             lower_sources: None,
             retaking: false,
             thawed: None,
             lower_full: None,
-            aside: HashSet::new(),
             firing: false,
             fault_count: 0,
             wn_vols: None,
@@ -2334,7 +2156,6 @@ impl Eval {
             wn_unwalked: HashMap::new(),
             wn_left: HashMap::new(),
             last_fault: None,
-            support_ix: None,
             thr: ThrState::default(),
             memo: DerivedMemo::default(),
             shrug: ShrugRun::default(),
@@ -2348,9 +2169,6 @@ impl Eval {
             rename_counter: 0,
             plain: false,
             cur_front: Front::default(),
-            batch: Rc::from(Vec::new()),
-            batch_at: 0,
-            live_front: Vec::new(),
             assume: None,
             bootstrap,
             answer: RuleAnswer::default(),
@@ -2754,7 +2572,6 @@ impl Eval {
         self.lat.lattice_rows.extend(self.tags.as_lattices(&self.v));
         self.lat.read_algebras(&self.v, &self.tags);
         // an order planned for a rule holds the rule's body as it was built then: a view's copy is named by its place
-        self.add.delta_plans.clear();
         self.peeled = None;
         let rules = self.view_unfold(rules);
         let rules = self.alias_lower(rules);
@@ -3488,7 +3305,6 @@ impl Eval {
         (agg_refused, lattice_refused)
     }
 
-
     /// `premise_var` and `slot_arity` rows for one slot, as `safety_answer`
     /// seeds every other slot.
     fn seed_slot(&self, h: &mut Heap, pol: &mut Store, rid: Term, k: i64, name: Term, ts: &[Term]) {
@@ -3565,10 +3381,6 @@ impl Eval {
         Ok(Outcome { partial: self.store.partial_eval, staged: 0 })
     }
 
-
-
-
-
     /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
     /// (rust/mesh, which evaluates the world itself and says its whys as this engine does).
     pub fn rounds_by_name(&mut self) -> HashMap<String, u32> {
@@ -3597,11 +3409,6 @@ impl Eval {
         self.peeled = Some(Rc::new((self.books.clone(), self.books.rounds(&peel.round))));
         None
     }
-
-
-
-
-
 
     /// The promises checked after an addition: on the facts it made new where it knows them (a key a new row shares
     /// with another, a child given a second parent or an edge that closes a cycle), the whole check where one may be
@@ -3706,7 +3513,6 @@ impl Eval {
         }
     }
 
-
     fn rule_marker(&mut self, rule: Sym) -> Term {
         self.h.mkf(self.v.s_rule_hole, &[Term::atom(rule)])
     }
@@ -3745,9 +3551,6 @@ impl Eval {
         fresh
     }
 
-
-
-
     /// Does `l` under `s` read an atom the alternation left undefined, while
     /// `paradox_edges` solves over them?
     fn reads_undefined(&mut self, l: &Lit, s: &Subst) -> bool {
@@ -3757,12 +3560,6 @@ impl Eval {
         let lu = self.lit_unknown(l, s);
         self.wfs.undef_atoms.as_ref().is_some_and(|m| m[&l.rel].contains(&lu))
     }
-
-
-
-
-
-
 
     /// The world hole a wall writes: `hole($adhoc, budget_exhausted)`, or
     /// `disk_exhausted`, or `space_exhausted`.
@@ -3891,9 +3688,6 @@ impl Eval {
         v.sort_by(|a, b| cmp_js(&a.0, &b.0));
         v
     }
-
-
-
 
     /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
     /// then advance if not quiescent.
@@ -4024,26 +3818,12 @@ impl Eval {
 
     // --------------------------------------------------------- the fixpoint
 
-
-
-
-
-
-
-
-
     /// The rows excluded at body position `i` of the body solving now (`sn`), by its plan position.
     pub(super) fn sn_except(&self, i: usize) -> Option<Rc<IdSet>> {
         let sn = self.sn.as_ref()?;
         let at = self.sn_perm.as_ref().map_or(i, |p| p[i]);
         sn.get(at)?.clone()
     }
-
-
-
-
-
-
 
     /// The rules the last evaluation holed, each with why (`hole($rule(R), Reason)`): where a carry of what is not
     /// known begins.
@@ -5664,8 +5444,6 @@ impl Eval {
     // from a Cover, the canonical irredundant set of contributions whose join
     // it is (`join_covers`).
 
-
-
     /// THE BACK EDGES OF A WIDENING: the rules concluding into a relation
     /// declared `widen N` that read a relation of its own recursion (one
     /// from which the widened relation is reached again within a tick). Only
@@ -5729,14 +5507,10 @@ impl Eval {
         out
     }
 
-
     /// `a ⊑ b` in a join lattice; a side outside the carrier is a defect.
     fn join_leq(&self, op: AggOp, a: Term, b: Term) -> Result<bool, Halt> {
         op.join_leq(&self.h, &self.v, a, b).map_err(|_| off_carrier(op))
     }
-
-
-
 
     /// `dominated`, charged against the budget (an evaluation) or not (a
     /// question asked of a world already evaluated).
@@ -5788,12 +5562,6 @@ impl Eval {
         a
     }
 
-
-
-
-
-
-
     /// A builtin failed for an error in a rule a lattice decides
     /// (`ERule::lat_close`), held until that lattice closes (`LatFault`). When
     /// the rule concludes into the lattice, the contribution it would have
@@ -5804,10 +5572,7 @@ impl Eval {
     fn lattice_fault(&mut self, rule_id: Option<Sym>, s: &Subst, prems: &[PremRef]) -> Result<(), Halt> {
         let Some(rid) = rule_id else { return Ok(()) };
         let Some(r) = self.rule_of(rid) else { return Ok(()) };
-        let Some(close) = r.lat_close else { return Ok(()) };
-        let reason = self.last_fault.unwrap_or(self.v.arith_type_reason);
-        let what = self.conclusion_unknown(&r, s);
-        self.lat.pass.pending.push(LatFault { close, what, rule: Some(rid), reason, facts: fact_prems(prems) });
+        let _ = (r, s, prems);
         Ok(())
     }
 
@@ -5857,18 +5622,6 @@ impl Eval {
             Unknown::Rel(head.rel)
         })
     }
-
-
-
-
-
-
-
-
-
-
-
-
 
     /// One solution the carry extends, `width` more it holds: charged against
     /// the evaluation's walls, which the closes do not lift for it.
@@ -5928,12 +5681,10 @@ impl Eval {
         true
     }
 
-
     /// The rule with id `id`.
     fn rule_of(&self, id: Sym) -> Option<Rc<ERule>> {
         self.rule_at.get(&id).map(|i| self.rules[*i].clone())
     }
-
 
     /// The level a relation is complete after: the round (or stratum) its
     /// rules run in, `i64::MAX` for a relation a rule concludes that no
@@ -5944,12 +5695,6 @@ impl Eval {
         let books = Books::of(&self.rules, &mut self.h, &self.v, &whole);
         self.books = books;
     }
-
-
-
-
-
-
 
     /// A HOLE AT T REACHES T+1. What an unknown kept from being staged is
     /// not absent at T+1 but unknown there, as it was at T: a lattice cell
@@ -5966,7 +5711,6 @@ impl Eval {
             *p &= plain;
         }
     }
-
 
     /// Something unknown a literal could read under `s`, of those carried;
     /// `plain`, what a plain hole left too.
@@ -6711,9 +6455,6 @@ impl Eval {
         Ok(())
     }
 
-
-
-
     /// A literal read over an unknown: its key bound to the unknown's, every
     /// variable of its value standing for the unknown value.
     fn unknown_binds(&mut self, l: &Lit, u: &Unknown, s: &Subst) -> Option<Subst> {
@@ -6884,7 +6625,6 @@ impl Eval {
         let key: Vec<Term> = l.args[..k].iter().map(|a| resolve(&mut self.h, *a, s)).collect();
         key.iter().all(|k| self.h.is_ground(*k)).then(|| (l.rel, p, key.into()))
     }
-
 
     /// `poison_solve` over a body, `outer` the lattices it reads from outside
     /// their recursion.
@@ -7063,7 +6803,6 @@ impl Eval {
         k
     }
 
-
     /// A firing's height: 1 + its highest premise (a cell's height, a
     /// negation and a builtin 0). Every fact premise is in `height_memo`.
     fn firing_height(&self, prems: &[PremRef]) -> u32 {
@@ -7099,11 +6838,6 @@ impl Eval {
             })
             .collect())
     }
-
-
-
-
-
 
     /// WHAT A LATTICE PROGRAM MAY NOT BE, each refused with its reason.
     /// WHAT A TAG REFUSES (docs/aggregates.md, "Tags, as built"): a second
@@ -8699,14 +8433,6 @@ impl Eval {
     }
 
     // ----------------------------------------------- the alternating fixpoint
-
-
-
-
-
-
-
-
 }
 
 fn rename_term(h: &mut Heap, t: Term, n: u64) -> Term {
@@ -10478,7 +10204,6 @@ enum WnTask {
     Unpath(String),
 }
 
-
 /// A by-file walk (`whynot_files`): the files by key prefix, each file's
 /// failures, and the premise the walk first parted at.
 #[derive(Clone)]
@@ -11542,7 +11267,6 @@ impl Eval {
                 self.h.fargs(i).iter().map(|a| self.shown(*a)).collect::<Vec<_>>().join(", ")
             ),
             _ => {
-                
                 self.h.canon(t)
             }
         }
@@ -12739,7 +12463,6 @@ impl Eval {
                             fact_key(&self.h, rel, persp, &args)
                         }
                         _ => {
-                            
                             self.lit_key(l, &s2)
                         }
                     };
@@ -12996,7 +12719,6 @@ fn reaches_in(deps: &HashMap<Sym, HashSet<Sym>>, from: Sym, to: Sym) -> bool {
     }
     false
 }
-
 
 #[allow(dead_code)]
 fn eval_is_send() {

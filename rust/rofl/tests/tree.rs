@@ -128,14 +128,6 @@ fn a_closure_answered_from_its_tree_concludes_what_its_rules_conclude() {
     }
 }
 
-/// what a world that keeps witnesses says of the user's relations: each row with its support, its witness, its `derived_by`
-/// rows, and the cells and members over them, heights included
-fn said(s: &mut Session) -> String {
-    let st = s.eval.canonical_state();
-    let keep = |l: &&str| l.starts_with("t_") || l.starts_with("wit t_") || l.starts_with("derived_by[$kernel]($fact(t_") || l.starts_with("cell ") || l.starts_with("mem ");
-    st.lines().filter(keep).collect::<Vec<_>>().join("\n")
-}
-
 #[test]
 fn a_closure_that_keeps_witnesses_is_answered_from_its_tree_and_says_what_its_rules_say() {
     for seed in 0..12u64 {
@@ -221,7 +213,7 @@ fn a_retraction_where_no_witness_is_kept_evaluates_again() {
         s
     };
     let mut s = build(&edges);
-    let r = s.retract_delta(gone.trim_end_matches('.')).unwrap();
+    s.retract_delta(gone.trim_end_matches('.')).unwrap();
     if s.eval.store.dirty {
         s.evaluate().unwrap();
     }

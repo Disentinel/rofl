@@ -3,7 +3,6 @@
 //! and one world, the reader, reads them all and answers.
 
 use super::*;
-use crate::dict::SHARED0;
 
 /// The file a node's name is of: its prefix, `n` and 16 hex digits before `_`.
 pub fn node_file(name: &str) -> Option<&str> {
@@ -68,7 +67,6 @@ fn facts_alone(text: &str) -> bool {
     }
     any
 }
-
 
 /// A file's facts as text, as the cut left them: held, or written to the cut's spill on disk, its pieces in order,
 /// and read back by the leaf that settles it.
@@ -233,8 +231,6 @@ pub fn cut(texts: &[&str]) -> Cut {
     cut_by(texts, false, None).unwrap_or_else(|_| unreachable!("a cut on the heap writes no file"))
 }
 
-
-
 fn cut_by(texts: &[&str], apart: bool, spill: Option<&std::path::Path>) -> std::io::Result<Cut> {
     let mut core = String::new();
     let mut files = Files::new(spill)?;
@@ -276,7 +272,6 @@ fn cut_by(texts: &[&str], apart: bool, spill: Option<&std::path::Path>) -> std::
     }
     Ok(Cut { core, files: files.done()?, over })
 }
-
 
 /// A term of a column table (`a NAME`, `i N`, `s TEXT`) as text writes it.
 fn column_term(e: &str) -> String {
@@ -439,7 +434,6 @@ fn radix36(out: &mut String, mut n: usize) {
     }
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
-
 
 pub(super) fn load_text(e: &mut Eval, text: &str) -> Result<(), Halt> {
     let r = crate::program::load_program(e, text, None);

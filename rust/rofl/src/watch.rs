@@ -16,8 +16,8 @@
 use crate::session::Session;
 use crate::store::{Tap, TapSlot};
 use crate::term::Sym;
-use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap};
+use serde_json::Value;
+use std::collections::HashMap;
 
 /// A watched relation: its name and its book, or every book.
 pub type Sel = (String, Option<String>);
@@ -25,7 +25,6 @@ pub type Sel = (String, Option<String>);
 fn resolve(s: &mut Session, sel: &[Sel]) -> Vec<(Sym, Option<Sym>)> {
     sel.iter().map(|(r, b)| (s.eval.h.intern(r), b.as_ref().map(|b| s.eval.h.intern(b)))).collect()
 }
-
 
 /// The notes of a store the world is about to leave, written by key so the store it goes to can take them
 /// (`Session::cool_round`): its ids and its heap stay behind.

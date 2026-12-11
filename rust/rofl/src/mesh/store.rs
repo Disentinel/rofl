@@ -22,7 +22,6 @@ impl Hasher for Same {
     }
 }
 
-
 #[derive(Default)]
 pub struct Set {
     pub w: usize,

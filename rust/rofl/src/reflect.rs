@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::cell::AggOp;
-use crate::store::{FactId, FactRec, ProvRow, Store, F_BASE};
+use crate::store::{FactId, Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -913,7 +913,6 @@ fn encode_premises(
         });
     }
 }
-
 
 /// `encodeRule` (src/reflect.ts). All rows land in the kernel's book here,
 /// because every relation it writes is in `KERNEL_BOOK`.

@@ -247,9 +247,3 @@ impl Journal {
         Ok(Journal { kept: r.arena()?, own: Rc::default(), kept_text: r.arena()?, own_text: Rc::default(), kept_at: r.arena()?, own_at: Rc::default(), who: r.u32()?, late: Vec::new(), depth: 0 })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-}

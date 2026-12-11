@@ -2,7 +2,6 @@
 //! fixpoint computed here, independent of the order its input arrives in, and
 //! closed whatever the budget cut (docs/aggregates.md, "The threshold, as
 //! built").
-use rofl::cell::AggOp;
 use rofl::session::Session;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -104,7 +103,7 @@ fn oracle(n: usize, rs: &[usize], es: &[(usize, usize)]) -> (HashMap<usize, u32>
 fn a_recursive_quorum_at_scale_is_the_fixpoint_computed_here() {
     let n = 3000;
     let (rs, es) = support(n, 60, 7);
-    let (want, quorums) = oracle(n, &rs, &es);
+    let (want, _) = oracle(n, &rs, &es);
     assert!(want.len() > rs.len() * 3 && want.len() < n, "the belief spreads, and not to everything: {} of {n}", want.len());
     let t = Instant::now();
     let mut s = run(&src_of(&rs, &es, false), 200_000_000);

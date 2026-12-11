@@ -255,11 +255,8 @@ impl Eval {
         for ci in 0..self.vc.vclosures.len() {
             // a closure of a lemma stage's lower world: its rows are lemmas, given to the upper world as facts
             let (rel, base, step) = (self.store.virtuals[ci].rel, self.store.virtuals[ci].base_rule, self.store.virtuals[ci].step_rule);
-            let lemma = match &self.stage_pass {
-                StagePass::Lower(s) => s.contains(&base) || s.contains(&step),
-                StagePass::Upper(s) => s.contains(&base) || s.contains(&step),
-                StagePass::Whole => false,
-            } || self.store.rel_all(&self.h, rel).iter().any(|f| self.store.alive(*f))
+            let _ = (base, step);
+            let lemma = self.store.rel_all(&self.h, rel).iter().any(|f| self.store.alive(*f))
                 || self.staged_away.as_ref().is_some_and(|(_, gone)| gone.contains(&rel));
             if lemma {
                 let why = format!("{}: it is concluded below a lemma stage, whose rows are given as lemmas", self.h.name(rel));
@@ -426,12 +423,9 @@ impl Eval {
         self.vc.prov_ids = ids;
         self.vc.prov_stamp = Some(stamp);
     }
-
 }
 
 impl Eval {
-
-
     /// The closures a delta counts its change against: each nearest, and each closure a negation reads.
     fn vfollowed(&self) -> Vec<usize> {
         (0..self.vc.vclosures.len()).filter(|ci| self.vc.vclosures[*ci].active && (self.store.virtuals[*ci].near.is_some() || self.vc.neg_read.contains(ci))).collect()
@@ -445,16 +439,6 @@ impl Eval {
             self.vc.settled.insert(ci, f);
         }
     }
-
-
-
-
-
-
-
-
-
-
 
     /// The row a premise's key names: as it was cited in this engine, or read back from the key where the premise came from a snapshot.
     pub(super) fn vrow_entry(&mut self, k: Sym) -> Option<(usize, Sym, Term, Term)> {
@@ -547,7 +531,6 @@ impl Eval {
             next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
         }
     }
-
 }
 
 /// The relations, each with its book (None: every book, as a variable names it), that `seed` reaches through `rules`: a
@@ -573,7 +556,6 @@ fn in_cone(set: &HashSet<(Sym, Option<Sym>)>, rel: Sym, book: Option<Sym>) -> bo
         None => set.iter().any(|(r, _)| *r == rel),
     }
 }
-
 
 impl VClosureState {
     /// The declared closures and whether each is answered from its tree.
@@ -869,7 +851,6 @@ impl VClosureState {
         self.rows_read += out.len() as u64;
         out
     }
-
 
     /// THE CENSUS OF THE CLOSURES, for the profile: each active closure in each book its edges have, with its pairs
     /// (its rows), the ancestors with a descendant (the distinct values of its first column) and the descendants (of

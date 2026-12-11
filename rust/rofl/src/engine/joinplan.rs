@@ -55,37 +55,8 @@
 //! concluded, so a witness is the one the written order would have built.
 
 use super::*;
-use super::cost::prem_key;
-
-pub(super) struct DeltaPlan {
-    pub(super) body: Rc<[BodyElem]>,
-    /// `perm[k]` is the position in `ERule::plan` of `body[k]`.
-    pub(super) perm: Vec<usize>,
-    /// Estimated cost of the whole firing per news row.
-    unit: f64,
-    /// The written-order firing: rows touched by the premises before `i`, the
-    /// partial solutions that reach `i`, matches per solution at `i` and the
-    /// rows of its relation, and the cost per solution of the premises after.
-    pre: f64,
-    cur: f64,
-    fan: f64,
-    rows_i: f64,
-    tail: f64,
-    /// The relations the estimates read and their size when they were made.
-    watch: Vec<(Sym, Option<Sym>, usize)>,
-    /// The order is a plan fact's (`planned_order`), taken whatever the estimate says.
-    pub(super) given: bool,
-}
-
-#[derive(Clone)]
-pub(super) enum Slot {
-    No,
-    Plan(Rc<DeltaPlan>),
-}
 
 impl Eval {
-
-
     /// A rule that concludes into a lattice cell or reads one, under a negation or an aggregate too, or a cell carried
     /// across a tick: a cell improves in the order its candidates arrive and withdraws what a firing read.
     fn touches_lattice(&self, r: &ERule) -> bool {
@@ -130,22 +101,9 @@ impl Eval {
         }
         None
     }
-
-
-
-
-    /// The written position (from 1, as `premise_lit` counts) of `r`'s plan element `j`, and back.
-    pub(super) fn written_pos(&self, r: &ERule, j: usize) -> Option<usize> {
-        let key = prem_key(&r.plan[j])?;
-        r.clause.body.iter().position(|b| prem_key(b) == Some(key)).map(|k| k + 1)
-    }
-
-
-
 }
 
 impl AddState {
-
     /// The counts `delta_stat` took, kept with a volume: an edit to a world opened from disk plans from them instead
     /// of counting each relation it reaches again, whole.
     pub(crate) fn write_stats(&self, w: &mut crate::arena::VolW) {

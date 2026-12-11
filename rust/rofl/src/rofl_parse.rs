@@ -1191,7 +1191,6 @@ pub fn is_columns(src: &str) -> bool {
     src.lines().take_while(|l| l.starts_with("--")).any(|l| l.trim_end() == COLUMNS)
 }
 
-
 /// The facts a scanner's output holds, a line of text each, in either form: the column form's tables and columns
 /// are not lines of text.
 pub fn scanned_facts(src: &str) -> usize {

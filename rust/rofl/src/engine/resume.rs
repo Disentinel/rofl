@@ -12,7 +12,6 @@
 //! A wall anywhere else (a lattice, a threshold, a closure kernel, a demand
 //! unfolding, the alternating fixpoint, a component stratified by its data,
 //! the space wall) leaves no cut, and `resume` evaluates the world again.
-use crate::store::Prem;
 use super::*;
 use crate::arena::{VolR, VolW};
 
@@ -62,7 +61,6 @@ pub(super) struct Cut {
 }
 
 impl Eval {
-
     /// A program whose every wall in the plain path can be resumed from.
     pub(super) fn resumable(&self) -> bool {
         !self.lat.has_cells()
@@ -77,7 +75,7 @@ impl Eval {
     /// Run on from where a step wall stopped the last evaluation, with `more`
     /// steps; a world with no cut to go on from is evaluated again whole
     /// under the steps spent and `more`. True when it went on.
-    pub fn resume(&mut self, more: i64) -> Result<(Outcome, bool), Halt> {
+    pub fn resume(&mut self, _more: i64) -> Result<(Outcome, bool), Halt> {
         Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()))
     }
 }
@@ -249,5 +247,3 @@ impl Eval {
     }
 }
 
-impl WallState {
-}

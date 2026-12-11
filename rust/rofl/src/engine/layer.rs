@@ -19,43 +19,16 @@ use super::*;
 
 #[derive(Clone, Default)]
 pub struct Whole {
-    tick: u32,
-    well_founded: bool,
-    rules: HashMap<Sym, Vec<String>>,
-    special: HashSet<Sym>,
     faulted: HashSet<Sym>,
-    unkept: HashSet<Sym>,
     pub(super) carry: Option<Rc<Carried>>,
 }
 
 /// What the unknowns of a whole evaluation were, for a later full pass to carry those of the relations it keeps.
 #[derive(Clone, Default)]
 pub struct Carried {
-    carry: UnknownCarry,
-    edges: Vec<(Node, Node)>,
-    holes: Vec<(Term, Sym)>,
 }
 
 impl Eval {
-    /// The relations the program concludes, by the canonical text of the rules concluding each.
-    fn rules_by_head(&self) -> HashMap<Sym, Vec<String>> {
-        let mut by: HashMap<Sym, Vec<String>> = HashMap::new();
-        for r in self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
-            by.entry(r.clause.head.rel).or_default().push(r.canon.clone());
-        }
-        for v in by.values_mut() {
-            v.sort();
-        }
-        by
-    }
-
-    /// The relations the kernel answers or orders some other way than by firing their rules once over what they read.
-    fn special_rels(&self) -> HashSet<Sym> {
-        let mut s: HashSet<Sym> = self.lat.algebras.iter().filter(|(_, a)| a.cell.is_some() || a.tag.is_some()).map(|(r, _)| *r).collect();
-        s.extend(self.ds.comps.iter().flat_map(|c| c.rels.iter().copied()));
-        s
-    }
-
     /// The relations the rows of `rels` name: a fact's, a rule's head, a lattice's.
     fn named_rels(&mut self, rels: &[Sym]) -> HashSet<Sym> {
         let rows: Vec<FactId> = rels.iter().flat_map(|&rel| self.store.rel_all(&self.h, rel)).collect();
@@ -97,12 +70,7 @@ impl Eval {
         unkept.extend(self.named_by(&cells));
         let carry = (!faulted.is_empty()).then(|| self.carried_now());
         self.whole = Some(Rc::new(Whole {
-            tick: self.store.tick,
-            well_founded: self.well_founded,
-            rules: self.rules_by_head(),
-            special: self.special_rels(),
             faulted,
-            unkept,
             carry,
         }));
     }
@@ -112,7 +80,7 @@ impl Eval {
     /// evaluated again is carried them at its level as the whole evaluation carried them; the shrug rows are written
     /// again from them as from what this pass meets.
     fn carried_now(&self) -> Rc<Carried> {
-        Rc::new(Carried { carry: self.lat.carry.clone(), edges: self.shrug.unk_edges.clone(), holes: self.shrug.holes_now.clone() })
+        Rc::new(Carried { })
     }
 
     /// The unknowns of a world opened evaluated are read back after it noted what it holds: the carry is noted again.
@@ -122,5 +90,4 @@ impl Eval {
             Rc::make_mut(w).carry = Some(carry);
         }
     }
-
 }

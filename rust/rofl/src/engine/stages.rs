@@ -136,7 +136,6 @@ impl Eval {
         Some(Stage { rules, heads, given: FxSet::default(), cut, wide })
     }
 
-
     /// The lower stage evaluated alone, whole: a stop by a wall is a budget's halt.
     pub fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
         let _ = st;

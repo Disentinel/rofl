@@ -614,7 +614,6 @@ pub fn unread(report: &str) -> Option<String> {
     (!said.is_empty()).then(|| format!("not everything was read\n{}", said.iter().map(|l| format!("  {l}")).collect::<Vec<_>>().join("\n")))
 }
 
-
 /// The engine's version: the tree's package.json it was built in.
 pub fn engine_version() -> &'static str {
     let pkg = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../package.json"));

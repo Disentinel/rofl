@@ -448,7 +448,6 @@ impl Sorted {
     }
 }
 
-
 /// THE JOIN CARRIERS. Every function here reads and returns canonical terms
 /// (`join_canon`); `join` and `join_leq` assume both sides are canonical.
 /// `keys` caches each element's canonical text, the key of the kernel's
@@ -1043,7 +1042,6 @@ mod laws {
         }
     }
 
-
     #[test]
     fn the_orders_pick_the_extreme() {
         let v = vocab();
@@ -1218,7 +1216,6 @@ mod laws {
         }
         assert_eq!(AggOp::Min.join_leq(&h, &v, one, one), Err(OffCarrier), "no join, no order");
     }
-
 
     /// Every spelling of a ground set a program writes is one term, the value
     /// a join builds from the same elements, inner sets first; a set with a
@@ -1406,5 +1403,4 @@ mod laws {
         let (ds, dw) = (h.mkf(dname, &[Term::int(3)]), h.mkf(aname, &[Term::int(3)]));
         assert_eq!((key_dir(&h, ds), key_dir(&h, dw), key_dir(&h, Term::int(3))), ((true, true), (false, true), (false, false)));
     }
-
 }

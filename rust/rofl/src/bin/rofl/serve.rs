@@ -495,7 +495,6 @@ impl Server {
         Ok(self.world(r)?.now())
     }
 
-
     fn keep(&mut self, w: World) -> u64 {
         let id = self.next;
         self.next += 1;
@@ -891,7 +890,6 @@ impl Server {
             } }),
         })
     }
-
 
     // A seed arrives by path: a 5.7M-fact snapshot has no business going
     // through a pipe and a JSON string escape when both ends can read a file.

@@ -71,7 +71,6 @@ impl Eval {
         self.settle_provenance();
         self.store.canonical_state(&self.h)
     }
-
 }
 
 /// Rows noted and not written: those a volume held, read where they lie, and those noted since. A batch notes
@@ -174,5 +173,4 @@ impl ProvState {
             self.pending.push(n);
         }
     }
-
 }

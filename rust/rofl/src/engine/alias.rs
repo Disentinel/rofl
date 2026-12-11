@@ -219,5 +219,4 @@ impl Eval {
         let drs = std::mem::take(&mut self.alias_drules);
         self.alias_rules = drs.into_iter().map(|r| Rc::new(self.classify(r))).collect();
     }
-
 }

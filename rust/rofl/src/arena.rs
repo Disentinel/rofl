@@ -1046,7 +1046,6 @@ pub fn spill<T: Pod>(v: &[T]) -> Option<Arena<T>> {
     Arena::mapped(&s.region, off, v.len())
 }
 
-
 pub fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
     let f = std::fs::File::open(path)?;
     // SAFETY: the volume is written whole before it is opened and never written again (`volume::keep`).

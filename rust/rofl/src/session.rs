@@ -38,7 +38,6 @@
 //! What is deliberately NOT here: any way to mutate the world mid-evaluation,
 //! and any query that hides whether it probed or scanned.
 
-
 use std::collections::{HashMap, HashSet};
 
 use crate::describe;

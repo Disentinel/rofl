@@ -8,7 +8,6 @@ mod common;
 use common::{build, first_diff, state, worlds, BUDGET};
 use rofl::session::Session;
 
-
 #[test]
 fn a_world_kept_as_a_volume_opens_as_itself() {
     let dir = std::env::temp_dir().join(format!("rofl-volume-{}", std::process::id()));
@@ -77,7 +76,7 @@ fn edits_kept_as_overlays_open_as_the_fresh_world() {
     s.load(&still, None).unwrap();
     s.evaluate().unwrap();
     s.eval.index_for_retraction();
-    let base_bytes = s.keep_volume(&at("base.vol")).unwrap();
+    s.keep_volume(&at("base.vol")).unwrap();
     let mut from = at("base.vol");
     let mut seed: u64 = 0x2545_f491_4f6c_dd1d;
     let mut below = move |k: usize| { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; (seed % k as u64) as usize };
@@ -88,13 +87,12 @@ fn edits_kept_as_overlays_open_as_the_fresh_world() {
         assert_eq!(chain.len(), step + 1, "step {step}: each overlay is kept over the one before it");
         let out: Vec<String> = (0..1 + below(4)).map(|_| facts.swap_remove(below(facts.len()))).collect();
         let (ids, _, _) = o.facts_of(&out.join("\n")).unwrap();
-        let taken = o.retract_set_delta(&ids).unwrap();
-        let _ = taken;
+        let _ = o.retract_set_delta(&ids).unwrap();
         let more: Vec<String> = (0..1 + below(5)).map(|k| format!("edge(m{step}_{k}, n{}).", below(n))).chain([format!("tag(m{step}_0, \"new\").")]).collect();
         o.load_delta(&more.join("\n"), None).unwrap();
         facts.extend(more);
         let path = at(&format!("over{step}.vol"));
-        let bytes = o.keep_volume_as(&path, "", None, &chain).unwrap();
+        o.keep_volume_as(&path, "", None, &chain).unwrap();
         let mut back = Session::open_volume(&path, BUDGET).unwrap_or_else(|e| panic!("step {step}: {e}"));
         let (got, want) = (state(&mut back), fresh(&facts));
         assert!(got == want, "step {step}: the overlay opens as another world, {}", first_diff(&want, &got));

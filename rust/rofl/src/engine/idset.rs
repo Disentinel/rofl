@@ -47,7 +47,6 @@ impl IdSet {
             })
         })
     }
-
 }
 
 impl<'a> IntoIterator for &'a IdSet {
@@ -86,10 +85,4 @@ impl FromIterator<FactId> for IdSet {
         s.extend(ids);
         s
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
 }

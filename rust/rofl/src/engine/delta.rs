@@ -4,8 +4,6 @@
 //! `Delta`, what `Session::retract_delta` answers (the set's pass in `set`). The one-fact delta itself (cells subtracted,
 //! a lattice's cone, the readers read again whole) was deleted: the set's pass takes what it took
 //! (f_the_one_fact_fallback_is_a_debt).
-use crate::store::Prem;
-use super::datastrat::DsComp;
 use super::*;
 
 /// What a retraction did.
@@ -50,19 +48,3 @@ pub struct Delta {
     pub set: Option<Box<AddDelta>>,
 }
 
-impl Eval {
-
-
-
-
-
-
-
-
-
-
-}
-
-impl LatticeState {
-
-}

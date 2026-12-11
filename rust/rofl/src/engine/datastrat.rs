@@ -54,31 +54,10 @@ use super::*;
 /// ranked in, and the aggregate elements, `(rule, at)`, whose correlations are
 /// released by layer.
 pub(super) struct DsComp {
-    pub rels: HashSet<Sym>,
-    pub round: i64,
-    pub elems: Vec<(Sym, u32)>,
 }
 
 /// A correlation of an aggregate element: `(rule, at, shared values)`.
 pub(super) type AggKey = (Sym, u32, Box<[Term]>);
-
-
-
-impl Eval {
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
 
 impl DsState {
     /// Whether the correlation `mk` of a data-stratified element may be read
@@ -98,5 +77,4 @@ impl DsState {
         }
         Ok(true)
     }
-
 }

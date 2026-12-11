@@ -14,7 +14,6 @@
 //! ordered phases. Phasing it by the apparent layering is what left `punct`
 //! empty in the first draft: `punct(I, lpar) :- kind(I, lpar), code_at(I)`
 //! needs a span, and spans read valued relations, so the graph is mutual.
-use std::collections::{HashMap, HashSet};
 
 use crate::ring1_lexer::{kind_of, states, Kind, State};
 
@@ -55,8 +54,6 @@ pub struct World {
     pub ch: Vec<char>,
     pub kind: Vec<Kind>,
     pub state: Vec<State>,
-    kind_name: Vec<String>,
-    state_name: Vec<String>,
 }
 
 impl World {
@@ -64,9 +61,7 @@ impl World {
         let ch: Vec<char> = src.chars().collect();
         let kind: Vec<Kind> = ch.iter().map(|c| kind_of(*c)).collect();
         let state = states(src);
-        let kind_name = kind.iter().map(|k| format!("{k:?}").to_lowercase()).collect();
-        let state_name = state.iter().map(|s| format!("{s:?}").to_lowercase()).collect();
-        World { ch, kind, state, kind_name, state_name }
+        World { ch, kind, state, }
     }
     pub fn len(&self) -> usize { self.ch.len() }
     pub fn is_empty(&self) -> bool { self.ch.is_empty() }

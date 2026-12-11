@@ -3,5 +3,4 @@
 // the driver that walks them is `ring1_tok.rs` and is written once.
 // The oracle is ring1 itself — test/ring1-spangen.test.ts asserts that the
 // set of token spans equals the set the rules derive.
-use crate::ring1_tok::{Prod, Rel, Step as S, Test as T};
 
