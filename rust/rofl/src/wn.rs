@@ -31,6 +31,14 @@ pub trait Facts {
     fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond>;
     /// Where the literal's own whynot is not the plain walk: a lattice value, a count, an unknown, a shrug.
     fn special(&mut self, l: &Lit) -> Option<Beyond>;
+    /// The literal (its key) is a shrug: its row and the roots it rests on.
+    fn shrug(&mut self, _key: &str) -> Option<String> {
+        None
+    }
+    /// The literal under `s` matches a tuple a hole left unknown: not known to hold or not.
+    fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
+        false
+    }
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
     fn unloaded(&mut self, rel: Sym) -> String;
     /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
@@ -50,8 +58,8 @@ pub trait Facts {
 pub struct AggCells {
     pub rows: Vec<(Vec<Term>, Term)>,
     pub empty: Option<Term>,
-    /// The keys of the cells that are holes, each its values' texts sorted: the walk does not say those.
-    pub holes: Vec<Vec<String>>,
+    /// The cells that are holes: each key's values' texts sorted, and why it is one.
+    pub holes: Vec<(Vec<String>, String)>,
 }
 
 /// A lattice's cell: one value a key, the best by `op`; a tag's is named by the tag.
@@ -130,6 +138,11 @@ impl<F: Facts> Walk<'_, F> {
         if let Some(more) = self.lattice(lit)? {
             lines.extend(more);
             return Ok((false, lines.join("\n")));
+        }
+        // a shrug is not a failure: no answer, and why, before the premises it rests on
+        if let Some(t) = self.f.shrug(&k) {
+            lines[0] = format!("whynot {k}: no answer, a shrug");
+            lines.extend(t.trim_end().lines().map(str::to_string));
         }
         ctx.path.insert(self.cycle_key(lit));
         lines.extend(self.tree(lit, &mut ctx)?);
@@ -593,7 +606,10 @@ impl<F: Facts> Walk<'_, F> {
         match &body[k] {
             BodyElem::Pos(l) => {
                 let (n, mm) = self.find(l, s, 16)?;
-                if mm.is_empty() {
+                if mm.is_empty() && self.f.unknown(l, s) {
+                    let key = self.lit_key(l, s);
+                    self.put(out, format!("{key} -- not known: it reads what a hole left unknown"), None, left);
+                } else if mm.is_empty() {
                     let key = self.lit_key(l, s);
                     let inst = self.instantiate(l, s);
                     self.put(out, key, Some(inst), left);
@@ -612,6 +628,9 @@ impl<F: Facts> Walk<'_, F> {
                 if let Some((_, wit)) = mm.into_iter().next() {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- blocked: {wit} holds"), None, left);
+                } else if self.f.unknown(l, s) {
+                    let key = self.lit_key(l, s);
+                    self.put(out, format!("not {key} -- not known: it reads what a hole left unknown"), None, left);
                 } else {
                     self.explore(body, k + 1, s, out, nodes)?;
                 }
@@ -653,11 +672,27 @@ impl<F: Facts> Walk<'_, F> {
         if !cells.holes.is_empty() {
             let h = self.f.h();
             let mut key: Option<Vec<String>> = by.iter().map(|x| { let t = resolve(h, Term::var(*x), s); h.is_ground(t).then(|| h.canon(t)) }).collect();
-            if let Some(k) = key.as_mut() {
+            // a cell of an aggregate with a subject (a rank, a quantile) is keyed by the subject too
+            let mut whole: Option<Vec<String>> = key.clone().and_then(|mut k| {
+                for t in &a.vals[..a.params()] {
+                    let t = resolve(h, *t, s);
+                    k.push(h.is_ground(t).then(|| h.canon(t))?);
+                }
+                Some(k)
+            });
+            for k in [key.as_mut(), whole.as_mut()].into_iter().flatten() {
                 k.sort();
             }
-            if key.is_none_or(|k| cells.holes.iter().any(|x| x.len() >= k.len() && x[..].iter().filter(|v| k.contains(v)).count() == k.len())) {
-                return Err(Beyond("an aggregate's cell with a hole".into()));
+            let (Some(key), Some(whole)) = (key, whole) else { return Err(Beyond("an aggregate's cell with a hole".into())) };
+            let hit: Vec<&(Vec<String>, String)> = cells.holes.iter().filter(|(x, _)| x.len() >= key.len() && x.iter().filter(|v| key.contains(v)).count() == key.len()).collect();
+            match hit.as_slice() {
+                [] => {}
+                [(x, r)] if *x == key || *x == whole => {
+                    let desc = self.agg_desc(a, s);
+                    self.put(out, format!("{desc} has no value: hole({r}) [aggregate]"), None, left);
+                    return Ok(());
+                }
+                _ => return Err(Beyond("an aggregate's cell with a hole".into())),
             }
         }
         let desc = self.agg_desc(a, s);

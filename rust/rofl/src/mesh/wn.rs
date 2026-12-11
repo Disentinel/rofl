@@ -40,7 +40,7 @@ impl<'a> Rows<'a> {
         self.unknown.iter().any(|(&rel, rows)| {
             let r = &self.prog.rels[rel];
             let Some((n, b)) = r.name.split_once('[') else { return false };
-            n == name && book.as_deref().is_none_or(|x| b.trim_end_matches(']') == x) && (r.arity == 0 && args.is_empty() || r.arity == args.len() && rows.chunks(r.arity.max(1)).any(|row| args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v))))
+            n == name && book.as_deref().is_none_or(|x| b.trim_end_matches(']') == x) && (r.arity == 0 && args.is_empty() || r.arity == args.len() && rows.chunks(r.arity.max(1)).any(|row| args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v)))))
         })
     }
 
@@ -196,15 +196,6 @@ impl Facts for Rows<'_> {
         // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
         let rel = self.prog.rels[rel].fin.unwrap_or(rel);
         let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
-        // a tuple a hole left unknown is not known to hold or not: told otherwise
-        if !self.unknown.is_empty() {
-            let bound: Vec<Option<Val>> = args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
-            let mut at = l.clone();
-            at.persp = Term::atom(persp);
-            if self.unknown_reads(&at, &bound) {
-                return Err(Beyond("unknowns or shrugs".into()));
-            }
-        }
         let h = &mut self.e.h;
         let mut places = 0u64;
         let mut key = Vec::new();
@@ -332,12 +323,25 @@ impl Facts for Rows<'_> {
         }
         let name = h.name(l.rel).to_string();
         let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
-        let any = crate::mesh::eval::any();
-        let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| *v == any || a.is_none_or(|a| a == *v));
-        if self.shrugs.iter().any(|(r, t)| *r == name && t.as_deref().is_none_or(fits)) || self.unknown_reads(l, &args) {
+        if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) || self.unknown_reads(l, &args) {
             return Some(Beyond("unknowns or shrugs".into()));
         }
         None
+    }
+
+    fn shrug(&mut self, key: &str) -> Option<String> {
+        crate::mesh::why::shrug_text(self.prog, self.sets, key)
+    }
+
+    fn unknown(&mut self, l: &Lit, s: &Subst) -> bool {
+        if self.unknown.is_empty() {
+            return false;
+        }
+        let h = &mut self.e.h;
+        let mut at = l.clone();
+        at.persp = walk(h, l.persp, s);
+        let bound: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
+        self.unknown_reads(&at, &bound)
     }
 
     fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<crate::wn::Cell>, Beyond> {
@@ -388,7 +392,7 @@ impl Facts for Rows<'_> {
                             l = Some(xs[1]);
                         }
                         key.sort();
-                        holes.push(key);
+                        holes.push((key, r.get(1).and_then(|x| d.text(*x)).unwrap_or_default()));
                     }
                 }
             }
