@@ -519,10 +519,12 @@ fn open_slot(o: &Opts, world: &[String], slot: &Option<String>) -> Slot {
             Err(e) => eprintln!("{e}; computed anew"),
         }
     } else if let Some(p) = slot {
-        found.stale = crate::delta::base_beside(p, &world[..world.len() - o.files.len()], files_of(o, world)).filter(|(_, r)| r.cut.is_none()).map(|(q, r)| (q, r, "the files named are others".into()));
+        found.stale = crate::delta::base_beside(p, &world[..world.len() - o.files.len()], files_of(o, world)).filter(|(_, r)| r.cut.is_none()).map(|(q, r)| (q, r, OTHERS.into()));
     }
     found
 }
+
+const OTHERS: &str = "the files named are others";
 
 /// A stale kept world taken by delta (delta.rs): the files that changed, came or went, and nothing else. When that cannot
 /// be done it is said on stderr, and the world is computed anew.
@@ -540,7 +542,8 @@ fn take_by_delta(o: &Opts, world: &[String], stale: (String, crate::kept::Record
             Some((t, Taken { said, units: d.units, scans: d.scans, from: q }))
         }
         Err(why) => {
-            eprintln!("the kept world {q} is stale: {m}; computed anew, not by delta: {why}");
+            if m == OTHERS { eprintln!("no kept world for these files (the nearest, {q}, was kept from others: {why}); computed anew"); }
+            else { eprintln!("the kept world {q} is stale: {m}; computed anew, not by delta: {why}"); }
             None
         }
     }
@@ -895,7 +898,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
             // only files edited: the world is taken on from its state by delta, and kept again
             match crate::kept::parse(&note).and_then(|r| crate::kept::changed(&r, |_| true)) {
                 Some(files) if !files.is_empty() => *RESUME_FROM.lock().unwrap() = Some((p, files)),
-                _ => eprintln!("the kept world {p} is stale: {m}"),
+                _ => eprintln!("the kept world {p} is stale: {m}; computed anew"),
             }
             return false;
         }
@@ -910,6 +913,8 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     };
     if !ask_image(o, &img) { return false; }
     crate::kept::touch(&p);
+    let size = std::fs::metadata(&p).map_or(String::new(), |m| format!(", {:.1} MB", m.len() as f64 / 1e6));
+    eprintln!("answered from the kept world {p}{size}: nothing evaluated");
     true
 }
 

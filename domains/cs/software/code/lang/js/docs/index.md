@@ -936,6 +936,940 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `written_arg` | `is_written_as_the_argument` |
 | `written_member` | `is_written` |
 
+## Heads
+
+The sentences say the subject first; a question is asked in the order of the columns below, which the nouns name.
+
+| head |
+|---|
+| `abrupt_at(sequence, step)` |
+| `accessor_as(node, key, node, kind)` |
+| `accessor_kind(kind)` |
+| `accessor_of(node, key, node)` |
+| `accessor_read(node, node)` |
+| `accounted(site)` |
+| `after_abrupt(node)` |
+| `after_spread(invocation, index)` |
+| `after_suspend(node)` |
+| `always_throws(function)` |
+| `amb_atom_label(effect, heap)` |
+| `amb_construct(new, name)` |
+| `amb_covers_at(effect label, host, effect)` |
+| `amb_covers_at_low(effect label, host, effect)` |
+| `amb_exn_carrier(function)` |
+| `amb_exn_source(call)` |
+| `amb_global_call(call, name)` |
+| `amb_global_member(name, key)` |
+| `amb_not_constructible(name)` |
+| `amb_owed_op(surface, operation)` |
+| `amb_proto_heap(prototype, heap)` |
+| `amb_proto_heap_split(prototype, member access)` |
+| `amb_proto_recv(member access, prototype)` |
+| `amb_proto_unsplit(prototype)` |
+| `amb_proto_untraced(prototype)` |
+| `amb_short_at(effect label, host, effect)` |
+| `amb_surface_attributed(surface)` |
+| `ambient_effect(spec, key, effect)` |
+| `ambient_enumerated(surface)` |
+| `ambient_global(name)` |
+| `ambient_global_default(name, effect)` |
+| `ambient_off_surface(surface, operation)` |
+| `ambient_owed(origin, surface)` |
+| `ambient_surface_unattributed(surface)` |
+| `ambient_unenumerated(surface)` |
+| `ambiguous_call(call, function, function)` |
+| `anon_class(class expression)` |
+| `answer_ambiguous(site, environment, node, node)` |
+| `answer_without_mechanism(site, environment)` |
+| `answer_without_trace(site, environment, node)` |
+| `any_env_has(feature)` |
+| `arg_at(invocation, index, node)` |
+| `arr_rest(index, node, node)` |
+| `arrival(site, step, path)` |
+| `arrived_by(runtime, spec, key)` |
+| `assign_binder(assignment, declarator)` |
+| `assign_dead(assignment)` |
+| `assign_decided(assignment)` |
+| `assign_param(assignment, function)` |
+| `assign_pat(assignment, pattern, value)` |
+| `assign_reaches_unscoped(node, Src)` |
+| `assign_unscoped(assignment)` |
+| `assigned(assignment, _, target, name, node)` |
+| `ast_attr(node, attribute, value)` |
+| `ast_child(node, child, index, node)` |
+| `ast_in(node, node)` |
+| `ast_line(node, line)` |
+| `ast_name(node, name)` |
+| `ast_node(node, kind, file)` |
+| `ast_value(node, text)` |
+| `ast_within(node, node)` |
+| `async_body(function)` |
+| `attr_blind_guard(attribute, field, kind)` |
+| `attr_deferred_read(key)` |
+| `attr_deferred_unseen(key)` |
+| `attr_double_excused(key)` |
+| `attr_guard_kind(rule, attribute, term, kind)` |
+| `attr_guard_pinned(rule, key, term)` |
+| `attr_guard_slot(rule, attribute, term, field)` |
+| `attr_guard_slot_pos(rule, attribute, term, field)` |
+| `attr_key_read(key)` |
+| `attr_key_read_free(key)` |
+| `attr_kind_has(kind, key)` |
+| `attr_kind_lacks(kind, key)` |
+| `attr_kind_split(key, kind)` |
+| `attr_lit(term, key, term)` |
+| `attr_lit_kvar(term, term)` |
+| `attr_lit_kvvar(term)` |
+| `attr_lit_vvar(term, term)` |
+| `attr_pair_read(key, value)` |
+| `attr_pos_slot_gap(attribute, field, kind)` |
+| `attr_slot_gap(attribute, field, kind)` |
+| `attr_slot_gap_ok_unseen(attribute, field, kind)` |
+| `attr_split_ok_unseen(key, kind)` |
+| `attr_table_bridged_unread(relation)` |
+| `attr_table_read(relation, index, index)` |
+| `attr_table_unbridged(relation, index, index)` |
+| `attr_test_lit(term, term, key)` |
+| `attr_test_svar(term, term)` |
+| `attr_unread_ok_read(key)` |
+| `attr_unread_ok_unseen(key)` |
+| `attr_value_ok_unseen(key, value)` |
+| `authority(book, writer)` |
+| `await_arg(await, node)` |
+| `await_no_call(await)` |
+| `await_value_known(await)` |
+| `await_value_unknown(await)` |
+| `awaited_then(await, function)` |
+| `awaiting_fn(function, node)` |
+| `axis(axis)` |
+| `axis_applies(axis, layer)` |
+| `axis_earns(axis, layer)` |
+| `bad_reason(language, kind, shape, layer, reason)` |
+| `bare_binder(declarator, name, file)` |
+| `base_pack(pack)` |
+| `binder(declarator, name, node, file)` |
+| `binder_at_top(declarator)` |
+| `binder_region(declarator, node)` |
+| `binding(site, specifier, name, name)` |
+| `binds_name(declarator, name, file)` |
+| `body_lit(term)` |
+| `builtin_canonical(text, spec)` |
+| `builtin_member(value, spec, key)` |
+| `builtin_ns(value, spec)` |
+| `builtin_prototype(name)` |
+| `call_arg(call, index, node)` |
+| `call_in_try(try)` |
+| `call_line(call, line)` |
+| `call_returns(function, node)` |
+| `call_site(call, file)` |
+| `callback_key_unknown(prototype, key)` |
+| `callback_param(node, function, module)` |
+| `callback_recv(invocation, receiver)` |
+| `callback_site(call, origin, key)` |
+| `callee_class(node, class)` |
+| `callee_obj(call, node)` |
+| `callee_obj_class(node, class)` |
+| `callee_of(call, node)` |
+| `callerless_call(name)` |
+| `callgraph_kind(kind)` |
+| `calls(function, function)` |
+| `calls_back(call, function, when)` |
+| `calls_in(file, name, name)` |
+| `calls_named(name, name)` |
+| `candidate_missed(site, step)` |
+| `catch_all_occupied(class)` |
+| `catch_from_call(node)` |
+| `catch_from_host(node)` |
+| `catch_local(clause, name, target)` |
+| `catch_names(catch, name, file)` |
+| `catch_of(try, catch)` |
+| `catch_param(catch, node)` |
+| `catch_unsourced(node)` |
+| `catches_via(kind, field)` |
+| `caught_here(node)` |
+| `caught_value(node, node)` |
+| `cell(language, kind, shape, layer)` |
+| `checked(language, kind, layer, rule, step, number)` |
+| `checked_site_kind(kind, site)` |
+| `child_lit(term, term, field)` |
+| `child_lit_fvar(term, term)` |
+| `child_lit_svar(term, term)` |
+| `child_needs(language, kind, field, text, feature)` |
+| `cjs_exports(file, node)` |
+| `cjs_module_exports(node, file)` |
+| `claim(ledger, language, kind, shape, layer, reason)` |
+| `claim_kind(ledger)` |
+| `class_construct_eff(class, effect label, host)` |
+| `class_ctor(class, method)` |
+| `class_define_eff(class, effect label, host)` |
+| `class_field_this(class, node)` |
+| `class_has_id(class expression)` |
+| `class_like(node)` |
+| `class_member_proto(class, key, node)` |
+| `class_member_static(class, key, node)` |
+| `class_method_of(class, method)` |
+| `closer_s(scope, declarator)` |
+| `coarse_of(language, kind, layer)` |
+| `coarser_claim(language, kind, layer, reason)` |
+| `coerces(node, node)` |
+| `collects(book)` |
+| `compared(site, environment)` |
+| `completes_abruptly(node)` |
+| `completion_decided(kind)` |
+| `completion_deferred(kind, reason)` |
+| `completion_fn_between(node, node)` |
+| `completion_kind(kind)` |
+| `completion_known(kind)` |
+| `completion_outer(node, node)` |
+| `completion_unaccounted(kind)` |
+| `completion_unreached(kind)` |
+| `computed_key_static(call)` |
+| `computed_key_template(call)` |
+| `computed_member(call, member access)` |
+| `concrete_async_smuggled(spec, operation)` |
+| `concrete_bad_origin(surface, origin)` |
+| `concrete_denotes(surface, operation, effect)` |
+| `concrete_effect(call, surface, operation)` |
+| `concrete_leq(surface, operation, surface, operation)` |
+| `concrete_no_origin(spec)` |
+| `concrete_unmapped(surface, operation)` |
+| `concrete_unnamed(spec, operation, effect)` |
+| `constant_global(name)` |
+| `constructible_form(form)` |
+| `converges(layer, rule, language, language)` |
+| `corpus_file(file)` |
+| `crossing(book, book)` |
+| `ctor_method(method)` |
+| `ctor_of(class, method)` |
+| `dangling_import(site, text)` |
+| `decl_at_top(declaration)` |
+| `decl_region(declaration, scope)` |
+| `decl_type_only(node)` |
+| `decl_value(declarator, node)` |
+| `declared_and_deferred(kind)` |
+| `declared_and_excluded(kind)` |
+| `decorated_by(node, node)` |
+| `decorated_member(class, key, method, node)` |
+| `decorates(node, node)` |
+| `default_accounted(node)` |
+| `default_anonymous(node)` |
+| `default_conflict(file, node, node)` |
+| `default_declaration(node, node)` |
+| `default_export_file(file, default export)` |
+| `default_external(node, name)` |
+| `default_internal(node, name)` |
+| `default_internal_conflict(node, node, node)` |
+| `default_unaccounted(node)` |
+| `deferred_attr(attribute)` |
+| `deferred_body(function)` |
+| `delegates(function, function)` |
+| `depends(file, file)` |
+| `destructures(declarator, name, key, file)` |
+| `destructures_at(declarator, name, index, file)` |
+| `dir_at(directory, text, directory)` |
+| `double_cell(language, kind, layer)` |
+| `double_claimed(language, kind, shape, layer)` |
+| `double_excluded(kind)` |
+| `eff_alias(effect, effect)` |
+| `eff_alias_unknown(effect, effect)` |
+| `eff_alias_unnamed(effect)` |
+| `eff_assign(assignment)` |
+| `eff_assign_target(assignment, node)` |
+| `eff_bot(effect)` |
+| `eff_call_unattributed(call)` |
+| `eff_callee_less(call, function, function)` |
+| `eff_callee_more(call, function, function)` |
+| `eff_calls(node, function)` |
+| `eff_catch_here(node)` |
+| `eff_class_body(node, node)` |
+| `eff_class_form(kind)` |
+| `eff_compound(assignment)` |
+| `eff_construct_part(class, node)` |
+| `eff_constructs(class, function)` |
+| `eff_conv_accounted(node, node)` |
+| `eff_conv_any(label, heap)` |
+| `eff_conv_call(node, node)` |
+| `eff_conv_default(node, node)` |
+| `eff_conv_key(key)` |
+| `eff_conv_object(node, node)` |
+| `eff_conv_overridden(node, node)` |
+| `eff_conv_primitive(node, node)` |
+| `eff_conv_unaccounted(node, node)` |
+| `eff_conv_untraced(node, node)` |
+| `eff_converts(node)` |
+| `eff_define_part(class, node)` |
+| `eff_discharge_unknown(kind, effect label)` |
+| `eff_discharged_at(node, effect label)` |
+| `eff_discharges(kind, effect label)` |
+| `eff_edge_closed(node, function)` |
+| `eff_edge_unclosed(function, function, effect label, host)` |
+| `eff_exn_only(function)` |
+| `eff_exn_unexplained(function)` |
+| `eff_field_moment(node, moment)` |
+| `eff_field_value(class, node, node)` |
+| `eff_has_join(effect, effect)` |
+| `eff_has_meet(effect, effect)` |
+| `eff_heap(heap)` |
+| `eff_heap_of(member access, heap)` |
+| `eff_heap_unknown(heap)` |
+| `eff_here(node, effect label, host)` |
+| `eff_import_invented(node, effect label, host)` |
+| `eff_import_outside(node, text)` |
+| `eff_join(effect, effect, effect)` |
+| `eff_join_short(function, function, effect)` |
+| `eff_label(effect label, host)` |
+| `eff_label_seen(effect label, host)` |
+| `eff_label_unknown(effect label, host)` |
+| `eff_label_unnamed(effect label, host)` |
+| `eff_label_unseen(effect label, host)` |
+| `eff_lacks(effect, effect)` |
+| `eff_latent(function, effect label, host)` |
+| `eff_lb(effect, effect, effect)` |
+| `eff_lb_higher(effect, effect, effect)` |
+| `eff_leq(effect, effect)` |
+| `eff_lt(effect, effect)` |
+| `eff_mask(function, number)` |
+| `eff_mask_name(number, effect)` |
+| `eff_meet(effect, effect, effect)` |
+| `eff_member_both(member access)` |
+| `eff_member_target(member access)` |
+| `eff_mod_join_short(file, file, effect)` |
+| `eff_mod_mask(file, number)` |
+| `eff_mod_subject(file)` |
+| `eff_mod_two_names(file, effect, effect)` |
+| `eff_mod_unnamed(file)` |
+| `eff_module(file, effect label, host)` |
+| `eff_moment_both(node, moment, moment)` |
+| `eff_moment_unplaced(node)` |
+| `eff_mutable_in(name, file, scope)` |
+| `eff_mutable_top(name, file)` |
+| `eff_name(effect)` |
+| `eff_name_empty(effect)` |
+| `eff_name_target(node)` |
+| `eff_not_bot(effect)` |
+| `eff_not_top(effect)` |
+| `eff_obj_traced(member access)` |
+| `eff_of_host(effect, effect)` |
+| `eff_of_label(effect label, host, effect)` |
+| `eff_op_beyond(node, hook)` |
+| `eff_op_inspects(node)` |
+| `eff_op_off_kind(node, kind)` |
+| `eff_operation(call, operation)` |
+| `eff_origin(origin)` |
+| `eff_plain_key(node)` |
+| `eff_purer_callee(call, function, function)` |
+| `eff_reaches(node, node)` |
+| `eff_read_site(member access)` |
+| `eff_row(effect, effect label, host)` |
+| `eff_row_unknown(effect)` |
+| `eff_runs_in(node, node)` |
+| `eff_subject(function)` |
+| `eff_surface(call, surface)` |
+| `eff_suspension_word(operation)` |
+| `eff_swallowed(node, call, effect label, host)` |
+| `eff_top(effect)` |
+| `eff_try_arm(try, arm)` |
+| `eff_two_names(function, effect, effect)` |
+| `eff_ub(effect, effect, effect)` |
+| `eff_ub_lower(effect, effect, effect)` |
+| `eff_unnamed(function)` |
+| `eff_update_arg(update expression, node)` |
+| `eff_written(node)` |
+| `effect_of(function, effect)` |
+| `effect_of_module(file, effect)` |
+| `effects_claimed(host)` |
+| `elem_at(node, index, node)` |
+| `enclosed(node)` |
+| `encloses_s(scope, declarator)` |
+| `entry_point(function)` |
+| `env_declared(environment)` |
+| `env_divergence(site, environment, verdict, environment, verdict)` |
+| `env_divergent_site(site)` |
+| `env_has(environment, feature)` |
+| `env_lang(language)` |
+| `env_pair_indistinct(environment, environment)` |
+| `env_ran(environment)` |
+| `env_rank(environment, number)` |
+| `env_separates(environment, environment)` |
+| `env_spoke(site)` |
+| `env_undeclared(environment)` |
+| `env_unobserved(environment)` |
+| `env_unranked(environment)` |
+| `environment(environment)` |
+| `erased_site(site)` |
+| `es_construct_not_constructor(new, name, form)` |
+| `es_global(node, name, release, form)` |
+| `es_global_construct(new, name, release)` |
+| `es_global_invoke(call, name, release)` |
+| `es_global_unsupported(environment, node, name)` |
+| `es_instance(new, name, release)` |
+| `es_instance_unattributed(call, name, key)` |
+| `es_prototype_gap(name, release)` |
+| `es_static(member access, name, key, release)` |
+| `es_static_call(call, name, key, release)` |
+| `es_static_key(member access, name, key)` |
+| `es_static_unattributed(node, name, key)` |
+| `es_static_unsupported(environment, node, name, key)` |
+| `evaluates(file, file)` |
+| `evaluates_at(site, file)` |
+| `evaluates_unresolved(site)` |
+| `explained(site)` |
+| `explicit_shape(text, shape)` |
+| `export_binding(node, node, name, name)` |
+| `export_binding_conflict(node, name, name)` |
+| `export_binding_missing(node)` |
+| `export_bound(node)` |
+| `export_decl_type_only(node)` |
+| `export_default_site(default export)` |
+| `export_internal_conflict(node, node, node)` |
+| `export_internal_elsewhere(file, name, file)` |
+| `export_internal_homeless(node)` |
+| `export_internal_in(node, file)` |
+| `export_internal_unplaced(node, shape)` |
+| `export_item_erased(node)` |
+| `export_kind_unseen(kind)` |
+| `export_list_erased(named export)` |
+| `export_local(node, name, file)` |
+| `export_ns_name(name, site, file)` |
+| `export_renamed(node, name, name)` |
+| `export_site(named export)` |
+| `export_spec(node, node)` |
+| `export_spec_type_only(node)` |
+| `export_specifier_node(node)` |
+| `export_value_binding(node, node)` |
+| `exported_decl(function)` |
+| `exported_fn(function)` |
+| `exports_default(node, file)` |
+| `exports_name(node, name, file)` |
+| `expr_class(node, class)` |
+| `ext_call(invocation, module)` |
+| `ext_member(member access, module)` |
+| `external_import(node, name, module, file)` |
+| `external_module(module)` |
+| `external_site(node, module)` |
+| `external_value(node, module)` |
+| `fallback(function, name, node)` |
+| `feature(feature, form)` |
+| `feature_undeclared(feature)` |
+| `feature_unexercised(feature)` |
+| `feature_unreachable(feature)` |
+| `feature_unscannable(feature, reason)` |
+| `field_at(class, key, node, static)` |
+| `field_init(node, node)` |
+| `field_of(class, key, node, node)` |
+| `file_at(directory, text, file)` |
+| `file_broken(environment, file)` |
+| `file_stem(folder, text, extension, file)` |
+| `fkind_slot(relation, index)` |
+| `flows(file, file)` |
+| `fn_binder(node, function)` |
+| `fn_file(function, file)` |
+| `fn_kind(kind)` |
+| `fn_name(function, name)` |
+| `fn_node(node)` |
+| `for_of_iterates(for-of, function)` |
+| `frame_deferred(kind, reason)` |
+| `frame_deferred_unseen(kind)` |
+| `free_global(node, name, file)` |
+| `frontier_at(function, shape)` |
+| `frontier_line(file, line, shape)` |
+| `frontier_named(name, shape)` |
+| `fslot(pack, relation, index, term)` |
+| `fwalk(pack, relation, index, term)` |
+| `gate_feature(language, kind, feature)` |
+| `gen_fn(function)` |
+| `gen_of(call, function)` |
+| `gives_two(node)` |
+| `global_unattributed(node, name)` |
+| `guard_arm(node, node)` |
+| `guard_arm_seen(kind, field)` |
+| `guard_arm_unseen(kind, field)` |
+| `guard_kind(kind, field)` |
+| `guard_named(kind)` |
+| `guard_unmodelled(kind)` |
+| `guarded(node)` |
+| `guarded_at(file, line)` |
+| `guarded_call(call)` |
+| `handed_fn(function, index, function)` |
+| `handled(language, kind, shape, layer, reason)` |
+| `has_api(runtime, spec, key)` |
+| `has_class(node)` |
+| `has_default_internal(node)` |
+| `has_dir(directory, text)` |
+| `has_entry(file)` |
+| `has_explicit_shape(text)` |
+| `has_feature(release, feature)` |
+| `has_file(directory, text)` |
+| `has_init(declarator)` |
+| `has_internal_home(node)` |
+| `has_module_target(site)` |
+| `has_own_ctor(class)` |
+| `has_rank(environment)` |
+| `has_reexport_spec(node)` |
+| `has_return(function)` |
+| `has_shape(call)` |
+| `has_site_kind(site)` |
+| `has_specifier(site)` |
+| `has_value_binding(site)` |
+| `has_verdict(shape)` |
+| `has_via(site)` |
+| `hidden_call(node, mechanism)` |
+| `hidden_call_accounted(node)` |
+| `hidden_call_builtin(node, node)` |
+| `hidden_call_fires(node)` |
+| `hidden_call_off_table(kind, mechanism)` |
+| `hidden_call_primitive(node, value)` |
+| `hidden_call_sourced(node)` |
+| `hidden_call_src(node, node)` |
+| `hidden_call_traced(node)` |
+| `hidden_call_unaccounted(node)` |
+| `hidden_call_unsourced(node)` |
+| `hidden_call_untraced(node, node)` |
+| `hidden_call_user(node, node)` |
+| `host(host)` |
+| `host_atom_two_names(host, effect, effect)` |
+| `host_atom_unmapped(effect)` |
+| `host_call_absent(runtime, call, spec, key)` |
+| `host_call_absent_at(runtime, file, line, spec, key)` |
+| `host_call_deprecated(call, spec, key)` |
+| `host_call_effect(call, effect, route)` |
+| `host_call_remedy(call, spec, key, key)` |
+| `host_call_uneffected(call, origin, key)` |
+| `host_calls_back(origin, key, argument, when)` |
+| `host_effect_at(effect, file, line, route)` |
+| `host_effect_atom(effect)` |
+| `host_effect_orphan(spec, key)` |
+| `host_effect_undeclared(effect)` |
+| `host_effect_used(effect)` |
+| `host_family_mismatch(host)` |
+| `host_global(host, name)` |
+| `host_global_call(call, host, name)` |
+| `host_global_effect(host, name, effect)` |
+| `host_global_effect_orphan(host, name)` |
+| `host_global_only_in(node, host, name)` |
+| `host_global_ref(node, host, name)` |
+| `host_global_uneffected(host, name)` |
+| `host_hands(function, index, node)` |
+| `host_has_answer(site)` |
+| `host_import_unknown(file, spec, key)` |
+| `host_lost(runtime, runtime, call, spec, key)` |
+| `host_member_absent(runtime, spec, key)` |
+| `host_member_call(call, host, name, key)` |
+| `host_member_deprecated(host, spec, key)` |
+| `host_member_effect(host, spec, key, effect)` |
+| `host_member_replaced_by(host, spec, key, key)` |
+| `host_member_since(runtime, spec, key, text, number)` |
+| `host_module(host, spec)` |
+| `host_module_call(call, spec, key)` |
+| `host_module_effect(host, spec, effect)` |
+| `host_module_member(host, spec, key)` |
+| `host_module_uneffected(spec)` |
+| `host_no_effects(host, reason)` |
+| `host_saw(site)` |
+| `host_site(call, host, origin, key)` |
+| `host_site_at(host, file, line, origin, key)` |
+| `host_verdict(site, path)` |
+| `ident(identifier, name)` |
+| `ident_in(identifier, name, file)` |
+| `ignored(language, kind, shape, layer, reason)` |
+| `import_attr(import attribute, key, text)` |
+| `import_attr_of(node, import attribute)` |
+| `import_attr_unread(import attribute)` |
+| `import_attr_unsited(import attribute)` |
+| `import_outside_corpus(text, file)` |
+| `import_site(node, form)` |
+| `import_spec(site, node)` |
+| `import_specifier_node(node)` |
+| `imports(book, book)` |
+| `imports_default(name, site, file)` |
+| `imports_name(name, name, site, file)` |
+| `imports_ns(name, site, file)` |
+| `in_fn(node)` |
+| `in_own_decorator(function, node)` |
+| `in_try_block(try, node)` |
+| `includes(release, release)` |
+| `index_file(name, rank)` |
+| `inherited(runtime, spec, key)` |
+| `inherited_field(class, key, node, static)` |
+| `inst_of(node, class)` |
+| `interpolated(template)` |
+| `invalid(environment, file)` |
+| `invented_cell(language, kind, layer)` |
+| `irreducible_unknown(language, kind, shape, layer)` |
+| `iter_elem(node, node)` |
+| `join_ambiguous(effect, effect, effect, effect)` |
+| `join_missing(effect, effect)` |
+| `key_name(node, key)` |
+| `keyed_private_reached(node, method)` |
+| `keyed_put_after(node, call)` |
+| `keyed_put_before(node, call)` |
+| `keyed_read_ordered(call, node)` |
+| `keyed_read_unordered(call, node)` |
+| `keyed_taken_out(node, call, call)` |
+| `kind_absent_ok(kind, reason)` |
+| `kind_absent_stale(kind)` |
+| `kind_absent_undeclared(kind)` |
+| `kind_baseline(language, kind)` |
+| `kind_double_booked(language, kind)` |
+| `kind_gated(language, kind)` |
+| `kind_home_unbacked(pack, kind)` |
+| `kind_named_by_rule(kind)` |
+| `kind_needs(language, kind, feature)` |
+| `kind_prototype(kind, name)` |
+| `kind_slot(relation, index)` |
+| `kind_unaccounted(language, kind)` |
+| `kind_undeclared(kind)` |
+| `kind_unexercised(language, kind)` |
+| `kind_ungoverned(kind)` |
+| `label_escaped(label)` |
+| `label_ref(node, name)` |
+| `label_target(node, label)` |
+| `lang_of_corpus(language)` |
+| `last_ext(name, text, length)` |
+| `layer(layer)` |
+| `layer_authorised(layer)` |
+| `layer_unauthorised(layer)` |
+| `leak(book, book)` |
+| `lexical_binder(declarator)` |
+| `lexical_decl(declaration)` |
+| `lib_call(call, prototype, key, release)` |
+| `lib_call_deprecated(call, prototype, key)` |
+| `lib_call_remedy(call, prototype, key, term)` |
+| `lib_deprecated(prototype, key)` |
+| `lib_global(name, release, form)` |
+| `lib_global_prototype(name, prototype)` |
+| `lib_member(prototype, key, release)` |
+| `lib_mutator(prototype, key)` |
+| `lib_readonly_only(prototype, key)` |
+| `lib_static(name, key, release)` |
+| `lib_unsupported(environment, call, prototype, key)` |
+| `lit_arg(term, index, term)` |
+| `lit_rel(term, relation)` |
+| `local_export_site(node)` |
+| `lost(environment, environment, node, feature)` |
+| `lost_at(environment, environment, file, line, feature)` |
+| `lost_cell(language, kind, layer)` |
+| `lost_feature(environment, environment, feature)` |
+| `may_be_lit(node, text)` |
+| `may_be_node(node, node)` |
+| `may_call(function, function)` |
+| `may_not_be_reached(function)` |
+| `may_not_run(function)` |
+| `may_resolve(call, function)` |
+| `may_throw(function)` |
+| `may_throw_only(function)` |
+| `mechanism_known(mechanism)` |
+| `mechanism_modelled(mechanism)` |
+| `mechanism_open(mechanism, reason)` |
+| `mechanism_seen(mechanism)` |
+| `mechanism_unanswered(mechanism)` |
+| `mechanism_undeclared(mechanism)` |
+| `mechanism_unexercised(mechanism)` |
+| `mechanism_waived(mechanism, reason)` |
+| `meet_ambiguous(effect, effect, effect, effect)` |
+| `meet_missing(effect, effect)` |
+| `member_effect(spec, key, effect)` |
+| `member_kind_expr(node)` |
+| `member_kind_v(kind)` |
+| `member_like(call, member access)` |
+| `member_node_v(node)` |
+| `member_plain(node, key, node)` |
+| `member_value(node, key, node)` |
+| `merged_param(function, index, functions)` |
+| `meta_form(node, name)` |
+| `meta_form_conflict(node, name, name)` |
+| `meta_unformed(node)` |
+| `model_site(site, site)` |
+| `model_site_known(site)` |
+| `modelled(language, kind, layer)` |
+| `module_attr(node, key, text)` |
+| `module_is_data(node, text)` |
+| `module_meta(file, node)` |
+| `module_object(node, file)` |
+| `module_site(node, form)` |
+| `module_target(site, file)` |
+| `module_type(node, text)` |
+| `multi_shape(call, shape, shape)` |
+| `name_cand(node, name, file, scope)` |
+| `name_outer(node, scope)` |
+| `name_scope(node, name, file, scope)` |
+| `named_decl(declaration, name, file)` |
+| `named_kind(kind, where)` |
+| `nearest_fn(function, node)` |
+| `nearest_s(scope, declarator)` |
+| `nearest_v(function, node)` |
+| `next_send(function, node)` |
+| `no_entry_point(file)` |
+| `no_reexport_specifiers(node)` |
+| `no_specifiers(site)` |
+| `node_builtin_bare(text, spec)` |
+| `node_kind(language, kind)` |
+| `node_prefix_only(spec)` |
+| `not_a_construct(kind)` |
+| `not_a_construct_unseen(kind)` |
+| `not_a_ref(identifier)` |
+| `not_a_reference(kind, field)` |
+| `not_module_meta(node)` |
+| `obj_class(call, shape)` |
+| `obj_kind_known(kind)` |
+| `obj_like(node)` |
+| `obj_member_fn(object literal, key, function)` |
+| `obj_method_of(object literal, method)` |
+| `obj_rest(pattern, node, node)` |
+| `only_written(member)` |
+| `optional_member(call)` |
+| `orphan(ledger, language, kind, shape, layer)` |
+| `orphan_axis(axis, layer)` |
+| `orphan_claim(language, kind, shape, layer)` |
+| `orphan_reason(language, kind, shape, layer)` |
+| `orphan_shape(language, kind, shape)` |
+| `our_unknown(language, kind, shape, layer)` |
+| `own_ctor(class, method)` |
+| `own_key(class, key)` |
+| `own_name(node, name, file, where)` |
+| `pack_borrows(pack, kind)` |
+| `pack_declares(pack, kind)` |
+| `pack_fact(pack, relation, term)` |
+| `pack_speaks(pack, kind)` |
+| `param_of(function, index, name)` |
+| `param_rest(function, index, node, name)` |
+| `param_use(function, name, node)` |
+| `passes_function(call, index, function, name)` |
+| `pat_place(pattern, target)` |
+| `pattern_accessor(object pattern, node)` |
+| `pattern_iterates(node, node)` |
+| `pattern_next(node, function)` |
+| `pattern_source(node, node)` |
+| `pattern_takes(object pattern, key)` |
+| `performed_as_edge(function, function)` |
+| `performed_call(node, function)` |
+| `perspective(book)` |
+| `plain_assign(assignment)` |
+| `pos_prem(rule, term)` |
+| `private_binds(member access, node)` |
+| `private_inner(member access, class)` |
+| `private_key(node, name)` |
+| `private_member(class, name, node)` |
+| `private_ref(member access, name)` |
+| `probe_ext(text, rank)` |
+| `prototype_of(node, name)` |
+| `provides(release, feature)` |
+| `provides_api(runtime, spec, key)` |
+| `provides_release(runtime, release)` |
+| `reachable(function)` |
+| `reached(site, step)` |
+| `reached_unguarded(function)` |
+| `reaches(release, release)` |
+| `reads_the_file_as(view)` |
+| `reason(language, kind, shape, layer, reason)` |
+| `reason_earned(kind, reason)` |
+| `reason_missing(kind, shape, verdict)` |
+| `reason_unexercised(kind, reason)` |
+| `reexport_decl(named export)` |
+| `reexport_offers(file, name, file, name)` |
+| `reexport_site(node, form)` |
+| `reexport_spec(node, node)` |
+| `reexport_value(node)` |
+| `reexport_value_spec(node, node)` |
+| `refined_cell(language, kind, layer)` |
+| `refined_reason(language, kind, layer, reason)` |
+| `refined_verdict(language, kind, layer, verdict)` |
+| `release(release)` |
+| `require_site(node)` |
+| `resolve_agreement(site, path, environment)` |
+| `resolve_answer(site, path)` |
+| `resolve_divergence(site, path, path, environment)` |
+| `resolve_failed(site, reason)` |
+| `resolve_gap(site, shape)` |
+| `resolve_mechanism(mechanism)` |
+| `resolve_place(site)` |
+| `resolve_silent(site, environment)` |
+| `resolve_site(site, file, line, text)` |
+| `resolve_site_computed(site, file, line)` |
+| `resolve_try(site, step, path, verdict)` |
+| `resolve_unasked(site, reason)` |
+| `resolve_via(site, mechanism, text)` |
+| `resolved_builtin(site, spec)` |
+| `resolved_call(call)` |
+| `resolved_import(site, file)` |
+| `resolved_shape(shape)` |
+| `resolved_site(node)` |
+| `resolves(call, function)` |
+| `resolves_to(site, path)` |
+| `rest_src(pattern, node)` |
+| `returns(function, node)` |
+| `rule_opinion_unlisted(language, kind)` |
+| `rule_prem(rule, term)` |
+| `rules_answer(site, path)` |
+| `rules_has_answer(site)` |
+| `rules_verdict(site, path)` |
+| `runs(invocation, function)` |
+| `runs_as_script(file)` |
+| `runs_now(invocation, function)` |
+| `runs_site(site)` |
+| `runtime(runtime)` |
+| `runtime_cross_family(runtime, runtime)` |
+| `runtime_drops(runtime, runtime, spec, key)` |
+| `runtime_family_undeclared(runtime, runtime)` |
+| `runtime_has_release(runtime)` |
+| `runtime_includes(runtime, runtime)` |
+| `runtime_lib_unsupported(runtime, call, prototype, key)` |
+| `runtime_no_release(runtime)` |
+| `runtime_pair_indistinct(runtime, runtime)` |
+| `runtime_reaches(runtime, runtime)` |
+| `runtime_reaches_release(runtime, release)` |
+| `runtime_separates(runtime, runtime)` |
+| `runtime_undated(runtime, reason)` |
+| `runtime_unversioned(runtime)` |
+| `runtime_version(runtime, runtime, number)` |
+| `runtime_vnum(runtime, number)` |
+| `scanned(language)` |
+| `scanned_file(file)` |
+| `scope_declares(scope, name, file)` |
+| `scope_node(node)` |
+| `scoped_binder(declarator, file)` |
+| `scoped_name(name, file)` |
+| `sees(book, book)` |
+| `sees_binder(node, declarator)` |
+| `sees_decl(identifier, declaration)` |
+| `selects(member access, key)` |
+| `self_referential_module(file)` |
+| `shape(call, shape)` |
+| `shape_bad_reason(shape, reason)` |
+| `shape_conflict(site, shape, shape)` |
+| `shape_in(shape, layer)` |
+| `shape_irreducible(shape)` |
+| `shape_kind(language, kind, layer)` |
+| `shape_known(call, shape)` |
+| `shape_missing(site)` |
+| `shape_of(language, kind, shape)` |
+| `shape_orphan(shape)` |
+| `shape_ours(shape)` |
+| `shape_reason(shape, reason)` |
+| `shape_seen(shape)` |
+| `shape_stale(shape)` |
+| `shape_unexercised(shape)` |
+| `shape_unexplained(shape)` |
+| `shape_verdict(shape, verdict)` |
+| `shape_vocab(shape)` |
+| `shape_without_verdict(shape)` |
+| `shaped(call)` |
+| `shaped_because(language, kind, shape, layer, reason)` |
+| `shaped_handled(language, kind, shape, layer, reason)` |
+| `shaped_ignored(language, kind, shape, layer, reason)` |
+| `short_circuit_assign(operator)` |
+| `shrug(target, reason, meta)` |
+| `site(node)` |
+| `site_file(site, file)` |
+| `site_has_spec(site)` |
+| `site_key_ambiguous(site, key, key)` |
+| `site_kind(node, kind)` |
+| `site_last_seg(site, directory, segment)` |
+| `site_line(site, line)` |
+| `site_shape(site, shape)` |
+| `site_source(site, text)` |
+| `site_source_computed(site)` |
+| `site_source_literal(site)` |
+| `site_source_node(site, node)` |
+| `site_unseen_by_host(site)` |
+| `site_unseen_by_model(site)` |
+| `site_value_spec(site)` |
+| `site_without_kind(site)` |
+| `slot_atom(relation, index, term)` |
+| `slot_term(relation, index, term)` |
+| `slot_var(relation, index, term)` |
+| `spec_external(node, name)` |
+| `spec_imported(node, name)` |
+| `spec_internal(node, name)` |
+| `spec_local(node, name)` |
+| `spec_type_only(node)` |
+| `spread_arg(invocation, index)` |
+| `spread_iterable_field(field)` |
+| `spread_iterated(spread)` |
+| `src_shape(text, shape)` |
+| `stale_reason(language, kind, layer, reason)` |
+| `static_block_of(class, static block)` |
+| `static_member(call, member access)` |
+| `stdlib_member(call, prototype, key)` |
+| `stdlib_unattributed(call, prototype, key)` |
+| `stmt_seq_field(field)` |
+| `stmt_seq_unseen(field)` |
+| `str_char0(text, text)` |
+| `str_scheme(text, text)` |
+| `super_of(class, class)` |
+| `surface_origin(surface, origin)` |
+| `surface_two_origins(surface, origin, origin)` |
+| `suspends(sequence, step)` |
+| `symbol_ref(node, key)` |
+| `sync_body(function)` |
+| `tdz_at(node, declarator)` |
+| `tdz_cand(node, declarator)` |
+| `tdz_deferred(node, declarator)` |
+| `this_binder(node)` |
+| `this_host(node, this)` |
+| `this_nearer(this-binder, this)` |
+| `this_over(this-binder, this)` |
+| `throw_in_fn(statement)` |
+| `throwing_call(call)` |
+| `thrown_by(function, node)` |
+| `thrown_in(try, node)` |
+| `throws_outright(function)` |
+| `top_call(node, node)` |
+| `top_declares(name, file)` |
+| `top_read(node, name, file)` |
+| `top_throw(function)` |
+| `transfer_mechanism(kind, mechanism)` |
+| `transfers(node, kind)` |
+| `try_block(try, node)` |
+| `try_catches(node)` |
+| `try_stops(call, try)` |
+| `ts_candidate(site, file, rank)` |
+| `ts_ext(text, text, rank)` |
+| `ts_passed_over(site, rank)` |
+| `ts_resolved(site, file)` |
+| `type_import(node)` |
+| `type_only_site(site)` |
+| `type_owner(type)` |
+| `unaccounted(language, kind, layer)` |
+| `unaccounted_site(site)` |
+| `uncompared(site, environment)` |
+| `unconsumed_attr(key)` |
+| `unconsumed_value(key, value)` |
+| `unearned_axis(axis, layer)` |
+| `unknown_because(language, kind, shape, layer, reason)` |
+| `unknown_ledger(ledger)` |
+| `unnamed_callee(class)` |
+| `unrecorded_coverage(kind, shape)` |
+| `unresolved_call(call, shape)` |
+| `unresolved_import(site, shape)` |
+| `unresolved_relative(file, line, text)` |
+| `unresolved_shape(shape)` |
+| `unscannable(feature)` |
+| `unscannable_seen(feature)` |
+| `unshaped(call)` |
+| `unsupported(environment, node, feature)` |
+| `unsupported_at(environment, file, line, feature)` |
+| `unsupported_in(environment, file, feature)` |
+| `unverified(language, kind, layer, rule)` |
+| `up_d(declaration, node)` |
+| `used_feature(feature)` |
+| `uses(node, feature)` |
+| `uses_at(file, line, feature)` |
+| `uses_kind(kind, feature)` |
+| `valid(environment, file)` |
+| `value_binding(site, node)` |
+| `valued(node)` |
+| `verdict(language, kind, shape, layer, verdict)` |
+| `verified(language, kind, layer, rule)` |
+| `vocabulary_gap(language, kind)` |
+| `waived(language, kind, layer)` |
+| `walk(site, step, directory)` |
+| `well_known_symbol(name, key)` |
+| `within_attr(node, attribute, value)` |
+| `written_arg(call, index, node)` |
+| `written_member(member)` |
+| `yields(function, node)` |
+
 ## One name, two books
 
 A relation defined in two books is two relations; a signature reads only at the first.

@@ -1652,7 +1652,7 @@ impl<'a> R<'a> {
                     .or_else(|| self.phrases.get(&s).and_then(|ps| ps.iter().min_by_key(|p| p.holes())).map(|p| self.phrase_gloss(p)))
             });
             let item = match gloss {
-                Some(g) => format!("<a id=\"{rel}\"></a>{} (`{rel}`)", capitalize(g.trim())),
+                Some(g) => format!("<a id=\"{rel}\"></a>{} (`{rel}{}`)", capitalize(g.trim()), sym.and_then(|s| self.sig_forms.get(&s)).and_then(|f| f.first()).map_or(String::new(), |(_, vars)| format!("({})", vars.join(", ")))),
                 None => format!("<a id=\"{rel}\"></a>`{rel}`"),
             };
             let src = sym.and_then(|s| self.rows_source(s)).unwrap_or_else(|| "outside these files".to_string());
@@ -1807,6 +1807,20 @@ pub fn main(mut args: Vec<String>) {
         let _ = writeln!(index);
     }
     for p in &d.bad_phrases { eprintln!("bad phrase: {p}"); }
+    // the sentences say the subject first; the columns are in this order, and a question is asked in it
+    let mut heads: Vec<String> = r.phrases.iter().filter_map(|(rel, ps)| {
+        let p = ps.iter().max_by_key(|p| p.holes())?;
+        let n = p.holes();
+        let mut cols = vec![String::from("_"); n];
+        for part in &p.parts { if let Part::Hole(i, noun) = part { if *i < n { cols[*i] = noun.clone(); } } }
+        Some(format!("| `{}({})` |", h.name(*rel), cols.join(", ")))
+    }).collect();
+    heads.sort();
+    if !heads.is_empty() {
+        let _ = writeln!(index, "## Heads\n\nThe sentences say the subject first; a question is asked in the order of the columns below, which the nouns name.\n\n| head |\n|---|");
+        for l in &heads { let _ = writeln!(index, "{l}"); }
+        let _ = writeln!(index);
+    }
     if !two_guards.is_empty() {
         let _ = writeln!(index, "## One noun, two guards\n\nA file that uses two relations bound to one noun binds the noun to the one it uses most; the other reads positionally.\n");
         for line in &two_guards { eprintln!("two guards: {line}"); let _ = writeln!(index, "- {line}"); }
