@@ -200,16 +200,24 @@ In the flow:
   - K is I - J.
 
 > a function handed to an external call is called back by code the corpus cannot see
+> (the calls' arguments first, a relation of their own: node_of is a view, and read twice in one rule it was
+> unfolded into 36 copies that each walked back from every new node_of row; vscode/src/vs/base 347 M steps)
 
-<a id="sx_cb"></a>`sx_cb`(F, Spec) if all of:
+<a id="sx_cb_call"></a>`sx_cb_call`(C, Spec) if all of:
   - a node X [comes out of](js-dataflow.rofl.md#external_value) a module Spec;
   - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
-  - [`callee`](#callee)(C, G);
+  - [`callee`](#callee)(C, G).
+
+<a id="sx_cb_arg"></a>`sx_cb_arg`(X, Spec) if all of:
+  - [`sx_cb_call`](#sx_cb_call)(C, Spec);
   - [`call_like`](js-dataflow.rofl.md#call_like)(C);
-  - [`nth`](#nth)(C, something, Y);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Y, F);
-  - [`fn_value`](#fn_value)(F);
-  - unless [`spread_args`](#spread_args)(C, something, Y).
+  - [`nth`](#nth)(C, something, X);
+  - unless [`spread_args`](#spread_args)(C, something, X).
+
+<a id="sx_cb"></a>`sx_cb`(F, Spec) if all of:
+  - [`sx_cb_arg`](#sx_cb_arg)(X, Spec);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
+  - [`fn_value`](#fn_value)(F).
 
 `array_elem`(R, K, X) if [`sx_rest_elem`](#sx_rest_elem)(R, K, X).
 
