@@ -22,6 +22,14 @@ const PRB: u64 = 3 << 60;
 /// The words a worker's outboxes hold before it stops firing to send them.
 const OUT_CAP: usize = 1 << 22;
 
+/// The news of round `r`, with room for one more: past the memory wall they grow on disk.
+#[inline]
+fn news_in<'a>(news: &'a mut BTreeMap<u64, Vec<(u32, u32)>>, spare: &mut Vec<(u32, u32)>, r: u64) -> &'a mut Vec<(u32, u32)> {
+    let v = news.entry(r).or_insert_with(|| std::mem::take(spare));
+    crate::mesh::spill::room(v, 1);
+    v
+}
+
 /// What the outboxes may hold now: past the memory wall an eighth, so that a round's messages in flight stay small.
 #[inline]
 fn out_cap() -> usize {
@@ -1788,11 +1796,11 @@ impl Cx {
                     }
                     self.over_rows.push((rel as u32, j as u32));
                     self.mark(g, false);
-                    self.news.entry(next_round(cur)).or_default().push((rel as u32, j as u32));
+                    news_in(&mut self.news, &mut Vec::new(), next_round(cur)).push((rel as u32, j as u32));
                 }
             }
         }
-        self.news.entry(next_round(cur)).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, next_round(cur)).push((rel as u32, i as u32));
     }
 
     /// A group of aggregate value `rel` a change moved: its value may go, and it is folded again.
@@ -2074,7 +2082,7 @@ impl Cx {
             return;
         }
         let r = next_round(cur);
-        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32, i as u32));
         for &st in &prog.rels[rel].stores {
             self.row.clear();
             self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
@@ -2233,7 +2241,7 @@ impl Cx {
             return;
         }
         let r = next_round(cur);
-        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32 | UNEWS, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32 | UNEWS, i as u32));
         if let Some(f) = prog.unk_rows.get(rel) {
             f.store(true, std::sync::atomic::Ordering::Relaxed);
         }
@@ -3919,7 +3927,7 @@ impl Worker {
                             self.cx.founded.insert(f, k);
                         }
                         self.cx.mark(f, true);
-                        self.cx.news.entry(next_round(t)).or_default().push((r, i));
+                        news_in(&mut self.cx.news, &mut Vec::new(), next_round(t)).push((r, i));
                     }
                     return false;
                 }
