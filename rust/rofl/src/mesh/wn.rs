@@ -32,7 +32,7 @@ pub struct Rows<'a> {
     /// same relation is the next tick's, not a fact here.
     staged: Option<&'a std::collections::BTreeMap<String, Vec<u64>>>,
     /// Where each unknown was reached from, made when first asked.
-    vias: Option<HashMap<crate::mesh::whynot::U, (crate::mesh::whynot::U, u64)>>,
+    vias: Option<HashMap<crate::mesh::whynot::U, (crate::mesh::whynot::U, Val)>>,
 }
 
 impl<'a> Rows<'a> {
@@ -61,14 +61,14 @@ impl<'a> Rows<'a> {
             return None;
         }
         let args: Vec<Val> = l.args.iter().map(|a| val_of(h, *a)).collect();
-        let vias = self.vias.get_or_insert_with(|| crate::mesh::whynot::resolved(self.prog));
+        let vias = self.vias.get_or_insert_with(|| crate::mesh::whynot::via_map(self.prog, self.sets));
         let folded = self.prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..))));
         let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| a == v || unknown_in(*v));
         let Some(row) = self.noted.get(&rel).and_then(|rows| rows.chunks(args.len().max(1)).find(|row| fits(row) && (!folded || vias.contains_key(&(false, rel, row.to_vec()))))) else {
             // one read by no rule's path: told by its rules (a fold's own fault, by the aggregate's hole)
             return self.unknown.get(&rel)?.chunks(args.len().max(1)).any(fits).then_some(None).filter(|_| self.e.on_demand(l.rel).is_none());
         };
-        let mut cur: crate::mesh::whynot::U = (false, rel, row.to_vec());
+        let cur: crate::mesh::whynot::U = (false, rel, row.to_vec());
         // told by its path where it goes back to a lattice's hole; else by its rules
         let mut end = cur.clone();
         let mut hops = crate::mesh::HashSet::default();
@@ -82,6 +82,14 @@ impl<'a> Rows<'a> {
             return (self.e.on_demand(l.rel).is_none()).then_some(None);
         }
         let mut lines = vec![format!("  {} is not known to hold", self.unknown_shown(&cur))];
+        lines.extend(self.path(cur));
+        Some(Some(lines))
+    }
+
+    /// Each step back from an unknown to the fault: the rule, and what it was reached from.
+    fn path(&mut self, mut cur: crate::mesh::whynot::U) -> Vec<String> {
+        let mut lines = Vec::new();
+        self.vias.get_or_insert_with(|| crate::mesh::whynot::via_map(self.prog, self.sets));
         let mut seen = crate::mesh::HashSet::default();
         while let Some((from, rule)) = self.vias.as_ref().unwrap().get(&cur).cloned() {
             if !seen.insert(cur.clone()) {
@@ -106,7 +114,7 @@ impl<'a> Rows<'a> {
             lines.push(format!("    reached by {rule} from {}, {what}", self.unknown_shown(&from)));
             cur = from;
         }
-        Some(Some(lines))
+        lines
     }
 
     /// An unknown as whynot names it: a tuple with `_` where a value is not known, a cell, or a whole relation.
@@ -425,10 +433,35 @@ impl Facts for Rows<'_> {
             return Some(Beyond("a shrug of a whole relation".into()));
         }
         let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
-        if self.unknown_reads(l, &args) && self.not_known_at(l).is_none() {
+        if self.unknown_reads(l, &args) && self.not_known_at(l).is_none() && self.lattice_hole(l).is_none() {
             return Some(Beyond("an unknown tuple".into()));
         }
         None
+    }
+
+    fn lattice_hole(&mut self, l: &Lit) -> Option<Vec<String>> {
+        let h = &self.e.h;
+        let persp = l.persp.as_atom()?;
+        let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
+        let rel = *self.rels.get(&full)?;
+        let r = &self.prog.rels[rel];
+        let op = r.lat.as_ref()?;
+        if crate::cell::AggOp::from_name(op).is_none() || l.args.len() != r.arity || !l.args.iter().all(|a| h.is_ground(*a)) {
+            return None;
+        }
+        let key: Vec<Val> = l.args[..r.arity - 1].iter().map(|a| val_of(h, *a)).collect();
+        let d = val::dict();
+        let name = full.split('[').next().unwrap_or_default().to_string();
+        let marks = [(crate::mesh::eval::lattice_term(&full, &key), (true, rel, key.clone())), (d.func(d.atom("$lattice"), &[d.atom(&name)]), (true, rel, Vec::new()))];
+        let (m, u, why) = marks.into_iter().find_map(|(m, u)| self.hole_reason(m).map(|w| (m, u, w)))?;
+        let label = match crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| crate::cell::TagAlg::from_name(t)) {
+            Some(t) => format!("tag {}", t.name()),
+            None => format!("lattice {op}"),
+        };
+        let mut lines = vec![format!("  {} has no value: hole({why}) [{label}]", self.unknown_shown(&(false, rel, key)))];
+        lines.extend(crate::mesh::why::widened_lines(self.prog, m, "  ").lines().map(str::to_string));
+        lines.extend(self.path(u));
+        Some(lines)
     }
 
     fn not_known(&mut self, l: &Lit) -> Option<Vec<String>> {

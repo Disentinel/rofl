@@ -440,6 +440,31 @@ pub fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
 pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
+    for (to, (from, rule)) in via_list(prog, sets) {
+        let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
+        let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
+        let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
+        let fa: Vec<Term> = from.2.iter().map(|v| term(s, *v)).collect();
+        let rule = s.eval.h.intern(&d.text(rule).unwrap_or_default());
+        s.eval.unknown_via((to.0, tn, tb, &ta), (from.0, fname, fb, &fa), rule);
+    }
+}
+
+/// Where each unknown (a tuple, a cell, every cell of a relation) was reached from and by which rule: the first way
+/// noted, and a lattice cell by the cell its hole came from.
+pub fn via_map(prog: &Program, sets: &[Vec<Set>]) -> HashMap<U, (U, Val)> {
+    let mut out: HashMap<U, (U, Val)> = HashMap::default();
+    for (to, via) in via_list(prog, sets) {
+        out.entry(to).or_insert(via);
+    }
+    for (rel, key, from, fkey, rule) in prog.reached.lock().unwrap().iter() {
+        out.insert((true, *rel, key.clone()), ((true, *from, fkey.clone()), *rule));
+    }
+    out
+}
+
+fn via_list(prog: &Program, sets: &[Vec<Set>]) -> Vec<(U, (U, Val))> {
+    let d = val::dict();
     let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();
 
     // an unknown of a lattice with no key known reaches each cell its key meets that held a value
@@ -477,14 +502,7 @@ pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
         cells.extend(keys.into_iter().map(|key| ((true, to.1, key), via.clone())));
     }
     all.extend(cells);
-    for (to, (from, rule)) in all {
-        let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
-        let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
-        let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
-        let fa: Vec<Term> = from.2.iter().map(|v| term(s, *v)).collect();
-        let rule = s.eval.h.intern(&d.text(rule).unwrap_or_default());
-        s.eval.unknown_via((to.0, tn, tb, &ta), (from.0, fname, fb, &fa), rule);
-    }
+    all
 }
 
 fn list(mut v: Val) -> Vec<Val> {

@@ -39,6 +39,10 @@ pub trait Facts {
     fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
         false
     }
+    /// The literal's lattice cell is a hole: why, how it was widened, and each step back to the fault.
+    fn lattice_hole(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
     /// The literal is a tuple a hole left unknown, reached from another: it, and each step back to the fault.
     fn not_known(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
@@ -165,6 +169,9 @@ impl<F: Facts> Walk<'_, F> {
         let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
+        }
+        if let Some(lines) = self.f.lattice_hole(lit) {
+            return Ok(Some(lines));
         }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
         let n = c.arity;
