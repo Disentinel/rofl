@@ -3717,7 +3717,17 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         let t0 = Instant::now();
         while t0.elapsed() < node_wait() {
             if let Ok(mut c) = std::net::TcpStream::connect(port(&addresses[0])) {
-                c.write_all(&(i as u64).to_le_bytes()).and_then(|_| c.write_all(&bytes)).expect("the first process went away");
+                // the first process says it has read all before this one exits: an exit with the socket open may reset it (Windows)
+                let mut ack = [0u8];
+                let sent = c
+                    .write_all(&(i as u64).to_le_bytes())
+                    .and_then(|_| c.write_all(&(bytes.len() as u64).to_le_bytes()))
+                    .and_then(|_| c.write_all(&bytes))
+                    .and_then(|_| c.set_read_timeout(Some(node_wait())))
+                    .and_then(|_| c.read_exact(&mut ack));
+                if let Err(e) = sent {
+                    quit(3, format!("refused: the first process did not take what this one concluded ({e})"));
+                }
                 quit(0, String::new());
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
@@ -3738,8 +3748,18 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
                 }
             }
         };
+        let mut head = [0u8; 16];
         let mut buf = Vec::new();
-        let read = c.set_nonblocking(false).and_then(|_| c.set_read_timeout(Some(node_wait()))).and_then(|_| c.read_to_end(&mut buf));
+        let read = c
+            .set_nonblocking(false)
+            .and_then(|_| c.set_read_timeout(Some(node_wait())))
+            .and_then(|_| c.read_exact(&mut head))
+            .and_then(|_| {
+                buf = head[..8].to_vec();
+                buf.resize(8 + u64::from_le_bytes(head[8..].try_into().unwrap()) as usize, 0);
+                c.read_exact(&mut buf[8..])
+            })
+            .and_then(|_| c.write_all(&[1]));
         if let Err(e) = read {
             quit(3, format!("refused: a process's results were cut short ({e})"));
         }
