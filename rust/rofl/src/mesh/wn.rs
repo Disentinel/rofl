@@ -33,6 +33,8 @@ pub struct Rows<'a> {
     staged: Option<&'a std::collections::BTreeMap<String, Vec<u64>>>,
     /// Where each unknown was reached from, made when first asked.
     vias: Option<HashMap<crate::mesh::whynot::U, (crate::mesh::whynot::U, Val)>>,
+    /// Each fact by its id, made when a threshold's members are first asked for their heights.
+    at: Option<std::sync::Arc<crate::mesh::why::At>>,
 }
 
 impl<'a> Rows<'a> {
@@ -169,7 +171,7 @@ impl<'a> Rows<'a> {
             }
         }
         let shrugs = shrugged(prog, sets);
-        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix: HashMap::default(), staged: None, vias: None }
+        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix: HashMap::default(), staged: None, vias: None, at: None }
     }
 
     /// The walk of a tick: a `p@next` fact is one a past tick staged.
@@ -543,6 +545,35 @@ impl Facts for Rows<'_> {
             return Err(Beyond("a subsumption cell with a hole".into()));
         }
         Ok(Some(sub))
+    }
+
+    fn thr_groups(&mut self, rid: Sym, k: usize) -> Result<Vec<crate::wn::ThrGroup>, Beyond> {
+        let d = val::dict();
+        let id = d.atom(self.e.h.name(rid));
+        let Some(t) = self.prog.thrs.iter().position(|x| x.cell.0 == id && x.cell.1 == k as i64 + 1) else {
+            return Err(Beyond("a threshold mesh keeps no groups of".into()));
+        };
+        let holed = self.prog.hole.iter().flat_map(|&h| self.sets.iter().map(move |sh| (h, sh))).any(|(h, sh)| sh[h].held().any(|r| {
+            matches!(r.first().and_then(|v| d.get(*v)), Some(val::Entry::Func(f, a)) if d.text(f).as_deref() == Some("$cell") && a.first() == Some(&id) && a.get(1).and_then(|x| val::as_int(*x)) == Some(k as i64 + 1))
+        }));
+        if holed {
+            return Err(Beyond("a threshold's cell with a hole".into()));
+        }
+        let (of, n) = (self.prog.thrs[t].of, self.prog.thrs[t].group);
+        let mut keys: Vec<Vec<Val>> = Vec::new();
+        for sh in self.sets {
+            for r in sh[of].held() {
+                if !keys.iter().any(|k| k[..] == r[..n]) {
+                    keys.push(r[..n].to_vec());
+                }
+            }
+        }
+        let at = self.at.get_or_insert_with(|| crate::mesh::why::At::of(self.sets)).clone();
+        let mut w = crate::mesh::why::Why::with(self.prog, self.sets, at, None);
+        let groups: Vec<(Vec<Val>, Vec<(u32, Vec<Val>)>)> = keys.into_iter().map(|g| { let ms = w.members_of(t, &g); (g, ms) }).collect();
+        let h = &mut self.e.h;
+        let term = |h: &mut Heap, vs: &[Val]| vs.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect::<Vec<Term>>();
+        Ok(groups.into_iter().map(|(g, ms)| (term(h, &g), ms.into_iter().map(|(ht, vs)| (ht, term(h, &vs))).collect())).collect())
     }
 
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<crate::wn::AggCells, Beyond> {

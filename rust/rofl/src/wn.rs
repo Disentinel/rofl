@@ -43,6 +43,11 @@ pub trait Facts {
     fn lattice_hole(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
     }
+    /// The groups of the threshold at place `k` of rule `rid`'s body: each group's key (`agg_by`) and its members,
+    /// each its height and its values, lowest first. Beyond where the world keeps no such groups, or one is a hole.
+    fn thr_groups(&mut self, _rid: Sym, _k: usize) -> Result<Vec<ThrGroup>, Beyond> {
+        Err(Beyond("a threshold premise".into()))
+    }
     /// The literal's counting tag holds another count: its derivations, each the count it adds and its rule.
     fn counting(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
@@ -65,6 +70,9 @@ pub trait Facts {
     /// The relation's dominance rules, where it is subsumptive in this book. Beyond for a cell with a hole.
     fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<Rc<crate::engine::Sub>>, Beyond>;
 }
+
+/// A threshold's group: its key, and its members, each its height and its values (`Facts::thr_groups`).
+pub type ThrGroup = (Vec<Term>, Vec<(u32, Vec<Term>)>);
 
 /// An aggregate's cells (`Facts::agg_cells`).
 pub struct AggCells {
@@ -670,8 +678,74 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Agg(a) if a.op != AggOp::AtLeast => self.agg(body, k, a, s, out, nodes)?,
-            BodyElem::Agg(_) => return Err(Beyond("a threshold premise".into())),
+            BodyElem::Agg(a) => self.threshold(body, k, a, s, out, nodes)?,
         }
+        Ok(())
+    }
+
+    /// A THRESHOLD PREMISE, read off its groups: each group under `s` that reaches N goes on; where none does, the
+    /// one with the most members, how many of N, and each member by its height.
+    fn threshold(&mut self, body: &[BodyElem], k: usize, a: &Agg, s: &Subst, out: &mut HashMap<String, Option<Lit>>, nodes: &mut usize) -> Result<(), Beyond> {
+        let left = body.len() - k - 1;
+        let Some((rid, rn)) = self.cur.clone() else { return Err(Beyond("a threshold outside a rule".into())) };
+        if self.f.written(rid).is_some() {
+            return Err(Beyond("a threshold of a rule that reads an alias".into()));
+        }
+        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.at == a.at)) else {
+            return Err(Beyond("a threshold not found in its rule".into()));
+        };
+        let need = match resolve(self.f.h(), a.result, s).kind() {
+            TermK::Int(n) => n.max(0) as usize,
+            _ => {
+                let desc = self.agg_desc(a, s);
+                let why = { let r = self.f.v().agg_type_reason; self.f.h().name(r).to_string() };
+                self.put(out, format!("{desc} has no value: hole({why}) [threshold]"), None, left);
+                return Ok(());
+            }
+        };
+        let v = self.f.v().clone();
+        let (by, _) = agg_by(self.f.h(), &v, &rn, at);
+        let mut groups = self.f.thr_groups(rid, at)?;
+        {
+            let h = self.f.h();
+            groups.sort_by_cached_key(|g| crate::store::tuple_text(h, &g.0));
+        }
+        let mut reached = Vec::new();
+        let mut best: Option<(Subst, Vec<(u32, Vec<Term>)>)> = None;
+        for (key, ms) in groups {
+            let h = self.f.h();
+            let mut s2 = Some(s.clone());
+            for (x, t) in by.iter().zip(&key) {
+                s2 = s2.and_then(|cur| unify(h, Term::var(*x), *t, &cur));
+            }
+            let Some(s2) = s2 else { continue };
+            if ms.len() >= need {
+                reached.push(s2);
+            } else if best.as_ref().is_none_or(|b| ms.len() > b.1.len()) {
+                best = Some((s2, ms));
+            }
+        }
+        if !reached.is_empty() {
+            for s2 in reached.into_iter().take(16) {
+                self.explore(body, k + 1, &s2, out, nodes)?;
+            }
+            return Ok(());
+        }
+        let (named, ms) = best.unwrap_or_else(|| (s.clone(), Vec::new()));
+        let d = self.agg_desc(a, &named);
+        let ranked: Vec<(u32, String)> = { let h = self.f.h(); ms.iter().map(|(ht, vs)| (*ht, crate::store::tuple_text(h, vs))).collect() };
+        let order = crate::cell::quorum(&ranked, ranked.len()).unwrap_or_default();
+        let listed: Vec<String> = order.iter().enumerate().map(|(i, j)| format!("#{} {} h={}", i + 1, ranked[*j].1, ranked[*j].0)).collect();
+        let mut line = format!("{d} reached {} of {need} [threshold]", ms.len());
+        if !listed.is_empty() {
+            line.push_str(": ");
+            line.push_str(&listed.join(", "));
+        }
+        let sub = match (ms.is_empty(), a.body.as_slice()) {
+            (true, [BodyElem::Pos(l)]) => Some(self.instantiate(l, &named)),
+            _ => None,
+        };
+        self.put(out, line, sub, left);
         Ok(())
     }
 
@@ -772,6 +846,10 @@ impl<F: Facts> Walk<'_, F> {
         let mut out = String::new();
         out.push_str(a.op.name());
         out.push('(');
+        if a.op == AggOp::AtLeast {
+            terms(h, &[a.result], &mut out);
+            out.push_str(", ");
+        }
         terms(h, &a.vals, &mut out);
         if !a.keys.is_empty() {
             out.push_str(" ; ");

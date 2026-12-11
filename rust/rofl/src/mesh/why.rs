@@ -1489,6 +1489,11 @@ impl<'a> Why<'a> {
         me.out.push_str(&tail);
     }
 
+    /// The members of threshold `t`'s group `g`, each with its height, lowest first.
+    pub fn members_of(&mut self, t: usize, g: &[val::Val]) -> Vec<(u32, Vec<val::Val>)> {
+        self.thr_members(t, g).into_iter().map(|(h, vs, _)| (h, vs)).collect()
+    }
+
     /// The members of a threshold's group, each with its height, lowest first.
     fn thr_members(&mut self, t: usize, g: &[val::Val]) -> Vec<(u32, Vec<val::Val>, u64)> {
         let def = &self.prog.thrs[t];
