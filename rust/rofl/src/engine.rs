@@ -2705,7 +2705,10 @@ impl Eval {
         let k = sub.keylen.min(args.len());
         let ck: LatKey = (rel, persp, args[..k].into());
         let d: Box<[Term]> = args[k..].into();
-        self.lat.pass.sub_by_of.entry(by).or_default().push(d.clone());
+        let of = self.lat.pass.sub_by_of.entry(by).or_default();
+        if !of.contains(&d) {
+            of.push(d.clone());
+        }
         self.lat.pass.sub_by.insert((ck, d), (by, rule));
     }
 

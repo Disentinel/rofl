@@ -2775,6 +2775,8 @@ fn neg_text(prog: &Program, rel: usize, args: &[T], slots: &[val::Val], bound: &
             _ => val::dict().canon(crate::mesh::eval::build(t, slots), out),
         }
     }
+    // a lattice's settled values are read as the lattice
+    let rel = prog.rels.iter().position(|r| r.fin == Some(rel)).unwrap_or(rel);
     let mut s = prog.rels[rel].name.clone();
     if !args.is_empty() {
         s.push('(');

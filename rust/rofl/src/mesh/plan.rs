@@ -1107,6 +1107,10 @@ impl Program {
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
             }
+            // what the tick before staged is part of the relation
+            if let Some((n, b)) = self.rels[r].name.split_once('[') {
+                todo.extend(self.rels.iter().position(|x| x.name == format!("{n}@next[{b}")));
+            }
             // a negation the alternating fixpoint decides (`p$wfs`) is decided over `p`'s own rules
             if let Some(of) = self.rels[r].name.split_once("$wfs[").map(|(a, b)| format!("{a}[{b}")) {
                 todo.extend(self.rels.iter().position(|x| x.name == of));

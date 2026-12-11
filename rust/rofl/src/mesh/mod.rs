@@ -1429,7 +1429,7 @@ pub fn main(args: Vec<String>) {
             // (a relation is in the cone where each of its books is: the cone runs a book a rule reads, not the others)
             let base = |n: &str| n.split('[').next().unwrap_or(n).to_string();
             let left: crate::mesh::HashSet<String> = prog.rels.iter().zip(need).filter(|(_, &n)| !n).map(|(r, _)| base(&r.name)).collect();
-            let mut v: Vec<String> = prog.rels.iter().zip(need).filter(|(r, &n)| n && !r.name.starts_with('$') && !left.contains(&base(&r.name))).map(|(r, _)| base(&r.name)).collect();
+            let mut v: Vec<String> = prog.rels.iter().zip(need).filter(|(r, &n)| n && !r.name.starts_with('$') && !r.name.contains('@') && !left.contains(&base(&r.name))).map(|(r, _)| base(&r.name)).collect();
             v.sort_unstable();
             v.dedup();
             v
