@@ -79,6 +79,8 @@ struct Walk<'a> {
     prog: &'a Program,
     comp: &'a [bool],
     rows: &'a dyn Fn(usize) -> (usize, &'a [Val]),
+    /// Each relation's rows by their first value, made as a premise first asks one.
+    by_first: std::cell::RefCell<HashMap<usize, HashMap<Val, Vec<usize>>>>,
 }
 
 fn resolve(t: &T, s: &[Option<Val>]) -> Option<Val> {
@@ -143,11 +145,26 @@ impl Walk<'_> {
             }
             return;
         }
-        for row in rows.chunks(w) {
+        let mut try_row = |row: &[Val]| {
             let mut s2 = s.to_vec();
             if args.iter().zip(row).all(|(a, v)| unify(a, *v, &mut s2)) {
                 out.push(s2);
             }
+        };
+        let Some(first) = resolve(&args[0], s) else {
+            rows.chunks(w).for_each(try_row);
+            return;
+        };
+        let mut ix = self.by_first.borrow_mut();
+        let by = ix.entry(rel).or_insert_with(|| {
+            let mut m: HashMap<Val, Vec<usize>> = HashMap::default();
+            for (i, row) in rows.chunks(w).enumerate() {
+                m.entry(row[0]).or_default().push(i);
+            }
+            m
+        });
+        for &i in by.get(&first).into_iter().flatten() {
+            try_row(&rows[i * w..(i + 1) * w]);
         }
     }
 
@@ -174,6 +191,16 @@ impl Walk<'_> {
                     return self.walk(ri, rest, s, out);
                 }
                 let slots = ground(&s);
+                // an element of a set known: each binds what the rest reads
+                if op == "in" && resolve(l, &s).is_none() {
+                    for e in crate::mesh::eval::elements(crate::mesh::eval::build(r, &slots)).unwrap_or_default() {
+                        let mut s2 = s.clone();
+                        if unify(l, e, &mut s2) {
+                            self.walk(ri, rest.clone(), s2, out);
+                        }
+                    }
+                    return;
+                }
                 let mut s2 = s.clone();
                 let holds = match op.as_str() {
                     "is" | "=" => match (resolve(l, &s), if op == "=" { resolve(r, &s) } else { crate::mesh::eval::is_value(r, &slots) }) {
@@ -197,6 +224,13 @@ impl Walk<'_> {
                     // an aggregate over closed relations binds what the rest of the rule is keyed by
                     let mut next = Vec::new();
                     self.matches(ag.into, args, &s, &mut next);
+                    // a group of none is the aggregate's empty value, where it has one
+                    if let (true, Some(e)) = (next.is_empty(), ag.empty) {
+                        let mut s2 = s.clone();
+                        if unify(&args[ag.group], e, &mut s2) {
+                            next.push(s2);
+                        }
+                    }
                     for s2 in next {
                         self.walk(ri, rest.clone(), s2, out);
                     }
@@ -244,7 +278,15 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
     if brk!("ds_cycle_unseen" => true; false) {
         return None;
     }
-    let w = Walk { prog, comp, rows };
+    let w = Walk { prog, comp, rows, by_first: Default::default() };
+    let (nodes, succ) = graph(&w, None);
+    let comp_of = tarjan(&succ);
+    named_cycle(&w, &nodes, &succ, &comp_of)
+}
+
+/// The nodes the owners' rules reach in the data (those of stratum `at` only, where given), and each one's successors.
+fn graph(w: &Walk, at: Option<u32>) -> (Vec<Node>, Vec<Vec<usize>>) {
+    let prog = w.prog;
     let mut nodes: Vec<Node> = Vec::new();
     let mut ids: HashMap<Node, usize> = HashMap::default();
     let mut succ: Vec<Vec<usize>> = Vec::new();
@@ -257,7 +299,7 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
             nodes.len() - 1
         })
     };
-    for (_, ri) in owners(prog) {
+    for (_, ri) in owners(prog).into_iter().filter(|(_, ri)| at.is_none_or(|s| prog.rules[*ri].stratum == s)) {
         let r = &prog.rules[ri];
         let mut out = Vec::new();
         w.walk(ri, r.body.iter().collect(), vec![None; r.nvars], &mut out);
@@ -296,13 +338,19 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
         }
         succ[i] = next;
     }
-    let comp_of = tarjan(&succ);
+    (nodes, succ)
+}
+
+fn named_cycle(w: &Walk, nodes: &[Node], succ: &[Vec<usize>], comp_of: &[usize]) -> Option<String> {
     let mut size: HashMap<usize, usize> = HashMap::default();
-    for c in &comp_of {
+    for c in comp_of {
         *size.entry(*c).or_default() += 1;
     }
-    let texts: Vec<String> = nodes.iter().map(|n| w.text(n)).collect();
     let mut bad: Vec<usize> = (0..nodes.len()).filter(|&i| matches!(nodes[i], Node::Agg(..)) && (size[&comp_of[i]] > 1 || succ[i].contains(&i))).collect();
+    if bad.is_empty() {
+        return None;
+    }
+    let texts: Vec<String> = nodes.iter().map(|n| w.text(n)).collect();
     bad.sort_by(|a, b| texts[*a].cmp(&texts[*b]));
     let at = *bad.first()?;
     let mut prev: HashMap<usize, usize> = HashMap::default();
@@ -330,6 +378,46 @@ pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) ->
     let mut names: Vec<&str> = path.iter().map(|i| texts[*i].as_str()).collect();
     names.push(&texts[at]);
     Some(names.join(" -> "))
+}
+
+/// The cells of one layer of the recursion, a layer of the data each: an aggregate and the key of its cell, `None`
+/// where the rule binds no group there (every group no other cell names).
+pub struct Layers {
+    pub cells: Vec<Vec<(usize, Vec<Option<Val>>)>>,
+}
+
+/// The layers of the data of the components of stratum `at`: a cell is a layer above every cell it reaches without
+/// passing another, the first layer those that reach none; a cell that reads itself is the refusal, named.
+pub fn layers<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) -> (usize, &'a [Val]), at: u32) -> Result<Layers, String> {
+    let w = Walk { prog, comp, rows, by_first: Default::default() };
+    let (nodes, succ) = graph(&w, Some(at));
+    let comp_of = tarjan(&succ);
+    if let Some(c) = named_cycle(&w, &nodes, &succ, &comp_of) {
+        return Err(c);
+    }
+    // components are numbered as they close, each after every one it reaches
+    let n = comp_of.iter().map(|c| c + 1).max().unwrap_or(0);
+    let mut members: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for (i, &c) in comp_of.iter().enumerate() {
+        members[c].push(i);
+    }
+    // what a node gives what reaches it: a cell its layer and one, a pattern the most of what it reaches
+    let mut gives = vec![0usize; nodes.len()];
+    let mut out = Layers { cells: Vec::new() };
+    for (c, ms) in members.iter().enumerate() {
+        let g = ms.iter().flat_map(|&i| succ[i].iter()).filter(|&&j| comp_of[j] != c).map(|&j| gives[j]).max().unwrap_or(0);
+        for &i in ms {
+            gives[i] = g;
+            if let Node::Agg(_, ai, key) = &nodes[i] {
+                gives[i] = g + 1;
+                if out.cells.len() <= g {
+                    out.cells.resize_with(g + 1, Vec::new);
+                }
+                out.cells[g].push((*ai, key.clone()));
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Strongly connected components, by Tarjan's walk without recursion: each node's component number.

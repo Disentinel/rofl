@@ -3280,6 +3280,18 @@ sound, and a false cycle, as every key a premise of the component binds. Proofs:
 `facts/checks.rofl`, each planted fault in `scripts/agg_breaks.ts`
 (`ds_*`, and `ts_ds_*` for the TypeScript engine).
 
+**On mesh** (`f_mesh_gave_a_data_layer_by_a_round_of_the_whole_world`). The cells are given
+inside the one evaluation, in the layer of the recursion that reads them: the cell relation a rule
+reads (`$dsv`) and the members (`$agg`) are ranked in that layer (`Program::ds_linear`). Once its
+rounds settle, the data is walked as above (`mesh/dscycle.rs`, `layers`), and each layer of the
+data is a block of rounds (`eval::DS_BITS`) that starts by giving that layer's cells, each folded
+over the members the layers below gave whole (`Worker::ds_release`); a cell of no member is its
+empty value, and a rule never reads an empty value of a cell not yet given. A cycle is refused
+after the run, in the words above. The members and the cell are the layer's fold, no step of the
+budget. Where the layer cannot hold the members (a negation of the component inside a cell's body,
+an aggregate other than count, sum, min, max, or, and, or a world on several processes), rounds of
+the whole world give the cells as before (`wfs::ds_drive`), a chain of n sums n evaluations.
+
 ## The TypeScript engine, as built
 
 w_agg_ts, 2026-09-30: every kind the Rust engine builds evaluates in the

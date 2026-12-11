@@ -1419,7 +1419,7 @@ pub fn main(args: Vec<String>) {
     let prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
     let mut ds_first = false;
-    if !prog.ds.is_empty() {
+    if !prog.ds.is_empty() && !prog.ds_linear {
         let pairs: Vec<(String, String, usize)> = prog.ds.iter().map(|&(i, d)| (prog.rels[i].name.clone(), prog.rels[d].name.clone(), prog.rels[d].arity)).collect();
         match &ds_child {
             Some((given, _)) => {
@@ -1944,6 +1944,10 @@ pub fn main(args: Vec<String>) {
                                 }
                             }
                             let nr = round_of(t) + 256;
+                            // a layer of the data runs its rounds below the next one's cells
+                            if wk.prog.ds_at(stratum_of(t)) && epoch_of(t) == 0 && wk.cx.news.keys().any(|r| stratum_of(*r) == stratum_of(t) && (*r >> 8 & 0xffff_ffff) >> eval::DS_BITS != (t >> 8 & 0xffff_ffff) >> eval::DS_BITS) {
+                                quit(70, format!("a layer of the data ran past {} rounds", 1u64 << eval::DS_BITS));
+                            }
                             if wk.cx.out_round.iter().any(|b| !b.is_empty()) {
                                 let c = cap.delayed(&(nr - 1));
                                 let mut s = output.session(&c);
@@ -2204,6 +2208,15 @@ pub fn main(args: Vec<String>) {
                                         }
                                         facts = None;
                                     }
+                                    // a layer of the data settled: the cells of the next given
+                                    let k = ((t >> 8) & 0xffff_ffff) >> eval::DS_BITS;
+                                    if k > 0 && epoch_of(t) == 0 {
+                                        let more = wk.ds_release(s, k, t);
+                                        let c2 = c.clone();
+                                        flush(&mut wk, &c2, &mut news_caps, output);
+                                        c.downgrade(&if more { time(s, (k + 1) << eval::DS_BITS, 0) } else { time(s + 1, 0, 0) });
+                                        continue;
+                                    }
                                     if wk.cx.pass.is_none() {
                                         wk.start(s, if live { &keep_all } else { &shown });
                                     }
@@ -2214,7 +2227,7 @@ pub fn main(args: Vec<String>) {
                                         act.activate();
                                         break;
                                     }
-                                    c.downgrade(&time(s + 1, 0, 0));
+                                    c.downgrade(&if epoch_of(t) == 0 && wk.prog.ds_at(s) { time(s, 1 << eval::DS_BITS, 0) } else { time(s + 1, 0, 0) });
                                     continue;
                                 }
                             }
@@ -2238,14 +2251,22 @@ pub fn main(args: Vec<String>) {
         });
     })
     .unwrap();
+    // a cell that reads itself in the data: the program's own refusal, and the cycle
+    let ds_cycle = || {
+        if let Some(Err(c)) = prog.ds_layers.lock().unwrap().values().find(|l| l.is_err()).map(|l| (**l).as_ref().map(|_| ())) {
+            quit(2, format!("refused: {}", prog.ds_refusal.replace("in the data a cell reads itself", &format!("in the data the cell reads itself: {c}"))));
+        }
+    };
     if resident {
         res.wait(1);
+        ds_cycle();
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
         let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
         live.serve(socket.as_deref(), idle);
         quit(0, String::new());
     }
     drop(guards);
+    ds_cycle();
     #[cfg(unix)]
     if let Some(kept) = stdout_kept {
         unsafe { dup2(kept, 1) };
