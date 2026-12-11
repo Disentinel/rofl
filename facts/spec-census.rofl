@@ -231,10 +231,12 @@ check[checks]("rust/rofl/tests/scan.rs", "what_a_scan_brings_in_asks_for_the_nex
 check[checks]("rust/rofl/tests/scan.rs", "a_request_no_scanner_answers_is_a_fact_and_not_a_halt", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scanners_rules_are_loaded_like_its_facts", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scan_that_names_what_it_read_is_kept_until_that_changes", test).
+check[checks]("rust/rofl/tests/serve_limit.rs", "a_runaway_stops_at_the_callers_clock_and_says_so", test).
 check[checks]("rust/rofl/tests/served.rs", "a_world_another_process_serves_answers_its_wants", test).
 check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fails_its_wants", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it", test).
+check[checks]("rust/rofl/tests/slow_rule.rs", "a_rule_unfolded_through_views_is_named_once_with_its_copies", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_question_loads_only_the_rows_it_reaches", test).
 check[checks]("rust/rofl/tests/sql.rs", "an_argument_is_bound_never_written_into_the_query", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_template_a_rule_builds_is_refused", test).
@@ -272,6 +274,7 @@ check[checks]("rust/rofl/tests/tree.rs", "every_pattern_a_question_can_ask_is_an
 check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_concluded_from_keeps_its_rows", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).
@@ -540,6 +543,7 @@ check[checks]("facts/goldens.rofl", "rules_js-dataflow", world).
 check[checks]("facts/goldens.rofl", "rules_js-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-env-api", world).
 check[checks]("facts/goldens.rofl", "rules_js-env", world).
+check[checks]("facts/goldens.rofl", "rules_js-es-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-globals", world).
 check[checks]("facts/goldens.rofl", "rules_js-host", world).
 check[checks]("facts/goldens.rofl", "rules_js-model", world).
@@ -1000,6 +1004,7 @@ check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
 check[checks]("facts/goldens.rofl", "js_api_effects", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
+check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
@@ -1110,6 +1115,7 @@ test_file[checks]("rust/rofl/tests/ring1_agg.rs").
 test_file[checks]("rust/rofl/tests/roflenox.rs").
 test_file[checks]("rust/rofl/tests/rule_edit.rs").
 test_file[checks]("rust/rofl/tests/scan.rs").
+test_file[checks]("rust/rofl/tests/serve_limit.rs").
 test_file[checks]("rust/rofl/tests/served.rs").
 test_file[checks]("rust/rofl/tests/slow_rule.rs").
 test_file[checks]("rust/rofl/tests/sql.rs").
@@ -1121,6 +1127,7 @@ test_file[checks]("rust/rofl/tests/tag_scale.rs").
 test_file[checks]("rust/rofl/tests/threshold.rs").
 test_file[checks]("rust/rofl/tests/ticks.rs").
 test_file[checks]("rust/rofl/tests/tree.rs").
+test_file[checks]("rust/rofl/tests/view_ask.rs").
 test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").
 test_file[checks]("rust/rofl/tests/watch.rs").

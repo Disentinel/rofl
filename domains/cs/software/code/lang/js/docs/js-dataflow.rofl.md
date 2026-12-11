@@ -1087,14 +1087,22 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 <a id="pair_kv"></a>`pair_kv`(Pair, K, V) if [`pair_key`](#pair_key)(Pair, K) and [`array_elem`](#array_elem)(Pair, 1, V).
 
 > `Object.defineProperty(o, k, { value: v })` puts v at k
+> (the few calls' arguments first, each its own relation: a node_of read after them is a lookup by a key of a few,
+> where one read first walked back from every new node_of row to find no call; vscode/src/vs/base 100 M steps)
+
+<a id="define_on_arg"></a>`define_on_arg`(R, C) if [`host_call_on`](#host_call_on)(C, "Object", "defineProperty", R).
+
+<a id="define_desc_arg"></a>`define_desc_arg`(D, C) if [`host_call_on`](#host_call_on)(C, "Object", "defineProperty", something) and an invocation C [passes](#arg_at) a node D at 2.
+
+<a id="define_on"></a>`define_on`(C, O) if [`define_on_arg`](#define_on_arg)(R, C) and [`node_of`](#node_of)(R, O).
+
+<a id="define_desc"></a>`define_desc`(C, DO) if [`define_desc_arg`](#define_desc_arg)(D, C) and [`node_of`](#node_of)(D, DO).
 
 The member Key of a node O holds a node V if all of:
-  - [`host_call_on`](#host_call_on)(C, "Object", "defineProperty", R);
-  - [`node_of`](#node_of)(R, O);
+  - [`define_on`](#define_on)(C, O);
   - an invocation C [passes](#arg_at) a node K at 1;
   - [`lit_of`](#lit_of)(K, Key);
-  - C [passes](#arg_at) a node D at 2;
-  - [`node_of`](#node_of)(D, DO);
+  - [`define_desc`](#define_desc)(C, DO);
   - [the plain member](#member_plain) "value" of a node DO is V.
 
 > what a host member puts into its receiver (`xs.push(x)`, `s.add(x)`), and what `new Set(xs)` is made with
@@ -1858,12 +1866,18 @@ Declared as facts:
    - [`may_be`](js-api-effects.rofl.md#may_be)(T, `input`, O);
    - N is `input`.
 
-<a id="merge_src"></a>`merge_src`(O, Src) if all of:
+<a id="merge_to_arg"></a>`merge_to_arg`(T, C) if [`merge_call`](#merge_call)(C) and an invocation C [passes](#arg_at) a node T at 0.
+
+<a id="merge_from_arg"></a>`merge_from_arg`(S, C) if all of:
   - [`merge_call`](#merge_call)(C);
-  - an invocation C [passes](#arg_at) a node T at 0;
-  - [`node_of`](#node_of)(T, O);
-  - C [passes](#arg_at) a node S at an index I;
-  - I > 0;
+  - an invocation C [passes](#arg_at) a node S at an index I;
+  - I > 0.
+
+<a id="merge_to"></a>`merge_to`(C, O) if [`merge_to_arg`](#merge_to_arg)(T, C) and [`node_of`](#node_of)(T, O).
+
+<a id="merge_src"></a>`merge_src`(O, Src) if all of:
+  - [`merge_to`](#merge_to)(C, O);
+  - [`merge_from_arg`](#merge_from_arg)(S, C);
   - [`node_of`](#node_of)(S, Src).
 
 `sx_mwrite`(O, Key, V) if [`merge_src`](#merge_src)(O, Src) and [the member](#member_value) Key of a node Src holds a node V.
@@ -1922,11 +1936,15 @@ Declared as facts:
 
 > `new Map([[k, v], ...])` puts each pair it is made with
 
-`keyed_put`(X, K, V) if all of:
-  - [`keyed_obj`](#keyed_obj)(X, something);
-  - an invocation X [passes](#arg_at) a node Y at 0;
+<a id="keyed_made_arg"></a>`keyed_made_arg`(Y, X) if [`keyed_obj`](#keyed_obj)(X, something) and an invocation X [passes](#arg_at) a node Y at 0.
+
+<a id="keyed_made_elem"></a>`keyed_made_elem`(E, X) if all of:
+  - [`keyed_made_arg`](#keyed_made_arg)(Y, X);
   - [`node_of`](#node_of)(Y, Arr);
-  - [`elem_any`](#elem_any)(Arr, E);
+  - [`elem_any`](#elem_any)(Arr, E).
+
+`keyed_put`(X, K, V) if all of:
+  - [`keyed_made_elem`](#keyed_made_elem)(E, X);
   - [`node_of`](#node_of)(E, Pair);
   - [`pair_kv`](#pair_kv)(Pair, K, V).
 

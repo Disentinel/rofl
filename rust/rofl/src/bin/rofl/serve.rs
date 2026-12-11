@@ -122,6 +122,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, Write};
 
 const DEFAULT_BUDGET: i64 = 200_000_000;
+/// The request's `limit.ms` as the instant (ms after mesh's `trace_start`) its evaluation stops; 0, none.
+static UNTIL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The request's `limit.bytes`; 0, none.
+static LIMIT_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The directories a world's texts are written to, one an evaluation.
 static NEXT_DIR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const DEFAULT_SPACE: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX };
@@ -373,6 +377,9 @@ impl World {
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             rofl::mesh::scoped(|| {
                 rofl::mesh::HOLD.store(true, std::sync::atomic::Ordering::Relaxed);
+                rofl::mesh::DEADLINE.store(UNTIL.load(std::sync::atomic::Ordering::Relaxed), std::sync::atomic::Ordering::Relaxed);
+                rofl::mesh::BYTES.store(LIMIT_BYTES.load(std::sync::atomic::Ordering::Relaxed), std::sync::atomic::Ordering::Relaxed);
+                rofl::mesh::WALLED.store(true, std::sync::atomic::Ordering::Relaxed);
                 let session = rofl::mesh::evaluate_given(front, args);
                 let held = rofl::mesh::HELD.lock().unwrap().take();
                 let keys = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
@@ -1084,8 +1091,7 @@ impl Server {
             let rows = s.whynot_files(&q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
-        let d = WhynotBounds::default();
-        let walked = (b.max_depth == d.max_depth && b.max_nodes == d.max_nodes).then(|| w.held.as_ref().and_then(|h| h.whynot(s, &q, all))).flatten();
+        let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
             None => s.whynot(&q, &b)?,
@@ -1186,7 +1192,13 @@ pub fn main(files: Vec<String>) {
         let (id, res, req) = match serde_json::from_str::<Value>(&line) {
             Ok(r) => {
                 let id = r.get("id").cloned().unwrap_or(Value::Null);
+                let ms = r.get("limit").and_then(|l| l.get("ms")).and_then(Value::as_u64);
+                rofl::mesh::CLOCK_MS.store(ms.unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+                UNTIL.store(ms.map_or(0, |ms| rofl::mesh::trace_start().elapsed().as_millis() as u64 + ms.max(1)), std::sync::atomic::Ordering::Relaxed);
+                LIMIT_BYTES.store(r.get("limit").and_then(|l| l.get("bytes")).and_then(Value::as_u64).unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
                 let res = srv.handle(&r);
+                UNTIL.store(0, std::sync::atomic::Ordering::Relaxed);
+                LIMIT_BYTES.store(0, std::sync::atomic::Ordering::Relaxed);
                 (id, res, Some(r))
             }
             Err(e) => (Value::Null, Err(format!("bad json: {e}")), None),
@@ -1196,6 +1208,9 @@ pub fn main(files: Vec<String>) {
                 v.as_object_mut().unwrap().insert("ok".into(), json!(true));
                 if rofl::engine::MEMORY_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) {
                     v["stopped"] = json!("heap");
+                }
+                if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    v["stopped"] = json!("clock");
                 }
                 v
             }

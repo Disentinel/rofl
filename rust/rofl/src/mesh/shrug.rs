@@ -4,7 +4,7 @@
 //! the relations of its negative cycle; an `unknown` row a book wrote itself, `given`.
 use crate::mesh::plan::{Program, RRule, RB};
 use crate::mesh::val::{self, Val};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use crate::mesh::HashSet;
 
 fn shown(v: Val) -> String {
@@ -54,41 +54,136 @@ fn plain(rel: &str) -> String {
 }
 
 /// The relations on a negative cycle each relation rests on: a component of the rules' graph with a negation or an
-/// aggregate read inside it, reached from the relation.
-fn negative_cycles(rules: &[RRule]) -> BTreeMap<String, BTreeSet<String>> {
-    let mut edges: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
-    fn reads(body: &[RB], out: &mut Vec<(String, bool)>, neg: bool) {
-        for b in body {
-            match b {
-                RB::Pos(l) => out.push((plain(&l.rel), neg)),
-                RB::Neg(l) => out.push((plain(&l.rel), true)),
-                RB::Agg(a) => reads(&a.body, out, true),
-                RB::Op(..) => {}
-            }
-        }
-    }
-    for r in rules {
-        let e = edges.entry(plain(&r.head.rel)).or_default();
-        reads(&r.body, e, false);
-    }
-    let reach = |from: &str| -> BTreeSet<String> {
-        let mut seen = BTreeSet::from([from.to_string()]);
-        let mut todo = vec![from.to_string()];
-        while let Some(x) = todo.pop() {
-            for (y, _) in edges.get(&x).into_iter().flatten() {
-                if seen.insert(y.clone()) {
-                    todo.push(y.clone());
+/// aggregate read inside it, reached from the relation. The components are found once (Tarjan); a relation's are
+/// walked when it is asked.
+struct NegCycles {
+    ids: crate::mesh::HashMap<String, usize>,
+    names: Vec<String>,
+    edges: Vec<Vec<usize>>,
+    /// each relation's component, and whether that component holds a negative edge
+    comp: Vec<usize>,
+    neg: Vec<bool>,
+}
+
+impl NegCycles {
+    fn new(rules: &[RRule]) -> NegCycles {
+        let mut g = NegCycles { ids: Default::default(), names: Vec::new(), edges: Vec::new(), comp: Vec::new(), neg: Vec::new() };
+        let mut negs: Vec<(usize, usize)> = Vec::new();
+        fn reads(body: &[RB], out: &mut Vec<(String, bool)>, neg: bool) {
+            for b in body {
+                match b {
+                    RB::Pos(l) => out.push((plain(&l.rel), neg)),
+                    RB::Neg(l) => out.push((plain(&l.rel), true)),
+                    RB::Agg(a) => reads(&a.body, out, true),
+                    RB::Op(..) => {}
                 }
             }
         }
-        seen
-    };
-    let all: BTreeMap<String, BTreeSet<String>> = edges.keys().map(|k| (k.clone(), reach(k))).collect();
-    let same = |a: &str, b: &str| all.get(a).is_some_and(|x| x.contains(b)) && all.get(b).is_some_and(|x| x.contains(a));
-    let on_neg: BTreeSet<String> = edges.iter().flat_map(|(h, es)| es.iter().filter(|(b, n)| *n && same(h, b)).flat_map(|(b, _)| [h.clone(), b.clone()]).collect::<Vec<_>>()).collect();
-    // every relation of a component that holds a negative edge
-    let on_neg: BTreeSet<String> = all.keys().filter(|k| on_neg.iter().any(|n| same(k, n))).cloned().collect();
-    all.into_iter().map(|(k, r)| (k, r.into_iter().filter(|x| on_neg.contains(x)).collect())).collect()
+                for r in rules {
+            let h = g.id(plain(&r.head.rel));
+            let mut out = Vec::new();
+            reads(&r.body, &mut out, false);
+            for (b, n) in out {
+                let b = g.id(b);
+                g.edges[h].push(b);
+                if n {
+                    negs.push((h, b));
+                }
+            }
+        }
+        g.comp = tarjan(&g.edges);
+        g.neg = vec![false; g.comp.iter().max().map_or(0, |m| m + 1)];
+        for (h, b) in negs {
+            if g.comp[h] == g.comp[b] {
+                g.neg[g.comp[h]] = true;
+            }
+        }
+        g
+    }
+
+    fn id(&mut self, name: String) -> usize {
+        if let Some(&i) = self.ids.get(&name) {
+            return i;
+        }
+        self.ids.insert(name.clone(), self.names.len());
+        self.names.push(name);
+        self.edges.push(Vec::new());
+        self.names.len() - 1
+    }
+
+    /// The relations of the negative components `rel` reaches, by name.
+    fn of(&self, rel: &str) -> BTreeSet<String> {
+        let Some(&from) = self.ids.get(rel) else { return BTreeSet::new() };
+        if self.edges[from].is_empty() {
+            return BTreeSet::new();
+        }
+        let mut seen = vec![false; self.names.len()];
+        seen[from] = true;
+        let mut todo = vec![from];
+        let mut out = BTreeSet::new();
+        while let Some(x) = todo.pop() {
+            if self.neg[self.comp[x]] {
+                out.insert(self.names[x].clone());
+            }
+            for &y in &self.edges[x] {
+                if !seen[y] {
+                    seen[y] = true;
+                    todo.push(y);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Each node's strongly connected component, by Tarjan's walk kept on a stack of its own.
+fn tarjan(edges: &[Vec<usize>]) -> Vec<usize> {
+    const NONE: usize = usize::MAX;
+    let n = edges.len();
+    let (mut index, mut low, mut comp) = (vec![NONE; n], vec![0; n], vec![NONE; n]);
+    let (mut on, mut stack, mut next, mut comps) = (vec![false; n], Vec::new(), 0, 0);
+    for root in 0..n {
+        if index[root] != NONE {
+            continue;
+        }
+        let mut walk: Vec<(usize, usize)> = vec![(root, 0)];
+        index[root] = next;
+        low[root] = next;
+        next += 1;
+        stack.push(root);
+        on[root] = true;
+        while let Some(&mut (v, ref mut i)) = walk.last_mut() {
+            if let Some(&w) = edges[v].get(*i) {
+                *i += 1;
+                if index[w] == NONE {
+                    index[w] = next;
+                    low[w] = next;
+                    next += 1;
+                    stack.push(w);
+                    on[w] = true;
+                    walk.push((w, 0));
+                } else if on[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            walk.pop();
+            if let Some(&(u, _)) = walk.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if low[v] == index[v] {
+                while let Some(w) = stack.pop() {
+                    on[w] = false;
+                    comp[w] = comps;
+                    if w == v {
+                        break;
+                    }
+                }
+                comps += 1;
+            }
+        }
+    }
+    comp
 }
 
 /// The holes of the ticks before this one: no shrug of this tick roots in them.
@@ -336,7 +431,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // the undefined atoms, and the unknowns a book wrote itself
     let mut decided: HashSet<Val> = HashSet::default();
-    let cycles = negative_cycles(rules);
+    let mut cycles: Option<NegCycles> = None;
     let mut unknown_rows: Vec<[Val; 3]> = Vec::new();
     for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("unknown[") && r.arity == 1) {
         let book = r.name.trim_start_matches("unknown[").trim_end_matches(']');
@@ -350,7 +445,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
                     Some(val::Entry::Func(n, _)) => d.text(n).unwrap_or_default(),
                     _ => d.text(*v).unwrap_or_default(),
                 };
-                let names: Vec<Val> = cycles.get(&format!("{rel}[{book}]")).into_iter().flatten().map(|x| d.atom(x.split('[').next().unwrap_or(x))).collect();
+                let names: Vec<Val> = cycles.get_or_insert_with(|| NegCycles::new(rules)).of(&format!("{rel}[{book}]")).iter().map(|x| d.atom(x.split('[').next().unwrap_or(x))).collect();
                 [t, d.atom("paradox"), d.func(d.atom("cycle"), &[list(&sorted(names))])]
             } else {
                 [t, d.atom("given"), d.atom(if stated.contains(&(r.name.clone(), *v)) { "stated" } else { "concluded" })]
@@ -407,7 +502,16 @@ pub fn spent(prog: &Program, wall: &str) -> Val {
     let d = val::dict();
     if wall == "memory_exhausted" {
         use std::sync::atomic::Ordering::Relaxed;
+        let b = crate::mesh::eval::BYTES.load(Relaxed) as i64;
+        if b > 0 {
+            let own = crate::engine::MEMORY_OWN.load(Relaxed).max(crate::engine::HEAP_LIVE.load(Relaxed) as i64);
+            return d.func(d.atom("spent"), &[d.atom("bytes"), val::int(own), val::int(b)]);
+        }
         return d.func(d.atom("spent"), &[d.atom("bytes"), val::int(crate::engine::MEMORY_USED.load(Relaxed)), val::int(crate::engine::MEMORY_LIMIT.load(Relaxed))]);
+    }
+    if crate::mesh::eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        let ms = crate::mesh::eval::CLOCK_MS.load(std::sync::atomic::Ordering::Relaxed) as i64;
+        return d.func(d.atom("spent"), &[d.atom("ms"), val::int(ms + 1), val::int(ms)]);
     }
     d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)])
 }

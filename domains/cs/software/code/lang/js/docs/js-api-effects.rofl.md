@@ -26,10 +26,9 @@ Reads:
 - from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-dataflow, in the code: [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)
+- from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [spec_imported](js-modules.rofl.md#spec_imported)
 - from outside these files, in the main:
-  - <a id="api_effect"></a>`api_effect`
-  - <a id="api_none"></a>`api_none`
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
 - from outside these files, in the value:
@@ -156,8 +155,8 @@ In the effect:
 
 <a id="call_effect"></a>`call_effect`(C, E) either:
 
-1. if [`api_at`](#api_at)(C, R, K) and [`api_effect`](#api_effect)(`javascript`, R, K, E);
-2. if [`api_at`](#api_at)(C, R, something) and [`api_effect`](#api_effect)(`javascript`, R, "*", E).
+1. if [`api_at`](#api_at)(C, R, K) and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
+2. if [`api_at`](#api_at)(C, R, something) and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", E).
 
 <a id="effect_of"></a>The effect of F is an effect E either:
 
@@ -170,7 +169,7 @@ In the effect:
 <a id="api_said"></a>`api_said`(C) either:
 
 1. if [`call_effect`](#call_effect)(C, something);
-2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](#api_none)(`javascript`, R, K).
+2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K).
 
 <a id="api_unknown"></a>`api_unknown`(`javascript`, R, K, N) if all of:
   - [`api_at`](#api_at)(C, R, K);

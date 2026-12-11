@@ -56,6 +56,7 @@ Reads:
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files:
+  - <a id="host_global_member"></a>`host_global_member`
   - <a id="lib_readonly_member"></a>`lib_readonly_member`
   - <a id="lib_readonly_view"></a>`lib_readonly_view`
 - from outside these files, in the value:
@@ -192,10 +193,10 @@ In the main:
 
 <a id="ambient_effect"></a>A spec has the ambient effect E at Key if it [has the member effect](js-host.rofl.md#member_effect) X at Key and [the landmark](#eff_of_host) of X is E.
 
-> 4b. The global half is NOT, because domains/cs/software/code/lang/js/scanner/host_lib.ts stops at the
-> NAMES of the properties of globalThis (`w_ambient_global_members`). So a
-> global's effect is its surface default, landing on the members the corpus
-> selects; `ambient_unenumerated[flow]` names the surfaces in that state.
+> 4b. The global half. domains/cs/software/code/lang/js/scanner/host_lib.ts enumerates node's globals one level
+> below their names (`host_global_member`), so a node global's members are known whether or not a program
+> selects them, as a module's are; the browser's are still the members the corpus selects. A member carries its
+> surface's default: `console.log` and `console.table` alike are `io`, true and coarse.
 
 <a id="ambient_global_default"></a>Name has the surface default E if some host [attributes the global](#host_global_effect) Name to an effect X and [the landmark](#eff_of_host) of X is E.
 
@@ -205,11 +206,15 @@ In the flow:
   - a node O [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - M [selects](js-dataflow.rofl.md#selects) Key;
-  - some host [attributes the global](#host_global_effect) Name to some effect.
+  - some host [attributes the global](#host_global_effect) Name to some effect;
+  - unless [`host_global_member`](#host_global_member)(something, Name, something).
 
 In the main:
 
-A spec has the ambient effect E at Key if Key [is selected on the global](#amb_global_member) it and it [has the surface default](#ambient_global_default) E.
+A spec Name has the ambient effect E at Key either:
+
+1. if Key [is selected on the global](#amb_global_member) Name and Name [has the surface default](#ambient_global_default) E;
+2. if [`host_global_member`](#host_global_member)(something, Name, Key) and Name [has the surface default](#ambient_global_default) E.
 
 > `fetch(u)` calls the surface itself and `new URL(s)` constructs it; neither
 > selects a key, so the operation column carries a word rather than the
@@ -232,7 +237,8 @@ Declared as facts:
 
 1. if `node` [exposes](#host_module_member) some key of S;
 2. if S [is a global](#lib_global) since some release with some form;
-3. if S [has the member](js-dataflow.rofl.md#lib_member) some key since some release.
+3. if S [has the member](js-dataflow.rofl.md#lib_member) some key since some release;
+4. if [`host_global_member`](#host_global_member)(something, S, something).
 
 In the flow:
 

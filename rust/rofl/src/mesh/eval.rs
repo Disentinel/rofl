@@ -21,6 +21,20 @@ const INS: u64 = 2 << 60;
 const PRB: u64 = 3 << 60;
 /// The words a worker's outboxes hold before it stops firing to send them.
 const OUT_CAP: usize = 1 << 22;
+
+/// The news of round `r`, with room for one more: past the memory wall they grow on disk.
+#[inline]
+fn news_in<'a>(news: &'a mut BTreeMap<u64, Vec<(u32, u32)>>, spare: &mut Vec<(u32, u32)>, r: u64) -> &'a mut Vec<(u32, u32)> {
+    let v = news.entry(r).or_insert_with(|| std::mem::take(spare));
+    crate::mesh::spill::room(v, 1);
+    v
+}
+
+/// What the outboxes may hold now: past the memory wall an eighth, so that a round's messages in flight stay small.
+#[inline]
+fn out_cap() -> usize {
+    if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { OUT_CAP >> 3 } else { OUT_CAP }
+}
 const DCT: u64 = 4 << 60;
 /// The key hashes of a row placed in another process, for a reader's presence check.
 const FAR: u64 = 5 << 60;
@@ -121,14 +135,44 @@ pub fn ustore(prog: &Program, rel: usize) -> usize {
 /// `memory_exhausted`.
 pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// THE CLOCK WALL: a caller's `limit.ms` (rofl serve), the milliseconds after `trace_start` past which the world
+/// stops as at the step budget, its hole `budget_exhausted`, what it spent `spent(ms, ..)`; 0, none. It is the
+/// run's own (mesh::Scope): the kernel's policy evaluated inside it has none.
+pub static DEADLINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The caller's limit in milliseconds, said by the wall's shrug.
+pub static CLOCK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static CLOCK_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// A caller's `limit.bytes` (rofl serve): past this many bytes the process holds, the world stops at the memory
+/// wall; 0, none. The run's own, as `DEADLINE`.
+pub static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// A scoped run that meets the memory wall of the machine as a run of its own does (rofl serve's world); the kernel's
+/// policy, scoped inside it, does not.
+pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
+pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether a wall of what the machine gives (memory, the caller's clock) stops the world here.
 #[inline]
-pub fn mem_walled() -> bool {
+pub fn walled() -> bool {
     use std::sync::atomic::Ordering::Relaxed;
-    if MEM_WALL.load(Relaxed) {
+    if MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed) {
         return true;
     }
-    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall
-    if crate::mesh::INNER.load(Relaxed) > 0 {
+    let d = DEADLINE.load(Relaxed);
+    if d > 0 && trace_start().elapsed().as_millis() as u64 >= d {
+        CLOCK_WALL.store(true, Relaxed);
+        CLOCK_STOPPED.store(true, Relaxed);
+        return true;
+    }
+    let b = BYTES.load(Relaxed);
+    if b > 0 && crate::engine::MEMORY_OWN.load(Relaxed).max(crate::engine::HEAP_LIVE.load(Relaxed) as i64) >= b as i64 {
+        MEM_WALL.store(true, Relaxed);
+        crate::engine::MEMORY_STOPPED.store(true, Relaxed);
+        return true;
+    }
+    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall,
+    // a run scoped in another process's server too where it says so (WALLED)
+    if crate::mesh::INNER.load(Relaxed) > 0 && !WALLED.load(Relaxed) {
         return false;
     }
     if crate::engine::MEMORY_FULL.load(Relaxed) {
@@ -814,6 +858,9 @@ pub fn build(t: &T, slots: &[Val]) -> Val {
 /// expression again, to compute.
 fn opened(t: &T) -> Option<T> {
     let T::Const(c) = t else { return None };
+    if !val::is_func(*c) {
+        return None;
+    }
     match val::dict().get(*c) {
         Some(val::Entry::Func(f, args)) => Some(T::Func(f, args.iter().map(|a| T::Const(*a)).collect())),
         _ => None,
@@ -976,14 +1023,21 @@ fn int_of(t: &T, slots: &[Val]) -> Option<i64> {
 }
 
 /// The string functions of `is`, as the current engine reads them (engine.rs, `eval_str_op`).
+/// The text of a builtin's name, read from the dictionary once a thread: a name is asked at every call of its rule.
+fn name_text(name: Val) -> Option<std::rc::Rc<str>> {
+    thread_local! {
+        static NAMES: std::cell::RefCell<std::collections::HashMap<Val, Option<std::rc::Rc<str>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    }
+    NAMES.with(|m| m.borrow_mut().entry(name).or_insert_with(|| val::dict().text(name).map(std::rc::Rc::from)).clone())
+}
+
 fn strop(t: &T, slots: &[Val]) -> Str {
     if let Some(o) = opened(t) {
         return strop(&o, slots);
     }
     let T::Func(name, args) = t else { return Str::NotOne };
-    let d = val::dict();
-    let Some(n) = d.text(*name) else { return Str::NotOne };
-    let want = match n.as_str() {
+    let Some(n) = name_text(*name) else { return Str::NotOne };
+    let want = match &*n {
         "str_len" | "type_of" | "atom_of" => 1,
         "concat" | "str_char" | "str_pre" | "str_segs" | "hash" => 2,
         "str_sub" | "str_seg" => 3,
@@ -992,7 +1046,8 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     if args.len() != want {
         return Str::Refused;
     }
-    if n == "type_of" {
+    let d = val::dict();
+    if &*n == "type_of" {
         let v = build(&args[0], slots);
         let name = if val::is_str(v) {
             "string"
@@ -1005,7 +1060,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
         };
         return Str::Value(d.atom(name));
     }
-    if n == "hash" {
+    if &*n == "hash" {
         return match (scalar_text(&args[0], slots), scalar_text(&args[1], slots)) {
             (Some(a), Some(b)) => Str::Value(d.atom(&hash_name(&a, &b))),
             _ => Str::Refused,
@@ -1013,7 +1068,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     }
     let Some(st) = str_text(&args[0], slots) else { return Str::Refused };
     let cp: Vec<char> = st.chars().collect();
-    let r = match n.as_str() {
+    let r = match &*n {
         "atom_of" => {
             let mut it = st.chars();
             let ok = it.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$') && it.all(|c| c.is_ascii_alphanumeric() || c == '_');
@@ -1031,14 +1086,14 @@ fn strop(t: &T, slots: &[Val]) -> Str {
             if sep.is_empty() {
                 return Str::Refused;
             }
-            if n == "str_pre" {
+            if &*n == "str_pre" {
                 Some(d.str(match st.find(&sep) {
                     Some(at) => &st[..at],
                     None => "",
                 }))
             } else {
                 let parts: Vec<&str> = st.split(sep.as_str()).collect();
-                if n == "str_segs" {
+                if &*n == "str_segs" {
                     Some(val::int(parts.len() as i64))
                 } else {
                     int_of(&args[2], slots).filter(|k| *k >= 0 && (*k as usize) < parts.len()).map(|k| d.str(parts[k as usize]))
@@ -1056,23 +1111,28 @@ fn strop(t: &T, slots: &[Val]) -> Str {
 /// An interval function on the right of `is`, if it is one: its value, none for an empty meet, or its fault.
 fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
     // written with constants, the call is a constant term
-    let (name, args): (Val, Vec<Val>) = match t {
-        T::Func(name, args) => (*name, args.iter().map(|a| build(a, slots)).collect()),
-        T::Const(v) => match val::dict().get(*v) {
-            Some(val::Entry::Func(n, args)) => (n, args),
-            _ => return None,
-        },
-        T::Var(_) => return None,
+    let (name, a, b) = match t {
+        T::Func(name, args) if args.len() == 2 => (*name, &args[0], &args[1]),
+        T::Const(v) if val::is_func(*v) => {
+            return match val::dict().get(*v) {
+                Some(val::Entry::Func(n, args)) if args.len() == 2 => iv_named(&name_text(n)?, args[0], args[1]),
+                _ => None,
+            };
+        }
+        _ => return None,
     };
-    let n = val::dict().text(name)?;
-    if args.len() != 2 {
+    let n = name_text(name)?;
+    if !(n.starts_with('$') || n.starts_with("iv")) {
         return None;
     }
-    let (a, b) = (args[0], args[1]);
+    iv_named(&n, build(a, slots), build(b, slots))
+}
+
+fn iv_named(n: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static str>> {
     if let Some(alg) = n.strip_prefix('$').filter(|a| matches!(*a, "tropical" | "viterbi" | "trust" | "counting")) {
         return Some(tag_times(alg, a, b).map(Some));
     }
-    crate::mesh::join::iv_fn(&n, a, b)
+    crate::mesh::join::iv_fn(n, a, b)
 }
 
 /// A tag's ⊗, checking both operands are of its carrier.
@@ -1766,11 +1826,11 @@ impl Cx {
                     }
                     self.over_rows.push((rel as u32, j as u32));
                     self.mark(g, false);
-                    self.news.entry(next_round(cur)).or_default().push((rel as u32, j as u32));
+                    news_in(&mut self.news, &mut Vec::new(), next_round(cur)).push((rel as u32, j as u32));
                 }
             }
         }
-        self.news.entry(next_round(cur)).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, next_round(cur)).push((rel as u32, i as u32));
     }
 
     /// A group of aggregate value `rel` a change moved: its value may go, and it is folded again.
@@ -1875,6 +1935,7 @@ impl Cx {
                 };
                 for o in owners {
                     let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
+                    crate::mesh::spill::room(buf, 1024);
                     buf.push(KIL | st as u64);
                     buf.extend_from_slice(&self.row);
                 }
@@ -1887,7 +1948,7 @@ impl Cx {
         if phase(cur) < ADD {
             return self.derive_gone(prog, rel, row, cur, wit);
         }
-        if mem_walled() {
+        if walled() {
             return;
         }
         if self.spent(prog, rel) {
@@ -2051,7 +2112,7 @@ impl Cx {
             return;
         }
         let r = next_round(cur);
-        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32, i as u32));
         for &st in &prog.rels[rel].stores {
             self.row.clear();
             self.row.extend(prog.stores[st].perm.iter().map(|&c| row[c]));
@@ -2060,12 +2121,14 @@ impl Cx {
                 for p in 0..self.peers / self.threads {
                     let o = p * self.threads + o % self.threads;
                     let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
+                    crate::mesh::spill::room(buf, 1024);
                     buf.push(INS | st as u64);
                     buf.extend_from_slice(&self.row);
                 }
                 continue;
             }
             let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
+            crate::mesh::spill::room(buf, 1024);
             buf.push(INS | st as u64);
             buf.extend_from_slice(&self.row);
             // every other process learns that its keys have a row, so that it asks only where one may be
@@ -2073,6 +2136,7 @@ impl Cx {
                 for p in (0..self.peers / self.threads).filter(|&p| p != o / self.threads) {
                     let to = p * self.threads + o % self.threads;
                     let buf = if to == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[to] };
+                    crate::mesh::spill::room(buf, 1024);
                     buf.push(FAR | st as u64);
                     buf.extend(prog.stores[st].ks.iter().map(|&l| far_key(st, &self.row[..l])));
                 }
@@ -2207,13 +2271,14 @@ impl Cx {
             return;
         }
         let r = next_round(cur);
-        self.news.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_news)).push((rel as u32 | UNEWS, i as u32));
+        news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32 | UNEWS, i as u32));
         if let Some(f) = prog.unk_rows.get(rel) {
             f.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         let st = ustore(prog, rel);
         let o = owner_key(prog, st, &[], self.peers);
         let buf = if o == self.me { self.inserts.entry(r).or_insert_with(|| std::mem::take(&mut self.spare_ins)) } else { &mut self.out_round[o] };
+        crate::mesh::spill::room(buf, 1024);
         buf.push(INS | st as u64);
         buf.extend_from_slice(row);
     }
@@ -3727,7 +3792,7 @@ impl Worker {
                 self.load(&[(rel, rows[at.1..end].to_vec())]);
                 at.1 = end;
             }
-            if self.cx.out_words() > OUT_CAP {
+            if self.cx.out_words() > out_cap() {
                 return at.0 < facts.len();
             }
         }
@@ -3892,7 +3957,7 @@ impl Worker {
                             self.cx.founded.insert(f, k);
                         }
                         self.cx.mark(f, true);
-                        self.cx.news.entry(next_round(t)).or_default().push((r, i));
+                        news_in(&mut self.cx.news, &mut Vec::new(), next_round(t)).push((r, i));
                     }
                     return false;
                 }
@@ -4135,6 +4200,7 @@ impl Worker {
                 }
                 let w = mine[a].w;
                 let to = if recs[i] & KIND == KIL { &mut mine[a].kills } else { &mut mine[a].pending };
+                crate::mesh::spill::room(to, 1 + w);
                 if w == 0 {
                     // a fact of no columns: one mark that it holds
                     to.push(0);
@@ -4226,10 +4292,10 @@ impl Worker {
         let mut cand = Vec::new();
         let mut at = 0;
         while at < news.len() {
-            if at.is_multiple_of(64) && mem_walled() {
+            if at.is_multiple_of(64) && walled() {
                 break;
             }
-            if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+            if at.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 self.cx.news.insert(r, news.split_off(at));
                 self.cx.resumed = true;
                 break;
@@ -4485,7 +4551,7 @@ impl Worker {
         let mut n = 0u32;
         while c.at < naive.len() {
             n += 1;
-            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+            if n.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 self.cx.pass = Some(c);
                 return true;
             }
@@ -4588,7 +4654,19 @@ impl Worker {
         let rss = std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10;
         by.sort_by_key(|b| std::cmp::Reverse(b.0 + b.1));
         let (used, spilled) = (crate::engine::MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed) >> 20, crate::engine::SPILL_HELD.load(std::sync::atomic::Ordering::Relaxed) >> 20);
-        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB", trace_start().elapsed(), tot >> 20);
+        let mut heap = [0usize; 4];
+        for set in &self.cx.sets {
+            let (a, b) = set.heap();
+            heap[0] += a;
+            heap[1] += b;
+        }
+        for a in self.shards[self.cx.me].read().unwrap().iter() {
+            let (x, y) = a.heap();
+            heap[2] += x;
+            heap[3] += y;
+        }
+        let (hot, _) = crate::mesh::val::dict().len();
+        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB; in its heap: set columns {} tables {}, batch rows {} indexes {} MB; dictionary {hot} values in the heap", trace_start().elapsed(), tot >> 20, heap[0] >> 20, heap[1] >> 20, heap[2] >> 20, heap[3] >> 20);
         for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
             let set = &self.cx.sets[b.2];
             eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
@@ -5206,7 +5284,7 @@ impl Worker {
         let mut n = 0u32;
         while i < data.len() {
             n += 1;
-            if n.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
+            if n.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 return i;
             }
             let h = data[i];

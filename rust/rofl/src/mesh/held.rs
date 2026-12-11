@@ -35,6 +35,11 @@ impl Held {
     }
 
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
+    /// Whether the world kept its derivations, which a why reads.
+    pub fn witnessed(&self) -> bool {
+        self.prog.wit
+    }
+
     pub fn why(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
         if !self.prog.wit {
             return None;
@@ -46,7 +51,7 @@ impl Held {
 
     /// The whynot of `f` walked over the rows with the reference's bounds: whether it holds, and the text; None where
     /// the walk cannot read the world.
-    pub fn whynot(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(bool, String)> {
+    pub fn whynot(&self, s: &mut crate::session::Session, f: &str, b: &crate::engine::WhynotBounds) -> Option<(bool, String)> {
         let lit = s.eval.parse_lit(f).ok()?;
         if !lit.persp_explicit {
             let name = s.eval.h.name(lit.rel).to_string();
@@ -54,12 +59,28 @@ impl Held {
         }
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut unknown: crate::mesh::HashSet<String> = self.unk.iter().map(|(i, _)| self.prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-        unknown.extend(wn::shrugged(&self.prog, &sets));
-        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, unknown);
-        let b = crate::engine::WhynotBounds { all, ..Default::default() };
-        let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, &b, Some(f.trim()))).ok()?;
+        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
+        let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
+    }
+}
+
+impl Held {
+    /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
+    /// rows cannot say them (an unknown, a call past the depth wall).
+    pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<Vec<crate::term::Subst>> {
+        let sets = self.sets.lock().unwrap();
+        let open = !self.prog.conflicts.lock().unwrap().is_empty();
+        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        self.tagged(|| crate::wn::answers(&mut rows, lit)).ok()
+    }
+
+    /// Every solution of a body under `s0` over the rows; None where the rows cannot say them.
+    pub fn solutions(&self, e: &mut crate::engine::Eval, c: &crate::reflect::Clause, s0: crate::term::Subst) -> Option<Vec<crate::term::Subst>> {
+        let sets = self.sets.lock().unwrap();
+        let open = !self.prog.conflicts.lock().unwrap().is_empty();
+        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        self.tagged(|| crate::wn::solutions(&mut rows, c, s0)).ok()
     }
 }
 

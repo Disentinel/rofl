@@ -4,11 +4,13 @@ pub mod ask;
 mod cycle;
 mod delta;
 mod eval;
+pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 mod join;
 mod dscycle;
 mod label;
 mod live;
+pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
@@ -81,6 +83,8 @@ static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(Non
 pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The world is evaluated again to say a why of a world that keeps no derivations (`sealed(provenance)`): this run keeps them.
+pub static WITNESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 /// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
 /// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
@@ -153,6 +157,10 @@ struct Scope {
     live: bool,
     tick: i64,
     mem_wall: bool,
+    clock_wall: bool,
+    deadline: u64,
+    bytes: u64,
+    walled: bool,
     profile: bool,
     procs: usize,
     promise_broke: bool,
@@ -201,6 +209,10 @@ impl Scope {
             x.live = plan::LIVE.swap(x.live, Relaxed);
             x.tick = eval::TICK.swap(x.tick, Relaxed);
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
+            x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
+            x.deadline = eval::DEADLINE.swap(x.deadline, Relaxed);
+            x.bytes = eval::BYTES.swap(x.bytes, Relaxed);
+            x.walled = eval::WALLED.swap(x.walled, Relaxed);
             x.profile = eval::PROFILE.swap(x.profile, Relaxed);
             x.procs = eval::PROCS.swap(x.procs, Relaxed);
             x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);
@@ -523,11 +535,17 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
 
 /// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
-    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
+    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
 }
 
 fn wall_name(prog: &plan::Program) -> &'static str {
-    if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) { "memory_exhausted" } else { prog.wall }
+    if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        "memory_exhausted"
+    } else if eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        "budget_exhausted"
+    } else {
+        prog.wall
+    }
 }
 
 /// Says on stderr, by what bars them, the facts a `--hold` or `--drop` leaves in the world because a delta could not
@@ -854,6 +872,12 @@ pub fn main(args: Vec<String>) {
             "--hand-state" => hand_state = true,
             // `--propose MIN`: the detection report over the rows, relations of at least MIN rows
             "--propose" => propose = args.next().and_then(|n| n.parse().ok()),
+            // a file refused ends the run (exit 2), as `rofl load` says it; `--door-json` says it as a JSON line too
+            "--door" => world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed),
+            "--door-json" => {
+                world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
+                world::JSON.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             "--state" => {
                 state = true;
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -946,6 +970,7 @@ pub fn main(args: Vec<String>) {
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
     let mut widens: Vec<(String, u64)> = Vec::new();
+    let mut reads_holes = false;
     // what this tick began with, staged by the one before: a tick that stages it again is quiescent
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
@@ -1047,6 +1072,7 @@ pub fn main(args: Vec<String>) {
                 lattices = w.lattices;
                 doms = w.doms;
                 widens = w.widens;
+                reads_holes = w.session.eval.pruned_reads_hole;
                 let_go = w.let_go;
                 lemmas = w.lemmas;
                 wfs = w.wfs;
@@ -1340,7 +1366,7 @@ pub fn main(args: Vec<String>) {
         }
         facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask, reads_holes) {
         Ok(mut p) => {
             // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
             // kernel's own rules
@@ -1384,7 +1410,7 @@ pub fn main(args: Vec<String>) {
                 || shrug::judged(&rules);
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -1712,7 +1738,8 @@ pub fn main(args: Vec<String>) {
         for (i, w) in by_worker.iter_mut().enumerate() {
             let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
             if a < b {
-                w.push((rel, if ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
+                // (a share is a column: past the wall, on disk as the world's rows are)
+                w.push((rel, if ar == 0 { Vec::new() } else { spill::column(|| rows[a * ar..b * ar].to_vec()) }));
             }
         }
     }
@@ -1898,13 +1925,6 @@ pub fn main(args: Vec<String>) {
         declined("a live world on several processes is not built yet");
     }
     let res = live::Resident::new(workers);
-    // each file read alone beside the first evaluation, so that an edit reads only its own
-    let vols = if resident && retract.is_empty() {
-        let files = files.clone();
-        live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
-    } else {
-        live::Reading::No("a fact retracted is no file's".into())
-    };
     if resident {
         // a worker that dies leaves the others waiting for it: the live world ends with it
         let said = std::panic::take_hook();
@@ -2375,9 +2395,17 @@ pub fn main(args: Vec<String>) {
     };
     if resident {
         res.wait(1);
+        // each file read alone once the first evaluation is done (a file of rules read alone evaluates the kernel's
+        // policy, which puts aside what an evaluation keeps process-wide), so that an edit reads only its own
+        let vols = if retract.is_empty() {
+            let files = files.clone();
+            live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
+        } else {
+            live::Reading::No("a fact retracted is no file's".into())
+        };
         ds_cycle();
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
         quit(0, String::new());
     }
@@ -2909,7 +2937,9 @@ pub fn main(args: Vec<String>) {
     let cut = cut_by_wall(&prog);
     if hand {
         let rels = ask::rows(&prog, &results);
-        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
+        // (a view's rows are never stored: the session solves its rules' bodies over the rows)
+        let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
+        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
             let at = ask::places(&rels, &a);
             (q.clone(), a, at)
         })).collect();
@@ -2924,9 +2954,7 @@ pub fn main(args: Vec<String>) {
             let bare: Vec<Option<String>> = lits.iter().map(|l| l.as_ref().filter(|l| !l.persp_explicit).and_then(|l| held::bare_name_in_other_books(&prog, s.eval.h.name(l.rel)))).collect();
             let sets = kept_sets.lock().unwrap();
             let open = !prog.conflicts.lock().unwrap().is_empty();
-            let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-            unknown.extend(wn::shrugged(&prog, &sets));
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
                 if let Some(t) = &bare[i] {
@@ -2991,6 +3019,16 @@ pub fn main(args: Vec<String>) {
             }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
+            // a view's question solved over the rows by the session
+            let views = s.eval.view_names();
+            let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split('(').next().unwrap_or("").trim())).cloned().collect();
+            if !asked.is_empty() && s.eval.held.is_none() {
+                let tags = why::TAGS.lock().unwrap().clone();
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags }));
+                let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
+                s.eval.held = None;
+                HANDED_ASK.lock().unwrap().extend(told);
+            }
             s.eval.steps = fired;
             // and whatever the session evaluates after holds the same walls
             if prog.budget > 0 {
@@ -3255,7 +3293,16 @@ pub fn main(args: Vec<String>) {
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
-                            (whynot::ask(s, &q, b.all, b.max_depth).0, true)
+                            // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
+                            let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
+                                let open = !prog.conflicts.lock().unwrap().is_empty();
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
+                                crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
+                            });
+                            match walked {
+                                Some((_, text)) => (format!("{text}\n\n"), true),
+                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                            }
                         }
                         None => ("a whynot needs --world".to_string(), false),
                     },
