@@ -72,12 +72,6 @@ impl Eval {
             && self.rules.iter().all(|r| !r.has_thr)
     }
 
-    /// Run on from where a step wall stopped the last evaluation, with `more`
-    /// steps; a world with no cut to go on from is evaluated again whole
-    /// under the steps spent and `more`. True when it went on.
-    pub fn resume(&mut self, _more: i64) -> Result<(Outcome, bool), Halt> {
-        Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()))
-    }
 }
 
 fn opt(w: &mut VolW, x: Option<usize>) {

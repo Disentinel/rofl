@@ -435,12 +435,4 @@ fn radix36(out: &mut String, mut n: usize) {
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
 
-pub(super) fn load_text(e: &mut Eval, text: &str) -> Result<(), Halt> {
-    let r = crate::program::load_program(e, text, None);
-    if r.ok {
-        Ok(())
-    } else {
-        Err(Halt::Strat(r.diagnostics.join("\n"), String::new()))
-    }
-}
 

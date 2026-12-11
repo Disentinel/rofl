@@ -485,19 +485,11 @@ fn read_seed(path: Option<String>) -> String {
     src
 }
 
-/// `--ticks N` IS N CALLS TO `tickAdvance` AND THE TICK ENTERED EVALUATED,
-/// which is what the corpus generator does (scripts/port_corpus.ts): each
-/// call runs the standing tick to fixpoint through `ensure` and then
-/// advances if the tick is not quiescent, and the last tick is read once it
-/// has run (`ensure`: a quiescent one already has, and is not re-dated). A
-/// quiescent or partial call is a no-op that still counts, exactly as the
-/// generator's replay counts it. A refusal ends the run.
+/// `--ticks N` is the world run N ticks on mesh, as `rofl load --ticks N` runs it. A refusal ends the run.
 fn evaluate(eval: &mut rofl::engine::Eval, ticks: u32) {
-    let out = if ticks == 0 {
-        eval.run().map(|_| ())
-    } else {
-        (0..ticks).try_for_each(|_| eval.tick_advance().map(|_| ())).and_then(|_| eval.ensure().map(|_| ()))
-    };
+    eval.mesh_ticks = ticks;
+    let out = eval.run().map(|_| ());
+    eval.mesh_ticks = 0;
     if let Err(e) = out {
         eprintln!("evaluation refused: {}", rofl::describe(&e));
         std::process::exit(3);

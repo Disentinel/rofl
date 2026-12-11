@@ -293,57 +293,6 @@ impl Session {
         }
     }
 
-    /// THE MEMORY WALL COOLS THE WORLD TO DISK. A world that stopped there is written to `dir` as a volume, whole,
-    /// opened again from it, its facts the file's pages, which the
-    /// system takes back as it needs them, and goes on from where it stopped. It stops for good where going on from
-    /// a cooling took it fewer steps than it went before that cooling: what it holds outside the file grows faster
-    /// than the cooling frees. Returns how many times it was cooled, and the bytes of the last cooling: the least the
-    /// world now takes on disk.
-    pub fn cool_and_go_on(&mut self, dir: &std::path::Path) -> Result<(usize, u64), String> {
-        use std::sync::atomic::Ordering::Relaxed;
-        let (mut times, mut files, mut mark, mut went, mut bytes) = (0, Vec::new(), 0, 0, 0);
-        let done = loop {
-            let steps = self.eval.steps;
-            if !self.eval.memory_cut() || (times > 0 && steps - mark < went) {
-                break Ok((times, bytes));
-            }
-            (went, mark) = (steps - mark, steps);
-            let p = dir.join(format!("rofl-cool-{}-{times}.vol", std::process::id())).display().to_string();
-            // (whole, not over the last cooling: a world opened over a volume writes into its mapped top, which is then
-            // copied to the heap whole, the tuples, the names and the key table, gigabytes with no step taken)
-            match self.keep_volume_as(&p, "", None, &[]) {
-                Ok(n) => bytes = n as u64,
-                Err(e) => break Err(format!("the world met the memory wall and could not be cooled to {p}: {e}")),
-            }
-            files.push(p.clone());
-            // (the world on the heap is dropped before the volume is opened: both at once are past the wall)
-            let e = &self.eval;
-            let keep = (e.space, e.disk, e.mode, e.retain_ticks, e.cost.on_hot, e.budget);
-            self.eval.store = Default::default();
-            self.eval.h = Default::default();
-            let mut o = match Session::open_volume_in(&p, keep.5, None) {
-                Ok(o) => o,
-                Err(e) => break Err(format!("the world met the memory wall and could not be opened again from {p}: {e}")),
-            };
-            (o.eval.space, o.eval.disk, o.eval.mode, o.eval.retain_ticks, o.eval.cost.on_hot) = (keep.0, keep.1, keep.2, keep.3, keep.4);
-            *self = o;
-            // (the last cooling is no longer read: the world was written whole and the old one dropped)
-            for f in files.drain(..files.len() - 1) {
-                let _ = std::fs::remove_file(f);
-            }
-            crate::engine::MEMORY_STOPPED.store(false, Relaxed);
-            times += 1;
-            if let Err(h) = self.resume(self.eval.budget - steps) {
-                break Err(crate::describe(&h));
-            }
-        };
-        // the files stay mapped where they were unlinked; nothing is kept over them
-        for f in files {
-            let _ = std::fs::remove_file(f);
-        }
-        self.kept = Default::default();
-        done
-    }
 
     /// The world a volume holds, its facts, names and witnesses read from the file where they lie.
     pub fn open_volume(path: &str, budget: i64) -> Result<Session, String> {
@@ -460,31 +409,6 @@ impl Session {
         Ok(out)
     }
 
-    /// WHAT A CONE GROWN BELOW THE PLAN'S CUT NEEDS, for a world that dropped its cut books: `texts`, the world's files
-    /// read again, in a world of their own asked `asks`, evaluated through its lower stage alone; what that proves
-    /// outside the cut books and its upper stage reads, as facts written one a line for this world to assert. Empty
-    /// where this world dropped nothing.
-    pub fn lower_lemmas(&self, texts: &[&str], asks: &str) -> Result<String, String> {
-        if self.eval.staged_away.is_none() {
-            return Ok(String::new());
-        }
-        let mut low = Session::fresh(self.eval.budget);
-        low.eval.space = self.eval.space;
-        low.load_all(texts, None).map_err(|(_, d)| d.join("; "))?;
-        low.assert(asks)?;
-        low.eval.reprepare();
-        let Some(st) = low.eval.cut_stage() else { return Ok(String::new()) };
-        low.eval.lower_stage(&st).map_err(|h| describe(&h))?;
-        let mut out = String::new();
-        for id in low.eval.store.all_facts() {
-            let r = low.eval.store.rec(id);
-            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) {
-                low.eval.store.write_key(&low.eval.h, id, &mut out);
-                out.push_str(".\n");
-            }
-        }
-        Ok(out)
-    }
 
     /// The facts in, as base: how many were new, whether one is an ask, and the facts the world now holds otherwise
     /// than before: the new ones and those that were derived and are base now (their height is a base fact's).
@@ -621,112 +545,28 @@ impl Session {
         self.added(&ids, &rules, &called)
     }
 
-    /// `evaluated_again(Request, Reason)` in the kernel's book, a row for each request and each reason: a world that
-    /// was asked for a delta and is evaluated again says so where a rule or a notebook reads it.
-    /// What the program text `src` asserts, read against this world: the base facts the store holds for its facts,
-    /// in order (a fact said twice, once); its rules and declarations, each as written back, one a line; and its
-    /// facts the store does not hold as base facts, likewise. A kept world records the first two of each of its
-    /// files (docs/cli.md), to take a file's facts in and out by delta when the file changes and its rules did not.
-    /// A file's text as a world that cut a book holds it: its lines outside the cut books, and in place of the cut
-    /// ones the lemmas they prove, by the file of each node the text names (`volumes::cut`). A file `old` holds with
-    /// the same sum gives the lemmas it gave; the rest are proved by its lower stage evaluated alone
-    /// (`Eval::lemmas_of`). None where the world cut nothing or the text states nothing of a book it cut.
-    pub fn as_staged(&mut self, text: &str, old: &[Part]) -> Result<Option<Staged>, String> {
-        if self.eval.staged_away.is_none() {
-            return Ok(None);
-        }
-        let Some(st) = self.eval.cut_stage() else { return Ok(None) };
-        let books: Vec<String> = st.cut.iter().map(|b| self.eval.h.name(*b).to_string()).collect();
-        let books: Vec<&str> = books.iter().map(String::as_str).collect();
-        let (rest, any) = rofl_parse::without_books(text, &books);
-        if !any {
-            return Ok(None);
-        }
-        let cut = crate::engine::volumes::cut(&[text]);
-        let mut pieces: Vec<(String, String)> = cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect();
-        if rofl_parse::without_books(&cut.core, &books).1 {
-            pieces.push((String::new(), cut.core));
-        }
-        let mut parts = Vec::with_capacity(pieces.len());
-        for (file, t) in pieces {
-            let sum = Part::sum_of(&t);
-            let was = old.iter().find(|p| p.file == file);
-            match was {
-                Some(p) if p.sum == sum => parts.push((p.clone(), Vec::new())),
-                _ => {
-                    let lemmas = self.eval.lemmas_of(&t, &st, was.map_or(&[][..], |p| &p.lemmas)).map_err(|e| describe(&e))?;
-                    parts.push((Part { file, sum, lemmas: Vec::new() }, lemmas));
-                }
-            }
-        }
-        Ok(Some(Staged { rest, parts }))
-    }
 
     /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
-    /// pass, then `now` in. In a world that cut a book, a text's cut lines stand as the lemmas of the files they name:
-    /// `was`'s as the world holds them, `now`'s proved by each file's lower stage alone without them (`as_staged`).
-    /// Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
+    /// pass, then `now` in (mesh keeps a cut book whole, so its lines are facts like any). Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
     /// is left dirty to be evaluated whole.
     pub fn swap_delta(&mut self, was: &str, now: &str) -> Result<Result<(usize, usize), String>, String> {
-        let mut held = self.lemmas_by_file();
-        let files = Part::of_text(was).into_iter().chain(Part::of_text(now)).map(|p| p.file);
-        let old: Vec<Part> = files.map(|file| Part { lemmas: held.remove(&file).unwrap_or_default(), file, sum: 0 }).collect();
-        let (was_rest, now_rest, given) = match self.as_staged(now, &old)? {
-            Some(st) => {
-                let books = self.cut_books();
-                let books: Vec<&str> = books.iter().map(String::as_str).collect();
-                (rofl_parse::without_books(was, &books).0, st.rest, st.parts.into_iter().flat_map(|(_, l)| l).collect::<Vec<_>>())
-            }
-            None => (was.to_string(), now.to_string(), Vec::new()),
-        };
-        let mut was_ids = self.facts_of(&was_rest)?.0;
-        was_ids.extend(old.iter().flat_map(|p| p.lemmas.iter().copied()));
-        let mut stays: HashSet<FactId> = self.facts_of(&now_rest)?.0.into_iter().collect();
-        stays.extend(self.lemma_ids(&given));
+        let was_ids = self.facts_of(was)?.0;
+        let stays: HashSet<FactId> = self.facts_of(now)?.0.into_iter().collect();
         let out: Vec<FactId> = was_ids.into_iter().filter(|f| !stays.contains(f)).collect();
-        // (the lemmas going are those of files whose lower stage is proved again here: `refuses_retracting` lets them go)
-        self.eval.retaking = !old.is_empty();
         let taken = self.retract_set_delta(&out);
-        self.eval.retaking = false;
-        match (taken?, self.load_delta_given(&now_rest, None, &given)) {
+        match (taken?, self.load_delta_given(now, None, &[])) {
             (_, Err(d)) => Err(d.join("; ")),
             (Err(why), _) | (_, Ok((_, Addition::Full(why)))) => Ok(Err(why)),
-            (Ok(_), Ok((n, _))) => Ok(Ok((out.len(), n + given.len()))),
+            (Ok(_), Ok((n, _))) => Ok(Ok((out.len(), n))),
         }
     }
 
-    /// The books the world cut below its stage, by name.
-    fn cut_books(&mut self) -> Vec<String> {
-        self.eval.cut_stage().map_or_else(Vec::new, |st| st.cut.iter().map(|b| self.eval.h.name(*b).to_string()).collect())
-    }
 
     /// The facts of `lemmas` this world holds as given.
     pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
         lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
     }
 
-    /// The lemmas a world that cut a book holds, by the one file each names (`volumes::file_of`): what `as_staged`
-    /// says of each file's text as the world was evaluated.
-    pub fn lemmas_by_file(&mut self) -> HashMap<String, Vec<FactId>> {
-        let mut by: HashMap<String, Vec<FactId>> = HashMap::new();
-        if self.eval.staged_away.is_none() {
-            return by;
-        }
-        let Some(st) = self.eval.cut_stage() else { return by };
-        let mut key = String::new();
-        for id in self.eval.store.all_facts() {
-            let r = self.eval.store.rec(id);
-            if !(r.base() && st.given.contains(&r.rel) && !st.cut.contains(&r.persp)) {
-                continue;
-            }
-            key.clear();
-            self.eval.store.write_key(&self.eval.h, id, &mut key);
-            if let Some(f) = crate::engine::volumes::file_of(&key) {
-                by.entry(f.to_string()).or_default().push(id);
-            }
-        }
-        by
-    }
 
     pub fn facts_of(&mut self, src: &str) -> Result<(Vec<FactId>, String, String), String> {
         let (mut ids, mut rules, mut absent, mut seen) = (Vec::new(), String::new(), String::new(), HashSet::new());
@@ -1192,20 +1032,6 @@ impl Session {
         })
     }
 
-    /// Go on from where a step wall stopped the last evaluation, with `more`
-    /// steps (`engine/resume.rs`): the world it reaches is the one a single
-    /// evaluation with the larger budget reaches, steps included. A world
-    /// the wall left no cut in, or that changed since, is evaluated again
-    /// whole under the steps spent and `more`. The flag says whether it went on.
-    pub fn resume(&mut self, more: i64) -> Result<(Evaluated, bool), Halt> {
-        let budget = self.eval.budget;
-        let r = self.eval.resume(more);
-        let went_on = matches!(r, Ok((_, true)));
-        let r = r.map(|(o, _)| o);
-        let out = self.evaluated(r).and_then(|e| if e.partial { Ok(e) } else { self.rounds(e) });
-        self.eval.budget = budget;
-        Ok((out?, went_on))
-    }
 
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
@@ -1307,9 +1133,6 @@ impl Session {
         // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
         self.settle()?;
         if let Some(m) = self.eval.outside_cone(rel) {
-            return Err(m);
-        }
-        if let Some(m) = self.eval.staged_away(rel, (!matches!(lit.book, Book::Bare)).then_some(persp)) {
             return Err(m);
         }
         if rel == self.eval.v.derived_by || rel == self.eval.v.asserted_by {
@@ -1993,46 +1816,9 @@ impl Session {
         }
         self.eval.store.lemma_cut = None;
         let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
-        self.unfold_lemmas(text)
+        Ok(text)
     }
 
-    /// Every `[lemma …]` of a `why` text set in its proof: its file's lower stage evaluated again in a fork of this
-    /// world, the lemma's `why` read there. A lemma whose file this world was not given the text of stays.
-    fn unfold_lemmas(&mut self, text: String) -> Result<String, String> {
-        let Some(st) = self.eval.cut_stage() else { return Ok(text) };
-        let Some(texts) = self.eval.lower_texts() else { return Ok(text) };
-        let mut lows: HashMap<String, Session> = HashMap::new();
-        let mut out = String::new();
-        for line in text.lines() {
-            let body = line.trim_start();
-            let key = body.find(" [lemma").filter(|_| body.ends_with(']')).map(|i| &body[..i]);
-            let file = key.and_then(crate::engine::volumes::file_of).filter(|f| texts.contains_key(*f));
-            let (Some(key), Some(file)) = (key, file) else {
-                out.push_str(line);
-                out.push('\n');
-                continue;
-            };
-            if !lows.contains_key(file) {
-                let mut eval = self.eval.thaw(&texts[file], &st).map_err(|e| crate::describe(&e))?;
-                eval.demand.asking = false;
-                lows.insert(file.to_string(), Session { eval, dangling: 0, asks: 0, profiled: true, captured: None, kept: Default::default(), post: None, sent: Default::default() });
-            }
-            let low = lows.get_mut(file).expect("put above");
-            let pad = &line[..line.len() - body.len()];
-            // a lemma its file's lower stage alone does not prove (it read a fact of another file) stays a lemma
-            let Ok(proof) = low.why_all(key) else {
-                out.push_str(line);
-                out.push('\n');
-                continue;
-            };
-            for l in proof.lines() {
-                out.push_str(pad);
-                out.push_str(l);
-                out.push('\n');
-            }
-        }
-        Ok(out.trim_end_matches('\n').to_string())
-    }
 
     /// THE EXPLAIN BRIDGE, and why it exists: `why` and `whynot` are host
     /// verbs, and a `.rofl` world cannot call one, so a property of their text

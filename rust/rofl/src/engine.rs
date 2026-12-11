@@ -847,22 +847,10 @@ pub struct Eval {
     pub mesh_kept: Result<std::sync::Arc<crate::mesh::held::Kept>, &'static str>,
     /// how the last evaluation was taken: by delta from what mesh kept (Ok), whole and why (Err), or whole as asked
     pub mesh_taken: Option<Result<String, String>>,
-    /// What the last staged evaluation took away: the cut books, and the relations concluded below that nothing above reads.
-    pub staged_away: Option<(Vec<Sym>, FxSet<Sym>)>,
     /// what the pages of the pass being evaluated hold (`mem_parts`)
     pages_bytes: usize,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
-    /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
-    /// (`Session::why_all`): a lemma's proof is found again by evaluating its file's lower stage.
-    pub lower_texts: Option<Rc<HashMap<String, String>>>,
-    /// The files those texts are cut from when one is first needed: each a path, or the text it was read into.
-    pub lower_sources: Option<Rc<Vec<(String, Option<String>)>>>,
-    /// a delta takes out lemmas of files whose lower stage it proved again (`Session::as_staged`)
-    pub retaking: bool,
-    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut; the
-    /// records before it read the file.
-    thawed: Option<FactId>,
     /// The heads of the whole program's lower stage, where asks prunes it (`Eval::lemma_stage`).
     lower_full: Option<HashSet<(Sym, Option<Sym>)>>,
     /// Inside `fire_rule`:a builtin that fails for an error there holes the
@@ -2140,13 +2128,8 @@ impl Eval {
             mesh_world: false,
             mesh_kept: Err("it was not evaluated"),
             mesh_taken: None,
-            staged_away: None,
             pages_bytes: 0,
             lemma_heads: None,
-            lower_texts: None,
-            lower_sources: None,
-            retaking: false,
-            thawed: None,
             lower_full: None,
             firing: false,
             fault_count: 0,
@@ -3688,11 +3671,6 @@ impl Eval {
         v
     }
 
-    /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
-    /// then advance if not quiescent.
-    pub fn tick_advance(&mut self) -> Result<TickOutcome, Halt> {
-        Err(Halt::Bug(OLD_ENGINE_ABSENT.into()))
-    }
 
     /// THE STOCK EVALUATOR SEALS AN AGGREGATE ONLY WHERE ITS TABLE SAYS WHEN.
     /// A head the table does not rank runs in the final pass with every other
@@ -10020,20 +9998,6 @@ pub struct WhynotFile {
     pub text: String,
 }
 
-/// A term of `src` named in `dst`, by its spelling: a variable, an atom and a string by their names.
-fn port_term(t: Term, src: &Heap, dst: &mut Heap) -> Term {
-    match t.kind() {
-        TermK::Var(s) => Term::var(dst.intern(src.name(s))),
-        TermK::Atom(s) => Term::atom(dst.intern(src.name(s))),
-        TermK::Str(s) => Term::str(dst.intern(src.name(s))),
-        TermK::Int(_) => t,
-        TermK::Func(i) => {
-            let name = dst.intern(src.name(src.fname(i)));
-            let args: Vec<Term> = src.fargs(i).iter().map(|a| port_term(*a, src, dst)).collect();
-            dst.mkf(name, &args)
-        }
-    }
-}
 
 /// The rows of each kind an answer by file shows: the files that hold most, and the first that hold none.
 const BY_FILE_SHOWN: usize = 12;
@@ -10049,14 +10013,11 @@ struct WnCtx {
     done: HashMap<String, HashSet<usize>>,
     /// Every failure the walk met, or only the nearest (`wn_nearest`).
     all: bool,
-    /// The lower stage of a world that cut a book (found once), and the files the walk thawed, by their prefix.
-    stage: Option<Option<Rc<stages::Stage>>>,
-    thawed: HashMap<String, Eval>,
 }
 
 impl WnCtx {
     fn new(b: &WhynotBounds, path: HashSet<String>) -> WnCtx {
-        WnCtx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path, done: HashMap::new(), all: b.all, stage: None, thawed: HashMap::new() }
+        WnCtx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path, done: HashMap::new(), all: b.all }
     }
 }
 
@@ -11710,10 +11671,6 @@ impl Eval {
     /// premise instances, each followed in turn (`explain_rule`).
     fn explain_failure(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx, next: &mut Vec<WnTask>) -> Result<(), Halt> {
         let pad = "  ".repeat(2 * level - 1);
-        if let Some(lines) = self.explain_thawed(lit, level, ctx)? {
-            next.extend(lines.into_iter().map(|(x, m)| WnTask::Line(x, m)));
-            return Ok(());
-        }
         ctx.nodes += 1;
         let rules: Vec<Rc<ERule>> = self
             .rules
@@ -11736,129 +11693,13 @@ impl Eval {
         Ok(())
     }
 
-    /// A FAILURE BELOW THE CUT IS WALKED IN ITS FILE, THAWED. A world that cut a book holds the lemmas of its lower
-    /// stage and not what they were proved from, so a walk of that stage's rules over it would name a premise that
-    /// held. The literal names its file by a node; the file's text is read again, its lower stage evaluated in a
-    /// fork over the core alone (`thaw`), and the walk goes on there: the lower stage reads no other file. One that
-    /// names no file, or whose text this world was not given, is said, not walked.
-    fn explain_thawed(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx) -> Result<Option<Vec<WnLine>>, Halt> {
-        if self.thawed.is_some() {
-            return Ok(None);
-        }
-        if ctx.stage.is_none() {
-            ctx.stage = Some(self.cut_stage().map(Rc::new));
-        }
-        let Some(st) = ctx.stage.clone().flatten() else { return Ok(None) };
-        if !st.heads.contains(&lit.rel) {
-            return Ok(None);
-        }
-        let key = self.lit_key(lit, &Subst::default());
-        let file = volumes::file_of(&key).map(str::to_string);
-        if let Some(f) = &file {
-            if !ctx.thawed.contains_key(f) {
-                if let Some(text) = self.lower_text(f) {
-                    let low = self.thaw(&text, &st)?;
-                    ctx.thawed.insert(f.clone(), low);
-                }
-            }
-        }
-        let Some((f, mut low)) = file.as_ref().and_then(|f| ctx.thawed.remove_entry(f)) else {
-            // (a rule that reads no file is fired above the stage too: what it reads is here)
-            let below = self.rules.iter().any(|r| r.clause.head.rel == lit.rel && st.rules.contains(&r.id));
-            if !below {
-                return Ok(None);
-            }
-            // (no text to thaw: a literal whose rules read no cut book is walked here, over the lemmas this world kept)
-            let cut = |l: &Lit| l.persp.as_atom().is_some_and(|b| st.cut.contains(&b));
-            let reads_cut = cut(lit) || self.rules.iter().filter(|r| r.clause.head.rel == lit.rel).any(|r| r.clause.body.iter().flat_map(BodyElem::lits_deep).any(cut));
-            if file.is_some() && !reads_cut {
-                return Ok(None);
-            }
-            ctx.nodes += 1;
-            let pad = "  ".repeat(2 * level - 1);
-            let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
-            let why = if file.is_some() { "the text of its file was not given" } else { "it names no one file: ask it of a node of a file" };
-            return Ok(Some(vec![(format!("{pad}{key} is proved in a file from {}, which this world cut; {why}", books.join(", ")), Some((WnKind::Cut, level, 0)))]));
-        };
-        let there = Lit { rel: lit.rel, persp: port_term(lit.persp, &self.h, &mut low.h), persp_explicit: lit.persp_explicit, args: lit.args.iter().map(|a| port_term(*a, &self.h, &mut low.h)).collect(), temporal: lit.temporal };
-        low.rename_counter = self.rename_counter;
-        let lines = low.questioned(|e| e.explain_from(vec![WnTask::Failure(there, level)], ctx));
-        self.rename_counter = low.rename_counter;
-        ctx.thawed.insert(f, low);
-        lines.map(Some)
-    }
 
-    /// A source this world was loaded from, for a thaw to read again: its path, or its text where it has no path.
-    pub fn lower_source(&mut self, path: String, text: Option<String>) {
-        let mut all = self.lower_sources.take().map(|a| (*a).clone()).unwrap_or_default();
-        all.push((path, text));
-        self.lower_sources = Some(Rc::new(all));
-        self.lower_texts = None;
-    }
 
-    /// The text of the file a node prefix names, where this world was given its files' (`lower_texts`), or what they
-    /// are cut from (`lower_sources`, read once).
-    fn lower_text(&mut self, file: &str) -> Option<String> {
-        self.lower_texts()?.get(file).cloned()
-    }
 
-    /// The texts of the files by the node prefix they name: given, or cut from `lower_sources` once.
-    pub fn lower_texts(&mut self) -> Option<Rc<HashMap<String, String>>> {
-        if self.lower_texts.is_none() {
-            let sources = self.lower_sources.clone()?;
-            let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
-            let cut = volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
-            self.lower_texts = Some(Rc::new(cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
-        }
-        self.lower_texts.clone()
-    }
 
-    /// A FILE THAWED: a fork of this world over the core alone that reads the file's `text` again and evaluates its
-    /// lower stage whole, keeping the books the world cut. What `why --all` unfolds a lemma in and a `whynot` walks
-    /// below the cut in.
-    pub fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
-        Ok(self.thawed(text, st, None)?.0)
-    }
 
-    /// The lemmas the lower stage of a file's `text` proves (`thaw`), named in this world; `held`, the lemmas it gave
-    /// before, are taken out of the fork first.
-    pub fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
-        let (low, stood) = self.thawed(text, st, Some(held))?;
-        Ok(self.lemmas_in(&low, &stood, st))
-    }
 
-    /// The lemmas `low`, a fork of this world, proved beyond the records that `stood`, named in this world.
-    pub fn lemmas_in(&mut self, low: &Eval, stood: &[bool], st: &stages::Stage) -> Vec<(Sym, Sym, Vec<Term>)> {
-        let ids: Vec<FactId> = (0..low.store.len_ids())
-            .filter(|&id| !stood.get(id as usize).copied().unwrap_or(false) && low.store.alive(id) && st.given.contains(&low.store.rec(id).rel) && !st.cut.contains(&low.store.rec(id).persp))
-            .collect();
-        ids.into_iter()
-            .map(|id| {
-                let r = low.store.rec(id);
-                let args = low.store.args(id).iter().map(|a| port_term(*a, &low.h, &mut self.h)).collect();
-                (self.h.intern(low.h.name(r.rel)), self.h.intern(low.h.name(r.persp)), args)
-            })
-            .collect()
-    }
 
-    /// `thaw`, with the lemmas the world held (or of them, `held`) taken out of the fork before it reads the file,
-    /// and which records stood then: what else the fork holds it proved anew.
-    fn thawed(&self, text: &str, st: &stages::Stage, held: Option<&[FactId]>) -> Result<(Eval, Vec<bool>), Halt> {
-        let mut low = self.fork();
-        low.lower_texts = None;
-        low.lower_sources = None;
-        low.thawed = Some(low.store.len_ids());
-        let held: Vec<FactId> = match held {
-            Some(h) => h.to_vec(),
-            None => low.store.all_facts().into_iter().filter(|&id| { let r = low.store.rec(id); r.base() && st.heads.contains(&r.rel) && !st.cut.contains(&r.persp) }).collect(),
-        };
-        low.store.remove_many(&held);
-        let stood: Vec<bool> = (0..low.store.len_ids()).map(|id| low.store.alive(id)).collect();
-        volumes::load_text(&mut low, text)?;
-        low.lower_stage(st)?;
-        low.demand.asking = true;
-        Ok((low, stood))
-    }
 
     /// One rule that could conclude `lit`: its failing premise instances, each
     /// followed one level deeper.
@@ -11970,14 +11811,7 @@ impl Eval {
     pub fn whynot_files(&mut self, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, Halt> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let asking = std::mem::replace(&mut self.demand.asking, true);
-        let r = match self.thawed_for(lit, vols) {
-            Ok(Some((mut low, there))) => {
-                low.wn_only = self.wn_only.clone();
-                low.whynot_files(&there, b, vols)
-            }
-            Ok(None) => self.questioned(|e| e.whynot_files_at(lit, b, vols)),
-            Err(h) => Err(h),
-        };
+        let r = self.questioned(|e| e.whynot_files_at(lit, b, vols));
         self.wn_vols = None;
         self.demand.asking = asking;
         self.demand.asked.clear();
@@ -11996,21 +11830,6 @@ impl Eval {
         r.map(|mut rows| rows.remove(0))
     }
 
-    /// A question of one file whose rules are of the lower stage a world cut: the file thawed, and the question there.
-    fn thawed_for(&mut self, lit: &Lit, vols: &[(String, String)]) -> Result<Option<(Eval, Lit)>, Halt> {
-        let [(prefix, _)] = vols else { return Ok(None) };
-        if self.thawed.is_some() {
-            return Ok(None);
-        }
-        let Some(st) = self.cut_stage() else { return Ok(None) };
-        if !st.heads.contains(&lit.rel) {
-            return Ok(None);
-        }
-        let Some(text) = self.lower_text(prefix.trim_start_matches('n')) else { return Ok(None) };
-        let mut low = self.thaw(&text, &st)?;
-        let there = Lit { rel: lit.rel, persp: port_term(lit.persp, &self.h, &mut low.h), persp_explicit: lit.persp_explicit, args: lit.args.iter().map(|a| port_term(*a, &self.h, &mut low.h)).collect(), temporal: lit.temporal };
-        Ok(Some((low, there)))
-    }
 
     fn whynot_files_at(&mut self, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, Halt> {
         let names: HashMap<String, String> = vols.iter().cloned().collect();

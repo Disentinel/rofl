@@ -997,9 +997,6 @@ impl Server {
         w.front.guard_permit(&text)?;
         let n = w.front.load(&text, who.as_deref()).map_err(|d| d.join("\n"))?;
         w.given(&text);
-        // (what a whynot below a cut thaws its file from)
-        let source = path.map_or_else(|| (String::new(), Some(text)), |p| (p.to_string(), None));
-        w.front.eval.lower_source(source.0, source.1);
         let full = w.added()?;
         Ok(json!({ "admitted": n, "full": full }))
     }

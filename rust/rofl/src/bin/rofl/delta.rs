@@ -85,9 +85,7 @@ fn going(ids: Vec<u32>, stays: &[u32]) -> Vec<rofl::store::FactId> {
 /// `s`, opened from the kept world `r`, brought by delta to the world of the files `files` (absolute, as the run
 /// names them); why not, otherwise, and then `s` is not to be used.
 pub fn apply(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, String> {
-    let done = apply_planned(s, r, files);
-    s.eval.retaking = false;
-    done
+    apply_planned(s, r, files)
 }
 
 fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, String> {
@@ -188,14 +186,8 @@ type Lemmas = Vec<(rofl::term::Sym, rofl::term::Sym, Vec<rofl::term::Term>)>;
 impl<'a> Plan<'a> {
     /// A file's text as the world holds it, with the lemmas of what it states of a book the world cut.
     fn read(&mut self, s: &mut Session, f: &'a str, text: String, old: &[Part]) -> Result<String, String> {
-        Ok(match s.as_staged(&text, old)? {
-            Some(st) => {
-                s.eval.retaking = true;
-                self.parts.insert(f, st.parts);
-                st.rest
-            }
-            None => text,
-        })
+        let _ = (s, f, old);
+        Ok(text)
     }
 
     /// The parts of a file `f` as the world holds them, each with its lemmas.

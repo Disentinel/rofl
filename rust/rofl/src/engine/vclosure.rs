@@ -256,8 +256,7 @@ impl Eval {
             // a closure of a lemma stage's lower world: its rows are lemmas, given to the upper world as facts
             let (rel, base, step) = (self.store.virtuals[ci].rel, self.store.virtuals[ci].base_rule, self.store.virtuals[ci].step_rule);
             let _ = (base, step);
-            let lemma = self.store.rel_all(&self.h, rel).iter().any(|f| self.store.alive(*f))
-                || self.staged_away.as_ref().is_some_and(|(_, gone)| gone.contains(&rel));
+            let lemma = self.store.rel_all(&self.h, rel).iter().any(|f| self.store.alive(*f));
             if lemma {
                 let why = format!("{}: it is concluded below a lemma stage, whose rows are given as lemmas", self.h.name(rel));
                 if !self.vc.vclosure_reason.contains(&why) {
@@ -284,9 +283,6 @@ impl Eval {
     /// program is read and the closures that may be answered from their trees are engaged, the forests built from the edges
     /// the snapshot holds when first asked.
     pub fn vclosure_restore(&mut self) {
-        if let Some(st) = self.cut_stage() {
-            self.note_staged_away(&st);
-        }
         if crate::structure::closures(&self.h, &self.v, &mut self.store).is_empty() && crate::structure::nearests(&self.h, &self.v, &mut self.store).is_empty() {
             return;
         }
