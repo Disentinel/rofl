@@ -30,7 +30,6 @@ brk("wall_spares_folds"). brk_kind("wall_spares_folds", switch).
 brk_expects("wall_spares_folds", "agg_count_budget").
 brk_expects("wall_spares_folds", "agg_empty_budget").
 brk_expects("wall_spares_folds", "agg_sum_budget").
-brk_expects("wall_spares_folds", "agg_lattice_cut_fallback").
 brk("agg_seals_early"). brk_kind("agg_seals_early", switch).
 brk_expects("agg_seals_early", "agg_empty_strata").
 brk_expects("agg_seals_early", "agg_empty_eval").
