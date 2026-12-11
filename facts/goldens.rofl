@@ -1186,7 +1186,7 @@ golden_cost("agg_join_reflect", 624, 1871).
 golden_cost("agg_join_safety", 271, 993).
 golden_cost("agg_join_shrug", 174, 805).
 golden_cost("agg_join_shrug_wall", 364, 656).
-golden_cost("agg_join_span_budget", 100132, 686).
+golden_cost("agg_join_span_budget", 100132, 687).
 golden_cost("agg_join_strata", 1898, 3052).
 golden_cost("agg_join_syntax", 2734, 5463).
 golden_cost("agg_join_ticks", 250, 1023).
@@ -1200,7 +1200,7 @@ golden_cost("agg_label_oracle", 1572, 4127).
 golden_cost("agg_label_sound", 339, 1234).
 golden_cost("agg_lattice_budget", 356, 881).
 golden_cost("agg_lattice_carry_cut", 27144, 713).
-golden_cost("agg_lattice_cut_fallback", 216125, 646).
+golden_cost("agg_lattice_cut_fallback", 216125, 652).
 golden_cost("agg_lattice_eval", 1076, 3804).
 golden_cost("agg_lattice_holes", 177, 777).
 golden_cost("agg_lattice_phrase", 271, 1310).
@@ -1349,7 +1349,7 @@ golden_cost("agg_why_dag_cells", 186, 819).
 golden_cost("agg_why_dag_cut", 167, 804).
 golden_cost("agg_why_dag_past", 185, 805).
 golden_cost("agg_widen_budget", 363, 664).
-golden_cost("agg_widen_cut", 127, 582).
+golden_cost("agg_widen_cut", 127, 583).
 golden_cost("agg_widen_eval", 286, 1310).
 golden_cost("agg_widen_holes", 416, 1443).
 golden_cost("agg_widen_phrase", 229, 1137).
