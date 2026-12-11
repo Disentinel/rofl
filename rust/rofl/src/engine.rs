@@ -432,33 +432,7 @@ enum Node {
     Hole(Term),
 }
 
-/// `Eval::root_sets`: every node's component, and each component's roots.
-/// The relations on a negative cycle below each relation, memoised
-/// (`Eval::negative_cycles`).
-struct NegCycles {
-    idx: HashMap<Sym, usize>,
-    rels: Vec<Sym>,
-    succ: Vec<Vec<usize>>,
-    comp: Vec<usize>,
-    neg: HashSet<usize>,
-    memo: HashMap<Sym, Vec<Sym>>,
-}
 
-impl NegCycles {
-}
-
-struct RootSets {
-    index: HashMap<Node, usize>,
-    nodes: Vec<Node>,
-    parents: Vec<Vec<usize>>,
-    comp: Vec<usize>,
-    sets: Vec<Vec<usize>>,
-    text: HashMap<usize, String>,
-}
-
-impl RootSets {
-
-}
 
 /// A rank over a tuple: each key's direction and the subject asked, or the
 /// fault reading it was.
@@ -4013,76 +3987,6 @@ impl Eval {
 
 
 
-    /// THE ROOTS OF EVERY NODE AT ONCE: the carry's edges, child to parent,
-    /// condensed into their strongly connected components (a recursion over
-    /// unknowns is a cycle), each component's roots the union of its
-    /// parents' outside it, a hole target nothing reached its own. Linear in
-    /// the edges and the roots, where a walk per node was quadratic in a
-    /// carry wider than its facts.
-    fn root_sets(&self) -> RootSets {
-        let mut index: HashMap<Node, usize> = HashMap::new();
-        let mut nodes: Vec<Node> = Vec::new();
-        let mut parents: Vec<Vec<usize>> = Vec::new();
-        let mut id = |n: &Node, nodes: &mut Vec<Node>, parents: &mut Vec<Vec<usize>>| -> usize {
-            *index.entry(n.clone()).or_insert_with(|| {
-                nodes.push(n.clone());
-                parents.push(Vec::new());
-                nodes.len() - 1
-            })
-        };
-        for (c, p) in &self.shrug.unk_edges {
-            let (ci, pi) = (id(c, &mut nodes, &mut parents), id(p, &mut nodes, &mut parents));
-            parents[ci].push(pi);
-        }
-        // a component is emitted after every one it reaches (`tarjan`), so a
-        // parent's roots are known before its children's
-        let comp = tarjan(&parents);
-        let ncomp = comp.iter().copied().max().map_or(0, |c| c + 1);
-        let begun: HashSet<Term> = self.shrug.holes_now.iter().filter(|(_, c)| self.h.name(*c) != "support_withdrawn").map(|(t, _)| *t).collect();
-        let mut members: Vec<Vec<usize>> = vec![Vec::new(); ncomp];
-        for (v, c) in comp.iter().enumerate() {
-            members[*c].push(v);
-        }
-        let mut sets: Vec<Vec<usize>> = Vec::with_capacity(ncomp);
-        for (c, ms) in members.iter().enumerate() {
-            let mut roots: Vec<usize> = Vec::new();
-            if ms.len() == 1 && parents[ms[0]].is_empty() {
-                if matches!(nodes[ms[0]], Node::Hole(_)) {
-                    roots.push(ms[0]);
-                }
-            } else {
-                for &m in ms {
-                    for &q in &parents[m] {
-                        if comp[q] != c {
-                            roots.extend(sets[comp[q]].iter().copied());
-                        }
-                    }
-                }
-                roots.sort_unstable();
-                roots.dedup();
-                // a cycle nothing outside reached is self-supporting: its roots are the holes that
-                // began it (a fault), or failing those every hole it holds
-                if roots.is_empty() {
-                    let holes: Vec<usize> = ms.iter().copied().filter(|&m| matches!(nodes[m], Node::Hole(_))).collect();
-                    let began: Vec<usize> = holes.iter().copied().filter(|&m| matches!(&nodes[m], Node::Hole(t) if begun.contains(t))).collect();
-                    roots = if began.is_empty() { holes } else { began };
-                }
-            }
-            sets.push(roots);
-        }
-        let text: HashMap<usize, String> = sets
-            .iter()
-            .flatten()
-            .map(|&r| {
-                let mut k = String::new();
-                if let Node::Hole(t) = &nodes[r] {
-                    self.h.canon_term(*t, &mut k);
-                }
-                (r, k)
-            })
-            .collect();
-        RootSets { index, nodes, parents, comp, sets, text }
-    }
 
     /// An unknown as the target of its shrug row: the atom, in `in(Book,
     /// Atom)` when its book is not main, `every(Rel)` for every tuple of a
@@ -4131,56 +4035,6 @@ impl Eval {
         out
     }
 
-    /// THE NEGATIVE CYCLES of the rules' dependency graph, once per
-    /// evaluation's rows: the graph condensed (`tarjan`), and the components
-    /// with a negative edge inside them (a negation, or an aggregate's body
-    /// read strictly), the only cycles an undefined atom can rest on.
-    fn negative_cycles(&self) -> NegCycles {
-        let mut idx: HashMap<Sym, usize> = HashMap::new();
-        let mut rels: Vec<Sym> = Vec::new();
-        let mut succ: Vec<Vec<usize>> = Vec::new();
-        let mut neg: Vec<(usize, usize)> = Vec::new();
-        let mut id = |r: Sym, rels: &mut Vec<Sym>, succ: &mut Vec<Vec<usize>>| -> usize {
-            *idx.entry(r).or_insert_with(|| {
-                rels.push(r);
-                succ.push(Vec::new());
-                rels.len() - 1
-            })
-        };
-        for r in &self.rules {
-            let h = id(r.clause.head.rel, &mut rels, &mut succ);
-            for b in &r.clause.body {
-                let (lits, strict): (Vec<(&Lit, bool)>, bool) = match b {
-                    BodyElem::Pos(l) => (vec![(l, false)], false),
-                    BodyElem::Neg(l) => (vec![(l, true)], true),
-                    BodyElem::Bi { .. } => continue,
-                    BodyElem::Agg(a) => {
-                        let strict = a.op != AggOp::AtLeast;
-                        let ls = a.body.iter().flat_map(|e| {
-                            let n = matches!(e, BodyElem::Neg(_));
-                            e.lits_deep().into_iter().map(move |l| (l, n))
-                        });
-                        (ls.collect(), strict)
-                    }
-                };
-                for (l, n) in lits {
-                    let t = id(l.rel, &mut rels, &mut succ);
-                    succ[h].push(t);
-                    if n || strict {
-                        neg.push((h, t));
-                    }
-                }
-            }
-        }
-        let comp = tarjan(&succ);
-        let mut negc: HashSet<usize> = HashSet::new();
-        for (h, t) in neg {
-            if comp[h] == comp[t] {
-                negc.insert(comp[h]);
-            }
-        }
-        NegCycles { idx, rels, succ, comp, neg: negc, memo: HashMap::new() }
-    }
 
     /// The world hole a wall writes: `hole($adhoc, budget_exhausted)`, or
     /// `disk_exhausted`, or `space_exhausted`.

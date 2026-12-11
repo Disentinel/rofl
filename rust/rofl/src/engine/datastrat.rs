@@ -63,15 +63,6 @@ pub(super) struct DsComp {
 pub(super) type AggKey = (Sym, u32, Box<[Term]>);
 
 
-#[derive(Default)]
-struct Graph {
-    nodes: Vec<Node>,
-    ids: HashMap<Node, usize>,
-    succ: Vec<Vec<usize>>,
-}
-
-impl Graph {
-}
 
 impl Eval {
     /// The peel that ranks each component of a stalled one `data_demotable`

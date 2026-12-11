@@ -228,13 +228,6 @@ pub(super) struct Part {
 }
 
 impl Part {
-    fn base(&self, t: Term) -> bool {
-        match t.kind() {
-            TermK::Atom(s) | TermK::Str(s) => s < self.s0,
-            TermK::Func(f) => f < self.f0,
-            _ => true,
-        }
-    }
 
 
 
@@ -243,28 +236,7 @@ impl Part {
 
 
 
-    /// The node a fact goes to next of the holders `todo` it has still to go to: by number, `last` the last; none
-    /// where it has been to every one.
-    pub(super) fn hop(todo: u64, last: u32) -> Option<u32> {
-        let rest = todo & !(1 << last);
-        if rest != 0 {
-            Some(rest.trailing_zeros())
-        } else {
-            (todo >> last & 1 != 0).then_some(last)
-        }
-    }
 
-
-
-    /// Whether a fact of `rel` is held by the node its argument at place `j` falls to.
-    pub(super) fn held_by(&self, rel: Sym, j: u8) -> bool {
-        self.routes.get(&rel).filter(|r| !r.pos.is_empty()).map_or(j == 1, |r| r.pos.contains(&j))
-    }
-
-    /// Whether every node holds the facts of `rel`.
-    pub(super) fn whole(&self, rel: Sym) -> bool {
-        self.routes.get(&rel).is_some_and(|r| r.all)
-    }
 
 }
 
@@ -312,48 +284,9 @@ impl Dist {
 
 
 
-    fn link(&self) -> Result<&Link, String> {
-        let l = self.link.as_deref().ok_or("the nodes were never met")?;
-        match l.fault.lock().unwrap().take() {
-            Some(e) => Err(e),
-            None => Ok(l),
-        }
-    }
-
-    fn give(&self, key: String, b: Vec<u8>) -> Result<(), String> {
-        self.link()?.out.lock().unwrap().send((key, b)).map_err(|_| "the thread that gives pages is gone".to_string())
-    }
 
 
 
-    /// A firing to go on at node `to`.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn carry(&mut self, to: u32, rule: (u32, u32), ord: u16, pos: u16, slots: &[Option<Term>], tag: Tag, news: Option<Vec<FactId>>, sieve: Option<Sieve>) {
-        self.said.carried += 1;
-        let (cs, sl) = &mut self.out_c[to as usize];
-        cs.push(Carry { rule, ord, pos, slots: (sl.len() as u32, slots.len() as u32), tag, news, sieve, from: self.node });
-        sl.extend_from_slice(slots);
-    }
-
-    /// A fact to go to node `to`, and from there to the holders `todo` (`FILL`: nowhere).
-    pub(super) fn send(&mut self, to: u32, id: FactId, todo: u64) {
-        self.said.sent += 1;
-        self.out[to as usize].push((id, todo));
-    }
-
-
-    /// Whether something taken waits to be met: firings, pages due to the others, pages given this node.
-    pub(super) fn waiting(&self) -> bool {
-        !self.came.0.is_empty() || !self.asked_in.is_empty() || !self.answered_in.is_empty()
-    }
-
-    /// A page this node holds given to node `from`: what comes to it from here on goes to `from` too.
-    pub(super) fn answer(&mut self, from: u32, page: (Sym, u8, Term)) {
-        self.said.answered += 1;
-        *self.subs.entry(page).or_default() |= 1 << from;
-        self.subs_rel.insert(page.0);
-        self.answers[from as usize].push(page);
-    }
 }
 
 impl Eval {

@@ -83,11 +83,6 @@ pub(super) enum Slot {
     Plan(Rc<DeltaPlan>),
 }
 
-struct Stat {
-    rows: f64,
-    fan: f64,
-}
-
 impl Eval {
 
 
