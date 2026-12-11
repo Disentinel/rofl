@@ -71,6 +71,24 @@ pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mute
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
+/// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
+/// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
+static ROUNDS_BY_CALLER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct ByCaller;
+
+impl ByCaller {
+    fn set() -> ByCaller {
+        ROUNDS_BY_CALLER.store(true, std::sync::atomic::Ordering::Relaxed);
+        ByCaller
+    }
+}
+
+impl Drop for ByCaller {
+    fn drop(&mut self) {
+        ROUNDS_BY_CALLER.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
 pub(crate) struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
@@ -578,6 +596,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let (s, mut held, rows, at, (state, taken)) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        let _rounds = ByCaller::set();
         let mut args = walls;
         args.push("--world".into());
         if hold {
@@ -2394,7 +2413,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
-    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
+    if let (true, Some(h)) = (cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
         let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
         let mut sets = kept_sets.lock().unwrap();
@@ -2408,6 +2427,16 @@ pub fn main(args: Vec<String>) {
             e.0 += 1;
             e.1 = e.1.wrapping_add(val::hash_row(7, &row));
             e.2.extend_from_slice(&row);
+        }
+        // where the shrugs were written before the evaluation, for the rules that read them, the wall's comes after it
+        if let (false, Some(&r)) = (shrug_after, prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) {
+            let row = [row[0], d.atom("budget"), shrug::spent(&prog, wall_name(&prog))];
+            let e = &mut results[r];
+            if !e.2.chunks(3).any(|x| x == row) {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+                e.2.extend_from_slice(&row);
+            }
         }
     }
     if shrug_after {
@@ -2628,7 +2657,7 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
-    if asks_out && ticks == 0 {
+    if asks_out && ticks == 0 && !ROUNDS_BY_CALLER.load(std::sync::atomic::Ordering::Relaxed) {
         let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
         if let (Some(s), true) = (session.as_mut(), round < 32) {
             for (i, r) in prog.rels.iter().enumerate() {
@@ -2902,7 +2931,10 @@ pub fn main(args: Vec<String>) {
         }
         // `rofl load` prints the state the wall cut, and the hole that says so
         if state {
-            println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+            // where the world has no hole book, the line alone; else the row is among the state's rows
+            if prog.hole.is_none() {
+                println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+            }
         } else {
             code = 3;
         }

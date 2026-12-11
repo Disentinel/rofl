@@ -52,6 +52,54 @@ pub struct Why<'a> {
     sites: Option<HashMap<val::Val, String>>,
     /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
     lowered: HashSet<u64>,
+    /// The telling the running one waits for: a derivation is told on the heap, a frame a future, not a call.
+    pending: Option<Told<'a>>,
+}
+
+type Told<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = ()> + 'a>>;
+
+/// The world the tellers share. Only the running teller touches it, the others wait at an `await`, and each takes it
+/// anew (`get`) after one.
+#[derive(Clone, Copy)]
+struct Wp<'a>(*mut Why<'a>);
+
+impl<'a> Wp<'a> {
+    fn get<'b>(self) -> &'b mut Why<'a> {
+        // SAFETY: tellers run one at a time on one thread (`Why::drive`), and none keeps a borrow across an `await`.
+        unsafe { &mut *self.0 }
+    }
+
+    /// Wait for `told` to be told, on the heap beside this one.
+    async fn call(self, told: Told<'a>) {
+        self.get().pending = Some(told);
+        let mut yielded = false;
+        std::future::poll_fn(move |_| if std::mem::replace(&mut yielded, true) { std::task::Poll::Ready(()) } else { std::task::Poll::Pending }).await
+    }
+}
+
+macro_rules! call {
+    ($me:ident, $p:ident, $told:expr) => {{
+        $p.call(Box::pin($told)).await;
+        #[allow(unused_assignments)]
+        {
+            $me = $p.get();
+        }
+    }};
+}
+
+impl<'a> Why<'a> {
+    /// Tell `first` and what it waits for, each on a stack of its own on the heap, as deep as the derivation goes.
+    fn drive(wp: Wp<'a>, first: impl std::future::Future<Output = ()> + 'a) {
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        let mut stack: Vec<Told<'a>> = vec![Box::pin(first)];
+        while let Some(top) = stack.last_mut() {
+            if top.as_mut().poll(&mut cx).is_ready() {
+                stack.pop();
+            } else {
+                stack.push(wp.get().pending.take().expect("a teller that waits names what for"));
+            }
+        }
+    }
 }
 
 /// The join lattices' histories: each contribution a fact of its own (`L@join`) with its firings, each value taken
@@ -219,7 +267,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -253,13 +301,15 @@ impl<'a> Why<'a> {
         match found {
             Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => (PAST.get().unwrap()[&past_key(&want, all)].clone() + "\n", true),
             Some((f, _)) => {
-                self.tell(f, 0, all);
+                let wp = Wp(&mut self);
+                Why::drive(wp, Why::tell(wp, f, 0, all));
                 self.out.push('\n');
                 (self.out, true)
             }
             None if self.walked(&want).is_some() => {
                 let (t, p, d) = self.walked(&want).unwrap();
-                self.pair(t, p, d, 0, all);
+                let w = Wp(&mut self);
+                Why::drive(w, Why::pair(w, t, p, d, 0, all));
                 self.out.push('\n');
                 (self.out, true)
             }
@@ -386,21 +436,22 @@ impl<'a> Why<'a> {
     }
 
     /// An aggregate's value with the members it folded, each with its derivation.
-    fn aggregate(&mut self, w: u32, rel: usize, i: usize, depth: usize, all: bool) {
-        let prog = self.prog;
+    async fn aggregate(wp: Wp<'a>, w: u32, rel: usize, i: usize, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let prog = me.prog;
         let Some(ag) = prog.aggs.iter().find(|a| a.into == rel) else { return };
-        let key = self.sets[w as usize][rel].row(i).to_vec();
+        let key = me.sets[w as usize][rel].row(i).to_vec();
         let (g, mut v) = (&key[..ag.group], key[ag.group]);
         // a group its cells share is told per cell: its subject's
         let mut id = crate::mesh::eval::fid(rel, &key);
         if ag.share.is_some() {
-            if let Some((s, x)) = self.shared.get_mut(&id).and_then(|q| q.pop_front()) {
+            if let Some((s, x)) = me.shared.get_mut(&id).and_then(|q| q.pop_front()) {
                 v = x;
                 id = val::hash_row(id, &[s]);
             }
         }
         let mut members: Vec<(String, u64)> = Vec::new();
-        for sh in self.sets {
+        for sh in me.sets {
             let set = &sh[ag.of];
             for j in 0..set.n {
                 if set.dead(j) {
@@ -425,18 +476,18 @@ impl<'a> Why<'a> {
         let mut members: Vec<(u32, String, u64, usize)> = if extreme_of(&ag.op) {
             let mut out = Vec::new();
             for (m, f) in members {
-                let Some(row) = self.row(f) else { continue };
+                let Some(row) = me.row(f) else { continue };
                 if row.get(ag.group + ag.params) != Some(&v) {
                     continue;
                 }
-                let (mw, mr, mi) = self.at.get(f).unwrap();
-                let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                let (mw, mr, mi) = me.at.get(f).unwrap();
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                 for (wi, wt) in wits.iter().enumerate() {
                     if wits[..wi].contains(wt) {
                         continue;
                     }
-                    out.push((self.member_height(wt, ag.skip), m.clone(), f, wi));
-                    ties.insert((f, wi), self.prem_rules(wt));
+                    out.push((me.member_height(wt, ag.skip), m.clone(), f, wi));
+                    ties.insert((f, wi), me.prem_rules(wt));
                 }
             }
             out
@@ -444,9 +495,9 @@ impl<'a> Why<'a> {
             members
                 .into_iter()
                 .map(|(m, f)| {
-                    let (mw, mr, mi) = self.at.get(f).unwrap();
-                    let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
-                    let h = wits.iter().map(|wt| self.member_height(wt, ag.skip)).min().unwrap_or(0);
+                    let (mw, mr, mi) = me.at.get(f).unwrap();
+                    let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                    let h = wits.iter().map(|wt| me.member_height(wt, ag.skip)).min().unwrap_or(0);
                     (h, m, f, 0)
                 })
                 .collect()
@@ -455,16 +506,16 @@ impl<'a> Why<'a> {
         let mut alts: HashMap<u64, Vec<usize>> = HashMap::default();
         if !extreme_of(&ag.op) {
             for x in members.iter_mut() {
-                let Some((mw, mr, mi)) = self.at.get(x.2) else { continue };
-                let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                let Some((mw, mr, mi)) = me.at.get(x.2) else { continue };
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
                 let mut ranked: Vec<(u32, Vec<String>, usize)> = Vec::new();
                 for (wi, wt) in wits.iter().enumerate() {
                     if wits[..wi].contains(wt) || (wt[0] & 0xffff_ffff) >= FOLDED {
                         continue;
                     }
-                    let mut sig: Vec<String> = Self::prems(wt).into_iter().map(|p| self.show(p)).collect();
+                    let mut sig: Vec<String> = Self::prems(wt).into_iter().map(|p| me.show(p)).collect();
                     sig.sort();
-                    ranked.push((self.member_height(wt, ag.skip), sig, wi));
+                    ranked.push((me.member_height(wt, ag.skip), sig, wi));
                 }
                 ranked.sort();
                 if let Some(first) = ranked.first() {
@@ -497,7 +548,7 @@ impl<'a> Why<'a> {
             if ag.desc.is_empty() {
                 return (a.0, &a.1, ties.get(&(a.2, a.3)), &said[&(a.2, a.3)], a.3).cmp(&(b.0, &b.1, ties.get(&(b.2, b.3)), &said[&(b.2, b.3)], b.3));
             }
-            let (pa, pb) = (proj(self, a.2), proj(self, b.2));
+            let (pa, pb) = (proj(me, a.2), proj(me, b.2));
             let keys = pa.iter().zip(&pb).enumerate().map(|(i, (&x, &y))| {
                 let c = term_key(x).cmp(&term_key(y));
                 if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
@@ -508,35 +559,35 @@ impl<'a> Why<'a> {
         val::dict().show(v, &mut vs);
         let n = members.len();
         let what = if n == 0 { "empty group".to_string() } else { format!("{n} member{}", if n == 1 { "" } else { "s" }) };
-        let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
-        let text = self.agg_text.take().unwrap_or_else(|| ag.text.clone());
-        let told = self.headers.entry(format!("{text} = {vs}")).or_default();
+        let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", me.stratum(r))).collect();
+        let text = me.agg_text.take().unwrap_or_else(|| ag.text.clone());
+        let told = me.headers.entry(format!("{text} = {vs}")).or_default();
         let at = told.iter().position(|x| *x == id).unwrap_or_else(|| {
             told.push(id);
             told.len() - 1
         });
         let mark = if at == 0 { String::new() } else { format!(" (cell {})", at + 1) };
         // a cell told once is referred to after
-        if !self.seen.insert(id) {
-            return self.line(depth, &format!("{text} = {vs} [above]{mark}"));
+        if !me.seen.insert(id) {
+            return me.line(depth, &format!("{text} = {vs} [above]{mark}"));
         }
-        self.line(depth, &format!("{text} = {vs} [aggregate: {what}, sealed {}]{mark}", seals.join(", ")));
+        me.line(depth, &format!("{text} = {vs} [aggregate: {what}, sealed {}]{mark}", seals.join(", ")));
         for (k, (h, m, f, wi)) in members.into_iter().enumerate() {
             if k == 5 && !all {
-                self.line(depth + 1, &format!("[{} more members: why all {}]", n - 5, self.query));
+                me.line(depth + 1, &format!("[{} more members: why all {}]", n - 5, me.query));
                 break;
             }
-            self.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
-            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-            let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
+            me.line(depth + 1, &format!("#{} {m} h={h}", k + 1));
+            let Some((mw, mr, mi)) = me.at.get(f) else { continue };
+            let wit = me.sets[mw as usize][mr as usize].witnesses(mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
             if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                self.body(ag.skip, &wit, depth + 2, all);
+                call!(me, wp, Why::body(wp, ag.skip, wit.to_vec(), depth + 2, all));
             }
             if all {
                 for (j, wi) in alts.get(&f).cloned().unwrap_or_default().into_iter().enumerate() {
-                    self.line(depth + 1, &format!("#{}.{} {m} [another derivation]", k + 1, j + 2));
-                    let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize)[wi].to_vec();
-                    self.body(ag.skip, &wit, depth + 2, all);
+                    me.line(depth + 1, &format!("#{}.{} {m} [another derivation]", k + 1, j + 2));
+                    let wit = me.sets[mw as usize][mr as usize].witnesses(mi as usize)[wi].to_vec();
+                    call!(me, wp, Why::body(wp, ag.skip, wit.to_vec(), depth + 2, all));
                 }
             }
         }
@@ -1082,8 +1133,9 @@ impl<'a> Why<'a> {
 
     /// The premises of a derivation by rule `wit[0]`, in the body's order: each fact read, each builtin with its
     /// values, each negation.
-    fn body(&mut self, skip: usize, wit: &[u64], depth: usize, all: bool) {
-        let prog = self.prog;
+    async fn body(wp: Wp<'a>, skip: usize, wit: Vec<u64>, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let prog = me.prog;
         let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
         let ps = &wit[1..];
         let mut slots = vec![0u64; rule.nvars.max(1)];
@@ -1091,15 +1143,15 @@ impl<'a> Why<'a> {
         let mut i = 0;
         // in a world with no aggregate a fact read is walked after the body's negations are shown, which number
         // their variables in that order
-        let plain = self.session.as_deref().is_none_or(|s| s.eval.plain);
-        let before = std::mem::take(&mut self.out);
+        let plain = me.session.as_deref().is_none_or(|s| s.eval.plain);
+        let before = std::mem::take(&mut me.out);
         let mut parts: Vec<(String, u64, Option<String>)> = Vec::new();
         let mut opens: Vec<crate::mesh::plan::Atom> = Vec::new();
         // where each premise's lines start: said in the order the current engine's firing keeps them
         let mut segs: Vec<(usize, usize)> = Vec::new();
         // what the whole firing binds: a builtin is said with the values the premises after it give
         let (mut fin, mut fb) = (slots.clone(), bound.clone());
-        if let Some(row) = self.head.take().and_then(|f| self.row(f)) {
+        if let Some(row) = me.head.take().and_then(|f| me.row(f)) {
             unify(&rule.head.args, &row, &mut fin, &mut fb);
         }
         let mut j = 0;
@@ -1109,7 +1161,7 @@ impl<'a> Why<'a> {
                     match ps.get(j) {
                         Some(&p) if p != NONE && p & PAIR != 0 => j += 2,
                         Some(&p) => {
-                            if let Some(row) = self.row(p) {
+                            if let Some(row) = me.row(p) {
                                 unify(&a.args, &row, &mut fin, &mut fb);
                             }
                         }
@@ -1135,7 +1187,7 @@ impl<'a> Why<'a> {
             if bi < skip || given {
                 match b {
                     B::Pos(a) => {
-                        if let Some(row) = ps.get(i).and_then(|&p| self.row(p)) {
+                        if let Some(row) = ps.get(i).and_then(|&p| me.row(p)) {
                             unify(&a.args, &row, &mut slots, &mut bound);
                         }
                         i += 1;
@@ -1151,15 +1203,15 @@ impl<'a> Why<'a> {
                 }
                 continue;
             }
-            segs.push((bi, self.out.len()));
+            segs.push((bi, me.out.len()));
             match b {
                 B::Pos(a) if prog.thrs.iter().any(|t| t.cnt == a.rel) => {
                     let Some(&p) = ps.get(i) else { continue };
                     i += 1;
-                    if let Some(row) = self.row(p) {
+                    if let Some(row) = me.row(p) {
                         unify(&a.args, &row, &mut slots, &mut bound);
                         let t = prog.thrs.iter().position(|t| t.cnt == a.rel).unwrap();
-                        self.quorum(t, &row, rule, &slots, &bound, depth, all);
+                        call!(me, wp, Why::quorum(wp, t, row.clone(), rule, slots.clone(), bound.clone(), depth, all));
                     }
                 }
                 B::Pos(_) | B::Agg(..) => {
@@ -1179,53 +1231,53 @@ impl<'a> Why<'a> {
                                 let text = books(prog, rule, &subst(&ag.text, &rule.names, &slots, &bound));
                                 let mut vs = String::new();
                                 val::dict().show(v, &mut vs);
-                                let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", self.stratum(r))).collect();
-                                self.line(depth, &format!("{text} = {vs} [aggregate: empty group, sealed {}]", seals.join(", ")));
+                                let seals: Vec<String> = ag.reads.iter().map(|r| format!("{r}@{}", me.stratum(r))).collect();
+                                me.line(depth, &format!("{text} = {vs} [aggregate: empty group, sealed {}]", seals.join(", ")));
                             }
                         }
                     } else if p & PAIR != 0 {
                         let (t, x, y) = ((p & !PAIR) as usize, ps[i + 1], ps[i + 2]);
                         unify(args, &[x, y], &mut slots, &mut bound);
-                        self.pair(t, x, y, depth, all);
+                        call!(me, wp, Why::pair(wp, t, x, y, depth, all));
                         i += 3;
                     } else {
                         // an aggregate is said with its correlation's values, bound before it
                         let at = if let B::Agg(n, _) = b { Some(books(prog, rule, &subst(&prog.aggs[*n].text, &rule.names, &slots, &bound))) } else { None };
-                        if let Some(mut row) = self.row(p) {
+                        if let Some(mut row) = me.row(p) {
                             // a group its cells share has the value of this cell's subject
                             if let B::Agg(n, _) = b {
                                 let ag = &prog.aggs[*n];
                                 if let Some((t, _)) = &ag.share {
                                     let s = crate::mesh::eval::build(t, &slots);
                                     let v = val::as_int(s).and_then(|x| crate::mesh::eval::shared_value(&ag.op, row[ag.group], x)).map(val::int).unwrap_or(crate::mesh::eval::unk());
-                                    self.shared.entry(p).or_default().push_back((s, v));
+                                    me.shared.entry(p).or_default().push_back((s, v));
                                     row[ag.group] = v;
                                 }
                             }
                             unify(args, &row, &mut slots, &mut bound);
                         }
                         // an open answer is said open, not walked, with the values the rest of the body gives it
-                        if let (true, B::Pos(a)) = (self.row(p).is_some_and(|r| r.contains(&crate::mesh::eval::any())), b) {
-                            self.line(depth, &format!("\u{0}{}\u{0}", opens.len()));
+                        if let (true, B::Pos(a)) = (me.row(p).is_some_and(|r| r.contains(&crate::mesh::eval::any())), b) {
+                            me.line(depth, &format!("\u{0}{}\u{0}", opens.len()));
                             opens.push(a.clone());
                         } else if plain {
-                            parts.push((std::mem::take(&mut self.out), p, at));
+                            parts.push((std::mem::take(&mut me.out), p, at));
                         } else {
-                            self.agg_text = at.or(self.agg_text.take());
-                            self.tell(p, depth, all);
+                            me.agg_text = at.or(me.agg_text.take());
+                            call!(me, wp, Why::tell(wp, p, depth, all));
                         }
                         i += 1;
                     }
                 }
                 B::Neg(a) => {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
-                    self.line(depth, &format!("not {fact} [finite failure]"));
-                    if let Some(n) = &self.negs {
+                    me.line(depth, &format!("not {fact} [finite failure]"));
+                    if let Some(n) = &me.negs {
                         n.borrow_mut().push(a.rel);
-                    } else if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past) {
+                    } else if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
                         let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
-                            self.line(depth + 1, l);
+                            me.line(depth + 1, l);
                         }
                     }
                 }
@@ -1256,19 +1308,19 @@ impl<'a> Why<'a> {
                     s.push_str(&format!(" {op} "));
                     render(r, &slots, &mut s);
                     s.push_str(" [builtin]");
-                    self.line(depth, &s);
+                    me.line(depth, &s);
                 }
             }
         }
-        let mut tail = std::mem::replace(&mut self.out, before);
+        let mut tail = std::mem::replace(&mut me.out, before);
         if !plain && segs.len() > 1 {
             let r = (wit[0] & 0xffff_ffff) as usize;
-            let places = match self.places.get(&r) {
+            let places = match me.places.get(&r) {
                 Some(p) => p.clone(),
                 None => {
                     let id = rule.text.split_whitespace().next().unwrap_or("");
-                    let p = self.session.as_deref().and_then(|s| s.eval.plan_places(id)).filter(|p| p.len() + rule.added == rule.body.len());
-                    self.places.insert(r, p.clone());
+                    let p = me.session.as_deref().and_then(|s| s.eval.plan_places(id)).filter(|p| p.len() + rule.added == rule.body.len());
+                    me.places.insert(r, p.clone());
                     p
                 }
             };
@@ -1290,13 +1342,13 @@ impl<'a> Why<'a> {
             tail = tail.replace(&mark, &said);
         }
         for (text, p, at) in parts {
-            self.out.push_str(&text);
+            me.out.push_str(&text);
             if at.is_some() {
-                self.agg_text = at;
+                me.agg_text = at;
             }
-            self.tell(p, depth, all);
+            call!(me, wp, Why::tell(wp, p, depth, all));
         }
-        self.out.push_str(&tail);
+        me.out.push_str(&tail);
     }
 
     /// The members of a threshold's group, each with its height, lowest first.
@@ -1338,12 +1390,13 @@ impl<'a> Why<'a> {
 
     /// `at_least(N, ...)` held: the first N of its members.
     #[allow(clippy::too_many_arguments)]
-    fn quorum(&mut self, t: usize, row: &[val::Val], rule: &crate::mesh::plan::Rule, slots: &[val::Val], bound: &[bool], depth: usize, all: bool) {
+    async fn quorum(wp: Wp<'a>, t: usize, row: Vec<val::Val>, rule: &'a crate::mesh::plan::Rule, slots: Vec<val::Val>, bound: Vec<bool>, depth: usize, all: bool) {
+        let mut me = wp.get();
         let g = row[..row.len() - 1].to_vec();
         let n = val::as_int(row[row.len() - 1]).unwrap_or(0).max(0) as usize;
-        let text = books(self.prog, rule, &subst(&self.prog.thrs[t].text, &rule.names, slots, bound));
-        self.line(depth, &format!("{text} [quorum: the first {n} member{}]", if n == 1 { "" } else { "s" }));
-        let ms = self.thr_members(t, &g);
+        let text = books(me.prog, rule, &subst(&me.prog.thrs[t].text, &rule.names, &slots, &bound));
+        me.line(depth, &format!("{text} [quorum: the first {n} member{}]", if n == 1 { "" } else { "s" }));
+        let ms = me.thr_members(t, &g);
         for (k, (h, vals, f)) in ms.into_iter().take(n).enumerate() {
             let mut s = String::from("(");
             for (j, v) in vals.iter().enumerate() {
@@ -1353,11 +1406,11 @@ impl<'a> Why<'a> {
                 val::dict().show(*v, &mut s);
             }
             s.push(')');
-            self.line(depth + 1, &format!("#{} {s} h={h}", k + 1));
-            if let Some((w, rel, i)) = self.at.get(f) {
-                let wit = self.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+            me.line(depth + 1, &format!("#{} {s} h={h}", k + 1));
+            if let Some((w, rel, i)) = me.at.get(f) {
+                let wit = me.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                    self.body(0, &wit, depth + 2, all);
+                    call!(me, wp, Why::body(wp, 0, wit.to_vec(), depth + 2, all));
                 }
             }
         }
@@ -1963,24 +2016,25 @@ impl<'a> Why<'a> {
 
     /// A join's value: held, the cover of its contributions; since improved on, its step, from the value before it
     /// and a contribution. Each with its height, a value held at the top with up to five, below with one.
-    fn join_value(&mut self, f: u64, depth: usize, all: bool) {
-        if !self.whole {
-            self.settle_heights();
+    async fn join_value(wp: Wp<'a>, f: u64, depth: usize, all: bool) {
+        let mut me = wp.get();
+        if !me.whole {
+            me.settle_heights();
         }
-        let head = self.show(f);
-        let rel = self.at.get(f).unwrap().1 as usize;
-        let r = &self.prog.rels[rel];
+        let head = me.show(f);
+        let rel = me.at.get(f).unwrap().1 as usize;
+        let r = &me.prog.rels[rel];
         let name = r.name.split('[').next().unwrap_or(&r.name).to_string();
         let op = r.lat.clone().unwrap_or_default();
-        let live = !self.superseded(f);
-        let j = self.joins.as_ref().unwrap();
+        let live = !me.superseded(f);
+        let j = me.joins.as_ref().unwrap();
         let (facts, what) = match (live, j.cover.get(&f), j.step.get(&f)) {
             (true, Some(c), _) => (c.clone(), format!("a cover of {} contribution{}", c.len(), if c.len() == 1 { "" } else { "s" })),
             (_, _, Some(&(Some(p), c))) => (vec![p, c], "an earlier value, improved on since: the join of the value before it and a contribution".to_string()),
             (_, _, Some(&(None, c))) => (vec![c], "an earlier value, improved on since: its first contribution".to_string()),
-            _ => return self.line(depth, &format!("{head} [no witness kept]")),
+            _ => return me.line(depth, &format!("{head} [no witness kept]")),
         };
-        self.line(depth, &format!("{head} [lattice {op}: {what}] <= {name}@join @tick 0"));
+        me.line(depth, &format!("{head} [lattice {op}: {what}] <= {name}@join @tick 0"));
         let limit = if !live {
             facts.len()
         } else if depth == 0 {
@@ -1992,45 +2046,46 @@ impl<'a> Why<'a> {
         for (k, c) in facts.into_iter().enumerate() {
             if k >= limit {
                 let rest = n - limit;
-                let q = self.query.clone();
-                self.line(depth + 1, &if depth == 0 { format!("[{rest} more contributions: why all {q}]") } else { format!("[{rest} more contribution{}]", if rest == 1 { "" } else { "s" }) });
+                let q = me.query.clone();
+                me.line(depth + 1, &if depth == 0 { format!("[{rest} more contributions: why all {q}]") } else { format!("[{rest} more contribution{}]", if rest == 1 { "" } else { "s" }) });
                 break;
             }
-            let mut h = self.heights.get(&c).copied().unwrap_or(0);
-            let v = match self.joins.as_ref().unwrap().contribs.get(&c) {
+            let mut h = me.heights.get(&c).copied().unwrap_or(0);
+            let v = match me.joins.as_ref().unwrap().contribs.get(&c) {
                 Some(x) => *x.1.last().unwrap(),
-                None => *self.row(c).unwrap_or_default().last().unwrap_or(&0),
+                None => *me.row(c).unwrap_or_default().last().unwrap_or(&0),
             };
-            if let Some((rel, row, wits)) = self.joins.as_ref().unwrap().contribs.get(&c) {
-                let r = &self.prog.rels[*rel];
+            if let Some((rel, row, wits)) = me.joins.as_ref().unwrap().contribs.get(&c) {
+                let r = &me.prog.rels[*rel];
                 let (name, book) = r.name.split_once('[').map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())).unwrap_or((r.name.clone(), "main".into()));
                 if h == 0 && wits.iter().all(|w| (w[0] & 0xffff_ffff) >= FOLDED) && Self::staged(&name, &book, row).is_some() {
                     h = 1;
                 }
             }
-            self.line(depth + 1, &format!("#{} {} h={h}", k + 1, canon_text(v)));
-            if self.joins.as_ref().unwrap().contribs.contains_key(&c) {
-                self.contribution(c, depth + 2, all);
+            me.line(depth + 1, &format!("#{} {} h={h}", k + 1, canon_text(v)));
+            if me.joins.as_ref().unwrap().contribs.contains_key(&c) {
+                call!(me, wp, Why::contribution(wp, c, depth + 2, all));
             } else {
-                self.tell(c, depth + 2, all);
+                call!(me, wp, Why::tell(wp, c, depth + 2, all));
             }
         }
     }
 
     /// A counting tag's fact: the derivations of `p@count` it sums, each with the count it contributes; at the top
     /// up to five, below one.
-    fn counting(&mut self, f: u64, wit: &[u64], depth: usize, all: bool) {
-        let prog = self.prog;
-        let head = self.show(f);
-        let id = self.rule_id(wit).to_string();
+    async fn counting(wp: Wp<'a>, f: u64, wit: Vec<u64>, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let prog = me.prog;
+        let head = me.show(f);
+        let id = me.rule_id(&wit).to_string();
         let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
         let Some(ag) = rule.body.iter().find_map(|b| if let B::Agg(ai, _) = b { Some(&prog.aggs[*ai]) } else { None }) else {
-            return self.line(depth, &format!("{head} [tag counting] <= {id} @tick 0"));
+            return me.line(depth, &format!("{head} [tag counting] <= {id} @tick 0"));
         };
-        let row = self.row(f).unwrap_or_default();
+        let row = me.row(f).unwrap_or_default();
         let g = &row[..row.len().saturating_sub(1)];
         let mut ms: Vec<(u32, Vec<(u8, i64, Vec<u16>)>, u64)> = Vec::new();
-        for sh in self.sets {
+        for sh in me.sets {
             let set = &sh[ag.of];
             for j in 0..set.n {
                 if set.dead(j) {
@@ -2047,22 +2102,22 @@ impl<'a> Why<'a> {
         }
         // a member stands as high as its projection, one above the fact
         for m in ms.iter_mut() {
-            m.0 = self.height(m.2) + 1;
+            m.0 = me.height(m.2) + 1;
         }
         ms.sort();
         let n = ms.len();
-        self.line(depth, &format!("{head} [tag counting: the sum of {n} derivation{}] <= {id} @tick 0", if n == 1 { "" } else { "s" }));
+        me.line(depth, &format!("{head} [tag counting: the sum of {n} derivation{}] <= {id} @tick 0", if n == 1 { "" } else { "s" }));
         let limit = if depth == 0 { if all { usize::MAX } else { 5 } } else { 1 };
         for (k, (h, _, m)) in ms.into_iter().enumerate() {
             if k >= limit {
                 let rest = n - limit;
-                let q = self.query.clone();
-                self.line(depth + 1, &if depth == 0 { format!("[{rest} more derivations: why all {q}]") } else { format!("[{rest} more derivation{}]", if rest == 1 { "" } else { "s" }) });
+                let q = me.query.clone();
+                me.line(depth + 1, &if depth == 0 { format!("[{rest} more derivations: why all {q}]") } else { format!("[{rest} more derivation{}]", if rest == 1 { "" } else { "s" }) });
                 break;
             }
-            let v = self.row(m).and_then(|r| r.last().copied()).unwrap_or(0);
-            self.line(depth + 1, &format!("#{} x{} h={h}", k + 1, canon_text(v)));
-            self.tell(m, depth + 2, all);
+            let v = me.row(m).and_then(|r| r.last().copied()).unwrap_or(0);
+            me.line(depth + 1, &format!("#{} x{} h={h}", k + 1, canon_text(v)));
+            call!(me, wp, Why::tell(wp, m, depth + 2, all));
         }
     }
 
@@ -2125,46 +2180,47 @@ impl<'a> Why<'a> {
     }
 
     /// A contribution to a join, `L@join`, by its least firing.
-    fn contribution(&mut self, c: u64, depth: usize, all: bool) {
-        let (rel, row, wits) = self.joins.as_ref().unwrap().contribs[&c].clone();
-        let r = &self.prog.rels[rel];
+    async fn contribution(wp: Wp<'a>, c: u64, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let (rel, row, wits) = me.joins.as_ref().unwrap().contribs[&c].clone();
+        let r = &me.prog.rels[rel];
         let (name, book) = r.name.split_once('[').map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())).unwrap_or((r.name.clone(), "main".into()));
         let head = format!("{name}@join[{book}]({})", row.iter().map(|x| canon_text(*x)).collect::<Vec<_>>().join(","));
-        if self.path.contains(&c) {
-            return self.line(depth, &format!("{head} [cycle]"));
+        if me.path.contains(&c) {
+            return me.line(depth, &format!("{head} [cycle]"));
         }
-        if !self.seen.insert(c) {
-            return self.line(depth, &format!("{head} [above]"));
+        if !me.seen.insert(c) {
+            return me.line(depth, &format!("{head} [above]"));
         }
         let mut ranked: Vec<(u32, String, Vec<u64>)> = wits.into_iter().map(|wt| {
-            let mut sig = self.rule_id(&wt).to_string();
+            let mut sig = me.rule_id(&wt).to_string();
             for p in Self::prems(&wt) {
                 sig.push('|');
-                sig.push_str(&self.show(p));
+                sig.push_str(&me.show(p));
             }
-            (self.wit_height(&wt), sig, wt)
+            (me.wit_height(&wt), sig, wt)
         }).collect();
         ranked.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-        let Some((_, _, wt)) = ranked.into_iter().next() else { return self.line(depth, &format!("{head} [no witness kept]")) };
+        let Some((_, _, wt)) = ranked.into_iter().next() else { return me.line(depth, &format!("{head} [no witness kept]")) };
         if (wt[0] & 0xffff_ffff) >= FOLDED {
             // a contribution a past tick staged, as that tick said it
             if let Some(t) = Self::staged(&name, &book, &row) {
-                self.line(depth, &format!("{head}  <= {name}@next @tick 0"));
+                me.line(depth, &format!("{head}  <= {name}@next @tick 0"));
                 for (j, l) in t.trim_end().lines().enumerate() {
                     let l = if j == 0 { l.replacen('[', "@next[", 1) } else { l.to_string() };
-                    self.out.push_str(&"  ".repeat(depth + 1));
-                    self.out.push_str(&l);
-                    self.out.push('\n');
+                    me.out.push_str(&"  ".repeat(depth + 1));
+                    me.out.push_str(&l);
+                    me.out.push('\n');
                 }
                 return;
             }
-            return self.line(depth, &format!("{head} [axiom]"));
+            return me.line(depth, &format!("{head} [axiom]"));
         }
-        let id = self.rule_id(&wt).to_string();
-        self.line(depth, &format!("{head}  <= {id} @tick 0"));
-        self.path.insert(c);
-        self.body(0, &wt, depth + 1, all);
-        self.path.remove(&c);
+        let id = me.rule_id(&wt).to_string();
+        me.line(depth, &format!("{head}  <= {id} @tick 0"));
+        me.path.insert(c);
+        call!(me, wp, Why::body(wp, 0, wt.to_vec(), depth + 1, all));
+        me.path.remove(&c);
     }
 
     /// The pair of a walked closure a question names.
@@ -2208,94 +2264,96 @@ impl<'a> Why<'a> {
     }
 
     /// A pair of a tree's closure, by the edges up from the descendant to the ancestor.
-    fn pair(&mut self, t: usize, p: val::Val, d: val::Val, depth: usize, all: bool) {
-        let def = &self.prog.trees[t];
-        let head = text(self.prog, def.rel, &[p, d]);
-        if !self.seen.insert(crate::mesh::eval::fid(def.rel, &[p, d])) {
-            return self.line(depth, &format!("{head} [above]"));
+    async fn pair(wp: Wp<'a>, t: usize, p: val::Val, d: val::Val, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let def = &me.prog.trees[t];
+        let head = text(me.prog, def.rel, &[p, d]);
+        if !me.seen.insert(crate::mesh::eval::fid(def.rel, &[p, d])) {
+            return me.line(depth, &format!("{head} [above]"));
         }
         let Some(q) = def.ix.get().and_then(|ix| ix.get().parent(d)) else {
-            return self.line(depth, &format!("{head} [no edge kept]"));
+            return me.line(depth, &format!("{head} [no edge kept]"));
         };
         if q == p {
-            self.line(depth, &format!("{head}  <= {} @tick 0", def.edge));
+            me.line(depth, &format!("{head}  <= {} @tick 0", def.edge));
         } else {
-            self.line(depth, &format!("{head}  <= {} @tick 0", def.step));
-            self.pair(t, p, q, depth + 1, all);
+            me.line(depth, &format!("{head}  <= {} @tick 0", def.step));
+            call!(me, wp, Why::pair(wp, t, p, q, depth + 1, all));
         }
-        self.tell(crate::mesh::eval::fid(def.of, &[q, d]), depth + 1, all);
+        call!(me, wp, Why::tell(wp, crate::mesh::eval::fid(def.of, &[q, d]), depth + 1, all));
     }
 
-    fn tell(&mut self, f: u64, depth: usize, all: bool) {
-        let Some((w, rel, i)) = self.at.get(f) else {
-            self.line(depth, "[a fact no worker holds]");
+    async fn tell(wp: Wp<'a>, f: u64, depth: usize, all: bool) {
+        let mut me = wp.get();
+        let Some((w, rel, i)) = me.at.get(f) else {
+            me.line(depth, "[a fact no worker holds]");
             return;
         };
-        if is_join(self.prog, rel as usize) {
-            let head = self.show(f);
-            if self.path.contains(&f) {
-                return self.line(depth, &format!("{head} [cycle]"));
+        if is_join(me.prog, rel as usize) {
+            let head = me.show(f);
+            if me.path.contains(&f) {
+                return me.line(depth, &format!("{head} [cycle]"));
             }
-            if !self.seen.insert(f) {
-                return self.line(depth, &format!("{head} [above]"));
+            if !me.seen.insert(f) {
+                return me.line(depth, &format!("{head} [above]"));
             }
-            self.path.insert(f);
-            self.join_value(f, depth, all);
-            self.path.remove(&f);
+            me.path.insert(f);
+            call!(me, wp, Why::join_value(wp, f, depth, all));
+            me.path.remove(&f);
             return;
         }
         // a lattice's closed value is its cell
-        if let Some(l) = self.prog.rels.iter().position(|r| r.fin == Some(rel as usize)) {
-            let row = self.row(f).unwrap_or_default();
-            return self.tell(crate::mesh::eval::fid(l, &row), depth, all);
+        if let Some(l) = me.prog.rels.iter().position(|r| r.fin == Some(rel as usize)) {
+            let row = me.row(f).unwrap_or_default();
+            return call!(me, wp, Why::tell(wp, crate::mesh::eval::fid(l, &row), depth, all));
         }
         // a cell the data stratified is read as given; it is the aggregate's own
-        if let Some(&(into, _)) = self.prog.ds.iter().find(|x| x.1 == rel as usize) {
-            let into = crate::mesh::eval::fid(into, &self.row(f).unwrap_or_default());
-            if self.at.get(into).is_some() {
-                return self.tell(into, depth, all);
+        if let Some(&(into, _)) = me.prog.ds.iter().find(|x| x.1 == rel as usize) {
+            let into = crate::mesh::eval::fid(into, &me.row(f).unwrap_or_default());
+            if me.at.get(into).is_some() {
+                return call!(me, wp, Why::tell(wp, into, depth, all));
             }
         }
-        let head = self.show(f);
+        let head = me.show(f);
         // a fact of a book the plan cuts is a lemma: its proof is the lower stage's, told by `why all`
-        if !all && self.prog.lemma.get(rel as usize).copied().unwrap_or(false) {
-            let at = self.row(f).unwrap_or_default().into_iter().find_map(|v| self.site(v));
-            return self.line(depth, &format!("{head} [lemma{}]", at.map(|a| format!(" {a}")).unwrap_or_default()));
+        if !all && me.prog.lemma.get(rel as usize).copied().unwrap_or(false) {
+            let at = me.row(f).unwrap_or_default().into_iter().find_map(|v| me.site(v));
+            return me.line(depth, &format!("{head} [lemma{}]", at.map(|a| format!(" {a}")).unwrap_or_default()));
         }
-        let mut wits = self.wits(f);
+        let mut wits = me.wits(f);
         // a fact given and derived is told by a derivation that does not rest on itself, as the current engine's
         // firings are
-        let rule = |wt: &Vec<u64>| ((wt[0] & 0xffff_ffff) as usize) < self.prog.rules.len();
-        if wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) && wits.iter().filter(|wt| rule(wt)).any(|wt| !Self::prems(wt).into_iter().any(|p| self.derived_from(p, f))) {
+        let rule = |wt: &Vec<u64>| ((wt[0] & 0xffff_ffff) as usize) < me.prog.rules.len();
+        if wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) && wits.iter().filter(|wt| rule(wt)).any(|wt| !Self::prems(wt).into_iter().any(|p| me.derived_from(p, f))) {
             wits.retain(|wt| wt[0] & 0xffff_ffff != AXIOM);
         }
-        if let Some(op) = self.prog.rels[rel as usize].lat.clone() {
-            if !self.seen.insert(f) {
-                return self.line(depth, &format!("{head} [above]"));
+        if let Some(op) = me.prog.rels[rel as usize].lat.clone() {
+            if !me.seen.insert(f) {
+                return me.line(depth, &format!("{head} [above]"));
             }
-            let wits = self.members(f, wits);
+            let wits = me.members(f, wits);
             // by height, then rule, then the premises' keys, as the current engine lists a cell's members
             let mut ms: Vec<(u32, String, String, Vec<u64>)> = wits.iter().map(|wt| {
-                let sig: String = Self::prems(wt).into_iter().map(|p| format!("|fact:{}", self.show(p))).collect();
-                (self.wit_height(wt), self.rule_id(wt).to_string(), sig, wt.clone())
+                let sig: String = Self::prems(wt).into_iter().map(|p| format!("|fact:{}", me.show(p))).collect();
+                (me.wit_height(wt), me.rule_id(wt).to_string(), sig, wt.clone())
             }).collect();
             ms.sort();
             let ms: Vec<(u32, String, Vec<u64>)> = ms.into_iter().map(|(h, r, _, w)| (h, r, w)).collect();
             let n = ms.len();
-            let label = match TAGS.lock().unwrap().get(&self.prog.rels[rel as usize].name) {
+            let label = match TAGS.lock().unwrap().get(&me.prog.rels[rel as usize].name) {
                 Some(a) => format!("tag {a}"),
                 None if op == "dom" => "subsumption".to_string(),
                 None => format!("lattice {op}"),
             };
-            let place = if op == "dom" { self.place(rel as usize, f) } else { String::new() };
-            let gone = if self.superseded(f) { "; an earlier value, improved on since" } else { "" };
-            self.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
+            let place = if op == "dom" { me.place(rel as usize, f) } else { String::new() };
+            let gone = if me.superseded(f) { "; an earlier value, improved on since" } else { "" };
+            me.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
             let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
                 if k >= limit {
                     if depth == 0 {
-                        let q = self.query.clone();
-                        self.line(depth + 1, &format!("[{} more members: why all {q}]", n - limit));
+                        let q = me.query.clone();
+                        me.line(depth + 1, &format!("[{} more members: why all {q}]", n - limit));
                     }
                     break;
                 }
@@ -2303,122 +2361,122 @@ impl<'a> Why<'a> {
                     // a member a past tick staged, as that tick said it
                     if let Some(t) = PAST.get().and_then(|m| m.get(&head).cloned()) {
                         let name = head.split('[').next().unwrap_or(&head).to_string();
-                        self.line(depth + 1, &format!("#{} h=1 <= {name}@next @tick 0", k + 1));
+                        me.line(depth + 1, &format!("#{} h=1 <= {name}@next @tick 0", k + 1));
                         for (j, l) in t.trim_end().lines().enumerate() {
                             let l = if j == 0 { l.replacen('[', "@next[", 1) } else { l.to_string() };
-                            self.out.push_str(&"  ".repeat(depth + 2));
-                            self.out.push_str(&l);
-                            self.out.push('\n');
+                            me.out.push_str(&"  ".repeat(depth + 2));
+                            me.out.push_str(&l);
+                            me.out.push('\n');
                         }
                         continue;
                     }
-                    self.line(depth + 1, &format!("#{} h=0 [axiom]", k + 1));
+                    me.line(depth + 1, &format!("#{} h=0 [axiom]", k + 1));
                     continue;
                 }
-                self.line(depth + 1, &format!("#{} h={h} <= {id} @tick 0", k + 1));
-                self.body(0, &wt, depth + 2, all);
+                me.line(depth + 1, &format!("#{} h={h} <= {id} @tick 0", k + 1));
+                call!(me, wp, Why::body(wp, 0, wt.to_vec(), depth + 2, all));
             }
-            if op == "dom" && depth == 0 && !self.superseded(f) {
-                self.dominates(rel as usize, f);
+            if op == "dom" && depth == 0 && !me.superseded(f) {
+                me.dominates(rel as usize, f);
             }
             return;
         }
         // one derivation found again (by another worker, in another round, by a rule's variant) is one derivation
         let mut once = HashSet::default();
-        let sigs: Vec<(String, Vec<Vec<val::Val>>)> = wits.iter().map(|wt| (self.rule_id(wt).to_string(), Self::prems(wt).into_iter().filter(|&p| !self.call(p)).map(|p| self.row(p).unwrap_or_default()).collect())).collect();
+        let sigs: Vec<(String, Vec<Vec<val::Val>>)> = wits.iter().map(|wt| (me.rule_id(wt).to_string(), Self::prems(wt).into_iter().filter(|&p| !me.call(p)).map(|p| me.row(p).unwrap_or_default()).collect())).collect();
         let mut k = 0;
         wits.retain(|_| {
             k += 1;
             once.insert(sigs[k - 1].clone())
         });
         if wits.len() > 1 {
-            self.true_heights(&wits);
+            me.true_heights(&wits);
             let mut ranked: Vec<(u32, String, Vec<u64>)> = wits.into_iter().map(|wt| {
-                let mut sig = self.rule_id(&wt).to_string();
-                for p in Self::prems(&wt).into_iter().filter(|&p| !self.call(p)) {
+                let mut sig = me.rule_id(&wt).to_string();
+                for p in Self::prems(&wt).into_iter().filter(|&p| !me.call(p)) {
                     sig.push('|');
-                    sig.push_str(&self.show(p));
+                    sig.push_str(&me.show(p));
                 }
-                (self.wit_height(&wt), sig, wt)
+                (me.wit_height(&wt), sig, wt)
             }).collect();
             ranked.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             wits = ranked.into_iter().map(|x| x.2).collect();
         }
         let Some(first) = wits.first() else {
-            self.line(depth, &format!("{head} [no witness kept]"));
+            me.line(depth, &format!("{head} [no witness kept]"));
             return;
         };
-        if self.path.contains(&f) {
-            return self.line(depth, &format!("{head} [cycle]"));
+        if me.path.contains(&f) {
+            return me.line(depth, &format!("{head} [cycle]"));
         }
         // a counting tag's fact is the sum of its derivations
-        if (first[0] & 0xffff_ffff) < FOLDED && self.rule_id(first).ends_with("@count") {
-            if !self.seen.insert(f) {
-                return self.line(depth, &format!("{head} [above]"));
+        if (first[0] & 0xffff_ffff) < FOLDED && me.rule_id(first).ends_with("@count") {
+            if !me.seen.insert(f) {
+                return me.line(depth, &format!("{head} [above]"));
             }
             let first = first.clone();
-            self.path.insert(f);
-            self.counting(f, &first, depth, all);
-            self.path.remove(&f);
+            me.path.insert(f);
+            call!(me, wp, Why::counting(wp, f, first.to_vec(), depth, all));
+            me.path.remove(&f);
             return;
         }
         // a fact a past tick staged, as that tick said it
         if (first[0] & 0xffff_ffff) == AXIOM {
             if let Some(t) = PAST.get().and_then(|m| m.get(&head).cloned()) {
                 // a leaf of the past is said again where it is read again
-                if !self.seen.insert(f) && t.trim_end().contains('\n') {
-                    return self.line(depth, &format!("{head} [above]"));
+                if !me.seen.insert(f) && t.trim_end().contains('\n') {
+                    return me.line(depth, &format!("{head} [above]"));
                 }
                 for l in t.trim_end().lines() {
                     // a cell of the past tick is another cell than this tick's under the same header
                     if let Some((h, _)) = l.trim_start().split_once(" [aggregate: ") {
-                        let told = self.headers.entry(h.to_string()).or_default();
+                        let told = me.headers.entry(h.to_string()).or_default();
                         let id = val::hash_row(9, &[told.len() as u64, depth as u64]);
                         told.push(id);
                     }
                     for _ in 0..depth {
-                        self.out.push_str("  ");
+                        me.out.push_str("  ");
                     }
-                    self.out.push_str(l);
-                    self.out.push('\n');
+                    me.out.push_str(l);
+                    me.out.push('\n');
                 }
                 return;
             }
         }
         match first[0] & 0xffff_ffff {
             // what the engine wrote between its rounds, the current engine's past ticks
-            AXIOM if matches!(self.prog.rels[rel as usize].name.as_str(), "agg_cell[$kernel]" | "dominated_by[$kernel]") => self.line(depth, &format!("{head} [past tick]")),
-            AXIOM => self.line(depth, &format!("{head} [axiom]")),
-            FOLDED => return self.aggregate(w, rel as usize, i as usize, depth, all),
+            AXIOM if matches!(me.prog.rels[rel as usize].name.as_str(), "agg_cell[$kernel]" | "dominated_by[$kernel]") => me.line(depth, &format!("{head} [past tick]")),
+            AXIOM => me.line(depth, &format!("{head} [axiom]")),
+            FOLDED => return call!(me, wp, Why::aggregate(wp, w, rel as usize, i as usize, depth, all)),
             _ => {
-                if !self.seen.insert(f) {
-                    return self.line(depth, &format!("{head} [above]"));
+                if !me.seen.insert(f) {
+                    return me.line(depth, &format!("{head} [above]"));
                 }
-                let id = self.rule_id(first).to_string();
-                self.line(depth, &format!("{head}  <= {id} @tick 0"));
-                self.path.insert(f);
-                self.head = Some(f);
-                self.body(0, first, depth + 1, all);
+                let id = me.rule_id(first).to_string();
+                me.line(depth, &format!("{head}  <= {id} @tick 0"));
+                me.path.insert(f);
+                me.head = Some(f);
+                call!(me, wp, Why::body(wp, 0, first.to_vec(), depth + 1, all));
             }
         }
         if depth == 0 && wits.len() > 1 {
             if all {
-                self.path.insert(f);
+                me.path.insert(f);
                 for (k, wit) in wits.iter().enumerate().skip(1) {
                     let id = match wit[0] & 0xffff_ffff {
                         AXIOM => "[axiom]".to_string(),
-                        _ => self.rule_id(wit).to_string(),
+                        _ => me.rule_id(wit).to_string(),
                     };
-                    self.line(depth + 1, &format!("#{} <= {id} @tick 0 [another derivation]", k + 1));
-                    self.head = Some(f);
-                    self.body(0, wit, depth + 2, all);
+                    me.line(depth + 1, &format!("#{} <= {id} @tick 0 [another derivation]", k + 1));
+                    me.head = Some(f);
+                    call!(me, wp, Why::body(wp, 0, wit.to_vec(), depth + 2, all));
                 }
             } else {
                 let n = wits.len() - 1;
-                self.line(depth + 1, &format!("[{n} more derivation{}: why all {head}]", if n == 1 { "" } else { "s" }));
+                me.line(depth + 1, &format!("[{n} more derivation{}: why all {head}]", if n == 1 { "" } else { "s" }));
             }
         }
-        self.path.remove(&f);
+        me.path.remove(&f);
     }
 }
 
