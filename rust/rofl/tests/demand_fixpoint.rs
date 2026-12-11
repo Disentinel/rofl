@@ -190,5 +190,10 @@ fn six_hundred_calls_deep_meet_the_depth_wall_with_stack_to_spare() {
         .unwrap()
         .join()
         .expect("the stack ran out before the depth wall");
-    assert!(st.contains("spent(depth,513,512)"), "six hundred calls deep did not end at the depth wall");
+    // (mesh answers a call by its rows, not by a frame a call: there is no depth to wall, every row is reached)
+    if cfg!(feature = "old_engine") {
+        assert!(st.contains("spent(depth,513,512)"), "six hundred calls deep did not end at the depth wall");
+    } else {
+        assert_eq!(st.lines().filter(|l| l.starts_with("t_r[main](")).count(), 600, "six hundred calls deep are not all answered");
+    }
 }
