@@ -275,9 +275,6 @@ impl Walk<'_> {
 /// The cycle the data makes, as the current engine names it: from the first cell, by text, that reads itself, the
 /// shortest way back with each step's successors in the order of their texts.
 pub fn cycle<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) -> (usize, &'a [Val])) -> Option<String> {
-    if brk!("ds_cycle_unseen" => true; false) {
-        return None;
-    }
     let w = Walk { prog, comp, rows, by_first: Default::default() };
     let (nodes, succ) = graph(&w, None);
     let comp_of = tarjan(&succ);
@@ -342,6 +339,9 @@ fn graph(w: &Walk, at: Option<u32>) -> (Vec<Node>, Vec<Vec<usize>>) {
 }
 
 fn named_cycle(w: &Walk, nodes: &[Node], succ: &[Vec<usize>], comp_of: &[usize]) -> Option<String> {
+    if brk!("ds_cycle_unseen" => true; false) {
+        return None;
+    }
     let mut size: HashMap<usize, usize> = HashMap::default();
     for c in comp_of {
         *size.entry(*c).or_default() += 1;
@@ -394,6 +394,14 @@ pub fn layers<'a>(prog: &'a Program, comp: &'a [bool], rows: &'a dyn Fn(usize) -
     let comp_of = tarjan(&succ);
     if let Some(c) = named_cycle(&w, &nodes, &succ, &comp_of) {
         return Err(c);
+    }
+    // (a cycle not named is still no order of the data)
+    let mut size: HashMap<usize, usize> = HashMap::default();
+    for c in &comp_of {
+        *size.entry(*c).or_default() += 1;
+    }
+    if (0..nodes.len()).any(|i| matches!(nodes[i], Node::Agg(..)) && (size[&comp_of[i]] > 1 || succ[i].contains(&i))) {
+        return Err(String::new());
     }
     // components are numbered as they close, each after every one it reaches
     let n = comp_of.iter().map(|c| c + 1).max().unwrap_or(0);

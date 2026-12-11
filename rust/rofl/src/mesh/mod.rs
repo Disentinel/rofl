@@ -2293,7 +2293,8 @@ pub fn main(args: Vec<String>) {
     // a cell that reads itself in the data: the program's own refusal, and the cycle
     let ds_cycle = || {
         if let Some(Err(c)) = prog.ds_layers.lock().unwrap().values().find(|l| l.is_err()).map(|l| (**l).as_ref().map(|_| ())) {
-            quit(2, format!("refused: {}", prog.ds_refusal.replace("in the data a cell reads itself", &format!("in the data the cell reads itself: {c}"))));
+            let said = if c.is_empty() { prog.ds_refusal.clone() } else { prog.ds_refusal.replace("in the data a cell reads itself", &format!("in the data the cell reads itself: {c}")) };
+            quit(2, format!("refused: {said}"));
         }
     };
     if resident {
