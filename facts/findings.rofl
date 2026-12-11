@@ -16016,4 +16016,4 @@ finding_note(f_swift_enum_cases_are_functions_a_dot_call_reaches, "cover_next[au
 finding(f_domains_are_laid_out_by_fields_of_science, decision).
 recorded(f_domains_are_laid_out_by_fields_of_science, "2026-12-11").
 finding_note(f_domains_are_laid_out_by_fields_of_science, "The owner chose (2026-12-11) the path of a library under domains/ by OECD Fields of Science 2015, ACM CCS 2012 inside computer science, a word of more than 8 letters shortened (models/process/mgmt/fos-short.rofl). Three classifiers were set against the libraries and the domain examples as perspectives (models/process/mgmt/perspectives.rofl): ISIC put 32 of 60 in one path, O*NET grouped by verb, FOS kept the subject. So lang/js and lang/rust became cs/software/code/js and rust, visual became cs/hci/visual, the new @mgmt econ/mgmt; a library is still asked by its name.").
-addressed_by(f_domains_are_laid_out_by_fields_of_science, "domains/").
+addressed_by(f_domains_are_laid_out_by_fields_of_science, "models/process/mgmt/fos-short.rofl").
