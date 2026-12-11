@@ -121,10 +121,27 @@ pub fn ustore(prog: &Program, rel: usize) -> usize {
 /// `memory_exhausted`.
 pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// THE CLOCK WALL: a caller's `limit.ms` (rofl serve), the milliseconds after `trace_start` past which the world
+/// stops as at the step budget, its hole `budget_exhausted`, what it spent `spent(ms, ..)`; 0, none. It is the
+/// run's own (mesh::Scope): the kernel's policy evaluated inside it has none.
+pub static DEADLINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The caller's limit in milliseconds, said by the wall's shrug.
+pub static CLOCK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static CLOCK_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
+pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether a wall of what the machine gives (memory, the caller's clock) stops the world here.
 #[inline]
-pub fn mem_walled() -> bool {
+pub fn walled() -> bool {
     use std::sync::atomic::Ordering::Relaxed;
-    if MEM_WALL.load(Relaxed) {
+    if MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed) {
+        return true;
+    }
+    let d = DEADLINE.load(Relaxed);
+    if d > 0 && trace_start().elapsed().as_millis() as u64 >= d {
+        CLOCK_WALL.store(true, Relaxed);
+        CLOCK_STOPPED.store(true, Relaxed);
         return true;
     }
     // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall
@@ -1887,7 +1904,7 @@ impl Cx {
         if phase(cur) < ADD {
             return self.derive_gone(prog, rel, row, cur, wit);
         }
-        if mem_walled() {
+        if walled() {
             return;
         }
         if self.spent(prog, rel) {
@@ -4226,7 +4243,7 @@ impl Worker {
         let mut cand = Vec::new();
         let mut at = 0;
         while at < news.len() {
-            if at.is_multiple_of(64) && mem_walled() {
+            if at.is_multiple_of(64) && walled() {
                 break;
             }
             if at.is_multiple_of(64) && self.cx.out_words() > OUT_CAP {
