@@ -1,5 +1,5 @@
 // ts_tree — source of many languages through tree-sitter, each tree as facts in the [ast_ts] perspective, without
-// judgement. What a kind of node means is said by the language's description (domains/cs/software/code/lang/<lang>/
+// judgement. What a kind of node means is said by the language's description (domains/cs/software/code/<lang>/
 // desc.rofl), read by domains/cs/software/code/roles/ts-roles.rofl; this program knows grammars, not languages.
 //
 //   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR whose extension a grammar here reads, named

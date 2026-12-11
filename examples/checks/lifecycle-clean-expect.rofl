@@ -1,2 +1,2 @@
--- domains/cs/software/code/lang/js/fixtures/lifecycle/clean/server.js: the control, the same program done right; it expects nothing
+-- domains/cs/software/code/js/fixtures/lifecycle/clean/server.js: the control, the same program done right; it expects nothing
 edb(lc_expect).

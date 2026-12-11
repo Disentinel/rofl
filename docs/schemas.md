@@ -4,7 +4,7 @@ A `draw graph` line (and `draw architecture`, `state`, `process`,
 `causal`, `proof`, `argument`, `notation`) shows a **schema** in VS Code:
 boxes, frames that open and shut, lines between the most concrete boxes,
 notes with bright arrows, and a small table on a line. The words are
-sentences of [`domains/visual/graph/graph.rofl.md`](../visual/graph.rofl.md); a notebook
+sentences of [`domains/cs/hci/visual/graph/graph.rofl.md`](../visual/graph.rofl.md); a notebook
 `reads:` it and says in rules which of its own sentences mean them. The
 drawing is `vscode/visual/schema.ts`; the dialects are
 `vscode/visual/pic-dialects.ts`. Text backends (mermaid, DOT, Argdown,
@@ -83,7 +83,7 @@ shut it. Right or middle button: move the view. Ctrl and the wheel: zoom.
 
 ## Choosing a viewpoint
 
-A picture answers one question. [`domains/visual/viewpoints/viewpoints.rofl.md`](../visual/viewpoints.rofl.md)
+A picture answers one question. [`domains/cs/hci/visual/viewpoints/viewpoints.rofl.md`](../visual/viewpoints.rofl.md)
 is a book of sixty viewpoints (who calls whom, what runs where, what
 changed, who owns what, what it costs...), each with the question it
 answers, the boxes and lines it draws and what they mean, how it frames

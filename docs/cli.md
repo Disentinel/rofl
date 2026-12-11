@@ -102,7 +102,7 @@ asked as `q(X)`.
 `undefined` (the string `"undefined"` is another): the global of that name,
 `void`, a `let` or `var` with no initialiser where it is read, a parameter a call
 leaves out, a call of a function that may end without a value, a get that may
-find no entry (domains/cs/software/code/lang/js/rules/js-dataflow.rofl, section 1). A value of
+find no entry (domains/cs/software/code/js/rules/js-dataflow.rofl, section 1). A value of
 `side_effect_value` that is `undefined` is that: the argument may be undefined at the site.
 `npm run whycheck` holds every one of them to the TypeScript engine byte for
 byte over every world `npm test` loads, refusals included.
@@ -728,8 +728,8 @@ of its own and a manifest, `library.rofl`:
 | library | folder | needs |
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
-| `js` | `domains/cs/software/code/lang/js/` | `roles` |
-| `rust` | `domains/cs/software/code/lang/rust/` | `roles` |
+| `js` | `domains/cs/software/code/js/` | `roles` |
+| `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
@@ -936,14 +936,14 @@ most called first. Checked by `npm test` as `graph_effects` over
 `examples/graph/effects/`.
 
 The JS model writes the same words over the same table (`effects/vocabulary.rofl`, `effects/typescript.rofl`) with
-`domains/cs/software/code/lang/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
+`domains/cs/software/code/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
 of values (the module a value came out of, a name an import takes from it, a runtime global), so
 `rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
-`domains/cs/software/code/lang/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
+`domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
 program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, `Atomics.wait`, `Intl` and `toLocale*`
 (the host's locale); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
@@ -963,19 +963,19 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 
 | stage | runs on | reads | writes |
 |---|---|---|---|
-| `npm run scan` | node: `domains/cs/software/code/lang/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out | `code.rofl` |
-| the scanner | `domains/cs/software/code/lang/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/lang/js/scanner/oxc_scan/src/main.rs` |
-| the host facts | `domains/cs/software/code/lang/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/lang/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta |
-| the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/lang/js/docs/` renders each file of it in sentences). `domains/cs/software/code/lang/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
+| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out | `code.rofl` |
+| the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
+| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta |
+| the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
 
 `npm run scan` prints the facts to stdout without `--out`, names every file no
 parser read on stderr and then exits 2. The facts are the ones the notebook
 host gives a `.rofl.md` with `model: js` (`npm run nb`, the VS Code worker): both scan with oxc, the notebook host and the
-browser page (playground, workbench) through `domains/cs/software/code/lang/js/scanner/oxc_scan` compiled to wasm (`domains/cs/software/code/lang/js/scanner/oxc_wasm.ts`, the facts of
+browser page (playground, workbench) through `domains/cs/software/code/js/scanner/oxc_scan` compiled to wasm (`domains/cs/software/code/js/scanner/oxc_wasm.ts`, the facts of
 `--no-start` byte for byte; `oxc_scan.wasm` is built by `cargo build --release --lib --target wasm32-unknown-unknown` in
-`domains/cs/software/code/lang/js/scanner/oxc_scan`, and `rustup target add wasm32-unknown-unknown` is its one prerequisite), `domains/cs/software/code/lang/js/scanner/cli.ts` for a
+`domains/cs/software/code/js/scanner/oxc_scan`, and `rustup target add wasm32-unknown-unknown` is its one prerequisite), `domains/cs/software/code/js/scanner/cli.ts` for a
 directory through the native binary. A notebook also reads `ast_node`, `ast_child`, `ast_attr` over oxc's tree
-(`domains/cs/software/code/lang/js/oxc-to-code.rofl`).
+(`domains/cs/software/code/js/oxc-to-code.rofl`).
 
 Where the JS model cannot be exact it says so in a relation, not by an empty
 answer: `unresolved_call[code](C, Shape)` and `frontier_at` name every call it
@@ -1019,17 +1019,17 @@ to disk past the memory it may use and goes on slower, and a repeated question i
 
 ### The roles layer (w_l2_roles), which the model reads
 
-`domains/cs/software/code/lang/js/` is the next layer under the JS model: `roles.rofl` is one
+`domains/cs/software/code/js/` is the next layer under the JS model: `roles.rofl` is one
 vocabulary of roles (`ref`, `binds`, `callee`, `nth`, `executes_if`, ...) in
 two worlds, `[value]` and `[type]`, over one tree, `[tree]`; `oxc-roles.rofl`
 writes them from oxc's tree in `[ast_oxc]` (the raw relations are `node`, `child`, `attr`,
-`line` and `file`: a ledger is named by its book, not by a prefix). `domains/cs/software/code/lang/js/rules/js-*.rofl` read
-the roles of the oxc converter (`domains/cs/software/code/lang/js/js.files`); `npm run test:roles` drives the layer, and
-`rofl load @domains/cs/software/code/lang/js/oxc.files code.rofl` writes the roles of a corpus scanned by `npm run scan`. The whole state of hundreds of files can pass the
+`line` and `file`: a ledger is named by its book, not by a prefix). `domains/cs/software/code/js/rules/js-*.rofl` read
+the roles of the oxc converter (`domains/cs/software/code/js/js.files`); `npm run test:roles` drives the layer, and
+`rofl load @domains/cs/software/code/js/oxc.files code.rofl` writes the roles of a corpus scanned by `npm run scan`. The whole state of hundreds of files can pass the
 default step budget: a cut state holds `hole($kernel)(..., budget_exhausted)`; pass a larger `--budget`.
 
-The positional heads of the roles an agent asks (a sentence of `domains/cs/software/code/lang/js/docs` says the subject first; a question is asked in the
-order of the columns, listed under *Heads* in `domains/cs/software/code/lang/js/docs/index.md`): `at[tree](Node, File, Line)`, `program[tree](Program, File)`,
+The positional heads of the roles an agent asks (a sentence of `domains/cs/software/code/js/docs` says the subject first; a question is asked in the
+order of the columns, listed under *Heads* in `domains/cs/software/code/js/docs/index.md`): `at[tree](Node, File, Line)`, `program[tree](Program, File)`,
 `pos[tree](Node, Offset)`, `edge[tree](Parent, Child)`, `inside[tree](Outer, Inner)` (the closure of `edge`: the first
 holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
 model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.
@@ -1040,7 +1040,7 @@ model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line
 npm run scan:oxc -- path/to/src --out oxc.rofl
 ```
 
-`domains/cs/software/code/lang/js/scanner/oxc_scan` (its own cargo workspace, so the engine's build never
+`domains/cs/software/code/js/scanner/oxc_scan` (its own cargo workspace, so the engine's build never
 compiles oxc) reads the same files as `npm run scan` through oxc and writes
 oxc's own tree, the Rust structs of `oxc_ast` and not its ESTree output, raw
 and without judgement into the `[ast_oxc]` perspective: `node(Id, Kind,
@@ -1055,9 +1055,9 @@ Rust field's; an enum wrapper that names it otherwise is the attribute
 prefix: code added above a node leaves its id. Files
 are parsed in parallel and printed in path order, the same bytes for the same
 tree. The JS model reads `[ast_oxc]` through its converter into the roles
-of `roles.rofl` is `domains/cs/software/code/lang/js/oxc-roles.rofl` (`rofl load
-@domains/cs/software/code/lang/js/oxc.files oxc.rofl`), checked by the world `oxc_roles` over
-`domains/cs/software/code/lang/js/fixtures/all.ts`.
+of `roles.rofl` is `domains/cs/software/code/js/oxc-roles.rofl` (`rofl load
+@domains/cs/software/code/js/oxc.files oxc.rofl`), checked by the world `oxc_roles` over
+`domains/cs/software/code/js/fixtures/all.ts`.
 
 A node's id is its scanner's: stable under edits, each parser's own
 (f_role_ids_name_a_node_by_its_roles); both name the program `<prefix>root` and
@@ -1072,10 +1072,10 @@ files) 1.1 s against 18.7 s for `npm run scan`, 304 MB against 241 MB.
 
 ```sh
 npm run scan -- path/to/src --out code.rofl
-rofl ask 'leaks_at[lifecycle](Kind, How, File, Line)' @js domains/cs/software/code/lang/js/lifecycle-host.rofl domains/cs/software/code/lang/js/lifecycle.rofl code.rofl
+rofl ask 'leaks_at[lifecycle](Kind, How, File, Line)' @js domains/cs/software/code/js/lifecycle-host.rofl domains/cs/software/code/js/lifecycle.rofl code.rofl
 ```
 
-`domains/cs/software/code/lang/js/lifecycle.rofl` is the world `[lifecycle]` over the JS model
+`domains/cs/software/code/js/lifecycle.rofl` is the world `[lifecycle]` over the JS model
 (w_lifecycle_world), for the host's resources that `lifecycle-host.rofl` lists
 (an fd, a stream, a watcher, a server, a socket, a child process, an interval:
 which call bears it, which kills it, which needs it alive, which keep the
@@ -1088,7 +1088,7 @@ File, Line)`, a resource that keeps the process alive where no
 `process.on('SIGTERM' | 'SIGINT' | 'SIGHUP', F)` exists; `outlives_stop_at(Kind,
 File, Line)`, one the stop handler does not reach. The worlds `lifecycle_leaky`,
 `lifecycle_clean` and `lifecycle_forgetful` check them over
-`domains/cs/software/code/lang/js/fixtures/lifecycle/`.
+`domains/cs/software/code/js/fixtures/lifecycle/`.
 `overwrites_at(Name, File, Line1, Line2)`: the write of a binding at Line1 is
 overwritten at Line2 before anything reads it (both writes whole steps of one
 sequence, the binding read by no other function); the world
@@ -1100,8 +1100,8 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
-**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/lang/rust/scanner/rs_tree DIR
-PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/lang/rust/*.rofl read it into
+**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/rust/scanner/rs_tree DIR
+PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
 one world may hold both: a JS client's `fetch` meets an axum route through @net and @web, and the edge
 is in `calls[code]` from the JS function to the Rust handler. The files and the network of such a world are those of
@@ -1135,7 +1135,7 @@ of input and asks for paths; each evaluation runs every new request at once,
 loads what the scanner prints, and evaluates again, until nothing new is asked.
 
 ```
-scanner(js, "node --experimental-strip-types domains/cs/software/code/lang/js/scanner/cli.ts examples/scan/src").
+scanner(js, "node --experimental-strip-types domains/cs/software/code/js/scanner/cli.ts examples/scan/src").
 scan_request(js, "main.js").
 scan_request(js, F) :- depends[code](_, F).
 ```
@@ -1154,7 +1154,7 @@ on stderr, `[partial: a scan failed ...]` under the rows (`"partial":true` in
 `--json`), exit 5. The world itself holds `scan_failed` to ask about.
 
 **A scan is kept.** A scanner that names what it read, a `-- reads: PATH` line
-for each file and directory (`domains/cs/software/code/lang/js/scanner/cli.ts` names the file it parsed and
+for each file and directory (`domains/cs/software/code/js/scanner/cli.ts` names the file it parsed and
 every directory it listed), has its output kept under
 `$XDG_CACHE_HOME/rofl/scans` (else `~/.cache/rofl/scans`), each read stamped:
 a file by its bytes, a directory by the names in it. The next run takes the
@@ -1165,7 +1165,7 @@ being the model's evaluation.
 
 A file scanned again for a kept world (`rofl ask` after an edit) is handed
 its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS`, and
-`domains/cs/software/code/lang/js/scanner/cli.ts` gives a node it matches there its old id: a local renamed
+`domains/cs/software/code/js/scanner/cli.ts` gives a node it matches there its old id: a local renamed
 moves the facts that hold its name, not those of every statement naming it.
 What it prints then is kept marked `-- inherited` and answers only such a
 rescan; a world evaluated from its files (`rofl load`, `npm test`) scans from
@@ -1190,7 +1190,7 @@ downward, so it reads nothing the rest concludes (`engine/stages.rs`). It is eva
 concluded outside `[B]` and a rule above it reads are its lemmas, kept as given facts; `[B]`'s facts are dropped, and
 so is what it concluded that nothing above reads; the rest of the program is evaluated over the lemmas. A question
 about a dropped relation is refused, naming why (exit 4), never answered empty. The answers are the whole world's. The JS model cuts oxc's raw tree,
-`cut[fixpointplan](ast_oxc)` in domains/cs/software/code/lang/js/oxc-roles.rofl: about 390 rules below (a relation is below or above
+`cut[fixpointplan](ast_oxc)` in domains/cs/software/code/js/oxc-roles.rofl: about 390 rules below (a relation is below or above
 whole: every rule concluding one goes with the first taken), the roles and a few more above.
 stderr says it: `diag: stage: N rules below, L lemmas, D facts of [B] cut, U nothing above reads; widest below: …`, the last naming the
 rules whose own cone pulls most into the lower stage (a rule of the upper model that reads `[B]` drags its whole

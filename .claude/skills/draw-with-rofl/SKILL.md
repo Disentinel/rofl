@@ -1,1 +1,1 @@
-../../../domains/visual/SKILL.md
+../../../domains/cs/hci/visual/SKILL.md

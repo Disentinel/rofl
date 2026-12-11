@@ -16,14 +16,14 @@ sentences in ring 1 and compares, sentence for sentence.
 
     READ_TRACE=u.trace npm run read -- rules/untyped.rofl.md --out /tmp/u.rofl
     node --experimental-strip-types examples/sentence/sentence.ts u.trace /tmp/u.phrases.rofl
-    READ_TRACE=d.trace npm run read -- domains/cs/software/code/lang/js/docs/js-dataflow.rofl.md domains/cs/software/code/lang/js/rules/js-dataflow.rofl
-    node --experimental-strip-types examples/sentence/sentence.ts d.trace facts/phrases.rofl domains/cs/software/code/lang/js/facts/js-phrases.rofl
+    READ_TRACE=d.trace npm run read -- domains/cs/software/code/js/docs/js-dataflow.rofl.md domains/cs/software/code/js/rules/js-dataflow.rofl
+    node --experimental-strip-types examples/sentence/sentence.ts d.trace facts/phrases.rofl domains/cs/software/code/js/facts/js-phrases.rofl
 
 | file | sentences | templates | identical | ambiguous | divergent | refused |
 |---|---|---|---|---|---|---|
 | `rules/untyped.rofl.md` | 43 | 23 | **43** | 0 | 0 | 0 |
-| `domains/cs/software/code/lang/js/docs/js-structure.rofl.md` | 21 | 870 | **21** | 0 | 0 | 0 |
-| `domains/cs/software/code/lang/js/docs/js-dataflow.rofl.md` | 461 | 870 | **461** | 0 | 0 | 0 |
+| `domains/cs/software/code/js/docs/js-structure.rofl.md` | 21 | 870 | **21** | 0 | 0 | 0 |
+| `domains/cs/software/code/js/docs/js-dataflow.rofl.md` | 461 | 870 | **461** | 0 | 0 | 0 |
 
 Measured 2026-09-24, 186 ms a sentence against the JS vocabulary. *Identical*
 is one reading and it is the host's; *ambiguous* is several with the host's

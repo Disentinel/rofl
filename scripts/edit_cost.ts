@@ -10,11 +10,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { hostFacts } from '../domains/cs/software/code/lang/js/scanner/host_facts.ts';
+import { hostFacts } from '../domains/cs/software/code/js/scanner/host_facts.ts';
 
 const TREE = new URL('..', import.meta.url).pathname;
 const ROFL = path.join(TREE, `rust/target/${process.env.ROFL_PROFILE ?? 'release'}/rofl`);
-const OXC = path.join(TREE, 'domains/cs/software/code/lang/js/scanner/oxc_scan/target/release/oxc_scan');
+const OXC = path.join(TREE, 'domains/cs/software/code/js/scanner/oxc_scan/target/release/oxc_scan');
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'test', 'tests', 'fixtures', 'typings', 'examples']);
 const NOT_SOURCE = /\.(test|spec|stories|bench)\.[a-z]+$|\.d\.[mc]?ts$|\.min\.js$/;

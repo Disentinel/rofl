@@ -6,7 +6,7 @@
 //   panes   windows over the page, several at once, each moved by its header, sized by its corner and closed by its ✕, stacked in a corner, a dashed line from
 //           each to the mark it is about (`Panes`)
 //   tours   the list of tours, the bar that walks one (Previous, Next, leave) and the narrative of its step (`tourBar`), in the words of
-//           domains/visual/tour/tour.rofl.md
+//           domains/cs/hci/visual/tour/tour.rofl.md
 //   code    a window of code, its lines named by the tour marked (workbench/code.ts)
 import { find, grammarOf, window as codeWindow, type Grammar } from './code.ts';
 
@@ -181,7 +181,7 @@ export function moveStep(tours: Tour[], step: [string, number] | undefined, d: n
   return t.steps[k] ? [t.t, t.steps[k].n] : step;
 }
 
-/** A question asked of a picture (domains/visual/ask): Q its name, `about` the mark it was asked at (`all` for none), its text. */
+/** A question asked of a picture (domains/cs/hci/visual/ask): Q its name, `about` the mark it was asked at (`all` for none), its text. */
 export type Asked = { q: string; about: string; text: string };
 /** A diagram an answer draws beside its text: boxes, arrows, groups, and steps that light boxes, as a presentation walked through. */
 export type Diagram = { title?: string; nodes: { id: string; label?: string; group?: string }[]; links?: { from: string; to: string }[];

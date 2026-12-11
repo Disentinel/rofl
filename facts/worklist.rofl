@@ -3060,7 +3060,7 @@ work_state(w_prototype_of_a_constructed_value, done).
 -- is, and no scan will separate `total` from `ndet`.
 -- DONE 2026-12-11 IN THE WORDS AGENTS ASK ON REAL CODE, [effect] (net, disk, os, time, random, io): there the map IS
 -- derivable, because an ECMAScript member works on the program's own memory and the few that reach outside are a
--- closed list. domains/cs/software/code/lang/js/rules/js-es-effects.rofl says `api_none` for every static, global
+-- closed list. domains/cs/software/code/js/rules/js-es-effects.rofl says `api_none` for every static, global
 -- function, constructor and instance member lib.es*.d.ts names (scanner/ts_lib.ts now emits `lib_function`,
 -- `lib_instance_member`, `lib_static_returns`), minus what is typed: Math.random, Date.now, Date() with no argument,
 -- Atomics.wait, Intl and toLocale* (os_info), and eval/Function/WeakRef/FinalizationRegistry left unknown. Measured,
@@ -3432,7 +3432,7 @@ work(w_l2_roles,
   "A LANGUAGE-NEUTRAL ROLE LAYER UNDER THE JS MODEL (f_two_parsers_are_the_occasion_for_a_language_neutral_model). The JS model reads roles, not AST kinds; a rule that genuinely needs AST detail is named and becomes a JS-only role or the normalizer's duty. One normalizer per parser, written as rules: Babel facts to roles first. Vocabulary governance from day one: every role relation declared, an unclaimed one an alarm. Reflective sites (Proxy, eval, computed access the model cannot follow) are shrugs with reason opaque_boundary, never guessed edges. Polyglot survey before the shared roles are frozen. ACCEPTANCE LADDER: (1) the JS model over roles through the Babel normalizer gives today's answers -- goldens and the V8 oracle; (2) see w_rust_scanner_oxc; (3) a second language.").
 work_state(w_l2_roles, done).
 -- DONE 2026-11-15 (f_the_roles_ladder_is_closed): rung 1 and 2 by #220 (the JS model over the roles, oxc the only scanner,
--- Babel removed), rung 3 by domains/cs/software/code/lang/rust (domains/cs/software/code/lang/rust/scanner/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
+-- Babel removed), rung 3 by domains/cs/software/code/rust (domains/cs/software/code/rust/scanner/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
 -- domains/cs/software/code/roles/roles.rofl, two words beyond them; the engine's own code is asked through it, npm run engine:features).
 -- PROGRESS 2026-10-31 (f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write): step one built BESIDE the
 -- model, which does not read it yet: domains/cs/software/code/roles/roles.rofl (the vocabulary of the doc «Словарь ролей модели JS»,
@@ -3454,7 +3454,7 @@ work(w_lifecycle_world,
 work_state(w_lifecycle_world, done).
 work_needs(w_lifecycle_world, w_l2_roles).
 work_needs(w_lifecycle_world, w_js_model_on_roles).
--- 2026-11-05: the first half is in: use after death and leaks over the host's resources, domains/cs/software/code/lang/js/lifecycle.rofl,
+-- 2026-11-05: the first half is in: use after death and leaks over the host's resources, domains/cs/software/code/js/lifecycle.rofl,
 -- worlds lifecycle_leaky / lifecycle_clean / lifecycle_forgetful (f_the_lifecycle_world_answers_use_after_death_and_leaks).
 -- 2026-11-05: the derived words are the old relations renamed into their worlds, fact for fact
 -- (f_the_words_of_behaviour_live_in_their_worlds); overwrites is new.
@@ -3463,7 +3463,7 @@ work(w_rust_scanner_oxc,
   "THE JS SCANNER IN RUST on oxc, with its own normalizer into the L2 roles -- not a mapping onto Babel's AST. It also emits the host facts (fs_*, str_*) hostFacts writes today. ACCEPTANCE: over a real corpus the JS model gives identical answers and why text on the oxc facts and on the Babel facts; this is the first falsification of the role layer on two genuinely different fact shapes.").
 work_state(w_rust_scanner_oxc, done).
 -- DONE 2026-11-05, closed 2026-11-15 (f_the_roles_ladder_is_closed): rust/tools/oxc_scan, `rofl scan` / `npm run scan`, writes
--- oxc's tree and the host facts; domains/cs/software/code/lang/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
+-- oxc's tree and the host facts; domains/cs/software/code/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
 work_needs(w_rust_scanner_oxc, w_l2_roles).
 work_needs(w_rust_scanner_oxc, w_rust_cli).
 
@@ -4351,7 +4351,7 @@ work_state(w_size_biased_fanout, done).
 work_spawned(w_size_biased_fanout, f_a_tree_held_from_the_units_was_sized_zero_to_the_planner).
 
 work(w_one_text_kernel,
-  "From f_the_rust_model_reaches_parity_with_the_js_model: domains/cs/software/code/lang/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
+  "From f_the_rust_model_reaches_parity_with_the_js_model: domains/cs/software/code/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
 work_state(w_one_text_kernel, open).
 work_spawned(w_one_text_kernel, f_the_rust_model_reaches_parity_with_the_js_model).
 
@@ -4401,7 +4401,7 @@ work_state(w_libraries_by_domain_with_versions, done).
 -- domains/ (roles, js, rust, net, web, web_js, web_rust), @NAME, @DOMAIN, @NAME@REQ, rust/rofl/tests/libraries.rs.
 
 work(w_drop_the_train_scanner_link,
-  "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/lang/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
+  "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
 work_state(w_drop_the_train_scanner_link, done).
 
 work(w_keywise_copy_one_summary,

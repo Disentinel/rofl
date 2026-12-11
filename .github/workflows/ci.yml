@@ -63,9 +63,9 @@ jobs:
         with:
           workspaces: |
             rust
-            domains/cs/software/code/lang/js/scanner/oxc_scan
+            domains/cs/software/code/js/scanner/oxc_scan
             domains/cs/software/code/graph/scanner/ts_tree
-            domains/cs/software/code/lang/rust/scanner/rs_tree
+            domains/cs/software/code/rust/scanner/rs_tree
       - run: cd rust && cargo build --release
       # THE SERVE PROTOCOL'S OWN TESTS, on every pull request: `edit` (facts and rules out), a watch's changes, each
       # held to the world evaluated whole; a kept world taking edits by delta into its file; the detection report. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
@@ -78,7 +78,7 @@ jobs:
       - name: mesh on several processes (rust)
         timeout-minutes: 5
         run: cd rust && cargo test --release -p rofl --test mesh_cluster
-      # the scanners of the libraries: oxc_scan, which `rofl scan` and the JS worlds run (domains/cs/software/code/lang/js/scanner/cli.ts),
+      # the scanners of the libraries: oxc_scan, which `rofl scan` and the JS worlds run (domains/cs/software/code/js/scanner/cli.ts),
       # ts_tree and rs_tree, which the npm packages below carry
       - run: for m in $(find domains -path '*/scanner/*/Cargo.toml' -not -path '*/target/*'); do (cd $(dirname $m) && cargo build --release) || exit 1; done
       # THE KEEP, AND WHERE IT IS NOT TRUSTED. `npm test` reads back a world's answer kept under the hash of everything
@@ -195,7 +195,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: '${{ matrix.triple }}' }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: 'rust\ndomains/cs/software/code/lang/js/scanner/oxc_scan\ndomains/cs/software/code/graph/scanner/ts_tree\ndomains/cs/software/code/lang/rust/scanner/rs_tree', key: '${{ matrix.target }}' }
+        with: { workspaces: 'rust\ndomains/cs/software/code/js/scanner/oxc_scan\ndomains/cs/software/code/graph/scanner/ts_tree\ndomains/cs/software/code/rust/scanner/rs_tree', key: '${{ matrix.target }}' }
       - run: cd rust && cargo build --release --bin rofl ${{ matrix.triple && format('--target {0}', matrix.triple) || '' }}
       # the engine and every library's scanner (domains/**/scanner/<name>, scripts/dist.ts ships each), side by side:
       # rust/target/rofl-<target>/ for dist

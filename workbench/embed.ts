@@ -1,7 +1,7 @@
 // One notebook drawn into any page, the workbench without its editor: `mount(el, text)` runs a `.rofl.md` in the page and shows its pictures,
 // its screen and, with `answers`, what each line said. What a person does comes back to the notebook as facts and it runs again: a mark picked in a
-// picture is `picked(M)` (domains/visual/graph/graph.rofl.md), a button `clicked[A](W)`, a field `filled[A](W, Text)` (notebook/screen.ts). A mark's and a
-// row's `why` is the proof of the fact. A notebook that says tours (domains/visual/tour/tour.rofl.md) gets their list and bar above its pictures; the step
+// picture is `picked(M)` (domains/cs/hci/visual/graph/graph.rofl.md), a button `clicked[A](W)`, a field `filled[A](W, Text)` (notebook/screen.ts). A mark's and a
+// row's `why` is the proof of the fact. A notebook that says tours (domains/cs/hci/visual/tour/tour.rofl.md) gets their list and bar above its pictures; the step
 // shown is `at_step(T, N)`, its marks lit and its code and notes in panes over the page (workbench/kit.ts). The vocabularies, the code a tour
 // shows and ROFL's grammar come from `base`, by default the directory this module is served from, one level up.
 import { Bench, esc, said, split, type Cell, type Near, type Ran } from './bench.ts';
@@ -14,7 +14,7 @@ import { answer, ASK_CELL, askFacts, caption, claudeAgent, codePane, kitStyle, l
 import { parseFront } from '../notebook/front.ts';
 import type { Grammar } from './code.ts';
 
-/** `ask`: who answers a question the notebook's rules do not (domains/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
+/** `ask`: who answers a question the notebook's rules do not (domains/cs/hci/visual/ask); by default Claude, where the page is an artifact allowed to ask it. */
 /** `pictures`: pictures the page brings (`register`): one named as a kind of the notebook's own (@kind) draws it, one named as a shipped kind replaces it. */
 export type Options = { base?: string; answers?: boolean; ask?: AskHook; tools?: Tool[]; near?: Near; pictures?: Picture[] };
 export type Embed = {

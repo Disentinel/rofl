@@ -16,8 +16,8 @@
 //!
 //! A question verb is `rofl load` with that one question; `--json` prints each answer as `rofl serve` does.
 //! `--kept F [--anew]` keeps the world evaluated at F, and later runs answer from F until it is stale (kept.rs).
-//! `@NAME` is the model library NAME (`@js`, domains/cs/software/code/lang/js/library.rofl: its files, refused by an engine older than it needs);
-//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/lang/js/js.files`);
+//! `@NAME` is the model library NAME (`@js`, domains/cs/software/code/js/library.rofl: its files, refused by an engine older than it needs);
+//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
 mod delta;
@@ -66,7 +66,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
         None => vec![a],
         Some(_) if is_lib(&a) => std::mem::take(&mut libs).into_iter().filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect(),
         Some(list) => {
-            // a list that is no file from here is the installed tree's: `@domains/cs/software/code/lang/js/js.files` from any directory
+            // a list that is no file from here is the installed tree's: `@domains/cs/software/code/js/js.files` from any directory
             let here = std::path::PathBuf::from(list);
             let list = match rofl::md::installed_tree().map(|t| t.join(list)) {
                 Some(t) if !here.is_file() && t.is_file() => t,

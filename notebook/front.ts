@@ -1,27 +1,27 @@
 // What a notebook is before anything runs: its front matter, its cells, and the files a host must read for it. No I/O, no dependencies.
 // A notebook is a world written as Markdown (`X.rofl.md`); the fenced ```rofl, ```datalog and ```natural blocks are its cells.
 
-/** The JS model, which is `@js`: the roles it needs (domains/cs/software/code/roles/roles.files), then domains/cs/software/code/lang/js/js.files (scripts/goldens.ts holds the two to each other) and what `rofl scan` reads: structure, dataflow, calls, control flow, effects, globals, the host and the module graph between the files. */
-export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.rofl', 'domains/cs/software/code/lang/js/facts/model-units.rofl',
-  'domains/cs/software/code/lang/js/facts/js-callgraph.rofl', 'domains/cs/software/code/lang/js/facts/js-modules.rofl',
-  'domains/cs/software/code/lang/js/facts/js-effects.rofl', 'domains/cs/software/code/lang/js/facts/js-globals.rofl', 'domains/cs/software/code/lang/js/facts/js-host.rofl', 'domains/cs/software/code/lang/js/facts/js-host-surface.rofl', 'domains/cs/software/code/lang/js/facts/js-lib-surface.rofl', 'domains/cs/software/code/lang/js/facts/js-attrs.rofl',
-  'domains/cs/software/code/lang/js/rules/js-structure.rofl', 'domains/cs/software/code/lang/js/rules/js-dataflow.rofl', 'domains/cs/software/code/lang/js/rules/js-model.rofl', 'domains/cs/software/code/lang/js/rules/js-callgraph.rofl', 'domains/cs/software/code/lang/js/rules/js-controlflow.rofl',
-  'domains/cs/software/code/lang/js/rules/js-effects.rofl', 'domains/cs/software/code/lang/js/rules/js-globals.rofl', 'domains/cs/software/code/lang/js/rules/js-host.rofl', 'domains/cs/software/code/lang/js/rules/js-ambient.rofl', 'domains/cs/software/code/lang/js/rules/js-attrs.rofl', 'domains/cs/software/code/lang/js/rules/js-modules.rofl',
-  'domains/cs/software/code/lang/js/rules/js-concat.rofl', 'domains/cs/software/code/lang/js/rules/js-surface.rofl',
-  'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/lang/js/rules/js-api-effects.rofl',
-  'domains/cs/software/code/lang/js/rules/js-es-effects.rofl',
-  'domains/cs/software/code/lang/js/oxc-roles.rofl'];
+/** The JS model, which is `@js`: the roles it needs (domains/cs/software/code/roles/roles.files), then domains/cs/software/code/js/js.files (scripts/goldens.ts holds the two to each other) and what `rofl scan` reads: structure, dataflow, calls, control flow, effects, globals, the host and the module graph between the files. */
+export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.rofl', 'domains/cs/software/code/js/facts/model-units.rofl',
+  'domains/cs/software/code/js/facts/js-callgraph.rofl', 'domains/cs/software/code/js/facts/js-modules.rofl',
+  'domains/cs/software/code/js/facts/js-effects.rofl', 'domains/cs/software/code/js/facts/js-globals.rofl', 'domains/cs/software/code/js/facts/js-host.rofl', 'domains/cs/software/code/js/facts/js-host-surface.rofl', 'domains/cs/software/code/js/facts/js-lib-surface.rofl', 'domains/cs/software/code/js/facts/js-attrs.rofl',
+  'domains/cs/software/code/js/rules/js-structure.rofl', 'domains/cs/software/code/js/rules/js-dataflow.rofl', 'domains/cs/software/code/js/rules/js-model.rofl', 'domains/cs/software/code/js/rules/js-callgraph.rofl', 'domains/cs/software/code/js/rules/js-controlflow.rofl',
+  'domains/cs/software/code/js/rules/js-effects.rofl', 'domains/cs/software/code/js/rules/js-globals.rofl', 'domains/cs/software/code/js/rules/js-host.rofl', 'domains/cs/software/code/js/rules/js-ambient.rofl', 'domains/cs/software/code/js/rules/js-attrs.rofl', 'domains/cs/software/code/js/rules/js-modules.rofl',
+  'domains/cs/software/code/js/rules/js-concat.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl',
+  'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/js/rules/js-api-effects.rofl',
+  'domains/cs/software/code/js/rules/js-es-effects.rofl',
+  'domains/cs/software/code/js/oxc-roles.rofl'];
 /** What a notebook host loads: the model, and oxc-to-code.rofl so a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file. */
-export const NB_MODEL_FILES = [...MODEL_FILES, 'domains/cs/software/code/lang/js/oxc-to-code.rofl'];
-export const PHRASE_FILES = ['facts/phrases.rofl', 'domains/cs/software/code/lang/js/facts/js-phrases.rofl'];
+export const NB_MODEL_FILES = [...MODEL_FILES, 'domains/cs/software/code/js/oxc-to-code.rofl'];
+export const PHRASE_FILES = ['facts/phrases.rofl', 'domains/cs/software/code/js/facts/js-phrases.rofl'];
 
-/** The libraries of pictures ROFL ships, each at its version: domains/visual/NAME holds its manifest (library.rofl), NAME.files and NAME.rofl.md,
- *  the words a notebook draws `draw NAME` in. `reads:` names one as `'@NAME'`, `'@visual/NAME'` or with a requirement, `'@NAME@^1.0'`, as
+/** The libraries of pictures ROFL ships, each at its version: domains/cs/hci/visual/NAME holds its manifest (library.rofl), NAME.files and NAME.rofl.md,
+ *  the words a notebook draws `draw NAME` in. `reads:` names one as `'@NAME'`, `'@cs/hci/visual/NAME'` or with a requirement, `'@NAME@^1.0'`, as
  *  `rofl ask` names a model library; scripts/goldens.ts holds this list to the manifests. */
 export const VIEW_LIBRARIES: Record<string, string> = Object.fromEntries(['ask', 'atlas', 'blocks', 'graph', 'kind', 'lesson', 'motion', 'notation', 'scene', 'space', 'stage', 'style', 'table', 'terrain', 'time', 'tour', 'viewpoints'].map((v) => [v, '1.0.0']));
 /** What ROFL ships for a notebook to read: the picture libraries, and the inquiry rules named as `rofl:rules/inquiry/epistemic.rofl`, that file
  *  of the tree or of the installed package. */
-export const SHIPPED = [...Object.keys(VIEW_LIBRARIES).map((v) => `domains/visual/${v}/${v}.rofl.md`),
+export const SHIPPED = [...Object.keys(VIEW_LIBRARIES).map((v) => `domains/cs/hci/visual/${v}/${v}.rofl.md`),
   ...['epistemic', 'intents', 'obligations', 'ontology', 'perspectives', 'terminology'].map((r) => `rules/inquiry/${r}.rofl`)];
 /** Whether a version meets a requirement as Cargo writes it: `^1.2` (the default), `~1.2`, `=1.2.3`, `*`. */
 export function meets(version: string, req: string): boolean {
@@ -40,8 +40,8 @@ export const readAsNotebook = (k: string) => k.endsWith('.rofl.md') || k.startsW
  *  ROFL does not ship, or a requirement its version does not meet. */
 export const builtin = (name: string): string | null | undefined => {
   if (name.startsWith('@')) {
-    const m = /^@(?:visual\/)?(\w+)(?:@(.+))?$/.exec(name), v = m && VIEW_LIBRARIES[m[1]];
-    return v && (!m[2] || meets(v, m[2])) ? `domains/visual/${m[1]}/${m[1]}.rofl.md` : null;
+    const m = /^@(?:(?:cs\/hci\/)?visual\/)?(\w+)(?:@(.+))?$/.exec(name), v = m && VIEW_LIBRARIES[m[1]];
+    return v && (!m[2] || meets(v, m[2])) ? `domains/cs/hci/visual/${m[1]}/${m[1]}.rofl.md` : null;
   }
   return name.startsWith('rofl:') ? SHIPPED.find((v) => v.startsWith('rules/') && name === `rofl:${v}`) ?? null : undefined;
 };
@@ -100,7 +100,7 @@ export const translated = (cells: NbCell[], c: NbCell): boolean => {
 /** The files, from the root of the tree, whose text the kernel needs (the model over oxc's tree: every host that reads them runs the scanner): the model and the vocabulary it is read in. A rendered model's file is read in that model's words. */
 export function libFiles(path: string, front: Front): { model: string[]; phrases: string[] } {
   const phrases = ['facts/phrases.rofl'];
-  if (front.model === 'js' || /(^|\/)lang\/js\/docs\//.test(path)) phrases.push('domains/cs/software/code/lang/js/facts/js-phrases.rofl');
+  if (front.model === 'js' || /(^|\/)lang\/js\/docs\//.test(path)) phrases.push('domains/cs/software/code/js/facts/js-phrases.rofl');
   if (/(^|\/)docs\/rings\//.test(path)) phrases.push('facts/kernel-phrases.rofl', 'facts/ring1-phrases.rofl');
   return { model: front.model === 'js' ? NB_MODEL_FILES : ['boot.rofl'], phrases };
 }

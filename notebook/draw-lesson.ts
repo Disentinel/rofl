@@ -1,4 +1,4 @@
-// A lesson: a small system on an isometric floor as of one step, read from lesson_node, lesson_link and the meters (domains/visual/lesson/lesson.rofl.md),
+// A lesson: a small system on an isometric floor as of one step, read from lesson_node, lesson_link and the meters (domains/cs/hci/visual/lesson/lesson.rofl.md),
 // and written as text: the meters, what changed, then the parts and their links.
 import { unquote, type Backend, type View } from './draw.ts';
 

@@ -23,7 +23,7 @@
 // WHY A COMMITTED GOLDEN AND NOT A REGENERATED ONE. The old harness regenerated
 // its expectation before every run, so a change to any `.rofl` moved the
 // expectation with it and could not go red. Measured: deleting
-// `abrupt_kind(break_statement).` from domains/cs/software/code/lang/js/rules/js-controlflow.rofl left it 150/150
+// `abrupt_kind(break_statement).` from domains/cs/software/code/js/rules/js-controlflow.rofl left it 150/150
 // green. A golden is taken at a working state and committed, or it is not a
 // golden.
 //
@@ -205,7 +205,7 @@ export function worlds(): World[] {
   for (const lib of libs(path.join(ROOT, 'domains'))) {
     if (!fs.existsSync(path.join(lib, 'rules'))) continue;
     const own = path.relative(path.join(ROOT, 'domains'), lib).split(path.sep);
-    const prefix = own.join('/') === 'cs/software/code/lang/js' ? '' : `${own[own.length - 1]}_`;
+    const prefix = own.join('/') === 'cs/software/code/js' ? '' : `${own[own.length - 1]}_`;
     pack(path.join(lib, 'rules'), prefix, path.join(lib, 'facts'));
   }
   out.push({ name: 'boot_only', files: [] });
@@ -1250,15 +1250,15 @@ if (isMain) {
   // `rofl why L @js code.rofl` reads the model of `rofl scan`, oxc's converter among it (notebook/front.ts MODEL_FILES)
   // @js is the files of what it needs, then its own, each once (rust/rofl/src/md/libs.rs)
   const list = (lib: string, f: string): string[] => fs.readFileSync(path.join(ROOT, lib, f), 'utf8').split('\n').filter(Boolean).map((x) => path.relative(ROOT, path.join(ROOT, lib, x)));
-  const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/lang/js', 'js.files')])];
-  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
+  const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/js', 'js.files')])];
+  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
   // the picture libraries a notebook reads as '@NAME' are notebook/front.ts VIEW_LIBRARIES: each folder's manifest at that version, and its one file
-  const views = fs.readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort().map((l) => {
-    const m = fs.readFileSync(path.join(ROOT, 'domains/visual', l, 'library.rofl'), 'utf8'), v = new RegExp(`^library\\(${l}, "([^"]+)"\\)`, 'm').exec(m)?.[1];
-    return `${l} ${v} ${list(`domains/visual/${l}`, `${l}.files`).join(' ')}`;
+  const views = fs.readdirSync(path.join(ROOT, 'domains/cs/hci/visual'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort().map((l) => {
+    const m = fs.readFileSync(path.join(ROOT, 'domains/cs/hci/visual', l, 'library.rofl'), 'utf8'), v = new RegExp(`^library\\(${l}, "([^"]+)"\\)`, 'm').exec(m)?.[1];
+    return `${l} ${v} ${list(`domains/cs/hci/visual/${l}`, `${l}.files`).join(' ')}`;
   });
-  const wantViews = Object.entries(VIEW_LIBRARIES).sort().map(([l, v]) => `${l} ${v} domains/visual/${l}/${l}.rofl.md`);
-  if (views.join('\n') !== wantViews.join('\n')) { console.error(`domains/visual is not notebook/front.ts VIEW_LIBRARIES:\n${views.join('\n')}`); process.exit(1); }
+  const wantViews = Object.entries(VIEW_LIBRARIES).sort().map(([l, v]) => `${l} ${v} domains/cs/hci/visual/${l}/${l}.rofl.md`);
+  if (views.join('\n') !== wantViews.join('\n')) { console.error(`domains/cs/hci/visual is not notebook/front.ts VIEW_LIBRARIES:\n${views.join('\n')}`); process.exit(1); }
   const { sel, rest } = parseSelector(process.argv.slice(2));
   const blessing = rest.includes('--bless'), hosts = rest.includes('--hosts');
   let engine: EngineChoice = 'both', engineWhy = '';
@@ -1320,7 +1320,7 @@ if (isMain) {
     // BLESSING SAYS WHAT IT CHANGES. The one real hazard of a committed golden
     // is blessing over a defect, and it was paid for within an hour of this
     // file existing: a bless ran while a planted mutant was still in
-    // domains/cs/software/code/lang/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
+    // domains/cs/software/code/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
     // expectation as the truth. Refusing to bless on a dirty tree is the wrong
     // guard — changing a rule IS the reason to bless — so the guard is that the
     // delta is printed and lands in the commit for a person to read.

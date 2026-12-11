@@ -10,7 +10,7 @@ import * as path from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const READ = path.join(ROOT, 'scripts/read.ts');
-const MD = path.join(ROOT, 'domains/visual/graph/graph.rofl.md');
+const MD = path.join(ROOT, 'domains/cs/hci/visual/graph/graph.rofl.md');
 
 test('a file the reader writes is never seen partial while other readers rewrite it', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'rofl-read-atomic-'));

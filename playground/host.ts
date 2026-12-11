@@ -10,8 +10,8 @@ import { proofView, type Proven } from '../notebook/draw-proof.ts';
 import { collect, diff, ownKind, scoped, status, KINDS, VIEW_RELS, unquote as termText, type DrawKind, type OwnKind, type View, type World } from '../notebook/draw.ts';
 import { Vocabulary } from '../src/say.ts';
 import { BOOK_ROWS } from '../src/want.ts';
-import { hostFacts } from '../domains/cs/software/code/lang/js/scanner/host_facts.ts';
-import { scanText } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
+import { hostFacts } from '../domains/cs/software/code/js/scanner/host_facts.ts';
+import { scanText } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
 import { readBook, homeOf, booksOf, OWN, PIC, pictured, type Ask, type Cell, type Kind } from '../notebook/book.ts';
 import { plural, theVariable, type Question } from '../scripts/read_md.ts';
 import { ARITH_OPS, varsOf, canonTerm, mka, litsOf, termsOf, type Clause, type Lit, type Term } from '../src/unify.ts';
@@ -100,7 +100,7 @@ function factLines(text: string): string[] {
   return out;
 }
 
-/** The facts of the code: oxc's tree of each file (domains/cs/software/code/lang/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
+/** The facts of the code: oxc's tree of each file (domains/cs/software/code/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
 export function codeFacts(files: Record<string, string>, data: string[] = [], kept?: Map<string, { src: string; lines: string[] }>): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
   const facts: string[] = [], nodes: Record<string, Node> = {}, parseErrors: Record<string, string> = {};
   const kind = new Map<string, string>(), kid = new Map<string, string>(), attr = new Map<string, string>();
@@ -733,7 +733,7 @@ export class Host {
       for (const a of asks[i].filter((x) => x.kind === 'draw')) {
         // `draw K`, or `draw K in F`: the view of the frame F alone (draw.ts scoped)
         const dm = /^([a-z][a-z0-9_]*)(?:\s+in\s+(?:the frame\s+)?`?([\w.:-]+)`?)?$/.exec(a.lit.trim());
-        // a kind of the notebook's own: one its vocabulary declares (domains/visual/kind), drawn like the kind it names or as its own facts
+        // a kind of the notebook's own: one its vocabulary declares (domains/cs/hci/visual/kind), drawn like the kind it names or as its own facts
         const own = dm && !KINDS.includes(dm[1] as DrawKind) ? ownKind(dm[1], world(f, w)) ?? undefined : undefined;
         if (!dm || !KINDS.includes(dm[1] as DrawKind) && !own) { outs[i].errors.push(`${a.text}: draw takes ${KINDS.join(', ')} or a kind of the notebook's own (@kind: "A picture kind K reads R with N places"), and after it "in F" for the marks in the frame F alone`); continue; }
         const kind = own ? own.like ?? 'own' : dm[1] as DrawKind, only = dm[2], cut = excised.get(i);

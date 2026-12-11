@@ -3,7 +3,7 @@
 // notebook holds, as the engine says, not as this page guesses.
 import { esc, split } from './bench.ts';
 import { mount, type Embed } from './embed.ts';
-import { loadWasm } from '../domains/cs/software/code/lang/js/scanner/oxc_wasm.ts';
+import { loadWasm } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
 
 type Lesson = { file: string; path: string; title: string; part: string; label?: string; chapter?: string };
 const $ = (id: string) => document.getElementById(id)!;

@@ -55,7 +55,7 @@ ex_port_lit[flow](V) :- literal[value](_, V), int is type_of(V).
 ex_listen[flow](Y, P) :- ex_on[flow](R, Y, "listen"), arg_at[flow](R, 0, A), lit_of[flow](A, P), ex_port_lit[flow](P).
 
 -- An app keeps its settings by key, `app.set('port', p)` and `app.get('port')`:
--- a keyed collection of domains/cs/software/code/lang/js/rules/js-dataflow.rofl section 7c. A `get` with a
+-- a keyed collection of domains/cs/software/code/js/rules/js-dataflow.rofl section 7c. A `get` with a
 -- handler is a route, and section 7c reads only a `get` with one argument.
 keyed_store(express_app, "set", "get").
 keyed_obj[flow](Y, express_app) :- ex_app[flow](Y).

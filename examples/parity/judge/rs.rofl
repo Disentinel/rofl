@@ -7,7 +7,7 @@ answer(Name, V) :- assign[value](_, P, _), pattern_elem[value](P, _, X), binds[v
                    may_be_lit[flow](X, V).
 answer(Name, T) :- assign[value](_, P, _), binds[value](P, Name), named(Name), may_be_node[flow](P, C),
                    may_be_text[flow](C, T).
--- a probe `probe("name")` of a scene that may be skipped (domains/cs/software/code/lang/rust/guards.rofl); one that runs has no answer
+-- a probe `probe("name")` of a scene that may be skipped (domains/cs/software/code/rust/guards.rofl); one that runs has no answer
 probe_at(S, Name) :- callee[value](S, N), ref[value](N, "probe"), nth[tree](S, 0, A), literal[value](A, Name), named(Name).
 skips(S) :- probe_at(S, _), guarded[code](S).
 skips(S) :- probe_at(S, _), fn_around[rust](F, S), may_not_be_reached[code](F).

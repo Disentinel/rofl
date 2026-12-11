@@ -2,7 +2,7 @@
 --
 --   requests[flow](C, M, U)   the call C may send a request with method M
 --                             (get, post, ..., or `any` when nothing says which)
---                             to the address U, a text of domains/cs/software/code/lang/js/rules/js-concat.rofl
+--                             to the address U, a text of domains/cs/software/code/js/rules/js-concat.rofl
 --   request_unknown[flow](C)  a client call whose address nothing traces
 --
 -- Knows nothing about servers. Which call is a client is a TABLE, as the

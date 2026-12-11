@@ -79,10 +79,10 @@ rel(delivers, channel, form).     source(delivers, owner).     lives(delivers, "
 rel(cut_by, product, breakdown).  source(cut_by, owner).       lives(cut_by, "README.md, What is in the tree; models/engine/parts.rofl").
 rel(cut_by, change, breakdown).
 rel(cut_by, work, breakdown).
-rel(of, unit, breakdown).         source(of, scanner).         lives(of, "domains/cs/software/code/lang/rust/scanner/rs_tree; models/engine/parts.rofl; scripts/features.sh").
-rel(inside, unit, unit).          source(inside, scanner).     lives(inside, "domains/cs/software/code/lang/rust; models/engine/parts.rofl").
+rel(of, unit, breakdown).         source(of, scanner).         lives(of, "domains/cs/software/code/rust/scanner/rs_tree; models/engine/parts.rofl; scripts/features.sh").
+rel(inside, unit, unit).          source(inside, scanner).     lives(inside, "domains/cs/software/code/rust; models/engine/parts.rofl").
 rel(lies_in, unit, unit).         source(lies_in, rule).       lives(lies_in, "models/engine/parts.rofl").
-rel(calls, unit, unit).           source(calls, rule).         lives(calls, "domains/cs/software/code/lang/rust/calls.rofl").
+rel(calls, unit, unit).           source(calls, rule).         lives(calls, "domains/cs/software/code/rust/calls.rofl").
 rel(causes, unit, effect).        source(causes, rule).        lives(causes, "models/engine/features.rofl").
 rel(at, entry, form).             source(at, rule).            lives(at, "models/engine/features.rofl").
 rel(handled_by, entry, unit).     source(handled_by, rule).    lives(handled_by, "models/engine/features.rofl").

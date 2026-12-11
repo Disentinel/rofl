@@ -1,5 +1,5 @@
 //! LEMMA STAGES, held to the whole world (`engine/stages.rs`): the JS model over the 19 files of examples/vscode/mini
-//! and split, its raw tree cut (`cut[fixpointplan](ast_oxc)`, domains/cs/software/code/lang/js/oxc-roles.rofl) and not. Every fact
+//! and split, its raw tree cut (`cut[fixpointplan](ast_oxc)`, domains/cs/software/code/js/oxc-roles.rofl) and not. Every fact
 //! outside the cut book is the uncut world's, `why` stops at a lemma and `why --all` unfolds it, and a retraction is
 //! refused.
 use rofl::session::Session;

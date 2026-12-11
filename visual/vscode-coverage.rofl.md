@@ -64,13 +64,13 @@ done(K, v_frames, "vscode/test/suite.ts") :- drawn_now(K), not waived(K, v_frame
 -- "shop (3)" without its members, zooms in as a click does and reads the members back (planted: --break zoom, red); test:nb:product draws
 -- the shop shut (planted: draw-zoom, red)
 done(K, v_zoom, "vscode/test/suite.ts") :- drawn_now(K), not waived(K, v_zoom, _).
--- wS: domains/visual/space/space.rofl.md, marks at the data's geometry (a map in lonlat, a plan y down, semantic axes y up); GeoJSON and Vega-Lite as text
+-- wS: domains/cs/hci/visual/space/space.rofl.md, marks at the data's geometry (a map in lonlat, a plan y down, semantic axes y up); GeoJSON and Vega-Lite as text
 -- (notebook/draw-space.ts), an SVG in VS Code (vscode/visual/pic-space.ts). test:vscode draws each of three examples, holds each to its
 -- status and a why, a what-if, and reads each point back at the data's position and the right way up (planted: --break space, a flipped
 -- map, red); test:nb:product parses the map's GeoJSON (planted: draw-space, swapped coordinates, red). A space's zoom shuts a region.
 done(K, L, "vscode/test/suite.ts") :- family(K, space), lens(L), L != v_example, L != v_installed, not shared(L), not waived(K, L, _).
 done(s_map, v_example, "examples/visual/rail-map.rofl.md"). done(s_plan, v_example, "examples/visual/office-plan.rofl.md"). done(s_axes, v_example, "examples/visual/wardley.rofl.md").
--- wN: domains/visual/notation/notation.rofl.md, GEDCOM 7 written from a family's facts (notebook/draw-notation.ts); in VS Code the picture shows the file and
+-- wN: domains/cs/hci/visual/notation/notation.rofl.md, GEDCOM 7 written from a family's facts (notebook/draw-notation.ts); in VS Code the picture shows the file and
 -- opens it beside the notebook for a genealogy tool (rofl-notebook.openNotation; test:vscode reads the opened file back, planted --break
 -- notation red); test:nb:product holds the file to its FAM record (planted draw-notation, a family with no child, red)
 done(n_notation, v_render, "vscode/test/suite.ts"). done(n_notation, v_test, "vscode/test/suite.ts"). done(n_notation, v_example, "examples/visual/family-tree.rofl.md").

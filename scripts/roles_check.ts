@@ -1,7 +1,7 @@
 // npm run test:roles -- [DIR...] [--break cross] [--cost]   the oxc converter of the roles layer (w_l2_roles), checked
 //
 // Each JS/TS file under DIR (examples/vscode/mini and examples/vscode/split by default) is scanned into [ast_oxc]
-// and the world @domains/cs/software/code/lang/js/roles-oxc.files is evaluated on the Rust release build twice over: once over every file,
+// and the world @domains/cs/software/code/js/roles-oxc.files is evaluated on the Rust release build twice over: once over every file,
 // once over each file alone. Green when every file's roles ([value], [type], [tree]) alone are exactly its roles in
 // the whole world, no role names two files, and the converter's audits are empty: a kind that stands in no role and has no
 // reason (kind_without_role), an identifier that is neither read nor introduced nor a name a role carries
@@ -19,8 +19,8 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const WORLD = path.join(ROOT, 'domains/cs/software/code/lang/js/roles-oxc.files');
-const OXC = path.join(ROOT, 'domains/cs/software/code/lang/js/scanner/oxc_scan/target/release/oxc_scan');
+const WORLD = path.join(ROOT, 'domains/cs/software/code/js/roles-oxc.files');
+const OXC = path.join(ROOT, 'domains/cs/software/code/js/scanner/oxc_scan/target/release/oxc_scan');
 const rofl = path.join(ROOT, `rust/target/${process.env.ROFL_PROFILE ?? 'release'}/rofl`);
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(k); if (i < 0) return undefined; return argv.splice(i, k === '--break' ? 2 : 1).pop(); };

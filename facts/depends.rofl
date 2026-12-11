@@ -92,101 +92,101 @@ artifact[dep]("domains/cs/net/rules/net-host.rofl", rofl).
 artifact[dep]("domains/cs/net/rules/net-http.rofl", rofl).
 artifact[dep]("domains/cs/net/rules/net-proto.rofl", rofl).
 artifact[dep]("domains/cs/net/rules/net-tls.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/docs/index.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-ambient.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-attrs.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-callgraph.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-concat.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-controlflow.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-dataflow.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-effects.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-env-api.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-env.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-globals.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-host.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-model.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-modules.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-phrases.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-resolve.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-structure.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-surface.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/js-vocabulary.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/docs/phrases.rofl.md", md).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-attrs.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-callgraph.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-cost.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-effects.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-env.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-globals.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-host-surface.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-host.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-lib-surface.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-modules.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-phrases.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/js-resolve.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/all.oxc.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/all.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/lifecycle/clean/server.js", ts).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/lifecycle/forgetful/main.js", ts).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/lifecycle/leaky/server.js", ts).
-artifact[dep]("domains/cs/software/code/lang/js/fixtures/lifecycle/overwrites/a.js", ts).
-artifact[dep]("domains/cs/software/code/lang/js/js.files", other).
-artifact[dep]("domains/cs/software/code/lang/js/library.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/lifecycle-host.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/lifecycle.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/oxc-audit.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/oxc-roles.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/oxc-to-code.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/oxc.files", other).
-artifact[dep]("domains/cs/software/code/lang/js/roles-oxc.files", other).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-ambient.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-attrs.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-callgraph.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-concat.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-controlflow.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-dataflow.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-effects.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-env-api.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-env.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-globals.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-host.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-model.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-modules.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-resolve.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-structure.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-surface.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/rules/js-vocabulary.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/columns.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/host_facts.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/host_lib.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/js_resolve.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.lock", other).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.toml", toml).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_scan/src/lib.rs", rs).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_scan/src/main.rs", rs).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_scan/src/wasm.rs", rs).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/js/scanner/ts_lib.ts", ts).
-artifact[dep]("domains/cs/software/code/lang/rust/calls.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/effects.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/flow.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/guards.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/library.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/names.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/qname.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/rs-audit.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/rs-roles.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/rust.files", other).
-artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/Cargo.lock", other).
-artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/Cargo.toml", toml).
-artifact[dep]("domains/cs/software/code/lang/rust/scanner/rs_tree/src/main.rs", rs).
-artifact[dep]("domains/cs/software/code/lang/rust/strings.rofl", rofl).
-artifact[dep]("domains/cs/software/code/lang/rust/values.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/docs/index.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-ambient.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-attrs.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-callgraph.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-concat.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-controlflow.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-dataflow.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-effects.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-env-api.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-env.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-globals.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-host.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-model.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-modules.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-phrases.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-resolve.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-structure.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-surface.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-vocabulary.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/phrases.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/facts/js-attrs.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-callgraph.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-cost.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-effects.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-env.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-globals.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-host-surface.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-host.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-lib-surface.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-modules.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-phrases.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/js-resolve.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/facts/model-units.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/fixtures/all.oxc.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/fixtures/all.ts", ts).
+artifact[dep]("domains/cs/software/code/js/fixtures/lifecycle/clean/server.js", ts).
+artifact[dep]("domains/cs/software/code/js/fixtures/lifecycle/forgetful/main.js", ts).
+artifact[dep]("domains/cs/software/code/js/fixtures/lifecycle/leaky/server.js", ts).
+artifact[dep]("domains/cs/software/code/js/fixtures/lifecycle/overwrites/a.js", ts).
+artifact[dep]("domains/cs/software/code/js/js.files", other).
+artifact[dep]("domains/cs/software/code/js/library.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/lifecycle-host.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/lifecycle.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/oxc-audit.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/oxc-roles.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/oxc-to-code.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/oxc.files", other).
+artifact[dep]("domains/cs/software/code/js/roles-oxc.files", other).
+artifact[dep]("domains/cs/software/code/js/rules/js-ambient.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-attrs.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-callgraph.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-concat.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-controlflow.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-dataflow.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-effects.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-env-api.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-env.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-globals.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-host.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-model.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-modules.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-resolve.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-structure.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-surface.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-vocabulary.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/scanner/cli.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/columns.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/host_facts.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/host_lib.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/js_resolve.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_bin.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_code.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_inherit.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_scan/Cargo.lock", other).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml", toml).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_scan/src/lib.rs", rs).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_scan/src/main.rs", rs).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_scan/src/wasm.rs", rs).
+artifact[dep]("domains/cs/software/code/js/scanner/oxc_wasm.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/ts_lib.ts", ts).
+artifact[dep]("domains/cs/software/code/rust/calls.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/effects.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/flow.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/guards.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/library.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/names.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/qname.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/rs-audit.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/rs-roles.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/rust.files", other).
+artifact[dep]("domains/cs/software/code/rust/scanner/rs_tree/Cargo.lock", other).
+artifact[dep]("domains/cs/software/code/rust/scanner/rs_tree/Cargo.toml", toml).
+artifact[dep]("domains/cs/software/code/rust/scanner/rs_tree/src/main.rs", rs).
+artifact[dep]("domains/cs/software/code/rust/strings.rofl", rofl).
+artifact[dep]("domains/cs/software/code/rust/values.rofl", rofl).
 artifact[dep]("domains/cs/software/code/roles/library.rofl", rofl).
 artifact[dep]("domains/cs/software/code/roles/roles-audit.rofl", rofl).
 artifact[dep]("domains/cs/software/code/roles/roles.files", other).
@@ -2318,7 +2318,7 @@ edge[dep](".claude/skills/forecast-engine-change/SKILL.md", "models/engine/sols.
 edge[dep](".claude/skills/refine-plan/SKILL.md", "facts/findings.rofl", doc_ref).
 edge[dep](".claude/skills/refine-plan/SKILL.md", "models/engine/plan.rofl", doc_ref).
 edge[dep](".claude/skills/refine-plan/SKILL.md", "models/engine/profile.rofl", doc_ref).
-edge[dep](".github/workflows/ci.yml", "domains/cs/software/code/lang/js/scanner/cli.ts", ci_step).
+edge[dep](".github/workflows/ci.yml", "domains/cs/software/code/js/scanner/cli.ts", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:agg:breaks", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test", ci_step).
 edge[dep](".github/workflows/ci.yml", "playground/rust.ts", ci_step).
@@ -2342,7 +2342,7 @@ edge[dep]("adapters/sqlite-store.ts", "src/store.ts", reads_path).
 edge[dep]("adapters/sqlite-store.ts", "src/store.ts", ts_import).
 edge[dep]("adapters/sqlite-store.ts", "src/unify.ts", reads_path).
 edge[dep]("adapters/sqlite-store.ts", "src/unify.ts", ts_import).
-edge[dep]("boot.rofl", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", doc_ref).
+edge[dep]("boot.rofl", "domains/cs/software/code/js/rules/js-resolve.rofl", doc_ref).
 edge[dep]("boot.rofl", "facts/spec.rofl", doc_ref).
 edge[dep]("boot.rofl", "policy.rofl", doc_ref).
 edge[dep]("boot.rofl", "rules/findings.rofl", doc_ref).
@@ -2355,7 +2355,7 @@ edge[dep]("boot.rofl", "src/reflect.ts", doc_ref).
 edge[dep]("CLAUDE.md", "facts/findings.rofl", doc_ref).
 edge[dep]("CLAUDE.md", "facts/goldens.rofl", doc_ref).
 edge[dep]("docs/aggregates.md", "docs/roadmap.md", doc_ref).
-edge[dep]("docs/aggregates.md", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("docs/aggregates.md", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("docs/aggregates.md", "examples/checks/agg-budget-data.rofl", doc_ref).
 edge[dep]("docs/aggregates.md", "examples/checks/agg-count-safety-5-refused-two-aggregates.rofl", doc_ref).
 edge[dep]("docs/aggregates.md", "examples/checks/agg-holes-data.rofl", doc_ref).
@@ -2462,23 +2462,23 @@ edge[dep]("docs/choosing-perspectives.md", "rules/inquiry/epistemic.rofl", doc_r
 edge[dep]("docs/claims-outside-the-store.md", "boot.rofl", doc_ref).
 edge[dep]("docs/claims-outside-the-store.md", "docs/ledger-as-an-instrument.md", doc_ref).
 edge[dep]("docs/claims-outside-the-store.md", "docs/working-with-ledgers.md", doc_ref).
-edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", doc_ref).
-edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/js/rules/js-ambient.rofl", doc_ref).
+edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("docs/claims-outside-the-store.md", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("docs/claims-outside-the-store.md", "facts/findings.rofl", doc_ref).
 edge[dep]("docs/claims-outside-the-store.md", "facts/worklist.rofl", doc_ref).
 edge[dep]("docs/claims-outside-the-store.md", "scripts/witness_check.ts", doc_ref).
 edge[dep]("docs/cli.md", "boot.rofl", doc_ref).
 edge[dep]("docs/cli.md", "docs/npm.md", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/fixtures/all.ts", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/oxc-to-code.rofl", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/scanner/cli.ts", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/scanner/host_facts.ts", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/main.rs", doc_ref).
-edge[dep]("docs/cli.md", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/fixtures/all.ts", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/lifecycle-host.rofl", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/lifecycle.rofl", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/oxc-to-code.rofl", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/scanner/cli.ts", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/scanner/host_facts.ts", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/scanner/oxc_scan/src/main.rs", doc_ref).
+edge[dep]("docs/cli.md", "domains/cs/software/code/js/scanner/oxc_wasm.ts", doc_ref).
 edge[dep]("docs/cli.md", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("docs/cli.md", "examples/checks/scan-world.rofl", doc_ref).
 edge[dep]("docs/cli.md", "examples/parity/polyglot/net.rofl", doc_ref).
@@ -2555,7 +2555,7 @@ edge[dep]("docs/knobs.md", "docs/data-structures.md", doc_ref).
 edge[dep]("docs/knobs.md", "docs/demand-cones.md", doc_ref).
 edge[dep]("docs/knobs.md", "docs/optimising-a-world.md", doc_ref).
 edge[dep]("docs/knobs.md", "docs/port-surface.md", doc_ref).
-edge[dep]("docs/knobs.md", "domains/cs/software/code/lang/js/scanner/cli.ts", doc_ref).
+edge[dep]("docs/knobs.md", "domains/cs/software/code/js/scanner/cli.ts", doc_ref).
 edge[dep]("docs/knobs.md", "examples/ring1/conform.ts", doc_ref).
 edge[dep]("docs/knobs.md", "facts/checks.rofl", doc_ref).
 edge[dep]("docs/knobs.md", "facts/commands.rofl", doc_ref).
@@ -2626,7 +2626,7 @@ edge[dep]("docs/md-world.md", "docs/roadmap.md", doc_ref).
 edge[dep]("docs/md-world.md", "docs/sentence-form.md", doc_ref).
 edge[dep]("docs/md-world.md", "examples/notebook/spat.rofl.md", doc_ref).
 edge[dep]("docs/md-world.md", "examples/review.rofl.md", doc_ref).
-edge[dep]("docs/modelling-a-language.md", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
+edge[dep]("docs/modelling-a-language.md", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
 edge[dep]("docs/modelling-a-language.md", "package.json", doc_ref).
 edge[dep]("docs/modelling-a-language.md", "rules/agg.rofl", doc_ref).
 edge[dep]("docs/normalisation-and-profiling.md", "boot.rofl", doc_ref).
@@ -2641,7 +2641,7 @@ edge[dep]("docs/npm.md", "scripts/release_publish.sh", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "CLAUDE.md", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "docs/data-structures.md", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "docs/demand-cones.md", doc_ref).
-edge[dep]("docs/optimising-a-world.md", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("docs/optimising-a-world.md", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "examples/checks/asks.rofl", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "examples/shapes/shapes.rofl", doc_ref).
 edge[dep]("docs/optimising-a-world.md", "facts/cost-shapes.rofl", doc_ref).
@@ -2696,8 +2696,8 @@ edge[dep]("docs/releases/1.5.md", "scripts/addcheck.ts", doc_ref).
 edge[dep]("docs/releases/1.5.md", "scripts/npm_oidc.ts", doc_ref).
 edge[dep]("docs/releases/1.5.md", "scripts/release_publish.sh", doc_ref).
 edge[dep]("docs/releases/1.6.md", ".claude/skills/refine-plan/SKILL.md", doc_ref).
-edge[dep]("docs/releases/1.6.md", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
-edge[dep]("docs/releases/1.6.md", "domains/cs/software/code/lang/js/oxc-to-code.rofl", doc_ref).
+edge[dep]("docs/releases/1.6.md", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
+edge[dep]("docs/releases/1.6.md", "domains/cs/software/code/js/oxc-to-code.rofl", doc_ref).
 edge[dep]("docs/releases/1.6.md", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("docs/releases/1.6.md", "models/engine/blast.rofl.md", doc_ref).
 edge[dep]("docs/releases/1.6.md", "models/engine/parts.rofl.md", doc_ref).
@@ -2712,7 +2712,7 @@ edge[dep]("docs/releases/1.7.md", "models/engine/intent.rofl", doc_ref).
 edge[dep]("docs/releases/1.7.md", "models/process/ci/gate.rofl", doc_ref).
 edge[dep]("docs/releases/1.7.md", "models/product/forms.rofl", doc_ref).
 edge[dep]("docs/releases/1.7.md", "models/product/vocab.rofl", doc_ref).
-edge[dep]("docs/releases/1.8.md", "domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", doc_ref).
+edge[dep]("docs/releases/1.8.md", "domains/cs/software/code/js/scanner/oxc_inherit.ts", doc_ref).
 edge[dep]("docs/renderers-appendix.md", "docs/renderers.md", doc_ref).
 edge[dep]("docs/renderers.md", "docs/renderers-appendix.md", doc_ref).
 edge[dep]("docs/renderers.md", "docs/sentence-form.md", doc_ref).
@@ -2720,7 +2720,7 @@ edge[dep]("docs/renderers.md", "examples/review.rofl.md", doc_ref).
 edge[dep]("docs/renderers.md", "examples/tutorial/2-paint-shop.rofl.md", doc_ref).
 edge[dep]("docs/renderers.md", "notebook/draw.ts", doc_ref).
 edge[dep]("docs/renderers.md", "src/say.ts", doc_ref).
-edge[dep]("docs/rings/boot.rofl.md", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", doc_ref).
+edge[dep]("docs/rings/boot.rofl.md", "domains/cs/software/code/js/rules/js-resolve.rofl", doc_ref).
 edge[dep]("docs/rings/boot.rofl.md", "facts/spec.rofl", doc_ref).
 edge[dep]("docs/rings/boot.rofl.md", "policy.rofl", doc_ref).
 edge[dep]("docs/rings/boot.rofl.md", "rules/findings.rofl", doc_ref).
@@ -2750,9 +2750,9 @@ edge[dep]("docs/rings/strata.rofl.md", "src/aggeval.ts", doc_ref).
 edge[dep]("docs/roadmap.md", "docs/aggregates.md", doc_ref).
 edge[dep]("docs/roadmap.md", "docs/md-world.md", doc_ref).
 edge[dep]("docs/roadmap.md", "docs/sentence-form.md", doc_ref).
-edge[dep]("docs/roadmap.md", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", doc_ref).
-edge[dep]("docs/roadmap.md", "domains/cs/software/code/lang/js/rules/js-concat.rofl", doc_ref).
-edge[dep]("docs/roadmap.md", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("docs/roadmap.md", "domains/cs/software/code/js/facts/js-phrases.rofl", doc_ref).
+edge[dep]("docs/roadmap.md", "domains/cs/software/code/js/rules/js-concat.rofl", doc_ref).
+edge[dep]("docs/roadmap.md", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("docs/roadmap.md", "examples/linter/linter.rofl", doc_ref).
 edge[dep]("docs/roadmap.md", "examples/review.rofl.md", doc_ref).
 edge[dep]("docs/roadmap.md", "facts/agg.rofl", doc_ref).
@@ -2772,9 +2772,9 @@ edge[dep]("docs/schemas.md", "visual/viewpoints.rofl.md", doc_ref).
 edge[dep]("docs/schemas.md", "vscode/visual/pic-dialects.ts", doc_ref).
 edge[dep]("docs/schemas.md", "vscode/visual/schema.ts", doc_ref).
 edge[dep]("docs/sentence-form.md", "docs/roadmap.md", doc_ref).
-edge[dep]("docs/sentence-form.md", "domains/cs/software/code/lang/js/docs/index.md", doc_ref).
-edge[dep]("docs/sentence-form.md", "domains/cs/software/code/lang/js/docs/js-dataflow.rofl.md", doc_ref).
-edge[dep]("docs/sentence-form.md", "domains/cs/software/code/lang/js/docs/js-structure.rofl.md", doc_ref).
+edge[dep]("docs/sentence-form.md", "domains/cs/software/code/js/docs/index.md", doc_ref).
+edge[dep]("docs/sentence-form.md", "domains/cs/software/code/js/docs/js-dataflow.rofl.md", doc_ref).
+edge[dep]("docs/sentence-form.md", "domains/cs/software/code/js/docs/js-structure.rofl.md", doc_ref).
 edge[dep]("docs/sentence-form.md", "examples/sentence/sentence.rofl", doc_ref).
 edge[dep]("docs/sentence-form.md", "examples/sentence/sentence.ts", doc_ref).
 edge[dep]("docs/sentence-form.md", "examples/sentence/vocabulary.rofl", doc_ref).
@@ -2807,53 +2807,53 @@ edge[dep]("docs/working-with-ledgers.md", "docs/choosing-perspectives.md", doc_r
 edge[dep]("docs/working-with-ledgers.md", "docs/failure-modes.md", doc_ref).
 edge[dep]("docs/working-with-ledgers.md", "docs/ledger-as-an-instrument.md", doc_ref).
 edge[dep]("docs/working-with-ledgers.md", "docs/three-valued-answers.md", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/js-effects.rofl", "runtime/report.ts", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/js-modules.rofl", "package.json", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-attrs.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-effects.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-globals.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-host-surface.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-host.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-lib-surface.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/facts/js-modules.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-concat.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-host.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-structure.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/lang/js/rules/js-surface.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/facts/model-units.rofl", "domains/cs/software/code/roles/roles.rofl", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/fixtures/all.oxc.rofl", "domains/cs/software/code/lang/js/fixtures/all.ts", doc_ref).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/columns.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/columns.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "playground/host.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "src/parser.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/cli.ts", "src/parser.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/columns.ts", "src/parser.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/columns.ts", "src/parser.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/host_lib.ts", "package.json", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/js_resolve.ts", "package.json", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_bin.ts", "domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.toml", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_bin.ts", "npm/platform.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_bin.ts", "npm/platform.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_code.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", reads_path).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_code.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ts_import).
-edge[dep]("domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", "domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.toml", reads_path).
+edge[dep]("domains/cs/software/code/js/facts/js-effects.rofl", "runtime/report.ts", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/js-modules.rofl", "package.json", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-attrs.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-callgraph.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-effects.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-globals.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-host-surface.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-host.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-lib-surface.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/facts/js-modules.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-ambient.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-attrs.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-concat.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-host.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-structure.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-surface.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/roles/roles.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/fixtures/all.oxc.rofl", "domains/cs/software/code/js/fixtures/all.ts", doc_ref).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/columns.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/columns.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/host_facts.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/host_facts.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/oxc_inherit.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/oxc_inherit.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "playground/host.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "src/parser.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "src/parser.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/columns.ts", "src/parser.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/columns.ts", "src/parser.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/host_lib.ts", "package.json", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/js_resolve.ts", "package.json", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_bin.ts", "domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_bin.ts", "npm/platform.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_bin.ts", "npm/platform.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_code.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_code.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/oxc_wasm.ts", "domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml", reads_path).
 edge[dep]("examples/aka/demo.ts", "boot.rofl", reads_path).
 edge[dep]("examples/aka/demo.ts", "runtime/semirings.ts", reads_path).
 edge[dep]("examples/aka/demo.ts", "runtime/semirings.ts", ts_import).
@@ -2926,7 +2926,7 @@ edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/term.rs", doc
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/volume.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/watch.rs", doc_ref).
 edge[dep]("examples/checks/agg-prose-census.rofl", "docs/roadmap.md", doc_ref).
-edge[dep]("examples/checks/agg-prose-census.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("examples/checks/agg-prose-census.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("examples/checks/agg-prose-census.rofl", "examples/aka/aka.rofl", doc_ref).
 edge[dep]("examples/checks/agg-prose-census.rofl", "examples/aka/README.md", doc_ref).
 edge[dep]("examples/checks/agg-prose-census.rofl", "examples/blam/blam.rofl", doc_ref).
@@ -2959,7 +2959,7 @@ edge[dep]("examples/checks/concat-facts.rofl", "examples/concat/src/mypath.ts", 
 edge[dep]("examples/checks/feature-behaviour-toy.rofl", "examples/sensors.rofl", doc_ref).
 edge[dep]("examples/checks/feature-behaviour-toy.rofl", "facts/findings.rofl", doc_ref).
 edge[dep]("examples/checks/gates-rs-facts.rofl", "examples/checks/gates-rs/src/lib.rs", doc_ref).
-edge[dep]("examples/checks/operators.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("examples/checks/operators.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("examples/checks/operators.rofl", "src/api.ts", doc_ref).
 edge[dep]("examples/checks/product-facts.rofl", "CLAUDE.md", doc_ref).
 edge[dep]("examples/checks/product-facts.rofl", "docs/cli.md", doc_ref).
@@ -3156,7 +3156,7 @@ edge[dep]("examples/jopa/README.md", "examples/jopa/jopa.rofl", doc_ref).
 edge[dep]("examples/jopa/README.md", "runtime/semirings.ts", doc_ref).
 edge[dep]("examples/jopa/README.md", "src/semiring.ts", doc_ref).
 edge[dep]("examples/life/README.md", "examples/life/life.rofl", doc_ref).
-edge[dep]("examples/linter/README.md", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("examples/linter/README.md", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("examples/linter/README.md", "examples/checks/agg-linter-demo-check.rofl", doc_ref).
 edge[dep]("examples/linter/README.md", "examples/linter/corpus-boot-heads.rofl", doc_ref).
 edge[dep]("examples/linter/README.md", "examples/linter/corpus-dataflow.rofl", doc_ref).
@@ -3224,8 +3224,8 @@ edge[dep]("examples/notebook/assume.rofl.md", "examples/notebook/assume/src/plat
 edge[dep]("examples/notebook/cjs/index.js", "examples/notebook/cjs/package.json", reads_path).
 edge[dep]("examples/notebook/cjs/index.js", "examples/notebook/cjs/package.json", ts_import).
 edge[dep]("examples/notebook/cli_exits.NOTES.md", "CLAUDE.md", doc_ref).
-edge[dep]("examples/notebook/cli_exits.NOTES.md", "domains/cs/software/code/lang/js/docs/index.md", doc_ref).
-edge[dep]("examples/notebook/cli_exits.NOTES.md", "domains/cs/software/code/lang/js/docs/js-effects.rofl.md", doc_ref).
+edge[dep]("examples/notebook/cli_exits.NOTES.md", "domains/cs/software/code/js/docs/index.md", doc_ref).
+edge[dep]("examples/notebook/cli_exits.NOTES.md", "domains/cs/software/code/js/docs/js-effects.rofl.md", doc_ref).
 edge[dep]("examples/notebook/cli_exits.NOTES.md", "examples/notebook/cli_exits.rofl.md", doc_ref).
 edge[dep]("examples/notebook/cli_exits.NOTES.md", "examples/notebook/self.rofl.md", doc_ref).
 edge[dep]("examples/notebook/cli_exits.NOTES.md", "examples/notebook/small.rofl.md", doc_ref).
@@ -3284,53 +3284,53 @@ edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/net/rules/net-host.
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/net/rules/net-http.rofl", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/net/rules/net-proto.rofl", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/net/rules/net-tls.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-effects.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-env.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-globals.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-host.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-modules.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/facts/model-units.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/library.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/oxc-to-code.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-concat.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-env.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-host.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-structure.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-surface.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/rules/js-vocabulary.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/cli.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/host_facts.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/host_lib.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/js_resolve.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/lib.rs", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/main.rs", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/wasm.rs", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/js/scanner/ts_lib.ts", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/calls.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/effects.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/guards.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/rs-roles.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/scanner/rs_tree/src/main.rs", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/strings.rofl", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/lang/rust/values.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-callgraph.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-effects.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-env.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-globals.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-host.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-modules.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/js-phrases.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/facts/model-units.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/library.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/lifecycle-host.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/lifecycle.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/oxc-to-code.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-ambient.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-attrs.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-concat.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-env.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-host.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-resolve.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-structure.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-surface.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/rules/js-vocabulary.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/cli.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/host_facts.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/host_lib.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/js_resolve.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_code.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_inherit.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/lib.rs", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/main.rs", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/wasm.rs", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/oxc_wasm.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/js/scanner/ts_lib.ts", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/calls.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/effects.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/guards.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/rs-roles.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/strings.rofl", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/rust/values.rofl", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/web/js/rules/express.rofl", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "domains/cs/software/web/js/rules/fetch.rofl", doc_ref).
@@ -4143,8 +4143,8 @@ edge[dep]("examples/scan/src/lib/greet.js", "examples/scan/src/lib/shout.js", ts
 edge[dep]("examples/scan/src/main.js", "examples/scan/src/lib/greet.js", reads_path).
 edge[dep]("examples/scan/src/main.js", "examples/scan/src/lib/greet.js", ts_import).
 edge[dep]("examples/sentence/README.md", "docs/sentence-form.md", doc_ref).
-edge[dep]("examples/sentence/README.md", "domains/cs/software/code/lang/js/docs/js-dataflow.rofl.md", doc_ref).
-edge[dep]("examples/sentence/README.md", "domains/cs/software/code/lang/js/docs/js-structure.rofl.md", doc_ref).
+edge[dep]("examples/sentence/README.md", "domains/cs/software/code/js/docs/js-dataflow.rofl.md", doc_ref).
+edge[dep]("examples/sentence/README.md", "domains/cs/software/code/js/docs/js-structure.rofl.md", doc_ref).
 edge[dep]("examples/sentence/README.md", "examples/ring1/demo.ts", doc_ref).
 edge[dep]("examples/sentence/README.md", "examples/sentence/sentence.rofl", doc_ref).
 edge[dep]("examples/sentence/README.md", "examples/sentence/sentence.ts", doc_ref).
@@ -4395,7 +4395,7 @@ edge[dep]("examples/yak/README.md", "scripts/text_check.ts", doc_ref).
 edge[dep]("examples/yak/README.md", "src/semiring.ts", doc_ref).
 edge[dep]("examples/yak/README.md", "src/store.ts", doc_ref).
 edge[dep]("facts/agg.rofl", "docs/roadmap.md", doc_ref).
-edge[dep]("facts/agg.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("facts/agg.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("facts/agg.rofl", "examples/aka/aka.rofl", doc_ref).
 edge[dep]("facts/agg.rofl", "examples/aka/README.md", doc_ref).
 edge[dep]("facts/agg.rofl", "examples/blam/blam.rofl", doc_ref).
@@ -4423,12 +4423,12 @@ edge[dep]("facts/agg.rofl", "rules/worklist.rofl", doc_ref).
 edge[dep]("facts/agg.rofl", "runtime/semirings.ts", doc_ref).
 edge[dep]("facts/agg.rofl", "scripts/lint.ts", doc_ref).
 edge[dep]("facts/agg.rofl", "START.md", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-env.rofl", doc_ref).
-edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-env.rofl", doc_ref).
+edge[dep]("facts/ast-within-readers.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-access.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-addr.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-dns.rofl", doc_ref).
@@ -4437,42 +4437,42 @@ edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-host.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-http.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-proto.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/net/rules/net-tls.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-attrs.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-effects.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-globals.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-host-surface.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-host.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-lib-surface.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/js-modules.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/facts/model-units.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/fixtures/all.oxc.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/oxc-audit.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-concat.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-host.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-structure.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/js/rules/js-surface.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/calls.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/effects.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/flow.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/guards.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/names.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/qname.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/rs-roles.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/strings.rofl", doc_ref).
-edge[dep]("facts/checks.rofl", "domains/cs/software/code/lang/rust/values.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-attrs.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-effects.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-globals.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-host-surface.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-host.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-lib-surface.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/js-modules.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/facts/model-units.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/fixtures/all.oxc.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/lifecycle-host.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/lifecycle.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/oxc-audit.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-ambient.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-attrs.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-concat.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-host.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-structure.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-surface.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/calls.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/effects.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/flow.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/guards.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/names.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/qname.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/rs-roles.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/strings.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/rust/values.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/roles/roles-audit.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/web/js/rules/express.rofl", doc_ref).
@@ -5584,54 +5584,54 @@ edge[dep]("facts/findings.rofl", "domains/cs/net/rules/net-host.rofl", ledger_re
 edge[dep]("facts/findings.rofl", "domains/cs/net/rules/net-http.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/net/rules/net-proto.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/net/rules/net-tls.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-effects.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-env.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-globals.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-host.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-modules.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/facts/model-units.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/library.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/lifecycle-host.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/lifecycle.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/oxc-roles.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/oxc-to-code.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-concat.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-env.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-host.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-structure.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-surface.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/rules/js-vocabulary.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/cli.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/host_facts.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/host_lib.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/js_resolve.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_inherit.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/lib.rs", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/main.rs", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_scan/src/wasm.rs", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/js/scanner/ts_lib.ts", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/calls.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/effects.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/guards.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/names.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/rs-roles.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/scanner/rs_tree/src/main.rs", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/strings.rofl", ledger_ref).
-edge[dep]("facts/findings.rofl", "domains/cs/software/code/lang/rust/values.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-callgraph.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-effects.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-env.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-globals.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-host.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-modules.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/js-phrases.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/facts/model-units.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/library.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/lifecycle-host.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/lifecycle.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/oxc-roles.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/oxc-to-code.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-ambient.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-attrs.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-concat.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-env.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-host.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-model.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-resolve.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-structure.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-surface.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-vocabulary.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/cli.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/host_facts.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/host_lib.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/js_resolve.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_code.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_inherit.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/lib.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/main.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_scan/src/wasm.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/oxc_wasm.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/ts_lib.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/calls.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/effects.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/guards.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/names.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/rs-roles.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/strings.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/rust/values.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/roles/roles.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/web/js/rules/express.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/web/js/rules/fetch.rofl", ledger_ref).
@@ -6269,11 +6269,11 @@ edge[dep]("facts/layering.rofl", "safety.rofl", doc_ref).
 edge[dep]("facts/layering.rofl", "src/api.ts", doc_ref).
 edge[dep]("facts/layering.rofl", "src/store.ts", doc_ref).
 edge[dep]("facts/permission-inventory.rofl", "boot.rofl", doc_ref).
-edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/lang/js/facts/js-resolve.rofl", doc_ref).
-edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
-edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", doc_ref).
-edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", doc_ref).
+edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/js/facts/js-resolve.rofl", doc_ref).
+edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
+edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
+edge[dep]("facts/permission-inventory.rofl", "domains/cs/software/code/js/rules/js-resolve.rofl", doc_ref).
 edge[dep]("facts/permission-inventory.rofl", "examples/aka/demo.ts", doc_ref).
 edge[dep]("facts/permission-inventory.rofl", "examples/goof/demo.ts", doc_ref).
 edge[dep]("facts/permission-inventory.rofl", "examples/jopa/demo.ts", doc_ref).
@@ -6440,34 +6440,34 @@ edge[dep]("facts/stage-plan.rofl", "notebook/model.ts", doc_ref).
 edge[dep]("facts/stage-plan.rofl", "vscode/visual/panel.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "facts/worlds.rofl", doc_ref).
 edge[dep]("facts/worlds.rofl", "boot.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-attrs.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-cost.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-effects.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-env.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-globals.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-host-surface.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-host.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-lib-surface.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-modules.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/facts/js-resolve.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-concat.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-effects.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-env-api.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-env.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-globals.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-host.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-model.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-modules.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-resolve.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-structure.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-surface.rofl", doc_ref).
-edge[dep]("facts/worlds.rofl", "domains/cs/software/code/lang/js/rules/js-vocabulary.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-attrs.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-cost.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-effects.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-env.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-globals.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-host-surface.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-host.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-lib-surface.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-modules.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/facts/js-resolve.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-ambient.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-attrs.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-callgraph.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-concat.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-env-api.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-env.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-globals.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-host.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-model.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-resolve.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-structure.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-surface.rofl", doc_ref).
+edge[dep]("facts/worlds.rofl", "domains/cs/software/code/js/rules/js-vocabulary.rofl", doc_ref).
 edge[dep]("facts/worlds.rofl", "facts/findings.rofl", doc_ref).
 edge[dep]("facts/worlds.rofl", "facts/refactoring.rofl", doc_ref).
 edge[dep]("facts/worlds.rofl", "facts/worklist.rofl", doc_ref).
@@ -6586,9 +6586,9 @@ edge[dep]("lsp/test.ts", "docs/rings/boot.rofl.md", reads_path).
 edge[dep]("lsp/test.ts", "docs/rings/host.rofl.md", reads_path).
 edge[dep]("lsp/test.ts", "docs/rings/ring1.rofl.md", reads_path).
 edge[dep]("lsp/test.ts", "docs/rings/safety.rofl.md", reads_path).
-edge[dep]("lsp/test.ts", "domains/cs/software/code/lang/js/docs/js-attrs.rofl.md", reads_path).
-edge[dep]("lsp/test.ts", "domains/cs/software/code/lang/js/docs/js-phrases.rofl.md", reads_path).
-edge[dep]("lsp/test.ts", "domains/cs/software/code/lang/js/docs/js-vocabulary.rofl.md", reads_path).
+edge[dep]("lsp/test.ts", "domains/cs/software/code/js/docs/js-attrs.rofl.md", reads_path).
+edge[dep]("lsp/test.ts", "domains/cs/software/code/js/docs/js-phrases.rofl.md", reads_path).
+edge[dep]("lsp/test.ts", "domains/cs/software/code/js/docs/js-vocabulary.rofl.md", reads_path).
 edge[dep]("lsp/test.ts", "examples/checks/agg-int-range-literal.rofl", reads_path).
 edge[dep]("lsp/test.ts", "examples/checks/async-refused.rofl", reads_path).
 edge[dep]("lsp/test.ts", "examples/checks/not-as-a-name.rofl", reads_path).
@@ -6612,7 +6612,7 @@ edge[dep]("models/product/rofl.rofl", "CLAUDE.md", doc_ref).
 edge[dep]("models/product/rofl.rofl", "docs/cli.md", doc_ref).
 edge[dep]("models/product/rofl.rofl", "docs/knobs.md", doc_ref).
 edge[dep]("models/product/rofl.rofl", "README.md", doc_ref).
-edge[dep]("models/product/vocab.rofl", "domains/cs/software/code/lang/rust/calls.rofl", doc_ref).
+edge[dep]("models/product/vocab.rofl", "domains/cs/software/code/rust/calls.rofl", doc_ref).
 edge[dep]("models/product/vocab.rofl", "models/engine/feature-diff.rofl", doc_ref).
 edge[dep]("models/product/vocab.rofl", "models/engine/features.rofl", doc_ref).
 edge[dep]("models/product/vocab.rofl", "models/engine/intent-read.rofl", doc_ref).
@@ -6687,31 +6687,31 @@ edge[dep]("notebook/draw-time.ts", "notebook/draw.ts", ts_import).
 edge[dep]("notebook/draw.ts", "notebook/icons.ts", reads_path).
 edge[dep]("notebook/draw.ts", "notebook/icons.ts", ts_import).
 edge[dep]("notebook/front.ts", "boot.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-attrs.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-effects.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-globals.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-host-surface.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-host.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-lib-surface.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-modules.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/facts/model-units.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/oxc-roles.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/oxc-to-code.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-ambient.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-attrs.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-concat.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-effects.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-globals.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-host.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-model.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-modules.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-structure.rofl", reads_path).
-edge[dep]("notebook/front.ts", "domains/cs/software/code/lang/js/rules/js-surface.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-attrs.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-callgraph.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-effects.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-globals.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-host-surface.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-host.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-lib-surface.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-modules.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/js-phrases.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/facts/model-units.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/oxc-roles.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/oxc-to-code.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-ambient.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-attrs.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-callgraph.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-concat.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-controlflow.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-dataflow.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-effects.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-globals.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-host.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-model.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-modules.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-structure.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-surface.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/roles/roles.rofl", reads_path).
 edge[dep]("notebook/front.ts", "facts/kernel-phrases.rofl", reads_path).
 edge[dep]("notebook/front.ts", "facts/phrases.rofl", reads_path).
@@ -6798,7 +6798,7 @@ edge[dep]("npm:portcorpus", "scripts/port_corpus.ts", npm_script).
 edge[dep]("npm:published-diff", "scripts/published_diff.ts", npm_script).
 edge[dep]("npm:read", "scripts/read.ts", npm_script).
 edge[dep]("npm:refine", "scripts/refine.ts", npm_script).
-edge[dep]("npm:render:js", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", npm_script).
+edge[dep]("npm:render:js", "domains/cs/software/code/js/facts/js-phrases.rofl", npm_script).
 edge[dep]("npm:render:js", "facts/phrases.rofl", npm_script).
 edge[dep]("npm:render:rings", "boot.rofl", npm_script).
 edge[dep]("npm:render:rings", "examples/ring1/charclass.rofl", npm_script).
@@ -6817,7 +6817,7 @@ edge[dep]("npm:rofllint", "scanners/rofl_lint.ts", npm_script).
 edge[dep]("npm:roundbytes", "scanners/round_bytes.ts", npm_script).
 edge[dep]("npm:ruleshape", "scanners/rule_shape_report.ts", npm_script).
 edge[dep]("npm:ruleshape", "scanners/rule_shape.ts", npm_script).
-edge[dep]("npm:scan", "domains/cs/software/code/lang/js/scanner/cli.ts", npm_script).
+edge[dep]("npm:scan", "domains/cs/software/code/js/scanner/cli.ts", npm_script).
 edge[dep]("npm:sentences", "scripts/sentences.ts", npm_script).
 edge[dep]("npm:speccheck", "scanners/spec.ts", npm_script).
 edge[dep]("npm:storetrace", "scanners/store_trace.ts", npm_script).
@@ -6866,7 +6866,7 @@ edge[dep]("npm:whyslow", "rules/parse-cost.rofl", npm_script).
 edge[dep]("npm:whyslow", "runtime/report.ts", npm_script).
 edge[dep]("npm:workbench", "scripts/workbench.ts", npm_script).
 edge[dep]("npm/platform.ts", "package.json", reads_path).
-edge[dep]("npm/rofl.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("npm/rofl.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("npm/rofl.ts", "npm/platform.ts", reads_path).
 edge[dep]("npm/rofl.ts", "npm/platform.ts", ts_import).
 edge[dep]("npm/rofl.ts", "package.json", reads_path).
@@ -6882,10 +6882,10 @@ edge[dep]("playground/fold.ts", "src/reflect.ts", reads_path).
 edge[dep]("playground/fold.ts", "src/reflect.ts", ts_import).
 edge[dep]("playground/fold.ts", "src/store.ts", reads_path).
 edge[dep]("playground/fold.ts", "src/store.ts", ts_import).
-edge[dep]("playground/host.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", reads_path).
-edge[dep]("playground/host.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", ts_import).
-edge[dep]("playground/host.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", reads_path).
-edge[dep]("playground/host.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ts_import).
+edge[dep]("playground/host.ts", "domains/cs/software/code/js/scanner/host_facts.ts", reads_path).
+edge[dep]("playground/host.ts", "domains/cs/software/code/js/scanner/host_facts.ts", ts_import).
+edge[dep]("playground/host.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", reads_path).
+edge[dep]("playground/host.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", ts_import).
 edge[dep]("playground/host.ts", "notebook/book.ts", reads_path).
 edge[dep]("playground/host.ts", "notebook/book.ts", ts_import).
 edge[dep]("playground/host.ts", "notebook/draw-proof.ts", reads_path).
@@ -6955,8 +6955,8 @@ edge[dep]("playground/rust.ts", "src/store.ts", reads_path).
 edge[dep]("playground/rust.ts", "src/store.ts", ts_import).
 edge[dep]("playground/rust.ts", "src/unify.ts", reads_path).
 edge[dep]("playground/rust.ts", "src/unify.ts", ts_import).
-edge[dep]("playground/worker.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", reads_path).
-edge[dep]("playground/worker.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ts_import).
+edge[dep]("playground/worker.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", reads_path).
+edge[dep]("playground/worker.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", ts_import).
 edge[dep]("playground/worker.ts", "playground/host.ts", reads_path).
 edge[dep]("playground/worker.ts", "playground/host.ts", ts_import).
 edge[dep]("policy.rofl", "examples/ring1/l1.dense.rofl", doc_ref).
@@ -6999,10 +6999,10 @@ edge[dep]("README.md", "docs/three-valued-answers.md", doc_ref).
 edge[dep]("README.md", "docs/time-and-continuity.md", doc_ref).
 edge[dep]("README.md", "docs/volumes-and-residency.md", doc_ref).
 edge[dep]("README.md", "docs/working-with-ledgers.md", doc_ref).
-edge[dep]("README.md", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", doc_ref).
-edge[dep]("README.md", "domains/cs/software/code/lang/js/lifecycle-host.rofl", doc_ref).
-edge[dep]("README.md", "domains/cs/software/code/lang/js/lifecycle.rofl", doc_ref).
-edge[dep]("README.md", "domains/cs/software/code/lang/js/oxc-roles.rofl", doc_ref).
+edge[dep]("README.md", "domains/cs/software/code/js/facts/js-phrases.rofl", doc_ref).
+edge[dep]("README.md", "domains/cs/software/code/js/lifecycle-host.rofl", doc_ref).
+edge[dep]("README.md", "domains/cs/software/code/js/lifecycle.rofl", doc_ref).
+edge[dep]("README.md", "domains/cs/software/code/js/oxc-roles.rofl", doc_ref).
 edge[dep]("README.md", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("README.md", "examples/checks/strata-boot-canon-check.rofl", doc_ref).
 edge[dep]("README.md", "examples/notebook/self.rofl.md", doc_ref).
@@ -7270,8 +7270,8 @@ edge[dep]("scanners/ring1_spangen.ts", "src/parser.ts", ts_import).
 edge[dep]("scanners/ring1_spangen.ts", "src/unify.ts", reads_path).
 edge[dep]("scanners/ring1_spangen.ts", "src/unify.ts", ts_import).
 edge[dep]("scanners/rofl_lint_report.ts", "boot.rofl", reads_path).
-edge[dep]("scanners/rofl_lint_report.ts", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", reads_path).
-edge[dep]("scanners/rofl_lint_report.ts", "domains/cs/software/code/lang/js/rules/js-effects.rofl", reads_path).
+edge[dep]("scanners/rofl_lint_report.ts", "domains/cs/software/code/js/rules/js-callgraph.rofl", reads_path).
+edge[dep]("scanners/rofl_lint_report.ts", "domains/cs/software/code/js/rules/js-effects.rofl", reads_path).
 edge[dep]("scanners/rofl_lint_report.ts", "facts/rofl-lint.rofl", reads_path).
 edge[dep]("scanners/rofl_lint_report.ts", "rules/rofl-lint.rofl", reads_path).
 edge[dep]("scanners/rofl_lint_report.ts", "src/api.ts", reads_path).
@@ -7335,16 +7335,16 @@ edge[dep]("scanners/store_trace.ts", "src/store.ts", ts_import).
 edge[dep]("scanners/store_trace.ts", "src/unify.ts", reads_path).
 edge[dep]("scanners/store_trace.ts", "src/unify.ts", ts_import).
 edge[dep]("scanners/volume_locality.ts", "boot.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/facts/js-callgraph.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/facts/js-modules.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-callgraph.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-controlflow.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-model.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-structure.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/rules/js-surface.rofl", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/facts/js-callgraph.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/facts/js-modules.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-callgraph.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-controlflow.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-dataflow.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-model.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-structure.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/rules/js-surface.rofl", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scanners/volume_locality.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scanners/volume_locality.ts", "src/api.ts", reads_path).
 edge[dep]("scanners/volume_locality.ts", "src/api.ts", ts_import).
 edge[dep]("scripts/addcheck.ts", "boot.rofl", reads_path).
@@ -7359,7 +7359,7 @@ edge[dep]("scripts/addcheck.ts", "src/parser.ts", ts_import).
 edge[dep]("scripts/addcheck.ts", "src/scc.ts", reads_path).
 edge[dep]("scripts/addcheck.ts", "src/scc.ts", ts_import).
 edge[dep]("scripts/agg_breaks.ts", "boot.rofl", generates).
-edge[dep]("scripts/agg_breaks.ts", "domains/cs/software/code/lang/js/rules/js-concat.rofl", reads_path).
+edge[dep]("scripts/agg_breaks.ts", "domains/cs/software/code/js/rules/js-concat.rofl", reads_path).
 edge[dep]("scripts/agg_breaks.ts", "examples/checks/agg-breaks-census.rofl", reads_path).
 edge[dep]("scripts/agg_breaks.ts", "examples/ring1/ring1.rofl", reads_path).
 edge[dep]("scripts/agg_breaks.ts", "facts/agg.rofl", reads_path).
@@ -7462,8 +7462,8 @@ edge[dep]("scripts/derivations.ts", "src/api.ts", reads_path).
 edge[dep]("scripts/derivations.ts", "src/api.ts", ts_import).
 edge[dep]("scripts/derivations.ts", "src/store.ts", reads_path).
 edge[dep]("scripts/derivations.ts", "src/store.ts", ts_import).
-edge[dep]("scripts/dist.ts", "domains/cs/software/code/lang/js/library.rofl", reads_path).
-edge[dep]("scripts/dist.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/dist.ts", "domains/cs/software/code/js/library.rofl", reads_path).
+edge[dep]("scripts/dist.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("scripts/dist.ts", "domains/cs/software/code/roles/library.rofl", reads_path).
 edge[dep]("scripts/dist.ts", "examples/notebook/review.rofl.md", reads_path).
 edge[dep]("scripts/dist.ts", "examples/notebook/small.js", reads_path).
@@ -7495,7 +7495,7 @@ edge[dep]("scripts/dist.ts", "vscode/extension.ts", reads_path).
 edge[dep]("scripts/dist.ts", "vscode/lsp.ts", reads_path).
 edge[dep]("scripts/dist.ts", "vscode/package.json", reads_path).
 edge[dep]("scripts/dist.ts", "vscode/worker.ts", reads_path).
-edge[dep]("scripts/edit_waves.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/edit_waves.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("scripts/english_check.ts", "examples/visual/shipping-decision.rofl.md", reads_path).
 edge[dep]("scripts/english_check.ts", "facts/phrases.rofl", reads_path).
 edge[dep]("scripts/english_check.ts", "notebook/book.ts", reads_path).
@@ -7550,7 +7550,7 @@ edge[dep]("scripts/goldens.ts", "src/unify.ts", ts_import).
 edge[dep]("scripts/guide_site.ts", "scripts/emit.ts", reads_path).
 edge[dep]("scripts/guide_site.ts", "scripts/emit.ts", ts_import).
 edge[dep]("scripts/guide_site.ts", "vscode/visual/pictures.ts", reads_path).
-edge[dep]("scripts/guide.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/guide.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("scripts/guide.ts", "notebook/cli.ts", reads_path).
 edge[dep]("scripts/guide.ts", "notebook/draw-text.ts", reads_path).
 edge[dep]("scripts/guide.ts", "notebook/draw-text.ts", ts_import).
@@ -7560,8 +7560,8 @@ edge[dep]("scripts/guide.ts", "vscode/visual/picture.ts", reads_path).
 edge[dep]("scripts/guide.ts", "vscode/visual/picture.ts", ts_import).
 edge[dep]("scripts/guide.ts", "vscode/visual/pictures.ts", reads_path).
 edge[dep]("scripts/guide.ts", "vscode/visual/pictures.ts", ts_import).
-edge[dep]("scripts/ingest_by_delta.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", reads_path).
-edge[dep]("scripts/ingest_by_delta.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts_import).
+edge[dep]("scripts/ingest_by_delta.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
+edge[dep]("scripts/ingest_by_delta.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", ts_import).
 edge[dep]("scripts/ingest_by_delta.ts", "examples/vscode/side-effects.rofl", reads_path).
 edge[dep]("scripts/ingest_by_delta.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/ingest_by_delta.ts", "notebook/front.ts", ts_import).
@@ -7575,8 +7575,8 @@ edge[dep]("scripts/js_lab/hints.ts", "src/parser.ts", reads_path).
 edge[dep]("scripts/js_lab/hints.ts", "src/parser.ts", ts_import).
 edge[dep]("scripts/js_lab/hints.ts", "src/reflect.ts", reads_path).
 edge[dep]("scripts/js_lab/hints.ts", "src/reflect.ts", ts_import).
-edge[dep]("scripts/js_lab/magic.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scripts/js_lab/magic.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scripts/js_lab/magic.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scripts/js_lab/magic.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scripts/js_lab/magic.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/js_lab/magic.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/js_lab/magic.ts", "src/aggeval.ts", reads_path).
@@ -7589,9 +7589,9 @@ edge[dep]("scripts/js_lab/magic.ts", "src/reflect.ts", reads_path).
 edge[dep]("scripts/js_lab/magic.ts", "src/reflect.ts", ts_import).
 edge[dep]("scripts/js_lab/magic.ts", "src/unify.ts", reads_path).
 edge[dep]("scripts/js_lab/magic.ts", "src/unify.ts", ts_import).
-edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", reads_path).
-edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/js/facts/js-phrases.rofl", reads_path).
+edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scripts/js_lab/optloop.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scripts/js_lab/optloop.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/js_lab/optloop.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/js_lab/optloop.ts", "src/aggeval.ts", reads_path).
@@ -7606,15 +7606,15 @@ edge[dep]("scripts/js_lab/README.md", "scripts/js_lab/optloop.ts", doc_ref).
 edge[dep]("scripts/js_lab/README.md", "scripts/js_lab/sccexp.ts", doc_ref).
 edge[dep]("scripts/js_lab/README.md", "scripts/js_lab/stats.ts", doc_ref).
 edge[dep]("scripts/js_lab/README.md", "scripts/js_lab/tc.ts", doc_ref).
-edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", reads_path).
-edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/js/facts/js-phrases.rofl", reads_path).
+edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scripts/js_lab/sccexp.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scripts/js_lab/sccexp.ts", "src/aggeval.ts", reads_path).
 edge[dep]("scripts/js_lab/sccexp.ts", "src/aggeval.ts", ts_import).
 edge[dep]("scripts/js_lab/sccexp.ts", "src/api.ts", reads_path).
 edge[dep]("scripts/js_lab/sccexp.ts", "src/api.ts", ts_import).
-edge[dep]("scripts/js_lab/stats.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scripts/js_lab/stats.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scripts/js_lab/stats.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scripts/js_lab/stats.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scripts/js_lab/stats.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/js_lab/stats.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/js_lab/stats.ts", "src/aggeval.ts", reads_path).
@@ -7627,7 +7627,7 @@ edge[dep]("scripts/keep_check.ts", "scripts/keep.ts", reads_path).
 edge[dep]("scripts/keep_check.ts", "scripts/keep.ts", ts_import).
 edge[dep]("scripts/keep_check.ts", "scripts/md_world.ts", reads_path).
 edge[dep]("scripts/keep_check.ts", "scripts/md_world.ts", ts_import).
-edge[dep]("scripts/kept_delta_fixture.ts", "domains/cs/software/code/lang/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/kept_delta_fixture.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("scripts/lint.ts", "boot.rofl", reads_path).
 edge[dep]("scripts/lint.ts", "examples/linter/linter.rofl", reads_path).
 edge[dep]("scripts/lint.ts", "src/api.ts", reads_path).
@@ -7653,7 +7653,7 @@ edge[dep]("scripts/merge_train.ts", "scripts/goldens.ts", reads_path).
 edge[dep]("scripts/merge_train.ts", "scripts/goldens.ts", ts_import).
 edge[dep]("scripts/merge_train.ts", "src/api.ts", reads_path).
 edge[dep]("scripts/merge_train.ts", "src/api.ts", ts_import).
-edge[dep]("scripts/nb_check.ts", "domains/cs/software/code/lang/js/facts/js-phrases.rofl", reads_path).
+edge[dep]("scripts/nb_check.ts", "domains/cs/software/code/js/facts/js-phrases.rofl", reads_path).
 edge[dep]("scripts/nb_check.ts", "examples/notebook/cjs/cart.js", reads_path).
 edge[dep]("scripts/nb_check.ts", "examples/notebook/cjs/package.json", reads_path).
 edge[dep]("scripts/nb_check.ts", "examples/notebook/review.rofl.md", reads_path).
@@ -7728,8 +7728,8 @@ edge[dep]("scripts/parser_optional.ts", "package.json", reads_path).
 edge[dep]("scripts/parser_optional.ts", "src/reflect.ts", reads_path).
 edge[dep]("scripts/parser_optional.ts", "tsconfig.json", reads_path).
 edge[dep]("scripts/playground.ts", "boot.rofl", generates).
-edge[dep]("scripts/playground.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", reads_path).
-edge[dep]("scripts/playground.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", reads_path).
+edge[dep]("scripts/playground.ts", "domains/cs/software/code/js/scanner/host_facts.ts", reads_path).
+edge[dep]("scripts/playground.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", reads_path).
 edge[dep]("scripts/playground.ts", "examples/npc/sim.ts", reads_path).
 edge[dep]("scripts/playground.ts", "facts/phrases.rofl", generates).
 edge[dep]("scripts/playground.ts", "notebook/book.ts", reads_path).
@@ -7809,7 +7809,7 @@ edge[dep]("scripts/refine.ts", "scripts/keep.ts", reads_path).
 edge[dep]("scripts/refine.ts", "scripts/keep.ts", ts_import).
 edge[dep]("scripts/render_docs.ts", "boot.rofl", reads_path).
 edge[dep]("scripts/render_docs.ts", "CLAUDE.md", reads_path).
-edge[dep]("scripts/render_docs.ts", "domains/cs/software/code/lang/js/facts/model-units.rofl", reads_path).
+edge[dep]("scripts/render_docs.ts", "domains/cs/software/code/js/facts/model-units.rofl", reads_path).
 edge[dep]("scripts/render_docs.ts", "examples/checks/agg-tag-demo-data.rofl", reads_path).
 edge[dep]("scripts/render_docs.ts", "examples/checks/agg-tag-demo-host.rofl", reads_path).
 edge[dep]("scripts/render_docs.ts", "examples/checks/agg-tag-demo-plain.rofl", reads_path).
@@ -7875,16 +7875,16 @@ edge[dep]("scripts/sentences.ts", "src/reflect.ts", reads_path).
 edge[dep]("scripts/sentences.ts", "src/reflect.ts", ts_import).
 edge[dep]("scripts/sentences.ts", "src/unify.ts", reads_path).
 edge[dep]("scripts/sentences.ts", "src/unify.ts", ts_import).
-edge[dep]("scripts/stage_by_asks.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", reads_path).
-edge[dep]("scripts/stage_by_asks.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts_import).
+edge[dep]("scripts/stage_by_asks.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
+edge[dep]("scripts/stage_by_asks.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", ts_import).
 edge[dep]("scripts/stage_by_asks.ts", "examples/vscode/side-effects.rofl", reads_path).
 edge[dep]("scripts/stage_by_asks.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/stage_by_asks.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/stage_by_asks.ts", "runtime/port.ts", reads_path).
 edge[dep]("scripts/stage_by_asks.ts", "runtime/port.ts", ts_import).
 edge[dep]("scripts/stage_plan.ts", "boot.rofl", reads_path).
-edge[dep]("scripts/stage_plan.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", reads_path).
-edge[dep]("scripts/stage_plan.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts_import).
+edge[dep]("scripts/stage_plan.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
+edge[dep]("scripts/stage_plan.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", ts_import).
 edge[dep]("scripts/stage_plan.ts", "examples/vscode/side-effects.rofl", reads_path).
 edge[dep]("scripts/stage_plan.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/stage_plan.ts", "notebook/front.ts", ts_import).
@@ -7903,15 +7903,15 @@ edge[dep]("scripts/untyped.ts", "scripts/md_world.ts", reads_path).
 edge[dep]("scripts/untyped.ts", "scripts/md_world.ts", ts_import).
 edge[dep]("scripts/untyped.ts", "src/api.ts", reads_path).
 edge[dep]("scripts/untyped.ts", "src/api.ts", ts_import).
-edge[dep]("scripts/vscode_corpus.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", reads_path).
-edge[dep]("scripts/vscode_corpus.ts", "domains/cs/software/code/lang/js/scanner/host_facts.ts", ts_import).
+edge[dep]("scripts/vscode_corpus.ts", "domains/cs/software/code/js/scanner/host_facts.ts", reads_path).
+edge[dep]("scripts/vscode_corpus.ts", "domains/cs/software/code/js/scanner/host_facts.ts", ts_import).
 edge[dep]("scripts/vscode_curve.ts", "examples/vscode/side-effects.rofl", reads_path).
 edge[dep]("scripts/vscode_curve.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/vscode_curve.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/vscode_curve.ts", "runtime/port.ts", reads_path).
 edge[dep]("scripts/vscode_curve.ts", "runtime/port.ts", ts_import).
-edge[dep]("scripts/vscode_pieces.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", reads_path).
-edge[dep]("scripts/vscode_pieces.ts", "domains/cs/software/code/lang/js/scanner/oxc_bin.ts", ts_import).
+edge[dep]("scripts/vscode_pieces.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
+edge[dep]("scripts/vscode_pieces.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", ts_import).
 edge[dep]("scripts/vscode_pieces.ts", "examples/vscode/side-effects.rofl", reads_path).
 edge[dep]("scripts/vscode_pieces.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/vscode_pieces.ts", "notebook/front.ts", ts_import).
@@ -7939,8 +7939,8 @@ edge[dep]("scripts/whycheck.ts", "src/store.ts", ts_import).
 edge[dep]("scripts/whycheck.ts", "src/unify.ts", reads_path).
 edge[dep]("scripts/whycheck.ts", "src/unify.ts", ts_import).
 edge[dep]("scripts/witness_check.ts", "boot.rofl", reads_path).
-edge[dep]("scripts/witness_check.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", reads_path).
-edge[dep]("scripts/witness_check.ts", "domains/cs/software/code/lang/js/scanner/oxc_code.ts", ts_import).
+edge[dep]("scripts/witness_check.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", reads_path).
+edge[dep]("scripts/witness_check.ts", "domains/cs/software/code/js/scanner/oxc_code.ts", ts_import).
 edge[dep]("scripts/witness_check.ts", "facts/worlds.rofl", reads_path).
 edge[dep]("scripts/witness_check.ts", "rules/worlds.rofl", reads_path).
 edge[dep]("scripts/witness_check.ts", "src/api.ts", reads_path).
@@ -8389,8 +8389,8 @@ edge[dep]("workbench/bench.ts", "playground/host.ts", reads_path).
 edge[dep]("workbench/bench.ts", "playground/host.ts", ts_import).
 edge[dep]("workbench/bench.ts", "scripts/md_blocks.ts", reads_path).
 edge[dep]("workbench/bench.ts", "scripts/md_blocks.ts", ts_import).
-edge[dep]("workbench/page.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", reads_path).
-edge[dep]("workbench/page.ts", "domains/cs/software/code/lang/js/scanner/oxc_wasm.ts", ts_import).
+edge[dep]("workbench/page.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", reads_path).
+edge[dep]("workbench/page.ts", "domains/cs/software/code/js/scanner/oxc_wasm.ts", ts_import).
 edge[dep]("workbench/page.ts", "notebook/draw.ts", reads_path).
 edge[dep]("workbench/page.ts", "notebook/draw.ts", ts_import).
 edge[dep]("workbench/page.ts", "notebook/kernel.ts", reads_path).

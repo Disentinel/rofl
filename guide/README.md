@@ -55,7 +55,7 @@ what runs. They are published at
 ### 1.8 (23 November 2026)
 
 - **The JS model is called `@js`.** It is now a library with a folder and a
-  version of its own, `domains/cs/software/code/lang/js/`; write `@js` where 1.7 had
+  version of its own, `domains/cs/software/code/js/`; write `@js` where 1.7 had
   `@rules/js.files`. An engine older than the model needs refuses it and
   names both versions ([ASKING.md](ASKING.md#ask)).
 - **A why not over a large project is a table of files.** When the
