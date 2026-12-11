@@ -626,7 +626,10 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             s.eval.store.put(&h, rel, persp, &args, 0);
         }
     }
-    s.eval.cone = cone.map(|c| c.iter().map(|n| h.intern(n)).collect());
+    // mesh's own cone where it cut one; else the front end's, which left out what the asks do not reach
+    if let Some(c) = cone {
+        s.eval.cone = Some(c.iter().map(|n| h.intern(n)).collect());
+    }
     s.eval.h = h;
     (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
     s.eval.held = held.map(|mut h| {

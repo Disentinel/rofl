@@ -2927,7 +2927,8 @@ impl Eval {
             return Vec::new();
         }
         let v = &self.v;
-        let mut out = vec![v.unknown, v.shrug, v.explain_request];
+        // (and what the world asks of the outside: a round answers it, and the asked rules may read the answers)
+        let mut out = vec![v.unknown, v.shrug, v.explain_request, v.want, v.want_of, v.want_arg];
         if self.well_founded {
             out.push(v.stratum);
         }

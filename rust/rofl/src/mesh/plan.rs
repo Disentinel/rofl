@@ -1074,6 +1074,8 @@ impl Program {
         let mut need = vec![false; self.rels.len()];
         let mut extra: crate::mesh::HashSet<usize> = Default::default();
         let mut todo: Vec<usize> = ask.to_vec();
+        // what the world asks of the outside is answered in a round of its own, whose answers the asked rules may read
+        todo.extend(self.rels.iter().enumerate().filter(|(_, r)| ["want_key", "want_of", "want_arg"].contains(&r.name.split('[').next().unwrap_or(""))).map(|(i, _)| i));
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
                 continue;
