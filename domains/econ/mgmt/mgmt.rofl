@@ -4,7 +4,7 @@
 -- read is written into them from below, and each rule here is empty when the loop holds.
 --   ? gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)
---   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)
+--   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
 
 -- ======================================================================= WHAT IS WRITTEN
 -- by the owner (a decision each)
@@ -124,3 +124,28 @@ does(owes_knowledge, "write a finding: why the forecast missed").
 
 todo(Who, Rule, X, Do) :- owes(Who, Rule, X), does(Rule, Do).
 owed(Who, N)           :- owes(Who, _, _), N is count(R, X : owes(Who, R, X)).
+
+-- ======================================================================= WHICH ITEM FIRST
+-- an item waits while an item it rests on is open: no scanner, no bet and no stop over a measure the owner has not
+-- settled or targeted. An item's priority is how many items it unblocks; each role takes the top of what is ready,
+-- the first row among equals.
+rests_on(agent, open_question, M, owner, proposed, M)    :- owes(agent, open_question, M), owes(owner, proposed, M).
+rests_on(coordinator, unattended, M, owner, proposed, M) :- owes(coordinator, unattended, M), owes(owner, proposed, M).
+rests_on(coordinator, on_no_gap, B, owner, R, M)         :- owes(coordinator, on_no_gap, B), aims_at(B, I), measure(M, I, _), owes(owner, R, M).
+rests_on(thread, blind, B, owner, R, M)                  :- owes(thread, blind, B), aims_at(B, I), measure(M, I, _), owes(owner, R, M).
+
+waits(W, R, X)        :- rests_on(W, R, X, _, _, _).
+ready(W, R, X)        :- owes(W, R, X), not waits(W, R, X).
+-- an item lifts itself and every item resting on it: its priority is the count
+lifts(W, R, X, W, R, X)    :- ready(W, R, X).
+lifts(W, R, X, W2, R2, X2) :- ready(W, R, X), rests_on(W2, R2, X2, W, R, X).
+priority(W, R, X, P)  :- ready(W, R, X), P is count(W2, R2, X2 : lifts(W, R, X, W2, R2, X2)).
+best(W, P)            :- ready(W, _, _), P is max(Q : priority(W, _, _, Q)).
+next(W, R, X)         :- best(W, P), priority(W, R, X, P).
+
+-- what each role does with its next item
+acts(owner, "explain the context of the decision and offer options").
+acts(agent, "build what observes it, then write the observation").
+acts(coordinator, "start, aim, stop or pause a thread, within the cap").
+acts(thread, "write it into the bet: forecast, result, finding").
+next_intent(W, Do, R, X) :- next(W, R, X), acts(W, Do).
