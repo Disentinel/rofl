@@ -777,9 +777,9 @@ export const BREAKS: Break[] = [
   "id": "whynot_hole_empty",
   "what": "whynot reads a holed cell as an empty group",
   "expect": {
-   "agg_sugar_why": "sgy_leaked",
+   "agg_sugar_why": "sgy_missing",
    "agg_holistic_why": "why_text_leaked",
-   "agg_sum_why": "hole_read_as",
+   "agg_sum_why": "hole_text_missing",
    "agg_minmax_why": "why_hole_as_empty"
   }
  },
@@ -938,7 +938,6 @@ export const BREAKS: Break[] = [
   "id": "lattice_no_retire",
   "what": "a better value does not retire the fact it improves on",
   "expect": {
-   "agg_critpath_demo": "cpc_unsaid",
    "agg_lattice_witness": "alw_stale"
   }
  },

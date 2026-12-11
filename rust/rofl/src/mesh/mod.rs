@@ -82,6 +82,8 @@ static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(Non
 pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The world is evaluated again to say a why of a world that keeps no derivations (`sealed(provenance)`): this run keeps them.
+pub static WITNESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 /// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
 /// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
@@ -869,6 +871,12 @@ pub fn main(args: Vec<String>) {
             "--hand-state" => hand_state = true,
             // `--propose MIN`: the detection report over the rows, relations of at least MIN rows
             "--propose" => propose = args.next().and_then(|n| n.parse().ok()),
+            // a file refused ends the run (exit 2), as `rofl load` says it; `--door-json` says it as a JSON line too
+            "--door" => world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed),
+            "--door-json" => {
+                world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
+                world::JSON.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             "--state" => {
                 state = true;
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1401,7 +1409,7 @@ pub fn main(args: Vec<String>) {
                 || shrug::judged(&rules);
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -2926,7 +2934,9 @@ pub fn main(args: Vec<String>) {
     let cut = cut_by_wall(&prog);
     if hand {
         let rels = ask::rows(&prog, &results);
-        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
+        // (a view's rows are never stored: the session solves its rules' bodies over the rows)
+        let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
+        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
             let at = ask::places(&rels, &a);
             (q.clone(), a, at)
         })).collect();
@@ -2940,9 +2950,7 @@ pub fn main(args: Vec<String>) {
             let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
             let sets = kept_sets.lock().unwrap();
             let open = !prog.conflicts.lock().unwrap().is_empty();
-            let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-            unknown.extend(wn::shrugged(&prog, &sets));
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
                 let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
@@ -3003,6 +3011,16 @@ pub fn main(args: Vec<String>) {
             }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
+            // a view's question solved over the rows by the session
+            let views = s.eval.view_names();
+            let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split('(').next().unwrap_or("").trim())).cloned().collect();
+            if !asked.is_empty() && s.eval.held.is_none() {
+                let tags = why::TAGS.lock().unwrap().clone();
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags }));
+                let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
+                s.eval.held = None;
+                HANDED_ASK.lock().unwrap().extend(told);
+            }
             s.eval.steps = fired;
             // and whatever the session evaluates after holds the same walls
             if prog.budget > 0 {
@@ -3267,7 +3285,16 @@ pub fn main(args: Vec<String>) {
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
-                            (whynot::ask(s, &q, b.all, b.max_depth).0, true)
+                            // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
+                            let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
+                                let open = !prog.conflicts.lock().unwrap().is_empty();
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
+                                crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
+                            });
+                            match walked {
+                                Some((_, text)) => (format!("{text}\n\n"), true),
+                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                            }
                         }
                         None => ("a whynot needs --world".to_string(), false),
                     },
