@@ -993,8 +993,8 @@ the roles of the oxc converter (`domains/cs/software/code/lang/js/js.files`); `n
 `rofl load @domains/cs/software/code/lang/js/oxc.files code.rofl` writes the roles of a corpus scanned by `npm run scan`. The whole state of hundreds of files can pass the
 default step budget: a cut state holds `hole($kernel)(..., budget_exhausted)`; pass a larger `--budget`.
 
-The positional heads of the roles an agent asks (a sentence of `docs/js` says the subject first; a question is asked in the
-order of the columns, listed under *Heads* in `docs/js/index.md`): `at[tree](Node, File, Line)`, `program[tree](Program, File)`,
+The positional heads of the roles an agent asks (a sentence of `domains/cs/software/code/lang/js/docs` says the subject first; a question is asked in the
+order of the columns, listed under *Heads* in `domains/cs/software/code/lang/js/docs/index.md`): `at[tree](Node, File, Line)`, `program[tree](Program, File)`,
 `pos[tree](Node, Offset)`, `edge[tree](Parent, Child)`, `inside[tree](Outer, Inner)` (the closure of `edge`: the first
 holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
 model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.

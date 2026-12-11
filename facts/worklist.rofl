@@ -4277,7 +4277,7 @@ work_spawned(w_au_scan_without_cargo, f_a_fresh_agent_answers_the_side_effect_qu
 
 work(w_au_kept_world_said,
   "What a kept world does is not said: 'the kept world ... is stale: the files named are others; computed anew' reads as an error on a first run; a repeat answered from a small kept world prints nothing; 'volumes: 1 answered from the kept units' leaves '1' unclear; a world by volumes is kept per question (a new question 30 s and 700 MB again, 7 GB of cache in half an hour) while cli.md says another question is answered from it. Say 'no kept world for these files', one line on every kept answer, and the cache size after a run that kept a lot.").
-work_state(w_au_kept_world_said, done).
+work_state(w_au_kept_world_said, open).
 work_spawned(w_au_kept_world_said, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_string_edit_by_delta,
@@ -4287,12 +4287,12 @@ work_spawned(w_au_string_edit_by_delta, f_a_fresh_agent_answers_the_side_effect_
 
 work(w_au_docs_arg_order,
   "docs/js/ renders each relation as a sentence with the subject first and never gives the positional head: host_effect_at was asked in the sentence's order and answered with the columns swapped; nearest_fn and inside[tree] had to be tried both ways. Print the head (host_effect_at(E, File, Line, Why)) under every sentence, and document the [tree] roles (at, inside, parent, nth).").
-work_state(w_au_docs_arg_order, done).
+work_state(w_au_docs_arg_order, open).
 work_spawned(w_au_docs_arg_order, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_parse_error_position,
   "A rule file with `Line =< 822` is refused with 'term: not the start of one', no line, column or token, after a stderr line that it would be computed anew. Give the position and the token, and suggest <=.").
-work_state(w_au_parse_error_position, done).
+work_state(w_au_parse_error_position, open).
 work_spawned(w_au_parse_error_position, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_narrowing_and_progress,
