@@ -1737,7 +1737,8 @@ pub fn main(args: Vec<String>) {
         for (i, w) in by_worker.iter_mut().enumerate() {
             let (a, b) = ((i * per).min(n), ((i + 1) * per).min(n));
             if a < b {
-                w.push((rel, if ar == 0 { Vec::new() } else { rows[a * ar..b * ar].to_vec() }));
+                // (a share is a column: past the wall, on disk as the world's rows are)
+                w.push((rel, if ar == 0 { Vec::new() } else { spill::column(|| rows[a * ar..b * ar].to_vec()) }));
             }
         }
     }
