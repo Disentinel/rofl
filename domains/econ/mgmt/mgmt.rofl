@@ -3,7 +3,7 @@
 -- revise the intents themselves (the owner, weeks). The words are the owner's top layer; what a project's scanners
 -- read is written into them from below, and each rule here is empty when the loop holds.
 --   ? gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
---   ? entropy(A)  undecided(I)  overspent(R, N, Cap)
+--   ? entropy(A)  undecided(I)  overspent(R, N, Cap)  root(I)  below(I, P)  gap_below(P)
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
 
 -- ======================================================================= WHAT IS WRITTEN
@@ -13,6 +13,7 @@ edb(decided).     -- (decision, who, when, what it chose): every intent, its ret
 edb(settles).     -- (decision, intent | resource | measure): what the decision set
 edb(owner).       -- (who): whose decisions bind
 edb(retired).     -- (intent, decision): the intent no longer wanted
+edb(part_of).     -- (intent, the intent it is a part of): the intents are a tree under the owner's roots
 edb(measure).     -- (measure, intent, how one sees that it came true)
 edb(target).      -- (measure, at_most | at_least, value)
 edb(capacity).    -- (resource, how many bets may run on it at once)
@@ -63,9 +64,18 @@ is_history(A)       :- history(A).
 running(B)          :- runs(_, B), not finished(B).
 load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
 
+-- ======================================================================= THE TREE OF INTENTS
+-- what an intent is for is the intent it is a part of; a root is wanted for itself
+has_whole(I)        :- part_of(I, _).
+root(I)             :- live(I), not has_whole(I).
+below(I, P)         :- part_of(I, P).
+below(I, P)         :- part_of(I, Q), below(Q, P).
+gap_below(P)        :- below(I, P), has_gap(I).
+
 -- ======================================================================= THE FIVE RULES (each empty when it holds)
 -- 1. every intent has a measure: without one there is no gap, and without a gap no work
 measured(I)         :- measure(_, I, _).
+measured(I)         :- part_of(J, I), measured(J).     -- a whole is seen through its parts
 unmeasured(I)       :- live(I), not measured(I).
 targeted(M)         :- target(M, _, _).
 -- a measure an agent proposed holds only once the owner settles it

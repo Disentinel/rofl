@@ -117,3 +117,15 @@ target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
 settles(d_domains, m_activity_libs).
+
+-- ======================================================================= THE TREE (agent's draft, 2026-12-11 19:50)
+-- the owner asked which intents are the main ones and which serve them; the branches are the agent's words until he
+-- settles them, so each owes him a decision (undecided)
+decided(d_tree, agent, 20261211, "draft: the intents as a tree under 100 users").
+intent(scale, "the engine holds a large codebase: answers with proof at the scale of the work codebase").  settles(d_tree, scale).
+intent(usable, "people and agents find it easy and want it").  settles(d_tree, usable).
+intent(showable, "not ashamed to show: open source ready, clean, small").  settles(d_tree, showable).
+part_of(scale, users).  part_of(stdlib, users).  part_of(usable, users).  part_of(showable, users).
+part_of(proof, scale).  part_of(first_eval, scale).  part_of(repeat, scale).  part_of(edit, scale).  part_of(walls, scale).  part_of(two_oh, scale).
+part_of(explore, usable).  part_of(teams, usable).  part_of(docs, usable).  part_of(agents_love, usable).
+part_of(oss_ready, showable).  part_of(launch, showable).  part_of(lean, showable).  part_of(less, showable).
