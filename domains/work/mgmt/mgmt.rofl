@@ -2,7 +2,7 @@
 -- and the world there is. Three speeds: do and measure (a thread, hours), choose which gap and by which bet (days),
 -- revise the intents themselves (the owner, weeks). The words are the owner's top layer; what a project's scanners
 -- read is written into them from below, and each rule here is empty when the loop holds.
---   ? gap(I, M)  open_question(I, M)  unmeasured(I)  aimless(B)  blind(B)  unjudged(B, M)  owes_knowledge(B, M)
+--   ? gap(I, M)  open_question(I, M)  unmeasured(I)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)
 
 -- ======================================================================= WHAT IS WRITTEN
@@ -66,10 +66,15 @@ load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
 -- 1. every intent has a measure: without one there is no gap, and without a gap no work
 measured(I)         :- measure(_, I, _).
 unmeasured(I)       :- live(I), not measured(I).
+targeted(M)         :- target(M, _, _).
+untargeted(I, M)    :- live(I), measure(M, I, _), not targeted(M).
 -- 2. every bet aims at a gap of a live intent and says beforehand what will move
 aimless(B)          :- bet(B, _), not aims_live(B).
 blind(B)            :- bet(B, _), aims_live(B), not forecasts(B).
 on_no_gap(B, I)     :- aims_at(B, I), live(I), not finished(B), not has_gap(I).
+-- and the converse: a gap no running bet aims at is left alone
+bet_on(I)           :- aims_at(B, I), not finished(B).
+unattended(I, M)    :- gap(I, M), not bet_on(I).
 -- 3. a finished bet is set against its forecast; a surprise becomes knowledge
 unjudged(B, M)      :- finished(B), forecast(B, M, _), not judged(B, M).
 owes_knowledge(B, M) :- surprise(B, M), not taught(B).

@@ -1,0 +1,60 @@
+-- models/process/mgmt/intents.rofl — ROFL's top layer in the words of @mgmt, DRAFTED by an agent on 2026-12-11 from
+-- CLAUDE.md (The goal) and the owner's decisions of the project's threads, for the owner to correct. Each intent is
+-- settled by a decision with its date; each measure says how it is seen; an observation says its source and day
+-- (yyyymmdd). The bets are the threads working on 2026-12-11. `rofl ask 'gap(I, M)' @mgmt models/process/mgmt/intents.rofl`
+owner(vadim).
+
+-- ======================================================================= DECISIONS
+decided(d_goal, vadim, 20261021, "The goal of CLAUDE.md: answers with proof, at the scale of the work codebase").
+decided(d_mesh, vadim, 20261204, "mesh replaces the old engine; this is 2.0").
+decided(d_spill, vadim, 20261206, "a world larger than memory spills to disk and finishes").
+decided(d_less, vadim, 20261127, "fewer lines, no fewer features").
+decided(d_explore, vadim, 20261211, "ROFL is a tool to explore and picture: me at work, cognitive tours, FKTS for teams").
+decided(d_fkts, vadim, 20261211, "port FKTS to mesh; Enox is the protocol").
+decided(d_threads, vadim, 20261211, "limit threads: a cap, not a floor").
+decided(d_lean, vadim, 20261211, "parts of the tree current and consistent, the stale deleted").
+decided(d_speed, vadim, 20261211, "whole world in 5 minutes is not the main blocker: world and cluster undefined").
+
+-- ======================================================================= INTENTS
+intent(proof, "a model of a large codebase answers with proof: why, whynot, excise, unknown and why").  settles(d_goal, proof).
+intent(first_eval, "the first whole evaluation of the work codebase within 5 minutes").                settles(d_goal, first_eval).
+intent(repeat, "a repeated question answered from the kept world in about a second").                  settles(d_goal, repeat).
+intent(edit, "an edit of one file costs in proportion to the edit").                                    settles(d_goal, edit).
+intent(walls, "where memory or time runs out the engine says so or spills, and never dies").           settles(d_spill, walls).
+intent(two_oh, "mesh is the one engine, released as 2.0").                                              settles(d_mesh, two_oh).
+intent(less, "fewer lines for the same features").                                                      settles(d_less, less).
+intent(explore, "people explore and picture code with ROFL: Vadim at work, cognitive tours").           settles(d_explore, explore).
+intent(teams, "a team works over ROFL's models, tours and pictures through FKTS on mesh").              settles(d_fkts, teams).
+intent(lean, "every part of the tree is current and consistent; what is stale is deleted").            settles(d_lean, lean).
+intent(focus, "few threads, each on a gap").                                                            settles(d_threads, focus).
+
+-- ======================================================================= MEASURES, TARGETS, OBSERVATIONS
+measure(m_goldens, proof, "worlds of npm test equal to their golden, in percent").            target(m_goldens, at_least, 100).
+measure(m_first_eval_s, first_eval, "seconds of the first evaluation, 11 100 files, M4 Pro").  target(m_first_eval_s, at_most, 300).
+observed(m_first_eval_s, 1200, 20261021, owner).
+measure(m_repeat_ms, repeat, "milliseconds of a repeated question, kept world, at the reference").  target(m_repeat_ms, at_most, 1000).
+measure(m_edit_ratio, edit, "seconds of a one-file edit over seconds of the first evaluation, in per mille").
+measure(m_spill_x, walls, "the largest world finished over the memory it was given, times").  target(m_spill_x, at_least, 8).
+observed(m_spill_x, 4, 20261206, "vs_platform 6.85 GB in a 1.7 GB cgroup, thread mesh 2.0").
+measure(m_two_oh_tag, two_oh, "tags rofl-nb-2.* published").                               target(m_two_oh_tag, at_least, 1).
+observed(m_two_oh_tag, 0, 20261211, gh).
+measure(m_rust_loc, less, "lines of rust/rofl/src").
+observed(m_rust_loc, 82371, 20261211, git).
+measure(m_vadim_answers, explore, "questions of Vadim's work answered by ROFL in a week").
+measure(m_npm_day, explore, "downloads of @grafema/rofl a day, release days left out").
+observed(m_npm_day, 5, 20261210, npm).
+measure(m_fkts_major, teams, "the major version of the engine FKTS runs on").                target(m_fkts_major, at_least, 2).
+observed(m_fkts_major, 1, 20261127, "enox spec/enox-rofl pins @grafema/rofl 1.8.1").
+measure(m_contradicting, lean, "files that speak of a deleted mechanism as current").        target(m_contradicting, at_most, 0).
+observed(m_contradicting, 27, 20261211, "gov_scan says + write_off").
+measure(m_threads_no_gap, focus, "working threads whose bet aims at no gap").               target(m_threads_no_gap, at_most, 0).
+
+-- ======================================================================= BETS: the threads working on 2026-12-11
+bet(t_mesh20, "finish mesh 2.0").                aims_at(t_mesh20, two_oh).    forecast(t_mesh20, m_two_oh_tag, up).
+bet(t_spill, "spill while reading, PR #390").    aims_at(t_spill, walls).      forecast(t_spill, m_spill_x, up).
+bet(t_edit_cheap, "a file edit cheap on mesh").  aims_at(t_edit_cheap, edit).
+bet(t_speed5, "speed toward 5 minutes, PR #389").  aims_at(t_speed5, first_eval). forecast(t_speed5, m_first_eval_s, down).
+bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). forecast(t_eval_harness, m_rust_loc, down).
+bet(t_stumbles, "agents trip less").
+bet(t_builtins, "JS builtins' effects from lib.d.ts").
+bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
