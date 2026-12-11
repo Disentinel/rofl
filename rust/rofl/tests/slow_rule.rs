@@ -42,3 +42,18 @@ fn at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_
     let said = String::from_utf8_lossy(&out.stdout);
     assert!(said.contains("most of it carrying what a rule's hole (str_index_error) left unknown"), "{said}");
 }
+
+/// A RULE READ THROUGH VIEWS IS ONE RULE: the engine unfolds a rule reading a view of two rules twice into four copies,
+/// and explain sums them into the rule as written, where it is written, saying how many copies it was made of
+/// (vscode/src/vs/base: keyed_put 396 M steps in 9 copies, none of them in the five dearest alone).
+#[test]
+fn a_rule_unfolded_through_views_is_named_once_with_its_copies() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/views/");
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json", &format!("{dir}views.rofl")]).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let first = &v["rules"][0];
+    assert!(first["where"].as_str().unwrap().ends_with("views.rofl:11"), "{v:#}");
+    assert_eq!(first["copies"], 4, "{v:#}");
+    assert!(v["rules"].as_array().unwrap().iter().all(|r| !r["id"].as_str().unwrap().contains("_v")), "{v:#}");
+}

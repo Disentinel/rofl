@@ -235,6 +235,7 @@ check[checks]("rust/rofl/tests/served.rs", "a_world_another_process_serves_answe
 check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fails_its_wants", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it", test).
+check[checks]("rust/rofl/tests/slow_rule.rs", "a_rule_unfolded_through_views_is_named_once_with_its_copies", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_question_loads_only_the_rows_it_reaches", test).
 check[checks]("rust/rofl/tests/sql.rs", "an_argument_is_bound_never_written_into_the_query", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_template_a_rule_builds_is_refused", test).

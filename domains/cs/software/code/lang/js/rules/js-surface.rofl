@@ -78,9 +78,12 @@ sx_reach[flow](F)          :- reachable[code](G), nearest_v[flow](G, C), resolve
 sx_rest_elem[flow](R, K, A) :- param_rest[code](F, J, R, _), resolves[code](C, F), arg_at[flow](C, I, A),
                                   I >= J, K is I - J.
 -- a function handed to an external call is called back by code the corpus cannot see
-sx_cb[flow](F, Spec)       :- external_value[flow](X, Spec), node_of[flow](G, X),
-                                 callee[value](C, G), call_like[code](C),
-                                 nth[tree](C, _, A), not spread_args[value](C, _, A), node_of[flow](A, F), fn_value[flow](F).
+-- (the calls' arguments first, a relation of their own: node_of is a view, and read twice in one rule it was
+-- unfolded into 36 copies that each walked back from every new node_of row; vscode/src/vs/base 347 M steps)
+sx_cb_call[flow](C, Spec)  :- external_value[flow](X, Spec), node_of[flow](G, X), callee[value](C, G).
+sx_cb_arg[flow](A, Spec)   :- sx_cb_call[flow](C, Spec), call_like[code](C),
+                                 nth[tree](C, _, A), not spread_args[value](C, _, A).
+sx_cb[flow](F, Spec)       :- sx_cb_arg[flow](A, Spec), node_of[flow](A, F), fn_value[flow](F).
 
 array_elem[flow](R, K, A) :- sx_rest_elem[flow](R, K, A).
 
