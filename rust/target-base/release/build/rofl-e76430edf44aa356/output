@@ -1,0 +1,3 @@
+cargo:rerun-if-changed=../../src/kernel-dense.ts
+cargo:rerun-if-changed=src/kernel_text.rs
+cargo:rustc-env=ROFL_KERNEL_HASH=54b33935c5e22a3d
