@@ -49,7 +49,13 @@ measure(m_clean_install, oss_ready, "npm run test:npm green on main: install fro
 measure(m_launch_list, launch, "items of a launch list held: one-line install, 60-second demo, live site, no broken link, a real user's story").  target(m_launch_list, at_least, 5).
 
 -- ======================================================================= MEASURES, TARGETS, OBSERVATIONS
-measure(m_goldens, proof, "worlds of npm test equal to their golden, in percent").            target(m_goldens, at_least, 100).
+-- owner 2026-12-11 20:27: proof is measured like a vuln scanner or red teaming, by evals: fixtures with the explanation
+-- expected of them written beforehand (not blessed from the engine), the models run over them, the explanation set
+-- against the expected one; the evals grow with the standard library, and the work never ends. (m_goldens, «worlds equal
+-- their golden», measured only that the engine answers as yesterday: struck.)
+decided(d_proof_evals, vadim, 20261211, "proof is measured by evals: fixtures with expected explanations, growing with the standard library").
+measure(m_eval_pass, proof, "eval fixtures whose explanation matches the one expected of them, in percent").  settles(d_proof_evals, m_eval_pass).
+measure(m_eval_cover, proof, "libraries of the standard library with eval fixtures of their own, in percent").  settles(d_proof_evals, m_eval_cover).
 measure(m_first_eval_s, first_eval, "seconds of the first evaluation, 11 100 files, M4 Pro").  target(m_first_eval_s, at_most, 300).
 observed(m_first_eval_s, 1200, 20261021, owner).
 measure(m_repeat_ms, repeat, "milliseconds of a repeated question, kept world, at the reference").  target(m_repeat_ms, at_most, 1000).
