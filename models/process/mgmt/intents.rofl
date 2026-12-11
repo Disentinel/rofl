@@ -102,3 +102,8 @@ measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 out
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_examples_abstracted, stdlib, "directories of examples/ whose domain is abstracted into a library, of 63").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
+
+-- owner, 2026-12-11 15:15: «10 языков, топ 100 пакетов каждого»; the ontologies are to stand on a classifier
+decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").
+target(m_lang_ready, at_least, 10).   settles(d_stdlib_targets, m_lang_ready).
+target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
