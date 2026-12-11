@@ -166,6 +166,15 @@ pub fn column<R>(f: impl FnOnce() -> R) -> R {
     crate::arena::appended(f)
 }
 
+/// Room for `n` more in `v`, a buffer a round fills: past the wall it grows as a column, on disk.
+#[inline]
+pub fn room<T>(v: &mut Vec<T>, n: usize) {
+    if v.capacity() < v.len() + n && crate::engine::DATA_ON_DISK.load(Relaxed) {
+        let more = v.len().max(n);
+        column(|| v.reserve(more));
+    }
+}
+
 /// What the spill did, said once at the end on stderr where it did anything: the bytes written to disk, moved
 /// there by the workers, on disk at most.
 pub fn report() {
