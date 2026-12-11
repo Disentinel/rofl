@@ -145,27 +145,6 @@ impl Eval {
         }
     }
 
-    /// The evaluation in two stages: the lower one whole, its conclusions outside the cut books made lemmas, the cut
-    /// books' facts dropped, then the rest over them.
-    pub(super) fn run_staged(&mut self, st: Stage) -> Result<Outcome, Halt> {
-        // (where each node loaded only its own files, the lower stage is each file's alone: a node evaluates it over
-        // its files by itself, and its lemmas go to the nodes that hold them when the pass above begins)
-        let alone = self.dist.take_if(|d| d.files.is_some() && d.began.is_none());
-        let low = self.lower_stage(&st);
-        if alone.is_some() {
-            self.dist = alone;
-        }
-        if let Err(Halt::Budget(..)) = low {
-            return Ok(Outcome { partial: true, staged: 0 });
-        }
-        low?;
-        let (lemmas, cut, unread) = self.cut_away(&st);
-        self.note_staged_away(&st);
-        let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
-        self.diags.push(format!("stage: {} rules below, {lemmas} lemmas, {cut} facts of {} cut, {unread} nothing above reads; widest below: {}", st.rules.len(), books.join(" "), st.wide.join(", ")));
-        self.stage_pass = StagePass::Upper(st.rules);
-        self.run_whole()
-    }
 
     /// Once the lower stage `st` is evaluated, of this store's own facts: its conclusions outside the cut books are
     /// made lemmas, the cut books' facts and what nothing above reads are dropped. How many of each.
@@ -194,13 +173,8 @@ impl Eval {
 
     /// The lower stage evaluated alone, whole: a stop by a wall is a budget's halt.
     pub fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
-        self.stage_pass = StagePass::Lower(st.rules.clone());
-        let out = self.run_whole();
-        self.stage_pass = StagePass::Whole;
-        match out? {
-            o if o.partial => Err(Halt::Budget("budget_exhausted", None)),
-            _ => Ok(()),
-        }
+        let _ = st;
+        Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()))
     }
 
     /// What a staged evaluation takes away: the cut books, and the relations concluded below that nothing above reads.
