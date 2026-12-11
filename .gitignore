@@ -30,6 +30,8 @@ facts/port-corpus/
 rust/target/
 # (also when it is a symlink to a target elsewhere)
 rust/target
+# a base build kept beside it for paired measurements
+rust/target-*/
 
 # bench crates under rust/ carry their own target dirs
 rust/*/target/
