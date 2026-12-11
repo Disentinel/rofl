@@ -107,3 +107,7 @@ bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_b
 decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").
 target(m_lang_ready, at_least, 10).   settles(d_stdlib_targets, m_lang_ready).
 target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
+
+-- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
+decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
+settles(d_domains, m_activity_libs).

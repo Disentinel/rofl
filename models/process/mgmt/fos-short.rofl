@@ -1,0 +1,19 @@
+-- models/process/mgmt/fos-short.rofl — domains/ paths by OECD FOS 2015 with ACM CCS 2012 inside computer science, the
+-- owner's choice (2026-12-11 15:24: «достаточно точный», long words shortened). A word of more than 8 letters gets a
+-- short form a reader of the field already knows; the rules refuse a short form two words share, or one that is
+-- another word of the tree. `? long_left(W, N)` and `? clash(S, A, B)` are empty when the table holds.
+abbrev("observability", "obs").     abbrev("comprehension", "reading").  abbrev("information", "info").
+abbrev("foundations", "found").     abbrev("engineering", "eng").        abbrev("distributed", "dist").
+abbrev("psychology", "psych").      abbrev("operations", "ops").         abbrev("management", "mgmt").
+abbrev("accounting", "acct").       abbrev("scholarly", "science").      abbrev("messaging", "msg").
+abbrev("evolution", "change").      abbrev("elections", "vote").         abbrev("economics", "econ").
+abbrev("deduction", "deduce").      abbrev("aerospace", "aero").
+
+word(W)             :- seg(_, _, W).
+short(W, S)         :- abbrev(W, S).
+has_short(W)        :- abbrev(W, _).
+short(W, W)         :- word(W), not has_short(W).
+short_seg(T, I, S)  :- seg(T, I, W), short(W, S).
+long_left(W, N)     :- word(W), short(W, S), N is str_len(S), N > 8.
+clash(S, A, B)      :- abbrev(A, S), abbrev(B, S), A != B.
+clash(S, A, S)      :- abbrev(A, S), word(S), A != S.
