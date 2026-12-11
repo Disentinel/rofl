@@ -71,6 +71,24 @@ pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mute
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
+/// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
+/// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
+static ROUNDS_BY_CALLER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct ByCaller;
+
+impl ByCaller {
+    fn set() -> ByCaller {
+        ROUNDS_BY_CALLER.store(true, std::sync::atomic::Ordering::Relaxed);
+        ByCaller
+    }
+}
+
+impl Drop for ByCaller {
+    fn drop(&mut self) {
+        ROUNDS_BY_CALLER.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
 pub(crate) struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
@@ -573,6 +591,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let (s, mut held, rows, at) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        let _rounds = ByCaller::set();
         let mut args = walls;
         args.push("--world".into());
         if hold {
@@ -2601,7 +2620,7 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
-    if asks_out && ticks == 0 {
+    if asks_out && ticks == 0 && !ROUNDS_BY_CALLER.load(std::sync::atomic::Ordering::Relaxed) {
         let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
         if let (Some(s), true) = (session.as_mut(), round < 32) {
             for (i, r) in prog.rels.iter().enumerate() {
