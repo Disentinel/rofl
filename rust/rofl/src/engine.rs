@@ -22,7 +22,6 @@ use crate::term::*;
 use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
 
 mod datastrat;
-mod pages;
 mod idset;
 pub use idset::IdSet;
 pub mod dist;

@@ -209,11 +209,8 @@ keep one world; what a process killed while it wrote leaves is removed by the
 next run that keeps a world, before it starts to write, and the cap counts every
 file of the directory. `rofl load`, `rofl serve` and every harness never read nor
 write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
-(The old engine stopped such a world at the cap, `hole($adhoc, disk_exhausted)`,
-partial, and went on from the cut under a larger cap, w_disk_wall; that path
-lives only under `ROFL_OLD_ENGINE`, tests/disk.rs. The old engine is built only with the cargo feature
-`old_engine`, off by default since 2026-12-11 and to be deleted; a build without it refuses every path that would
-evaluate on it.)
+(The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
+deleted in 2.0, 2026-12-11.)
 
 **A world larger than memory stops there.** Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against
@@ -361,9 +358,7 @@ unless it would lose more than an eighth of its facts. A world with a
 lattice, a tree, a threshold or unknowns, a run with a wall or a question that
 walks the world, a rule come that reads an aggregate, or one whose rows taken
 out outnumber half the rows that stand, is evaluated anew and kept live beside
-it instead (`<slot>.mesh.live`, below). Under
-`ROFL_OLD_ENGINE=1` F is the old engine's volume (docs/staged-evaluation.md,
-decision 2), whose witnesses are read where they lie.
+it instead (`<slot>.mesh.live`, below).
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -1396,7 +1391,7 @@ evaluation of its own (`Eval::safety_answer`), and that evaluation's profile is 
 `program[profile](R, safety)` with `kernel_head[profile](R, L)` and `kernel_premise[profile](R, K, L)` their reflection
 (the kernel's rules are in no world's `premise_lit`; a builtin premise is written `$builtin(Op, $nil)`, an aggregate
 `$agg`), and its relations censused under the book `safety`, so a hypothesis pack judges the kernel's rules as it
-judges the world's; its text is built only when the profile is asked: mesh, which evaluates the policy as a world of its own when a world loads, evaluates it again profiled (the old engine, under ROFL_OLD_ENGINE, from its evaluation kept for it), so a world that asks no profile pays nothing for it. A question meant for the world's rules alone joins `concludes(R, _)`, as examples/profile/chain.rofl does. The plan pack plans none of the kernel's rules (`pl_own(R) :- program[profile](R, safety)`): the engine obeys no plan there, and planning its 213 rules cost a small world twice its time. That is how the kernel's quadratic was
+judges the world's; its text is built only when the profile is asked: mesh, which evaluates the policy as a world of its own when a world loads, evaluates it again profiled, so a world that asks no profile pays nothing for it. A question meant for the world's rules alone joins `concludes(R, _)`, as examples/profile/chain.rofl does. The plan pack plans none of the kernel's rules (`pl_own(R) :- program[profile](R, safety)`): the engine obeys no plan there, and planning its 213 rules cost a small world twice its time. That is how the kernel's quadratic was
 found (f_a_lattice_beside_the_js_model_trips_the_kernel_safety_budget): a lattice beside the JS model made
 `unw_reach` close the whole lattice-edge graph, 445 036 rows read of 2.3 million in the run.
 
