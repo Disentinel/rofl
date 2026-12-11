@@ -9,6 +9,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
+pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
@@ -2377,7 +2378,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
         quit(0, String::new());
     }

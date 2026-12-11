@@ -326,7 +326,13 @@ unless it would lose more than an eighth of its facts. A world with a
 lattice, a tree, a threshold or unknowns, a run with a wall or a question that
 walks the world, a rule come that reads an aggregate, or one whose rows taken
 out outnumber half the rows that stand, is evaluated anew and kept live beside
-it instead (`<slot>.mesh.live`, below).
+it instead (`<slot>.mesh.live`, below). **An edit of a file of facts alone
+leaves the world live** the same way, whatever it holds: taken on from the
+kept state, an edit reads and writes the whole world again (the files parsed,
+the image of 1.7 GB read, placed and written at vscode 250: 28-33 s, what
+evaluating it anew takes), where the live world takes the next edit in
+proportion to it (below, *A world kept live*). Rules edited, and a file come or
+gone where no world beside is live, are still taken on from the kept state.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -1213,6 +1219,8 @@ line on stdin, one answer a line on stdout.
     {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
+    {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
+    {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
 
 An edit is evaluated by delta: what the file no longer gives is taken out by its grounds, what it gives anew is added,
 and the census after it is the census of the world evaluated afresh with the new text (checked over vs_common with the
@@ -1232,7 +1240,21 @@ running, hands it the files edited since (`{"op":"sync"}`: each file whose text 
 as an edit) and asks it. It stays until no question came for 10 minutes, or an edit it cannot take by delta, after
 which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
 evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
-edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s).
+edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s). A file is read again only where its length
+or change time moved since the world last held its text.
+
+**Files come and gone go to the live world too.** `{"op":"files","files":[...],"socket":S}` names the world's files
+now, as its command line names them (libraries as `@NAME`): a file gone takes out what no other file states, a file
+come gives what none stated, each read alone; a file that says more than facts, or more than eight files and an eighth
+of the world away, answers `"ok":false` and the world stays. With `socket` the world is found at S too. A question
+verb whose files are not those of any world kept finds the world kept beside it (the nearest, as above); where that
+one is live, it hands it its files and asks it at its own slot, and every question verb names its files to the live
+world it asks before it syncs. Measured at vscode 250 (`node --experimental-strip-types scripts/edit_cost.ts`):
+a file of facts edited, then
+a file of 402 facts added, one of 10 968 added and one of 8 019 taken out, each question 1.4-2.6 s where the world
+evaluated anew takes 32-38 s and taking it on from the kept state 28-33 s (the live world's part 0.03-1.2 s; the first
+edit starts it, 22 s); at vscode 500 (2.6 M base facts) 2.3-3.4 s against 51-60 s. Every answer the fresh world's.
+The live world holds 3.1 GB at vscode 250 and 4.7 GB at 500, where a run that evaluates it peaks at 5.4 and 7.9 GB.
 
 ## `rofl serve`, the protocol
 

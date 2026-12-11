@@ -5,6 +5,8 @@
 //!   {"op":"rows","rel":"name[book]"}    every row the relation holds, each as `rofl load` prints it
 //!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
+//!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
+//!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
 
 use super::eval::any;
 use super::plan::Program;
@@ -23,6 +25,11 @@ type Facts = Vec<(String, usize, Vec<u64>)>;
 pub struct Vols {
     by_file: Vec<(Facts, String)>,
     count: crate::mesh::HashMap<u64, u32>,
+}
+
+/// How many facts.
+fn count(rs: &Facts) -> usize {
+    rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum()
 }
 
 fn key(n: &str, a: usize, row: &[u64]) -> u64 {
@@ -44,6 +51,27 @@ fn alone(f: &str) -> Result<(Facts, String), String> {
     let w = world::load(&[f.to_string()], &[], None)?;
     let says = format!("{:?}{:?}{:?}{:?}{}{}", w.rules.iter().map(|r| &r.text).collect::<Vec<_>>(), w.trees, w.lattices, w.widens, w.doms.len(), w.wfs.is_some());
     Ok((w.facts, says))
+}
+
+/// What a file of facts alone says besides its facts (`alone`): nothing.
+const FACTS_ALONE: &str = "[][][][]0false";
+
+/// Whether the file at `f` is one of facts alone, which a live world takes by delta: a `.rofl` file with no rule,
+/// tree, lattice or declaration of its own (a source a scanner reads is no such file).
+pub fn facts_alone(f: &str) -> bool {
+    f.ends_with(".rofl") && alone(f).is_ok_and(|(_, says)| says == FACTS_ALONE)
+}
+
+/// The files a world's command line names: each file, and each library's (`@NAME`) files.
+fn world_files(args: &[String]) -> Result<Vec<String>, String> {
+    let mut files = Vec::new();
+    for a in args {
+        match a.strip_prefix('@') {
+            Some(l) => files.extend(crate::md::libraries(&[l.to_string()]).map_err(|e| e.to_string())?.into_iter().map(|f| f.to_string_lossy().into_owned())),
+            None => files.push(a.clone()),
+        }
+    }
+    Ok(files)
 }
 
 impl Vols {
@@ -128,8 +156,22 @@ pub struct Live {
     pub vols: Reading,
     /// a hash of the text each file holds in the world
     pub texts: Vec<u64>,
+    /// each file's length and change time when its text was last found to be the one the world holds: a file whose
+    /// stamp is the same is not read again
+    pub seen: Vec<Option<(u64, std::time::SystemTime)>>,
     /// an edit the world could not take: it no longer follows its files
     pub broken: bool,
+    /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
+    /// was moved to
+    pub socket: Vec<String>,
+}
+
+/// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
+/// last change keeps its time, so a stamp taken then could vouch for bytes written after it.
+fn stamp(f: &str) -> Option<(u64, std::time::SystemTime)> {
+    let m = std::fs::metadata(f).ok()?;
+    let t = m.modified().ok()?;
+    (t.elapsed().ok()? >= std::time::Duration::from_secs(1)).then_some((m.len(), t))
 }
 
 fn text_hash(t: &[u8]) -> u64 {
@@ -144,6 +186,7 @@ impl Live {
     /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
     pub fn serve(mut self, socket: Option<&str>, idle: u64) {
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
+        self.seen = self.files.iter().map(|f| stamp(f)).collect();
         self.texts = self.files.iter().map(|f| std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0)).collect();
         match socket {
             None => {
@@ -163,6 +206,7 @@ impl Live {
 
     #[cfg(unix)]
     fn listen(&mut self, p: &str, idle: u64, temps: &mut Vec<std::path::PathBuf>) {
+        self.socket = vec![p.to_string()];
         let _ = std::fs::remove_file(p);
         let l = match std::os::unix::net::UnixListener::bind(p) {
             Ok(l) => l,
@@ -184,7 +228,9 @@ impl Live {
                 Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
             }
         }
-        let _ = std::fs::remove_file(p);
+        for s in &self.socket {
+            let _ = std::fs::remove_file(s);
+        }
     }
 
     fn session(&mut self, input: impl std::io::BufRead, mut out: impl std::io::Write, temps: &mut Vec<std::path::PathBuf>) {
@@ -203,10 +249,14 @@ impl Live {
             let answer = match r["op"].as_str() {
                 Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), temps),
                 Some("sync") => self.sync(temps),
+                Some("files") => {
+                    let args: Vec<String> = r["files"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                    self.refile(&args, r["socket"].as_str())
+                }
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
-                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, ask, rows and census" }),
+                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows and census" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();
@@ -222,11 +272,16 @@ impl Live {
         let mut edited = Vec::new();
         for i in 0..self.files.len() {
             let f = self.files[i].clone();
+            let now = stamp(&f);
+            if now.is_some() && now == self.seen[i] {
+                continue;
+            }
             let Ok(text) = std::fs::read_to_string(&f) else {
                 self.broken = true;
                 return serde_json::json!({ "ok": false, "error": format!("{f} can not be read") });
             };
             if text_hash(text.as_bytes()) == self.texts[i] {
+                self.seen[i] = now;
                 continue;
             }
             let a = self.edit(&f, &text, temps);
@@ -234,6 +289,7 @@ impl Live {
                 self.broken = true;
                 return a;
             }
+            self.seen[i] = now;
             edited.push(f);
         }
         serde_json::json!({ "ok": true, "edited": edited, "ms": t0.elapsed().as_millis() as u64 })
@@ -253,18 +309,7 @@ impl Live {
         temps.push(tmp.clone());
         let mut files = self.paths.clone();
         files[at] = tmp.to_string_lossy().into_owned();
-        if let Reading::Now(_) = self.vols {
-            let Reading::Now(h) = std::mem::replace(&mut self.vols, Reading::No(String::new())) else { unreachable!() };
-            self.vols = match h.join() {
-                Ok(Ok(v)) if v.holds(&self.base) => Reading::Done(v),
-                Ok(Ok(_)) => Reading::No("the files read alone are not the world".into()),
-                Ok(Err(e)) => Reading::No(e),
-                Err(_) => Reading::No("the files could not be read alone".into()),
-            };
-            if let Reading::No(e) = &self.vols {
-                eprintln!("live: {e}; an edit reads the whole world again");
-            }
-        }
+        self.ready();
         // by the edited file alone, where it says no more than facts the edit changes
         let mut by_vol: Option<(Facts, String)> = None;
         let (out, add) = match (&self.vols, alone(&files[at])) {
@@ -295,48 +340,13 @@ impl Live {
                 (super::added(&after.facts, &self.base), super::added(&self.base, &after.facts))
             }
         };
-        let mut rels: [Vec<usize>; 2] = Default::default();
-        for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
-            match self.prog.rel_ix.get(&(n.clone(), *a)) {
-                Some(&r) if !super::shapes(n) => rels[k].push(r),
-                _ => return serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") }),
-            }
-        }
-        if !delta::can_add(&self.prog, &rels[1], &rels[0], false) {
-            return serde_json::json!({ "ok": false, "error": "what it changes reaches what a delta cannot change" });
-        }
-        if delta::history_read(&self.prog, &delta::Gate::new(&self.prog, false), &[rels[0].as_slice(), rels[1].as_slice()].concat()) {
-            return serde_json::json!({ "ok": false, "error": "a lattice keeps the history of a superseded value: not by delta" });
-        }
-        let w = self.res.workers;
-        let mut by: Vec<Change> = vec![Default::default(); w];
-        for (k, side) in [&out, &add].into_iter().enumerate() {
-            for (n, a, rows) in side {
-                let rel = self.prog.rel_ix[&(n.clone(), *a)];
-                let m = rows.len().checked_div(*a).unwrap_or(1);
-                let per = m.div_ceil(w).max(1);
-                for (i, c) in by.iter_mut().enumerate() {
-                    let (x, y) = ((i * per).min(m), ((i + 1) * per).min(m));
-                    if x < y {
-                        c[k].push((rel, if *a == 0 { Vec::new() } else { rows[x * a..y * a].to_vec() }));
-                    }
-                }
-            }
-        }
         let read_ms = t0.elapsed().as_millis() as u64;
-        self.res.give(by);
-        self.evals += 1;
-        self.res.wait(self.evals);
+        if let Err(e) = self.give_change(&out, &add) {
+            return e;
+        }
         self.paths[at] = files[at].clone();
         self.texts[at] = text_hash(text.as_bytes());
-        for (n, a, rows) in &out {
-            let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
-            for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
-                e.2 = e.2.chunks(*a).filter(|r| !gone.contains(r)).flatten().copied().collect();
-            }
-            self.base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
-        }
-        self.base.extend(add.iter().cloned());
+        self.seen[at] = None;
         match (&mut self.vols, by_vol) {
             (Reading::Done(v), Some(new)) => {
                 for (n, a, r) in rows(&v.by_file[at].0) {
@@ -350,8 +360,172 @@ impl Live {
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
         }
-        let count = |rs: &[(String, usize, Vec<u64>)]| rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
         serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms })
+    }
+
+    /// The world's files now those `args` names (its command line's files and libraries): a file gone takes out the
+    /// facts no other file states, a file come gives those no file stated, each file read alone; with `socket` the
+    /// world is asked there from now on.
+    fn refile(&mut self, args: &[String], socket: Option<&str>) -> serde_json::Value {
+        let t0 = std::time::Instant::now();
+        let no = |e: String| serde_json::json!({ "ok": false, "error": e });
+        let files = match world_files(args) {
+            Ok(f) => f,
+            Err(e) => return no(e),
+        };
+        self.ready();
+        let Reading::Done(v) = &self.vols else { return no("the files are not read alone: not by delta".into()) };
+        let gone: Vec<usize> = (0..self.files.len()).filter(|&i| !files.contains(&self.files[i])).collect();
+        let come: Vec<String> = files.iter().filter(|f| !self.files.contains(f)).cloned().collect();
+        // (as a world kept is taken on from one kept beside it: a few files away, or an eighth of them)
+        let away = gone.len() + come.len();
+        if away > 8 && away * 8 > files.len().max(self.files.len()) {
+            return no(format!("{away} files come and gone: not by delta"));
+        }
+        if let Some(&i) = gone.iter().find(|&&i| v.by_file[i].1 != FACTS_ALONE) {
+            return no(format!("{} says more than facts: not by delta", self.files[i]));
+        }
+        let mut news = Vec::new();
+        for f in &come {
+            match alone(f) {
+                Ok(n) if n.1 == FACTS_ALONE => news.push(n),
+                Ok(_) => return no(format!("{f} says more than facts: not by delta")),
+                Err(e) => return no(e),
+            }
+        }
+        // a fact goes where every file that states it went, and comes where no file stated it
+        let mut moved: crate::mesh::HashMap<u64, i64> = Default::default();
+        let (mut out, mut add): (Facts, Facts) = Default::default();
+        let put = |to: &mut Facts, n: &str, a: usize, r: &[u64]| match to.iter_mut().find(|l| l.0 == n && l.1 == a) {
+            Some(l) => l.2.extend_from_slice(r),
+            None => to.push((n.to_string(), a, r.to_vec())),
+        };
+        for &i in &gone {
+            for (n, a, r) in rows(&v.by_file[i].0) {
+                let k = key(n, a, r);
+                let m = moved.entry(k).or_default();
+                *m -= 1;
+                if v.count.get(&k).copied().unwrap_or(0) as i64 + *m == 0 {
+                    put(&mut out, n, a, r);
+                }
+            }
+        }
+        for (fs, _) in &news {
+            for (n, a, r) in rows(fs) {
+                let k = key(n, a, r);
+                let m = moved.entry(k).or_default();
+                if v.count.get(&k).copied().unwrap_or(0) as i64 + *m == 0 {
+                    put(&mut add, n, a, r);
+                }
+                *m += 1;
+            }
+        }
+        // (a fact of a file gone that a file come states again neither goes nor comes)
+        let back: crate::mesh::HashSet<u64> = rows(&add).map(|(n, a, r)| key(n, a, r)).filter(|k| v.count.contains_key(k)).collect();
+        if !back.is_empty() {
+            for side in [&mut out, &mut add] {
+                for l in side.iter_mut() {
+                    let a = l.1.max(1);
+                    l.2 = l.2.chunks(a).filter(|r| !back.contains(&key(&l.0, l.1, r))).flatten().copied().collect();
+                }
+                side.retain(|l| l.1 == 0 || !l.2.is_empty());
+            }
+        }
+        if let Err(e) = self.give_change(&out, &add) {
+            return e;
+        }
+        let Reading::Done(v) = &mut self.vols else { unreachable!() };
+        for (k, m) in moved {
+            let c = v.count.entry(k).or_default();
+            *c = (*c as i64 + m) as u32;
+        }
+        v.count.retain(|_, c| *c > 0);
+        for &i in gone.iter().rev() {
+            v.by_file.remove(i);
+            for l in [&mut self.files, &mut self.paths] {
+                l.remove(i);
+            }
+            self.texts.remove(i);
+            self.seen.remove(i);
+        }
+        for (f, n) in come.into_iter().zip(news) {
+            self.seen.push(stamp(&f));
+            self.texts.push(std::fs::read(&f).map(|t| text_hash(&t)).unwrap_or(0));
+            v.by_file.push(n);
+            self.files.push(f.clone());
+            self.paths.push(f);
+        }
+        // (the world is found at the socket of the files it holds now too; a run that finds it at another names its
+        // own files first)
+        if let (Some(new), Some(cur)) = (socket, self.socket.first()) {
+            if !self.socket.iter().any(|s| s == new) {
+                let _ = std::fs::remove_file(new);
+                if std::fs::hard_link(cur, new).is_ok() {
+                    self.socket.push(new.to_string());
+                }
+            }
+        }
+        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64 })
+    }
+
+    /// The files read alone, once the reading begun beside the first evaluation is done.
+    fn ready(&mut self) {
+        if let Reading::Now(_) = self.vols {
+            let Reading::Now(h) = std::mem::replace(&mut self.vols, Reading::No(String::new())) else { unreachable!() };
+            self.vols = match h.join() {
+                Ok(Ok(v)) if v.holds(&self.base) => Reading::Done(v),
+                Ok(Ok(_)) => Reading::No("the files read alone are not the world".into()),
+                Ok(Err(e)) => Reading::No(e),
+                Err(_) => Reading::No("the files could not be read alone".into()),
+            };
+            if let Reading::No(e) = &self.vols {
+                eprintln!("live: {e}; an edit reads the whole world again");
+            }
+        }
+    }
+
+    /// The world now this many facts fewer and more, evaluated by delta, or why it can not be.
+    fn give_change(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
+        let mut rels: [Vec<usize>; 2] = Default::default();
+        for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
+            match self.prog.rel_ix.get(&(n.clone(), *a)) {
+                Some(&r) if !super::shapes(n) => rels[k].push(r),
+                _ => return Err(serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") })),
+            }
+        }
+        if !delta::can_add(&self.prog, &rels[1], &rels[0], false) {
+            return Err(serde_json::json!({ "ok": false, "error": "what it changes reaches what a delta cannot change" }));
+        }
+        if delta::history_read(&self.prog, &delta::Gate::new(&self.prog, false), &[rels[0].as_slice(), rels[1].as_slice()].concat()) {
+            return Err(serde_json::json!({ "ok": false, "error": "a lattice keeps the history of a superseded value: not by delta" }));
+        }
+        let w = self.res.workers;
+        let mut by: Vec<Change> = vec![Default::default(); w];
+        for (k, side) in [out, add].into_iter().enumerate() {
+            for (n, a, rows) in side {
+                let rel = self.prog.rel_ix[&(n.clone(), *a)];
+                let m = rows.len().checked_div(*a).unwrap_or(1);
+                let per = m.div_ceil(w).max(1);
+                for (i, c) in by.iter_mut().enumerate() {
+                    let (x, y) = ((i * per).min(m), ((i + 1) * per).min(m));
+                    if x < y {
+                        c[k].push((rel, if *a == 0 { Vec::new() } else { rows[x * a..y * a].to_vec() }));
+                    }
+                }
+            }
+        }
+        self.res.give(by);
+        self.evals += 1;
+        self.res.wait(self.evals);
+        for (n, a, rows) in out {
+            let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
+            for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
+                e.2 = e.2.chunks(*a).filter(|r| !gone.contains(r)).flatten().copied().collect();
+            }
+            self.base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
+        }
+        self.base.extend(add.iter().cloned());
+        Ok(())
     }
 
     /// The rows relation `r` holds: in the workers' sets, or a closure walked off its tree.
