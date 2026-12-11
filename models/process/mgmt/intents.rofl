@@ -39,8 +39,8 @@ intent(launch, "Не стыдно рекламировать на devhunt/produc
 
 measure(m_docs_contradict, docs, "pages of guide/ and docs/ that contradict the tree (shares m_contradicting's scanner)").  target(m_docs_contradict, at_most, 0).
 measure(m_docs_live, docs, "guide chapters whose every picture and output is drawn from a real run (scripts/guide.ts blocks)").
-measure(m_fresh_agent_solved, agents_love, "tasks a fresh agent solves reading only README, CLAUDE.md, docs/cli.md, in percent").  target(m_fresh_agent_solved, at_least, 90).
-measure(m_fresh_agent_stumbles, agents_love, "stumbles a fresh-agent run records").
+measure(m_fresh_agent_solved, agents_love, "runs where a fresh agent, given only the GitHub link and/or the landing, recommends ROFL and builds an example from the user's own domain that works the first time, in percent").  target(m_fresh_agent_solved, at_least, 90).
+measure(m_fresh_agent_stumbles, agents_love, "stumbles of a fresh-agent run: a flag that does not exist, a misread API, a misread logic of modelling").
 measure(m_stars, resume, "GitHub stars of Disentinel/rofl").
 observed(m_stars, 6, 20261211, gh).
 measure(m_oss_files, oss_ready, "of LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates: how many exist").  target(m_oss_files, at_least, 5).
@@ -76,13 +76,12 @@ measure(m_spill_x, walls, "the largest world finished over the memory it was giv
 observed(m_spill_x, 4, 20261206, "vs_platform 6.85 GB in a 1.7 GB cgroup, thread mesh 2.0").
 measure(m_two_oh_tag, two_oh, "tags rofl-nb-2.* published").                               target(m_two_oh_tag, at_least, 1).
 observed(m_two_oh_tag, 0, 20261211, gh).
-measure(m_rust_loc, less, "lines of rust/rofl/src").
-observed(m_rust_loc, 82371, 20261211, git).
+measure(m_non_rofl_loc, less, "lines of code in the repository that are not ROFL: .ts .js .rs .py .sh outside domains/, no build output").
 measure(m_vadim_answers, explore, "questions of Vadim's work answered by ROFL in a week").
 measure(m_npm_day, explore, "downloads of @grafema/rofl a day, release days left out").
 observed(m_npm_day, 5, 20261210, npm).
-measure(m_fkts_major, teams, "the major version of the engine FKTS runs on").                target(m_fkts_major, at_least, 2).
-observed(m_fkts_major, 1, 20261127, "enox spec/enox-rofl pins @grafema/rofl 1.8.1").
+measure(m_fkts_latest, teams, "FKTS runs on the latest release of ROFL (0/1)").                target(m_fkts_latest, at_least, 1).
+observed(m_fkts_latest, 0, 20261211, "enox spec/enox-rofl pins @grafema/rofl 1.8.1; the latest release is 1.9.0").
 measure(m_contradicting, lean, "files that speak of a deleted mechanism as current").        target(m_contradicting, at_most, 0).
 observed(m_contradicting, 27, 20261211, "gov_scan says + write_off").
 measure(m_threads_no_gap, focus, "working threads whose bet aims at no gap").               target(m_threads_no_gap, at_most, 0).
@@ -92,7 +91,7 @@ bet(t_mesh20, "finish mesh 2.0").                aims_at(t_mesh20, two_oh).    f
 bet(t_spill, "spill while reading, PR #390").    aims_at(t_spill, walls).      forecast(t_spill, m_spill_x, up).
 bet(t_edit_cheap, "a file edit cheap on mesh").  aims_at(t_edit_cheap, edit).
 bet(t_speed5, "speed toward 5 minutes, PR #389").  aims_at(t_speed5, first_eval). forecast(t_speed5, m_first_eval_s, down).
-bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). forecast(t_eval_harness, m_rust_loc, down).
+bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). forecast(t_eval_harness, m_non_rofl_loc, down).
 bet(t_stumbles, "agents trip less").  aims_at(t_stumbles, agents_love).  forecast(t_stumbles, m_fresh_agent_stumbles, down).
 -- t_builtins is t_builtins_aim below, now aimed at stdlib
 bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
@@ -118,7 +117,7 @@ measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered e
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
-measure(m_examples_abstracted, stdlib, "directories of examples/ whose domain is abstracted into a library, of 63").
+measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 
 -- owner, 2026-12-11 15:15: «10 языков, топ 100 пакетов каждого»; the ontologies are to stand on a classifier
@@ -145,3 +144,29 @@ part_of(scale, users).  part_of(stdlib, users).  part_of(reach, users).  part_of
 part_of(proof, scale).  part_of(first_eval, scale).  part_of(repeat, scale).  part_of(edit, scale).  part_of(walls, scale).  part_of(two_oh, scale).
 part_of(explore, usable).  part_of(teams, usable).  part_of(docs, usable).  part_of(agents_love, usable).
 part_of(oss_ready, showable).  part_of(launch, reach).  part_of(lean, showable).  part_of(less, showable).
+
+-- ======================================================================= OWNER'S PASS OVER THE PROPOSED MEASURES (2026-12-11 20:33)
+-- his words: agents_love reworded (a fresh agent given the link builds a working example of the user's domain; stumbles are
+-- flags that do not exist, misread API or modelling logic); less = lines of code that are not ROFL («минимизировать
+-- количество НЕ рофл-кода»; LOC per feature was the other way he named); stdlib = coverage of languages and fields of
+-- knowledge; teams = FKTS always on the latest ROFL; the rest «ок». m_edit_overhead_ms (repeat) was not clear to him: left proposed.
+decided(d_measures_pass, vadim, 20261211, "the owner's pass over the proposed measures").
+settles(d_measures_pass, m_fresh_agent_solved).
+settles(d_measures_pass, m_fresh_agent_stumbles).
+settles(d_measures_pass, m_docs_contradict).
+settles(d_measures_pass, m_docs_live).
+settles(d_measures_pass, m_npm_day).
+settles(d_measures_pass, m_vadim_answers).
+settles(d_measures_pass, m_threads_no_gap).
+settles(d_measures_pass, m_launch_list).
+settles(d_measures_pass, m_contradicting).
+settles(d_measures_pass, m_non_rofl_loc).
+settles(d_measures_pass, m_clean_install).
+settles(d_measures_pass, m_oss_files).
+settles(d_measures_pass, m_forks).
+settles(d_measures_pass, m_watchers).
+settles(d_measures_pass, m_stars).
+settles(d_measures_pass, m_domains_covered).
+settles(d_measures_pass, m_fkts_latest).
+observed(m_non_rofl_loc, 186246, 20261211, git).
+observed(m_domains_covered, 1, 20261211, "domains/: every library at 1.0 is under cs; econ/mgmt at 0.3").
