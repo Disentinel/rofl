@@ -158,6 +158,8 @@ pub fn trace_start() -> &'static std::time::Instant {
 pub fn time(s: u64, r: u64, h: u64) -> u64 {
     (s << 40) | (r << 8) | h
 }
+/// The rounds of one layer of the data, in the bits of a round below its number (Worker::ds_release).
+pub const DS_BITS: u32 = 18;
 pub fn round_of(t: u64) -> u64 {
     t & !0xff
 }
@@ -585,6 +587,8 @@ pub struct Worker {
     pub cx: Cx,
     /// Per relation, as new and as negated: the plans its new rows start in the layer last fired.
     starts: Vec<Option<(u32, Starts)>>,
+    /// The cells of the groups a layer of the data gave that no cell of their own named.
+    ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
 }
 
 /// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
@@ -2222,9 +2226,15 @@ impl Cx {
         }
     }
 
-    /// The budget counts steps, a carried unknown's as a firing's: past it a step derives nothing.
+    /// The budget counts steps, a carried unknown's as a firing's, the members of a cell a layer of the data gives none:
+    /// past it a step derives nothing.
     fn spent(&mut self, prog: &Program, rel: usize) -> bool {
-        if prog.budget == 0 || prog.wall != "budget_exhausted" || prog.unspaced.get(rel).copied().unwrap_or(false) {
+        // past the space wall a stratum above the one it cut does not run, as past the budget
+        if prog.budget > 0 && prog.wall == "space_exhausted" {
+            let c = prog.cut_from.load(std::sync::atomic::Ordering::Relaxed);
+            return c > 0 && prog.stops_readers && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.rels[rel].stratum > u32::MAX - c as u32 && prog.reads_the_cut(rel);
+        }
+        if prog.budget == 0 || prog.wall != "budget_exhausted" || prog.unspaced.get(rel).copied().unwrap_or(false) || prog.members.get(rel).copied().unwrap_or(false) {
             return false;
         }
         if brk!("wall_spares_folds" => prog.aggs.iter().any(|a| a.into == rel) || prog.rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..)))); false) {
@@ -3559,7 +3569,145 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx }
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx, ds_given: Default::default() }
+    }
+
+    /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
+    /// walks them, the others wait for it.
+    fn ds_layers(&self, s: u64) -> Arc<Result<crate::mesh::dscycle::Layers, String>> {
+        let prog = &self.prog;
+        let mut m = prog.ds_layers.lock().unwrap();
+        if let Some(l) = m.get(&(s as u32)) {
+            return Arc::clone(l);
+        }
+        let comp = crate::mesh::dscycle::comp(prog);
+        let reads = crate::mesh::dscycle::reads(prog, &comp);
+        let mut rows: Vec<Vec<Val>> = vec![Vec::new(); prog.rels.len()];
+        {
+            read_all!(self.shards, g, sh);
+            for (r, _) in reads.iter().enumerate().filter(|x| *x.1) {
+                let Some(&st) = prog.rels[r].stores.first() else { continue };
+                let perm = &prog.stores[st].perm;
+                let mut seen: crate::mesh::HashSet<Vec<Val>> = Default::default();
+                for sh in &sh {
+                    sh[st].look(0, &[], Ver::All, 0, |row| {
+                        let mut nat = vec![0; row.len()];
+                        for (j, &c) in perm.iter().enumerate() {
+                            nat[c] = row[j];
+                        }
+                        if seen.insert(nat.clone()) {
+                            rows[r].extend(nat);
+                        }
+                    });
+                }
+            }
+        }
+        let rows_of = |r: usize| (rows[r].len() / prog.rels[r].arity.max(1), &rows[r][..]);
+        let l = Arc::new(crate::mesh::dscycle::layers(prog, &comp, &rows_of, s as u32));
+        m.insert(s as u32, Arc::clone(&l));
+        l
+    }
+
+    /// THE CELLS OF LAYER `k - 1` OF THE DATA, given at time `t` to the layer of the recursion that reads them: each
+    /// folded over its members, which the layers below gave whole, and set as the cell the rules read; a cell of no
+    /// member is its aggregate's empty value. True while a layer of the data is left above it.
+    pub fn ds_release(&mut self, s: u64, k: u64, t: u64) -> bool {
+        let layers = self.ds_layers(s);
+        let Ok(layers) = &*layers else { return false };
+        let Some(cells) = layers.cells.get(k as usize - 1) else { return false };
+        let prog = Arc::clone(&self.prog);
+        let named = |ai: usize, key: &[Val]| layers.cells.iter().flatten().any(|(a, kk)| *a == ai && kk.iter().zip(key).all(|(x, v)| *x == Some(*v)));
+        let mut out: Vec<(usize, Vec<Val>, Option<Val>)> = Vec::new();
+        {
+            read_all!(self.shards, g, sh);
+            for (ai, key) in cells {
+                let ag = &prog.aggs[*ai];
+                let ar = &prog.arrs[ag.arr];
+                let st = ar.store;
+                let perm = &prog.stores[st].perm;
+                let mut groups: Vec<Vec<Val>> = Vec::new();
+                if key.iter().all(|x| x.is_some()) {
+                    groups.push(key.iter().map(|x| x.unwrap()).collect());
+                } else {
+                    // every group of the rows here the walk named by no cell of its own
+                    let a = &sh[self.cx.me][st];
+                    let mut seen: crate::mesh::HashSet<Vec<Val>> = Default::default();
+                    for b in &a.batches {
+                        for row in b.rows.chunks_exact(a.w.max(1)) {
+                            let mut g: Vec<Val> = vec![0; ag.group];
+                            for (j, &c) in perm.iter().enumerate().filter(|x| *x.1 < ag.group) {
+                                g[c] = row[j];
+                            }
+                            if key.iter().zip(&g).all(|(x, v)| x.is_none_or(|x| x == *v)) && !named(*ai, &g) && seen.insert(g.clone()) && self.ds_given.insert((*ai, g.clone())) {
+                                groups.push(g);
+                            }
+                        }
+                    }
+                }
+                for g in groups {
+                    let kb: Vec<Val> = (0..ag.group).map(|i| g[perm[i]]).collect();
+                    if owner_key(&prog, st, &kb, self.cx.peers) != self.cx.me {
+                        continue;
+                    }
+                    let (mut n, mut sum, mut m, mut bad) = (0i128, 0i128, None::<i64>, false);
+                    let d = val::dict();
+                    sh[self.cx.me][st].look(ar.ki, &kb, Ver::All, 0, |row| {
+                        let at = perm.iter().position(|&c| c == ag.group).unwrap_or(0);
+                        let v = row[at];
+                        n += 1;
+                        let x = match ag.op.as_str() {
+                            "or" | "and" => [d.atom("false"), d.atom("true")].iter().position(|b| *b == v).map(|x| x as i64),
+                            "count" => Some(0),
+                            _ => val::as_int(v),
+                        };
+                        match x {
+                            None => bad = true,
+                            Some(x) => {
+                                sum += x as i128;
+                                m = Some(match (m, ag.op.as_str()) {
+                                    (None, _) => x,
+                                    (Some(y), "min" | "and") => y.min(x),
+                                    (Some(y), _) => y.max(x),
+                                });
+                            }
+                        }
+                    });
+                    // a member a hole left unknown leaves the cell unknown
+                    let us = ustore(&prog, ag.of);
+                    if prog.unk_rows[ag.of].load(std::sync::atomic::Ordering::Relaxed) {
+                        let o = owner_key(&prog, us, &[], self.cx.peers).min(sh.len() - 1);
+                        sh[o][us].look(0, &[], Ver::All, 0, |row| bad |= (0..ag.group).all(|i| row[i] == g[i] || crate::mesh::label::wild(row[i]) && crate::mesh::label::admits(row[i], g[i])));
+                    }
+                    let v = match ag.op.as_str() {
+                        _ if bad || n == 0 => None,
+                        "count" => Some(val::int(n as i64)),
+                        "sum" if (-(1i128 << 60)..(1i128 << 60)).contains(&sum) => Some(val::int(sum as i64)),
+                        "sum" => None,
+                        "or" | "and" => m.map(|x| d.atom(if x == 1 { "true" } else { "false" })),
+                        _ => m.map(val::int),
+                    };
+                    match (v, n) {
+                        (Some(v), _) => out.push((*ai, g, Some(v))),
+                        (None, 0) if !bad => {
+                            if let Some(e) = ag.empty {
+                                out.push((*ai, g, Some(e)));
+                            }
+                        }
+                        (None, _) => out.push((*ai, g, None)),
+                    }
+                }
+            }
+        }
+        for (ai, mut row, v) in out {
+            let dsv = prog.aggs[ai].read;
+            row.push(v.unwrap_or(unk()));
+            if v.is_some() {
+                self.cx.emit(&prog, dsv, &row, t, &[AXIOM]);
+            } else {
+                self.cx.emit_unknown(&prog, dsv, &row, t);
+            }
+        }
+        (k as usize) < layers.cells.len()
     }
 
     /// The facts of the texts this worker read.
@@ -4146,7 +4294,7 @@ impl Worker {
                     continue;
                 }
                 // the layer is told by `starts`; an aggregate's source in the first epoch is folded by group, not here
-                if plan.agg_src && epoch_of(r) == 0 {
+                if plan.agg_src && epoch_of(r) == 0 && !(prog.ds_linear && prog.ds.iter().any(|x| x.1 == rel)) {
                     continue;
                 }
                 let (_, src) = plan.src.as_ref().unwrap();
