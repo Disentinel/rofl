@@ -330,81 +330,8 @@ impl<'a> Why<'a> {
         }
     }
 
-    /// The shrug rows, `[target, reason, meta]`.
-    fn shrugs(&self) -> Vec<[val::Val; 3]> {
-        let Some(&rel) = self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return Vec::new() };
-        self.sets.iter().flat_map(|sh| (0..sh[rel].n).filter(move |&i| !sh[rel].dead(i)).map(move |i| {
-            let r = sh[rel].row(i);
-            [r[0], r[1], r[2]]
-        })).collect()
-    }
-
-    /// A fact that is a shrug, and the roots it rests on, as `rofl why` says them.
     fn shrug(&self, want: &str) -> Option<String> {
-        let rows = self.shrugs();
-        let d = val::dict();
-        let key = |t: val::Val| -> String {
-            // `in(Book, Atom)` is the atom in its book; anything else is in main
-            let (book, atom) = match d.get(t) {
-                Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
-                _ => ("main".to_string(), t),
-            };
-            let s: String = pretty(atom).chars().filter(|c| !c.is_whitespace()).collect();
-            let end = s.find('(').unwrap_or(s.len());
-            format!("{}[{book}]{}", &s[..end], &s[end..])
-        };
-        // an unknown value in a target stands for any value asked there
-        let row = rows.iter().find(|r| key(r[0]) == want).or_else(|| rows.iter().find(|r| fits(&key(r[0]), want)))?;
-        let say = |r: &[val::Val; 3]| -> String {
-            let reason = d.text(r[1]).unwrap_or_default();
-            let mut meta = pretty(r[2]);
-            if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
-                meta = format!("{meta}, {t}");
-            }
-            format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
-        };
-        let mut out = say(row) + "\n";
-        out.push_str(&self.widened_lines(row[0], "  "));
-        if let Some(val::Entry::Func(n, a)) = d.get(row[2]) {
-            if d.text(n).as_deref() == Some("from") && a.len() == 1 {
-                for root in list_of(a[0]) {
-                    if let Some(r) = rows.iter().find(|r| r[0] == root) {
-                        out.push_str(&format!("  root {}\n", say(r)));
-                        out.push_str(&self.widened_lines(root, "    "));
-                        // a rule's own fault: the rule
-                        if let Some(val::Entry::Func(n, a)) = d.get(root) {
-                            if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
-                                let id = d.text(a[0]).unwrap_or_default();
-                                if let Some(rule) = self.prog.rules.iter().find(|x| x.text.split(' ').next() == Some(id.as_str())) {
-                                    out.push_str(&format!("    {}\n", rule.text.split_once(' ').map_or("", |x| x.1)));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        out.push('\n');
-        Some(out)
-    }
-
-    /// The widened witness of a cell's hole: the declared N, each widening it took and each narrowing.
-    fn widened_lines(&self, target: val::Val, pad: &str) -> String {
-        let Some(((r, k), (steps, narrowed))) = self.prog.wmarks.iter().find(|((r, k), _)| crate::mesh::eval::lattice_term(&self.prog.rels[*r].name, k) == target) else { return String::new() };
-        let Some(v) = self.prog.frozen.get(&(*r, k.clone())) else { return String::new() };
-        let n = self.prog.widen.get(r).map_or(0, |w| w.0);
-        let mut out = format!(
-            "{pad}[widened: after {n} improvement{} each end the join moved went to the next bound its rules write, or to its infinity; the least value lies within {}, which is an over-approximation of it]\n",
-            if n == 1 { "" } else { "s" },
-            pretty(*v)
-        );
-        for [o, c, j, w] in steps {
-            out.push_str(&format!("{pad}  {} joined with {} is {}, widened to {}\n", pretty(*o), pretty(*c), pretty(*j), pretty(*w)));
-        }
-        for [b, f, a] in narrowed {
-            out.push_str(&format!("{pad}  narrowed {} to {} by {}, the join of what its rules contribute from it\n", pretty(*b), pretty(*a), pretty(*f)));
-        }
-        out
+        shrug_text(self.prog, self.sets, want)
     }
 
     fn show(&self, f: u64) -> String {
@@ -1486,7 +1413,7 @@ impl<'a> Why<'a> {
                     if let Some(n) = &me.negs {
                         n.borrow_mut().push(a.rel);
                     } else if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
-                        let t = if fact.contains('?') { String::new() } else { s.eval.neg_demo_text(&fact).unwrap_or_default() };
+                        let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             me.line(depth + 1, l);
                         }
@@ -1560,6 +1487,11 @@ impl<'a> Why<'a> {
             call!(me, wp, Why::tell(wp, p, depth, all));
         }
         me.out.push_str(&tail);
+    }
+
+    /// The members of threshold `t`'s group `g`, each with its height, lowest first.
+    pub fn members_of(&mut self, t: usize, g: &[val::Val]) -> Vec<(u32, Vec<val::Val>)> {
+        self.thr_members(t, g).into_iter().map(|(h, vs, _)| (h, vs)).collect()
     }
 
     /// The members of a threshold's group, each with its height, lowest first.
@@ -2860,6 +2792,13 @@ pub fn pretty(v: val::Val) -> String {
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => {
             format!("[{}]", list_of(v).into_iter().map(pretty).collect::<Vec<_>>().join(", "))
         }
+        // a value not known: `_[` its label `]`, and what it is known not to be
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$unk") && a.len() == 3 => {
+            let ex = list_of(a[1]);
+            let ex = if ex.is_empty() { String::new() } else { format!(" != {}", ex.into_iter().map(pretty).collect::<Vec<_>>().join(", ")) };
+            format!("_[{}{ex}]", label_text(a[0]))
+        }
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("_[{}]", label_text(v)),
         Some(val::Entry::Func(n, a)) => {
             let mut s = String::new();
             d.show(n, &mut s);
@@ -2875,6 +2814,15 @@ pub fn pretty(v: val::Val) -> String {
     }
 }
 
+/// A label as a reader writes it: the tuple it stands in and the place, `t.N`.
+fn label_text(l: val::Val) -> String {
+    let d = val::dict();
+    match d.get(l) {
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("{}.{}", pretty(a[0]), val::as_int(a[1]).unwrap_or(0)),
+        _ => pretty(l),
+    }
+}
+
 /// Whether `s` is `pat` with each `_` argument some term.
 fn fits(pat: &str, s: &str) -> bool {
     let p: Vec<char> = pat.chars().collect();
@@ -2882,11 +2830,21 @@ fn fits(pat: &str, s: &str) -> bool {
     fn go(p: &[char], t: &[char]) -> bool {
         match p.first() {
             None => t.is_empty(),
-            Some('_') if p.get(1).is_none_or(|c| *c == ',' || *c == ')') => {
-                // one term: up to a comma or close at depth 0
+            Some('_') if p.get(1).is_none_or(|c| *c == ',' || *c == ')' || *c == '[') => {
+                // one term: up to a comma or close at depth 0; `_[...]` is a value not known, any term too
+                let mut rest = &p[1..];
+                if rest.first() == Some(&'[') {
+                    let mut depth = 0i32;
+                    let end = rest.iter().position(|c| {
+                        depth += match c { '[' | '(' => 1, ']' | ')' => -1, _ => 0 };
+                        depth == 0
+                    });
+                    let Some(end) = end else { return false };
+                    rest = &rest[end + 1..];
+                }
                 let mut depth = 0i32;
                 for i in 0..=t.len() {
-                    if i > 0 && depth == 0 && go(&p[1..], &t[i..]) {
+                    if i > 0 && depth == 0 && go(rest, &t[i..]) {
                         return true;
                     }
                     match t.get(i) {
@@ -3110,4 +3068,93 @@ impl At {
             (x[0] >> 1, w, rel, i)
         })
     }
+}
+
+/// The shrug rows, `[target, reason, meta]`.
+fn shrugs(prog: &Program, sets: &[Vec<Set>]) -> Vec<[val::Val; 3]> {
+    let Some(&rel) = prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return Vec::new() };
+    sets.iter().flat_map(|sh| (0..sh[rel].n).filter(move |&i| !sh[rel].dead(i)).map(move |i| {
+        let r = sh[rel].row(i);
+        [r[0], r[1], r[2]]
+    })).collect()
+}
+
+/// A fact that is a shrug, and the roots it rests on, as `rofl why` says them.
+pub fn shrug_text(prog: &Program, sets: &[Vec<Set>], want: &str) -> Option<String> {
+    let rows = shrugs(prog, sets);
+    let d = val::dict();
+    let key = |t: val::Val| -> String {
+        // `in(Book, Atom)` is the atom in its book; anything else is in main
+        let (book, atom) = match d.get(t) {
+            Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
+            _ => ("main".to_string(), t),
+        };
+        let s: String = pretty(atom).chars().filter(|c| !c.is_whitespace()).collect();
+        let end = s.find('(').unwrap_or(s.len());
+        format!("{}[{book}]{}", &s[..end], &s[end..])
+    };
+    // an unknown value in a target stands for any value asked there
+    let row = rows.iter().find(|r| key(r[0]) == want).or_else(|| rows.iter().find(|r| fits(&key(r[0]), want)))?;
+    let say = |r: &[val::Val; 3]| -> String {
+        let reason = d.text(r[1]).unwrap_or_default();
+        let mut meta = pretty(r[2]);
+        if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
+            meta = format!("{meta}, {t}");
+        }
+        format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
+    };
+    let mut out = say(row) + "\n";
+    out.push_str(&widened_lines(prog, row[0], "  "));
+    if let Some(val::Entry::Func(n, a)) = d.get(row[2]) {
+        if d.text(n).as_deref() == Some("from") && a.len() == 1 {
+            for root in list_of(a[0]) {
+                if let Some(r) = rows.iter().find(|r| r[0] == root) {
+                    out.push_str(&format!("  root {}\n", say(r)));
+                    out.push_str(&widened_lines(prog, root, "    "));
+                    // a rule's own fault: the rule
+                    if let Some(val::Entry::Func(n, a)) = d.get(root) {
+                        if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
+                            let id = d.text(a[0]).unwrap_or_default();
+                            if let Some(rule) = prog.rules.iter().find(|x| x.text.split(' ').next() == Some(id.as_str())) {
+                                out.push_str(&format!("    {}\n", rule.text.split_once(' ').map_or("", |x| x.1)));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out.push('\n');
+    Some(out)
+}
+
+/// The widened witness of a cell's hole: the declared N, each widening it took and each narrowing.
+pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
+    let Some(((r, k), (steps, narrowed))) = prog.wmarks.iter().find(|((r, k), _)| crate::mesh::eval::lattice_term(&prog.rels[*r].name, k) == target) else { return String::new() };
+    let Some(v) = prog.frozen.get(&(*r, k.clone())) else { return String::new() };
+    let n = prog.widen.get(r).map_or(0, |w| w.0);
+    let mut out = format!(
+        "{pad}[widened: after {n} improvement{} each end the join moved went to the next bound its rules write, or to its infinity; the least value lies within {}, which is an over-approximation of it]\n",
+        if n == 1 { "" } else { "s" },
+        pretty(*v)
+    );
+    for [o, c, j, w] in steps {
+        out.push_str(&format!("{pad}  {} joined with {} is {}, widened to {}\n", pretty(*o), pretty(*c), pretty(*j), pretty(*w)));
+    }
+    for [b, f, a] in narrowed.iter().filter(|_| crate::brk!("narrow_why_bare" => false; true)) {
+        out.push_str(&format!("{pad}  narrowed {} to {} by {}, the join of what its rules contribute from it\n", pretty(*b), pretty(*a), pretty(*f)));
+    }
+    out
+}
+
+/// The single-step whynot a why inlines under a negation that held, walked over the rows, its variables numbered on
+/// from the engine's.
+fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Vec<Set>]) -> Option<String> {
+    let lit = e.parse_lit(key).ok()?;
+    let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
+    let mut counter = e.rename_counter;
+    let open = !prog.conflicts.lock().unwrap().is_empty();
+    let r = crate::wn::whynot_from(&mut super::wn::Rows::new(e, prog, sets, open, &[]), &lit, &b, None, &mut counter);
+    e.rename_counter = counter;
+    r.ok().map(|(_, t)| t)
 }

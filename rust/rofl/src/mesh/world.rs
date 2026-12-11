@@ -56,6 +56,8 @@ pub struct Promise {
 pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// `rofl load`: a file refused stops the load, exit 2, as its door says
 pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// a refusal at the door is said as a JSON line on stdout too (`rofl load --json`)
+pub static JSON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
 /// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
@@ -415,6 +417,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             continue;
         }
         for w in crate::md::world_files(std::path::Path::new(f))? {
+            let path = match &w {
+                crate::md::Source::File(p) | crate::md::Source::Md(p) => p.display().to_string(),
+            };
             match w {
                 crate::md::Source::File(p) => texts.push(read(&p)?),
                 crate::md::Source::Md(p) => {
@@ -425,7 +430,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                     texts.push(r.rofl);
                 }
             }
-            names.push(f.clone());
+            names.push(path);
         }
     }
     let files = &names;
@@ -440,11 +445,16 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 break;
             }
             Err((i, d)) => {
+                // (at the door the run ends, said as `rofl load` says a file refused)
+                if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
+                    let m = format!("{} refused:\n  {}", files[refs[i].0], d.join("\n  "));
+                    if JSON.load(std::sync::atomic::Ordering::Relaxed) {
+                        println!("{}", serde_json::json!({ "ok": false, "error": m, "exit": 2 }));
+                    }
+                    super::quit(2, m);
+                }
                 eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
                 REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
-                if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
-                    super::quit(2, String::new());
-                }
                 refs.remove(i);
             }
         }

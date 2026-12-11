@@ -582,15 +582,29 @@ fn set_walls(o: &Opts, s: &mut Session) {
 fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String>) {
     let sources = load_sources(o);
     // what each file brought is read now, and the texts dropped before the evaluation, not held through it
-    let units = {
+    // a world mesh evaluates is loaded once, by mesh, but where the old store keeps it as a volume: its files' facts
+    let loads = !on_mesh(o) || s.eval.dist.is_some() || (o.kept.is_none() && slot.is_some() && !mesh_keeps(o, slot));
+    let units = if loads {
         let loaded = load_files(o, s, &sources);
         (o.kept.is_some() || slot.is_some()).then(|| units_of(loaded))
+    } else {
+        // (a file it cannot read is refused here, as reading it would; mesh reads it, mapped)
+        for (f, _) in sources.iter().filter(|x| x.1.is_none()) {
+            let opened = std::fs::File::open(f).and_then(|h| h.metadata());
+            if let Err(e) = opened.and_then(|m| if m.is_dir() { Err(std::io::Error::from_raw_os_error(21)) } else { Ok(()) }) {
+                fail(o.json, USAGE, &format!("{f}: {e}"));
+            }
+        }
+        None
     };
-    load_below(o, s, &sources);
-    let disk = disk_wall(o, s, slot);
-    if let Some(rels) = question_rels(o) {
-        if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
-    }
+    let disk = if loads {
+        load_below(o, s, &sources);
+        let disk = disk_wall(o, s, slot);
+        if let Some(rels) = question_rels(o) {
+            if let Err(e) = s.assert(&asks_text(&rels)) { fail(o.json, USAGE, &e); }
+        }
+        disk
+    } else { None };
     match mesh_world(o, slot) {
         Some(m) => *s = m,
         None => evaluate_world(o, s),
@@ -957,7 +971,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if !on_mesh(o) {
         return None;
     }
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string()];
+    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), if o.json { "--door-json" } else { "--door" }.to_string()];
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }

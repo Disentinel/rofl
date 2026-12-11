@@ -891,7 +891,7 @@ pub struct Eval {
     /// not a rule hole was written for it: a member dropped for an error is
     /// not a member that failed to exist.
     fault: Option<Sym>,
-    rename_counter: u64,
+    pub(crate) rename_counter: u64,
     /// THE REFERENCE HAS TWO EVALUATORS and picks one per store: a program
     /// with no aggregate construct is src/engine.ts's, explained by src/api.ts;
     /// any other is src/aggeval.ts's (`storeHasAggregates`). This one engine
@@ -10904,11 +10904,6 @@ impl Eval {
             used[j] = true;
             Some(j)
         }).collect()
-    }
-
-    /// The single-step whynot a why inlines under a negation that held, its variables numbered on from the why's.
-    pub fn neg_demo_text(&mut self, key: &str) -> Option<String> {
-        self.neg_demo(key)
     }
 
     fn neg_demo(&mut self, key: &str) -> Option<String> {
