@@ -2229,6 +2229,11 @@ impl Cx {
     /// The budget counts steps, a carried unknown's as a firing's, the members of a cell a layer of the data gives none:
     /// past it a step derives nothing.
     fn spent(&mut self, prog: &Program, rel: usize) -> bool {
+        // past the space wall a stratum above the one it cut does not run, as past the budget
+        if prog.budget > 0 && prog.wall == "space_exhausted" {
+            let c = prog.cut_from.load(std::sync::atomic::Ordering::Relaxed);
+            return c > 0 && prog.stops_readers && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.rels[rel].stratum > u32::MAX - c as u32 && prog.reads_the_cut(rel);
+        }
         if prog.budget == 0 || prog.wall != "budget_exhausted" || prog.unspaced.get(rel).copied().unwrap_or(false) || prog.members.get(rel).copied().unwrap_or(false) {
             return false;
         }

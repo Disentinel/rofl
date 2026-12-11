@@ -1350,6 +1350,7 @@ pub fn main(args: Vec<String>) {
                 }
                 p.unspaced = p.rels.iter().enumerate().map(|(i, r)| p.rels.iter().any(|l| l.fin == Some(i)) || r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
             }
+            p.stops_readers = !strata;
             if space > 0 && (budget == 0 || space < budget) {
                 (p.budget, p.wall) = (space, "space_exhausted");
             } else {

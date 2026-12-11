@@ -300,6 +300,10 @@ pub struct Program {
     pub spent: std::sync::atomic::AtomicU64,
     /// The lowest stratum the wall stopped a fact in, kept as `u32::MAX - stratum` (0: none): a lattice from it up is open.
     pub cut_from: std::sync::atomic::AtomicU64,
+    /// What reads what the wall stopped, by the count of relations it had stopped when said; the stock evaluator
+    /// (`--strata`) runs every stratum, its table judged at the end.
+    pub stopped: std::sync::Mutex<(usize, Vec<bool>)>,
+    pub stops_readers: bool,
     /// The relations the wall stopped a fact of.
     pub cut_rels: std::sync::Mutex<std::collections::BTreeSet<usize>>,
     pub wall: &'static str,
@@ -640,6 +644,42 @@ impl Program {
     pub fn cut(&self, rel: usize) {
         self.cut_from.fetch_max(u64::from(u32::MAX - self.rels[rel].stratum), std::sync::atomic::Ordering::Relaxed);
         self.cut_rels.lock().unwrap().insert(rel);
+    }
+
+    /// Whether `rel` reads, through rules and folds, what the wall stopped: past the space wall it does not run.
+    pub fn reads_the_cut(&self, rel: usize) -> bool {
+        let cut = self.cut_rels.lock().unwrap();
+        let mut st = self.stopped.lock().unwrap();
+        if st.0 != cut.len() || st.1.len() != self.rels.len() {
+            // (a given relation past the wall is still given: what reads it runs)
+            let mut hit = vec![false; self.rels.len()];
+            for &r in cut.iter().filter(|&&r| self.rules.iter().any(|x| x.head.rel == r) || self.aggs.iter().any(|a| a.into == r)) {
+                hit[r] = true;
+            }
+            let mut grew = true;
+            while grew {
+                grew = false;
+                for a in &self.aggs {
+                    if hit[a.of] && !hit[a.into] {
+                        hit[a.into] = true;
+                        grew = true;
+                    }
+                }
+                for r in &self.rules {
+                    let reads = r.body.iter().any(|b| match b {
+                        B::Pos(a) | B::Neg(a) => hit[a.rel],
+                        B::Agg(i, _) => hit[self.aggs[*i].read] || hit[self.aggs[*i].of],
+                        B::Op(..) => false,
+                    });
+                    if reads && !hit[r.head.rel] {
+                        hit[r.head.rel] = true;
+                        grew = true;
+                    }
+                }
+            }
+            *st = (cut.len(), hit);
+        }
+        st.1[rel]
     }
 
     /// The lattices the wall left open: of a stratum above the one it cut, or of that stratum and reading what it
