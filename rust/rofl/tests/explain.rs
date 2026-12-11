@@ -526,6 +526,27 @@ fn a_derivation_thousands_deep_is_explained_to_its_bottom() {
     assert_eq!((whynot.len(), whynot.lines().count()), (36_597_181, 6022));
 }
 
+/// NO FRAME PER LEVEL, shown on a stack too small for a frame per level: the same derivation, 3000 deep, told on a
+/// thread of 256 KB, whatever the build holds. `why` keeps its levels on the heap, `whynot` its tasks.
+#[test]
+fn a_derivation_is_explained_without_a_frame_per_level() {
+    let n = 3000;
+    let mut s = chain(n);
+    let told = std::thread::scope(|sc| {
+        std::thread::Builder::new()
+            .stack_size(256 << 10)
+            .spawn_scoped(sc, || {
+                let why = s.why(&format!("p({n})")).unwrap();
+                let (_, whynot) = s.whynot(&format!("w({n})"), &WhynotBounds { max_depth: n + 10, max_nodes: 10 * n, all: true }).unwrap();
+                (why.len(), whynot.len())
+            })
+            .unwrap()
+            .join()
+            .unwrap()
+    });
+    assert_eq!(told, (27_268_619, 36_597_181));
+}
+
 // ------------------------------------------- the reference's fresh evaluation
 
 /// THE ANSWER DOES NOT DEPEND ON WHAT WAS ASKED BEFORE IT. The reference
