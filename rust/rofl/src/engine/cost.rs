@@ -98,59 +98,7 @@ impl Default for CostState {
 }
 
 impl CostState {
-    /// A fresh count that says hot rules as this one does: what a unit settled apart spends, from nothing.
-    pub fn anew(&self) -> CostState {
-        CostState { hot_read: self.hot_read, hot_given: self.hot_given, on_hot: self.on_hot, ..CostState::default() }
-    }
 
-    /// WHAT A WORLD SETTLED BY LEVELS SPENT IS THE SUM OF ITS UNITS: `o`, one unit's count, added to this one.
-    pub fn absorb(&mut self, o: &CostState) {
-        fn add(to: &mut FxMap<Sym, u64>, from: &FxMap<Sym, u64>) {
-            for (k, v) in from {
-                *to.entry(*k).or_default() += v;
-            }
-        }
-        fn prem(to: &mut PremCost, c: &PremCost) {
-            (to.rows_in, to.read, to.rows_out) = (to.rows_in + c.rows_in, to.read + c.read, to.rows_out + c.rows_out);
-            if c.widest.n > to.widest.n {
-                to.widest = c.widest.clone();
-            }
-        }
-        for (k, c) in &o.prem_cost {
-            prem(self.prem_cost.entry(*k).or_default(), c);
-        }
-        for (k, c) in &o.prem_cost_at {
-            prem(self.prem_cost_at.entry(*k).or_default(), c);
-        }
-        self.read_rows += o.read_rows;
-        if o.widest.n > self.widest.n {
-            self.widest = o.widest.clone();
-        }
-        for (r, (n, _)) in &o.read_by_rule {
-            let e = self.read_by_rule.entry(*r).or_insert((0, 0));
-            e.0 += n;
-            self.top_read = self.top_read.max(e.0);
-        }
-        for (m, from) in [
-            (&mut self.argm_by_rule, &o.argm_by_rule),
-            (&mut self.ns_by_rule, &o.ns_by_rule),
-            (&mut self.fires_by_rule, &o.fires_by_rule),
-            (&mut self.sols_by_rule, &o.sols_by_rule),
-            (&mut self.new_by_rule, &o.new_by_rule),
-            (&mut self.fresh_whole_by_rule, &o.fresh_whole_by_rule),
-            (&mut self.again_by_rule, &o.again_by_rule),
-            (&mut self.delta_by_rule, &o.delta_by_rule),
-        ] {
-            add(m, from);
-        }
-        for (r, i) in &o.activation_by_rule {
-            self.activation_by_rule.entry(*r).or_insert(*i);
-        }
-        if o.mem.live > self.mem.live {
-            self.mem = o.mem.clone();
-        }
-        self.hot_said.extend(o.hot_said.iter().cloned());
-    }
 }
 
 pub(crate) struct Mark {
@@ -200,20 +148,6 @@ pub struct PremSaid {
 }
 
 impl Hot {
-    pub fn sentence(&self) -> String {
-        let c = &self.cost;
-        let mut s = format!(
-            "rule {} ({}) read {} rows for {} new facts; {} of them at premise {}, {}, solved from {} partial rows into {}",
-            self.rule, self.head, self.read, self.new, c.read, self.at + 1, self.prem, c.rows_in, c.rows_out
-        );
-        if c.widest.n > 1 {
-            s += &format!("; its widest read was {} rows", c.widest.n);
-            if !self.bound.is_empty() {
-                s += &format!(" at {}", self.bound);
-            }
-        }
-        s
-    }
 }
 
 pub(super) fn prem_key(b: &BodyElem) -> Option<u64> {
@@ -418,11 +352,6 @@ impl Eval {
         out
     }
 
-    /// The rules that read so much of all that is read that the author should hear of them.
-    pub(crate) fn too_hot(&self) -> Vec<Hot> {
-        let at = self.hot_first();
-        self.hot_rules(1).into_iter().filter(|h| h.read >= at).collect()
-    }
 }
 
 /// The relations the profile writes, all in the book `profile`; a rule that reads one of them asks for the profile.

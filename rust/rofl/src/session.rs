@@ -141,16 +141,6 @@ pub struct Evaluated {
     pub space: i64,
 }
 
-/// What [`Session::ask`] answers. Measurement 1 is the whole reason for the
-/// three cost fields: they are the difference between 5.5 ms and 12 469 ms,
-/// and they are visible before the caller is surprised by it.
-/// The first token of a cooled volume's header line.
-pub(crate) const VOLUME_MAGIC: &str = "rofl-volume";
-/// The layout of the file BELOW the header. Bumped when the rendering changes,
-/// separately from the kernel hash, because those are two different reasons a
-/// volume can stop being readable.
-pub(crate) const VOLUME_FORMAT: u32 = 1;
-
 /// `excise` under a cone that left rules out: what the fact supports through those rules is not in the world.
 pub(crate) const EXCISE_UNDER_ASKS: &str = "excise is not answered under asks: the rules the cone leaves out would lose what the fact supports too; drop the asks";
 

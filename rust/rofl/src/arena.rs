@@ -78,9 +78,6 @@ impl Region {
     pub fn len(&self) -> usize {
         self.len
     }
-    pub fn is_empty(&self) -> bool {
-        self.len == 0
-    }
     fn bytes(&self) -> &[u8] {
         // SAFETY: the region owns `len` readable bytes at `ptr` while it lives.
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
@@ -517,9 +514,6 @@ const STITCH_MIN: usize = 1 << 16;
 pub const TOO_LARGE: &str = "the volume would pass its bound";
 
 impl VolW {
-    pub fn create(path: &str) -> std::io::Result<VolW> {
-        Self::bounded(path, None)
-    }
     /// A volume that never grows past `bound` bytes on disk: written up to it, then failed.
     pub fn bounded(path: &str, bound: Option<usize>) -> std::io::Result<VolW> {
         Ok(VolW { out: std::io::BufWriter::with_capacity(BUF, std::fs::File::create(path)?), at: 0, synced: 0, err: None, sum: Sum::default(), bound, chain: Vec::new() })
@@ -808,13 +802,6 @@ impl VolR {
     pub fn new(map: Rc<Region>, from: usize) -> VolR {
         let end = map.len().saturating_sub(8);
         VolR { map, i: from, end, chain: Vec::new(), vouched: 0, summed: false }
-    }
-    /// Where the next read is, and the volume read: a reader made over them reads on from here.
-    pub fn at(&self) -> usize {
-        self.i
-    }
-    pub fn map(&self) -> Rc<Region> {
-        self.map.clone()
     }
     /// An overlay's reader: what it names read from `chain`.
     pub(crate) fn with_chain(mut self, chain: Vec<Rc<Base>>) -> VolR {

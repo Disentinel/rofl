@@ -309,14 +309,6 @@ impl Graph {
         }
     }
 
-    pub(crate) fn subtree(&self, a: Term) -> u64 {
-        self.at(a).map_or(0, |v| self.walk(v, true).len() as u64)
-    }
-
-    pub(crate) fn len(&self) -> usize {
-        self.nodes.len()
-    }
-
     pub fn bytes(&self) -> usize {
         self.nodes.len() * (8 + 4 * 3 + 1 + 24) + self.oadj.len() * 8
     }

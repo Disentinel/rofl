@@ -104,9 +104,6 @@ impl Interner {
     pub fn len(&self) -> usize {
         self.n0 as usize + self.top.len()
     }
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
     pub fn bytes(&self) -> usize {
         self.base.bytes() + self.top.bytes()
     }
@@ -691,9 +688,6 @@ impl Heap {
         self.syms.dict = Some(d.clone());
         d
     }
-    pub(crate) fn dict(&self) -> Option<&Rc<Dict>> {
-        self.syms.dict.as_ref()
-    }
     pub fn atom(&mut self, s: &str) -> Term {
         Term::atom(self.syms.intern(s))
     }
@@ -717,19 +711,6 @@ impl Heap {
             Some(d) => Term::func(SHARED0 + self.seen.mkf(d, name, args, h)),
             None => Term::func(self.f0 + self.top.mkf(name, args, h)),
         }
-    }
-    /// The functor already built of `name` over `args`, without building it.
-    pub(crate) fn find_f(&self, name: Sym, args: &[Term]) -> Option<Term> {
-        let h = cons_hash(name, args);
-        if self.f0 > 0 {
-            if let Some(i) = self.base.find(name, args, h) {
-                return Some(Term::func(i));
-            }
-        }
-        if let Some(k) = self.syms.dict.as_ref().and_then(|d| self.seen.find_f(d, name, args, h).or_else(|| d.find_f(name, args, h))) {
-            return Some(Term::func(SHARED0 + k));
-        }
-        self.top.find(name, args, h).map(|i| Term::func(self.f0 + i))
     }
     /// Move every name and functor under the mark, so that a clone shares
     /// them; `Store::freeze` is the other half of a fork.

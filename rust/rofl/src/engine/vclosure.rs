@@ -432,41 +432,6 @@ impl Eval {
 impl Eval {
 
 
-    /// The nearests whose step `due` says has come, opened: their forests built from the edges as they stand.
-    pub(super) fn vopen_where(&mut self, due: &dyn Fn(&Eval, &ERule) -> bool) -> Vec<usize> {
-        let opening: Vec<usize> = (0..self.vc.vclosures.len())
-            .filter(|ci| {
-                let (c, step) = (&self.vc.vclosures[*ci], self.store.virtuals[*ci].step_rule);
-                c.active && !c.open && self.rules.iter().find(|r| r.id == step).is_none_or(|r| due(self, r))
-            })
-            .collect();
-        for &ci in &opening {
-            let c = &mut self.vc.vclosures[ci];
-            (c.open, c.built) = (true, None);
-            self.vc.reader_seen.retain(|(_, x), _| *x != ci);
-            self.vc.reader_forest.retain(|(_, x), _| *x != ci);
-            // a negation reads the forests as they stand
-            self.vc.vforests(&mut self.store, ci);
-        }
-        opening
-    }
-
-    /// The forests of each closure a negation reads, as a delta finds them: its change is counted against them
-    /// (`vneg_rows`).
-    pub(super) fn vsnapshot(&mut self) {
-        self.vc.base.clear();
-        self.vc.unbased = false;
-        for ci in self.vfollowed() {
-            // (a world opened over a base holds no forest it built whole, `write_forests`: it is built from the edges
-            // as they stand, which is what its readers last fired over)
-            let f = match self.vc.settled.get(&ci) {
-                Some(f) => f.clone(),
-                None => self.vc.vforests(&mut self.store, ci),
-            };
-            self.vc.base.insert(ci, Some(f));
-        }
-    }
-
     /// The closures a delta counts its change against: each nearest, and each closure a negation reads.
     fn vfollowed(&self) -> Vec<usize> {
         (0..self.vc.vclosures.len()).filter(|ci| self.vc.vclosures[*ci].active && (self.store.virtuals[*ci].near.is_some() || self.vc.neg_read.contains(ci))).collect()
@@ -481,230 +446,15 @@ impl Eval {
         }
     }
 
-    /// THE ROWS A DELTA PUT INTO AND TOOK OUT OF a closure a negation reads, by its book: under each node an edge of the
-    /// news or of what went leads into, and each node its condition came to hold or stopped holding of, the rows the
-    /// forests hold now against those the delta found. None for a relation that is no such closure.
-    pub(super) fn vneg_rows(&mut self, rel: Sym, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Option<(Vec<(Sym, [Term; 2])>, Vec<(Sym, [Term; 2])>)> {
-        let ci = self.vc.vclosure_for(rel)?;
-        let base = self.vc.base.get(&ci)?.clone();
-        let src = self.vc.vclosures[ci].src;
-        let near = self.store.virtuals[ci].near;
-        let mut touched: Vec<Term> = Vec::new();
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
-        for id in ids(src) {
-            if near.is_none_or(|n| self.store.rec(id).persp == n.ebook) {
-                touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
-            }
-        }
-        if let Some(n) = near {
-            for id in ids(n.cond) {
-                if self.store.rec(id).persp == n.sbook {
-                    touched.extend(self.store.args(id).first().copied());
-                }
-            }
-        }
-        if touched.is_empty() {
-            return Some((Vec::new(), Vec::new()));
-        }
-        let Some(base) = base else {
-            self.vc.unbased = true;
-            return Some((Vec::new(), Vec::new()));
-        };
-        let forests = self.vc.vforests(&mut self.store, ci);
-        let rows = |fs: &[(Sym, Rc<Forest>)]| {
-            let mut out: FxSet<(Sym, u64, u64)> = FxSet::default();
-            for (book, f) in fs {
-                let mut set = FxSet::default();
-                for t in &touched {
-                    f.rows_under(*t, &mut set);
-                }
-                out.extend(set.into_iter().map(|(a, d)| (*book, a, d)));
-            }
-            out
-        };
-        let (was, now) = (rows(&base), rows(&forests));
-        let pick = |a: &FxSet<(Sym, u64, u64)>, b: &FxSet<(Sym, u64, u64)>| {
-            let mut v: Vec<(Sym, [Term; 2])> = a.iter().filter(|r| !b.contains(*r)).map(|(k, x, y)| (*k, [Term::from_bits(*x), Term::from_bits(*y)])).collect();
-            v.sort_unstable_by_key(|(k, [x, y])| (*k, x.bits(), y.bits()));
-            v
-        };
-        Some((pick(&now, &was), pick(&was, &now)))
-    }
-
-    /// THE ROWS A DELTA PUT INTO AND TOOK OUT OF A NEAREST so far: under each node an edge that came or went leads into
-    /// and each node its condition came to hold or stopped holding of, the forest now against the one the delta found.
-    fn vnear_delta(&mut self, ci: usize, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Option<(FxSet<(u64, u64)>, FxSet<(u64, u64)>)> {
-        let s = self.store.virtuals[ci].near?;
-        let src = self.vc.vclosures[ci].src;
-        let ids = |r: Sym| news.by_rel.get(&r).into_iter().flatten().chain(gone.get(&r).into_iter().flatten().copied()).collect::<Vec<FactId>>();
-        let mut touched: Vec<Term> = Vec::new();
-        for id in ids(src) {
-            if self.store.rec(id).persp == s.ebook {
-                touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
-            }
-        }
-        for id in ids(s.cond) {
-            if self.store.rec(id).persp == s.sbook {
-                touched.extend(self.store.args(id).first().copied());
-            }
-        }
-        if touched.is_empty() {
-            return None;
-        }
-        let Some(base) = self.vc.base.get(&ci).cloned().flatten() else {
-            self.vc.unbased = true;
-            return None;
-        };
-        let forests = self.vc.vforests(&mut self.store, ci);
-        let (mut was, mut now) = (FxSet::default(), FxSet::default());
-        for t in &touched {
-            for (_, f) in base.iter() {
-                f.near_rows_under(*t, &mut was);
-            }
-            for (_, f) in forests.iter() {
-                f.near_rows_under(*t, &mut now);
-            }
-        }
-        let came = now.iter().filter(|r| !was.contains(*r)).copied().collect();
-        let went = was.iter().filter(|r| !now.contains(*r)).copied().collect();
-        Some((came, went))
-    }
-
-    /// The nearests answered from their trees.
-    fn vnears(&self) -> Vec<usize> {
-        (0..self.vc.vclosures.len()).filter(|ci| self.vc.vclosures[*ci].active && self.store.virtuals[*ci].near.is_some()).collect()
-    }
-
-    /// A ROW A DELTA TOOK OUT OF A NEAREST takes with it what cited it: the facts to overdelete as level `lv` begins,
-    /// which are derived again at their level where another row or rule makes them. A citer below `lv` could not be
-    /// (its level is past): the delta is given up (`near_moved`).
-    pub(super) fn vnear_went(&mut self, lv: i64, news: &Front, gone: &HashMap<Sym, Vec<FactId>>) -> Vec<FactId> {
-        let mut out = Vec::new();
-        for ci in self.vnears() {
-            let Some((_, went)) = self.vnear_delta(ci, news, gone) else { continue };
-            let Some(s) = self.store.virtuals[ci].near else { continue };
-            for (a, d) in went {
-                if !self.vc.near_out.insert((ci, a, d)) {
-                    continue;
-                }
-                if self.store.vciters.is_none() {
-                    self.vindex_citers();
-                }
-                let cites: Vec<(FactId, Sym)> = self.store.vciters.as_ref().map(|m| m.of(d)).unwrap_or_default();
-                for (y, k) in cites {
-                    if self.store.alive(y) && self.store.cites(y, PremRef::VRow(k)) && self.vrow_entry(k).is_some_and(|(c, b, x, dd)| c == ci && b == s.rbook && x.bits() == a && dd.bits() == d) {
-                        let rc = self.store.rec(y);
-                        if self.fact_level(rc.rel, rc.persp) < lv {
-                            self.vc.near_moved = true;
-                        }
-                        out.push(y);
-                    }
-                }
-            }
-        }
-        out
-    }
 
 
 
 
-    /// THE NEWS OF A NEAREST, in an addition: the rows its build put in under the new edges' children and the nodes its
-    /// condition newly holds of, against the forest before. A row it took out is no news an addition can follow
-    /// (`near_moved`): the world is evaluated again.
-    fn vnear_news(&mut self, rule: Sym, ci: usize, cur: &Front) -> Vec<(Sym, Term, Term)> {
-        let forests = self.vc.vforests(&mut self.store, ci);
-        let Some(s) = self.store.virtuals[ci].near else { return Vec::new() };
-        let mut touched: Vec<Term> = Vec::new();
-        for id in cur.by_rel.get(&self.vc.vclosures[ci].src).into_iter().flatten() {
-            if self.store.rec(id).persp == s.ebook {
-                touched.extend(self.vc.vedge(&self.store, ci, id).map(|e| e.1));
-            }
-        }
-        for id in cur.by_rel.get(&s.cond).into_iter().flatten() {
-            if self.store.rec(id).persp == s.sbook {
-                touched.extend(self.store.args(id).first().copied());
-            }
-        }
-        // what the reader saw: the forest it last fired over, else the one the delta found
-        let prev = self.vc.reader_forest.insert((rule, ci), forests.clone()).or_else(|| self.vc.base.get(&ci).cloned().flatten());
-        if prev.is_none() {
-            self.vc.unbased = true;
-        }
-        let (mut was, mut now) = (FxSet::default(), FxSet::default());
-        for t in &touched {
-            for (_, f) in prev.iter().flat_map(|p| p.iter()) {
-                f.near_rows_under(*t, &mut was);
-            }
-            for (_, f) in forests.iter() {
-                f.near_rows_under(*t, &mut now);
-            }
-        }
-        self.vc.near_owed.extend(was.iter().filter(|r| !now.contains(*r)).map(|r| (ci, r.0, r.1)));
-        let mut out: Vec<(Sym, Term, Term)> = now.iter().filter(|r| !was.contains(*r)).map(|(a, d)| (s.rbook, Term::from_bits(*a), Term::from_bits(*d))).collect();
-        out.sort_unstable_by_key(|(_, a, d)| (a.bits(), d.bits()));
-        out
-    }
-
-    /// Whether a row a reader saw gone is gone and no level took out what cited it. A row gone while its edges were
-    /// derived again and back when they stood holds as it did: what cites it stands.
-    pub(super) fn vnear_owes(&mut self) -> bool {
-        let owed: Vec<(usize, u64, u64)> = self.vc.near_owed.iter().filter(|r| !self.vc.near_out.contains(*r)).copied().collect();
-        owed.into_iter().any(|(ci, a, d)| {
-            let forests = self.vc.vforests(&mut self.store, ci);
-            !forests.iter().any(|(_, f)| f.near_is(a, Term::from_bits(d)))
-        })
-    }
 
 
-    /// A NEAREST IN A RETRACTION: its forest built again as the store stands without `facts`, and the facts that cited a
-    /// row under what went that no longer holds, to overdelete. What it put in is judged once the retraction is whole
-    /// (`vnear_put_in`).
-    fn vnear_retract(&mut self, ci: usize, facts: &[FactId]) -> Option<Vec<FactId>> {
-        let s = self.store.virtuals[ci].near?;
-        let src = self.vc.vclosures[ci].src;
-        let mut touched: Vec<Term> = Vec::new();
-        for &f in facts {
-            let rc = self.store.rec(f);
-            if rc.rel == src && rc.persp == s.ebook {
-                touched.extend(self.vc.vedge(&self.store, ci, f).map(|e| e.1));
-            } else if rc.rel == s.cond && rc.persp == s.sbook {
-                touched.extend(self.store.args(f).first().copied());
-            }
-        }
-        if touched.is_empty() || self.vc.vclosures[ci].built.is_none() {
-            return None;
-        }
-        let old = self.store.virtuals[ci].forests.clone();
-        self.vc.near_was.entry(ci).or_insert_with(|| (old.clone(), Vec::new())).1.extend(&touched);
-        let (mut was, mut now) = (FxSet::default(), FxSet::default());
-        for t in &touched {
-            for (_, f) in old.iter() {
-                f.near_rows_under(*t, &mut was);
-            }
-        }
-        drop(old);
-        // (not the count it was built at: it is brought up to what went)
-        self.vc.vclosures[ci].built = Some(usize::MAX);
-        let forests = self.vc.vforests(&mut self.store, ci);
-        for t in &touched {
-            for (_, f) in forests.iter() {
-                f.near_rows_under(*t, &mut now);
-            }
-        }
-        if self.store.vciters.is_none() {
-            self.vindex_citers();
-        }
-        let mut out = Vec::new();
-        for (a, d) in was.into_iter().filter(|r| !now.contains(r)) {
-            let cites: Vec<(FactId, Sym)> = self.store.vciters.as_ref().map(|m| m.of(d)).unwrap_or_default();
-            for (y, k) in cites {
-                if self.store.alive(y) && self.store.cites(y, PremRef::VRow(k)) && self.vrow_entry(k).is_some_and(|(c, b, x, dd)| c == ci && b == s.rbook && x.bits() == a && dd.bits() == d) {
-                    out.push(y);
-                }
-            }
-        }
-        Some(out)
-    }
+
+
+
 
     /// The row a premise's key names: as it was cited in this engine, or read back from the key where the premise came from a snapshot.
     pub(super) fn vrow_entry(&mut self, k: Sym) -> Option<(usize, Sym, Term, Term)> {
@@ -796,12 +546,6 @@ impl Eval {
             let n = rest.len();
             next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
         }
-    }
-
-    /// Does a row of a closure answered from its tree hold, as the forests stand: what a stored row's presence says.
-    pub(super) fn vrow_holds(&self, rel: Sym, book: Sym, args: &[Term]) -> bool {
-        let (Some(ci), [a, d]) = (self.vc.vclosure_for(rel), args) else { return false };
-        self.store.virtuals[ci].forests.iter().any(|(b, f)| *b == book && f.is_ancestor(*a, *d))
     }
 
 }
@@ -1163,32 +907,6 @@ impl VClosureState {
         out
     }
 
-    /// The estimate of a premise that reads the closure: its rows, and the matches for each binding of the ends already
-    /// bound (`cpos` by a constant, `vpos` by a variable). A both-bound premise is a test; an unbound one costs every row,
-    /// so no plan puts it first.
-    pub(super) fn vstat(&mut self, store: &mut Store, ci: usize, cpos: &[usize], vpos: &[usize]) -> (f64, f64) {
-        let forests = self.vforests(store, ci);
-        let c = &self.vclosures[ci];
-        // (a unit above the files' reads the trees by node: its own are empty, the files' are its size)
-        let [pairs, deep, internal, sq] = match store.tree_sizes.as_ref().and_then(|z| z.get(&ci)).filter(|_| c.pairs == 0) {
-            Some(z) => *z,
-            None => [c.pairs, c.deep, c.internal, forests.iter().map(|f| f.1.fanout_sq()).sum()],
-        };
-        let (rows, deep, internal) = (pairs as f64, deep.max(1) as f64, internal.max(1) as f64);
-        if pairs == 0 {
-            return (0.0, 0.0);
-        }
-        let bound = |k: usize| cpos.contains(&k) || vpos.contains(&k);
-        let konst = |k: usize| cpos.contains(&k);
-        match (bound(0), bound(1)) {
-            (true, true) => (if konst(0) && konst(1) { 1.0 } else { rows }, 1.0),
-            (false, true) => (if konst(1) { rows / deep } else { rows }, (rows / deep).max(1.0)),
-            // (an ancestor bound by a join is drawn by its descendants: their second moment, not their mean)
-            (true, false) if !konst(0) => (rows, (sq as f64 / rows).max(1.0)),
-            (true, false) => (rows / internal, (rows / internal).max(1.0)),
-            (false, false) => (rows, rows),
-        }
-    }
 
     /// The pairs of a closure: its size to the planner.
     pub(super) fn vlen(&self, ci: usize) -> usize {

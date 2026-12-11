@@ -82,16 +82,7 @@ pub(crate) struct Dominators {
 }
 
 impl Dominators {
-    /// Is `q` one of the facts the graph is over?
-    pub fn covers(&self, q: FactId) -> bool {
-        self.at.contains_key(&q)
-    }
 
-    /// Does `q` have a derivation that does not use `f`? Both covered.
-    pub fn founded_without(&self, f: FactId, q: FactId) -> bool {
-        let (Some(&a), Some(&b)) = (self.at.get(&f), self.at.get(&q)) else { return false };
-        self.reached[b] && a != b && !(self.reached[a] && self.tin[a] <= self.tin[b] && self.tout[b] <= self.tout[a])
-    }
 }
 
 /// TWELVE BYTES, and no padding left in them: the relation, the perspective,
@@ -117,10 +108,6 @@ impl FactRec {
             persp,
             packed: tup | ((flags as u32) << 28),
         }
-    }
-    /// A fact's record as another node says it: its arguments come beside it.
-    pub fn said(rel: Sym, persp: Sym, flags: u8) -> FactRec {
-        FactRec::new(rel, persp, 0, flags & 0xf)
     }
     #[inline]
     pub(crate) fn tup(&self) -> TupId {
@@ -421,12 +408,6 @@ impl Heights {
         self.v.clear();
         self.n = 0;
     }
-    pub fn len(&self) -> usize {
-        self.n
-    }
-    pub fn is_empty(&self) -> bool {
-        self.n == 0
-    }
     pub fn bytes(&self) -> usize {
         self.v.capacity() * 4
     }
@@ -437,17 +418,6 @@ impl Heights {
     pub(crate) fn from_raw(v: Vec<u32>) -> Heights {
         let n = v.iter().filter(|h| **h != Self::NONE).count();
         Heights { v, n }
-    }
-    pub fn retain(&mut self, mut keep: impl FnMut(&FactId, &mut u32) -> bool) {
-        for (i, h) in self.v.iter_mut().enumerate() {
-            if *h != Self::NONE && !keep(&(i as FactId), h) {
-                *h = Self::NONE;
-                self.n -= 1;
-            }
-        }
-    }
-    pub fn iter(&self) -> impl Iterator<Item = (FactId, u32)> + '_ {
-        self.v.iter().enumerate().filter(|(_, h)| **h != Self::NONE).map(|(i, h)| (i as FactId, *h))
     }
 }
 
@@ -1071,10 +1041,6 @@ impl Tuples {
     #[inline]
     pub fn len(&self) -> usize {
         self.t0 as usize + self.top.len()
-    }
-    #[inline]
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
     #[inline]
     fn ahead(&self, hash: u64) {
@@ -1781,25 +1747,6 @@ pub(crate) struct VCiters {
 }
 
 impl VCiters {
-    pub fn of(&self, d: u64) -> Vec<(FactId, Sym)> {
-        let (r, at) = (&self.rows, (d as u32, (d >> 32) as u32));
-        let (mut i, mut hi) = (0, r.len() / 4);
-        while i < hi {
-            let m = (i + hi) / 2;
-            if (r[4 * m], r[4 * m + 1]) < at {
-                i = m + 1;
-            } else {
-                hi = m;
-            }
-        }
-        let mut out = Vec::new();
-        while 4 * i < r.len() && (r[4 * i], r[4 * i + 1]) == at {
-            out.push((r[4 * i + 2], r[4 * i + 3]));
-            i += 1;
-        }
-        out.extend(self.more.get(&d).into_iter().flatten());
-        out
-    }
 
     pub fn put(&mut self, d: u64, id: FactId, k: Sym) {
         self.more.entry(d).or_default().push((id, k));
@@ -2040,12 +1987,6 @@ struct WitNode {
     next: u32,
 }
 
-/// The frozen-layer retention policy: asked of one record and its arguments,
-/// answers whether to keep it. `Rofl.frozenRetention` (src/api.ts:1024) is the
-/// only producer; the store never builds one, because it knows what none of
-/// those records mean.
-pub(crate) type KeepFrozen<'a> = &'a dyn Fn(&FactRec, &[Term]) -> bool;
-
 /// A provenance row read back as the firing it records: `rel[persp](args)`
 /// concluded by `rule` at `tick`.
 pub(crate) struct ProvRow {
@@ -2059,17 +2000,6 @@ pub(crate) struct ProvRow {
 /// Reads a record as a provenance row, or none. The caller's, because the
 /// store does not know which relation provenance is.
 pub(crate) type RowOf<'a> = &'a dyn Fn(&FactRec, &[Term]) -> Option<ProvRow>;
-
-/// The three fields `advanceTick` needs of a staged fact: the head it is to
-/// install. The rule and the premises stay on the evaluator's side, because
-/// the store is told what to install and never why — `Rofl.tickAdvance` writes
-/// the witness and the `derived_by` row itself, after the boundary
-/// (src/api.ts:1061).
-pub(crate) struct StagedHead<'a> {
-    pub rel: Sym,
-    pub persp: Sym,
-    pub args: &'a [Term],
-}
 
 /// A firing as the readers see it: no allocation, and the premises are the
 /// arena's own slice.
@@ -3765,87 +3695,6 @@ impl Store {
     }
 
 
-    pub(crate) fn advance_tick(
-        &mut self,
-        h: &Heap,
-        staged: &[StagedHead<'_>],
-        keep_frozen: Option<KeepFrozen<'_>>,
-    ) {
-        self.chains_cut();
-        self.eval_holes.clear();
-        // the rows a structure answers are derived rows of the tick that ends
-        self.vlisted = false;
-        // a superseded lattice value's history ends with its tick
-        for id in self.ids_here() {
-            if self.facts.rec(id).dead() {
-                self.drop_firings(id);
-            }
-        }
-        let mut stale: Vec<FactId> = Vec::new();
-        for id in self.ids_here() {
-            let r = self.facts.rec(id);
-            // `rec.base || rec.scope !== 'timeless'` — the frozen layer is the
-            // DERIVED TIMELESS records and nothing else.
-            if r.dead() || r.base() || r.tick_scope() {
-                continue;
-            }
-            if let Some(keep) = keep_frozen {
-                if !keep(&r, self.facts.args(id)) {
-                    stale.push(id);
-                    continue;
-                }
-            }
-            self.facts.add_flags(id, F_FROZEN);
-        }
-        let to_drop: Vec<FactId> = self.ids_here()
-            .filter(|&i| {
-                let r = &self.facts.rec(i);
-                !r.dead() && r.tick_scope()
-            })
-            .collect();
-        // A STAGED FACT'S PROVENANCE IS READ OUT BEFORE THE DROP AND PUT BACK
-        // AFTER IT (src/store.ts:658). Removal takes the witness with the
-        // fact, and a batch removal is still a removal — so the chain head and
-        // its length are held here and restored below. The length is held
-        // because `remove_many` decrements `wits_live` per node it walks, and
-        // a count that is not put back would make `compact_wits` shrink the
-        // arena to the wrong size.
-        let mut held: Vec<(FactId, u32, usize)> = Vec::new();
-        for s in staged {
-            let Some(id) = self.find(s.rel, s.persp, s.args) else {
-                continue;
-            };
-            if !self.facts.rec(id).tick_scope() {
-                continue;
-            }
-            let head = self.wit_head[id as usize];
-            if head == EMPTY {
-                continue;
-            }
-            held.push((id, head, self.chain(id).count()));
-        }
-        self.remove_many(&to_drop);
-        // A separate batch, and disjoint from the one above: nothing on the
-        // frozen layer is tick-scoped, so no staged fact's witness is at risk.
-        if !stale.is_empty() {
-            self.remove_many(&stale);
-        }
-        self.tick += 1;
-        self.journal.tick(self.tick);
-        for s in staged {
-            self.add(h, s.rel, s.persp, s.args, F_BASE | F_TICK);
-        }
-        // The chains go back AFTER the re-add and not before it: `add` asserts
-        // that a revived record's chain is empty, which is the invariant that
-        // makes revival exactly the fresh-record path. Nothing between the
-        // drop and here reads these heads, so the two orders are the same
-        // store and only one of them keeps the assertion honest.
-        for (id, head, n) in held {
-            self.wit_head[id as usize] = head;
-            self.wits_live += n;
-        }
-        self.dirty = true;
-    }
 
     /// Firing nodes a removal orphaned. The alternating fixpoint clears the
     /// derived layer once per round, so without this the arena would carry
@@ -3903,172 +3752,6 @@ impl Store {
         self.support_of(id, w.rule, w.tick, &w.prems)
     }
 
-    /// `support` of a firing whose premises are a slice.
-    /// `support_of` for a batch of one rule's firings, `prems` theirs `p` at a time, on threads: the firings of a
-    /// fact met once on any thread, those of a fact met more than once on one thread in their order. What this
-    /// leaves (`None`) is told one at a time by the caller, in order: a firing named only by the caller (`own` false)
-    /// and every later one of its fact, and a fact whose chain is long, or a batch something else watches.
-    pub(crate) fn support_many(&mut self, threads: usize, rule: Sym, tick: u32, ids: &[FactId], prems: &[PremRef], own: &[bool]) -> Vec<Option<bool>> {
-        use crate::engine::par;
-        use std::sync::Mutex;
-        const PIECE: usize = 1 << 10;
-        const CUTS: usize = 64;
-        let n = ids.len();
-        let p = prems.len().checked_div(n).unwrap_or(0);
-        if self.dup_window.is_some() || self.citers.is_some() || self.vciters.is_some() || threads < 2 || n < 2 * PIECE {
-            return vec![None; n];
-        }
-        let first = firsts(threads, n, |k| Some((ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)), |j, k| ids[j] == ids[k]);
-        let mut alone = vec![true; n];
-        for k in 0..n {
-            let j = first[k] as usize;
-            if j != k {
-                alone[k] = false;
-                alone[j] = false;
-            }
-        }
-        let ps = |k: usize| &prems[k * p..(k + 1) * p];
-        let pieces = n.div_ceil(PIECE);
-        // (each firing's verdict, held or to be written; where written, what it links to: the chain's head as the
-        // batch began, or the firing of the same fact written before it in the batch (`AFTER` set); and whether it is
-        // its fact's last)
-        const AFTER: u32 = 1 << 31;
-        let mut told: Vec<Option<bool>> = vec![None; n];
-        let mut link: Vec<(u32, bool)> = vec![(EMPTY, true); n];
-        let read = par::Read(&*self);
-        let shared = Shared((told.as_mut_ptr(), link.as_mut_ptr()));
-        // (a chain as the batch began: its head, its length up to SHORT_CHAIN and whether it holds this firing)
-        let walk = |st: &Store, k: usize| {
-            let head = st.head(ids[k]);
-            let (mut len, mut held) = (0, false);
-            for nd in st.nodes_from(head).take(SHORT_CHAIN) {
-                len += 1;
-                held |= nd.rule == rule && nd.prems_len as usize == p && st.prems_of(&nd) == ps(k);
-            }
-            (head, len, held)
-        };
-        let by: Vec<Vec<Vec<u32>>> = par::spread(threads, pieces, true, |c| {
-            let st = *read.get();
-            let mut by = vec![Vec::new(); CUTS];
-            for k in c * PIECE..((c + 1) * PIECE).min(n) {
-                if !alone[k] {
-                    by[(ids[k] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) as usize >> 58].push(k as u32);
-                    continue;
-                }
-                if !own[k] || !st.here(ids[k]) {
-                    continue;
-                }
-                let (head, len, held) = walk(st, k);
-                // SAFETY: firing k is told by this piece alone.
-                unsafe { shared.put(k, if held { Some(false) } else { (len < SHORT_CHAIN).then_some(true) }, (head, true)) };
-            }
-            by
-        });
-        par::spread(threads, CUTS, true, |c| {
-            let st = *read.get();
-            // (each fact's firings written so far in the batch, and whether one was left to the caller)
-            let mut seen: FxMap<FactId, (Vec<u32>, bool)> = FxMap::default();
-            for &k in by.iter().flat_map(|b| &b[c]) {
-                let k = k as usize;
-                let e = seen.entry(ids[k]).or_default();
-                if e.1 || !own[k] || !st.here(ids[k]) {
-                    e.1 = true;
-                    continue;
-                }
-                let (head, len, held) = walk(st, k);
-                let held = held || e.0.iter().any(|&j| ps(j as usize) == ps(k));
-                let v = if held {
-                    Some(false)
-                } else if len + e.0.len() < SHORT_CHAIN {
-                    Some(true)
-                } else {
-                    e.1 = true;
-                    None
-                };
-                let to = e.0.last().map_or(head, |&j| AFTER | j);
-                if v == Some(true) {
-                    if let Some(&j) = e.0.last() {
-                        // SAFETY: firings j and k are of one fact, told by this cut alone.
-                        unsafe { shared.last(j as usize, false) };
-                    }
-                    e.0.push(k as u32);
-                }
-                // SAFETY: as above.
-                unsafe { shared.put(k, v, (to, true)) };
-            }
-        });
-        // (the firings written counted by pieces: each one's place among them)
-        let mut rank = vec![0u32; n];
-        let jobs: Vec<_> = rank.chunks_mut(PIECE).map(Mutex::new).collect();
-        let counts: Vec<u32> = par::spread(threads, pieces, true, |c| {
-            let mut r = jobs[c].lock().unwrap();
-            let mut m = 0;
-            for (i, k) in (c * PIECE..((c + 1) * PIECE).min(n)).enumerate() {
-                r[i] = m;
-                m += (told[k] == Some(true)) as u32;
-            }
-            m
-        });
-        drop(jobs);
-        let total: u32 = counts.iter().sum();
-        if total == 0 {
-            return told;
-        }
-        let mut base = Vec::with_capacity(pieces);
-        let mut b = 0;
-        for &m in &counts {
-            base.push(b);
-            b += m;
-        }
-        let (w0, a0) = (self.wits.len() as u32, self.prem_arena.len());
-        let at = |k: usize| w0 + base[k / PIECE] + rank[k];
-        let (wits, arena) = (&mut self.wits.own, &mut self.prem_arena.own);
-        crate::arena::appended(|| {
-            wits.reserve(total as usize);
-            arena.reserve(total as usize * p);
-        });
-        let (mut w_, mut a_) = (&mut wits.spare_capacity_mut()[..total as usize], &mut arena.spare_capacity_mut()[..total as usize * p]);
-        let mut parts = Vec::with_capacity(pieces);
-        for &m in &counts {
-            let (w, wr) = std::mem::take(&mut w_).split_at_mut(m as usize);
-            let (a, ar) = std::mem::take(&mut a_).split_at_mut(m as usize * p);
-            (w_, a_) = (wr, ar);
-            parts.push(Mutex::new((w, a)));
-        }
-        let (told_, link_) = (&told, &link);
-        let heads: Vec<Vec<(FactId, u32)>> = par::spread(threads, pieces, true, |c| {
-            let mut g = parts[c].lock().unwrap();
-            let (w, a) = &mut *g;
-            let mut heads = Vec::new();
-            for k in c * PIECE..((c + 1) * PIECE).min(n) {
-                if told_[k] != Some(true) {
-                    continue;
-                }
-                let r = rank[k] as usize;
-                for (x, &y) in a[r * p..(r + 1) * p].iter_mut().zip(ps(k)) {
-                    x.write(y);
-                }
-                let (to, last) = link_[k];
-                let next = if to != EMPTY && to & AFTER != 0 { at((to & !AFTER) as usize) } else { to };
-                w[r].write(WitNode { rule, tick, prems_at: (a0 + (base[c] as usize + r) * p) as u32, prems_len: p as u32, next });
-                if last {
-                    heads.push((ids[k], at(k)));
-                }
-            }
-            heads
-        });
-        drop(parts);
-        // SAFETY: each piece wrote its count of firings and their premises whole.
-        unsafe {
-            wits.set_len(wits.len() + total as usize);
-            arena.set_len(arena.len() + total as usize * p);
-        }
-        for (id, c) in heads.into_iter().flatten() {
-            self.set_head(id, c);
-        }
-        self.wits_live += total as usize;
-        told
-    }
 
     pub(crate) fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
@@ -5572,146 +5255,7 @@ impl Store {
         }
     }
 
-    /// HEIGHTS WITH QUORUMS STILL OPEN: `heights`, where the cells of `open`
-    /// are nodes of the graph and not fixed numbers. A threshold inside its
-    /// recursion is reached by members whose facts may rest on the very
-    /// conclusions it supports, so a quorum's height (the Nth lowest of its
-    /// members, `need` being N) and its members' facts' heights are one least
-    /// fixpoint, Knuth's generalisation of Dijkstra as `heights` is: a node's
-    /// height is final when it leaves the queue. `members[i][j]` are the
-    /// derivations of member j of `open[i]`, each its premises; the answer is
-    /// each member's height and the derivation it is the height of, `None`
-    /// for a member with none. A firing citing a cell of `forbidden` (a quorum
-    /// not closing now) is an error, naming the fact: what closes now cannot
-    /// rest on it.
-    pub(crate) fn quorum_heights(
-        &self,
-        open: &[(CellId, usize)],
-        members: &[Vec<Vec<Vec<PremRef>>>],
-        forbidden: &HashSet<CellId>,
-        memo: &mut Heights,
-    ) -> Result<Vec<Vec<Option<(u32, usize)>>>, FactId> {
-        let at: HashMap<CellId, usize> = open.iter().enumerate().map(|(i, (c, _))| (*c, i)).collect();
-        // every fact below the members, through firings and open cells
-        let mut stack: Vec<FactId> = Vec::new();
-        for ps in members.iter().flatten().flatten() {
-            stack.extend(ps.iter().filter_map(|p| if let Prem::Fact(f) = p.kind() { Some(f) } else { None }));
-        }
-        let order = self.region_below(stack, memo, |f, _, ps| {
-            for p in ps {
-                if let Prem::Cell(x) = p.kind() {
-                    if forbidden.contains(&x) && !at.contains_key(&x) {
-                        return Err(f);
-                    }
-                }
-            }
-            Ok(false)
-        })?;
-        let vh = self.vrow_heights(members.iter().flatten().flatten().map(Vec::as_slice), &order, memo);
-        let QGraph { mut firings, mut users, mut heap } = self.quorum_graph(open, members, &order, &at, memo, &vh);
-        let mut member_h: Vec<Vec<Option<(u32, usize)>>> = members.iter().map(|ms| vec![None; ms.len()]).collect();
-        let mut cell_h: Vec<Option<u32>> = vec![None; open.len()];
-        let mut reached: Vec<usize> = vec![0; open.len()];
-        while let Some(Reverse((hgt, node))) = heap.pop() {
-            match node {
-                QNode::Fact(f) => {
-                    if memo.contains_key(&f) {
-                        continue;
-                    }
-                    memo.insert(f, hgt);
-                }
-                QNode::Member(i, j, k) => {
-                    if member_h[i][j].is_some() {
-                        continue;
-                    }
-                    member_h[i][j] = Some((hgt, k));
-                    reached[i] += 1;
-                    if reached[i] == open[i].1 {
-                        heap.push(Reverse((hgt, QNode::Cell(i))));
-                    }
-                    continue;
-                }
-                QNode::Cell(i) => {
-                    if cell_h[i].is_some() {
-                        continue;
-                    }
-                    cell_h[i] = Some(hgt);
-                }
-            }
-            if let Some(us) = users.remove(&node) {
-                for k in us {
-                    let fi = &mut firings[k];
-                    fi.open -= 1;
-                    fi.best = hgt.max(fi.best);
-                    if fi.open == 0 {
-                        heap.push(Reverse((fi.best + 1, fi.head)));
-                    }
-                }
-            }
-        }
-        Ok(member_h)
-    }
 
-    /// The graph `quorum_heights` runs Dijkstra over: a firing for every derivation of a fact below the members and of
-    /// every member, the firings waiting on each node, and the nodes already reached.
-    fn quorum_graph(&self, open: &[(CellId, usize)], members: &[Vec<Vec<Vec<PremRef>>>], order: &[FactId], at: &HashMap<CellId, usize>, memo: &Heights, vh: &HashMap<VKey, u32>) -> QGraph {
-        let (mut firings, mut users, mut heap) = (Vec::new(), HashMap::new(), BinaryHeap::new());
-        let add = |head: QNode, ps: &[PremRef], firings: &mut Vec<QFiring>, users: &mut HashMap<QNode, Vec<usize>>, heap: &mut BinaryHeap<Reverse<(u32, QNode)>>| {
-            let idx = firings.len();
-            let (mut open_n, mut best) = (0usize, 0u32);
-            for p in ps {
-                let dep = match p.kind() {
-                    Prem::Fact(g) => match memo.get(&g) {
-                        Some(hg) => {
-                            best = best.max(*hg);
-                            None
-                        }
-                        None => Some(QNode::Fact(g)),
-                    },
-                    Prem::Cell(x) => match at.get(&x) {
-                        Some(i) => Some(QNode::Cell(*i)),
-                        None => {
-                            best = best.max(self.cells.recs[x as usize].height);
-                            None
-                        }
-                    },
-                    Prem::VRow(k) => {
-                        best = best.max(vh.get(&vkey(self, k)).copied().unwrap_or(0));
-                        None
-                    }
-                    Prem::Neg(_) | Prem::Bi(_) => None,
-                };
-                if let Some(d) = dep {
-                    open_n += 1;
-                    users.entry(d).or_default().push(idx);
-                }
-            }
-            firings.push(QFiring { head, open: open_n, best });
-            if open_n == 0 {
-                heap.push(Reverse((best + 1, head)));
-            }
-        };
-        for &f in order {
-            if self.facts.rec(f).base() || !self.here(f) || self.head(f) == EMPTY {
-                heap.push(Reverse((0, QNode::Fact(f))));
-                continue;
-            }
-            for n in self.chain(f) {
-                add(QNode::Fact(f), self.prems_of(&n), &mut firings, &mut users, &mut heap);
-            }
-        }
-        for (i, ms) in members.iter().enumerate() {
-            for (j, ds) in ms.iter().enumerate() {
-                for (k, ps) in ds.iter().enumerate() {
-                    add(QNode::Member(i, j, k), ps, &mut firings, &mut users, &mut heap);
-                }
-            }
-            if open[i].1 == 0 {
-                heap.push(Reverse((0, QNode::Cell(i))));
-            }
-        }
-        QGraph { firings, users, heap }
-    }
 
     /// Replace an open quorum's members and height with the closed ones: the
     /// record keeps its id, which the firings that used it cite.
@@ -6027,26 +5571,6 @@ impl Store {
     }
 }
 
-/// A node of the quorum height graph: a fact, derivation `k` of member `j` of open cell `i`, or open cell `i`.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum QNode {
-    Fact(FactId),
-    Member(usize, usize, usize),
-    Cell(usize),
-}
-
-struct QFiring {
-    head: QNode,
-    open: usize,
-    best: u32,
-}
-
-struct QGraph {
-    firings: Vec<QFiring>,
-    users: HashMap<QNode, Vec<usize>>,
-    heap: BinaryHeap<Reverse<(u32, QNode)>>,
-}
-
 fn push_scope(r: &FactRec, out: &mut String) {
     out.push(' ');
     out.push_str(if r.tick_scope() { "tick" } else { "timeless" });
@@ -6069,22 +5593,6 @@ fn pat_sig(h: &Heap, pos: &[usize], args: &[Term], out: &mut Vec<Term>) -> bool 
 }
 
 
-/// Two columns written at disjoint places from several threads (`Store::support_many`).
-struct Shared((*mut Option<bool>, *mut (u32, bool)));
-unsafe impl Sync for Shared {}
-impl Shared {
-    /// SAFETY: no other thread writes `k`, and `k` is in bounds.
-    unsafe fn put(&self, k: usize, v: Option<bool>, l: (u32, bool)) {
-        unsafe {
-            *self.0 .0.add(k) = v;
-            *self.0 .1.add(k) = l;
-        }
-    }
-    /// SAFETY: as `put`.
-    unsafe fn last(&self, k: usize, last: bool) {
-        unsafe { (*self.0 .1.add(k)).1 = last };
-    }
-}
 
 /// The firings of a fact walked to tell a new one; past them, told by their hashes (`Store::fired`).
 const SHORT_CHAIN: usize = 8;

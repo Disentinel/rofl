@@ -65,53 +65,6 @@ pub(super) type AggKey = (Sym, u32, Box<[Term]>);
 
 
 impl Eval {
-    /// The peel that ranks each component of a stalled one `data_demotable`
-    /// finds as a round, with the components recorded for the evaluation; none
-    /// when there is no such component or the program stalls anyway.
-    pub(super) fn take_data_components(&mut self, stalled: &Peel, lats: &[Sym], dom_edges: &[(Sym, Sym)]) -> Option<Peel> {
-        let barred = |rel: Sym| {
-            brk!("ds_barred_ignored" => false; self.books.is_node(rel)
-                || self.lat.is_cell(rel)
-                || self.carried.contains_key(&rel)
-                || self.demand.on(rel)
-                || self.lat.algebra(rel).count.is_some()
-                || self.lat.algebra(rel).count_of.is_some()
-                || self.rules.iter().any(|r| r.clause.head.rel == rel && (r.has_thr || r.lat_close.is_some() || !r.lattice_outer.is_empty())))
-        };
-        let (demote, mut comps) = data_demotable(stalled, &barred);
-        if demote.is_empty() {
-            return None;
-        }
-        let again = peel_rounds(&self.rules, &self.v, &self.books, lats, dom_edges, &demote);
-        if again.stalled {
-            return None;
-        }
-        comps.sort_by(|a, b| {
-            let least = |s: &HashSet<Sym>| s.iter().map(|r| self.h.name(*r).to_string()).min_by(|x, y| cmp_js(x, y)).unwrap_or_default();
-            cmp_js(&least(a), &least(b))
-        });
-        // two components of one round are run the one that reads the other last: what it reads is
-        // closed only when that one has run
-        let deps = self.rel_deps();
-        let mut ordered: Vec<HashSet<Sym>> = Vec::new();
-        while !comps.is_empty() {
-            let reads_another = |i: usize| (0..comps.len()).any(|j| j != i && comps[i].iter().any(|a| comps[j].iter().any(|b| reaches_in(&deps, *a, *b))));
-            let first = (0..comps.len()).find(|i| !reads_another(*i)).unwrap_or(0);
-            ordered.push(comps.remove(first));
-        }
-        for rels in ordered {
-            let round = rels.iter().filter_map(|r| again.round.get(r)).copied().next().unwrap_or(0);
-            let elems: Vec<(Sym, u32)> = again
-                .demoted
-                .iter()
-                .filter(|(rid, _)| self.rule_of(*rid).is_some_and(|r| rels.contains(&r.clause.head.rel)))
-                .copied()
-                .collect();
-            self.ds.elems.extend(elems.iter().copied());
-            self.ds.comps.push(Rc::new(DsComp { rels, round, elems }));
-        }
-        Some(again)
-    }
 
 
 

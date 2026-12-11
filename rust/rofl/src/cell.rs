@@ -270,15 +270,6 @@ impl AggOp {
         Algebra(bits)
     }
 
-    /// The inverse of `insert` for the invertible class: what a retraction
-    /// does. The idempotent orders have none, which is why they keep a Best.
-    pub(crate) fn subtract(self, acc: Val, x: Val) -> Option<Val> {
-        match (self.class(), acc, x) {
-            (Class::Invertible, Val::Int(a), Val::Int(b)) => a.checked_sub(b).map(Val::Int),
-            _ => None,
-        }
-    }
-
     /// The accumulator as a value: a total past the term range is
     /// `agg_overflow`, never a wrapped value. Whatever the order the members
     /// were inserted in, the total is the same, and so is this verdict.
@@ -722,14 +713,6 @@ impl IvFn {
             _ => return None,
         })
     }
-    pub fn name(self) -> &'static str {
-        match self {
-            IvFn::Add => "ivadd",
-            IvFn::Sub => "ivsub",
-            IvFn::Mul => "ivmul",
-            IvFn::Meet => "ivmeet",
-        }
-    }
 
     /// The function over two intervals given as their bounds. `Ok(None)` is
     /// the empty interval, which only `ivmeet` makes: no value, and no fault.
@@ -773,33 +756,6 @@ impl IvFn {
             }
         }))
     }
-}
-
-/// THE DECLARED WIDENING of an interval (`lattice p(K, hull I) widen N.`):
-/// each end the join moved past the old value's goes to the next of the
-/// thresholds `th` beyond it (the integers the widened relation's recursion
-/// is written with, ascending) or else to its infinity; the others stay.
-/// Above both `old` and `joined`, and an end only ever moves to a further
-/// threshold or its infinity, so a cell improves at most `th.len() + 1`
-/// times per end after its widening starts: the termination argument,
-/// whatever its contributions compute.
-pub(crate) fn widen_iv(old: (i64, i64), joined: (i64, i64), th: &[i64]) -> (i64, i64) {
-    let up = |x: i64| th.iter().copied().find(|&t| t >= x).unwrap_or(PINF);
-    let down = |x: i64| th.iter().rev().copied().find(|&t| t <= x).unwrap_or(NINF);
-    brk!("widen_both_ends" => (NINF, PINF);
-        (if joined.0 < old.0 { down(joined.0) } else { old.0 }, if joined.1 > old.1 { up(joined.1) } else { old.1 }))
-}
-
-/// THE NARROWING of a widened interval `x` by the join `fresh` of what its
-/// rules contribute from `x` (docs/aggregates.md, "Widening, as built"): an
-/// end the widening raised (`raised` = low, high) comes down to the fresh
-/// join's end where that is inside it, and every other end stays. Never
-/// below `fresh`, so `x` being a post-fixpoint (`fresh` inside `x`) the
-/// result is one too, and an enclosure of the least value still.
-pub(crate) fn narrow_iv(x: (i64, i64), fresh: (i64, i64), raised: (bool, bool)) -> (i64, i64) {
-    let lo = if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 };
-    let hi = if raised.1 && fresh.1 < x.1 { brk!("narrow_overshoot" => fresh.1.saturating_sub(1); fresh.1) } else { x.1 };
-    (lo, hi)
 }
 
 /// A SEMIRING TAG (docs/aggregates.md, "Tags, as built"): `tag p(K..., alg

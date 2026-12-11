@@ -29,10 +29,6 @@ impl IdSet {
         self.n
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.n == 0
-    }
-
     /// The ids in their order.
     pub fn iter(&self) -> impl Iterator<Item = FactId> + '_ {
         let mut at: Vec<u32> = self.pages.keys().copied().collect();
@@ -52,24 +48,6 @@ impl IdSet {
         })
     }
 
-    pub fn retain(&mut self, mut f: impl FnMut(&FactId) -> bool) {
-        let gone: Vec<FactId> = self.iter().filter(|id| !f(id)).collect();
-        for id in gone {
-            self.remove(id);
-        }
-    }
-
-    pub fn remove(&mut self, id: FactId) -> bool {
-        let Some(p) = self.pages.get_mut(&(id >> BITS)) else { return false };
-        let (w, b) = ((id as usize & ((1 << BITS) - 1)) >> 6, 1u64 << (id & 63));
-        let was = p[w] & b != 0;
-        p[w] &= !b;
-        self.n -= was as usize;
-        if was && p.iter().all(|x| *x == 0) {
-            self.pages.remove(&(id >> BITS));
-        }
-        was
-    }
 }
 
 impl<'a> IntoIterator for &'a IdSet {

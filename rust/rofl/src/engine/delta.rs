@@ -50,49 +50,9 @@ pub struct Delta {
     pub set: Option<Box<AddDelta>>,
 }
 
-type Support = HashMap<FactId, Vec<CellId>>;
-
 impl Eval {
-    /// THE BACK-INDEX: fact -> the cells some member of which cites it. Built
-    /// once from the cells a full evaluation sealed (dropped when one runs
-    /// again), kept as the delta path replaces cells. A member cites the
-    /// facts of every derivation it keeps: losing one of them changes the
-    /// member's derivation set, and the canonical one when it was that one.
-    fn support_index(&mut self) -> &mut Support {
-        if self.support_ix.is_none() {
-            let mut ix: Support = HashMap::new();
-            for c in self.store.live_cells() {
-                Self::index_cell(&self.store, c, &mut ix);
-            }
-            self.support_ix = Some(ix);
-        }
-        self.support_ix.as_mut().unwrap()
-    }
 
-    fn index_cell(store: &Store, c: CellId, ix: &mut Support) {
-        for m in store.cell_members(c) {
-            for p in store.member_derivs(m).take(usize::MAX).flatten() {
-                if let Prem::Fact(g) = p.kind() {
-                    let v = ix.entry(g).or_default();
-                    if !v.contains(&c) {
-                        v.push(c);
-                    }
-                }
-            }
-        }
-    }
 
-    fn unindex_cell(store: &Store, c: CellId, ix: &mut Support) {
-        for m in store.cell_members(c) {
-            for p in store.member_derivs(m).flatten() {
-                if let Prem::Fact(g) = p.kind() {
-                    if let Some(v) = ix.get_mut(&g) {
-                        v.retain(|x| *x != c);
-                    }
-                }
-            }
-        }
-    }
 
     /// A cell of a rule whose relation the delta leaves to the pass after it.
     fn aside_cell(&self, c: CellId) -> bool {
@@ -100,13 +60,6 @@ impl Eval {
         !self.aside.is_empty() && self.rule_of(rule).is_some_and(|r| self.aside.contains(&r.clause.head.rel))
     }
 
-    /// The cells a retraction of `f` reaches, from the back-index.
-    pub(crate) fn supported_cells(&mut self, f: FactId) -> Vec<CellId> {
-        let mut v = self.support_index().get(&f).cloned().unwrap_or_default();
-        v.retain(|c| !self.store.cell_dead(*c) && !self.aside_cell(*c));
-        v.sort_unstable();
-        v
-    }
 
     /// The counters a delta run starts from (given back by `end_window`) and the holes there are before it.
     pub(super) fn begin_window(&mut self) -> ((i64, i64), usize) {
@@ -125,22 +78,6 @@ impl Eval {
         self.store.remove_many(facts);
     }
 
-    /// The cells of the rules read again whole, gone with their reflection.
-    pub(super) fn reset_cells(&mut self, reset: &HashSet<Sym>) -> usize {
-        let cells: Vec<CellId> = self.store.live_cells().into_iter().filter(|c| {
-            let CellOwner::Body { rule, .. } = self.store.cell(*c).owner;
-            reset.contains(&rule)
-        }).collect();
-        let n = self.kill_cells(&cells);
-        self.memo.thr_open.retain(|(c, _)| !self.store.cell_dead(*c));
-        self.memo.thr_acc.retain(|(r, _, _), _| !reset.contains(r));
-        self.memo.agg_memo.retain(|(r, _, _), _| !reset.contains(r));
-        self.memo.reach_memo.retain(|(r, _, _), _| !reset.contains(r));
-        self.cells.agg_opened.retain(|(r, _, _)| !reset.contains(r));
-        self.memo.hol_shared.retain(|(r, _, _), _| !reset.contains(r));
-        self.memo.height_memo.clear();
-        n
-    }
 
 
     /// Premise -> the live derived facts with a firing that cites it.
@@ -164,55 +101,7 @@ impl Eval {
         cm
     }
 
-    /// The facts of plain rules that rest on `seeds`, through each other: all
-    /// of them (a cycle supports itself, so a fact is not kept for a firing
-    /// inside the closure), none of them base or cited by a cell, all of a
-    /// relation `consumer_rules` found. `stop` are facts already taken out.
-    pub(super) fn consumer_facts(&mut self, seeds: &[FactId], forced: &[FactId], rels: &HashSet<Sym>, stop: &HashSet<FactId>, reset: &HashSet<Sym>) -> Result<Vec<FactId>, &'static str> {
-        let cm = self.citer_map();
-        let mut inside: HashSet<FactId> = stop.clone();
-        inside.extend(seeds.iter().copied());
-        let mut out: Vec<FactId> = Vec::new();
-        for g in forced {
-            if inside.insert(*g) {
-                out.push(*g);
-            }
-        }
-        let mut frontier: Vec<FactId> = seeds.iter().chain(forced.iter()).copied().collect();
-        while !frontier.is_empty() {
-            let mut next: Vec<FactId> = Vec::new();
-            for g in &frontier {
-                for x in cm.get(g).into_iter().flatten() {
-                    if inside.contains(x) {
-                        continue;
-                    }
-                    let rec = self.store.rec(*x);
-                    if !rec.base() && (self.lat.algebra(rec.rel).count_of.is_some() || self.lat.is_cell(rec.rel)) && !rels.contains(&rec.rel) {
-                        continue;
-                    }
-                    if rec.base() || !rels.contains(&rec.rel) {
-                        return Err("a fact that is no plain rule's rests on what changed");
-                    }
-                    if !self.cells_all_reset(*x, reset) {
-                        return Err("a cell rests on what rests on the fact");
-                    }
-                    inside.insert(*x);
-                    out.push(*x);
-                    next.push(*x);
-                }
-            }
-            frontier = next;
-        }
-        Ok(out)
-    }
 
-    /// Every cell that rests on `x` belongs to a rule that is read again whole.
-    fn cells_all_reset(&mut self, x: FactId, reset: &HashSet<Sym>) -> bool {
-        self.supported_cells(x).iter().all(|c| {
-            let CellOwner::Body { rule, .. } = self.store.cell(*c).owner;
-            reset.contains(&rule)
-        })
-    }
 
 
     /// The firings of `ids` that `cited` holds for, removed; a fact that lost
@@ -268,28 +157,6 @@ impl Eval {
         retire
     }
 
-    /// `cells` killed, their reflection forgotten in one pass. How many.
-    pub(super) fn kill_cells(&mut self, cells: &[CellId]) -> usize {
-        let reflected = self.reflected();
-        let mut keys: HashSet<Term> = HashSet::new();
-        for &c in cells {
-            let CellOwner::Body { rule, at } = self.store.cell(c).owner;
-            if reflected {
-                keys.insert(self.store.cell_key_term(&mut self.h, c));
-            }
-            if let Some(ix) = self.support_ix.as_mut() {
-                Self::unindex_cell(&self.store, c, ix);
-            }
-            if self.store.cell(c).op == AggOp::AtLeast {
-                let rec = self.store.cell(c);
-                self.memo.thr_cells.remove(&(rule, at, rec.key.clone()));
-                self.memo.thr_fresh.remove(&c);
-            }
-            self.store.kill_cell(c);
-        }
-        self.forget_reflection(&keys);
-        cells.len()
-    }
 
     /// Whether a cell has a reflection row to forget.
     fn reflected(&self) -> bool {

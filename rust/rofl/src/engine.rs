@@ -10,13 +10,13 @@ use crate::store::{Heights, Prem};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc as Rc;
 
-use crate::cell::{key_atoms, rank_cmp, KeyAtom, Algebra, iv_bounds, mk_iv, narrow_iv, INT_MAX, INT_MIN, quorum, set_contains, set_elems, widen_iv, AggOp, Class, IvFault, IvFn, KeyCache, Sorted, Step, TagAlg, TagFault, Val, NINF, PINF};
+use crate::cell::{key_atoms, rank_cmp, KeyAtom, Algebra, iv_bounds, mk_iv, INT_MAX, INT_MIN, quorum, set_contains, set_elems, AggOp, Class, IvFault, IvFn, KeyCache, Sorted, Step, TagAlg, TagFault, Val, NINF, PINF};
 use crate::dense::dense_clauses;
 use crate::reflect::*;
 use crate::store::{
     Member,
     fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, Dominators, FactId, FactRec, FxMap, FxSet, LatReg, NewCell,
-    NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
+    NewMember, PremRef, Seal, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
 use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
@@ -1596,42 +1596,6 @@ impl LatticeState {
         }
     }
 
-    /// THE DECLARED WIDENING of a cell improving from `old` to `joined` by
-    /// the contribution `c`: its first N improvements are the join; from
-    /// then on each end the join moved goes to its infinity (`widen_iv`), so
-    /// a cell improves at most twice more, whatever its rules compute. A cell
-    /// widened is an over-approximation of its least value: its hole
-    /// (`widening_forced`, a `widened` shrug naming the value it closed on)
-    /// is decided when its lattice closes, once its recursion has settled on
-    /// the widened values.
-    fn widened(&mut self, hp: &mut Heap, vo: &Vocab, ck: &LatKey, rid: Sym, old: Term, c: Term, joined: Term) -> Result<Term, Halt> {
-        let Some(n) = self.algebra(ck.0).widen else { return Ok(joined) };
-        // a contribution from outside the cell's recursion is one of finitely
-        // many: it is joined, and counts toward nothing
-        if !self.widen_rec.contains(&rid) {
-            return Ok(joined);
-        }
-        let steps = self.pass.steps.entry(ck.clone()).or_default();
-        let due = brk!("widen_late" => *steps > n; *steps >= n);
-        *steps += 1;
-        if !due {
-            return Ok(joined);
-        }
-        let (Some(o), Some(j)) = (iv_bounds(&*hp, vo, old), iv_bounds(&*hp, vo, joined)) else {
-            return Err(off_carrier(AggOp::Hull));
-        };
-        let w = widen_iv(o, j, self.widen_th.get(&ck.0).map_or(&[][..], |v| &v[..]));
-        let wt = mk_iv(&mut *hp, vo, w.0, w.1);
-        if wt == joined {
-            return Ok(joined);
-        }
-        let first = !self.pass.widened.contains_key(ck);
-        self.pass.widened.entry(ck.clone()).or_default().push([old, c, joined, wt]);
-        if first {
-            self.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: None, reason: vo.widened_reason, facts: Vec::new() });
-        }
-        Ok(wt)
-    }
 
     /// Did a rule that fired `x` fault on firing again, from facts that all
     /// stand, with a conclusion in x's relation?
@@ -2032,11 +1996,6 @@ impl DemandState {
             }
         }
         (closed, need)
-    }
-
-    /// Whether a relation of the program is answered on demand, a fact made for each call.
-    pub fn answers_on_demand(&self) -> bool {
-        !self.rels.is_empty()
     }
 
     /// WHETHER A CALL THAT READ THE OPEN CALL AT `low` IS KEPT FOR ITS SET: not under a
@@ -3899,27 +3858,6 @@ impl Eval {
         }
     }
 
-    /// The `unknown(A)` shrugs of what was noted since the last call, noted
-    /// and spread as plain unknowns, each reached from its A. One that a strict
-    /// reader of `unknown` could read, of a relation that reads `unknown`
-    /// itself, arrived after that reader fired: `meta_late`.
-    fn take_metas(&mut self, level: &mut Vec<Unknown>) {
-        for (m, from) in std::mem::take(&mut self.shrug.meta_queue) {
-            if self.shrug.meta_late.is_none() && self.unknown_cone.contains(&from.rel()) {
-                let strict = self.shrug.unknown_strict.clone();
-                if strict.iter().any(|l| self.unknown_binds(l, &m, &Subst::new()).is_some()) {
-                    self.shrug.meta_late = Some(self.unknown_text(&from));
-                }
-            }
-            self.shrug.unk_edges.push((Node::Unk(m.clone()), Node::Unk(from)));
-            if self.note_unknown(m.clone(), None) && !self.unknown_holds(&m) {
-                self.lat.carry.plain.insert(m.clone());
-                if self.lat.carry.spread.insert(m.clone()) {
-                    level.push(m);
-                }
-            }
-        }
-    }
 
     fn rule_marker(&mut self, rule: Sym) -> Term {
         self.h.mkf(self.v.s_rule_hole, &[Term::atom(rule)])
@@ -4266,11 +4204,6 @@ impl Eval {
                 .all(|(_, f)| cur.contains(&self.fkey(f.rel, f.persp, &f.args)))
     }
 
-    /// Does the next tick carry exactly the unknowns this one was carried?
-    fn quiescent_unknown(&mut self, next: &[(Unknown, bool)]) -> bool {
-        let now: HashSet<(Unknown, bool)> = self.carried_unknowns(self.store.tick).into_iter().collect();
-        now.len() == next.len() && next.iter().all(|x| now.contains(x))
-    }
 
     /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
     /// then advance if not quiescent.
@@ -4458,19 +4391,6 @@ impl Eval {
         sn.get(at)?.clone()
     }
 
-    /// THE NEWS OF A ROUND THAT ARE NEWS FOR `r`: the facts the rule's whole firing in `fire_all` did not see, those
-    /// with an id from the store's length at that firing. The first round carries every conclusion of the whole
-    /// firings, and a rule activated after its producers joined them already: fired again on them in written order it
-    /// read the whole body once more per premise (`ref` at 250 files of vscode: five firings of 372 062 for one). A
-    /// relation with a revived fact (an id older than the firing, alive again) keeps every key. None: nothing is news.
-    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a IdSet) -> Option<std::borrow::Cow<'a, IdSet>> {
-        let Some(&w) = self.seen_at.get(&r.id) else { return Some(std::borrow::Cow::Borrowed(keys)) };
-        if self.store.revived.contains_key(&rel) || keys.iter().all(|k| k >= w) {
-            return Some(std::borrow::Cow::Borrowed(keys));
-        }
-        let fresh: IdSet = keys.iter().filter(|&k| k >= w).collect();
-        if fresh.is_empty() { None } else { Some(std::borrow::Cow::Owned(fresh)) }
-    }
 
 
 
@@ -7013,10 +6933,6 @@ impl Eval {
         self.rule_at.get(&id).map(|i| self.rules[*i].clone())
     }
 
-    /// Does the tuple `u` names hold for certain, as a fact that stands?
-    fn unknown_holds(&self, u: &Unknown) -> bool {
-        matches!(u, Unknown::Tuple(rel, persp, args) if self.store.get(*rel, *persp, args).is_some_and(|f| self.store.alive(f)) || self.vrow_holds(*rel, *persp, args))
-    }
 
     /// The level a relation is complete after: the round (or stratum) its
     /// rules run in, `i64::MAX` for a relation a rule concludes that no
@@ -7028,10 +6944,6 @@ impl Eval {
         self.books = books;
     }
 
-    /// The level a fact is complete after: its relation's in its book.
-    pub(crate) fn fact_level(&self, rel: Sym, persp: Sym) -> i64 {
-        self.rel_level(self.books.fact(rel, persp))
-    }
 
     pub(crate) fn rel_level(&self, rel: Sym) -> i64 {
         match self.round_of.get(&rel) {
@@ -7041,15 +6953,6 @@ impl Eval {
         }
     }
 
-    /// The level after which every solution of `r` is known: its head's, or
-    /// the end of the evaluation for a conclusion `@next`.
-    fn rule_level(&self, r: &ERule) -> i64 {
-        if r.clause.head.temporal == Temporal::Next {
-            i64::MAX
-        } else {
-            self.rel_level(self.books.head(&r.clause.head))
-        }
-    }
 
 
 
@@ -7151,49 +7054,6 @@ impl Eval {
         [id, reason]
     }
 
-    /// The unknowns a boundary carried into `tick`, read back from its
-    /// `$next` holes, so a snapshot reopened carries them as the evaluation
-    /// that wrote them did.
-    fn carried_unknowns(&mut self, tick: u32) -> Vec<(Unknown, bool)> {
-        let holes = self.store.rel_all(&self.h, self.v.hole);
-        if holes.is_empty() {
-            return Vec::new();
-        }
-        let next = self.h.intern("$next");
-        let below = self.h.intern("$below");
-        let any = self.h.atom("$any");
-        let plain = self.h.atom("fault_left_out");
-        let mut out = Vec::new();
-        for id in holes {
-            let a = self.store.args(id).to_vec();
-            let (TermK::Func(i), reason) = (a[0].kind(), a[1]) else { continue };
-            let fa = self.h.fargs(i).to_vec();
-            // `$below(Rel, Book, Args)`: what the world below had no answer for
-            let (rel, p, args) = if self.h.fname(i) == below && fa.len() == 3 {
-                (fa[0].as_atom(), fa[1], fa[2])
-            } else if self.h.fname(i) == next && fa.len() == 4 && fa[2].as_int() == Some(tick as i64) {
-                (fa[0].as_atom(), fa[1], fa[3])
-            } else {
-                continue;
-            };
-            let Some(rel) = rel else { continue };
-            let u = if p == any {
-                Unknown::Rel(rel)
-            } else {
-                let Some(p) = p.as_atom() else { continue };
-                let args = self.h.unlist(args);
-                if self.lat.algebra(rel).is_cell_key(args.len()) {
-                    Unknown::Cell((rel, p, args.into()))
-                } else {
-                    Unknown::Tuple(rel, p, args.into())
-                }
-            };
-            self.shrug.unk_edges.push((Node::Unk(u.clone()), Node::Hole(a[0])));
-            self.shrug.holes_now.push((a[0], reason.as_atom().unwrap_or(self.v.hole)));
-            out.push((u, reason == plain));
-        }
-        out
-    }
 
     /// Something unknown a literal could read under `s`, of those carried;
     /// `plain`, what a plain hole left too.
@@ -8493,76 +8353,6 @@ impl Eval {
 
 
 
-    /// THE CELLS ON AN IMPROVING CYCLE of the open lattices `open`: cells
-    /// some value of which was first concluded, through first firings, from
-    /// an earlier value of the same cell (`reached_from_own`). A min over a
-    /// negative cycle, or a max over a positive one, is such a cycle, and
-    /// improves until a wall stops it; a tie (a zero-weight cycle) is no
-    /// first conclusion, and cells that improved through one another along
-    /// paths no value of which came from its own cell's are none either,
-    /// whatever order their values arrived in. Tarjan over the graph of
-    /// first firings, a cell's values one node, narrows the cells to ask:
-    /// a value reached from its own cell is on a cycle of that graph.
-    fn improving_cycles(&mut self, open: &[Sym]) -> Vec<(LatKey, usize)> {
-        let mut roots: Vec<FactId> = Vec::new();
-        for p in open {
-            roots.extend(self.store.rel_all(&self.h, *p));
-        }
-        roots.extend(self.lat.pass.superseded.iter().copied().filter(|f| open.contains(&self.store.rec(*f).rel)));
-        roots.sort_unstable();
-        let mut ids: HashMap<Unknown, usize> = HashMap::new();
-        let mut names: Vec<Unknown> = Vec::new();
-        let mut succ: Vec<Vec<usize>> = Vec::new();
-        let mut node = |u: Unknown, names: &mut Vec<Unknown>, succ: &mut Vec<Vec<usize>>| -> usize {
-            *ids.entry(u.clone()).or_insert_with(|| {
-                names.push(u);
-                succ.push(Vec::new());
-                names.len() - 1
-            })
-        };
-        let mut seen: HashSet<FactId> = HashSet::new();
-        let mut stack = roots;
-        while let Some(f) = stack.pop() {
-            if !seen.insert(f) || self.store.rec(f).base() {
-                continue;
-            }
-            let Some(prems) = self.cycle_prems(f) else { continue };
-            let t = node(self.lat.unknown_of(&self.store, f), &mut names, &mut succ);
-            for q in prems {
-                if self.store.rec(q).base() {
-                    continue;
-                }
-                let fq = node(self.lat.unknown_of(&self.store, q), &mut names, &mut succ);
-                succ[fq].push(t);
-                stack.push(q);
-            }
-        }
-        let comp = tarjan(&succ);
-        let mut size: HashMap<usize, usize> = HashMap::new();
-        for c in &comp {
-            *size.entry(*c).or_default() += 1;
-        }
-        let mut out: Vec<(String, LatKey, usize)> = Vec::new();
-        for (i, n) in names.iter().enumerate() {
-            let Unknown::Cell(ck) = n else { continue };
-            if !open.contains(&ck.0) || !self.lat.pass.history.contains_key(ck) {
-                continue;
-            }
-            // a join value comes from its own earlier value by construction:
-            // each step is a contribution, and a step's size is bounded by
-            // what exists to contribute, so none of it is a divergence
-            if self.lat.algebra(ck.0).join.is_some() {
-                continue;
-            }
-            if (size[&comp[i]] > 1 || succ[i].contains(&i))
-                && self.reached_from_own(ck)
-            {
-                out.push((self.unknown_text(n), ck.clone(), comp[i]));
-            }
-        }
-        out.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        out.into_iter().map(|x| (x.1, x.2)).collect()
-    }
 
     /// The fact premises of the firing `f` was first concluded by: each held
     /// before `f`, so the graph they make has no cycle.
@@ -10442,57 +10232,6 @@ pub(crate) fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
     }
 }
 
-/// The strongly connected component of every node, iteratively (Tarjan).
-fn tarjan(succ: &[Vec<usize>]) -> Vec<usize> {
-    let n = succ.len();
-    const NONE: usize = usize::MAX;
-    let (mut index, mut low, mut comp) = (vec![NONE; n], vec![0usize; n], vec![NONE; n]);
-    let (mut on, mut st, mut next, mut ncomp) = (vec![false; n], Vec::new(), 0usize, 0usize);
-    for root in 0..n {
-        if index[root] != NONE {
-            continue;
-        }
-        let mut call: Vec<(usize, usize)> = vec![(root, 0)];
-        index[root] = next;
-        low[root] = next;
-        next += 1;
-        st.push(root);
-        on[root] = true;
-        while let Some(&mut (v, ref mut i)) = call.last_mut() {
-            if *i < succ[v].len() {
-                let w = succ[v][*i];
-                *i += 1;
-                if index[w] == NONE {
-                    index[w] = next;
-                    low[w] = next;
-                    next += 1;
-                    st.push(w);
-                    on[w] = true;
-                    call.push((w, 0));
-                } else if on[w] {
-                    low[v] = low[v].min(index[w]);
-                }
-            } else {
-                call.pop();
-                if let Some(&(u, _)) = call.last() {
-                    low[u] = low[u].min(low[v]);
-                }
-                if low[v] == index[v] {
-                    while let Some(w) = st.pop() {
-                        on[w] = false;
-                        comp[w] = ncomp;
-                        if w == v {
-                            break;
-                        }
-                    }
-                    ncomp += 1;
-                }
-            }
-        }
-    }
-    comp
-}
-
 fn reads_any(r: &ERule, set: &HashSet<Sym>) -> bool {
     r.clause.body.iter().flat_map(|b| b.lits_deep()).any(|l| set.contains(&l.rel))
 }
@@ -11276,36 +11015,6 @@ impl PeelGraph {
         }
         (round, n, Vec::new())
     }
-}
-
-/// THE COMPONENTS A DATA-LEVEL STRATIFICATION MAY TAKE, from a peel that
-/// stalled: a strongly connected component of the relations it left with an
-/// aggregate's edge in it (`soft`) and no relation `barred` names. The answer is
-/// the aggregate edges inside such a component, `(head, inner)`; `peel_rounds`
-/// run again with them demoted ranks the component as one round, unless another
-/// strict edge of it (a negation, a dominance) keeps it stalled, and then the
-/// program is refused as it was. The components come with it, as sets of relations.
-pub(crate) fn data_demotable(p: &Peel, barred: &dyn Fn(Sym) -> bool) -> (HashSet<(Sym, Sym)>, Vec<HashSet<Sym>>) {
-    let at: HashMap<Sym, usize> = p.stuck.iter().enumerate().map(|(i, r)| (*r, i)).collect();
-    let mut succ: Vec<Vec<usize>> = vec![Vec::new(); p.stuck.len()];
-    for (h, i) in &at {
-        for set in [p.pos.get(h), p.neg.get(h)].into_iter().flatten() {
-            succ[*i].extend(set.iter().filter_map(|x| at.get(x).copied()));
-        }
-    }
-    let comp = tarjan(&succ);
-    let unclean: HashSet<usize> = p.stuck.iter().filter(|r| barred(**r)).map(|r| comp[at[r]]).collect();
-    let inside = |(a, b): &(Sym, Sym)| at.get(a).zip(at.get(b)).filter(|(x, y)| comp[**x] == comp[**y]).map(|(x, _)| comp[*x]);
-    let mut out: HashSet<(Sym, Sym)> = HashSet::new();
-    let mut comps: std::collections::BTreeMap<usize, HashSet<Sym>> = std::collections::BTreeMap::new();
-    for e in &p.soft {
-        if let Some(c) = inside(e).filter(|c| !unclean.contains(c)) {
-            out.insert(*e);
-            let members = comps.entry(c).or_default();
-            members.extend(p.stuck.iter().filter(|r| comp[at[*r]] == c).copied());
-        }
-    }
-    (out, comps.into_values().collect())
 }
 
 /// The shape of an `is` right-hand side that safety.rofl reads for a lattice:

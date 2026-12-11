@@ -440,37 +440,6 @@ fn radix36(out: &mut String, mut n: usize) {
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
 
-/// A term of `src` named again in `dst`: what the two share below `syms` and `funcs` is the core's and the same in
-/// both, and so is what they name in one dictionary (`crate::dict`); only a heap's own goes by its spelling.
-pub(crate) fn copy_term(t: Term, src: &Heap, dst: &mut Heap, syms: Sym, funcs: u32) -> Term {
-    let own = |s: Sym| (syms..SHARED0).contains(&s);
-    match t.kind() {
-        TermK::Atom(s) if own(s) => Term::atom(dst.intern(src.name(s))),
-        TermK::Str(s) if own(s) => Term::str(dst.intern(src.name(s))),
-        TermK::Func(i) if (funcs..SHARED0).contains(&i) => {
-            let name = src.fname(i);
-            let name = if own(name) { dst.intern(src.name(name)) } else { name };
-            let args: Vec<Term> = src.fargs(i).iter().map(|a| copy_term(*a, src, dst, syms, funcs)).collect();
-            dst.mkf(name, &args)
-        }
-        _ => t,
-    }
-}
-
-
-/// What the evaluation by volumes measured, said on stderr by the caller.
-#[derive(Default, Debug)]
-pub(crate) struct VolStats {
-    pub files: usize,
-    pub ms: u128,
-    /// the facts the units hold above the core
-    pub facts: usize,
-    /// the times the units done were cooled to disk, the process past a quarter of the memory it may use, the units
-    /// written so and their bytes
-    pub cooled: usize,
-    pub cool_files: usize,
-    pub cool_bytes: u64,
-}
 
 pub(super) fn load_text(e: &mut Eval, text: &str) -> Result<(), Halt> {
     let r = crate::program::load_program(e, text, None);

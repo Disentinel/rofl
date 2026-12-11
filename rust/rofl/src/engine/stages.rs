@@ -278,10 +278,6 @@ impl Eval {
         }).count()
     }
 
-    pub(crate) fn refuses_retraction(&mut self) -> Option<String> {
-        self.refuses_retracting(None)
-    }
-
     /// As `refuses_retraction`, of these facts: a fact of a relation no rule of the lower stage reads or concludes
     /// proved no lemma, so taking it out leaves none behind (a runtime assumption read above the cut).
     pub fn refuses_retracting(&mut self, facts: Option<&[FactId]>) -> Option<String> {

@@ -224,18 +224,6 @@ impl Journal {
         String::from_utf8_lossy(b).into_owned()
     }
 
-    /// `tick_at(T, Time)`: when the world entered tick `t`, in milliseconds since the epoch.
-    pub fn tick_at(&self, t: u32) -> Option<u64> {
-        let k = self.kept_at.len();
-        let t = t as usize;
-        if t < k { Some(self.kept_at[t]) } else { self.own_at.get(t - k).copied() }
-    }
-
-    /// What the journal holds, in bytes.
-    pub fn bytes(&self) -> usize {
-        4 * (self.kept.len() + self.own.len()) + self.kept_text.len() + self.own_text.len() + 8 * (self.kept_at.len() + self.own_at.len())
-    }
-
     /// What `write` puts in a volume, from the lengths it holds (`Eval::disk_bytes`).
     pub(crate) fn kept_bytes(&self) -> usize {
         (self.kept.len() + self.own.len()) * 4 + self.kept_text.len() + self.own_text.len() + (self.kept_at.len() + self.own_at.len()) * 8
