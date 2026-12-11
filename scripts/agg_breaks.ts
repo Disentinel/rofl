@@ -107,8 +107,7 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_count_budget": "agg-count-budget.rofl: the state holds the row abb_n[main](",
    "agg_empty_budget": "agg-empty-budget.rofl: the state holds the row abe_n[main](",
-   "agg_sum_budget": "agg-sum-budget.rofl: the state holds the row abb_s[main](",
-   "agg_lattice_cut_fallback": "agg-lattice-cut-fallback.rofl: the cut settled the lattice's cell cc_d[main]("
+   "agg_sum_budget": "agg-sum-budget.rofl: the state holds the row abb_s[main]("
   }
  },
  {

@@ -15994,6 +15994,10 @@ removed_in("rust/rofl/tests/prov_lazy.rs", "4e87ff7").
 removed_in("rust/rofl/tests/retract_refuse.rs", "4e87ff7").
 removed_in("rust/rofl/tests/session.rs", "4e87ff7").
 removed_in("rust/rofl/tests/tick_scale.rs", "4e87ff7").
+finding(f_serve_limit_ms_was_read_by_nothing_on_mesh, defect).
+recorded(f_serve_limit_ms_was_read_by_nothing_on_mesh, "2026-12-11").
+finding_note(f_serve_limit_ms_was_read_by_nothing_on_mesh, "rofl serve's protocol says any op may carry \"limit\":{\"ms\":n} and the evaluation stops past n ms, \"stopped\":\"clock\". Once serve evaluated on mesh nothing read it: a runaway rule ran for as long as it climbed. The memory wall did not hold inside serve either for the same reason (mesh's memory check is skipped inside a scoped run, the kernel policy's guard). Mesh now has a clock wall of the run's own (mesh::DEADLINE, in mesh::Scope so the policy evaluated inside has none): eval::walled() checks it beside the memory wall, the world is cut as at the step budget (budget_exhausted, spent(ms, n+1, n)), and serve says stopped clock (tests/serve_limit.rs). limit.bytes likewise (mesh::BYTES: past n bytes the process holds the world stops at the memory wall, memory_exhausted, spent(bytes, held, n), stopped heap), and serve's world meets the machine's memory wall as a run of its own does (mesh::WALLED, the run's own; the kernel policy scoped inside it still does not), where before a serve process ran on to the edge where the system kills it.").
+addressed_by(f_serve_limit_ms_was_read_by_nothing_on_mesh, "rust/rofl/src/mesh/eval.rs").
 
 finding(f_a_rule_read_through_views_walks_back_from_every_new_row, measure).
 recorded(f_a_rule_read_through_views_walks_back_from_every_new_row, "2026-12-11").
