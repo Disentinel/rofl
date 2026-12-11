@@ -48,6 +48,10 @@ impl Held {
     /// the walk cannot read the world.
     pub fn whynot(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(bool, String)> {
         let lit = s.eval.parse_lit(f).ok()?;
+        if !lit.persp_explicit {
+            let name = s.eval.h.name(lit.rel).to_string();
+            if let Some(t) = bare_name_in_other_books(&self.prog, &name) { return Some((false, t)); }
+        }
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let mut unknown: crate::mesh::HashSet<String> = self.unk.iter().map(|(i, _)| self.prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
@@ -78,4 +82,19 @@ impl Drop for Kept {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
     }
+}
+
+/// A bare name is [main]'s: where the relation has nothing there and something in other books, the answer that names
+/// them, so that a whynot of it does not read as a statement about another relation.
+pub fn bare_name_in_other_books(prog: &Program, name: &str) -> Option<String> {
+    let mut books: Vec<&str> = Vec::new();
+    for r in prog.rels.iter() {
+        let (n, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        if n != name { continue; }
+        if book == "main" { return None; }
+        if !books.contains(&book) { books.push(book); }
+    }
+    books.first()?;
+    let said: Vec<String> = books.iter().map(|b| format!("{name}[{b}]")).collect();
+    Some(format!("`{name}` has nothing in [main] and rules or facts in {}: a bare name is [main]'s, so whynot asks one book; write {first_said} to say which", said.join(", "), first_said = said[0]))
 }

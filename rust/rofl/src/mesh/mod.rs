@@ -2921,6 +2921,7 @@ pub fn main(args: Vec<String>) {
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
             let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
+            let bare: Vec<Option<String>> = lits.iter().map(|l| l.as_ref().filter(|l| !l.persp_explicit).and_then(|l| held::bare_name_in_other_books(&prog, s.eval.h.name(l.rel)))).collect();
             let sets = kept_sets.lock().unwrap();
             let open = !prog.conflicts.lock().unwrap().is_empty();
             let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
@@ -2928,6 +2929,10 @@ pub fn main(args: Vec<String>) {
             let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
+                if let Some(t) = &bare[i] {
+                    native[i] = Some((format!("{t}\n\n"), false));
+                    continue;
+                }
                 let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
                 let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
                 if let Ok((holds, text)) = r {
