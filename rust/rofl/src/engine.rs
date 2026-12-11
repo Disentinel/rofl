@@ -824,6 +824,8 @@ pub struct Eval {
     pub cone: Option<HashSet<Sym>>,
     /// The relations whose rules the cone left out: a question about one is refused (`outside_cone`).
     pub pruned: HashSet<Sym>,
+    /// A rule the cone left out reads `hole`: the world's holes are those of a world whose rules read them.
+    pub pruned_reads_hole: bool,
     pub cells: CellState,
     unknown_cone: HashSet<Sym>,
     wfs: WfsState,
@@ -2115,6 +2117,7 @@ impl Eval {
             next_rules: HashSet::new(),
             cone: None,
             pruned: HashSet::new(),
+            pruned_reads_hole: false,
             wall: WallState::default(),
             cells: CellState::default(),
             unknown_cone: HashSet::new(),
@@ -2779,6 +2782,7 @@ impl Eval {
     fn prune_to_cone(&mut self, mut kept: Vec<ERule>) -> Vec<ERule> {
         self.cone = self.asks_cone(&kept);
         self.pruned.clear();
+        self.pruned_reads_hole = false;
         self.lower_full = None;
         if self.cone.is_some() {
             self.note_lower_full(&kept);
@@ -2787,6 +2791,8 @@ impl Eval {
             let kernel = self.kernel_heads();
             let (runs, out): (Vec<ERule>, Vec<ERule>) = kept.into_iter().partition(|r| cone.contains(&r.clause.head.rel) || kernel.contains(&r.clause.head.rel));
             self.pruned = out.iter().map(|r| r.clause.head.rel).collect();
+            let hole = self.v.hole;
+            self.pruned_reads_hole = out.iter().any(|r| r.clause.body.iter().any(|b| matches!(b, BodyElem::Pos(l) | BodyElem::Neg(l) if l.rel == hole)));
             kept = runs;
         }
         kept

@@ -961,6 +961,7 @@ pub fn main(args: Vec<String>) {
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
     let mut widens: Vec<(String, u64)> = Vec::new();
+    let mut reads_holes = false;
     // what this tick began with, staged by the one before: a tick that stages it again is quiescent
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
@@ -1062,6 +1063,7 @@ pub fn main(args: Vec<String>) {
                 lattices = w.lattices;
                 doms = w.doms;
                 widens = w.widens;
+                reads_holes = w.session.eval.pruned_reads_hole;
                 let_go = w.let_go;
                 lemmas = w.lemmas;
                 wfs = w.wfs;
@@ -1355,7 +1357,7 @@ pub fn main(args: Vec<String>) {
         }
         facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask) {
+    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask, reads_holes) {
         Ok(mut p) => {
             // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
             // kernel's own rules

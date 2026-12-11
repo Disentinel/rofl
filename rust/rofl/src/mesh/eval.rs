@@ -844,6 +844,9 @@ pub fn build(t: &T, slots: &[Val]) -> Val {
 /// expression again, to compute.
 fn opened(t: &T) -> Option<T> {
     let T::Const(c) = t else { return None };
+    if !val::is_func(*c) {
+        return None;
+    }
     match val::dict().get(*c) {
         Some(val::Entry::Func(f, args)) => Some(T::Func(f, args.iter().map(|a| T::Const(*a)).collect())),
         _ => None,
@@ -1006,14 +1009,21 @@ fn int_of(t: &T, slots: &[Val]) -> Option<i64> {
 }
 
 /// The string functions of `is`, as the current engine reads them (engine.rs, `eval_str_op`).
+/// The text of a builtin's name, read from the dictionary once a thread: a name is asked at every call of its rule.
+fn name_text(name: Val) -> Option<std::rc::Rc<str>> {
+    thread_local! {
+        static NAMES: std::cell::RefCell<std::collections::HashMap<Val, Option<std::rc::Rc<str>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    }
+    NAMES.with(|m| m.borrow_mut().entry(name).or_insert_with(|| val::dict().text(name).map(std::rc::Rc::from)).clone())
+}
+
 fn strop(t: &T, slots: &[Val]) -> Str {
     if let Some(o) = opened(t) {
         return strop(&o, slots);
     }
     let T::Func(name, args) = t else { return Str::NotOne };
-    let d = val::dict();
-    let Some(n) = d.text(*name) else { return Str::NotOne };
-    let want = match n.as_str() {
+    let Some(n) = name_text(*name) else { return Str::NotOne };
+    let want = match &*n {
         "str_len" | "type_of" | "atom_of" => 1,
         "concat" | "str_char" | "str_pre" | "str_segs" | "hash" => 2,
         "str_sub" | "str_seg" => 3,
@@ -1022,7 +1032,8 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     if args.len() != want {
         return Str::Refused;
     }
-    if n == "type_of" {
+    let d = val::dict();
+    if &*n == "type_of" {
         let v = build(&args[0], slots);
         let name = if val::is_str(v) {
             "string"
@@ -1035,7 +1046,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
         };
         return Str::Value(d.atom(name));
     }
-    if n == "hash" {
+    if &*n == "hash" {
         return match (scalar_text(&args[0], slots), scalar_text(&args[1], slots)) {
             (Some(a), Some(b)) => Str::Value(d.atom(&hash_name(&a, &b))),
             _ => Str::Refused,
@@ -1043,7 +1054,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     }
     let Some(st) = str_text(&args[0], slots) else { return Str::Refused };
     let cp: Vec<char> = st.chars().collect();
-    let r = match n.as_str() {
+    let r = match &*n {
         "atom_of" => {
             let mut it = st.chars();
             let ok = it.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$') && it.all(|c| c.is_ascii_alphanumeric() || c == '_');
@@ -1061,14 +1072,14 @@ fn strop(t: &T, slots: &[Val]) -> Str {
             if sep.is_empty() {
                 return Str::Refused;
             }
-            if n == "str_pre" {
+            if &*n == "str_pre" {
                 Some(d.str(match st.find(&sep) {
                     Some(at) => &st[..at],
                     None => "",
                 }))
             } else {
                 let parts: Vec<&str> = st.split(sep.as_str()).collect();
-                if n == "str_segs" {
+                if &*n == "str_segs" {
                     Some(val::int(parts.len() as i64))
                 } else {
                     int_of(&args[2], slots).filter(|k| *k >= 0 && (*k as usize) < parts.len()).map(|k| d.str(parts[k as usize]))
@@ -1086,23 +1097,28 @@ fn strop(t: &T, slots: &[Val]) -> Str {
 /// An interval function on the right of `is`, if it is one: its value, none for an empty meet, or its fault.
 fn iv_value(t: &T, slots: &[Val]) -> Option<Result<Option<Val>, &'static str>> {
     // written with constants, the call is a constant term
-    let (name, args): (Val, Vec<Val>) = match t {
-        T::Func(name, args) => (*name, args.iter().map(|a| build(a, slots)).collect()),
-        T::Const(v) => match val::dict().get(*v) {
-            Some(val::Entry::Func(n, args)) => (n, args),
-            _ => return None,
-        },
-        T::Var(_) => return None,
+    let (name, a, b) = match t {
+        T::Func(name, args) if args.len() == 2 => (*name, &args[0], &args[1]),
+        T::Const(v) if val::is_func(*v) => {
+            return match val::dict().get(*v) {
+                Some(val::Entry::Func(n, args)) if args.len() == 2 => iv_named(&name_text(n)?, args[0], args[1]),
+                _ => None,
+            };
+        }
+        _ => return None,
     };
-    let n = val::dict().text(name)?;
-    if args.len() != 2 {
+    let n = name_text(name)?;
+    if !(n.starts_with('$') || n.starts_with("iv")) {
         return None;
     }
-    let (a, b) = (args[0], args[1]);
+    iv_named(&n, build(a, slots), build(b, slots))
+}
+
+fn iv_named(n: &str, a: Val, b: Val) -> Option<Result<Option<Val>, &'static str>> {
     if let Some(alg) = n.strip_prefix('$').filter(|a| matches!(*a, "tropical" | "viterbi" | "trust" | "counting")) {
         return Some(tag_times(alg, a, b).map(Some));
     }
-    crate::mesh::join::iv_fn(&n, a, b)
+    crate::mesh::join::iv_fn(n, a, b)
 }
 
 /// A tag's ⊗, checking both operands are of its carrier.
