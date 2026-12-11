@@ -2787,6 +2787,13 @@ pub fn pretty(v: val::Val) -> String {
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => {
             format!("[{}]", list_of(v).into_iter().map(pretty).collect::<Vec<_>>().join(", "))
         }
+        // a value not known: `_[` its label `]`, and what it is known not to be
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$unk") && a.len() == 3 => {
+            let ex = list_of(a[1]);
+            let ex = if ex.is_empty() { String::new() } else { format!(" != {}", ex.into_iter().map(pretty).collect::<Vec<_>>().join(", ")) };
+            format!("_[{}{ex}]", label_text(a[0]))
+        }
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("_[{}]", label_text(v)),
         Some(val::Entry::Func(n, a)) => {
             let mut s = String::new();
             d.show(n, &mut s);
@@ -2799,6 +2806,15 @@ pub fn pretty(v: val::Val) -> String {
             d.show(v, &mut s);
             s
         }
+    }
+}
+
+/// A label as a reader writes it: the tuple it stands in and the place, `t.N`.
+fn label_text(l: val::Val) -> String {
+    let d = val::dict();
+    match d.get(l) {
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("{}.{}", pretty(a[0]), val::as_int(a[1]).unwrap_or(0)),
+        _ => pretty(l),
     }
 }
 

@@ -39,6 +39,10 @@ pub trait Facts {
     fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
         false
     }
+    /// The literal is a tuple a hole left unknown, reached from another: it, and each step back to the fault.
+    fn not_known(&mut self, _l: &Lit) -> Option<Vec<String>> {
+        None
+    }
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
     fn unloaded(&mut self, rel: Sym) -> String;
     /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
@@ -139,10 +143,15 @@ impl<F: Facts> Walk<'_, F> {
             lines.extend(more);
             return Ok((false, lines.join("\n")));
         }
+        let path = self.f.not_known(lit);
         // a shrug is not a failure: no answer, and why, before the premises it rests on
         if let Some(t) = self.f.shrug(&k) {
             lines[0] = format!("whynot {k}: no answer, a shrug");
             lines.extend(t.trim_end().lines().map(str::to_string));
+        }
+        if let Some(more) = path {
+            lines.extend(more);
+            return Ok((false, lines.join("\n")));
         }
         ctx.path.insert(self.cycle_key(lit));
         lines.extend(self.tree(lit, &mut ctx)?);

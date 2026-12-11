@@ -19,6 +19,8 @@ pub struct Rows<'a> {
     /// The tuples a hole left unknown, by relation, and the targets shrugs name (a relation alone: every tuple of
     /// it): the walk does not say those, nor what reads them.
     unknown: HashMap<usize, Vec<u64>>,
+    /// Those the current engine noted as its own unknowns, whose whynot is the path back to the fault.
+    noted: HashMap<usize, Vec<u64>>,
     shrugs: Vec<(String, Option<Vec<Val>>)>,
     rels: HashMap<String, usize>,
     /// The lattices a hole names a cell or the whole of.
@@ -29,6 +31,8 @@ pub struct Rows<'a> {
     /// The facts a past tick staged, by the relation they came into (`p@next[book]`): what this tick stages into the
     /// same relation is the next tick's, not a fact here.
     staged: Option<&'a std::collections::BTreeMap<String, Vec<u64>>>,
+    /// Where each unknown was reached from, made when first asked.
+    vias: Option<HashMap<crate::mesh::whynot::U, (crate::mesh::whynot::U, u64)>>,
 }
 
 impl<'a> Rows<'a> {
@@ -44,10 +48,105 @@ impl<'a> Rows<'a> {
         })
     }
 
+    /// The tuple a hole left unknown that the ground literal is, as the current engine noted them (a fold's own
+    /// fault only where reached): Some(None) where it was reached from nothing, Some(lines) its path back.
+    fn not_known_at(&mut self, l: &Lit) -> Option<Option<Vec<String>>> {
+        let h = &self.e.h;
+        let persp = l.persp.as_atom()?;
+        if !l.args.iter().all(|a| h.is_ground(*a)) {
+            return None;
+        }
+        let rel = *self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp)))?;
+        if self.prog.rels[rel].lat.is_some() {
+            return None;
+        }
+        let args: Vec<Val> = l.args.iter().map(|a| val_of(h, *a)).collect();
+        let vias = self.vias.get_or_insert_with(|| crate::mesh::whynot::resolved(self.prog));
+        let folded = self.prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..))));
+        let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| a == v || unknown_in(*v));
+        let Some(row) = self.noted.get(&rel).and_then(|rows| rows.chunks(args.len().max(1)).find(|row| fits(row) && (!folded || vias.contains_key(&(false, rel, row.to_vec()))))) else {
+            // one read by no rule's path: told by its rules (a fold's own fault, by the aggregate's hole)
+            return self.unknown.get(&rel)?.chunks(args.len().max(1)).any(fits).then_some(None).filter(|_| self.e.on_demand(l.rel).is_none());
+        };
+        let mut cur: crate::mesh::whynot::U = (false, rel, row.to_vec());
+        // told by its path where it goes back to a lattice's hole; else by its rules
+        let mut end = cur.clone();
+        let mut hops = crate::mesh::HashSet::default();
+        while let Some((from, _)) = vias.get(&end) {
+            if !hops.insert(end.clone()) {
+                break;
+            }
+            end = from.clone();
+        }
+        if !end.0 || self.e.on_demand(l.rel).is_some() {
+            return (self.e.on_demand(l.rel).is_none()).then_some(None);
+        }
+        let mut lines = vec![format!("  {} is not known to hold", self.unknown_shown(&cur))];
+        let mut seen = crate::mesh::HashSet::default();
+        while let Some((from, rule)) = self.vias.as_ref().unwrap().get(&cur).cloned() {
+            if !seen.insert(cur.clone()) {
+                break;
+            }
+            let what = match &from {
+                (true, r, key) if !key.is_empty() => match self.hole_reason(crate::mesh::eval::lattice_term(&self.prog.rels[*r].name, key)) {
+                    Some(r) => format!("which has no value: hole({r})"),
+                    None => "whose value is not known".to_string(),
+                },
+                (true, r, _) => {
+                    let d = val::dict();
+                    let name = self.prog.rels[*r].name.split('[').next().unwrap_or_default().to_string();
+                    match self.hole_reason(d.func(d.atom("$lattice"), &[d.atom(&name)])) {
+                        Some(r) => format!("hole({r})"),
+                        None => "none of them known".to_string(),
+                    }
+                }
+                _ => "which is not known to hold".to_string(),
+            };
+            let rule = val::dict().text(rule).unwrap_or_default();
+            lines.push(format!("    reached by {rule} from {}, {what}", self.unknown_shown(&from)));
+            cur = from;
+        }
+        Some(Some(lines))
+    }
+
+    /// An unknown as whynot names it: a tuple with `_` where a value is not known, a cell, or a whole relation.
+    fn unknown_shown(&self, (cell, rel, key): &crate::mesh::whynot::U) -> String {
+        let r = &self.prog.rels[*rel];
+        if *cell && key.is_empty() {
+            let name = r.name.split('[').next().unwrap_or_default();
+            return format!("every {} of {name}", if r.lat.is_some() { "cell" } else { "tuple" });
+        }
+        let d = val::dict();
+        let args: Vec<String> = key.iter().map(|v| {
+            let mut t = String::new();
+            d.canon(*v, &mut t);
+            t.replace("$unknown_value", "_")
+        }).collect();
+        let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        format!("{name}[{book}]({})", args.join(","))
+    }
+
+    /// Why a hole's marker has no value: its reason.
+    fn hole_reason(&self, marker: Val) -> Option<String> {
+        let &h = self.rels.get("hole[$kernel]")?;
+        self.sets.iter().find_map(|sh| sh[h].held().find(|r| r.first() == Some(&marker)).and_then(|r| r.get(1).copied())).map(|r| {
+            let mut t = String::new();
+            val::dict().canon(r, &mut t);
+            t
+        })
+    }
+
     pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
         let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
+        let mut noted: HashMap<usize, Vec<u64>> = HashMap::default();
         for (i, rows) in unk {
             unknown.entry(i & !(3 << 40)).or_default().extend_from_slice(rows);
+            if i & 3 << 40 != 0 {
+                let r = &prog.rels[i & !(3 << 40)];
+                if r.arity > 0 && !r.name.starts_with('$') && !r.name.contains("[$") {
+                    noted.entry(i & !(3 << 40)).or_default().extend_from_slice(rows);
+                }
+            }
         }
         let rels = prog.rels.iter().enumerate().map(|(i, r)| (r.name.clone(), i)).collect();
         let d = val::dict();
@@ -62,7 +161,7 @@ impl<'a> Rows<'a> {
             }
         }
         let shrugs = shrugged(prog, sets);
-        Rows { e, prog, sets, open, unknown, shrugs, rels, holed, ix: HashMap::default(), staged: None }
+        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix: HashMap::default(), staged: None, vias: None }
     }
 
     /// The walk of a tick: a `p@next` fact is one a past tick staged.
@@ -319,14 +418,21 @@ impl Facts for Rows<'_> {
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
         let h = &self.e.h;
         if self.open {
-            return Some(Beyond("unknowns or shrugs".into()));
+            return Some(Beyond("a world with conflicts".into()));
         }
         let name = h.name(l.rel).to_string();
+        if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) {
+            return Some(Beyond("a shrug of a whole relation".into()));
+        }
         let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
-        if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) || self.unknown_reads(l, &args) {
-            return Some(Beyond("unknowns or shrugs".into()));
+        if self.unknown_reads(l, &args) && self.not_known_at(l).is_none() {
+            return Some(Beyond("an unknown tuple".into()));
         }
         None
+    }
+
+    fn not_known(&mut self, l: &Lit) -> Option<Vec<String>> {
+        self.not_known_at(l).flatten()
     }
 
     fn shrug(&mut self, key: &str) -> Option<String> {

@@ -333,7 +333,7 @@ pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
     }
 }
 
-type U = (bool, usize, Vec<u64>);
+pub type U = (bool, usize, Vec<u64>);
 
 /// The strongly connected components of the graph of the ways the unknowns were reached, by Tarjan's algorithm
 /// without recursion: each node to its component's number, a node on no cycle to one of its own.
@@ -402,7 +402,7 @@ fn components(all: &HashMap<U, Vec<(U, u64)>>) -> HashMap<U, usize> {
 /// Where each unknown outside the engine's own relations was reached from: of the ways it was reached, the first
 /// that does not come back to it, followed through the engine's own relations (a fold's group to its members) to
 /// what they read.
-fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
+pub fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
     let all: HashMap<U, Vec<(U, u64)>> = prog.unk_via.lock().unwrap().clone();
     let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
     // a way comes back to the unknown it reached where both lie on one cycle: one component, met once
