@@ -454,7 +454,7 @@ fn a_verb_keeps_its_world_by_itself(brk: Option<&str>) -> Result<(), String> {
     let kept = implicit(&cache);
     ensure(first.code == 0 && first.out.contains("X = zebra") && kept.len() == 1, || format!("first run: {} {:?} {:?}, kept {kept:?}", first.code, first.out, first.err))?;
     let second = ask(brk);
-    ensure(second.out == first.out && second.code == 0 && second.err.is_empty() && implicit(&cache) == kept,
+    ensure(second.out == first.out && second.code == 0 && said_kept(&second.err) && implicit(&cache) == kept,
         || format!("second run, wanted the kept world as it was: {} {:?} {:?}, kept {:?} then {kept:?}", second.code, second.out, second.err, implicit(&cache)))?;
     d.append("rules.rofl", "calls(zebra, yak).\n");
     let third = ask(brk);
@@ -464,7 +464,7 @@ fn a_verb_keeps_its_world_by_itself(brk: Option<&str>) -> Result<(), String> {
     ensure(third.code == 0 && third.out.contains("X = yak") && (by_delta || live),
         || format!("after an edit: {} {:?} {:?}", third.code, third.out, third.err))?;
     let fourth = ask(brk);
-    ensure(fourth.out == third.out && fourth.err.is_empty(), || format!("after the edit, again: {:?} {:?}", fourth.out, fourth.err))
+    ensure(fourth.out == third.out && said_kept(&fourth.err), || format!("after the edit, again: {:?} {:?}", fourth.out, fourth.err))
 }
 
 /// Walls are part of a kept world's name: the same files under another budget are another world, computed as such.
@@ -510,7 +510,7 @@ fn load_and_serve_keep_nothing(brk: Option<&str>) -> Result<(), String> {
     let kept = implicit(&cache);
     d.append("rules.rofl", "calls(zebra, yak).\n");
     let r = rofl(&d, brk, &["load", "--ask", "reaches(a, X)", "boot.rofl", "rules.rofl"]);
-    ensure(r.code == 0 && r.out.contains("X = yak") && r.err.is_empty() && implicit(&cache) == kept, || format!("rofl load: {} {:?} {:?}", r.code, r.out, r.err))?;
+    ensure(r.code == 0 && r.out.contains("X = yak") && said_kept(&r.err) && implicit(&cache) == kept, || format!("rofl load: {} {:?} {:?}", r.code, r.out, r.err))?;
     let mut c = Command::new(BIN);
     c.arg("serve").current_dir(&d.0).env("XDG_CACHE_HOME", d.0.join("serve-cache")).env_remove("ROFL_BREAK");
     if let Some(b) = brk { c.env("ROFL_BREAK", b); }
@@ -578,14 +578,14 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
     let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")) || (new.ends_with(".mesh") && pid.parse::<u32>().is_ok()));
     ensure(!temps.is_empty() && temps.iter().all(own), || format!("the writers wrote under {temps:?}, not each under its own name"))?;
     for r in &runs {
-        ensure(r.code == 0 && r.out == runs[0].out && r.err.is_empty(), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
+        ensure(r.code == 0 && r.out == runs[0].out && said_kept(&r.err), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
     }
     free_lock(&cache, true);
     let left = files_in(&cache);
     ensure(left.len() == 1 && (left[0].0.ends_with(".vol") || left[0].0.ends_with(".mesh")), || format!("eight cold runs left {left:?}"))?;
     let kept = implicit(&cache);
     let next = rofl(&d, brk, &["ask", "reaches(a, X)", "boot.rofl", "rules.rofl"]);
-    ensure(next.out == runs[0].out && next.err.is_empty() && implicit(&cache) == kept, || format!("the run after: {:?} {:?}", next.out, next.err))
+    ensure(next.out == runs[0].out && said_kept(&next.err) && implicit(&cache) == kept, || format!("the run after: {:?} {:?}", next.out, next.err))
 }
 
 /// A world over the cap is never written past the cap: the writer stops at it, watched while the run writes.
@@ -839,7 +839,7 @@ fn the_disk_cap_holds_the_kept_world_not_its_answers(brk: Option<&str>) -> Resul
     free_lock(&d.0.join("cache"), true);
     ensure(on.code == 0 && on.out == whole.out && files_in(&d.0.join("cache")).len() == 1, || format!("a larger cap: {} {:?}", on.code, on.err))?;
     let after = ask("cache", &[]);
-    ensure(after.code == 0 && after.out == whole.out && after.err.is_empty(), || format!("the run after: {} {:?}", after.code, after.err))
+    ensure(after.code == 0 && after.out == whole.out && said_kept(&after.err), || format!("the run after: {} {:?}", after.code, after.err))
 }
 
 /// A world that cuts a book, kept for one question, answers a wider one as fresh: what the grown cone needs below the
@@ -1080,3 +1080,8 @@ fn a_kept_world_answers_and_refuses_as_docs_cli_says() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+
+/// What a repeat answers on stderr: nothing, or the one line that says it came from the kept world.
+fn said_kept(err: &str) -> bool {
+    err.lines().all(|l| l.starts_with("answered from the kept world")) && err.lines().count() <= 1
+}

@@ -40,12 +40,15 @@ vse_want(ndbdc6130c943fdee_vknpcu964rdk4, fs_mutation, ndbdc6130c943fdee_00ujo25
 vse_want(ndbdc6130c943fdee_jc1pa74f31pn6, request, ndbdc6130c943fdee_lr2ctlikvj5k6).
 vse_want(ndbdc6130c943fdee_jc1pa74f31pn6, request, url("https://update.code.visualstudio.com", "/api/update")).
 vse_want_site(n6ce3b3e159e9764b_i81ivvh0eus2f, fs_mutation).
+-- fs.write and promises.utimes are mutators too (w_au_side_effect_names): the first is a site, its descriptor no value
+vse_want_site(n0cd2eb143fcbe0c0_m1ndlrmaeu4g, fs_mutation).
+vse_want(n0cd2eb143fcbe0c0_c5n1quvl74po1, fs_mutation, "/tmp/stamp").
 vse_want_form(ndbdc6130c943fdee_7eb5i16sfv1f2, fs_mutation, join(dirname(ref(ndbdc6130c943fdee_vmlug67fjdgt5)), "cache")).
 vse_want_form(ndbdc6130c943fdee_vknpcu964rdk4, fs_mutation, cat("/opt/app", cat("/", ref(ndbdc6130c943fdee_0mho5kesgtq06)))).
 vse_want_forms(ndbdc6130c943fdee_7eb5i16sfv1f2, 1).
 vse_want_forms(ndbdc6130c943fdee_vknpcu964rdk4, 5).
 vse_want_site(S, F) :- vse_want(S, F, _).
-vse_want_count(fs_mutation, 10, 9).
+vse_want_count(fs_mutation, 12, 10).
 vse_want_count(listen, 3, 3).
 vse_want_count(process, 2, 2).
 vse_want_count(ipc, 1, 1).

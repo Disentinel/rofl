@@ -264,3 +264,36 @@ fn a_verb_answers_a_world_stratified_by_its_data() {
     assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(String::from_utf8(o.stdout).unwrap().trim(), "V = 3");
 }
+
+/// A bare name is [main]'s: a relation with rules only in one other book is named by `whynot`, not read as a
+/// statement about another relation (w_whynot_of_a_bare_name_reads_main).
+#[test]
+fn whynot_of_a_bare_name_held_in_another_book_names_the_book() {
+    let dir = std::env::temp_dir().join(format!("rofl-bare-name-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("w.rofl");
+    std::fs::write(&f, "e[code](a, b).\ncalls[code](X, Y) :- e[code](X, Y).\n").unwrap();
+    let ask = |q: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["whynot", q]).arg(&f).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let said = ask("calls(a, c)");
+    assert!(said.contains("calls[code]") && said.contains("a bare name is [main]'s"), "{said}");
+    assert!(ask("calls[code](a, c)").contains("failed premise"), "an explicit book is asked as it was");
+}
+
+/// `rofl why --summary` says a proof as the source lines it touches, in order, and counts its negations
+/// (w_au_why_for_a_reviewer).
+#[test]
+fn why_summary_says_the_source_lines_the_proof_touches() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = std::env::temp_dir().join(format!("rofl-why-summary-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(root.join("examples/vscode"))
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .args(["why", "--summary", r#"side_effect_value(n6ce3b3e159e9764b_mbhpkrske2b34, process, "git")"#, "@js", "side-effects.rofl", "../checks/vscode-mini-facts.rofl"])
+        .output().unwrap();
+    let out = String::from_utf8(o.stdout).unwrap();
+    assert!(out.contains("touches 2 source lines") && out.contains("mini/node/main.ts:19  execFile('git', ['status']);"), "{out}");
+    assert!(out.lines().count() < 8, "a summary, not the proof: {out}");
+}

@@ -377,6 +377,20 @@ impl<'a> Parser<'a> {
         if n != w.chars().count() { return false; }
         self.src[s.start..=s.end].iter().copied().eq(w.chars())
     }
+    /// A refusal with where it was met: line, column and the token, and the operator the text most likely meant.
+    fn said_at(&self, why: String) -> String {
+        let Some(t) = self.toks.get(self.at).or(self.toks.last()) else { return why };
+        let line = 1 + self.src[..t.start].iter().filter(|c| **c == '\n').count();
+        let col = t.start - self.src[..t.start].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1) + 1;
+        let token: String = self.src[t.start..=t.end].iter().collect();
+        let after_eq = self.at > 0 && self.toks[self.at - 1].tok == Tok::Op("eq") && self.toks[self.at - 1].end + 1 == t.start;
+        let hint = match (after_eq, t.tok) {
+            (true, Tok::Op("lt")) => ": `=<` is no operator, write `<=`",
+            (true, Tok::Op("gt")) => ": `=>` is no operator, write `>=`",
+            _ => "",
+        };
+        format!("line {line}, column {col}, at `{token}`: {why}{hint}")
+    }
     fn peek(&self) -> Option<&Span> { self.toks.get(self.at) }
     fn peek_at(&self, k: usize) -> Option<&Span> { self.toks.get(self.at + k) }
     fn bump(&mut self) -> Option<Span> { let t = self.toks.get(self.at).copied(); if t.is_some() { self.at += 1; } t }
@@ -1385,7 +1399,7 @@ fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, Strin
         let at = p.toks[before].start;
         line += p.src[seen..at].iter().filter(|c| **c == '\n').count();
         seen = at;
-        out.push((line, p.clause()?));
+        out.push((line, p.clause().map_err(|e| p.said_at(e))?));
         if p.at == before { return Err("parse: no progress".into()); }
     }
     Ok(out)
@@ -1584,5 +1598,13 @@ mod tests {
             }
         }
         assert!(one("p(-1152921504606846976).").is_ok(), "-2^60 is in range");
+    }
+
+    #[test]
+    fn a_refusal_says_where_and_what_was_meant() {
+        let mut h = Heap::default();
+        let e = parse(&mut h, "p(1).\nq(X) :- p(X), X =< 3.\n").unwrap_err();
+        assert!(e.starts_with("line 2, column 18, at `<`:"), "{e}");
+        assert!(e.ends_with("write `<=`"), "{e}");
     }
 }
