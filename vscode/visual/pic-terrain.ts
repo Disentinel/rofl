@@ -1,4 +1,4 @@
-// A land in three dimensions (domains/visual/terrain/terrain.rofl.md): the heights the rules gave each cell as one lit surface, tinted from the sea
+// A land in three dimensions (domains/cs/hci/visual/terrain/terrain.rofl.md): the heights the rules gave each cell as one lit surface, tinted from the sea
 // floor to the snow, the sea a plane at zero, rivers as tubes down their cells, places as pins and routes as lines over the ground. The mouse turns
 // it (three.ts). Each place, peak and route has a label with data-mark over the canvas, so tours light and point at it as at any mark.
 import { colourOf, unquote } from '../../notebook/draw.ts';

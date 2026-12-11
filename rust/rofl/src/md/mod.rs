@@ -4,7 +4,7 @@
 //!
 //! The vocabulary and the model files are the tree's: the nearest directory above the `.rofl.md` that holds
 //! `boot.rofl` and `facts/phrases.rofl`, else the one above the binary (`rust/target/<profile>/rofl`). The JS model
-//! (`model: js`) is the list `domains/cs/software/code/lang/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
+//! (`model: js`) is the list `domains/cs/software/code/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
 mod blocks;
 mod omap;
 #[macro_use]
@@ -71,7 +71,7 @@ pub fn parse_front(text: &str) -> Front {
 /// The files, from the root of the tree, the reading needs: the model and the vocabulary it is read in.
 fn lib_files(root: &Path, path: &str, front: &Front) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     let mut phrases = vec!["facts/phrases.rofl"];
-    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/lang/js/facts/js-phrases.rofl"); }
+    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/js/facts/js-phrases.rofl"); }
     if rx::test(r"(^|\/)docs\/rings\/", path) { phrases.push("facts/kernel-phrases.rofl"); phrases.push("facts/ring1-phrases.rofl"); }
     let model = if front.js {
         libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?
@@ -419,7 +419,7 @@ fn home_of(model: &str) -> HashMap<String, String> {
     home
 }
 
-/// A library a front matter reads as `@NAME` (a library of pictures, domains/visual/NAME): its notebook. What it reads in
+/// A library a front matter reads as `@NAME` (a library of pictures, domains/cs/hci/visual/NAME): its notebook. What it reads in
 /// turn its own front matter says.
 fn library_notebook(root: &Path, ask: &str) -> Result<PathBuf, String> {
     let (name, req) = libs::parse_ask(ask)?;

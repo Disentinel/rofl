@@ -1,0 +1,179 @@
+---
+world: js-api-effects
+books: code, effect, flow, main, value
+default: effect
+---
+
+# js-api-effects
+
+> js-api-effects.rofl — WHAT A JS FUNCTION DOES OUTSIDE ITS PROGRAM, in the words of @graph's effects
+> (graph/effects/vocabulary.rofl) and by its table for the family (graph/effects/typescript.rofl): the network, the disk,
+> the operating system, the clock. The root of a call is found by the flow of values, not by the name: the module a value
+> came out of (external_value), the name an import takes from it, a global of the runtime; then the member called on
+> it, or a method of a value an outside call made ("Root.Key"). A function has the effects of the outside calls it
+> makes and of the corpus functions it calls (calls[code]).
+> 
+>   api_at[effect](C, Root, Key)   the outside call C is Key of Root as the table writes it ("fs", "readFile")
+>   call_effect[effect](C, E)      the call C has the effect E
+>   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
+>   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
+>   api_unknown[effect](javascript, R, K, N)   the outside APIs no row says, with how often they are called
+
+Reads:
+
+- from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
+  - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
+- from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
+- from js-dataflow, in the code: [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
+- from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)
+- from js-modules, in the code: [spec_imported](js-modules.rofl.md#spec_imported)
+- from outside these files, in the main:
+  - <a id="api_effect"></a>`api_effect`
+  - <a id="api_none"></a>`api_none`
+  - <a id="api_spec_mark"></a>`api_spec_mark`
+  - <a id="effect"></a>`effect`
+- from outside these files, in the value:
+  - <a id="callee"></a>`callee`
+  - <a id="construct"></a>`construct`
+  - <a id="member"></a>`member`
+
+`imports` lists:
+
+| book | book |
+|---|---|
+| `effect` | `value` |
+| `effect` | `code` |
+| `effect` | `flow` |
+| `effect` | `tree` |
+| `effect` | `main` |
+| `code` | `effect` |
+| `main` | `effect` |
+
+> the module as the table names it, a mark `H:` before it taken off (api_spec_mark, at most two: `pkg:node:fs` is fs)
+
+<a id="lib_spec"></a>`lib_spec`(S, E) either:
+
+1. if all of:
+   - a module S [is an external module](js-dataflow.rofl.md#external_module);
+   - H is the prefix of S before ":";
+   - E is S;
+   - unless [`api_spec_mark`](#api_spec_mark)(H);
+2. if all of:
+   - [`spec_once`](#spec_once)(S, E);
+   - H is the prefix of E before ":";
+   - unless [`api_spec_mark`](#api_spec_mark)(H);
+3. if all of:
+   - [`spec_once`](#spec_once)(S, R1);
+   - H is the prefix of R1 before ":";
+   - [`api_spec_mark`](#api_spec_mark)(H);
+   - LH is the length of H;
+   - LS is the length of R1;
+   - X is LH + 1;
+   - N is LS - X;
+   - E is the substring of R1 from X of length N.
+
+<a id="spec_once"></a>`spec_once`(S, R) if all of:
+  - a module S [is an external module](js-dataflow.rofl.md#external_module);
+  - H is the prefix of S before ":";
+  - [`api_spec_mark`](#api_spec_mark)(H);
+  - LH is the length of H;
+  - LS is the length of S;
+  - X is LH + 1;
+  - N is LS - X;
+  - R is the substring of S from X of length N.
+
+<a id="api_root"></a>`api_root`(O, R, N) either:
+
+1. if [`node_of`](js-dataflow.rofl.md#node_of)(O, S), [`lib_spec`](#lib_spec)(S, R), and N is "";
+2. if all of:
+   - [`node_of`](js-dataflow.rofl.md#node_of)(O, Sp);
+   - a node Sp [imports from outside](js-dataflow.rofl.md#external_import) some name from a module S in some file;
+   - Sp [imports the name](js-modules.rofl.md#spec_imported) N;
+   - [`lib_spec`](#lib_spec)(S, R);
+3. if O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
+
+> a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
+
+<a id="api_via"></a>`api_via`(O, R) either:
+
+1. if [`member`](#member)(O, X, something) and [`api_root`](#api_root)(X, R, something);
+2. if [`member`](#member)(O, X, something) and [`api_via`](#api_via)(X, R).
+
+<a id="ext_site"></a>`ext_site`(C) if [`callee`](#callee)(C, something), unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function.
+
+<a id="api_call"></a>`api_call`(C, R, K) if [`ext_site`](#ext_site)(C), [`callee`](#callee)(C, F), and [`api_root`](#api_root)(F, R, K).
+
+`api_call`(C, R, Key) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, Key);
+  - [`api_root`](#api_root)(X, R, "").
+
+`api_call`(C, T, Key) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, Key);
+  - [`api_root`](#api_root)(X, R, K);
+  - K differs from "";
+  - T is concat(R, concat(".", K)).
+
+`api_call`(C, R, Key) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, Key);
+  - [`api_via`](#api_via)(X, R).
+
+> a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
+
+<a id="made_as"></a>`made_as`(C, R) if [`api_call`](#api_call)(C, R, K) and K is "".
+
+`made_as`(C, T) if [`api_call`](#api_call)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+
+<a id="api_mcall"></a>`api_mcall`(C, T, M) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, M);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(X, V);
+  - [`made_as`](#made_as)(V, T);
+  - unless [`api_call`](#api_call)(C, something, something).
+
+> `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
+
+In the flow:
+
+<a id="may_be"></a>`may_be`(X, `node`, X) if all of:
+  - [`construct`](#construct)(X);
+  - [`callee`](#callee)(X, N);
+  - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
+  - unless Name [is a global](#lib_global) since some release with some form.
+
+In the effect:
+
+<a id="api_at"></a>`api_at`(C, R, K) either:
+
+1. if [`api_call`](#api_call)(C, R, K);
+2. if [`api_mcall`](#api_mcall)(C, R, K).
+
+<a id="call_effect"></a>`call_effect`(C, E) either:
+
+1. if [`api_at`](#api_at)(C, R, K) and [`api_effect`](#api_effect)(`javascript`, R, K, E);
+2. if [`api_at`](#api_at)(C, R, something) and [`api_effect`](#api_effect)(`javascript`, R, "*", E).
+
+<a id="effect_of"></a>The effect of F is an effect E either:
+
+1. if F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C and [`call_effect`](#call_effect)(C, E);
+2. if a node C [runs at the top of](js-callgraph.rofl.md#top_call) F and [`call_effect`](#call_effect)(C, E);
+3. if F [calls](js-callgraph.rofl.md#calls) G and [the effect](#effect_of) of G is E.
+
+<a id="area_of"></a>`area_of`(F, X) if [the effect](#effect_of) of F is an effect E and [`effect`](#effect)(E, X).
+
+<a id="api_said"></a>`api_said`(C) either:
+
+1. if [`call_effect`](#call_effect)(C, something);
+2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](#api_none)(`javascript`, R, K).
+
+<a id="api_unknown"></a>`api_unknown`(`javascript`, R, K, N) if all of:
+  - [`api_at`](#api_at)(C, R, K);
+  - N is the number of C2 such that ([`api_at`](#api_at)(C2, R, K));
+  - unless [`api_said`](#api_said)(C).
+

@@ -17,7 +17,7 @@ prose_site("START.md").
 prose_claim("START.md", "Incremental maintenance (DRed/counting beyond support counte").
 prose_pointer("START.md", "Incremental maintenance (DRed/counting beyond support counte").
 prose_site("docs/roadmap.md").
-prose_site("domains/cs/software/code/lang/js/rules/js-dataflow.rofl").
+prose_site("domains/cs/software/code/js/rules/js-dataflow.rofl").
 prose_site("examples/aka/README.md").
 prose_site("examples/aka/aka.rofl").
 prose_site("examples/blam/README.md").

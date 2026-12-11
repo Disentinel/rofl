@@ -16,7 +16,7 @@
 -- An app answers on `::`, as Node binds when no host is given.
 --
 -- Needs domains/cs/net/*, domains/cs/software/web/js/rules/fetch.rofl, domains/cs/software/web/js/rules/express.rofl and the JS
--- model with domains/cs/software/code/lang/js/rules/js-concat.rofl and domains/cs/software/code/lang/js/rules/js-surface.rofl.
+-- model with domains/cs/software/code/js/rules/js-concat.rofl and domains/cs/software/code/js/rules/js-surface.rofl.
 imports(main, flow).
 imports(main, flow).
 imports(code, main).

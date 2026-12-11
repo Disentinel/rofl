@@ -231,7 +231,7 @@ decisive.
 **It holds.** Thirteen node kinds across two languages, two layers, eight cells
 modelled and four deliberately ignored with reasons: the audit reported 26 cells,
 12 covered, 14 unaccounted. Adding `layer(scope).` — one fact, with
-`domains/cs/software/code/lang/js/rules/js-model.rofl` byte-identical afterwards — gave 39 cells and 27
+`domains/cs/software/code/js/rules/js-model.rofl` byte-identical afterwards — gave 39 cells and 27
 unaccounted, both up by exactly 13, one per kind.
 
 Two controls, because growth alone proves nothing. A foreign fact moves neither
@@ -308,7 +308,7 @@ because no evaluation here hit a bound and everything deliberately outside the
 model is already a waiver. They are exercised in the test instead of being
 filled with plausible-looking rows.
 
-The JS matrix itself (the kind tables, `handled`, `ignored`, the audits of `domains/cs/software/code/lang/js/rules/js-model.rofl`) was removed on 2026-11-05 with Babel, whose kinds it counted; the mechanism is kept for aggregates in `rules/agg.rofl`. Cross-language agreement is
+The JS matrix itself (the kind tables, `handled`, `ignored`, the audits of `domains/cs/software/code/js/rules/js-model.rofl`) was removed on 2026-11-05 with Babel, whose kinds it counted; the mechanism is kept for aggregates in `rules/agg.rofl`. Cross-language agreement is
 derived rather than asserted — `converges[audit](Layer, Rule, A, B)` reports the
 eight places two languages are modelled by the same rule in the same layer.
 
@@ -417,7 +417,7 @@ cannot hold, count, or report as missing:
    primitive" would mean. This is a row about OUR ENGINE inside a model of
    someone else's language, and it binds every language model that resolves
    anything. *Retired 2026-11-21*: the kernel has had `str_char`, `str_pre`,
-   `str_seg`, `str_segs` since 2026-09-04, and domains/cs/software/code/lang/js/rules/js-modules.rofl
+   `str_seg`, `str_segs` since 2026-09-04, and domains/cs/software/code/js/rules/js-modules.rofl
    now cuts a specifier with them; the host emits the disk alone, so a file's
    strings are facts of that file and an edit of one is taken by delta.
 2. **Which resolver is being modelled.** The oracle is CJS, because

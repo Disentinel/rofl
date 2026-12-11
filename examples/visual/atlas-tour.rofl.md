@@ -6,7 +6,7 @@ reads:
 
 # An atlas of a small tree, a tour and a pick
 
-> The words of domains/visual/atlas/atlas.rofl.md over five files of a made-up tree, as
+> The words of domains/cs/hci/visual/atlas/atlas.rofl.md over five files of a made-up tree, as
 > atlas/atlas.rofl.md says them over ROFL's own. The page (atlas/page.ts)
 > brings `picked(M)` and `at_step(T, N)`; here both are given as facts, so
 > what the page would draw is answered without it: what is lit, the

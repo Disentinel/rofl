@@ -13,7 +13,7 @@ import { Rofl } from '../src/api.ts';
 const ROOT = join(import.meta.dirname, '..');
 const focus = process.argv.slice(2).length > 0
   ? process.argv.slice(2)
-  : ['domains/cs/software/code/lang/js/rules/js-effects.rofl', 'domains/cs/software/code/lang/js/rules/js-callgraph.rofl'];
+  : ['domains/cs/software/code/js/rules/js-effects.rofl', 'domains/cs/software/code/js/rules/js-callgraph.rofl'];
 
 const r = new Rofl();
 for (const f of ['boot.rofl', 'facts/rofl-lint.rofl', 'rules/rofl-lint.rofl']) {

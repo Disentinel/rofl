@@ -48,7 +48,7 @@ rmSync(OUT, { recursive: true, force: true });
 execFileSync(process.execPath, ['--experimental-strip-types', path.join(ROOT, 'scripts/guide.ts'), '--check'], { stdio: 'inherit' });
 
 // every module the command line, the kept kernel, the extension and the library's exports reach by relative imports
-const ENTRIES = ['notebook/cli.ts', 'notebook/serve.ts', 'lsp/server.ts', 'vscode/extension.ts', 'vscode/worker.ts', 'npm/rofl.ts', 'domains/cs/software/code/lang/js/scanner/cli.ts', 'src/api.ts', 'runtime/port.ts'];
+const ENTRIES = ['notebook/cli.ts', 'notebook/serve.ts', 'lsp/server.ts', 'vscode/extension.ts', 'vscode/worker.ts', 'npm/rofl.ts', 'domains/cs/software/code/js/scanner/cli.ts', 'src/api.ts', 'runtime/port.ts'];
 const seen = new Set<string>();
 for (const q = [...ENTRIES]; q.length;) {
   const f = q.pop()!;
@@ -84,7 +84,7 @@ process.argv[1] = fileURLToPath(new URL('${main}', import.meta.url));
 await import('${main}');
 `);
 cpSync(wasmScanner(ROOT + '/'), path.join(PKG, 'oxc_scan.wasm'));
-const OXC_NOTICE = `oxc_scan.wasm is domains/cs/software/code/lang/js/scanner/oxc_scan built with the oxc crates (oxc_parser, oxc_ast, oxc_span, oxc_allocator, https://github.com/oxc-project/oxc), under the MIT license:
+const OXC_NOTICE = `oxc_scan.wasm is domains/cs/software/code/js/scanner/oxc_scan built with the oxc crates (oxc_parser, oxc_ast, oxc_span, oxc_allocator, https://github.com/oxc-project/oxc), under the MIT license:
 
 MIT License
 
@@ -98,7 +98,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 `;
 // ts_tree and rs_tree, the scanners of @cs/software/code/graph and @rust, in each platform package
 const TREE_SITTER_NOTICE = `
-ts_tree (domains/cs/software/code/graph/scanner/ts_tree) and rs_tree (domains/cs/software/code/lang/rust/scanner/rs_tree) are built with
+ts_tree (domains/cs/software/code/graph/scanner/ts_tree) and rs_tree (domains/cs/software/code/rust/scanner/rs_tree) are built with
 tree-sitter (https://github.com/tree-sitter/tree-sitter, MIT) and its grammars for Python, Go, Java, C, C++, C#, Ruby, PHP, JavaScript,
 TypeScript, Rust, Kotlin (tree-sitter-kotlin-ng), Scala, Bash, Lua, Swift, Dart, Haskell, OCaml, Zig and Objective-C, each under the MIT
 license, and Elixir (tree-sitter-elixir, https://github.com/elixir-lang/tree-sitter-elixir) under the Apache License 2.0
@@ -110,7 +110,7 @@ const tutorial = (readdirSync(path.join(ROOT, 'examples/tutorial'), { recursive:
 const start = readdirSync(path.join(ROOT, 'examples/start')).map((f) => `examples/start/${f}`);
 // the pictures a notebook draws: what `reads: ['"@graph"']` names (front.ts SHIPPED), the matrix beside the vocabularies, and the examples
 const visual = [...readdirSync(path.join(ROOT, 'visual')).filter((f) => f.endsWith('.rofl.md')).map((f) => `visual/${f}`),
-  ...readdirSync(path.join(ROOT, 'domains/visual'), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? readdirSync(path.join(ROOT, 'domains/visual', e.name)).map((f) => `domains/visual/${e.name}/${f}`) : [`domains/visual/${e.name}`])];
+  ...readdirSync(path.join(ROOT, 'domains/cs/hci/visual'), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? readdirSync(path.join(ROOT, 'domains/cs/hci/visual', e.name)).map((f) => `domains/cs/hci/visual/${e.name}/${f}`) : [`domains/cs/hci/visual/${e.name}`])];
 const drawn = readdirSync(path.join(ROOT, 'examples/visual')).map((f) => `examples/visual/${f}`);
 const spat = ['examples/spat/spat.rofl', 'examples/spat/week.example.rofl'];
 for (const f of BREAK === 'vocab' ? [] : new Set([...SHIPPED, ...visual])) cpSync(path.join(ROOT, f), path.join(PKG, f));
@@ -156,7 +156,7 @@ writeFileSync(path.join(VISUAL, 'package.json'), JSON.stringify({
   exports: { '.': './lib/embed.js' }, repository: root.repository, homepage: root.homepage, bugs: root.bugs,
 }, null, 2) + '\n');
 
-// the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/lang/js/js.files names the model from domains/cs/software/code/lang/js/
+// the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/js/js.files names the model from domains/cs/software/code/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });
 for (const f of root.files.filter((f: string) => f !== 'dist/' && f !== 'README.md')) cpSync(path.join(ROOT, f), path.join(PKG, f), { recursive: true });
 // every library of the tree whole: each .rofl, .rofl.md and list of its folder but the scanners' sources (the tables a library
@@ -184,7 +184,7 @@ for (const p of PLATFORMS) {
   mkdirSync(path.join(dir, 'bin'), { recursive: true });
   cpSync(built, path.join(dir, 'bin', exe));
   chmodSync(path.join(dir, 'bin', exe), 0o755);
-  // the scanner `rofl scan` runs (domains/cs/software/code/lang/js/scanner/cli.ts looks for it beside the engine), built for the same platform
+  // the scanner `rofl scan` runs (domains/cs/software/code/js/scanner/cli.ts looks for it beside the engine), built for the same platform
   for (const [scan, from] of scanners(p, own)) {
     cpSync(from, path.join(dir, 'bin', scan));
     chmodSync(path.join(dir, 'bin', scan), 0o755);

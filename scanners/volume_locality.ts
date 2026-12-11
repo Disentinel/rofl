@@ -39,7 +39,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Rofl } from '../src/api.ts';
-import { scan, ScanSet } from '../domains/cs/software/code/lang/js/scanner/oxc_code.ts';
+import { scan, ScanSet } from '../domains/cs/software/code/js/scanner/oxc_code.ts';
 
 const REPO = fs.realpathSync(new URL('..', import.meta.url).pathname);
 const read = (p: string): string => fs.readFileSync(path.join(REPO, p), 'utf8');
@@ -47,9 +47,9 @@ const read = (p: string): string => fs.readFileSync(path.join(REPO, p), 'utf8');
 /** Every pack of this tree that exists, in load order. */
 export function packs(): string {
   const named = ['boot.rofl',
-    'domains/cs/software/code/lang/js/facts/js-callgraph.rofl', 'domains/cs/software/code/lang/js/facts/js-modules.rofl',
-    'domains/cs/software/code/lang/js/rules/js-structure.rofl', 'domains/cs/software/code/lang/js/rules/js-dataflow.rofl', 'domains/cs/software/code/lang/js/rules/js-model.rofl',
-    'domains/cs/software/code/lang/js/rules/js-callgraph.rofl', 'domains/cs/software/code/lang/js/rules/js-controlflow.rofl', 'domains/cs/software/code/lang/js/rules/js-surface.rofl'];
+    'domains/cs/software/code/js/facts/js-callgraph.rofl', 'domains/cs/software/code/js/facts/js-modules.rofl',
+    'domains/cs/software/code/js/rules/js-structure.rofl', 'domains/cs/software/code/js/rules/js-dataflow.rofl', 'domains/cs/software/code/js/rules/js-model.rofl',
+    'domains/cs/software/code/js/rules/js-callgraph.rofl', 'domains/cs/software/code/js/rules/js-controlflow.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl'];
   return named.filter((p) => fs.existsSync(path.join(REPO, p))).map(read).join('\n');
 }
 

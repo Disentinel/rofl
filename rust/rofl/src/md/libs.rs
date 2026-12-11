@@ -1,5 +1,5 @@
 //! MODEL LIBRARIES BY NAME, PATH AND VERSION (docs/cli.md, *Model libraries*). A library is a folder with a manifest,
-//! `library.rofl`, under `domains/` of a tree (its path there is its domain: `cs/software/code/lang/rust`) or, the old
+//! `library.rofl`, under `domains/` of a tree (its path there is its domain: `cs/software/code/rust`) or, the old
 //! place, `models/lang/NAME/`. `@NAME`, `@DOMAIN` and either with `@REQ` after it (`@rust@^1.2`, `@cs/net@=1.0.0`) ask
 //! for one; the manifest's `needs(Name, Other, Req)` asks for others. The answer is one version of each library, its
 //! dependencies before it, every file once.

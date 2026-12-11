@@ -9,7 +9,7 @@ reads:
 > (a double click shuts a frame and opens it again), each call a line that
 > carries its contract (point at the line, or click it, to read the
 > table), and a note with a bright arrow where the trouble is. Every word
-> the picture uses is a sentence of domains/visual/graph/graph.rofl.md; this file only
+> the picture uses is a sentence of domains/cs/hci/visual/graph/graph.rofl.md; this file only
 > says which of its own sentences mean them.
 
 ## The shop

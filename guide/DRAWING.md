@@ -17,10 +17,10 @@ them out, their mermaid, which GitHub draws.
 ## How a notebook draws
 
 1. **Read a view vocabulary.** It lists the words a picture is made of:
-   `domains/visual/graph/graph.rofl.md` (a mark, a link, a group), `domains/visual/time/time.rofl.md`
-   (a lane, an interval, a message), `domains/visual/table/table.rofl.md` (a row, a
-   column, a value), `domains/visual/space/space.rofl.md` (a point, a box, an axis) and
-   `domains/visual/notation/notation.rofl.md` (a person, a birth, a family). They ship with
+   `domains/cs/hci/visual/graph/graph.rofl.md` (a mark, a link, a group), `domains/cs/hci/visual/time/time.rofl.md`
+   (a lane, an interval, a message), `domains/cs/hci/visual/table/table.rofl.md` (a row, a
+   column, a value), `domains/cs/hci/visual/space/space.rofl.md` (a point, a box, an axis) and
+   `domains/cs/hci/visual/notation/notation.rofl.md` (a person, a birth, a family). They ship with
    ROFL, so a notebook names one without a path:
    `reads: ["@graph"]`.
 2. **Say, in rules, what is a mark.** For example, "a car X is a node if X
@@ -69,7 +69,7 @@ are frames that open and shut, a note points at a mark with a bright arrow,
 a link carries a small table of its terms, and a frame lays out its marks
 as layers, lanes, a matrix, a timeline, a quadrant and more
 ([docs/schemas.md](../docs/schemas.md)). Which picture answers which
-question is the book [`domains/visual/viewpoints/viewpoints.rofl.md`](../visual/viewpoints.rofl.md).
+question is the book [`domains/cs/hci/visual/viewpoints/viewpoints.rofl.md`](../visual/viewpoints.rofl.md).
 Each dialect is the graph's vocabulary plus tags the dialect gives a
 meaning and a look.
 

@@ -1,4 +1,4 @@
-// A stage (domains/visual/stage/stage.rofl.md): the same pieces shown in the view a step names, lines of text read flat or blocks on a floor seen from
+// A stage (domains/cs/hci/visual/stage/stage.rofl.md): the same pieces shown in the view a step names, lines of text read flat or blocks on a floor seen from
 // above, in CSS 3D. Between two runs of one stage each piece moves from where it stood to where it stands now: what was drawn is kept
 // by the stage's pieces, and every element is animated from it. Everything else is the rules'; this only draws.
 import { lineOf, linesOf, stage, type Stage } from '../../notebook/draw-stage.ts';

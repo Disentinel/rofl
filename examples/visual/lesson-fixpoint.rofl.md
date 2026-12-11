@@ -109,7 +109,7 @@ step_note(rofl, 1, "shop.js", "1  let cart = {};\n2  let order = cart;\n3  let d
 step_points(rofl, 1, "shop.js", code).
 tour_step(rofl, 2, "Code becomes facts", "The scanner reads each line into a fact: what the line does, with nothing guessed. These five are the given facts; all that follows is derived from them. In the real JS model a declaration becomes assign(D, T, V) the same way.").
 step_lights(rofl, 2, scanner). step_lights(rofl, 2, L) :- given(L, _, _, _, _).
-step_code(rofl, 2, "domains/cs/software/code/lang/js/oxc-roles.rofl", "assign[value](D, T, V) :- oxc_k[ast_oxc](D, variable_declarator)", 1).
+step_code(rofl, 2, "domains/cs/software/code/js/oxc-roles.rofl", "assign[value](D, T, V) :- oxc_k[ast_oxc](D, variable_declarator)", 1).
 tour_step(rofl, 3, "Rules", "Three rules say how an object travels: a new object is where its variable points; an assignment makes the left side point where the right side points; a write through a variable changes what it points to. Rules are sentences over facts, not code that walks the program.").
 step_lights(rofl, 3, rules).
 step_note(rofl, 3, "the three rules", "points_to(X, O) :- new(X, O).\npoints_to(Y, O) :- assign(Y, X), points_to(X, O).\nchanges(O) :- write(X, _), points_to(X, O).").
@@ -126,7 +126,7 @@ step_lights(rofl, 8, rules).
 step_lights(rofl, 9, M) :- proof(M).
 step_note(rofl, 8, "the same at scale", "The engine does this over millions of facts: each round joins only what the round before found new (semi-naive), and the rounds end when one finds nothing.").
 step_points(rofl, 8, "the same at scale", rules).
-step_code(rofl, 3, "domains/cs/software/code/lang/js/rules/js-dataflow.rofl", "may_be[flow](E, node, E) :- value_expr", 2).
+step_code(rofl, 3, "domains/cs/software/code/js/rules/js-dataflow.rofl", "may_be[flow](E, node, E) :- value_expr", 2).
 ```
 
 ```rofl

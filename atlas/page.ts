@@ -1,4 +1,4 @@
-// The atlas page: a notebook's map drawn as hexagons, its panels, its narrative and its tours, in the words of domains/visual/atlas/atlas.rofl.md. The page keeps
+// The atlas page: a notebook's map drawn as hexagons, its panels, its narrative and its tours, in the words of domains/cs/hci/visual/atlas/atlas.rofl.md. The page keeps
 // two facts of its own, what is picked and which step of which tour is shown; it gives them to the notebook, runs it in the page and draws
 // whatever the run concluded. Nothing else on it is decided here: what is lit, in focus, listed, counted and said is the notebook's.
 import { Bench, esc, split, type Cell } from '../workbench/bench.ts';
@@ -28,7 +28,7 @@ const source = (f: string) => code.get(f) ?? code.set(f, fetch(`code/${f}`).then
 const cells: Cell[] = [...split(model).map((c, i) => ({ id: `c${i}`, ...c })), { id: 'facts', kind: 'datalog', text: facts },
   { id: 'page asks', kind: 'rofl', text: `${ASK_CELL}\n? uses(F, G, H)\n? reaches(F, G)` }];
 let picked: string | undefined, step: [string, number] | undefined;
-/** The questions asked so far, each a fact the notebook reads (domains/visual/ask), the facts an agent answered with, and the agent. */
+/** The questions asked so far, each a fact the notebook reads (domains/cs/hci/visual/ask), the facts an agent answered with, and the agent. */
 const asks: Asked[] = [], answers = new Map<string, string>();
 let agent: AskHook | undefined;
 let places = new Map<string, Place>(), view = [0, 0, 1, 1], tours: { t: string; title: string; steps: { n: number; title: string }[] }[] = [];

@@ -1,6 +1,6 @@
 -- models/engine/delta.rofl — WHAT A DELTA OF A CORPUS BY VOLUMES RUNS, asked of the engine's own code: which of the
 -- functions it reaches read a relation whole (the cost that grows with the world, not with the change), and which
--- give the delta up for an evaluation anew. Over domains/cs/software/code/lang/rust and qname.rofl.
+-- give the delta up for an evaluation anew. Over domains/cs/software/code/rust and qname.rofl.
 
 edb(root).    -- (name, function): where a question starts
 edb(whole).   -- (function): it reads a relation or the store whole

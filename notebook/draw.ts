@@ -53,7 +53,7 @@ const VARS = ['A', 'B', 'C', 'D', 'E'];
 /** How the host answers: the rows of a literal, null when nothing can put a row there; a fact's premises said, null when it was given. */
 export type World = { rows(lit: string): Record<string, string>[] | null; from(literal: string): { said: string[]; terms: string[] } | null; label(term: string): { label: string; at?: string[] } };
 
-/** A kind of a notebook's own, as its vocabulary declares it (domains/visual/kind): the relations it reads with their places, those whose first
+/** A kind of a notebook's own, as its vocabulary declares it (domains/cs/hci/visual/kind): the relations it reads with their places, those whose first
  *  place is a mark, and the kind it is drawn like where the page has no picture of its own for it. */
 export type OwnKind = { name: string; reads: [string, number][]; marks: string[]; like?: DrawKind };
 export function ownKind(name: string, w: World): OwnKind | null {

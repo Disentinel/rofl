@@ -1,0 +1,90 @@
+-- domains/econ/mgmt/mgmt.rofl — the management of a project as a loop that holds the distance between the world wanted
+-- and the world there is. Three speeds: do and measure (a thread, hours), choose which gap and by which bet (days),
+-- revise the intents themselves (the owner, weeks). The words are the owner's top layer; what a project's scanners
+-- read is written into them from below, and each rule here is empty when the loop holds.
+--   ? gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
+--   ? entropy(A)  undecided(I)  overspent(R, N, Cap)
+
+-- ======================================================================= WHAT IS WRITTEN
+-- by the owner (a decision each)
+edb(intent).      -- (intent, the world wanted, in the owner's words)
+edb(decided).     -- (decision, who, when, what it chose): every intent, its retirement and a cap is one
+edb(settles).     -- (decision, intent | resource | measure): what the decision set
+edb(owner).       -- (who): whose decisions bind
+edb(retired).     -- (intent, decision): the intent no longer wanted
+edb(measure).     -- (measure, intent, how one sees that it came true)
+edb(target).      -- (measure, at_most | at_least, value)
+edb(capacity).    -- (resource, how many bets may run on it at once)
+edb(history).     -- (artifact): kept as the record of what was, not as what is
+-- by the scanners (what is there)
+edb(observed).    -- (measure, value, when, source): an observation, with where it came from and its time
+edb(bet).         -- (bet, the work)
+edb(aims_at).     -- (bet, intent)
+edb(forecast).    -- (bet, measure, up | down): what the bet says will move, before it runs
+edb(spends).      -- (bet, resource)
+edb(runs).        -- (execution, bet): a thread or a pull request doing it
+edb(finished).    -- (bet)
+edb(result).      -- (bet, measure, before, after): the measure around the bet, after it finished
+edb(made).        -- (execution, artifact)
+edb(artifact).    -- (artifact)
+edb(serves).      -- (artifact, intent)
+edb(learned).     -- (knowledge, bet): what the bet taught, a finding
+
+-- ======================================================================= THE LOOP
+decided_by_owner(D) :- decided(D, Who, _, _), owner(Who).
+live(I)             :- intent(I, _), not is_retired(I).
+is_retired(I)       :- retired(I, D), decided_by_owner(D).
+
+-- the latest observation of a measure is what is now
+last_seen(M, W)     :- measure(M, _, _), W is max(T : observed(M, _, T, _)).
+now(M, V)           :- last_seen(M, W), observed(M, V, W, _).
+seen(M)             :- last_seen(M, _).
+
+-- a gap: a live intent's measure is not where its target is; not seen at all is a question, not a gap
+gap(I, M)           :- live(I), measure(M, I, _), target(M, at_most, T), now(M, V), V > T.
+gap(I, M)           :- live(I), measure(M, I, _), target(M, at_least, T), now(M, V), V < T.
+open_question(I, M) :- live(I), measure(M, I, _), not seen(M).
+has_gap(I)          :- gap(I, _).
+has_gap(I)          :- open_question(I, _).
+
+aims_live(B)        :- aims_at(B, I), live(I).
+forecasts(B)        :- forecast(B, _, _).
+judged(B, M)        :- result(B, M, _, _).
+
+-- a result against its forecast: a surprise is what the bet owes as knowledge
+surprise(B, M)      :- forecast(B, M, up), result(B, M, X, Y), Y <= X.
+surprise(B, M)      :- forecast(B, M, down), result(B, M, X, Y), Y >= X.
+taught(B)           :- learned(_, B).
+
+serves_live(A)      :- serves(A, I), live(I).
+is_history(A)       :- history(A).
+
+running(B)          :- runs(_, B), not finished(B).
+load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
+
+-- ======================================================================= THE FIVE RULES (each empty when it holds)
+-- 1. every intent has a measure: without one there is no gap, and without a gap no work
+measured(I)         :- measure(_, I, _).
+unmeasured(I)       :- live(I), not measured(I).
+targeted(M)         :- target(M, _, _).
+-- a measure an agent proposed holds only once the owner settles it
+settled_measure(M)  :- settles(D, M), decided_by_owner(D).
+proposed(I, M)      :- live(I), measure(M, I, _), not settled_measure(M).
+untargeted(I, M)    :- live(I), measure(M, I, _), not targeted(M).
+-- 2. every bet aims at a gap of a live intent and says beforehand what will move
+aimless(B)          :- bet(B, _), not aims_live(B).
+blind(B)            :- bet(B, _), aims_live(B), not forecasts(B).
+on_no_gap(B, I)     :- aims_at(B, I), live(I), not finished(B), not has_gap(I).
+-- and the converse: a gap no running bet aims at is left alone
+bet_on(I)           :- aims_at(B, I), not finished(B).
+unattended(I, M)    :- gap(I, M), not bet_on(I).
+-- 3. a finished bet is set against its forecast; a surprise becomes knowledge
+unjudged(B, M)      :- finished(B), forecast(B, M, _), not judged(B, M).
+owes_knowledge(B, M) :- surprise(B, M), not taught(B).
+-- 4. every artifact serves a live intent, or it is history, or it is entropy
+entropy(A)          :- artifact(A), not serves_live(A), not is_history(A).
+-- 5. only the owner changes an intent, and the change is a recorded decision
+settled_intent(I)   :- settles(D, I), decided_by_owner(D).
+undecided(I)        :- intent(I, _), not settled_intent(I).
+-- and a resource is not spent past what the owner gave it
+overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.

@@ -1,4 +1,4 @@
-// A scene in three dimensions (domains/visual/scene/scene.rofl.md): each layer a lit plane at the height the rules gave it, its nodes on it by rank and
+// A scene in three dimensions (domains/cs/hci/visual/scene/scene.rofl.md): each layer a lit plane at the height the rules gave it, its nodes on it by rank and
 // slot, each a box or the shape `shape` names, stretched up by `node_height`, a side layer upright beside the stack, links as arcs. The mouse turns and tilts it, the wheel zooms. Each node's and layer's label is an
 // element with data-mark over the canvas, so a page lights, picks and points panes at it as at any mark; a box follows its label's light.
 import { colourOf, unquote, type View } from '../../notebook/draw.ts';

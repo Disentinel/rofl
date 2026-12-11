@@ -29,8 +29,8 @@ release job of `.github/workflows/ci.yml` stages them from a
   release carried up to 1.4.0; the notebook evaluates on the same platform
   package's engine.
 - the library (`import { Rofl } from '@grafema/rofl'`, `./port`, `boot.rofl`,
-  the inquiry, policy and decision packs), the JS model (`domains/cs/software/code/lang/js/js.files` and
-  what it lists), the scanner (`oxc_scan.wasm`, oxc built from `domains/cs/software/code/lang/js/scanner/oxc_scan`), the guide and the
+  the inquiry, policy and decision packs), the JS model (`domains/cs/software/code/js/js.files` and
+  what it lists), the scanner (`oxc_scan.wasm`, oxc built from `domains/cs/software/code/js/scanner/oxc_scan`), the guide and the
   examples.
 
 **`@grafema/rofl-<os>-<cpu>`** for `linux-x64`, `linux-arm64`, `darwin-x64`,

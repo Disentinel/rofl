@@ -19,7 +19,7 @@
 --   http_reach(F, H, R)          F, walked through every hop, reaches H
 --   http_unserved(F, X)          F reaches X and no route of X answers it
 --
--- U and P are TEXTS (domains/cs/software/code/lang/js/rules/js-concat.rofl's terms): a string, or cat(A, B),
+-- U and P are TEXTS (domains/cs/software/code/js/rules/js-concat.rofl's terms): a string, or cat(A, B),
 -- join(A, B), url(Base, Rel), url(A), join(A) over texts; a whole number is a
 -- NUMBER piece (a port or an id the program writes into the text, in JS or in
 -- Rust alike); any other leaf is a value nothing knows, one DYNAMIC piece. The kernel builds no strings, so a

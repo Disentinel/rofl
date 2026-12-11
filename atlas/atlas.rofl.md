@@ -7,7 +7,7 @@ reads:
 
 # The atlas of this tree
 
-> ROFL's own repository as a map, in the words of domains/visual/atlas/atlas.rofl.md.
+> ROFL's own repository as a map, in the words of domains/cs/hci/visual/atlas/atlas.rofl.md.
 > The facts come from scanners/repo_map.ts: every tracked file
 > (`file(P, R, D, L, N)`: its path, first and second directory, language,
 > lines), what it uses (`uses(F, G, How)`: an import, a Rust module, a
@@ -125,8 +125,8 @@ step_lights(engine, 4, "src/store.ts").
 
 tour(pictures, "How a picture is drawn").
 tour_step(pictures, 1, "The words", "visual/ holds the vocabularies a notebook draws with: graph, time, table, space, notation, and this atlas.").
-step_lights(pictures, 1, "domains/visual/graph/graph.rofl.md").
-step_lights(pictures, 1, "domains/visual/atlas/atlas.rofl.md").
+step_lights(pictures, 1, "domains/cs/hci/visual/graph/graph.rofl.md").
+step_lights(pictures, 1, "domains/cs/hci/visual/atlas/atlas.rofl.md").
 tour_step(pictures, 2, "From facts to a view", "notebook/draw.ts collects the view facts a run concluded, and writes them as mermaid, DOT and the rest.").
 step_lights(pictures, 2, "notebook/draw.ts").
 tour_step(pictures, 3, "Drawn in a page", "vscode/visual/ draws a view in VS Code, the workbench and the guide's site, the same modules everywhere.").
@@ -138,12 +138,12 @@ step_lights(pictures, 4, "atlas/page.ts").
 
 tour(jsmodel, "How JavaScript becomes facts").
 tour_step(jsmodel, 1, "The scanner", "oxc_scan parses each file with oxc and writes its tree as facts.").
-step_lights(jsmodel, 1, "domains/cs/software/code/lang/js/scanner/oxc_scan/src/lib.rs").
+step_lights(jsmodel, 1, "domains/cs/software/code/js/scanner/oxc_scan/src/lib.rs").
 tour_step(jsmodel, 2, "The roles", "oxc-roles.rofl reads the tree into roles, the words of roles.rofl.").
-step_lights(jsmodel, 2, "domains/cs/software/code/lang/js/oxc-roles.rofl").
+step_lights(jsmodel, 2, "domains/cs/software/code/js/oxc-roles.rofl").
 step_lights(jsmodel, 2, "domains/cs/software/code/roles/roles.rofl").
-tour_step(jsmodel, 3, "The model", "the rules under domains/cs/software/code/lang/js/rules/ say what the code does: calls, values, effects.").
-step_lights(jsmodel, 3, "domains/cs/software/code/lang/js/rules/js-modules.rofl").
+tour_step(jsmodel, 3, "The model", "the rules under domains/cs/software/code/js/rules/ say what the code does: calls, values, effects.").
+step_lights(jsmodel, 3, "domains/cs/software/code/js/rules/js-modules.rofl").
 
 step_code(engine, 1, "rust/rofl/src/rofl_parse.rs", "pub fn parse(h: &mut Heap", 12).
 step_code(engine, 2, "rust/rofl/src/engine.rs", "pub fn run(&mut self) -> Result<Outcome, Halt>", 28).
@@ -152,7 +152,7 @@ step_code(engine, 4, "src/api.ts", "  why(text: Ask", 12).
 step_code(pictures, 2, "notebook/draw.ts", "export function collect(", 14).
 step_code(pictures, 4, "atlas/atlas.rofl.md", "lit(M) :- at_step(T, N), step_lights(T, N, M).", 5).
 step_code(pictures, 4, "workbench/embed.ts", "export async function mount(", 10).
-step_code(jsmodel, 2, "domains/cs/software/code/lang/js/oxc-roles.rofl", "at[tree](N, File, Line)", 6).
+step_code(jsmodel, 2, "domains/cs/software/code/js/oxc-roles.rofl", "at[tree](N, File, Line)", 6).
 
 lit(M) :- at_step(T, N), step_lights(T, N, M).
 lit(M) :- at_step(T, N), step_lights(T, N, R), place(M, R).

@@ -1,4 +1,4 @@
-// A scene: nodes on layers in three dimensions, read from scene_layer and scene_node (domains/visual/scene/scene.rofl.md), and written as text, a layer a paragraph.
+// A scene: nodes on layers in three dimensions, read from scene_layer and scene_node (domains/cs/hci/visual/scene/scene.rofl.md), and written as text, a layer a paragraph.
 import { unquote, type Backend, type View } from './draw.ts';
 
 export type Layer = { l: string; z: number; side: boolean };

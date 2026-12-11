@@ -18,10 +18,10 @@ mermaid, который GitHub рисует сам.
 ## Как рисует блокнот
 
 1. **Прочтите словарь вида.** Он перечисляет слова, из которых состоит
-   картинка: `domains/visual/graph/graph.rofl.md` (метка, связь, группа),
-   `domains/visual/time/time.rofl.md` (дорожка, интервал, сообщение),
-   `domains/visual/table/table.rofl.md` (строка, столбец, значение), `domains/visual/space/space.rofl.md`
-   (точка, прямоугольник, ось) и `domains/visual/notation/notation.rofl.md` (человек,
+   картинка: `domains/cs/hci/visual/graph/graph.rofl.md` (метка, связь, группа),
+   `domains/cs/hci/visual/time/time.rofl.md` (дорожка, интервал, сообщение),
+   `domains/cs/hci/visual/table/table.rofl.md` (строка, столбец, значение), `domains/cs/hci/visual/space/space.rofl.md`
+   (точка, прямоугольник, ось) и `domains/cs/hci/visual/notation/notation.rofl.md` (человек,
    рождение, семья). Они поставляются вместе с ROFL, так что блокнот называет
    словарь без пути: `reads: ["@graph"]`.
 2. **Скажите правилами, что такое метка.** Например, «машина X — узел, если
@@ -72,7 +72,7 @@ Vega-Lite, GeoJSON, таблицу Markdown или GEDCOM. Добавьте `--f
 свои метки слоями, дорожками, матрицей, временной шкалой, квадрантом и так
 далее ([docs/schemas.md](../../docs/schemas.md)). Какая картинка отвечает на
 какой вопрос — в книге
-[`domains/visual/viewpoints/viewpoints.rofl.md`](../../visual/viewpoints.rofl.md). Каждый
+[`domains/cs/hci/visual/viewpoints/viewpoints.rofl.md`](../../visual/viewpoints.rofl.md). Каждый
 диалект — это словарь графа плюс теги, которым диалект даёт значение и вид.
 
 ### graph

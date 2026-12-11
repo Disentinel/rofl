@@ -1,4 +1,4 @@
-// A stage (domains/visual/stage/stage.rofl.md): the same pieces in the view a step shows, lines of text or blocks on a floor, read from the view facts,
+// A stage (domains/cs/hci/visual/stage/stage.rofl.md): the same pieces in the view a step shows, lines of text or blocks on a floor, read from the view facts,
 // and written as text: the view, then its lines with each piece in brackets, or its blocks and arrows.
 import { unquote, type Backend, type View } from './draw.ts';
 

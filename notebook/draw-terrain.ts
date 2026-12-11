@@ -1,4 +1,4 @@
-// A terrain: a grid of heights, rivers, places and routes, read from the terrain_* facts (domains/visual/terrain/terrain.rofl.md), and written as text.
+// A terrain: a grid of heights, rivers, places and routes, read from the terrain_* facts (domains/cs/hci/visual/terrain/terrain.rofl.md), and written as text.
 import { unquote, type Backend, type View } from './draw.ts';
 
 export type Site = { m: string; x: number; y: number; h: number };

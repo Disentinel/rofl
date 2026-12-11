@@ -14,7 +14,7 @@ reads:
 > act at its step: `writes` puts a pen to work over it, `reads` sweeps a
 > beam over it, `checks` circles a lens, `thinks` raises dots, `alarms`
 > shakes it. What travels a link is carried as its sign: an edit ✎, a
-> commit ●, a finding !, an answer ✓ (domains/visual/lesson/lesson.rofl.md).
+> commit ●, a finding !, an answer ✓ (domains/cs/hci/visual/lesson/lesson.rofl.md).
 
 ```datalog
 part(author, person, 1, 4, 1). part(decision, doc, 6, -2, 1). part(agent, agent, 1, 11, 2).

@@ -35,7 +35,7 @@ rust/target
 rust/*/target/
 **/target/
 rust/tools/*/target/
-domains/cs/software/code/lang/js/scanner/oxc_scan/target/
+domains/cs/software/code/js/scanner/oxc_scan/target/
 rust/storebench/traces/
 rust/target/volumes/
 facts/rule-shape.rofl

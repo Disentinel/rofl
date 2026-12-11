@@ -1,4 +1,4 @@
-// A kind of a notebook's own (domains/visual/kind) drawn like no shipped kind, as text: each mark a line, the facts about it under it.
+// A kind of a notebook's own (domains/cs/hci/visual/kind) drawn like no shipped kind, as text: each mark a line, the facts about it under it.
 import { unquote, type Backend, type View } from './draw.ts';
 
 /** Each mark with the facts of its own kind's words that name it first, in the order of its label. */
